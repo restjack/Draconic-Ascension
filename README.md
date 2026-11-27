@@ -29,6 +29,22 @@ The Fusion Conductor and Core Monitor switches and the Conductor tier settings l
 (`draconicevolution:fusion_conductor`, `draconicevolution:core_monitor`). Registry aliases load the old ids as the new
 ones, so placed blocks, their settings and items keep working.
 
+## Pictures
+
+**Core Monitor** on a 4x4 wall, watching a charging Tier 2 energy core:
+
+![Core Monitor, 4x4 screen](.github/readme/core_monitor_4x4.webp)
+
+Smaller screens fit the space they have (2x2 and 3x1 here):
+
+![Core Monitor, 2x2 screen](.github/readme/core_monitor_2x2.webp)
+
+![Core Monitor, 3x1 screen](.github/readme/core_monitor_3x1.webp)
+
+Settings window, Stats tab (live net flow, 5 min / 1 h / 24 h):
+
+![Core Monitor settings, Stats tab](.github/readme/core_monitor_settings.webp)
+
 ## Install
 
 Server **and** every player: put the jar in `mods/` next to the Draconic Evolution fork, Brandon's Core and
