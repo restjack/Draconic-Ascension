@@ -1,0 +1,7 @@
+{
+  "parent": "draconicascension:block/field_crystal",
+  "textures": {
+    "side": "draconicascension:block/field_crystal_side_basic",
+    "top": "draconicascension:block/field_crystal_top_basic"
+  }
+}

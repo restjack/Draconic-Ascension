@@ -1,0 +1,24 @@
+{
+  "values": [
+    {
+      "id": "draconicascension:basic_field_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_field_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_field_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_field_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:crystal_catalyst",
+      "required": false
+    }
+  ]
+}

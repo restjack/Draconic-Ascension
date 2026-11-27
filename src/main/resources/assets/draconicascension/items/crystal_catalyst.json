@@ -1,0 +1,18 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "draconicascension:block/crystal_catalyst"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "draconicascension:block/crystal_catalyst",
+        "model": {
+          "type": "draconicascension:crystal_catalyst"
+        }
+      }
+    ]
+  }
+}

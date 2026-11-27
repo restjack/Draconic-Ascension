@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "draconicascension:block/basic_field_crystal"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "draconicascension:block/basic_field_crystal",
+        "model": {
+          "type": "draconicascension:field_crystal",
+          "tier": 0
+        }
+      }
+    ]
+  }
+}

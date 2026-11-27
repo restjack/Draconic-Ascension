@@ -1,0 +1,52 @@
+package dev.restjack.draconicascension;
+
+import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Draconic Ascension: an unofficial add-on for Draconic Evolution (our FTB Evolution 2 server). What lives where:
+ * - fieldcrystal: Field Crystals (power every machine in a box). catalyst: Crystal Catalyst (energy network overview).
+ * - Installer: Draconic quest chapter into config/, Chaos Island spacing in Draconic's config, retires old KubeJS scripts.
+ * - Retrogen: Draconium ore in chunks generated before Draconic Evolution was installed.
+ * - Config: switches (crusher recipes). resources/data: Mystical Agriculture ore infusion fix, crusher recipes for other
+ *   mods' machines, enchantment allow-list tags for Draconic gear.
+ * Moved here from Evo Tweaks and our Draconic fork on 2026-11-27. Old ids keep working through registry aliases.
+ */
+@Mod(DraconicAscension.MODID)
+public final class DraconicAscension {
+    public static final String MODID = "draconicascension";
+    public static final Logger LOG = LoggerFactory.getLogger("DraconicAscension");
+
+    public DraconicAscension(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        Config.register(modBus);
+        Installer.run(FMLPaths.GAMEDIR.get());
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> Installer.applyDraconicRuntime());
+        Retrogen.register(NeoForge.EVENT_BUS);
+        dev.restjack.draconicascension.fieldcrystal.FieldCrystals.register(modBus);
+        dev.restjack.draconicascension.catalyst.Catalyst.register(modBus);
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+            dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.register(modBus);
+            dev.restjack.draconicascension.catalyst.client.CatalystClient.register(modBus);
+        }
+    }
+
+    /**
+     * Worlds made before the split name these entries with their old mod id. An alias makes the old id load as ours,
+     * so placed blocks, their data and items in chests survive. Keep the aliases forever.
+     */
+    public static void aliasFrom(String oldModId, DeferredRegister<?> register, String name) {
+        register.addAlias(Identifier.fromNamespaceAndPath(oldModId, name), Identifier.fromNamespaceAndPath(MODID, name));
+    }
+}
