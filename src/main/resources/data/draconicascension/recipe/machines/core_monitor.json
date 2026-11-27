@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "draconicevolution:config",
+      "key": "coreMonitor"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "GCG",
+    "IRI"
+  ],
+  "key": {
+    "I": "#c:ingots/draconium",
+    "G": "#c:glass_panes",
+    "C": "draconicevolution:draconium_core",
+    "R": "minecraft:comparator"
+  },
+  "result": {
+    "id": "draconicascension:core_monitor",
+    "count": 1
+  }
+}

@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
  * - fieldcrystal: Field Crystals (power every machine in a box). catalyst: Crystal Catalyst (energy network overview).
  * - Installer: Draconic quest chapter into config/, Chaos Island spacing in Draconic's config, retires old KubeJS scripts.
  * - Retrogen: Draconium ore in chunks generated before Draconic Evolution was installed.
+ * - DAContent / fusion / monitor: Fusion Conductor and Core Monitor (from our fork, 1.1.0). compat: Jade, JEI, CC.
  * - Config: switches (crusher recipes). resources/data: Mystical Agriculture ore infusion fix, crusher recipes for other
  *   mods' machines, enchantment allow-list tags for Draconic gear.
  * Moved here from Evo Tweaks and our Draconic fork on 2026-11-27. Old ids keep working through registry aliases.
@@ -36,9 +37,11 @@ public final class DraconicAscension {
         Retrogen.register(NeoForge.EVENT_BUS);
         dev.restjack.draconicascension.fieldcrystal.FieldCrystals.register(modBus);
         dev.restjack.draconicascension.catalyst.Catalyst.register(modBus);
+        DAContent.register(modBus); // Fusion Conductor + Core Monitor
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.register(modBus);
             dev.restjack.draconicascension.catalyst.client.CatalystClient.register(modBus);
+            DAClient.register(modBus);
         }
     }
 

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "draconicascension:block/core_monitor/core_monitor_side",
+    "side": "draconicascension:block/core_monitor/core_monitor_side",
+    "front": "draconicascension:block/core_monitor/core_monitor_front",
+    "particle": "draconicascension:block/core_monitor/core_monitor_side"
+  }
+}

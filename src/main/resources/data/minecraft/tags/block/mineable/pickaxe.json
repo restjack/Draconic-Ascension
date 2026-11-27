@@ -19,6 +19,14 @@
     {
       "id": "draconicascension:crystal_catalyst",
       "required": false
+    },
+    {
+      "id": "draconicascension:fusion_conductor",
+      "required": false
+    },
+    {
+      "id": "draconicascension:core_monitor",
+      "required": false
     }
   ]
 }

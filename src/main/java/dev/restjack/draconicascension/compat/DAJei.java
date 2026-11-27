@@ -1,0 +1,57 @@
+package dev.restjack.draconicascension.compat;
+
+import com.brandon3055.draconicevolution.api.crafting.IFusionRecipe;
+import dev.restjack.draconicascension.DAContent;
+import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.fusion.FusionConductor;
+import dev.restjack.draconicascension.fusion.FusionConductorMenu;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.recipe.transfer.IRecipeTransferError;
+import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
+import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.registration.IRecipeTransferRegistration;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.crafting.RecipeHolder;
+
+import java.util.Optional;
+
+/** JEI: the "+" on a fusion recipe sets the Fusion Conductor's recipe lock (moves no items), plus its info page. */
+@JeiPlugin
+public class DAJei implements IModPlugin {
+    static final IRecipeHolderType<IFusionRecipe> FUSION = com.brandon3055.draconicevolution.integration.jei.DEJeiPlugin.FUSION;
+
+    @Override
+    public Identifier getPluginUid() { return Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "jei"); }
+
+    @Override
+    public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
+        registration.addRecipeTransferHandler(new IRecipeTransferHandler<FusionConductorMenu, RecipeHolder<IFusionRecipe>>() {
+            @Override
+            public Class<? extends FusionConductorMenu> getContainerClass() { return FusionConductorMenu.class; }
+
+            @Override
+            public Optional<MenuType<FusionConductorMenu>> getMenuType() { return Optional.of(DAContent.MENU_FUSION_CONDUCTOR.get()); }
+
+            @Override
+            public IRecipeType<RecipeHolder<IFusionRecipe>> getRecipeType() { return FUSION; }
+
+            @Override
+            public IRecipeTransferError transferRecipe(FusionConductorMenu menu, RecipeHolder<IFusionRecipe> recipe, IRecipeSlotsView slots,
+                                                       Player player, boolean maxTransfer, boolean doTransfer) {
+                if (doTransfer) menu.tile.sendPacketToServer(out -> out.writeString(recipe.id().identifier().toString()), 1);
+                return null;
+            }
+        }, FUSION);
+    }
+
+    @Override
+    public void registerRecipes(IRecipeRegistration registration) {
+        registration.addIngredientInfo(DAContent.FUSION_CONDUCTOR.get(), FusionConductor.JEI_INFO);
+    }
+}
