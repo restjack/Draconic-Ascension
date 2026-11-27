@@ -331,7 +331,10 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
 
     private void sendStats(ServerPlayer player) {
         TileEnergyCore core = findCore();
-        long[] recent = core == null ? new long[0] : core.recentHistory();
+        // Core's chunk not loaded: send nothing, so the graph and stat cards keep the last series like the main
+        // numbers keep their "last seen" values (DA 1.1.1). Before, empty arrays blanked them.
+        if (core == null) return;
+        long[] recent = core.recentHistory();
         int n = core == null ? 0 : core.minuteCount;
         long sum = 0, peakIn = 0, peakOut = 0;
         float low = 2;
@@ -545,6 +548,16 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
         } else {
             super.receivePacketFromServer(data, id);
         }
+    }
+
+    /**
+     * The settings menu always runs on the origin (bottom-left) panel, but the player may have clicked the far corner of a
+     * 4x4 screen, up to ~4.3 blocks away from it. BC's default (8 blocks from the menu's block) then closed the menu at
+     * once (DA 1.1.1). 13 blocks = 8 + the screen's diagonal, with margin.
+     */
+    @Override
+    public int getAccessDistanceSq() {
+        return 13 * 13;
     }
 
     @Override

@@ -274,5 +274,6 @@
   "gui.draconicevolution.fusion_conductor.stats.average": "Per craft",
   "gui.draconicevolution.fusion_conductor.stats.crafts": "Crafts done",
   "gui.draconicevolution.fusion_conductor.stats.energy": "Energy used",
-  "gui.draconicevolution.fusion_conductor.stats.owner": "Owner"
+  "gui.draconicevolution.fusion_conductor.stats.owner": "Owner",
+  "hud.draconicascension.field_crystal.blocked": "Not powering: stopped by redstone or out of energy"
 }

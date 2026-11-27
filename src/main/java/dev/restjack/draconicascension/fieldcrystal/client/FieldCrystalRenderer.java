@@ -62,7 +62,7 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
         }
         state.arcs = null;
         long[] targets = tile.targets();
-        if (tile.showArcs() && targets.length > 0 && targets.length <= ARC_LIMIT) {
+        if (tile.showArcs() && !tile.blocked() && targets.length > 0 && targets.length <= ARC_LIMIT) {
             int segs = 4;
             state.arcs = new float[targets.length * segs * 6];
             state.arcAlpha = new int[targets.length];

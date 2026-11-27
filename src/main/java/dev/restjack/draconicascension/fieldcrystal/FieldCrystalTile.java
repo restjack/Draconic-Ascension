@@ -69,6 +69,8 @@ public class FieldCrystalTile extends TileCrystalBase {
 
     /** Powered machine positions, synced so the client can draw arcs and the HUD can count them. */
     private long[] targets = new long[0];
+    /** Synced: redstone stops it or the buffer is empty, so the HUD and arcs don't claim it powers anything (DA 1.1.1). */
+    private boolean blocked, empty;
 
     private static final class Machine {
         final BlockPos pos;
@@ -155,7 +157,15 @@ public class FieldCrystalTile extends TileCrystalBase {
             rescan(true);
         }
         signal = level.hasNeighborSignal(worldPosition);
-        if (!FieldLogic.redstoneAllows(redstoneMode, signal)) return;
+        boolean rsStop = !FieldLogic.redstoneAllows(redstoneMode, signal);
+        // Energy is judged once a second (with the scan): the buffer can touch 0 between link inserts every tick.
+        if (scanTimer == 0) empty = opStorage.getEnergyStored() <= 0;
+        boolean nowBlocked = rsStop || empty;
+        if (nowBlocked != blocked) {
+            blocked = nowBlocked;
+            updateBlock();
+        }
+        if (rsStop) return;
         for (Machine m : powered) {
             long stored = opStorage.getEnergyStored();
             if (stored <= 0) break;
@@ -253,7 +263,8 @@ public class FieldCrystalTile extends TileCrystalBase {
     @Override
     public void addDisplayData(List<Component> displayList) {
         super.addDisplayData(displayList);
-        displayList.add(Component.translatable("hud.draconicascension.field_crystal.powering", targets.length).withStyle(ChatFormatting.DARK_AQUA));
+        displayList.add(blocked ? Component.translatable("hud.draconicascension.field_crystal.blocked").withStyle(ChatFormatting.RED)
+                : Component.translatable("hud.draconicascension.field_crystal.powering", targets.length).withStyle(ChatFormatting.DARK_AQUA));
     }
 
     public JsonObject screenState() {
@@ -361,6 +372,8 @@ public class FieldCrystalTile extends TileCrystalBase {
     public boolean showArcs() { return showArcs; }
     public long[] targets() { return targets; }
 
+    public boolean blocked() { return blocked; }
+
     // ------------------------------------------------------------------ save / sync
 
     /** Break = plain item from the loot table (buffer lost), so crystals always stack. */
@@ -386,6 +399,7 @@ public class FieldCrystalTile extends TileCrystalBase {
         tag.putLongArray("fc_cap_pos", caps.keySet().stream().mapToLong(Long::longValue).toArray());
         tag.putIntArray("fc_cap_val", caps.values().stream().mapToInt(Integer::intValue).toArray());
         tag.putLongArray("fc_targets", targets);
+        tag.putBoolean("fc_blocked", blocked);
     }
 
     @Override
@@ -413,5 +427,6 @@ public class FieldCrystalTile extends TileCrystalBase {
             for (int i = 0; i < Math.min(keys.length, vals.length); i++) caps.put(keys[i], vals[i]);
         }
         targets = tag.getLongArray("fc_targets").orElse(targets);
+        blocked = tag.getBooleanOr("fc_blocked", false);
     }
 }
