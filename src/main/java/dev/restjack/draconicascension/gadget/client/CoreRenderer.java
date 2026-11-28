@@ -1,7 +1,20 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import codechicken.lib.colour.Colour;
+import codechicken.lib.math.MathHelper;
+import codechicken.lib.render.CCModel;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.model.OBJParser;
+import codechicken.lib.vec.Matrix4;
+import codechicken.lib.vec.Vector3;
 import com.brandon3055.brandonscore.api.TimeKeeper;
+import com.brandon3055.brandonscore.client.render.ExtractedModel;
+import com.brandon3055.draconicevolution.DraconicEvolution;
+import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
+import com.brandon3055.draconicevolution.client.DEShaders;
+import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import dev.restjack.draconicascension.compactcore.CompactCoreTile;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -9,20 +22,43 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Compact Energy Core "Orbit Core" (mockup C2): above the slab (baked model) a floating orb whose size follows the fill,
- * circled by one ring (Wyvern), two (Draconic) or three (Chaotic). The fill comes from the synced tile energy.
+ * Compact Energy Core "mini core" (owner 2026-11-28, on top of mockup C2): above the slab (baked model) a small Draconic
+ * Energy Core, drawn with Draconic's own core model and swirl shader, sized by the fill (dim and small when empty),
+ * circled by one ring (Wyvern), two (Draconic) or three (Chaotic) like stabilizer rings. Chaotic uses Draconic's tier 8
+ * colours (orange), the others the default cyan / purple. The fill comes from the synced tile energy.
  */
 public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRenderer.State> {
+    private static final float ORB_Y = 0.66F;
+    private static final RenderType INNER = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/block/energy_core/energy_core_base.png"));
+    // the shader's colour uniforms are shared with Draconic's own cores; we set the same default / tier 8 colours they use
+    private static final RenderType OUTER = DEShaders.energyCoreShader.renderType("da_compact_core",
+            Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/block/energy_core/energy_core_overlay.png"), VertexFormat.Mode.QUADS);
+    private static CCModel model;
+
     public CoreRenderer(BlockEntityRendererProvider.Context context) {}
+
+    private static CCModel model() {
+        if (model == null) {
+            model = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/energy_core/energy_core_model.obj"))
+                    .quads().ignoreMtl().parse().values());
+            model.computeNormals();
+        }
+        return model;
+    }
 
     public static class State extends BlockEntityRenderState {
         int tier;
-        float fill, time;
+        float fill, time, radius;
+        ExtractedModel geometry;
     }
 
     @Override
@@ -37,21 +73,64 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         s.fill = max <= 0 ? 0 : (float) Math.min(1, (double) tile.energy.getOPStored() / max);
         s.tier = tile.tier();
         s.time = TimeKeeper.getClientTick() + partialTicks;
+        s.radius = 0.10F + 0.14F * s.fill;
+        ExtractedModel.Capture capture = new ExtractedModel.Capture();
+        emitCore(capture, s);
+        s.geometry = capture.finish();
+    }
+
+    /** Draconic's energy core (inner sphere + swirl shell) at the orb's place, like RenderTileEnergyCore at a tiny scale. */
+    private static void emitCore(ExtractedModel.Capture buffers, State s) {
+        CCRenderState ccrs = CCRenderState.instance();
+        ccrs.reset();
+        ccrs.overlay = OverlayTexture.NO_OVERLAY;
+        float rotation = s.time / 2F;
+        double y = ORB_Y + Math.sin(s.time * 0.075) * 0.02;
+        boolean chaotic = s.tier >= 2;
+        // inner sphere: dim when empty, Draconic's pulsing brightness when it holds power
+        int pulse = (int) Math.abs(Math.sin(s.time / 100F) * 100F);
+        float lit = 0.25F + 0.75F * s.fill;
+        float[] inner = unpack(chaotic ? 0xFF8020 : 0x30C8FF);
+        ccrs.baseColour = Colour.packRGBA(inner[0] * lit, inner[1] * lit, inner[2] * lit, 1F);
+        ccrs.brightness = 140 + pulse;
+        ccrs.bind(INNER, buffers);
+        Matrix4 core = new Matrix4(new PoseStack());
+        core.translate(0.5, y, 0.5);
+        core.scale(-s.radius, -s.radius, -s.radius);
+        core.rotate(rotation * MathHelper.torad, new Vector3(0F, 1F, 0.5F).normalize());
+        DEModelEmission.render(model(), ccrs, core);
+        // swirl shell (Draconic's core shader)
+        ccrs.reset();
+        ccrs.overlay = OverlayTexture.NO_OVERLAY;
+        DEShaders.energyCoreActivation.glUniform1f(1);
+        float[] frame = unpack(chaotic ? TileEnergyCore.DEFAULT_FRAME_COLOUR_T8 : TileEnergyCore.DEFAULT_FRAME_COLOUR);
+        float[] tri = unpack(chaotic ? TileEnergyCore.DEFAULT_TRIANGLE_COLOUR_T8 : TileEnergyCore.DEFAULT_TRIANGLE_COLOUR);
+        float[] fx = unpack(chaotic ? TileEnergyCore.DEFAULT_EFFECT_COLOUR_T8 : TileEnergyCore.DEFAULT_EFFECT_COLOUR);
+        DEShaders.energyCoreFrameColour.glUniform3f(frame[0], frame[1], frame[2]);
+        DEShaders.energyCoreRotTriColour.glUniform3f(tri[0], tri[1], tri[2]);
+        DEShaders.energyCoreEffectColour.glUniform3f(fx[0], fx[1], fx[2]);
+        ccrs.bind(OUTER, buffers);
+        Matrix4 shell = new Matrix4(new PoseStack());
+        shell.translate(0.5, y, 0.5);
+        double r = s.radius * 1.08;
+        shell.scale(-r, -r, -r);
+        shell.rotate(rotation * 0.5F * MathHelper.torad, new Vector3(0F, -1F, -0.5F).normalize());
+        DEModelEmission.render(model(), ccrs, shell);
+        ccrs.reset();
+    }
+
+    private static float[] unpack(int colour) {
+        return new float[]{((colour >> 16) & 0xFF) / 255F, ((colour >> 8) & 0xFF) / 255F, (colour & 0xFF) / 255F};
     }
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        int look = s.tier + 1, c = LookGeo.C[look], lite = LookGeo.LITE[look];
-        float r = 0.07F + s.fill * 0.15F, t = s.time;
+        if (s.geometry != null) s.geometry.submit(pose, collector);
+        int look = s.tier + 1, lite = LookGeo.LITE[look];
+        float r = s.radius, t = s.time;
         pose.pushPose();
-        pose.translate(0.5F, 0.66F + (float) Math.sin(t * 0.075) * 0.02F, 0.5F);
-        // orb: core (dark when empty, bright at full) inside a soft halo
-        int core = LookGeo.mix(LookGeo.mix(LookGeo.DARK[look], c, 0.35F + 0.65F * s.fill), lite, 0.15F + 0.1F * (float) Math.sin(t * 0.15));
-        collector.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> {
-            LookGeo.sphere(vc, p, r, LookGeo.argb(core, 0.95F), LookGeo.FULL_BRIGHT);
-            LookGeo.sphere(vc, p, r + 0.035F, LookGeo.argb(c, 0.22F), LookGeo.FULL_BRIGHT);
-        });
-        // rings: flat, then leaning either way, alternate spin; silver / tier light
+        pose.translate(0.5F, ORB_Y + (float) Math.sin(t * 0.075) * 0.02F, 0.5F);
+        // stabilizer-style rings: flat, then leaning either way, alternate spin; silver / tier light
         float[] leanX = {0, 0.35F, -0.2F}, leanZ = {0, 0.1F, 0.35F};
         for (int k = 0; k <= s.tier; k++) {
             float rr = r + 0.08F + k * 0.05F, spin = t * (0.05F + k * 0.025F) * (k % 2 == 0 ? 1 : -1);

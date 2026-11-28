@@ -17,10 +17,10 @@ It needs our Draconic Evolution 26.1.2 port with the hooks this add-on uses:
 | **Crystal Catalyst** | Overview of a whole Draconic energy network: links, flow, alerts, a world overlay |
 | **Fusion Conductor** | Sits on a Fusion Crafting Core and automates it: auto-craft, push output, recipe lock (JEI "+"), batch count, capacitor speed tiers, redstone modes, CC: Tweaked peripheral, Jade lines |
 | **Core Monitor** | Wall screen (1x1 up to 4x4) for a Draconic energy core: live numbers, graphs, alerts, I/O limits, reserve, redstone output, CC: Tweaked peripheral |
-| **Rift** (Gate + 3 tiers + Creative) | Wireless OP over long distances on channels (private / team / public), across dimensions at Chaotic. Fee per transfer, roles, keys, relays, cells, meters, alarms, load balancing, links into Draconic crystal networks. See [Rift](#rift-da-140-wireless-power-over-channels) |
-| **Rift Charger** + Binding Cards | Charges bound players' armour, tools and Curios from a Rift channel, with backup chargers and a per-player charging page; also a Rift Link armour module |
+| **Rift** (Basic + 3 tiers + Creative) | Wireless OP over long distances on channels (private / team / public), across dimensions at Chaotic. Fee per transfer (lower for higher tiers), Owner / Manager / Member roles, a Meter with an alarm, load balancing, links into Draconic crystal networks. See [Rift](#rift-da-140-wireless-power-over-channels) |
+| **Rift Charger** (4 tiers) + Link Card | Charges players' armour, tools and Curios: on the pad, in an area, or anywhere with a paired Link Card; backup chargers and a per-player charging page |
 | **Rift Magnet** (3 tiers) | Pulls items and XP into its buffer, with filters, XP tank and side output; runs on channel or cable power |
-| **Compact Energy Core** (3 tiers) | One-block energy store for the mid game |
+| **Compact Energy Core** (3 tiers) | One-block energy store for the mid game, looks like a mini Draconic core; can be a Rift channel's storage |
 | **Wrench pick-up** | Sneak + right-click any Draconic Ascension block with a wrench (any item in `#c:tools/wrench`: Pipez, Powah, AE2, RFTools, Refined Storage... wrenches) to put it straight into your inventory, settings and stored energy kept |
 | Draconic quest chapter | FTB Quests chapter for Draconic Evolution, copied into `config/ftbquests/` at start |
 | Draconium retrogen | Adds Draconium ore to chunks generated before Draconic Evolution was installed (once per chunk) |
@@ -60,28 +60,32 @@ Rift moves OP over long distances on **channels**. A channel belongs to a player
 
 | Block / item | What it does |
 |---|---|
-| **Basic Rift Crystal** | The cheap way in: 4k OP/t, 500 blocks, same dimension. Crafted. (Was the Rift Gate.) |
-| **Wyvern / Draconic / Chaotic Rift Crystal** | 256k / 8M / 128M OP/t. Reach: 2,000 blocks / the whole dimension / anywhere. Only Chaotic crosses dimensions by itself. Made by Fusion: Basic → Wyvern → Draconic → Chaotic. Settings carry over. Higher tiers pay a lower transfer fee. |
+| **Basic Rift Crystal** | The cheap way in: 4k OP/t, 500 blocks, same dimension. Crafted. (Called the Rift Gate in the first test builds; placed Gates turn into Basic crystals.) |
+| **Wyvern / Draconic / Chaotic Rift Crystal** | 256k / 8M / 128M OP/t. Reach: 2,000 blocks / the whole dimension / anywhere. Only Chaotic crosses dimensions by itself. Made by Fusion: Basic → Wyvern → Draconic → Chaotic. Settings carry over. |
 | **Creative Rift Crystal** | Unlimited power, no fee. For pack makers and testing. |
-| **Creative Rift Void Crystal** | Destroys every OP it receives, up to a cap you set. For testing. |
-| **Rift Meter** | Shows the channel's flow, store and members; a comparator reads the value you pick. Its alarm gives redstone (and a bell) when the store is low, a member is offline, no source is left or the flow drops below a set amount. |
+| **Creative Rift Void Crystal** | A creative energy trash can for testing: it destroys every OP it receives. It takes power as an output on its channel, from cables or blocks on its pull sides (all of them by default), and from Draconic crystals linked to it. It also works without a channel. Its intake limit is a preset (1k to 1G OP/t, or Unlimited) or a typed value (`2.5M`, `10k`). Its screen shows intake now, the 10 s average, the peak and the total destroyed (both can be reset). The comparator reads the intake. It has no recipe. |
+| **Rift Meter** | Shows the channel's flow, store and members; a comparator reads the value you pick. Its alarm gives redstone (and a bell if you want) when the store is low, a member is offline, no source is left or the flow drops below a set amount. |
 | **Compact Energy Core: Channel storage** | Switch it on in a core's screen and pick a channel: the core becomes that channel's store. Spare power fills it; outputs draw from it when the inputs stop. |
 | **Rift Dimensional Upgrade** | Right-click a Basic, Wyvern or Draconic crystal so it can cross dimensions, at a higher fee. |
+
+### Look
+
+Each crystal has a **portal ring** floating about a block above it, tilted and slowly turning: a Draconium rim around an End-portal starfield. While power moves, the starfield takes the channel colour and turns faster. When idle it is dim and slow. A beam drawn like Draconic's own crystal energy beam runs from the crystal into the centre of the ring and ends there. It is in the channel colour, brighter and wider with flow (8 steps). Thinner beams of the same kind link crystals on the same channel within 48 blocks. The **Sky beam** toggle on the Extras page turns off the crystal-to-ring beam, but the ring stays.
 
 ### How it works
 
 - **Mode.** Input sends into the channel, Output takes from it, and Send + Receive does both. Send + Receive sends what is above half its buffer and fills up to half, so two of them never ping-pong.
 - **Power in and out.** Link a crystal into a Draconic crystal network with the Crystal Binder, like a relay crystal. Or set each side to Push, Pull or Off. Cables only connect on push and pull sides.
 - **Permission check.** An input crystal refuses a Draconic network that draws from blocks in another team's FTB claim.
-- **Fee.** About 2% next door, plus 0.5% per 1000 blocks up to 6%, and 8% across dimensions (x1.5 with the upgrade). Server config can switch to a flat OP per tick instead. Fees are spent, so a loop of crystals always loses power.
+- **Fee.** 2% next door, plus 0.5% per 1000 blocks up to 6%, and 8% across dimensions (x1.5 with the upgrade), then scaled by tier: Basic x1, Wyvern x0.75, Draconic x0.5, Chaotic x0.25, Creative free; a transfer pays the average of its two crystals. Server config can switch to a flat OP per tick instead. Fees are spent, so a loop of crystals always loses power.
 - **Balancing.** Each channel picks Priority, Round-robin, Fill evenly or Lowest % first. An Overflow output only gets what is left. Several inputs are drained evenly.
-- **Visibility and roles.** Visibility is Private, Team or Public. Roles are Owner, Manager, Member, Send only, Receive only and Viewer.
+- **Visibility and roles.** Visibility is Private (owner + allow list), Team or Public (anyone joins). Roles are Owner, Manager and Member; Blocked keeps one player off, even on a Team or Public channel.
 - **Teams.** Teams come from FTB Teams if installed, else your vanilla scoreboard team, else `/rift party`. If a player leaves a team, their crystals stop and keep their settings.
 - **Settings follow the crystal.** Breaking or Fusion-upgrading a crystal keeps its settings. Placed again, it rejoins its channel. Copy, Paste and Reset are on the Extras page; Shift-right-click with an empty hand also resets.
 - **Extras.**
   - **Surge**: x2 rate for 10 s at +4% fee, then a 60 s cooldown.
   - **Chunk loading**: keeps the crystal's own chunk loaded for 5k OP/t. It is free where a Ward Crystal already loads that chunk.
-  - **Sky beam**: shown in the channel colour, brighter with more flow.
+  - **Sky beam**: the beam from the crystal into its portal ring, in the channel colour, brighter with more flow.
   - **Energy Core**: a core or pylon next to the crystal follows Reserve (only send while the core is above X%) and Emergency (only fill it below Y%).
 - **Wireless redstone.** A crystal can send its redstone signal over the channel or give out the channel's signal.
 - **Comparators.** Every Rift block has redstone control (ignore / with signal / without) and a comparator output.
@@ -110,44 +114,41 @@ Wireless charging for players, on top of the Rift channel system. Every number b
 
 ### Rift Charger
 
-A block in three tiers. It charges the players whose **Binding Card** is inside it.
+A pad in four tiers. Each tier keeps what the tiers below it can do.
 
-| Tier | Reach | Dimensions | Card slots | Per card | Total |
-|---|---|---|---|---|---|
-| Wyvern | 32 blocks | Same | 2 | 64k OP/t | 128k OP/t |
-| Draconic | Whole dimension | Same | 6 | 1M OP/t | 4M OP/t |
-| Chaotic | Anywhere | Any, with a Dimensional card | 12 | 16M OP/t | 64M OP/t |
+| Tier | Charges | Per player | Total | Link Cards |
+|---|---|---|---|---|
+| Basic | Players standing on the pad | 32k OP/t | 32k OP/t | - |
+| Wyvern | + everyone allowed inside its area (box up to 8 blocks out) | 64k OP/t | 128k OP/t | - |
+| Draconic | + players with a paired Link Card, whole dimension (area up to 16) | 1M OP/t | 4M OP/t | up to 8 |
+| Chaotic | + players with a paired Link Card, any dimension (area up to 32) | 16M OP/t | 64M OP/t | up to 32 |
 
-- **Power:** cables next to it, a battery or capacitor in its **battery slot**, or a **Rift channel** it draws from
+- **Power:** cables next to it, a battery or capacitor in its **discharge slot**, or a **Rift channel** it draws from
   (picked in its screen). Its **charge slot** charges any item put in it.
 - **Cost:** a charging fee (10%) on power from its own buffer; power drawn live from a channel pays the channel's own
-  fee instead, never both. Plus a small upkeep (64 OP/t) per active card, even when nothing needs power.
-- **Owner controls:** which cards it accepts (only mine / my team / anyone), whether Dimensional cards are allowed, a
-  rate limit per card, a player priority per card (who is served first when it runs short), a name, and
-  "show location to bound players".
-- **Highlight** button outlines the charger in the world for 30 s.
-- Crafted with fusion (Wyvern from a Wyvern Wireless Crystal; each tier upgrades the one below). Breaking it keeps its
-  settings on the item, and the fusion upgrade carries them over. Cards and slot items drop.
-- Others can't open your charger, but they can **put their own bound card in** (right-click the charger with it) and
-  **take theirs back** (sneak + right-click with an empty hand), if you accept their cards.
+  fee instead, never both. Charging across dimensions (Chaotic) adds 15%. Pad and area charging need no card and no
+  upkeep. Each paired Link Card costs **upkeep** while its owner is online: 1,000 OP/t (Draconic), 4,000 OP/t (Chaotic).
+- **Area** (Wyvern and up): radius and offset per axis like the Rift Magnet, copy / paste / reset. A new charger starts
+  at 4 blocks out on every side. "Show area" draws it in the world.
+- **Who it charges:** the owner picks only me / my team / anyone. That applies to the pad, the area and pairing.
+- Crafted: Basic on a crafting table; Wyvern, Draconic and Chaotic by fusion, each upgrading the tier below. Breaking it
+  keeps its settings on the item, and the fusion upgrade carries them over.
 
-### Binding Cards
+### Link Card
 
-- **Right-click** a blank card to bind it to yourself. **Right-click another player** with it to ask them: they get an
-  [Accept] / [Decline] message in chat.
-- **Local** cards work within the charger's reach. **Dimensional** cards (fusion from a Local card) also work from
-  other dimensions in a Chaotic charger, for an extra 15% fee.
-- **Copies:** craft a bound card with blank cards of the same kind; you get that many copies and keep the original.
-  All copies share one hidden code.
-- **Revoke all my cards** (charging page) turns off every card and copy bound to you so far.
+- Personal, like Powah's binding card: **right-click the air** to bind a blank card to yourself. A card bound to
+  someone else only tells you whose it is.
+- **Pair it:** right-click a Draconic or Chaotic charger with your card (a blank one binds to you first). The card stays
+  in your inventory or a Curios slot and charges you while you carry it. Pairing at another charger moves it there.
+- The tooltip shows who it belongs to and where it is paired.
+- The charger's screen lists every paired card: owner, Charging / Ready / Not carried / Offline, OP/t in the last
+  second, Primary / Backup and priority, and **Revoke** (that card must be paired again).
 
 ### Backup power
 
-One card can sit in several chargers. Each card slot is **Primary** or **Backup** with a priority number. Once a tick
-the server picks the best online Primary that has power; Backups only cover what is missing when the Primary is
-offline, empty or can't keep up. Only the charger that actually sends power pays the fee.
-You get a chat message when charging switches to a backup ("Charging switched to backup (Nether base)") and back; the
-charger's owner is told too when it is someone else.
+You can be charged by several chargers: pads and areas you stand in, plus the charger your card is paired at. Your
+paired charger is your Primary; others act as Backups and only cover what is missing. Only the charger that actually
+sends power pays the fee. You get a chat message when charging switches to a backup and back.
 
 ### Charging page (key K)
 
@@ -155,22 +156,17 @@ charger's owner is told too when it is someone else.
 - **Pin** slots: click slots in the grid; with pins set, only pinned slots charge.
 - **Charging order:** armor first, Curios first, held items first, or inventory first.
 - **Only charge below X%**, **skip batteries and capacitors** (on by default; a server can force it on), **pause all**.
-- **Charger list:** every charger holding your card with its state (Active / Standby / Offline / No power / Too far /
-  Revoked / Refused), which one charges you now, Primary / Backup and priority (click to change), and a **Locate** eye.
-  You see where a charger is only if you own it, share its team, or its owner allows it; otherwise just its dimension.
-
-### Rift Link module
-
-A Draconic chestpiece module (Wyvern, Draconic, Chaotic) that charges you straight from a Rift channel, with no
-charger or card. Pick the channel on the charging page. Wyvern works within 256 blocks of the channel's nearest
-crystal, Draconic anywhere in a dimension the channel has a crystal in, Chaotic from any dimension. Higher tiers
-deliver more (32k / 512k / 8M OP/t) for a lower overhead (20% / 12% / 6%), plus a small upkeep while linked.
-Chargers come first; the module covers what they can't.
+- **Charger list:** the chargers your cards are paired with and their state (Active / Standby / Offline / No power /
+  Not carried / Refused), which one charges you now, and a **Locate** eye. You see where a charger is only if you own
+  it, share its team, or its owner allows it; otherwise just its dimension.
+- **Revoke all my cards** turns off every Link Card bound to you so far.
 
 ### Curios
 
-Optional. With Curios installed, Curios slots can be charged and pinned, and a Rift Link chestpiece worn in a Curios
-slot counts.
+Optional. With Curios installed, Curios slots can be charged and pinned, and a Link Card in a Curios slot counts.
+
+The old Binding Cards became Link Cards. The Rift Link chestpiece module was retired: it no longer works, so take it
+out of your chestpiece.
 
 ## Gadgets (DA 1.4.0)
 
@@ -189,7 +185,10 @@ Energy Core one step up.
   face is **Input** (takes power), **Output** (pushes power into the block there) or **Off**. "All faces" buttons and a
   redstone mode for the outputs (Ignore / with signal / without signal).
 - Works with OP and FE cables, Draconic crystals and anything that reads energy. Comparator output follows how full it is.
-- Breaking it keeps the energy and the face settings on the item. Fusion-upgrading (lower tier as the catalyst) keeps both.
+- **Channel storage:** switch it on and pick a Rift channel; the core becomes that channel's store (spare power fills it,
+  outputs draw from it when the inputs stop). Power through its faces works at the same time.
+- Looks like a mini Draconic Energy Core: the orb grows and brightens as it fills; 1 / 2 / 3 rings by tier.
+- Breaking it keeps the energy, the face settings and the storage setting on the item. Fusion-upgrading (lower tier as the catalyst) keeps them.
 - Recipes (Fusion): Wyvern from a Draconic Energy Core block with Wyvern cores, Wyvern energy cores and Draconium blocks;
   Draconic and Chaotic upgrade the tier below with Awakened / Chaotic parts.
 
@@ -205,7 +204,9 @@ Pulls dropped items and XP orbs from a cube around it into an 18-slot buffer and
 
 - **Power:** a small upkeep every tick while on (more for a bigger area), plus OP for every item and XP point. It takes power
   from a cable on any face, or from a **Rift channel** picked on its screen (you see the channels you may draw from).
-- **Range slider** to shrink the area, **Show area** to see the box.
+- **Area box:** a radius and offset per axis (-/+, shift: 10), copy / paste / reset; no edge past the tier's reach.
+- **Show area:** the "Pulse Antenna" sends pulses out to the edge of the box; with a Crystal Binder or wrench in hand
+  the box itself is outlined too. Turn it off and both stop.
 - **Filter:** off, allow list or deny list. Type an item id (`minecraft:cobblestone`), a whole mod (`@create`) or an item
   tag (`#c:ores`), or add the item in your hand (shift: its mod). Up to 32 entries.
 - **XP:** stored in the tank. *Take all* or *Take one level* from the screen; pumps and pipes can pull it as liquid XP
@@ -248,7 +249,7 @@ and switches to turn Oxygen or Food off).
 
 ## Changelog
 
-- **1.4.0** Rift: wireless power channels, Rift Charger and Binding Cards, Rift Link module, Rift Magnet, Compact Energy Core, Field Crystal Oxygen and Food toggles, ComputerCraft methods. Design: `docs/RIFT-DESIGN.md`.
+- **1.4.0** Rift: wireless power channels, Rift Charger (4 tiers) and Link Cards, Rift Meter with alarm, Rift Magnet, Compact Energy Core, Field Crystal Oxygen and Food toggles, ComputerCraft methods. Design: `docs/RIFT-DESIGN.md`.
 - **1.3.0** Ward Crystal: map zoom / pan, no double warding (`allowOverlap`), other crystals on the map and in the hover
   panel, Locate, Wards page, settings kept on the item and through the fusion upgrade, Copy / Paste / Reset.
 
