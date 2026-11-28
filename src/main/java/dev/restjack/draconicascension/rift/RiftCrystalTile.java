@@ -1,0 +1,766 @@
+package dev.restjack.draconicascension.rift;
+
+import com.brandon3055.brandonscore.api.TechLevel;
+import com.brandon3055.brandonscore.api.power.IOPStorage;
+import com.brandon3055.brandonscore.lib.Vec3D;
+import com.brandon3055.brandonscore.utils.EnergyUtils;
+import com.brandon3055.draconicevolution.api.energy.ICrystalLink;
+import com.brandon3055.draconicevolution.blocks.energynet.EnergyCrystal;
+import com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalBase;
+import com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalDirectIO;
+import com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalWirelessIO;
+import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
+import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyPylon;
+import com.brandon3055.draconicevolution.client.render.effect.CrystalFXBase;
+import com.brandon3055.draconicevolution.lib.LoadedLookup;
+import dev.restjack.draconicascension.ward.WardFtb;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Rift Crystal (#7) and Rift Gate (#34): a channel member with a small buffer. It links into a Draconic crystal network
+ * like a relay (#16, Crystal Binder), works its six faces (push / pull / off, #11) and an adjacent Energy Core (#55), and
+ * the {@link RiftEngine} moves its buffer to and from the channel once a tick. Settings travel with the item (#20).
+ */
+public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
+    // settings (saved, travel with the item)
+    private UUID channel;
+    private int mode = RiftLogic.MODE_IN;
+    private final int[] faces = new int[6];
+    private long rateLimit;
+    private int priority;
+    private boolean overflow;
+    private int redstone = RiftLogic.RS_IGNORE, cmpMode = RiftLogic.CMP_BUFFER, wireless = RiftLogic.WR_OFF;
+    private boolean loadChunk, upgrade, beam = true;
+    private int reservePct, emergencyPct = 100;
+    private UUID owner;
+    private String ownerName = "";
+
+    // run state
+    private int surge, surgeCooldown;
+    private boolean online, forbidden, signal, loadedChunk;
+    private String status = "no_channel", engineNote = "";
+    private long tickSent, tickGot, secSent, secGot, lastSent, lastGot, faceIn, faceOut, secFaceIn, secFaceOut;
+    private int timer, dry;
+    // client copy (synced)
+    private int colour = RiftLogic.COLOURS[0], icon, flowLevel;
+    private final List<BlockPos> peers = new ArrayList<>();
+
+    public RiftCrystalTile(BlockPos pos, BlockState state) {
+        super(RiftContent.CRYSTAL_TILE.get(), techOf(state), pos, state);
+        timer = Math.floorMod(pos.hashCode(), 20);
+        resize();
+    }
+
+    private static TechLevel techOf(BlockState s) {
+        return TechLevel.byIndex(Math.min(3, s.getBlock() instanceof RiftCrystalBlock b ? b.tier : 1));
+    }
+
+    /** Rift tier: 0 gate .. 4 creative (the Draconic tech level stops at 3). */
+    public int tier() {
+        return getBlockState().getBlock() instanceof RiftCrystalBlock b ? b.tier : RiftLogic.WYVERN;
+    }
+
+    private RiftLogic.Tuning tu() {
+        return RiftConfig.get();
+    }
+
+    private void resize() {
+        long cap = tu().buffer(tier());
+        opStorage.setCapacity(cap).setMaxTransfer(rate());
+        if (opStorage.getOPStored() > cap) opStorage.modifyEnergyStored(cap - opStorage.getOPStored());
+        opStorage.setIOMode(mode != RiftLogic.MODE_IN, mode != RiftLogic.MODE_OUT);
+    }
+
+    public long rate() {
+        return RiftLogic.effectiveRate(tu(), tier(), rateLimit, surge > 0);
+    }
+
+    // ------------------------------------------------------------------ RiftNode
+
+    @Override public UUID riftChannel() { return channel; }
+    @Override public UUID riftOwner() { return owner; }
+    @Override public int riftKind() { return RiftLogic.KIND_CRYSTAL; }
+    @Override public int riftTier() { return tier(); }
+    @Override public int riftMode() { return mode; }
+    @Override public boolean riftOnline() { return online; }
+
+    // ------------------------------------------------------------------ engine side
+
+    public boolean isSource() {
+        return online && mode != RiftLogic.MODE_OUT;
+    }
+
+    public boolean isSink() {
+        return online && mode != RiftLogic.MODE_IN;
+    }
+
+    private long stored() {
+        return opStorage.getOPStored();
+    }
+
+    private long cap() {
+        return opStorage.getMaxOPStored();
+    }
+
+    public long available() {
+        if (tier() == RiftLogic.CREATIVE && mode != RiftLogic.MODE_OUT) return rate();
+        long a = mode == RiftLogic.MODE_BOTH ? RiftLogic.bothAvailable(stored(), cap()) : stored();
+        return Math.max(0, Math.min(a, rate() - tickSent));
+    }
+
+    public long want() {
+        long w = mode == RiftLogic.MODE_BOTH ? RiftLogic.bothWant(stored(), cap()) : cap() - stored();
+        return Math.max(0, Math.min(w, rate() - tickGot));
+    }
+
+    public RiftLogic.End end() {
+        BlockPos p = worldPosition;
+        return new RiftLogic.End(level.dimension().identifier().toString(), p.getX(), p.getY(), p.getZ(), tier(), upgrade, surge > 0);
+    }
+
+    public int priority() { return priority; }
+    public boolean overflow() { return overflow; }
+    public double fill() { return cap() <= 0 ? 1 : (double) stored() / cap(); }
+    public int wireless() { return wireless; }
+    public int drySeconds() { return dry; }
+
+    public boolean atRate(long moved) {
+        return moved >= rate() * 98 / 100;
+    }
+
+    /** Exact amount taken from the buffer (a creative source makes it). */
+    public long riftExtract(long x) {
+        if (x <= 0) return 0;
+        if (tier() == RiftLogic.CREATIVE && mode != RiftLogic.MODE_OUT) return x;
+        long before = stored();
+        opStorage.modifyEnergyStored(-Math.min(x, before));
+        return before - stored();
+    }
+
+    public long riftInsert(long x) {
+        if (x <= 0) return 0;
+        long before = stored();
+        opStorage.modifyEnergyStored(Math.min(x, cap() - before));
+        return stored() - before;
+    }
+
+    public void riftRefund(long x) {
+        if (x > 0 && !(tier() == RiftLogic.CREATIVE && mode != RiftLogic.MODE_OUT)) opStorage.modifyEnergyStored(x);
+    }
+
+    void engineSent(long x) {
+        tickSent += x;
+        secSent += x;
+    }
+
+    void engineGot(long x) {
+        tickGot += x;
+        secGot += x;
+    }
+
+    void engineNote(String why, long sent, long got) {
+        engineNote = why;
+    }
+
+    public int signalIn() {
+        return level == null ? 0 : level.getBestNeighborSignal(worldPosition);
+    }
+
+    /** The redstone this crystal gives out (#60, receive mode only). */
+    public int signalOut() {
+        if (wireless != RiftLogic.WR_RECV) return 0;
+        RiftChannel ch = RiftEngine.INSTANCE.channel(channel);
+        return ch == null ? 0 : ch.signal;
+    }
+
+    void wirelessChanged() {
+        if (level != null) level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+    }
+
+    // ------------------------------------------------------------------ Draconic network (#16, #18)
+
+    @Override
+    public EnergyCrystal.CrystalType getCrystalType() {
+        return EnergyCrystal.CrystalType.CRYSTAL_IO;
+    }
+
+    @Override
+    public int balanceMode() {
+        if (!online) return 2;
+        return switch (mode) {
+            case RiftLogic.MODE_IN -> forbidden ? 2 : 0;
+            case RiftLogic.MODE_OUT -> 2;
+            default -> forbidden ? 2 : 1;
+        };
+    }
+
+    @Override
+    public void balanceLinkedDevices() {
+        if (level.isClientSide()) return;
+        if (!online || mode == RiftLogic.MODE_IN) {
+            for (BlockPos linked : new ArrayList<>(getLinks()))
+                if (LoadedLookup.isLoaded(level, linked) && !(LoadedLookup.blockEntity(level, linked) instanceof ICrystalLink)) {
+                    breakLink(linked);
+                    return;
+                }
+            return;
+        }
+        super.balanceLinkedDevices();
+    }
+
+    /**
+     * #18: an input crystal refuses a Draconic network that draws from blocks in another team's FTB claim. Walks the
+     * network (loaded crystals only, never loads a chunk), finds every block a Wireless or Direct I/O crystal takes from.
+     */
+    private boolean networkForbidden() {
+        if (getLinks().isEmpty() || mode == RiftLogic.MODE_OUT) return false;
+        UUID myTeam = WardFtb.teamOf(owner);
+        Set<BlockPos> seen = new HashSet<>();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>(getLinks());
+        seen.add(worldPosition);
+        while (!queue.isEmpty() && seen.size() < 256) {
+            BlockPos p = queue.poll();
+            if (!seen.add(p) || !LoadedLookup.isLoaded(level, p)) continue;
+            BlockEntity be = LoadedLookup.blockEntity(level, p);
+            List<BlockPos> from = new ArrayList<>();
+            if (be instanceof TileCrystalWirelessIO w && w.inputMode.get()) from.addAll(w.getReceivers());
+            if (be instanceof TileCrystalDirectIO d && !d.outputMode.get()) from.add(p.relative(d.facing.get()));
+            for (BlockPos b : from) {
+                var claim = WardFtb.claim(level, b.getX() >> 4, b.getZ() >> 4);
+                if (claim.isPresent() && myTeam != null && !claim.get().team().equals(myTeam)) return true;
+            }
+            if (be instanceof ICrystalLink link) queue.addAll(link.getLinks());
+        }
+        return false;
+    }
+
+    @Override
+    public boolean hasStaticFX() {
+        return false;
+    }
+
+    @Override
+    public CrystalFXBase createStaticFX() {
+        return null;
+    }
+
+    @Override
+    public Vec3D getBeamLinkPos(BlockPos linkTo) {
+        return new Vec3D(worldPosition.getX() + 0.5, worldPosition.getY() + 0.6, worldPosition.getZ() + 0.5);
+    }
+
+    @Override
+    public boolean renderBeamTermination() {
+        return true;
+    }
+
+    // ------------------------------------------------------------------ ticking
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(level instanceof ServerLevel sl)) return;
+        tickSent = tickGot = 0;
+        if (surge > 0 || surgeCooldown > 0) {
+            int[] s = RiftLogic.surgeTick(surge, surgeCooldown);
+            boolean ended = surge > 0 && s[0] == 0;
+            surge = s[0];
+            surgeCooldown = s[1];
+            if (ended) resize();
+        }
+        if (tier() == RiftLogic.CREATIVE && mode != RiftLogic.MODE_OUT) opStorage.modifyEnergyStored(cap() - stored());
+        if (online) faces(sl);
+        if (++timer >= 20) {
+            timer = 0;
+            second(sl);
+        }
+    }
+
+    /** Push / pull on each face (#11), within the rate; an Energy Core next door follows reserve / emergency (#55). */
+    private void faces(ServerLevel sl) {
+        long budgetIn = rate(), budgetOut = rate();
+        for (Direction d : Direction.values()) {
+            int f = faces[d.ordinal()];
+            if (f == RiftLogic.FACE_OFF) continue;
+            BlockPos np = worldPosition.relative(d);
+            if (!sl.isLoaded(np)) continue;
+            BlockEntity be = sl.getBlockEntity(np);
+            if (be == null || be instanceof RiftCrystalTile || be instanceof TileCrystalBase) continue;
+            long[] core = coreOf(be);
+            if (f == RiftLogic.FACE_PULL && mode != RiftLogic.MODE_OUT && budgetIn > 0) {
+                if (core != null && !RiftLogic.coreMayGive(reservePct, core[0], core[1])) continue;
+                long room = mode == RiftLogic.MODE_BOTH ? cap() - stored() : cap() - stored();
+                long want = Math.min(budgetIn, room);
+                if (want <= 0) continue;
+                long got = EnergyUtils.extractEnergy(be, want, d.getOpposite(), false);
+                if (got > 0) {
+                    opStorage.modifyEnergyStored(got);
+                    budgetIn -= got;
+                    faceIn += got;
+                    secFaceIn += got;
+                }
+            } else if (f == RiftLogic.FACE_PUSH && mode != RiftLogic.MODE_IN && budgetOut > 0) {
+                if (core != null && !RiftLogic.coreMayTake(emergencyPct, core[0], core[1])) continue;
+                long give = Math.min(budgetOut, stored());
+                if (give <= 0) continue;
+                long sent = EnergyUtils.insertEnergy(be, give, d.getOpposite(), false);
+                if (sent > 0) {
+                    opStorage.modifyEnergyStored(-sent);
+                    budgetOut -= sent;
+                    faceOut += sent;
+                    secFaceOut += sent;
+                }
+            }
+        }
+    }
+
+    /** {stored, max} of the Draconic Energy Core behind this block (the core or one of its pylons), or null. */
+    static long[] coreOf(BlockEntity be) {
+        TileEnergyCore core = be instanceof TileEnergyCore c ? c : be instanceof TileEnergyPylon p && p.coreOffset.notNull() ? p.getCore() : null;
+        if (core == null) return null;
+        return new long[]{core.energy.getOPStored(), core.energy.getMaxOPStored()};
+    }
+
+    /** The core next to this crystal, for the screen: {stored, max} or null. */
+    public long[] nearCore() {
+        if (level == null) return null;
+        for (Direction d : Direction.values()) {
+            BlockPos np = worldPosition.relative(d);
+            if (!level.isLoaded(np)) continue;
+            long[] c = coreOf(level.getBlockEntity(np));
+            if (c != null) return c;
+        }
+        return null;
+    }
+
+    private void second(ServerLevel sl) {
+        RiftEngine eng = RiftEngine.INSTANCE;
+        RiftChannel ch = eng.channel(channel);
+        signal = sl.hasNeighborSignal(worldPosition);
+        boolean was = online;
+        String why;
+        RiftChannel.Member m = ch == null ? null : ch.members.get(RiftChannel.key(sl.dimension().identifier().toString(), worldPosition.asLong()));
+        if (channel == null) why = "no_channel";
+        else if (ch == null) why = "channel_gone";
+        else if (!access(ch)) why = "no_access";
+        else if (m != null && !m.enabled) why = "disabled";
+        else if (!RiftLogic.redstoneAllows(redstone, signal)) why = "redstone";
+        else why = null;
+        online = why == null;
+        if (online && sl.getGameTime() % 100 == timer) forbidden = networkForbidden();
+        if (online && forbidden) why = "forbidden";
+        status = why != null ? why : engineNote.isEmpty() ? "running" : engineNote;
+        if (ch != null && m == null && channel != null) eng.index(this, channel); // re-joined after the member list lost it
+        if (ch != null && m != null) {
+            m.lastSeen = sl.getGameTime();
+            m.mode = mode;
+        }
+        if (was != online && ch != null) {
+            if (online) eng.cameOnline(ch, sl, worldPosition);
+            else eng.wentOffline(ch, sl, worldPosition);
+        }
+        boolean wanted = isSink() && want() > 0 && cap() - stored() > cap() / 2;
+        dry = wanted && secGot == 0 && secFaceIn == 0 ? dry + 1 : 0;
+        lastSent = secSent / 20;
+        lastGot = secGot / 20;
+        faceIn = secFaceIn / 20;
+        faceOut = secFaceOut / 20;
+        secSent = secGot = secFaceIn = secFaceOut = 0;
+        chunkLoad(sl);
+        // client look: colour, icon, flow level (eight steps), peers for link beams
+        int col = ch == null ? 0x707080 : ch.colour, ic = ch == null ? 0 : ch.icon;
+        int fl = online ? (int) Math.min(8, Math.ceil(8.0 * Math.max(lastSent, lastGot) / Math.max(1, rate()))) : 0;
+        List<BlockPos> pe = peers(sl, ch);
+        if (col != colour || ic != icon || fl != flowLevel || !pe.equals(peers) || was != online) {
+            colour = col;
+            icon = ic;
+            flowLevel = fl;
+            peers.clear();
+            peers.addAll(pe);
+            updateBlock();
+        }
+        level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        setChanged();
+    }
+
+    /** Same-channel members within 48 blocks: the link beams (#61) run to them. Only the lower position draws a pair. */
+    private List<BlockPos> peers(ServerLevel sl, RiftChannel ch) {
+        List<BlockPos> out = new ArrayList<>();
+        if (ch == null || !online) return out;
+        for (RiftNode n : RiftEngine.INSTANCE.loaded(ch.id)) {
+            var t = n.riftTile();
+            if (t == this || t.getLevel() != sl || !n.riftOnline()) continue;
+            if (t.getBlockPos().distSqr(worldPosition) > 48 * 48 || t.getBlockPos().asLong() < worldPosition.asLong()) continue;
+            out.add(t.getBlockPos().subtract(worldPosition));
+            if (out.size() >= 8) break;
+        }
+        return out;
+    }
+
+    private boolean access(RiftChannel ch) {
+        RiftLogic.Role r = RiftEngine.INSTANCE.role(ch, owner);
+        return switch (mode) {
+            case RiftLogic.MODE_IN -> r.send;
+            case RiftLogic.MODE_OUT -> r.receive;
+            default -> r.send && r.receive;
+        };
+    }
+
+    /** #56: keep this chunk loaded for OP (free when a Ward Crystal already holds it). */
+    private void chunkLoad(ServerLevel sl) {
+        boolean want = loadChunk && tu().chunkLoading() && channel != null;
+        if (want && !RiftTickets.wardHolds(sl, worldPosition)) {
+            long pay = tu().chunkLoadCost() * 20;
+            if (tier() != RiftLogic.CREATIVE && stored() < pay) want = false;
+            else if (tier() != RiftLogic.CREATIVE) opStorage.modifyEnergyStored(-pay);
+        }
+        if (want != loadedChunk) {
+            loadedChunk = want;
+            RiftTickets.set(sl, worldPosition, want);
+        }
+    }
+
+    public boolean chunkLoaded() {
+        return loadedChunk;
+    }
+
+    public void surge(ServerPlayer p) {
+        surge = tu().surgeSeconds() * 20;
+        surgeCooldown = tu().surgeCooldown() * 20;
+        resize();
+    }
+
+    public boolean canSurge() {
+        return RiftLogic.canSurge(surge, surgeCooldown);
+    }
+
+    public int surgeLeft() { return surge / 20; }
+    public int surgeCooldown() { return surgeCooldown / 20; }
+
+    // ------------------------------------------------------------------ lifecycle
+
+    private ServerPlayer placer;
+
+    @Override
+    public void onTilePlaced(BlockPlaceContext context, BlockState state) {
+        super.onTilePlaced(context, state);
+        if (context.getPlayer() != null) {
+            owner = context.getPlayer().getUUID();
+            ownerName = context.getPlayer().getGameProfile().name();
+            if (context.getPlayer() instanceof ServerPlayer sp) placer = sp;
+        }
+        resize();
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        resize();
+        if (level instanceof ServerLevel && channel != null) RiftEngine.INSTANCE.index(this, channel);
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        unloaded();
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        unloaded();
+    }
+
+    private void unloaded() {
+        if (!(level instanceof ServerLevel sl)) return;
+        RiftChannel ch = RiftEngine.INSTANCE.channel(channel);
+        RiftEngine.INSTANCE.unindex(this);
+        if (online && ch != null) RiftEngine.INSTANCE.wentOffline(ch, sl, worldPosition);
+        online = false;
+    }
+
+    /** Broken (not unloaded): leave the channel's member list, give back the chunk ticket. */
+    void onBroken() {
+        if (!(level instanceof ServerLevel sl)) return;
+        RiftMembers.leave(this, sl, null);
+        RiftTickets.set(sl, worldPosition, false);
+    }
+
+    // ------------------------------------------------------------------ channel membership
+
+    /** Join a channel (null = leave). Permission was checked by the caller. */
+    public void setChannel(UUID id, ServerPlayer actor) {
+        if (!(level instanceof ServerLevel sl)) return;
+        if (channel != null && !channel.equals(id)) RiftMembers.leave(this, sl, actor);
+        channel = id;
+        if (id != null) RiftMembers.join(this, sl, actor);
+        online = false;
+        timer = 19;
+        changed();
+    }
+
+    public UUID channel() { return channel; }
+    public String status() { return status; }
+    public boolean online() { return online; }
+    public String ownerName() { return ownerName; }
+    public UUID owner() { return owner; }
+    public int mode() { return mode; }
+    public int face(int i) { return faces[i]; }
+    public long rateLimit() { return rateLimit; }
+    public int redstone() { return redstone; }
+    public int cmpMode() { return cmpMode; }
+    public boolean loadChunkOn() { return loadChunk; }
+    public boolean upgrade() { return upgrade; }
+    public boolean beam() { return beam; }
+    public int reservePct() { return reservePct; }
+    public int emergencyPct() { return emergencyPct; }
+    public long lastSent() { return lastSent; }
+    public long lastGot() { return lastGot; }
+    public long faceIn() { return faceIn; }
+    public long faceOut() { return faceOut; }
+    public boolean signal() { return signal; }
+    public boolean forbidden() { return forbidden; }
+    public long storedOP() { return stored(); }
+    public long capOP() { return cap(); }
+    public int colour() { return colour; }
+    public int icon() { return icon; }
+    public int flowLevel() { return flowLevel; }
+    public List<BlockPos> peers() { return peers; }
+
+    public void setMode(int v) { mode = RiftLogic.clamp(v, 0, 2); resize(); changed(); }
+    public void setFace(int i, int v) { faces[RiftLogic.clamp(i, 0, 5)] = RiftLogic.clamp(v, 0, 2); changed(); }
+    public void setRateLimit(long v) { rateLimit = RiftLogic.clamp(v, 0, tu().rate(tier())); resize(); changed(); }
+    public void setPriority(int v) { priority = RiftLogic.clamp(v, -99, 99); changed(); }
+    public void setOverflow(boolean v) { overflow = v; changed(); }
+    public void setRedstone(int v) { redstone = Math.floorMod(v, 3); changed(); }
+    public void setCmpMode(int v) { cmpMode = Math.floorMod(v, 2); changed(); }
+    public void setWireless(int v) { wireless = Math.floorMod(v, 3); changed(); wirelessChanged(); }
+    public void setLoadChunk(boolean v) { loadChunk = v; changed(); }
+    public void setBeam(boolean v) { beam = v; changed(); }
+    public void setReserve(int v) { reservePct = RiftLogic.clamp(v, 0, 100); changed(); }
+    public void setEmergency(int v) { emergencyPct = RiftLogic.clamp(v, 0, 100); changed(); }
+    public void setUpgrade(boolean v) { upgrade = v; changed(); }
+    public int priorityValue() { return priority; }
+    public boolean overflowOn() { return overflow; }
+
+    private void changed() {
+        updateBlock();
+        setChanged();
+    }
+
+    // ------------------------------------------------------------------ settings that travel (#20)
+
+    public CompoundTag settingsTag() {
+        CompoundTag t = new CompoundTag();
+        if (channel != null) t.putString("ch", channel.toString());
+        t.putInt("mode", mode);
+        t.putIntArray("faces", faces.clone());
+        t.putLong("rate", rateLimit);
+        t.putInt("prio", priority);
+        t.putBoolean("over", overflow);
+        t.putInt("red", redstone);
+        t.putInt("cmp", cmpMode);
+        t.putInt("wr", wireless);
+        t.putBoolean("load", loadChunk);
+        t.putBoolean("up", upgrade);
+        t.putBoolean("beam", beam);
+        t.putInt("res", reservePct);
+        t.putInt("emg", emergencyPct);
+        t.putInt("tier", tier());
+        return t;
+    }
+
+    private boolean isDefault() {
+        return channel == null && mode == RiftLogic.MODE_IN && java.util.Arrays.stream(faces).allMatch(f -> f == 0) && rateLimit == 0 && priority == 0
+                && !overflow && redstone == 0 && cmpMode == 0 && wireless == 0 && !loadChunk && !upgrade && beam && reservePct == 0 && emergencyPct == 100;
+    }
+
+    /** Apply saved settings; the channel (and the installed upgrade) only when {@code withChannel}. */
+    public void applySettings(CompoundTag t, boolean withChannel) {
+        mode = RiftLogic.clamp(t.getIntOr("mode", mode), 0, 2);
+        int[] f = t.getIntArray("faces").orElse(new int[6]);
+        for (int i = 0; i < 6 && i < f.length; i++) faces[i] = RiftLogic.clamp(f[i], 0, 2);
+        rateLimit = RiftLogic.clamp(t.getLongOr("rate", 0), 0, tu().rate(tier()));
+        priority = RiftLogic.clamp(t.getIntOr("prio", 0), -99, 99);
+        overflow = t.getBooleanOr("over", false);
+        redstone = RiftLogic.clamp(t.getIntOr("red", 0), 0, 2);
+        cmpMode = RiftLogic.clamp(t.getIntOr("cmp", 0), 0, 1);
+        wireless = RiftLogic.clamp(t.getIntOr("wr", 0), 0, 2);
+        loadChunk = t.getBooleanOr("load", false);
+        beam = t.getBooleanOr("beam", true);
+        reservePct = RiftLogic.clamp(t.getIntOr("res", 0), 0, 100);
+        emergencyPct = RiftLogic.clamp(t.getIntOr("emg", 100), 0, 100);
+        if (withChannel) upgrade = t.getBooleanOr("up", false);
+        resize();
+        changed();
+    }
+
+    public void resetSettings() {
+        mode = RiftLogic.MODE_IN;
+        java.util.Arrays.fill(faces, 0);
+        rateLimit = 0;
+        priority = 0;
+        overflow = false;
+        redstone = 0;
+        cmpMode = 0;
+        wireless = 0;
+        loadChunk = false;
+        beam = true;
+        reservePct = 0;
+        emergencyPct = 100;
+        resize();
+        changed();
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (!isDefault()) components.set(RiftContent.SETTINGS.get(), CustomData.of(settingsTag()));
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        CustomData d = components.get(RiftContent.SETTINGS.get());
+        ServerPlayer p = placer;
+        placer = null;
+        if (d == null || !(level instanceof ServerLevel)) return;
+        CompoundTag t = d.copyTag();
+        applySettings(t, true);
+        UUID ch = RiftChannel.uuid(t.getStringOr("ch", ""));
+        RiftChannel c = RiftEngine.INSTANCE.channel(ch);
+        if (c != null && p != null && RiftMembers.mayJoin(p, c, mode)) {
+            setChannel(ch, p);
+            p.sendSystemMessage(Component.translatable("msg.draconicascension.rift.restored", c.name).withStyle(ChatFormatting.LIGHT_PURPLE));
+        } else if (p != null) p.sendSystemMessage(Component.translatable("msg.draconicascension.rift.restored_no_channel").withStyle(ChatFormatting.GOLD));
+    }
+
+    // ------------------------------------------------------------------ interaction, HUD, comparator
+
+    @Override
+    public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
+            if (player instanceof ServerPlayer sp && hand == InteractionHand.MAIN_HAND) {
+                if (!RiftUi.canEdit(this, sp)) sp.sendOverlayMessage(Component.translatable("msg.draconicascension.rift.no_edit").withStyle(ChatFormatting.RED));
+                else {
+                    resetSettings();
+                    sp.sendOverlayMessage(Component.translatable("msg.draconicascension.rift.reset").withStyle(ChatFormatting.LIGHT_PURPLE));
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if (player.getMainHandItem().getItem() instanceof RiftItems.Upgrade) return InteractionResult.PASS;
+        if (level.isClientSide() && hand == InteractionHand.MAIN_HAND) RiftContent.openScreen.accept(worldPosition);
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public void addDisplayData(List<Component> displayList) {
+        displayList.add(Component.translatable("hud.draconicascension.rift.status." + status).withStyle(online ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
+        displayList.add(Component.translatable("hud.draconicascension.rift.flow", RiftLogic.shortNumber(lastSent + faceIn), RiftLogic.shortNumber(lastGot + faceOut))
+                .withStyle(ChatFormatting.GRAY));
+    }
+
+    public int comparator() {
+        return cmpMode == RiftLogic.CMP_FLOW ? RiftLogic.comparator(Math.max(lastSent, lastGot), rate()) : RiftLogic.comparator(stored(), cap());
+    }
+
+    // ------------------------------------------------------------------ save / sync
+
+    @Override
+    public boolean saveToItem() {
+        return false;
+    }
+
+    @Override
+    public void writeToItemStack(CompoundTag nbt, boolean willHarvest) {}
+
+    @Override
+    public void writeExtraNBT(CompoundTag tag) {
+        super.writeExtraNBT(tag);
+        tag.put("rc_set", settingsTag());
+        if (owner != null) tag.putString("rc_owner", owner.toString());
+        tag.putString("rc_owner_name", ownerName);
+        tag.putInt("rc_surge", surge);
+        tag.putInt("rc_cd", surgeCooldown);
+        tag.putBoolean("rc_on", online);
+        tag.putBoolean("rc_lc", loadedChunk);
+        tag.putInt("rc_col", colour);
+        tag.putInt("rc_icon", icon);
+        tag.putInt("rc_flow", flowLevel);
+        long[] pe = new long[peers.size()];
+        for (int i = 0; i < pe.length; i++) pe[i] = peers.get(i).asLong();
+        tag.putLongArray("rc_peers", pe);
+    }
+
+    @Override
+    public void readExtraNBT(CompoundTag tag) {
+        super.readExtraNBT(tag);
+        CompoundTag s = tag.getCompoundOrEmpty("rc_set");
+        UUID oldChannel = channel;
+        if (!s.isEmpty()) {
+            channel = RiftChannel.uuid(s.getStringOr("ch", ""));
+            applyFields(s);
+        }
+        UUID o = RiftChannel.uuid(tag.getStringOr("rc_owner", ""));
+        if (o != null) owner = o;
+        ownerName = tag.getStringOr("rc_owner_name", ownerName);
+        surge = tag.getIntOr("rc_surge", 0);
+        surgeCooldown = tag.getIntOr("rc_cd", 0);
+        online = tag.getBooleanOr("rc_on", online);
+        loadedChunk = tag.getBooleanOr("rc_lc", loadedChunk);
+        colour = tag.getIntOr("rc_col", colour);
+        icon = tag.getIntOr("rc_icon", icon);
+        flowLevel = tag.getIntOr("rc_flow", flowLevel);
+        peers.clear();
+        for (long l : tag.getLongArray("rc_peers").orElse(new long[0])) peers.add(BlockPos.of(l));
+        resize();
+        if (level instanceof ServerLevel && !isRemoved() && channel != null && !channel.equals(oldChannel)) RiftEngine.INSTANCE.index(this, channel);
+    }
+
+    private void applyFields(CompoundTag t) {
+        mode = RiftLogic.clamp(t.getIntOr("mode", mode), 0, 2);
+        int[] f = t.getIntArray("faces").orElse(new int[6]);
+        for (int i = 0; i < 6 && i < f.length; i++) faces[i] = RiftLogic.clamp(f[i], 0, 2);
+        rateLimit = Math.max(0, t.getLongOr("rate", 0));
+        priority = t.getIntOr("prio", 0);
+        overflow = t.getBooleanOr("over", false);
+        redstone = RiftLogic.clamp(t.getIntOr("red", 0), 0, 2);
+        cmpMode = RiftLogic.clamp(t.getIntOr("cmp", 0), 0, 1);
+        wireless = RiftLogic.clamp(t.getIntOr("wr", 0), 0, 2);
+        loadChunk = t.getBooleanOr("load", false);
+        upgrade = t.getBooleanOr("up", false);
+        beam = t.getBooleanOr("beam", true);
+        reservePct = RiftLogic.clamp(t.getIntOr("res", 0), 0, 100);
+        emergencyPct = RiftLogic.clamp(t.getIntOr("emg", 100), 0, 100);
+    }
+
+    /** Capability for cables (#11): only on push / pull faces; null side (internal) always. */
+    public IOPStorage cap(Direction side) {
+        if (side == null) return opStorage;
+        return faces[side.ordinal()] == RiftLogic.FACE_OFF ? null : opStorage;
+    }
+}

@@ -92,6 +92,13 @@ public final class WardTickets {
         return refused;
     }
 
+    /** Does any Ward Crystal keep this chunk loaded? (Rift crystals then load it for free, DA 1.4.0.) */
+    public static boolean holds(ServerLevel level, long chunk) {
+        var m = HELD.get(level);
+        if (m != null) for (LongSet s : m.values()) if (s.contains(chunk)) return true;
+        return false;
+    }
+
     public static void releaseAll(ServerLevel level, BlockPos owner) {
         sync(level, owner, new long[0]);
     }
