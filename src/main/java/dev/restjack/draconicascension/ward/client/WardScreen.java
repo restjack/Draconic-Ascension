@@ -131,10 +131,23 @@ final class WardScreen extends ModularGuiScreen {
         // map data
         private int vr = 2;
         private byte[] colours = new byte[0], claims = new byte[0], biomes = new byte[0];
-        // One shared texture for the map terrain (only one Ward screen is open at a time).
-        private static final Identifier TERRAIN_ID = Identifier.fromNamespaceAndPath("draconicascension", "dynamic/ward_map");
-        private static net.minecraft.client.renderer.texture.DynamicTexture terrainTex;
+        // Shared textures (only one Ward screen is open at a time): map terrain, map overlays, stats sparkline.
+        private static final Layer TERRAIN = new Layer("ward_map"), OVERLAY = new Layer("ward_map_overlay"), SPARK = new Layer("ward_spark");
         private static byte[] terrainFrom;
+        // Overlay texture inputs: ovVer counts changes to warded / loaded / claims / heat; the rest are compared per frame.
+        private int ovVer, ovBuilt = -1, ovVr, ovRange;
+        private boolean ovRun, ovClaims, ovHeat;
+        private double ovX, ovY;
+        // Sparkline texture inputs
+        private JsonArray sparkFrom;
+        private double sparkX, sparkY;
+        // heat per chunk ("cr" rows) and their sum, built on receive
+        private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap heatAt = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+        private long heatTotal;
+        // Power page rows, rebuilt when their inputs change
+        private List<WardLogic.Row> rowsCache;
+        private JsonObject rowsS;
+        private int rowsW, rowsL, rowsO;
         private List<String> claimNames = List.of(""), biomePalette = List.of();
         private int ownClaim;
         private long hover = Long.MIN_VALUE, marked = Long.MIN_VALUE;
@@ -519,6 +532,7 @@ final class WardScreen extends ModularGuiScreen {
             boolean now = WardLogic.has(o, flag);
             if (flag == WardLogic.LOADING && !now) {
                 loadedSet.clear();
+                ovVer++;
                 if (tool == 1) tool = 0;
             }
             String word = str(now ? "on_lower" : "off_lower");
@@ -686,11 +700,7 @@ final class WardScreen extends ModularGuiScreen {
         }
 
         private double heat(int dx, int dz) {
-            for (JsonElement e : s.getAsJsonArray("cr")) {
-                JsonArray a = e.getAsJsonArray();
-                if (a.get(0).getAsInt() == dx && a.get(1).getAsInt() == dz) return a.get(2).getAsInt();
-            }
-            return 0;
+            return heatAt.get(WardLogic.key(dx, dz));
         }
 
         private String biomeName(int dx, int dz) {
@@ -811,6 +821,7 @@ final class WardScreen extends ModularGuiScreen {
                     loadedSet.remove(k);
                 }
             }
+            ovVer++;
             if (!ok) return;
             dragCount++;
             dragCells.add(dx);
@@ -844,6 +855,7 @@ final class WardScreen extends ModularGuiScreen {
                     if (!warded.contains(k) && !(tu.respectClaims() && claimKind(dx, dz) == 2) && !(!tu.allowOverlap() && otherAt.containsKey(k))) cand.add(new long[]{(long) dx * dx + (long) dz * dz, k});
                 }
             cand.sort(Comparator.comparingLong(v -> v[0]));
+            ovVer++;
             int added = 0;
             for (long[] v : cand) {
                 if (warded.size() >= budget()) break;
@@ -860,6 +872,7 @@ final class WardScreen extends ModularGuiScreen {
             warded.clear();
             warded.add(WardLogic.key(0, 0));
             loadedSet.clear();
+            ovVer++;
             say("amber", "msg.cleared");
             send("clear");
         }
@@ -953,36 +966,22 @@ final class WardScreen extends ModularGuiScreen {
              */
             private void terrain(GuiRender r, int sp, int x, int y, int size) {
                 if (terrainFrom != colours) {
-                    if (terrainTex == null || terrainTex.getPixels() == null || terrainTex.getPixels().getWidth() != sp) {
-                        if (terrainTex != null) terrainTex.close();
-                        terrainTex = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "draconicascension ward map", sp, sp, false);
-                        Minecraft.getInstance().getTextureManager().register(TERRAIN_ID, terrainTex);
-                    }
-                    var img = terrainTex.getPixels();
+                    var img = TERRAIN.image(sp, sp);
                     for (int j = 0; j < sp; j++)
                         for (int i = 0; i < sp; i++) {
                             int packed = colours[j * sp + i] & 0xFF;
                             img.setPixel(i, j, packed == 0 ? 0xFF2A2A2A : 0xFF000000 | MapColor.getColorFromPackedId(packed));
                         }
-                    terrainTex.upload();
+                    TERRAIN.upload();
                     terrainFrom = colours;
                 }
-                // Same transform GuiRender applies to its own draws (zoom / pan live in r.pose()).
-                var g = r.guiGraphicsWrapper();
-                var m = r.pose().last().pose();
-                g.pose().pushMatrix();
-                try {
-                    g.pose().mul(new org.joml.Matrix3x2f(m.m00(), m.m01(), m.m10(), m.m11(), m.m30(), m.m31()));
-                    g.blit(TERRAIN_ID, x, y, x + size, y + size, 0F, 1F, 0F, 1F);
-                } finally {
-                    g.pose().popMatrix();
-                }
+                TERRAIN.draw(r, x, y, size, size);
             }
 
             @Override
             public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
                 double x0 = xMin(), y0 = yMin();
-                int n = n(), c = cell(), ox = ox(), side = n * c;
+                int n = n(), c = cell(), ox = ox();
                 r.rect(x0, y0, MAP_S, MAP_S, 0xFF101010);
                 r.pushScissorRect(x0, y0, MAP_S, MAP_S);
                 // zoom: everything below is drawn in unzoomed map coordinates, scaled about the map corner and shifted by the pan
@@ -994,38 +993,22 @@ final class WardScreen extends ModularGuiScreen {
                 // terrain: 4 x 4 samples per chunk
                 int sp = n * 4;
                 if (colours.length == sp * sp) terrain(r, sp, (int) (x0 + ox), (int) (y0 + ox), n * c);
+                // claims, wards, heat, loaded stripes, edges, grid, range square: one texture, redrawn only when they change
                 boolean run = running(), claimsOn = has(WardLogic.OV_CLAIMS), heatOn = has(WardLogic.OV_HEAT);
-                for (int j = 0; j < n; j++)
-                    for (int i = 0; i < n; i++) {
-                        int dx = i - vr, dz = j - vr;
-                        long k = WardLogic.key(dx, dz);
-                        double x = x0 + ox + i * c, y = y0 + ox + j * c;
-                        int ck = claimKind(dx, dz);
-                        if (claimsOn && ck != 0) r.rect(x, y, c, c, ck == 1 ? 0x473FBF5A : 0x574A8CFF);
-                        if (otherWard(dx, dz)) dashed(r, x + 1, y + 1, c - 2, c - 2, 0xCCFF6FB0);
-                        if (warded.contains(k)) {
-                            r.rect(x, y, c, c, run ? 0x57FF6FB0 : 0x59787878);
-                            if (heatOn && run) {
-                                int a = (int) Math.round(Math.min(0.55, heat(dx, dz) / 22) * 255);
-                                if (a > 0) r.rect(x, y, c, c, a << 24 | 0xFF2814);
-                            }
-                        }
-                        if (loadedSet.contains(k)) stripes(r, x, y, c, LOADC);
-                    }
-                double lw = Math.max(0.8, c / 14.0);
-                if (claimsOn) {
-                    edges(r, x0, y0, (dx, dz) -> claimKind(dx, dz) == 1, TEAM, lw);
-                    edges(r, x0, y0, (dx, dz) -> claimKind(dx, dz) == 2, OTHER, lw);
-                }
-                edges(r, x0, y0, (dx, dz) -> warded.contains(WardLogic.key(dx, dz)), run ? ROSE : 0xFF9A9A9A, lw);
-                for (int i = 0; i <= n; i++) {
-                    r.rect(x0 + ox + i * c - 0.25, y0 + ox, 0.5, side, 0x38000000);
-                    r.rect(x0 + ox, y0 + ox + i * c - 0.25, side, 0.5, 0x38000000);
-                }
-                // range square (dashed white)
                 int rg = range();
-                double rx = x0 + ox + (vr - rg) * c, ry = y0 + ox + (vr - rg) * c, rs = (2 * rg + 1) * c;
-                dashed(r, rx + 0.5, ry + 0.5, rs - 1, rs - 1, 0xFFFFFFFF);
+                if (ovBuilt != ovVer || ovX != x0 || ovY != y0 || ovVr != vr || ovRun != run || ovClaims != claimsOn || ovHeat != heatOn || ovRange != rg) {
+                    ovBuilt = ovVer;
+                    ovX = x0;
+                    ovY = y0;
+                    ovVr = vr;
+                    ovRun = run;
+                    ovClaims = claimsOn;
+                    ovHeat = heatOn;
+                    ovRange = rg;
+                    overlay(OVERLAY.begin((int) x0, (int) y0, MAP_S + 1, MAP_S + 1), x0, y0, run, claimsOn, heatOn, rg);
+                    OVERLAY.upload();
+                }
+                OVERLAY.draw(r, (int) x0, (int) y0, MAP_S + 1, MAP_S + 1);
                 // crystal: diamond at its block position, black outline
                 double cx = x0 + ox + vr * c, cy = y0 + ox + vr * c;
                 double bx = cx + (s.get("bx").getAsInt() + 0.5) / 16 * c, by = cy + (s.get("bz").getAsInt() + 0.5) / 16 * c, rr = Math.max(2.2, c / 9.0);
@@ -1075,21 +1058,57 @@ final class WardScreen extends ModularGuiScreen {
                 r.popScissor();
             }
 
-            /** Small filled triangle pointing along (ux, uy), centred near (px, py). */
-            private void arrow(GuiRender r, double px, double py, double ux, double uy, double size, int colour) {
-                double nx = -uy, ny = ux, tx = px + ux * size, ty = py + uy * size, bx = px - ux * size * 0.7, by = py - uy * size * 0.7;
-                int steps = (int) Math.ceil(size * 3);
-                for (int i = 0; i <= steps; i++) {
-                    double f = i / (double) steps * 2 - 1, ex = bx + nx * size * 0.8 * f, ey = by + ny * size * 0.8 * f;
-                    int seg = (int) Math.ceil(Math.hypot(tx - ex, ty - ey) * 1.5);
-                    for (int j = 0; j <= seg; j++) {
-                        double g = j / (double) Math.max(1, seg);
-                        r.rect(ex + (tx - ex) * g - 0.5, ey + (ty - ey) * g - 0.5, 1, 1, colour);
+            /** The overlay layers, drawn into the cached texture with the same rects (and pixel snapping) as on screen. */
+            private void overlay(Layer r, double x0, double y0, boolean run, boolean claimsOn, boolean heatOn, int rg) {
+                int n = n(), c = cell(), ox = ox(), side = n * c;
+                for (int j = 0; j < n; j++)
+                    for (int i = 0; i < n; i++) {
+                        int dx = i - vr, dz = j - vr;
+                        long k = WardLogic.key(dx, dz);
+                        double x = x0 + ox + i * c, y = y0 + ox + j * c;
+                        int ck = claimKind(dx, dz);
+                        if (claimsOn && ck != 0) r.rect(x, y, c, c, ck == 1 ? 0x473FBF5A : 0x574A8CFF);
+                        if (otherWard(dx, dz)) dashed(r, x + 1, y + 1, c - 2, c - 2, 0xCCFF6FB0);
+                        if (warded.contains(k)) {
+                            r.rect(x, y, c, c, run ? 0x57FF6FB0 : 0x59787878);
+                            if (heatOn && run) {
+                                int a = (int) Math.round(Math.min(0.55, heat(dx, dz) / 22) * 255);
+                                if (a > 0) r.rect(x, y, c, c, a << 24 | 0xFF2814);
+                            }
+                        }
+                        if (loadedSet.contains(k)) stripes(r, x, y, c, LOADC);
                     }
+                double lw = Math.max(0.8, c / 14.0);
+                if (claimsOn) {
+                    edges(r, x0, y0, (dx, dz) -> claimKind(dx, dz) == 1, TEAM, lw);
+                    edges(r, x0, y0, (dx, dz) -> claimKind(dx, dz) == 2, OTHER, lw);
+                }
+                edges(r, x0, y0, (dx, dz) -> warded.contains(WardLogic.key(dx, dz)), run ? ROSE : 0xFF9A9A9A, lw);
+                for (int i = 0; i <= n; i++) {
+                    r.rect(x0 + ox + i * c - 0.25, y0 + ox, 0.5, side, 0x38000000);
+                    r.rect(x0 + ox, y0 + ox + i * c - 0.25, side, 0.5, 0x38000000);
+                }
+                // range square (dashed white)
+                double rx = x0 + ox + (vr - rg) * c, ry = y0 + ox + (vr - rg) * c, rs = (2 * rg + 1) * c;
+                dashed(r, rx + 0.5, ry + 0.5, rs - 1, rs - 1, 0xFFFFFFFF);
+            }
+
+            /**
+             * Small filled triangle pointing along (ux, uy), centred near (px, py): base 0.7 size behind, tip 1 size ahead,
+             * base half width 0.8 size. Drawn as 1 px strips across the turned axis (was ~150 one-pixel dots, whose half
+             * pixel overhang the 0.5 margin keeps).
+             */
+            private void arrow(GuiRender r, double px, double py, double ux, double uy, double size, int colour) {
+                float a = (float) Math.atan2(uy, ux);
+                double from = -size * 0.7 - 0.5, len = size * 1.7 + 1, half = size * 0.8;
+                int k = (int) Math.ceil(len);
+                for (int i = 0; i < k; i++) {
+                    double hw = half * (1 - (i + 0.5) / k) + 0.5;
+                    turned(r, px, py, a, from + i * len / k, -hw, len / k, hw * 2, colour);
                 }
             }
 
-            private void edges(GuiRender r, double x0, double y0, CellTest in, int colour, double lw) {
+            private void edges(Layer r, double x0, double y0, CellTest in, int colour, double lw) {
                 int n = n(), c = cell(), ox = ox();
                 for (int j = 0; j < n; j++)
                     for (int i = 0; i < n; i++) {
@@ -1103,14 +1122,14 @@ final class WardScreen extends ModularGuiScreen {
                     }
             }
 
-            private void dashed(GuiRender r, double x, double y, double w, double h, int colour) {
+            private void dashed(Layer r, double x, double y, double w, double h, int colour) {
                 for (double d = 0; d < w; d += 5) r.rect(x + d, y, Math.min(3, w - d), 1, colour);
                 for (double d = 0; d < w; d += 5) r.rect(x + d, y + h - 1, Math.min(3, w - d), 1, colour);
                 for (double d = 0; d < h; d += 5) r.rect(x, y + d, 1, Math.min(3, h - d), colour);
                 for (double d = 0; d < h; d += 5) r.rect(x + w - 1, y + d, 1, Math.min(3, h - d), colour);
             }
 
-            private void stripes(GuiRender r, double x, double y, int c, int colour) {
+            private void stripes(Layer r, double x, double y, int c, int colour) {
                 double step = Math.max(3, c / 4.0), w = Math.max(0.6, c / 12.0);
                 for (double sOff = -c; sOff < c; sOff += step)
                     for (int t = 0; t < c; t++) {
@@ -1119,11 +1138,114 @@ final class WardScreen extends ModularGuiScreen {
                     }
             }
 
+            /** Diamond of radius rr (centre to corner): one square turned 45 degrees. */
             private void diamond(GuiRender r, double cx, double cy, double rr, int colour) {
-                for (double dy = -rr; dy <= rr; dy += 0.5) {
-                    double half = rr - Math.abs(dy);
-                    r.rect(cx - half, cy + dy, half * 2, 0.5, colour);
+                double h = rr / Math.sqrt(2);
+                turned(r, cx, cy, (float) (Math.PI / 4), -h, -h, h * 2, h * 2, colour);
+            }
+        }
+
+        /**
+         * One rect of any size in a frame turned by {@code a} radians about (cx, cy). The size comes from the pose, so
+         * GuiRender's whole-pixel rounding of rect corners does not touch it.
+         */
+        private static void turned(GuiRender r, double cx, double cy, float a, double x, double y, double w, double h, int colour) {
+            if (w <= 0 || h <= 0) return;
+            var pose = r.pose();
+            pose.pushPose();
+            pose.translate(cx, cy, 0);
+            pose.mulPose(com.mojang.math.Axis.ZP.rotation(a));
+            pose.translate(x, y, 0);
+            pose.scale((float) w, (float) h, 1);
+            r.rect(0, 0, 1, 1, colour);
+            pose.popPose();
+        }
+
+        /**
+         * A cached GUI picture: drawn once in software with the same rects (corners cast to int, colours alpha blended,
+         * same order) GuiRender would draw every frame, uploaded to a texture and then drawn with one blit per frame.
+         */
+        private static final class Layer {
+            private final Identifier id;
+            private net.minecraft.client.renderer.texture.DynamicTexture tex;
+            // premultiplied RGBA canvas; (ox, oy) = the GUI pixel at its top left
+            private float[] px = new float[0];
+            private int w, h, ox, oy;
+
+            Layer(String path) {
+                id = Identifier.fromNamespaceAndPath("draconicascension", "dynamic/" + path);
+            }
+
+            /** The texture's image, a new texture when the size changed (registering it closes the old one). */
+            com.mojang.blaze3d.platform.NativeImage image(int width, int height) {
+                var img = tex == null ? null : tex.getPixels();
+                if (img == null || img.getWidth() != width || img.getHeight() != height) {
+                    tex = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "draconicascension " + id.getPath(), width, height, false);
+                    Minecraft.getInstance().getTextureManager().register(id, tex);
                 }
+                return tex.getPixels();
+            }
+
+            /** Start a clear canvas of width x height GUI pixels with GUI pixel (x, y) at its top left. */
+            Layer begin(int x, int y, int width, int height) {
+                ox = x;
+                oy = y;
+                w = width;
+                h = height;
+                if (px.length < w * h * 4) px = new float[w * h * 4];
+                else java.util.Arrays.fill(px, 0, w * h * 4, 0F);
+                return this;
+            }
+
+            /** Same as {@link GuiRender#rect(double, double, double, double, int)} (screen coordinates). */
+            void rect(double x, double y, double width, double height, int argb) {
+                double x1 = x + width, y1 = y + height;
+                int l = Math.max(0, (int) Math.min(x, x1) - ox), r = Math.min(w, (int) Math.max(x, x1) - ox);
+                int t = Math.max(0, (int) Math.min(y, y1) - oy), b = Math.min(h, (int) Math.max(y, y1) - oy);
+                float a = (argb >>> 24) / 255F, keep = 1 - a;
+                float cr = (argb >> 16 & 255) / 255F * a, cg = (argb >> 8 & 255) / 255F * a, cb = (argb & 255) / 255F * a;
+                for (int j = t; j < b; j++)
+                    for (int i = l; i < r; i++) {
+                        int o = (j * w + i) * 4;
+                        px[o] = cr + px[o] * keep;
+                        px[o + 1] = cg + px[o + 1] * keep;
+                        px[o + 2] = cb + px[o + 2] * keep;
+                        px[o + 3] = a + px[o + 3] * keep;
+                    }
+            }
+
+            /** Canvas (from {@link #begin}) to the texture. */
+            void upload() {
+                if (w > 0 && px.length >= w * h * 4) {
+                    var img = image(w, h);
+                    for (int j = 0; j < h; j++)
+                        for (int i = 0; i < w; i++) {
+                            int o = (j * w + i) * 4;
+                            float a = px[o + 3];
+                            img.setPixel(i, j, a <= 0 ? 0 : Math.round(a * 255) << 24 | channel(px[o], a) << 16 | channel(px[o + 1], a) << 8 | channel(px[o + 2], a));
+                        }
+                }
+                tex.upload();
+            }
+
+            private static int channel(float premultiplied, float a) {
+                return Math.min(255, Math.round(premultiplied / a * 255));
+            }
+
+            /** One blit at (x, y), width x height GUI pixels, under the current pose (zoom / pan live in r.pose()). */
+            void draw(GuiRender r, int x, int y, int width, int height) {
+                if (tex == null) return;
+                r.flush(); // own strata, so the GUI renderer keeps painter order between this blit and the rects around it
+                var g = r.guiGraphicsWrapper();
+                var m = r.pose().last().pose();
+                g.pose().pushMatrix();
+                try {
+                    g.pose().mul(new org.joml.Matrix3x2f(m.m00(), m.m01(), m.m10(), m.m11(), m.m30(), m.m31()));
+                    g.blit(id, x, y, x + width, y + height, 0F, 1F, 0F, 1F);
+                } finally {
+                    g.pose().popMatrix();
+                }
+                r.flush();
             }
         }
 
@@ -1387,10 +1509,7 @@ final class WardScreen extends ModularGuiScreen {
         // ============================================================================================ Stats page
 
         private long blockedNow() {
-            if (!running()) return 0;
-            long t = 0;
-            for (JsonElement e : s.getAsJsonArray("cr")) t += e.getAsJsonArray().get(2).getAsInt();
-            return t;
+            return running() ? heatTotal : 0;
         }
 
         private void buildStats(GuiElement<?> root) {
@@ -1429,6 +1548,20 @@ final class WardScreen extends ModularGuiScreen {
                 JsonArray sp = s.getAsJsonArray("spark");
                 if (sp.size() < 2) return;
                 double x0 = xMin(), y0 = yMin(), w = xSize(), h = ySize();
+                // the graph changes only with a new "spark" array (or when the window moves): drawn into a texture then
+                int tw = (int) w + 1, th = (int) h + 1;
+                if (sparkFrom != sp || sparkX != x0 || sparkY != y0 || SPARK.w != tw || SPARK.h != th) {
+                    sparkFrom = sp;
+                    sparkX = x0;
+                    sparkY = y0;
+                    graph(SPARK.begin((int) x0, (int) y0, tw, th), sp, x0, y0, w, h);
+                    SPARK.upload();
+                }
+                SPARK.draw(r, (int) x0, (int) y0, tw, th);
+                drawFit(r, r.font(), str("graph.30"), x0 + w - 40, y0 + 2, 36, DIM, 2, 0.8F);
+            }
+
+            private void graph(Layer r, JsonArray sp, double x0, double y0, double w, double h) {
                 int max = 1;
                 for (JsonElement e : sp) max = Math.max(max, e.getAsInt());
                 double top = max * 1.1;
@@ -1446,7 +1579,6 @@ final class WardScreen extends ModularGuiScreen {
                 }
                 double ly = y0 + h - 4 - sp.get(n - 1).getAsInt() / top * (h - 12);
                 r.rect(x0 + w - 5.5, ly - 1.5, 3, 3, 0xFFFFFFFF);
-                drawFit(r, r.font(), str("graph.30"), x0 + w - 40, y0 + 2, 36, DIM, 2, 0.8F);
             }
         }
 
@@ -1510,9 +1642,18 @@ final class WardScreen extends ModularGuiScreen {
 
         // ============================================================================================ Power page
 
+        /** Cost rows; ~55 lookups a frame, so rebuilt only when a new state arrives or the chunk counts / options change. */
         private List<WardLogic.Row> rows() {
-            double units = s.get("units").getAsDouble() + (warded.size() - countIn(s.getAsJsonArray("w")));
-            return WardLogic.costRows(tu, warded.size(), Math.max(1, units), opts(), loading() ? loadedSet.size() : 0);
+            int o = opts();
+            if (rowsCache == null || rowsS != s || rowsW != warded.size() || rowsL != loadedSet.size() || rowsO != o) {
+                rowsS = s;
+                rowsW = warded.size();
+                rowsL = loadedSet.size();
+                rowsO = o;
+                double units = s.get("units").getAsDouble() + (warded.size() - countIn(s.getAsJsonArray("w")));
+                rowsCache = WardLogic.costRows(tu, warded.size(), Math.max(1, units), o, loading() ? loadedSet.size() : 0);
+            }
+            return rowsCache;
         }
 
         private void buildPower(GuiElement<?> root) {
@@ -1860,6 +2001,14 @@ final class WardScreen extends ModularGuiScreen {
             loadedSet.clear();
             JsonArray l = msg.getAsJsonArray("ld");
             for (int i = 0; i + 1 < l.size(); i += 2) loadedSet.add(WardLogic.key(l.get(i).getAsInt(), l.get(i + 1).getAsInt()));
+            heatAt.clear();
+            heatTotal = 0;
+            if (msg.has("cr")) for (JsonElement e : msg.getAsJsonArray("cr")) {
+                JsonArray a = e.getAsJsonArray();
+                heatAt.putIfAbsent(WardLogic.key(a.get(0).getAsInt(), a.get(1).getAsInt()), a.get(2).getAsInt());
+                heatTotal += a.get(2).getAsInt();
+            }
+            ovVer++;
             if (msg.has("map")) {
                 vr = msg.get("vr").getAsInt();
                 colours = Base64.getDecoder().decode(msg.get("map").getAsString());

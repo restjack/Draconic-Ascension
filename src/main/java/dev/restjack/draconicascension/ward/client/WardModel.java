@@ -98,18 +98,34 @@ public final class WardModel {
      * meridians (16 segments each), radius 0.47 around the socket, turning slowly backwards.
      */
     static float[] dome(float time) {
+        // The lattice is built once (spin 0); each frame only turns it about the dome's vertical axis (x, z around 0.5).
+        float[] out = new float[DOME.length];
+        float spin = -time * 0.004F, c = (float) Math.cos(spin), s = (float) Math.sin(spin);
+        for (int o = 0; o < out.length; o += 3) {
+            float x = DOME[o] - 0.5F, z = DOME[o + 2] - 0.5F;
+            out[o] = 0.5F + x * c - z * s;
+            out[o + 1] = DOME[o + 1];
+            out[o + 2] = 0.5F + x * s + z * c;
+        }
+        return out;
+    }
+
+    /** {@link #dome} at spin 0. */
+    private static final float[] DOME = domeAt0();
+
+    private static float[] domeAt0() {
         float[] out = new float[(4 * 48 + 8 * 16) * 6];
         int o = 0;
-        float spin = -time * 0.004F, cy = (float) SOCKET_Y;
+        float cy = (float) SOCKET_Y;
         for (float lat : new float[]{0F, 0.35F, 0.7F, 1.05F}) {
             float rr = (float) (DOME_R * Math.cos(lat)), yy = (float) (DOME_R * Math.sin(lat)) + cy;
             for (int i = 0; i < 48; i++) {
-                double a0 = i / 48D * Math.PI * 2 + spin, a1 = (i + 1) / 48D * Math.PI * 2 + spin;
+                double a0 = i / 48D * Math.PI * 2, a1 = (i + 1) / 48D * Math.PI * 2;
                 o = put(out, o, 0.5F + rr * (float) Math.cos(a0), yy, 0.5F + rr * (float) Math.sin(a0), 0.5F + rr * (float) Math.cos(a1), yy, 0.5F + rr * (float) Math.sin(a1));
             }
         }
         for (int k = 0; k < 8; k++) {
-            double a = k / 8D * Math.PI * 2 + spin;
+            double a = k / 8D * Math.PI * 2;
             for (int i = 0; i < 16; i++) {
                 double l0 = i / 16D * Math.PI / 2, l1 = (i + 1) / 16D * Math.PI / 2;
                 o = put(out, o, 0.5F + (float) (DOME_R * Math.cos(l0) * Math.cos(a)), cy + (float) (DOME_R * Math.sin(l0)), 0.5F + (float) (DOME_R * Math.cos(l0) * Math.sin(a)),
@@ -135,13 +151,27 @@ public final class WardModel {
     }
 
     /** Flat steel band (outer radius r, width w, half height h), 32 segments, all four sides; same as the Field Crystal ring. */
+    private static final int SEG = 32;
+    /** cos / sin of the ring's segment ends (0..SEG) and segment middles. */
+    private static final float[] COS = new float[SEG + 1], SIN = new float[SEG + 1], COS_MID = new float[SEG], SIN_MID = new float[SEG];
+
+    static {
+        for (int i = 0; i <= SEG; i++) {
+            double a = i * Math.PI * 2 / SEG;
+            COS[i] = (float) Math.cos(a);
+            SIN[i] = (float) Math.sin(a);
+            if (i < SEG) {
+                double m = a + Math.PI / SEG;
+                COS_MID[i] = (float) Math.cos(m);
+                SIN_MID[i] = (float) Math.sin(m);
+            }
+        }
+    }
+
     private static void ring(VertexConsumer vc, Matrix4f m, float r, float w, float h) {
-        int seg = 32;
         float ri = r - w;
-        for (int i = 0; i < seg; i++) {
-            double a0 = i * Math.PI * 2 / seg, a1 = a0 + Math.PI * 2 / seg;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            float cm = (float) Math.cos((a0 + a1) / 2), sm = (float) Math.sin((a0 + a1) / 2);
+        for (int i = 0; i < SEG; i++) {
+            float c0 = COS[i], s0 = SIN[i], c1 = COS[i + 1], s1 = SIN[i + 1], cm = COS_MID[i], sm = SIN_MID[i];
             face(vc, m, 0, 1, 0, c0 * r, h, s0 * r, c1 * r, h, s1 * r, c1 * ri, h, s1 * ri, c0 * ri, h, s0 * ri);
             face(vc, m, 0, -1, 0, c0 * ri, -h, s0 * ri, c1 * ri, -h, s1 * ri, c1 * r, -h, s1 * r, c0 * r, -h, s0 * r);
             face(vc, m, cm, 0, sm, c0 * r, h, s0 * r, c0 * r, -h, s0 * r, c1 * r, -h, s1 * r, c1 * r, h, s1 * r);
@@ -149,17 +179,24 @@ public final class WardModel {
         }
     }
 
-    private static void face(VertexConsumer vc, Matrix4f m, float nx, float ny, float nz, float... p) {
-        Vector3f n = m.transformDirection(nx, ny, nz, new Vector3f()).normalize();
-        Vector3f[] v = new Vector3f[4];
-        for (int i = 0; i < 4; i++) v[i] = m.transformPosition(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], new Vector3f());
-        float[][] uv = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
-        for (int i = 0; i < 4; i++) steel(vc, v[i], uv[i], n, 1);
-        for (int i = 3; i >= 0; i--) steel(vc, v[i], uv[i], n, -1);
+    // Scratch for face(): render thread only (block entity extraction and item rendering).
+    private static final Vector3f N = new Vector3f();
+    private static final Vector3f[] V = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
+    private static final float[] U = {0, 0, 1, 1}, UV_V = {0, 1, 1, 0};
+
+    private static void face(VertexConsumer vc, Matrix4f m, float nx, float ny, float nz, float x0, float y0, float z0, float x1, float y1, float z1,
+                             float x2, float y2, float z2, float x3, float y3, float z3) {
+        m.transformDirection(nx, ny, nz, N).normalize();
+        m.transformPosition(x0, y0, z0, V[0]);
+        m.transformPosition(x1, y1, z1, V[1]);
+        m.transformPosition(x2, y2, z2, V[2]);
+        m.transformPosition(x3, y3, z3, V[3]);
+        for (int i = 0; i < 4; i++) steel(vc, V[i], i, N, 1);
+        for (int i = 3; i >= 0; i--) steel(vc, V[i], i, N, -1);
     }
 
-    private static void steel(VertexConsumer vc, Vector3f p, float[] uv, Vector3f n, float sign) {
-        vc.addVertex(p.x, p.y, p.z).setColor(-1).setUv(uv[0], uv[1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT)
+    private static void steel(VertexConsumer vc, Vector3f p, int uv, Vector3f n, float sign) {
+        vc.addVertex(p.x, p.y, p.z).setColor(-1).setUv(U[uv], UV_V[uv]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT)
                 .setNormal(n.x * sign, n.y * sign, n.z * sign);
     }
 
