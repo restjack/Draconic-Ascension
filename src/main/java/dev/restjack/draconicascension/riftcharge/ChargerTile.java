@@ -123,8 +123,15 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     }
 
     /** Back to the full cube the tier allows, centred on the charger. */
+    /** A new charger's area: 4 blocks out on every side (9 wide), never past the tier's reach. */
+    static final int DEFAULT_RADIUS = 4;
+
+    private int defaultRadius() {
+        return tier >= ChargeLogic.WYVERN ? Math.min(DEFAULT_RADIUS, areaReach()) : 0;
+    }
+
     private void resetBox() {
-        int r = tier >= ChargeLogic.WYVERN ? areaReach() : 0;
+        int r = defaultRadius();
         Arrays.fill(radius, r);
         Arrays.fill(offset, 0);
     }
@@ -476,6 +483,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         o.add("rad", ints(radius));
         o.add("off", ints(offset));
         o.addProperty("rmax", areaReach());
+        o.addProperty("rdef", defaultRadius());
         o.addProperty("upk", upkeepNow);
         o.addProperty("paid", upkeepPaid);
         o.addProperty("sec", lastSecondTotal);
@@ -622,7 +630,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
 
     private boolean isDefault() {
         if (!name.isEmpty() || channel != null || accept != ChargeLogic.ACCEPT_TEAM || showLocation || showArea) return false;
-        int r = tier >= ChargeLogic.WYVERN ? areaReach() : 0;
+        int r = defaultRadius();
         for (int i = 0; i < 3; i++) if (radius[i] != r || offset[i] != 0) return false;
         return true;
     }

@@ -23,11 +23,11 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Compact Energy Core screen, 284 x 142: energy bar, numbers, the six faces laid out as a block net (Up above, Down below
+ * Compact Energy Core screen, 316 x 142: energy bar, numbers, the six faces laid out as a block net (Up above, Down below
  * the four sides), "all faces" buttons, redstone mode, Channel storage (on / off + which Rift channel), status box.
  */
 final class CompactCoreView extends GadgetView {
-    private static final int W = 284, H = 142, NET_X = 176, NET_STEP = 26;
+    private static final int W = 316, H = 142, NET_X = 176, NET_STEP = 26;
     private static final String[] SIDE_ICON = {"side_in", "side_out", "side_off"};
     /** Net cell (column, row) for each Direction ordinal: DOWN, UP, NORTH, SOUTH, WEST, EAST. */
     private static final int[][] NET = {{1, 2}, {1, 0}, {1, 1}, {3, 1}, {0, 1}, {2, 1}};

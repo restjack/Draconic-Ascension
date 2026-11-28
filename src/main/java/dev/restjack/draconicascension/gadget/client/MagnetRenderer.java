@@ -35,6 +35,7 @@ public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRen
         boolean outline, on;
         int tier;
         float time;
+        boolean pulses;
     }
 
     @Override
@@ -49,6 +50,7 @@ public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRen
         state.box = new AABB(b[0], b[1], b[2], b[3] + 1, b[4] + 1, b[5] + 1).deflate(0.01);
         state.outline = tile.showArea() && holdingTool();
         state.on = tile.enabled();
+        state.pulses = tile.enabled() && tile.showArea(); // the "Show area" toggle hides the pulses too (owner 2026-11-28)
         state.tier = tile.tier();
         state.time = TimeKeeper.getClientTick() + partialTicks;
     }
@@ -71,7 +73,7 @@ public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRen
         float g = (s.on ? 1.9F : 1.6F) / 16F;
         collector.submitCustomGeometry(poseStack, LookGeo.GLOW, (p, vc) -> LookGeo.box(vc, p, 0.5F - g, TIP_Y - g, 0.5F - g, 0.5F + g, TIP_Y + g, 0.5F + g,
                 LookGeo.argb(LookGeo.LITE[look], glow), LookGeo.FULL_BRIGHT));
-        if (s.on) {
+        if (s.pulses) {
             float q = (t / PULSE) % 1F, e = 1 - (1 - q) * (1 - q);
             AABB b = s.box;
             AABB pulse = new AABB(lerp(0.5, b.minX, e), lerp(TIP_Y, b.minY, e), lerp(0.5, b.minZ, e),

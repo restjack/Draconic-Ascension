@@ -174,7 +174,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
                     TOOLKIT.translate("box.copy.info").withStyle(ChatFormatting.GRAY))), root, 216, 71, 16, 16);
             place(button(TOOLKIT, root, () -> "ward_crystal/paste", this::pasteBox, this::pasteBox, this::pasteTip), root, 234, 71, 16, 16);
             place(button(TOOLKIT, root, () -> "reset", this::resetBox, this::resetBox, () -> List.of(TOOLKIT.translate("box.reset"),
-                    TOOLKIT.translate("box.reset.info", integer("rmax"), 2 * integer("rmax") + 1).withStyle(ChatFormatting.GRAY))), root, 252, 71, 16, 16);
+                    TOOLKIT.translate("box.reset.info", integer("rdef"), 2 * integer("rdef") + 1).withStyle(ChatFormatting.GRAY))), root, 252, 71, 16, 16);
         } else {
             place(new GuiText(root, TOOLKIT.translate("basic.pad")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
                     .setTooltip(() -> List.of(TOOLKIT.translate("basic.pad"), TOOLKIT.translate("basic.pad.info").withStyle(ChatFormatting.GRAY))),
@@ -450,7 +450,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
     private void resetBox() {
         if (!editable()) return;
-        int m = integer("rmax");
+        int m = integer("rdef");
         putBox(new int[]{m, m, m}, new int[3]);
         say("box_reset", MagnetLogic.size(rad()));
         send("boxreset", new JsonObject());
