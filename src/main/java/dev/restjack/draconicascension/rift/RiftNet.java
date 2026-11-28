@@ -52,7 +52,9 @@ public final class RiftNet {
     }
 
     private static boolean holdsBinder(ServerPlayer p) {
-        return p.getMainHandItem().is(RiftContent.BINDER.get()) || p.getOffhandItem().is(RiftContent.BINDER.get());
+        // Draconic's own Crystal Binder (the Rift Binder was dropped in the rework)
+        return p.getMainHandItem().getItem() instanceof com.brandon3055.draconicevolution.api.energy.ICrystalBinder
+                || p.getOffhandItem().getItem() instanceof com.brandon3055.draconicevolution.api.energy.ICrystalBinder;
     }
 
     private static void handle(ServerPlayer player, JsonObject msg) {
@@ -98,7 +100,7 @@ public final class RiftNet {
         if (p.connection.hasChannel(Down.TYPE)) PacketDistributor.sendToPlayer(p, new Down(o.toString()));
     }
 
-    /** Rift Binder: open the channel's network page on the client. */
+    /** Open the channel's network page on the client (remote view). */
     public static void openRemote(ServerPlayer p, UUID channel) {
         JsonObject o = new JsonObject();
         o.addProperty("open", channel.toString());

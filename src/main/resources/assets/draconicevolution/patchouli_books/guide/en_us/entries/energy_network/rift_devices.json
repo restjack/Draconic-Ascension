@@ -1,16 +1,16 @@
 {
   "name": "Rift Devices",
-  "icon": "draconicascension:rift_cell",
+  "icon": "draconicascension:rift_meter",
   "category": "draconicevolution:energy_network",
   "sortnum": 13,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(item)Rift Relay$(): while online it cuts the long-distance and cross-dimension part of the channel's fee.$(br2)$(item)Rift Cell$(): the channel's own store; spare power fills it, outputs use it when inputs stop. It keeps its energy when broken."
+      "text": "$(item)Rift Meter$(): flow, store and members; a comparator reads the value you pick.$(br2)Its $(thing)alarm$() gives redstone (and a bell if you want) when the store is low, a member is offline, the channel has no source or the flow drops below a set amount. Every condition starts off."
     },
     {
       "type": "patchouli:text",
-      "text": "$(item)Rift Alarm$(): a bell and redstone when the store is low, a member is offline or the channel has no source.$(br2)$(item)Rift Meter$(): flow, store and members; a comparator reads the value you pick."
+      "text": "$(thing)Channel storage$(): switch it on in a $(item)Compact Energy Core$()'s screen and pick a channel. The core becomes the channel's store: spare power fills it, outputs use it when the inputs stop."
     },
     {
       "type": "patchouli:text",
@@ -18,11 +18,7 @@
     },
     {
       "type": "patchouli:crafting",
-      "recipe": "draconicascension:rift/rift_cell"
-    },
-    {
-      "type": "patchouli:crafting",
-      "recipe": "draconicascension:rift/rift_relay"
+      "recipe": "draconicascension:rift/rift_meter"
     }
   ]
 }

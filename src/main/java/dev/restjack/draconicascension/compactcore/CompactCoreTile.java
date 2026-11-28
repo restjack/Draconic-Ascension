@@ -25,13 +25,23 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import dev.restjack.draconicascension.rift.RiftChannel;
+import dev.restjack.draconicascension.rift.RiftEngine;
+import dev.restjack.draconicascension.rift.RiftLogic;
+import dev.restjack.draconicascension.rift.RiftMembers;
+import dev.restjack.draconicascension.rift.RiftStore;
+import dev.restjack.draconicascension.rift.api.RiftApi;
+import net.minecraft.server.level.ServerLevel;
+
+import java.util.UUID;
 
 /**
  * Compact Energy Core (#65): a one-block energy store. Every face is Input, Output (pushes into the block there) or Off;
  * output can follow redstone. Breaking it keeps the energy and settings on the item (like a shulker box), and the fusion
- * upgrade to the next tier carries both over.
+ * upgrade to the next tier carries both over. "Channel storage" (it replaced the Rift Cell) puts it on a Rift channel as
+ * that channel's battery: the channel fills it with what is left over and drains it when the crystals run dry.
  */
-public class CompactCoreTile extends TileBCore implements IInteractTile, GadgetNet.Screen {
+public class CompactCoreTile extends TileBCore implements IInteractTile, GadgetNet.Screen, RiftStore {
     private final int tier;
     public final OPStorage energy;
     private final IOTrackerSelfTimed tracker = new IOTrackerSelfTimed(20);
@@ -40,6 +50,12 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, GadgetN
     private int redstone = CompactCoreLogic.RS_IGNORE;
     private boolean signal;
     private int lastComparator = -1;
+    // channel storage
+    private boolean storage;
+    private UUID channel, owner;
+    private String ownerName = "";
+    private boolean online;
+    private int riftTimer;
 
     public CompactCoreTile(BlockPos pos, BlockState state) {
         super(Gadgets.TILE_CORE.get(), pos, state);
@@ -80,6 +96,10 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, GadgetN
         if (energy.maxReceive() != rate) energy.setMaxTransfer(rate);
         signal = level.hasNeighborSignal(worldPosition);
         if (CompactCoreLogic.outputAllowed(redstone, signal)) push(rate);
+        if (++riftTimer >= 20) {
+            riftTimer = 0;
+            riftSecond();
+        }
         if (onInterval(10)) {
             int c = comparator();
             if (c != lastComparator) {
@@ -113,6 +133,70 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, GadgetN
 
     public int comparator() {
         return CompactCoreLogic.comparator(energy.getOPStored(), energy.getMaxOPStored());
+    }
+
+    // ------------------------------------------------------------------ channel storage (RiftStore)
+
+    @Override public UUID riftChannel() { return storage ? channel : null; }
+    @Override public UUID riftOwner() { return owner; }
+    @Override public int riftKind() { return RiftLogic.KIND_STORE; }
+    @Override public int riftTier() { return tier + 1; }
+    @Override public int riftMode() { return RiftLogic.MODE_BOTH; }
+    @Override public boolean riftOnline() { return online; }
+
+    @Override public long storeStored() { return energy.getOPStored(); }
+    @Override public long storeRoom() { return Math.max(0, energy.getMaxOPStored() - energy.getOPStored()); }
+
+    @Override
+    public long storeExtract(long amount) {
+        long t = Math.max(0, Math.min(amount, energy.getOPStored()));
+        if (t > 0) energy.modifyEnergyStored(-t);
+        return t;
+    }
+
+    @Override
+    public long storeInsert(long amount) {
+        long t = Math.max(0, Math.min(amount, storeRoom()));
+        if (t > 0) energy.modifyEnergyStored(t);
+        return t;
+    }
+
+    /** Once a second: on the channel while storage is on, the channel exists and the owner may use it. */
+    private void riftSecond() {
+        if (!(level instanceof ServerLevel sl)) return;
+        RiftEngine eng = RiftEngine.INSTANCE;
+        RiftChannel ch = eng.channel(riftChannel());
+        boolean was = online;
+        online = ch != null && eng.role(ch, owner).send;
+        if (ch == null) return;
+        RiftChannel.Member m = ch.members.get(RiftChannel.key(sl.dimension().identifier().toString(), worldPosition.asLong()));
+        if (m == null) RiftMembers.join(this, sl, null);
+        else {
+            m.lastSeen = sl.getGameTime();
+            if (!m.enabled) online = false;
+        }
+        if (was != online) {
+            if (online) eng.cameOnline(ch, sl, worldPosition);
+            else eng.wentOffline(ch, sl, worldPosition);
+        }
+    }
+
+    /** Storage on / off and the channel: leaves the old channel, joins the new one. */
+    private void setRift(boolean on, UUID ch, ServerPlayer actor) {
+        if (!(level instanceof ServerLevel sl)) return;
+        UUID before = riftChannel(), after = on ? ch : null;
+        if (before != null && !before.equals(after)) RiftMembers.leave(this, sl, actor); // reads riftChannel() == before
+        storage = on;
+        channel = ch;
+        if (after != null && !after.equals(before)) {
+            if (actor != null) {
+                owner = actor.getUUID();
+                ownerName = actor.getGameProfile().name();
+            }
+            RiftMembers.join(this, sl, actor);
+        } else if (after == null) RiftEngine.INSTANCE.unindex(this);
+        online = false;
+        riftTimer = 19;
     }
 
     public long inPerTick() {
@@ -158,6 +242,22 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, GadgetN
         }
         o.add("sides", s);
         o.add("near", n);
+        o.addProperty("store", storage);
+        o.addProperty("son", online);
+        o.addProperty("sowner", ownerName);
+        o.addProperty("chan", channel == null ? "" : channel.toString());
+        RiftApi.channels().view(channel == null ? new UUID(0, 0) : channel).ifPresent(v -> o.addProperty("chn", v.name()));
+        RiftApi.channels().view(channel == null ? new UUID(0, 0) : channel).ifPresent(v -> o.addProperty("chc", v.color()));
+        JsonArray list = new JsonArray();
+        for (RiftApi.ChannelView v : RiftApi.channels().visibleTo(viewer)) {
+            if (!RiftApi.channels().canFeed(v.id(), viewer.getUUID())) continue;
+            JsonObject c = new JsonObject();
+            c.addProperty("id", v.id().toString());
+            c.addProperty("n", v.name());
+            c.addProperty("c", v.color());
+            list.add(c);
+        }
+        o.add("chans", list);
         return o;
     }
 
@@ -173,6 +273,13 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, GadgetN
                 java.util.Arrays.fill(sides, v);
             }
             case "red" -> redstone = Math.floorMod(redstone + (msg.get("d").getAsInt() < 0 ? -1 : 1), 3);
+            case "store" -> setRift(!storage, channel, player);
+            case "chan" -> {
+                String v = msg.get("v").getAsString();
+                UUID id = RiftChannel.uuid(v);
+                if (id != null && !RiftApi.channels().canFeed(id, player.getUUID())) return;
+                setRift(storage, id, player);
+            }
             default -> {
                 return;
             }
@@ -207,6 +314,10 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, GadgetN
         t.putLong("e", energy.getOPStored());
         t.putIntArray("sides", sides.clone());
         t.putInt("red", redstone);
+        t.putBoolean("store", storage);
+        if (channel != null) t.putString("chan", channel.toString());
+        if (owner != null) t.putString("own", owner.toString());
+        t.putString("ownn", ownerName);
         return t;
     }
 
@@ -218,10 +329,43 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, GadgetN
         int[] s = t.getIntArray("sides").orElse(null);
         if (s != null && s.length == 6) for (int i = 0; i < 6; i++) sides[i] = CompactCoreLogic.clamp(s[i], 0, 2);
         redstone = CompactCoreLogic.clamp(t.getIntOr("red", redstone), 0, 2);
+        UUID old = riftChannel();
+        storage = t.getBooleanOr("store", storage);
+        UUID c = RiftChannel.uuid(t.getStringOr("chan", ""));
+        if (c != null || t.contains("store")) channel = c;
+        UUID o = RiftChannel.uuid(t.getStringOr("own", ""));
+        if (o != null) owner = o;
+        ownerName = t.getStringOr("ownn", ownerName);
+        if (level instanceof ServerLevel && !isRemoved() && riftChannel() != null && !riftChannel().equals(old)) RiftEngine.INSTANCE.index(this, riftChannel());
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel && riftChannel() != null) RiftEngine.INSTANCE.index(this, riftChannel());
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        RiftEngine.INSTANCE.unindex(this);
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level instanceof ServerLevel) RiftEngine.INSTANCE.unindex(this);
+    }
+
+    /** Broken or replaced: off the channel's member list (the item keeps the setting; placing it joins again). */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel sl && riftChannel() != null) RiftMembers.leave(this, sl, null);
+        super.preRemoveSideEffects(pos, state);
     }
 
     private boolean isDefault() {
-        if (energy.getOPStored() > 0 || redstone != CompactCoreLogic.RS_IGNORE) return false;
+        if (energy.getOPStored() > 0 || redstone != CompactCoreLogic.RS_IGNORE || storage || channel != null) return false;
         for (int s : sides) if (s != CompactCoreLogic.SIDE_IN) return false;
         return true;
     }

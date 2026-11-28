@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "side": "draconicascension:block/rift/rift_cell_side",
-    "top": "draconicascension:block/rift/rift_cell_top",
-    "bottom": "draconicascension:block/rift/rift_cell_top"
-  }
-}

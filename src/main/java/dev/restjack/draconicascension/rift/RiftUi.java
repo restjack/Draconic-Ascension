@@ -16,7 +16,7 @@ import java.util.UUID;
 
 /**
  * Server half of every Rift screen: the state sent down (JSON) and every action sent up, validated here (the client
- * is never trusted). A screen is either for a block (x, y, z) or remote for a channel ("rc", the Rift Binder, #39).
+ * is never trusted). A screen is either for a block (x, y, z) or remote for a channel ("rc").
  */
 public final class RiftUi {
     private RiftUi() {}
@@ -89,7 +89,6 @@ public final class RiftUi {
         }
         o.add("list", list);
         o.addProperty("mutes", d.mutes.getOrDefault(viewer.getUUID(), 0));
-        o.addProperty("keystones", count(viewer, RiftContent.KEYSTONE.get()));
         CompoundTag clip = clipboard(viewer);
         if (clip != null) {
             JsonObject c = new JsonObject();
@@ -159,9 +158,8 @@ public final class RiftUi {
     private static void device(JsonObject o, RiftDeviceTile d) {
         o.addProperty("st", d.status());
         o.addProperty("on", d.online());
-        o.addProperty("e", d.energy());
-        o.addProperty("m", d.cellCap());
         o.addProperty("red", d.redstone());
+        o.addProperty("fb", d.flowBelow());
         o.addProperty("cmp", d.cmpMode());
         o.addProperty("low", d.lowPct());
         o.addProperty("snd", d.sound());
@@ -223,7 +221,11 @@ public final class RiftUi {
                 e.addProperty("in", 0);
                 e.addProperty("out", 0);
                 e.addProperty("st", dv.status());
-                if (dv.riftKind() == RiftLogic.KIND_CELL) e.addProperty("e", dv.energy());
+            } else if (n instanceof RiftStore s) {
+                e.addProperty("in", 0);
+                e.addProperty("out", 0);
+                e.addProperty("st", n.riftOnline() ? "running" : "disabled");
+                e.addProperty("e", s.storeStored());
             }
             e.addProperty("mine", viewer.getUUID().equals(m.ownerId));
             if (seeAll) rows.add(e);
@@ -241,7 +243,6 @@ public final class RiftUi {
             e.addProperty("u", ch.owner.toString());
             e.addProperty("n", ch.team != null ? ch.ownerName + " (" + ch.teamName + ")" : ch.ownerName);
             e.addProperty("r", RiftLogic.Role.OWNER.ordinal());
-            e.addProperty("key", false);
             roles.add(e);
         }
         ch.roles.forEach((u, r) -> {
@@ -249,18 +250,8 @@ public final class RiftUi {
             e.addProperty("u", u.toString());
             e.addProperty("n", ch.names.getOrDefault(u, u.toString().substring(0, 8)));
             e.addProperty("r", r.ordinal());
-            e.addProperty("key", false);
             roles.add(e);
         });
-        for (UUID u : ch.keyJoined) {
-            if (ch.roles.containsKey(u)) continue;
-            JsonObject e = new JsonObject();
-            e.addProperty("u", u.toString());
-            e.addProperty("n", ch.names.getOrDefault(u, u.toString().substring(0, 8)));
-            e.addProperty("r", RiftLogic.Role.MEMBER.ordinal());
-            e.addProperty("key", true);
-            roles.add(e);
-        }
         o.add("roles", roles);
         JsonArray log = new JsonArray();
         List<String> l = new ArrayList<>(ch.log);
@@ -286,8 +277,9 @@ public final class RiftUi {
         o.addProperty("upm", t.upgradeFeeMult());
         o.addProperty("flatS", t.flatSame());
         o.addProperty("flatX", t.flatCross());
-        o.addProperty("relay", t.relayCutPct());
-        o.addProperty("relays", t.maxRelays());
+        JsonArray tf = new JsonArray();
+        for (double v : t.tierFeeMult()) tf.add(v);
+        o.add("tfee", tf);
         o.addProperty("sMult", t.surgeMult());
         o.addProperty("sSec", t.surgeSeconds());
         o.addProperty("sCd", t.surgeCooldown());
@@ -296,7 +288,6 @@ public final class RiftUi {
         o.addProperty("loadCost", t.chunkLoadCost());
         o.addProperty("perP", t.perPlayer());
         o.addProperty("perT", t.perTeam());
-        o.addProperty("cell", t.cellCapacity());
         return o;
     }
 
@@ -304,12 +295,6 @@ public final class RiftUi {
         JsonArray a = new JsonArray();
         for (long l : v) a.add(l);
         return a;
-    }
-
-    private static int count(ServerPlayer p, net.minecraft.world.item.Item item) {
-        int n = 0;
-        for (ItemStack s : p.getInventory()) if (s.is(item)) n += s.getCount();
-        return n;
     }
 
     // ------------------------------------------------------------------ clipboard (kept on the player, survives death)
@@ -471,7 +456,7 @@ public final class RiftUi {
     }
 
     private static boolean deviceAction(ServerPlayer p, RiftDeviceTile d, String a, JsonObject m) {
-        if (!List.of("red", "cmp", "low", "snd", "rso", "off", "src", "reset").contains(a)) return false;
+        if (!List.of("red", "cmp", "low", "snd", "rso", "off", "src", "fb", "reset").contains(a)) return false;
         if (!canEdit(d, p)) return true;
         switch (a) {
             case "red" -> d.setRedstone(d.redstone() + num(m, "d"));
@@ -481,6 +466,7 @@ public final class RiftUi {
             case "rso" -> d.setRsOut(!d.rsOut());
             case "off" -> d.setOnOffline(!d.onOffline());
             case "src" -> d.setOnSource(!d.onSource());
+            case "fb" -> d.setFlowBelow(m.has("v") ? m.get("v").getAsLong() : 0);
             case "reset" -> d.resetSettings();
             default -> {}
         }
@@ -522,7 +508,7 @@ public final class RiftUi {
         }
     }
 
-    /** Channel settings (#9, #15, #28, #29, #30, #31): managers; ownership and delete: the owner (or an admin). */
+    /** Channel settings (#9, #15, #28, #29, #30): managers; ownership and delete: the owner (or an admin). */
     private static Reply channelAction(ServerPlayer p, RiftChannel ch, String a, JsonObject m) {
         if (ch == null) return new Reply("no_channel");
         RiftLogic.Role r = eng().roleFor(ch, p);
@@ -566,9 +552,9 @@ public final class RiftUi {
                 if (u == null) return new Reply("player_unknown", str(m, "name"));
                 if (u.equals(ch.owner)) return new Reply("role_owner");
                 int rv = num(m, "r");
-                if (rv <= 0 || rv >= RiftLogic.Role.NONE.ordinal()) {
+                if (rv <= 0 || rv > RiftLogic.Role.NONE.ordinal()) {
                     ch.roles.remove(u);
-                    ch.keyJoined.remove(u);
+                    if (target != null) ch.names.put(u, target.getGameProfile().name());
                     eng().log(ch, who, "removed|" + ch.names.getOrDefault(u, "?"));
                 } else {
                     RiftLogic.Role nr = RiftLogic.Role.of(rv);
@@ -579,24 +565,6 @@ public final class RiftUi {
                 }
                 d.changed();
                 return new Reply("role_set", ch.names.getOrDefault(u, "?"));
-            }
-            case "key" -> {
-                if (ch.visibility != RiftLogic.VIS_PUBLIC) return new Reply("key_needs_public");
-                ItemStack blank = null;
-                for (ItemStack s : p.getInventory()) if (s.is(RiftContent.KEYSTONE.get())) { blank = s; break; }
-                if (blank == null) return new Reply("key_no_blank");
-                blank.shrink(1);
-                if (!p.getInventory().add(RiftItems.Key.make(ch))) p.drop(RiftItems.Key.make(ch), false);
-                eng().log(ch, who, "key_issued");
-                return new Reply("key_issued", ch.name);
-            }
-            case "revoke" -> {
-                ch.keyCode = new java.util.Random().nextLong();
-                int n = ch.keyJoined.size();
-                ch.keyJoined.clear();
-                eng().log(ch, who, "keys_revoked|" + n);
-                d.changed();
-                return new Reply("keys_revoked", String.valueOf(n));
             }
             case "owner" -> {
                 if (!owner) return new Reply("owner_only");

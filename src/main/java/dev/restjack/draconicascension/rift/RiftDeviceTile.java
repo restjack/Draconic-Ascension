@@ -23,17 +23,18 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The Rift add-on devices, one class with a kind: Relay (#32, cuts long-distance fees while online), Cell (#33, the
- * channel's own store; its energy stays in the block, and in the item when broken), Alarm (#37, sound / redstone when
- * the channel runs low or a member goes offline) and Meter (#38, flow, store and crystal count, comparator out).
+ * The Rift Meter (#38): flow, store and crystal count, comparator out, plus the alarm (#37, it replaced the Rift Alarm):
+ * redstone and an optional bell when the channel store runs low, a member goes offline, no source is left or the flow
+ * drops below a set amount. The Relay and Alarm blocks of the first 1.4.0 builds load as Meters.
  */
 public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon3055.brandonscore.lib.IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener {
     private UUID channel, owner;
     private String ownerName = "";
     private int redstone = RiftLogic.RS_IGNORE, cmpMode;
     private int lowPct = RiftConfig.get().alarmDefaultPct();
-    private boolean sound = true, rsOut = true, onOffline = true, onSource = true;
-    private long energy;
+    /** Alarm off by default on a new Meter: each condition is switched on in the screen. Flow below: 0 = off. */
+    private boolean sound, rsOut = true, onOffline, onSource;
+    private long flowBelow;
 
     private boolean online, alarming;
     private String status = "no_channel";
@@ -45,7 +46,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
     }
 
     public int kind() {
-        return getBlockState().getBlock() instanceof RiftDeviceBlock b ? b.kind : RiftLogic.KIND_RELAY;
+        return RiftLogic.KIND_METER;
     }
 
     @Override public UUID riftChannel() { return channel; }
@@ -54,34 +55,6 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
     @Override public int riftTier() { return 0; }
     @Override public int riftMode() { return 0; }
     @Override public boolean riftOnline() { return online; }
-
-    // ------------------------------------------------------------------ cell store (#33)
-
-    public long cellCap() {
-        return kind() == RiftLogic.KIND_CELL ? RiftConfig.get().cellCapacity() : 0;
-    }
-
-    public long cellStored() {
-        return kind() == RiftLogic.KIND_CELL ? energy : 0;
-    }
-
-    public long cellRoom() {
-        return Math.max(0, cellCap() - cellStored());
-    }
-
-    public long cellExtract(long x) {
-        long t = Math.max(0, Math.min(x, cellStored()));
-        energy -= t;
-        if (t > 0) setChanged();
-        return t;
-    }
-
-    public long cellInsert(long x) {
-        long t = Math.max(0, Math.min(x, cellRoom()));
-        energy += t;
-        if (t > 0) setChanged();
-        return t;
-    }
 
     // ------------------------------------------------------------------ ticking
 
@@ -93,9 +66,10 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         RiftEngine eng = RiftEngine.INSTANCE;
         RiftChannel ch = eng.channel(channel);
         boolean was = online;
+        String wasStatus = status;
         RiftChannel.Member m = ch == null ? null : ch.members.get(RiftChannel.key(sl.dimension().identifier().toString(), worldPosition.asLong()));
         RiftLogic.Role r = eng.role(ch, owner);
-        boolean access = kind() == RiftLogic.KIND_CELL ? r.send || r.receive : r.view;
+        boolean access = r.view;
         if (channel == null) status = "no_channel";
         else if (ch == null) status = "channel_gone";
         else if (!access) status = "no_access";
@@ -104,12 +78,15 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         else status = "running";
         online = status.equals("running");
         if (ch != null && m == null && channel != null) RiftMembers.join(this, sl, null);
-        if (m != null) m.lastSeen = sl.getGameTime();
+        if (m != null) {
+            m.lastSeen = sl.getGameTime();
+            m.kind = RiftLogic.KIND_METER; // a Relay / Alarm of the first builds, now a Meter
+        }
         if (was != online && ch != null) {
             if (online) eng.cameOnline(ch, sl, worldPosition);
             else eng.wentOffline(ch, sl, worldPosition);
         }
-        boolean al = online && kind() == RiftLogic.KIND_ALARM && alarmNow(ch);
+        boolean al = online && alarmNow(ch);
         if (al != alarming) {
             alarming = al;
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
@@ -118,13 +95,14 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         if (alarming && sound && ++beep % 2 == 0)
             sl.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1.5F, 0.6F);
         level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
-        if (was != online) updateBlock();
+        if (was != online || !status.equals(wasStatus)) updateBlock(); // the Draconic HUD reads the client copy
     }
 
-    /** #37: channel store below the threshold, a member offline, or no source left. */
+    /** #37: channel store below the threshold, a member offline, no source left, or the flow below the set amount. */
     private boolean alarmNow(RiftChannel ch) {
         long[] st = RiftEngine.INSTANCE.store(ch.id);
-        if (st[1] > 0 && st[0] * 100 < st[1] * (long) lowPct) return true;
+        if (lowPct > 0 && st[1] > 0 && st[0] * 100 < st[1] * (long) lowPct) return true;
+        if (flowBelow > 0 && ch.flowOut < flowBelow) return true;
         if (onSource && !ch.hadSource && ch.members.size() > 1) return true;
         if (onOffline) {
             int loaded = 0;
@@ -135,26 +113,19 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
     }
 
     public int signal() {
-        return kind() == RiftLogic.KIND_ALARM && alarming && rsOut ? 15 : 0;
+        return alarming && rsOut ? 15 : 0;
     }
 
     public int comparator() {
         RiftChannel ch = RiftEngine.INSTANCE.channel(channel);
-        return switch (kind()) {
-            case RiftLogic.KIND_CELL -> RiftLogic.comparator(energy, cellCap());
-            case RiftLogic.KIND_ALARM -> alarming ? 15 : 0;
-            case RiftLogic.KIND_METER -> {
-                if (ch == null) yield 0;
-                yield switch (cmpMode) {
-                    case 1 -> ch.flowOut <= 0 ? 0 : RiftLogic.clamp(1 + (int) (Math.log10(ch.flowOut) * 14 / 9), 1, 15);
-                    case 2 -> RiftLogic.comparator(onlineCount(ch), Math.max(1, ch.members.size()));
-                    default -> {
-                        long[] s = RiftEngine.INSTANCE.store(ch.id);
-                        yield RiftLogic.comparator(s[0], s[1]);
-                    }
-                };
+        if (ch == null) return 0;
+        return switch (cmpMode) {
+            case 1 -> ch.flowOut <= 0 ? 0 : RiftLogic.clamp(1 + (int) (Math.log10(ch.flowOut) * 14 / 9), 1, 15);
+            case 2 -> RiftLogic.comparator(onlineCount(ch), Math.max(1, ch.members.size()));
+            default -> {
+                long[] s = RiftEngine.INSTANCE.store(ch.id);
+                yield RiftLogic.comparator(s[0], s[1]);
             }
-            default -> online ? 15 : 0;
         };
     }
 
@@ -226,7 +197,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
     public boolean rsOut() { return rsOut; }
     public boolean onOffline() { return onOffline; }
     public boolean onSource() { return onSource; }
-    public long energy() { return energy; }
+    public long flowBelow() { return flowBelow; }
 
     public void setRedstone(int v) { redstone = Math.floorMod(v, 3); changed(); }
     public void setCmpMode(int v) { cmpMode = Math.floorMod(v, 3); changed(); }
@@ -235,6 +206,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
     public void setRsOut(boolean v) { rsOut = v; changed(); level.updateNeighborsAt(worldPosition, getBlockState().getBlock()); }
     public void setOnOffline(boolean v) { onOffline = v; changed(); }
     public void setOnSource(boolean v) { onSource = v; changed(); }
+    public void setFlowBelow(long v) { flowBelow = Math.max(0, v); changed(); }
 
     // ------------------------------------------------------------------ settings + energy travel with the item
 
@@ -248,6 +220,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         t.putBoolean("rso", rsOut);
         t.putBoolean("off", onOffline);
         t.putBoolean("src", onSource);
+        t.putLong("fb", flowBelow);
         return t;
     }
 
@@ -259,6 +232,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         rsOut = t.getBooleanOr("rso", rsOut);
         onOffline = t.getBooleanOr("off", onOffline);
         onSource = t.getBooleanOr("src", onSource);
+        flowBelow = Math.max(0, t.getLongOr("fb", flowBelow));
         changed();
     }
 
@@ -266,7 +240,9 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         redstone = 0;
         cmpMode = 0;
         lowPct = RiftConfig.get().alarmDefaultPct();
-        sound = rsOut = onOffline = onSource = true;
+        rsOut = true;
+        sound = onOffline = onSource = false;
+        flowBelow = 0;
         changed();
     }
 
@@ -274,7 +250,6 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         CompoundTag t = settingsTag();
-        if (energy > 0) t.putLong("energy", energy);
         components.set(RiftContent.SETTINGS.get(), CustomData.of(t));
     }
 
@@ -286,7 +261,6 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         placer = null;
         if (d == null) return;
         CompoundTag t = d.copyTag();
-        energy = Math.max(0, t.getLongOr("energy", 0));
         if (!(level instanceof ServerLevel)) return;
         applySettings(t);
         RiftChannel c = RiftEngine.INSTANCE.channel(RiftChannel.uuid(t.getStringOr("ch", "")));
@@ -301,9 +275,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
 
     public void addDisplayData(List<Component> l) {
         l.add(Component.translatable("hud.draconicascension.rift.status." + status).withStyle(online ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
-        if (kind() == RiftLogic.KIND_CELL)
-            l.add(Component.literal(RiftLogic.shortNumber(energy) + " / " + RiftLogic.shortNumber(cellCap()) + " OP").withStyle(ChatFormatting.GOLD));
-        if (kind() == RiftLogic.KIND_ALARM && alarming) l.add(Component.translatable("hud.draconicascension.rift.alarm").withStyle(ChatFormatting.RED));
+        if (alarming) l.add(Component.translatable("hud.draconicascension.rift.alarm").withStyle(ChatFormatting.RED));
     }
 
     @Override
@@ -312,8 +284,8 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         tag.put("rd_set", settingsTag());
         if (owner != null) tag.putString("rd_owner", owner.toString());
         tag.putString("rd_owner_name", ownerName);
-        tag.putLong("rd_energy", energy);
         tag.putBoolean("rd_on", online);
+        tag.putString("rd_st", status);
         tag.putBoolean("rd_al", alarming);
     }
 
@@ -331,12 +303,13 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
             rsOut = s.getBooleanOr("rso", rsOut);
             onOffline = s.getBooleanOr("off", onOffline);
             onSource = s.getBooleanOr("src", onSource);
+            flowBelow = Math.max(0, s.getLongOr("fb", flowBelow));
         }
         UUID o = RiftChannel.uuid(tag.getStringOr("rd_owner", ""));
         if (o != null) owner = o;
         ownerName = tag.getStringOr("rd_owner_name", ownerName);
-        energy = Math.max(0, tag.getLongOr("rd_energy", energy));
         online = tag.getBooleanOr("rd_on", online);
+        status = tag.getStringOr("rd_st", status);
         alarming = tag.getBooleanOr("rd_al", alarming);
         if (level instanceof ServerLevel && !isRemoved() && channel != null && !channel.equals(old)) RiftEngine.INSTANCE.index(this, channel);
     }

@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 
-/** Rift Relay, Cell, Alarm and Meter: plain machine blocks around {@link RiftDeviceTile}. */
+/** Rift Meter: a plain machine block around {@link RiftDeviceTile}; a redstone source while its alarm rings. */
 public class RiftDeviceBlock extends EntityBlockBCore implements IHudBlock {
     public final int kind;
 
@@ -37,7 +37,7 @@ public class RiftDeviceBlock extends EntityBlockBCore implements IHudBlock {
 
     @Override
     public boolean isSignalSource(BlockState state) {
-        return kind == RiftLogic.KIND_ALARM;
+        return true;
     }
 
     @Override
@@ -54,11 +54,7 @@ public class RiftDeviceBlock extends EntityBlockBCore implements IHudBlock {
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("tooltip.draconicascension.rift." + RiftLogic.KIND_NAMES[kind]).withStyle(ChatFormatting.GRAY));
-        if (kind == RiftLogic.KIND_CELL) {
-            var saved = stack.get(RiftContent.SETTINGS.get());
-            long e = saved == null ? 0 : saved.copyTag().getLongOr("energy", 0);
-            tooltip.add(Component.literal(RiftLogic.shortNumber(e) + " / " + RiftLogic.shortNumber(RiftConfig.get().cellCapacity()) + " OP").withStyle(ChatFormatting.GOLD));
-        }
+        tooltip.add(Component.translatable("tooltip.draconicascension.rift.meter2").withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, tooltip);
     }
 

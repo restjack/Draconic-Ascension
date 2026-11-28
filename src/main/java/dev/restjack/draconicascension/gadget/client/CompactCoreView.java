@@ -23,11 +23,11 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Compact Energy Core screen, 284 x 124: energy bar, numbers, the six faces laid out as a block net (Up above, Down below
- * the four sides), "all faces" buttons, redstone mode, status box.
+ * Compact Energy Core screen, 284 x 142: energy bar, numbers, the six faces laid out as a block net (Up above, Down below
+ * the four sides), "all faces" buttons, redstone mode, Channel storage (on / off + which Rift channel), status box.
  */
 final class CompactCoreView extends GadgetView {
-    private static final int W = 284, H = 124, NET_X = 176, NET_STEP = 26;
+    private static final int W = 284, H = 142, NET_X = 176, NET_STEP = 26;
     private static final String[] SIDE_ICON = {"side_in", "side_out", "side_off"};
     /** Net cell (column, row) for each Direction ordinal: DOWN, UP, NORTH, SOUTH, WEST, EAST. */
     private static final int[][] NET = {{1, 2}, {1, 0}, {1, 1}, {3, 1}, {0, 1}, {2, 1}};
@@ -49,6 +49,7 @@ final class CompactCoreView extends GadgetView {
         }
         o.add("sides", sides);
         o.add("near", near);
+        o.add("chans", new JsonArray());
         return o;
     }
 
@@ -64,7 +65,7 @@ final class CompactCoreView extends GadgetView {
     void build(GuiElement<?> root) {
         var bar = tk.createEnergyBar(root, null);
         bar.bar().setEnergy(() -> l("e")).setCapacity(() -> Math.max(1L, l("m")));
-        place(bar.container(), root, 5, 16, 14, 102);
+        place(bar.container(), root, 5, 16, 14, 120);
 
         GuiRectangle stats = tk.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(() -> List.of(tk.translate("stats"),
                 tk.translate("stats.info").withStyle(ChatFormatting.GRAY)));
@@ -95,7 +96,14 @@ final class CompactCoreView extends GadgetView {
         }
         place(cycleButton(root, () -> "field_crystal/red_" + red(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, NET_X + 54, 72, 16, 16);
 
-        statusBox(root, 24, 94, W - 29, this::summary, this::settingsLine);
+        // Channel storage: this core becomes a Rift channel's battery (it replaced the Rift Cell)
+        place(toggle(root, () -> "power", this::flipStore, () -> b("store"), this::storeTip), root, 24, 92, 16, 16);
+        GuiButton src = tk.createFlat3DButton(root, this::chanText).setTooltip(this::chanTip)
+                .onPress(() -> cycleChannel(1), GuiButton.LEFT_CLICK).onPress(() -> cycleChannel(-1), GuiButton.RIGHT_CLICK);
+        place(src, root, 42, 93, 128, 14);
+        place(label(root, this::storeState, Align.LEFT).setTooltip(this::storeTip), root, 176, 96, W - 181, 9);
+
+        statusBox(root, 24, 112, W - 29, this::summary, this::settingsLine);
     }
 
     // ------------------------------------------------------------------ text
@@ -171,7 +179,76 @@ final class CompactCoreView extends GadgetView {
     private Component settingsLine() {
         return Component.empty()
                 .append(tk.translate("summary.faces", count(0), count(1), count(2)).withStyle(value())).append("  ")
-                .append(tk.translate("summary.rs", tk.translate("summary.rs." + red()).withStyle(value())));
+                .append(tk.translate("summary.rs", tk.translate("summary.rs." + red()).withStyle(value())))
+                .append(b("store") && !str("chan").isEmpty() ? Component.literal("  ").append(tk.translate("summary.store", chanName()).withStyle(value())) : Component.empty());
+    }
+
+    // ------------------------------------------------------------------ channel storage
+
+    private List<JsonObject> channels() {
+        List<JsonObject> out = new ArrayList<>();
+        if (s.has("chans")) for (var e : s.getAsJsonArray("chans")) out.add(e.getAsJsonObject());
+        return out;
+    }
+
+    private String chanName() {
+        String id = str("chan");
+        if (id.isEmpty()) return "";
+        if (s.has("chn")) return s.get("chn").getAsString();
+        for (JsonObject c : channels()) if (c.get("id").getAsString().equals(id)) return c.get("n").getAsString();
+        return "?";
+    }
+
+    private Component chanText() {
+        return str("chan").isEmpty() ? tk.translate("store.none") : tk.translate("store.channel", chanName());
+    }
+
+    private List<Component> chanTip() {
+        return List.of(tk.translate("store.pick"), chanText().copy().withStyle(ChatFormatting.GOLD),
+                tk.translate(channels().isEmpty() ? "store.pick.none" : "store.pick.info", channels().size()).withStyle(ChatFormatting.GRAY),
+                tk.translate("store.pick.cycle").withStyle(ChatFormatting.GRAY));
+    }
+
+    private List<Component> storeTip() {
+        List<Component> t = new ArrayList<>(List.of(tk.translate("toggle.store"), onOff(b("store")),
+                tk.translate("toggle.store.info").withStyle(ChatFormatting.GRAY), tk.translate("toggle.store.info2").withStyle(ChatFormatting.GRAY)));
+        if (!str("sowner").isEmpty()) t.add(tk.translate("store.owner", str("sowner")).withStyle(ChatFormatting.DARK_GRAY));
+        return t;
+    }
+
+    private Component storeState() {
+        if (!b("store")) return tk.translate("store.off").withStyle(ChatFormatting.GRAY);
+        if (str("chan").isEmpty()) return tk.translate("store.no_channel").withStyle(good(false));
+        return b("son") ? tk.translate("store.on").withStyle(good(true)) : tk.translate("store.waiting").withStyle(good(false));
+    }
+
+    private void flipStore() {
+        if (!loaded) return;
+        boolean v = !b("store");
+        s.addProperty("store", v);
+        say(v ? (str("chan").isEmpty() ? "store_on_pick" : "store_on") : "store_off", chanName());
+        send("store", new JsonObject());
+    }
+
+    /** No channel, then every channel the player may put power into, in the server's order. */
+    private void cycleChannel(int step) {
+        if (!loaded) return;
+        List<JsonObject> chans = channels();
+        if (chans.isEmpty()) {
+            say("store_no_channels");
+            return;
+        }
+        int at = -1;
+        for (int k = 0; k < chans.size(); k++) if (chans.get(k).get("id").getAsString().equals(str("chan"))) at = k;
+        int next = Math.floorMod(at + 1 + step, chans.size() + 1) - 1; // -1 = no channel
+        String id = next < 0 ? "" : chans.get(next).get("id").getAsString();
+        s.addProperty("chan", id);
+        s.remove("chn");
+        if (next >= 0) s.addProperty("chn", chans.get(next).get("n").getAsString());
+        say(next < 0 ? "store_channel_none" : "store_channel", next < 0 ? "" : chans.get(next).get("n").getAsString());
+        JsonObject m = new JsonObject();
+        m.addProperty("v", id);
+        send("chan", m);
     }
 
     // ------------------------------------------------------------------ actions

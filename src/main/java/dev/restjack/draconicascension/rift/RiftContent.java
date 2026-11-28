@@ -45,7 +45,7 @@ public final class RiftContent {
 
     /** Index = Rift tier: basic, wyvern, draconic, chaotic, creative. */
     public static final List<DeferredHolder<Block, RiftCrystalBlock>> CRYSTALS = new ArrayList<>();
-    /** Index = device kind - 1: relay, cell, alarm, meter. */
+    /** The Rift Meter (the only device left after the rework: Relay, Cell and Alarm were removed). */
     public static final List<DeferredHolder<Block, RiftDeviceBlock>> DEVICES = new ArrayList<>();
     public static final List<DeferredHolder<Item, ? extends Item>> TAB = new ArrayList<>();
     public static final DeferredHolder<Block, RiftCrystalBlock> VOID;
@@ -68,14 +68,10 @@ public final class RiftContent {
         VOID = BLOCKS.register("creative_rift_void_crystal", id -> new RiftCrystalBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
                 .mapColor(MapColor.COLOR_BLACK).strength(12F, 64F).noOcclusion().lightLevel(s -> 9), RiftLogic.CREATIVE, true));
         TAB.add(ITEMS.register("creative_rift_void_crystal", id -> new RiftItems.BlockItem(VOID.get(), props(id).rarity(Rarity.EPIC))));
-        for (int kind = 1; kind <= 4; kind++) {
-            int k = kind;
-            String name = "rift_" + RiftLogic.KIND_NAMES[kind];
-            var block = BLOCKS.register(name, id -> new RiftDeviceBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                    .mapColor(MapColor.COLOR_PURPLE).strength(5F, 16F).lightLevel(s -> 4), k));
-            DEVICES.add(block);
-            TAB.add(ITEMS.register(name, id -> new RiftItems.BlockItem(block.get(), props(id))));
-        }
+        var meter = BLOCKS.register("rift_meter", id -> new RiftDeviceBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
+                .mapColor(MapColor.COLOR_PURPLE).strength(5F, 16F).lightLevel(s -> 4), RiftLogic.KIND_METER));
+        DEVICES.add(meter);
+        TAB.add(ITEMS.register("rift_meter", id -> new RiftItems.BlockItem(meter.get(), props(id))));
     }
 
     private static Item.Properties props(net.minecraft.resources.Identifier id) {
@@ -92,10 +88,7 @@ public final class RiftContent {
         return h;
     }
 
-    public static final DeferredHolder<Item, RiftItems.Keystone> KEYSTONE = item("rift_keystone", RiftItems.Keystone::new, 16);
-    public static final DeferredHolder<Item, RiftItems.Key> KEY = item("rift_key", RiftItems.Key::new, 1);
     public static final DeferredHolder<Item, RiftItems.Upgrade> UPGRADE = item("rift_dimensional_upgrade", RiftItems.Upgrade::new, 16);
-    public static final DeferredHolder<Item, RiftItems.Binder> BINDER = item("rift_binder", RiftItems.Binder::new, 1);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RiftCrystalTile>> CRYSTAL_TILE = TILES.register("rift_crystal",
             () -> new BlockEntityType<>(RiftCrystalTile::new, java.util.stream.Stream.concat(CRYSTALS.stream(), java.util.stream.Stream.of(VOID)).map(DeferredHolder::get).toArray(Block[]::new)));
@@ -105,18 +98,20 @@ public final class RiftContent {
     /** A broken crystal's / device's settings and channel (and a cell's energy), like a shulker box's contents (#20, #33). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> SETTINGS = DATA.register("rift_settings",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
-    /** A Key's channel, name and key code (#31). */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> KEY_DATA = DATA.register("rift_key",
-            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
     /** Set by the client: opens the screen for the Rift block at this position. No-op on a dedicated server. */
     public static Consumer<BlockPos> openScreen = pos -> {};
 
     public static void register(ModContainer container, IEventBus modBus) {
         RiftConfig.register(container, modBus);
-        // DA 1.4.0: the Rift Gate became the Basic Rift Crystal; worlds from the first test builds keep their Gates
-        for (var r : List.of(BLOCKS, ITEMS))
-            r.addAlias(net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, "rift_gate"), net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, "basic_rift_crystal"));
+        // DA 1.4.0 test builds: the Rift Gate became the Basic Rift Crystal; Relay and Alarm became the Meter (its alarm);
+        // the Cell became the Compact Energy Core's "Channel storage" (a placed Cell loads as an empty Wyvern core)
+        String[][] aliases = {{"rift_gate", "basic_rift_crystal"}, {"rift_relay", "rift_meter"}, {"rift_alarm", "rift_meter"},
+                {"rift_cell", "wyvern_compact_energy_core"}};
+        for (String[] a : aliases)
+            for (var r : List.of(BLOCKS, ITEMS))
+                r.addAlias(net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, a[0]), net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, a[1]));
+        // Keystone, Key and Rift Binder were dropped (Public + allow list; Draconic's own Crystal Binder): old stacks load as air
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

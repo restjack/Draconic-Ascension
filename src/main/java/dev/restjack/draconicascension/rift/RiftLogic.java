@@ -22,9 +22,12 @@ public final class RiftLogic {
     /** Range value meaning "the whole dimension" and "anywhere" (any dimension, any distance). */
     public static final int RANGE_DIM = -1, RANGE_ANY = -2;
 
-    /** What a channel member is: a crystal (or gate), or one of the add-on devices. */
-    public static final int KIND_CRYSTAL = 0, KIND_RELAY = 1, KIND_CELL = 2, KIND_ALARM = 3, KIND_METER = 4;
-    public static final String[] KIND_NAMES = {"crystal", "relay", "cell", "alarm", "meter"};
+    /**
+     * What a channel member is: a crystal, a Compact Energy Core with "Channel storage" on (the channel's store), or the
+     * Rift Meter. 1 and 3 were the Rift Relay and Rift Alarm (removed in the rework; old blocks load as Meters).
+     */
+    public static final int KIND_CRYSTAL = 0, KIND_STORE = 2, KIND_METER = 4;
+    public static final String[] KIND_NAMES = {"crystal", "meter", "core", "meter", "meter"};
 
     /** Crystal mode (#10). */
     public static final int MODE_IN = 0, MODE_OUT = 1, MODE_BOTH = 2;
@@ -65,16 +68,22 @@ public final class RiftLogic {
      * @param range       reach per tier in blocks, or RANGE_DIM / RANGE_ANY
      * @param crossDim    tier may cross dimensions without the Dimensional upgrade
      * @param bufferTicks a crystal's buffer holds this many ticks of its rate (small on purpose: #25)
+     * @param tierFeeMult fee multiplier per tier (higher tier = cheaper); a pair pays the mean of its two ends
      */
     public record Tuning(long[] rate, int[] range, boolean[] crossDim, int bufferTicks, int feeModel, double feeBasePct, double feePerKPct,
-                         double feeMaxSamePct, double feeCrossPct, double upgradeFeeMult, long flatSame, long flatCross, double relayCutPct,
-                         int maxRelays, double[] purposeMult, double surgeMult, int surgeSeconds, int surgeCooldown, double surgeFeePct,
-                         boolean chunkLoading, long chunkLoadCost, int perPlayer, int perTeam, int workLimit, int idleTicks, long cellCapacity,
+                         double feeMaxSamePct, double feeCrossPct, double upgradeFeeMult, long flatSame, long flatCross, double[] tierFeeMult,
+                         double[] purposeMult, double surgeMult, int surgeSeconds, int surgeCooldown, double surgeFeePct,
+                         boolean chunkLoading, long chunkLoadCost, int perPlayer, int perTeam, int workLimit, int idleTicks,
                          int logSize, int alarmDefaultPct) {
         public static final Tuning DEFAULT = new Tuning(new long[]{4_096, 256_000, 8_000_000, 128_000_000, 1L << 40},
                 new int[]{500, 2_000, RANGE_DIM, RANGE_ANY, RANGE_ANY}, new boolean[]{false, false, false, true, true}, 2,
-                FEE_PERCENT, 2.0, 0.5, 6.0, 8.0, 1.5, 100, 400, 25.0, 3, new double[]{1.0, 1.5, 1.0, 1.0, 1.0},
-                2.0, 10, 60, 4.0, true, 5_000, 8, 16, 4_000, 40, 256_000_000L, 50, 10);
+                FEE_PERCENT, 2.0, 0.5, 6.0, 8.0, 1.5, 100, 400, new double[]{1.0, 0.75, 0.5, 0.25, 0.0}, new double[]{1.0, 1.5, 1.0, 1.0, 1.0},
+                2.0, 10, 60, 4.0, true, 5_000, 8, 16, 4_000, 40, 50, 0);
+
+        /** Fee multiplier of a pair: the mean of both ends' tier multipliers. */
+        public double tierMult(int a, int b) {
+            return (tierFeeMult[clamp(a, 0, tierFeeMult.length - 1)] + tierFeeMult[clamp(b, 0, tierFeeMult.length - 1)]) / 2;
+        }
 
         public long rate(int tier) {
             return rate[clamp(tier, 0, rate.length - 1)];
@@ -121,10 +130,10 @@ public final class RiftLogic {
 
     /**
      * Transfer fee in percent of what is sent (#13): base in the same dimension, rising with distance up to a cap; across
-     * dimensions the cross fee (times the upgrade factor when a lower tier crosses with the Dimensional upgrade). Relays (#32)
-     * cut the part above the base fee. Creative at either end: no fee (#24). Purpose (RiftApi.Purpose) multiplies it.
+     * dimensions the cross fee (times the upgrade factor when a lower tier crosses with the Dimensional upgrade). The tiers
+     * of both ends scale it (higher tier = lower fee). Creative at either end: no fee (#24). Purpose (RiftApi.Purpose) multiplies it.
      */
-    public static double feePct(Tuning t, End a, End b, int relays, int purpose, boolean surge) {
+    public static double feePct(Tuning t, End a, End b, int purpose, boolean surge) {
         if (a.tier == CREATIVE || b.tier == CREATIVE) return 0;
         double pct;
         if (!a.dim.equals(b.dim)) {
@@ -132,9 +141,7 @@ public final class RiftLogic {
             boolean viaUpgrade = !t.crossDim()[clamp(a.tier, 0, 4)] || !t.crossDim()[clamp(b.tier, 0, 4)];
             if (viaUpgrade) pct *= t.upgradeFeeMult();
         } else pct = Math.min(t.feeMaxSamePct(), t.feeBasePct() + a.dist(b) / 1000.0 * t.feePerKPct());
-        double above = Math.max(0, pct - t.feeBasePct());
-        double cut = Math.min(1, t.relayCutPct() / 100.0 * clamp(relays, 0, t.maxRelays()));
-        pct = Math.min(pct, t.feeBasePct()) + above * (1 - cut);
+        pct *= t.tierMult(a.tier, b.tier);
         if (surge || a.surge || b.surge) pct += t.surgeFeePct();
         return pct * t.purposeMult()[clamp(purpose, 0, t.purposeMult().length - 1)];
     }
@@ -207,13 +214,13 @@ public final class RiftLogic {
         int model();
     }
 
-    public static Fees fees(Tuning t, int relays, boolean surge) {
-        return fees(t, relays, surge, 0);
+    public static Fees fees(Tuning t, boolean surge) {
+        return fees(t, surge, 0);
     }
 
-    public static Fees fees(Tuning t, int relays, boolean surge, int purpose) {
+    public static Fees fees(Tuning t, boolean surge, int purpose) {
         return new Fees() {
-            public double pct(End a, End b) { return feePct(t, a, b, relays, purpose, surge); }
+            public double pct(End a, End b) { return feePct(t, a, b, purpose, surge); }
             public long flat(End a, End b) { return flatFee(t, a, b); }
             public boolean reaches(End a, End b) { return RiftLogic.reaches(t, a, b); }
             public int model() { return t.feeModel(); }
@@ -453,9 +460,9 @@ public final class RiftLogic {
 
     // ------------------------------------------------------------------ roles (#29)
 
+    /** Owner / Manager / Member, or NONE (not on it; a listed NONE = blocked, even on a public or team channel). */
     public enum Role {
-        OWNER(true, true, true, true), MANAGER(true, true, true, true), MEMBER(true, true, false, true),
-        SEND(true, false, false, true), RECEIVE(false, true, false, true), VIEWER(false, false, false, true), NONE(false, false, false, false);
+        OWNER(true, true, true, true), MANAGER(true, true, true, true), MEMBER(true, true, false, true), NONE(false, false, false, false);
 
         public final boolean send, receive, manage, view;
 
@@ -474,20 +481,25 @@ public final class RiftLogic {
             Role[] v = values();
             return v[clamp(i, 0, v.length - 1)];
         }
+
+        /** Saved by name; saves before the rework kept the old ordinal (3 Send, 4 Receive, 5 Viewer became Member, 6 None). */
+        public static Role saved(String name, int oldOrdinal) {
+            for (Role r : values()) if (r.key().equals(name)) return r;
+            return oldOrdinal >= 6 ? NONE : oldOrdinal >= 3 ? MEMBER : of(oldOrdinal);
+        }
     }
 
     /**
-     * Role of a player on a channel. Owner / team rules: the owner (or anyone in the owning team for a team channel) is
-     * owner; a listed role wins otherwise; team members of a Team or Public channel are members; a Key holder joins a public
-     * channel as member (#31); everyone may see a public channel (viewer).
+     * Role of a player on a channel: the owner is owner; a listed role (the allow list) wins otherwise, and a listed NONE
+     * blocks; members of the owning team (team channel) or of the owner's team (Team / Public channel) are members;
+     * anyone is a member of a Public channel.
      */
-    public static Role roleOf(boolean isOwner, boolean inOwningTeam, boolean teamChannel, Role listed, int visibility, boolean sameTeamAsOwner,
-                              boolean hasKey) {
+    public static Role roleOf(boolean isOwner, boolean inOwningTeam, boolean teamChannel, Role listed, int visibility, boolean sameTeamAsOwner) {
         if (isOwner) return Role.OWNER;
-        if (teamChannel && inOwningTeam) return listed != null && listed != Role.OWNER ? listed : Role.MEMBER;
-        if (listed != null && listed != Role.NONE && listed != Role.OWNER) return listed;
+        if (listed != null && listed != Role.OWNER) return listed;
+        if (teamChannel && inOwningTeam) return Role.MEMBER;
         if (visibility >= VIS_TEAM && sameTeamAsOwner) return Role.MEMBER;
-        if (visibility == VIS_PUBLIC) return hasKey ? Role.MEMBER : Role.VIEWER;
+        if (visibility == VIS_PUBLIC) return Role.MEMBER;
         return Role.NONE;
     }
 

@@ -22,6 +22,8 @@ import java.util.List;
 /** Rift Crystal (Basic / Wyvern / Draconic / Chaotic / Creative, and the Void): the slab + portal core; the renderer adds the rest. */
 public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
     private static final VoxelShape CRYSTAL = Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(4, 5, 4, 12, 14, 12));
+    /** One box for outlines (selection, Crystal Binder link highlight): the two-box shape drew a double outline. */
+    private static final VoxelShape OUTLINE = Block.box(0, 0, 0, 16, 14, 16);
     public final int tier;
     /** The Rift Void Crystal: a creative crystal that destroys every OP it receives. */
     public final boolean voidSink;
@@ -39,6 +41,11 @@ public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return OUTLINE;
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return CRYSTAL;
     }
 

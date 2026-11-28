@@ -90,10 +90,6 @@ public class RiftJade implements IWailaPlugin {
                 t.putString("st", d.status());
                 t.putBoolean("on", d.online());
                 t.putInt("kind", d.kind());
-                if (d.kind() == RiftLogic.KIND_CELL) {
-                    t.putLong("e", d.energy());
-                    t.putLong("m", d.cellCap());
-                }
                 t.putBoolean("al", d.alarming());
                 t.putString("owner", d.ownerName());
                 t.putInt("cmp", d.comparator());

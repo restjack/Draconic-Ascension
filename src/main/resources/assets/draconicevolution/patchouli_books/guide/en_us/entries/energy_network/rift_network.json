@@ -1,24 +1,20 @@
 {
   "name": "Rift Network Page",
-  "icon": "draconicascension:rift_binder",
+  "icon": "draconicascension:draconic_rift_crystal",
   "category": "draconicevolution:energy_network",
   "sortnum": 12,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The $(thing)Network$() page lists every member of the channel: where, what, flow, online / offline / unloaded. Click a row to $(thing)Locate$() it, right-click to switch it off or on, Shift-click to copy its settings, Shift-right-click to paste yours."
+      "text": "The $(thing)Network$() page of any Rift crystal lists every member of the channel: where, what, flow, online / offline / unloaded. Click a row to $(thing)Locate$() it, right-click to switch it off or on, Shift-click to copy its settings, Shift-right-click to paste yours."
     },
     {
       "type": "patchouli:text",
-      "text": "Below the list: the last 60 seconds of flow in and out.$(br2)The $(item)Rift Binder$() is a Crystal Binder that also opens this page from anywhere: Shift-right-click a Rift crystal to bind it, then right-click the air."
+      "text": "Below the list: the last 60 seconds of flow in and out.$(br2)Link Rift crystals to Draconic machines with Draconic's own $(item)Crystal Binder$()."
     },
     {
       "type": "patchouli:text",
       "text": "Unloaded crystals are offline: their power stays inside them, nothing is lost or made. $(thing)/rift stats$() shows the server's load per channel; admins have $(thing)/rift list$(), $(thing)inspect$() and $(thing)set$()."
-    },
-    {
-      "type": "patchouli:crafting",
-      "recipe": "draconicascension:rift/rift_binder"
     }
   ]
 }

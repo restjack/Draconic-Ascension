@@ -8,7 +8,7 @@ import java.util.UUID;
 
 /**
  * One channel (#8), saved on the server in {@link RiftData}, never in a block. Settings, members and roles (#29), the
- * log (#30), the Key code (#31) and the list of every crystal / device that joined it, loaded or not (#19). Runtime
+ * log (#30) and the list of every crystal / device that joined it, loaded or not (#19). Runtime
  * numbers (flow, history, signal) live here too but are not saved.
  */
 public final class RiftChannel {
@@ -22,12 +22,8 @@ public final class RiftChannel {
     public String teamName = "";
     public int visibility = RiftLogic.VIS_PRIVATE;
     public int balance = RiftLogic.BAL_PRIORITY;
-    /** Keys carry this; "revoke all keys" picks a new one (#31). */
-    public long keyCode;
     public final Map<UUID, RiftLogic.Role> roles = new LinkedHashMap<>();
     public final Map<UUID, String> names = new LinkedHashMap<>();
-    /** Players who joined with a Key (#31); "revoke all keys" removes them with the code. */
-    public final java.util.Set<UUID> keyJoined = new java.util.LinkedHashSet<>();
     public final Deque<String> log = new ArrayDeque<>();
     /** Every member block: "dim|x|y|z" to what it is. Online state is the engine's (loaded tiles only). */
     public final Map<String, Member> members = new LinkedHashMap<>();
@@ -60,7 +56,7 @@ public final class RiftChannel {
     }
 
     /**
-     * Rename: only the label changes. Members, roles and keys are kept by the channel's id, so every crystal stays on it.
+     * Rename: only the label changes. Members and roles are kept by the channel's id, so every crystal stays on it.
      * Returns the cleaned new name.
      */
     public String rename(String newName) {

@@ -61,7 +61,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     // run state
     private int surge, surgeCooldown;
     private boolean online, forbidden, signal, loadedChunk;
-    private String status = "no_channel", engineNote = "";
+    private String status = "no_channel", engineNote = "", lastHud = "";
     private long tickSent, tickGot, secSent, secGot, lastSent, lastGot, faceIn, faceOut, secFaceIn, secFaceOut;
     private int timer, dry;
     /**
@@ -523,7 +523,11 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         int fl = online && flow >= Math.max(1_000, rate() / 100) ? (int) Math.min(8, Math.ceil(8.0 * flow / Math.max(1, rate()))) : 0;
         if (isVoid()) fl = (online || voidLocal()) && voidAvg() >= 1_000 ? RiftLogic.clamp((int) Math.ceil(8 * Math.log10(voidAvg()) / 12), 1, 8) : 0;
         List<BlockPos> pe = peers(sl, ch);
-        if (col != colour || ic != icon || fl != flowLevel || !pe.equals(peers) || was != online) {
+        // the Draconic HUD reads the client copy: send status + flow when what it shows changed
+        String hud = status + "|" + RiftLogic.shortNumber(lastSent + faceIn) + "|" + RiftLogic.shortNumber(lastGot + faceOut);
+        boolean hudChanged = !hud.equals(lastHud);
+        lastHud = hud;
+        if (col != colour || ic != icon || fl != flowLevel || !pe.equals(peers) || was != online || hudChanged) {
             colour = col;
             icon = ic;
             flowLevel = fl;
@@ -848,6 +852,11 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         tag.putInt("rc_surge", surge);
         tag.putInt("rc_cd", surgeCooldown);
         tag.putBoolean("rc_on", online);
+        tag.putString("rc_st", status);
+        tag.putLong("rc_ls", lastSent);
+        tag.putLong("rc_lg", lastGot);
+        tag.putLong("rc_fi", faceIn);
+        tag.putLong("rc_fo", faceOut);
         tag.putBoolean("rc_lc", loadedChunk);
         if (isVoid()) {
             tag.putLong("rv_total", voidTotal);
@@ -887,6 +896,13 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         surge = tag.getIntOr("rc_surge", 0);
         surgeCooldown = tag.getIntOr("rc_cd", 0);
         online = tag.getBooleanOr("rc_on", online);
+        if (level != null && level.isClientSide()) {
+            status = tag.getStringOr("rc_st", status);
+            lastSent = tag.getLongOr("rc_ls", lastSent);
+            lastGot = tag.getLongOr("rc_lg", lastGot);
+            faceIn = tag.getLongOr("rc_fi", faceIn);
+            faceOut = tag.getLongOr("rc_fo", faceOut);
+        }
         loadedChunk = tag.getBooleanOr("rc_lc", loadedChunk);
         voidTotal = tag.getLongOr("rv_total", voidTotal);
         voidPeak = tag.getLongOr("rv_peak", voidPeak);

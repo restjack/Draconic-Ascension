@@ -126,7 +126,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         boolean inTeam = ch.team != null && RiftTeams.inTeam(server, player, ch.team);
         if (ch.team != null && player.equals(ch.owner) && inTeam) isOwner = true;
         boolean sameTeam = RiftTeams.same(server, player, ch.owner);
-        return RiftLogic.roleOf(isOwner, inTeam, ch.team != null, ch.roles.get(player), ch.visibility, sameTeam, ch.keyJoined.contains(player));
+        return RiftLogic.roleOf(isOwner, inTeam, ch.team != null, ch.roles.get(player), ch.visibility, sameTeam);
     }
 
     /** Admins (game-master permission) may manage any channel (#27). */
@@ -136,7 +136,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
 
     public RiftLogic.Role roleFor(RiftChannel ch, ServerPlayer p) {
         RiftLogic.Role r = role(ch, p.getUUID());
-        return r == RiftLogic.Role.NONE || r == RiftLogic.Role.VIEWER ? (admin(p) && ch != null ? RiftLogic.Role.MANAGER : r) : r;
+        return r == RiftLogic.Role.NONE && admin(p) && ch != null ? RiftLogic.Role.MANAGER : r;
     }
 
     // ------------------------------------------------------------------ the tick
@@ -190,15 +190,11 @@ public final class RiftEngine implements RiftApi.RiftChannels {
 
     private void process(RiftChannel ch, Set<RiftNode> set, RiftLogic.Tuning t) {
         List<RiftCrystalTile> crystals = new ArrayList<>();
-        List<RiftDeviceTile> cells = new ArrayList<>();
-        int relays = 0;
+        List<RiftStore> cells = new ArrayList<>();
         for (RiftNode node : set) {
             if (!node.riftOnline()) continue;
             if (node instanceof RiftCrystalTile c) crystals.add(c);
-            else if (node instanceof RiftDeviceTile d) {
-                if (d.riftKind() == RiftLogic.KIND_CELL) cells.add(d);
-                else if (d.riftKind() == RiftLogic.KIND_RELAY) relays++;
-            }
+            else if (node instanceof RiftStore s) cells.add(s);
         }
         List<RiftLogic.Source> sources = new ArrayList<>();
         List<RiftLogic.Sink> sinks = new ArrayList<>();
@@ -218,9 +214,9 @@ public final class RiftEngine implements RiftApi.RiftChannels {
             }
         }
         long have = 0, room = 0;
-        for (RiftDeviceTile c : cells) {
-            have += c.cellStored();
-            room += c.cellRoom();
+        for (RiftStore c : cells) {
+            have += c.storeStored();
+            room += c.storeRoom();
         }
         boolean anySource = crystals.stream().anyMatch(RiftCrystalTile::isSource);
         boolean anySink = crystals.stream().anyMatch(RiftCrystalTile::isSink);
@@ -228,7 +224,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
             noteIdle(ch, crystals, anySource, anySink, have);
             return;
         }
-        RiftLogic.Fees fees = RiftLogic.fees(t, relays, false);
+        RiftLogic.Fees fees = RiftLogic.fees(t, false);
         RiftLogic.Plan p = RiftLogic.plan(sources, sinks, ch.balance, ch.rr++, have, room, fees, t.feeBasePct());
 
         // take; a source giving less than planned (never expected: amounts come from its buffer this same tick) undoes the tick
@@ -314,23 +310,23 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         }
     }
 
-    private static long extractCells(List<RiftDeviceTile> cells, long amount) {
+    private static long extractCells(List<RiftStore> cells, long amount) {
         if (amount <= 0) return 0;
         long[] have = new long[cells.size()];
-        for (int i = 0; i < have.length; i++) have[i] = cells.get(i).cellStored();
+        for (int i = 0; i < have.length; i++) have[i] = cells.get(i).storeStored();
         long[] take = RiftLogic.evenSplit(have, amount);
         long done = 0;
-        for (int i = 0; i < take.length; i++) done += cells.get(i).cellExtract(take[i]);
+        for (int i = 0; i < take.length; i++) done += cells.get(i).storeExtract(take[i]);
         return done;
     }
 
-    private static long insertCells(List<RiftDeviceTile> cells, long amount) {
+    private static long insertCells(List<RiftStore> cells, long amount) {
         if (amount <= 0) return 0;
         long[] room = new long[cells.size()];
-        for (int i = 0; i < room.length; i++) room[i] = cells.get(i).cellRoom();
+        for (int i = 0; i < room.length; i++) room[i] = cells.get(i).storeRoom();
         long[] give = RiftLogic.evenSplit(room, amount);
         long done = 0;
-        for (int i = 0; i < give.length; i++) done += cells.get(i).cellInsert(give[i]);
+        for (int i = 0; i < give.length; i++) done += cells.get(i).storeInsert(give[i]);
         return done;
     }
 
@@ -374,7 +370,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if ((d.mutes.getOrDefault(p.getUUID(), 0) & type) != 0) continue;
             RiftLogic.Role r = role(ch, p.getUUID());
-            if (r == RiftLogic.Role.OWNER || r == RiftLogic.Role.MANAGER || (ch.team != null && r != RiftLogic.Role.NONE && r != RiftLogic.Role.VIEWER))
+            if (r == RiftLogic.Role.OWNER || r == RiftLogic.Role.MANAGER || (ch.team != null && r != RiftLogic.Role.NONE))
                 p.sendSystemMessage(line);
         }
     }
@@ -403,22 +399,20 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         if (ch == null || amount <= 0 || access == null || !role(ch, access.actor()).receive) return 0;
         RiftLogic.Tuning t = RiftConfig.get();
         List<RiftCrystalTile> src = new ArrayList<>();
-        List<RiftDeviceTile> cells = new ArrayList<>();
-        int relays = 0;
+        List<RiftStore> cells = new ArrayList<>();
         for (RiftNode n : loaded(channel)) {
             if (!n.riftOnline()) continue;
             if (n instanceof RiftCrystalTile c && c.isSource()) src.add(c);
-            else if (n instanceof RiftDeviceTile d && d.riftKind() == RiftLogic.KIND_CELL) cells.add(d);
-            else if (n instanceof RiftDeviceTile d && d.riftKind() == RiftLogic.KIND_RELAY) relays++;
+            else if (n instanceof RiftStore s) cells.add(s);
         }
         List<RiftLogic.Source> sources = new ArrayList<>();
         for (int i = 0; i < src.size(); i++) sources.add(new RiftLogic.Source(i, src.get(i).end(), src.get(i).available()));
         long have = 0;
-        for (RiftDeviceTile c : cells) have += c.cellStored();
+        for (RiftStore c : cells) have += c.storeStored();
         RiftLogic.Sink sink = new RiftLogic.Sink(-1, endOf(access), amount, 0, false, 0);
         int purpose = access.purpose() == null ? 0 : access.purpose().ordinal();
-        RiftLogic.Fees fees = RiftLogic.fees(t, relays, false, purpose);
-        double storePct = RiftLogic.feePct(t, endOf(access), endOf(access), relays, purpose, false);
+        RiftLogic.Fees fees = RiftLogic.fees(t, false, purpose);
+        double storePct = RiftLogic.feePct(t, endOf(access), endOf(access), purpose, false);
         RiftLogic.Plan p = RiftLogic.plan(sources, List.of(sink), RiftLogic.BAL_PRIORITY, 0, have, 0, fees, storePct);
         long net = p.totalNet();
         if (simulate || net == 0) return net;
@@ -442,15 +436,15 @@ public final class RiftEngine implements RiftApi.RiftChannels {
     public long feed(UUID channel, long amount, RiftApi.Access access, boolean simulate) {
         RiftChannel ch = channel(channel);
         if (ch == null || amount <= 0 || access == null || !role(ch, access.actor()).send) return 0;
-        List<RiftDeviceTile> cells = new ArrayList<>();
+        List<RiftStore> cells = new ArrayList<>();
         List<RiftCrystalTile> sinks = new ArrayList<>();
         for (RiftNode n : loaded(channel)) {
             if (!n.riftOnline()) continue;
-            if (n instanceof RiftDeviceTile d && d.riftKind() == RiftLogic.KIND_CELL) cells.add(d);
+            if (n instanceof RiftStore s) cells.add(s);
             else if (n instanceof RiftCrystalTile c && c.isSink() && !c.isSource()) sinks.add(c);
         }
         long room = 0;
-        for (RiftDeviceTile c : cells) room += c.cellRoom();
+        for (RiftStore c : cells) room += c.storeRoom();
         long[] want = new long[sinks.size()];
         for (int i = 0; i < want.length; i++) want[i] = sinks.get(i).want();
         long can = Math.min(amount, room + Arrays.stream(want).sum());
@@ -478,9 +472,9 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         int online = 0;
         for (RiftNode n : loaded(ch.id)) {
             if (n.riftOnline()) online++;
-            if (n instanceof RiftDeviceTile d && d.riftKind() == RiftLogic.KIND_CELL) {
-                stored += d.cellStored();
-                cap += d.cellStored() + d.cellRoom();
+            if (n instanceof RiftStore s && n.riftOnline()) {
+                stored += s.storeStored();
+                cap += s.storeStored() + s.storeRoom();
             }
         }
         return new RiftApi.ChannelView(ch.id, ch.name, ch.colour, ch.owner, RiftApi.Visibility.values()[ch.visibility], stored, cap, ch.flowIn, ch.flowOut,
@@ -490,9 +484,9 @@ public final class RiftEngine implements RiftApi.RiftChannels {
     public long[] store(UUID channel) {
         long stored = 0, cap = 0;
         for (RiftNode n : loaded(channel))
-            if (n instanceof RiftDeviceTile d && d.riftKind() == RiftLogic.KIND_CELL) {
-                stored += d.cellStored();
-                cap += d.cellStored() + d.cellRoom();
+            if (n instanceof RiftStore s && n.riftOnline()) {
+                stored += s.storeStored();
+                cap += s.storeStored() + s.storeRoom();
             }
         return new long[]{stored, cap};
     }
@@ -583,7 +577,6 @@ public final class RiftEngine implements RiftApi.RiftChannels {
             ch.teamName = team.name();
             ch.visibility = RiftLogic.VIS_TEAM;
         }
-        ch.keyCode = new java.util.Random().nextLong();
         ch.created = System.currentTimeMillis();
         ch.log(ch.created, ch.ownerName, "created", t.logSize());
         d.channels.put(ch.id, ch);

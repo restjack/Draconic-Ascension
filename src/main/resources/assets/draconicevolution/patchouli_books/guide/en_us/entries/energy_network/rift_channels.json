@@ -1,24 +1,20 @@
 {
   "name": "Rift Channels",
-  "icon": "draconicascension:rift_keystone",
+  "icon": "draconicascension:wyvern_rift_crystal",
   "category": "draconicevolution:energy_network",
   "sortnum": 11,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "A channel belongs to a player or a team and lives on the server. $(thing)Private$(): owner only. $(thing)Team$(): your team too. $(thing)Public$(): listed for everyone, joined from the allow list or with a $(item)Rift Key$()."
+      "text": "A channel belongs to a player or a team and lives on the server. $(thing)Private$(): owner and the allow list. $(thing)Team$(): your team too. $(thing)Public$(): anyone may join."
     },
     {
       "type": "patchouli:text",
-      "text": "Roles: Owner, Manager, Member, Send only, Receive only, Viewer. Managers change the name, colour, sigil, visibility, balancing and members.$(br2)$(thing)Balancing$(): Priority, Round-robin, Fill evenly or Lowest % first; an $(thing)Overflow$() output only gets what is left."
+      "text": "Roles: $(thing)Owner$(), $(thing)Manager$() and $(thing)Member$(). Managers change the name, colour, sigil, visibility, balancing and the allow list. $(thing)Blocked$() keeps one player off, even on a Team or Public channel.$(br2)$(thing)Balancing$(): Priority, Round-robin, Fill evenly or Lowest % first; an $(thing)Overflow$() output only gets what is left."
     },
     {
       "type": "patchouli:text",
-      "text": "$(thing)Keys$(): carry a $(item)Rift Keystone$() and press Key on a public channel's page. Whoever right-clicks the Key joins. $(thing)Revoke$() makes every key stop working.$(br2)The $(thing)log$() shows who joined, left or changed what. Ownership can be handed over."
-    },
-    {
-      "type": "patchouli:crafting",
-      "recipe": "draconicascension:rift/rift_keystone"
+      "text": "The transfer fee is lower for higher tiers: a transfer pays the average of both crystals' tier rates.$(br2)The $(thing)log$() shows who joined, left or changed what. Ownership can be handed over."
     }
   ]
 }

@@ -23,20 +23,16 @@ final class RiftChannelNbt {
         t.putString("teamName", c.teamName);
         t.putInt("vis", c.visibility);
         t.putInt("bal", c.balance);
-        t.putLong("key", c.keyCode);
         t.putLong("created", c.created);
         ListTag r = new ListTag();
         c.roles.forEach((u, role) -> {
             CompoundTag e = new CompoundTag();
             e.putString("u", u.toString());
-            e.putInt("r", role.ordinal());
+            e.putString("rk", role.key());
             e.putString("n", c.names.getOrDefault(u, ""));
             r.add(e);
         });
         t.put("roles", r);
-        ListTag kj = new ListTag();
-        c.keyJoined.forEach(u -> kj.add(StringTag.valueOf(u.toString())));
-        t.put("kj", kj);
         ListTag l = new ListTag();
         c.log.forEach(s -> l.add(StringTag.valueOf(s)));
         t.put("log", l);
@@ -59,17 +55,14 @@ final class RiftChannelNbt {
         c.teamName = t.getStringOr("teamName", "");
         c.visibility = RiftLogic.clamp(t.getIntOr("vis", 0), 0, 2);
         c.balance = RiftLogic.clamp(t.getIntOr("bal", 0), 0, 3);
-        c.keyCode = t.getLongOr("key", 0);
         c.created = t.getLongOr("created", 0);
         for (Tag e : t.getListOrEmpty("roles")) {
             if (!(e instanceof CompoundTag ct)) continue;
             UUID u = RiftChannel.uuid(ct.getStringOr("u", ""));
             if (u == null) continue;
-            c.roles.put(u, RiftLogic.Role.of(ct.getIntOr("r", RiftLogic.Role.MEMBER.ordinal())));
+            c.roles.put(u, RiftLogic.Role.saved(ct.getStringOr("rk", ""), ct.getIntOr("r", RiftLogic.Role.MEMBER.ordinal())));
             c.names.put(u, ct.getStringOr("n", ""));
         }
-        for (Tag e : t.getListOrEmpty("kj")) e.asString().map(RiftChannel::uuid).ifPresent(c.keyJoined::add);
-        c.keyJoined.remove(null);
         for (Tag e : t.getListOrEmpty("log")) e.asString().ifPresent(c.log::addLast);
         for (Tag e : t.getListOrEmpty("members")) {
             if (!(e instanceof CompoundTag ct)) continue;

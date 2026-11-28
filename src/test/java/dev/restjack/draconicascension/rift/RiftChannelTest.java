@@ -21,16 +21,14 @@ class RiftChannelTest {
             ch.members.put(RiftChannel.key(m.dim, m.pos), m);
         }
         UUID friend = UUID.randomUUID();
-        ch.roles.put(friend, RiftLogic.Role.SEND);
-        long code = ch.keyCode = 42;
+        ch.roles.put(friend, RiftLogic.Role.MANAGER);
 
         assertEquals("Base Grid", ch.rename("  Base Grid "));
         assertEquals("Base Grid", ch.name);
         assertEquals(id, ch.id, "the channel is kept by id; the name is only a label");
         assertEquals(3, ch.members.size(), "every crystal stays on the channel");
         assertTrue(ch.members.containsKey(RiftChannel.key("minecraft:overworld", 2)));
-        assertEquals(RiftLogic.Role.SEND, ch.roles.get(friend));
-        assertEquals(code, ch.keyCode, "keys keep working");
+        assertEquals(RiftLogic.Role.MANAGER, ch.roles.get(friend), "roles stay");
         assertEquals("Channel", ch.rename("   "), "a blank name falls back");
         assertEquals(3, ch.members.size());
     }

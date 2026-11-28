@@ -99,7 +99,7 @@ final class RiftScreen extends ModularGuiScreen {
         private static final String[] VIS_ICON = {"vis_private", "vis_team", "vis_public"};
         private static final String[] BAL_ICON = {"bal_priority", "bal_rr", "bal_even", "bal_lowest"};
         private static final String[] WR_ICON = {"wr_off", "wr_send", "wr_recv"};
-        private static final String[] ROLE_KEYS = {"owner", "manager", "member", "send", "receive", "viewer", "none"};
+        private static final String[] ROLE_KEYS = {"owner", "manager", "member", "none"};
         private static int lastTab;
 
         final BlockPos pos;
@@ -286,7 +286,7 @@ final class RiftScreen extends ModularGuiScreen {
             place(bar.container(), root, 5, 16, 14, 216);
             bar.container().setTooltip(this::barTip);
             bar.bar().setTooltip(this::barTip);
-            bar.container().setEnabled(() -> kind() == RiftLogic.KIND_CELL); // only a Cell's store is worth a bar; a crystal's buffer is tiny
+            bar.container().setEnabled(() -> false); // a crystal's buffer is tiny; the channel's store lives in Compact Cores
 
             String[] tabIcons = {"tab_link", "tab_sides", "tab_network", "tab_channel", "tab_extras", "tab_device", "tab_void"};
             String[] tabKeys = {"link", "sides", "network", "channel", "extras", "device", "void"};
@@ -938,8 +938,6 @@ final class RiftScreen extends ModularGuiScreen {
                     () -> List.of(tr("vis"), tr(ChatFormatting.YELLOW, "vis." + i("vis")), tr(ChatFormatting.GRAY, "vis." + i("vis") + ".info"), tr(ChatFormatting.GRAY, "cycle.info"))), off);
             manage(cycle(page, 246, 34, () -> BAL_ICON[i("bal")], () -> bal(1), () -> bal(-1),
                     () -> List.of(tr("bal"), tr(ChatFormatting.YELLOW, "bal." + i("bal")), tr(ChatFormatting.GRAY, "bal." + i("bal") + ".info"), tr(ChatFormatting.GRAY, "cycle.info"))), off);
-            manage(action(page, 270, 34, "key", this::issueKey, () -> List.of(tr("key"), tr(ChatFormatting.GRAY, "key.info1"), tr(ChatFormatting.GRAY, "key.info2", i("keystones")))), off);
-            manage(action(page, 288, 34, "key_revoke", this::revoke, () -> List.of(tr("revoke"), tr(ChatFormatting.GRAY, "revoke.info"))), off);
 
             // row 2: a player's name, then add / manager / remove / hand over, and delete at the end
             field(page, 24, 56, 146, () -> playerText, v -> playerText = v, "name_field", () -> List.of(tr("name_field.tip"), tr(ChatFormatting.GRAY, "name_field.info")));
@@ -1033,26 +1031,6 @@ final class RiftScreen extends ModularGuiScreen {
             send("bal", o);
         }
 
-        private void issueKey() {
-            if (!manager()) return;
-            if (i("vis") != RiftLogic.VIS_PUBLIC) {
-                say("bad", "msg.key_needs_public");
-                return;
-            }
-            if (i("keystones") == 0) {
-                say("bad", "msg.key_no_blank");
-                return;
-            }
-            say("good", "msg.key_making");
-            send("key");
-        }
-
-        private void revoke() {
-            if (!manager()) return;
-            say("amber", "msg.revoking");
-            send("revoke");
-        }
-
         private void transfer() {
             if (!manager()) return;
             if (!b("isOwner")) {
@@ -1102,7 +1080,7 @@ final class RiftScreen extends ModularGuiScreen {
             return k < l.size() ? l.get(k).getAsJsonObject() : null;
         }
 
-        /** A listed player and role; click = next role, right-click = back. Roles: manager, member, send, receive, viewer. */
+        /** A listed player and role; click = next role, right-click = back. Manager, Member, Blocked, then Remove (row goes). */
         private final class RoleRow extends GuiElement<RoleRow> implements BackgroundRender {
             private final int k;
 
@@ -1115,7 +1093,7 @@ final class RiftScreen extends ModularGuiScreen {
                     if (o == null) return List.of();
                     int rr = o.get("r").getAsInt();
                     return List.of(Component.literal(o.get("n").getAsString()), tr(ChatFormatting.YELLOW, "role." + ROLE_KEYS[rr]), tr(ChatFormatting.GRAY, "role." + ROLE_KEYS[rr] + ".info"),
-                            o.get("key").getAsBoolean() ? tr(ChatFormatting.GOLD, "role.via_key") : Component.empty(), tr(ChatFormatting.GRAY, "role.cycle"));
+                            tr(ChatFormatting.GRAY, "role.cycle"));
                 });
             }
 
@@ -1125,7 +1103,11 @@ final class RiftScreen extends ModularGuiScreen {
                 if (o == null || !isMouseOver()) return false;
                 click();
                 if (!manager()) return true;
-                int[] cyc = {1, 2, 3, 4, 5};
+                if (o.get("r").getAsInt() == 0) {
+                    say("bad", "msg.role_owner");
+                    return true;
+                }
+                int[] cyc = {1, 2, 3, 0}; // 0 = remove from the list
                 int cur = o.get("r").getAsInt(), idx = 0;
                 for (int j = 0; j < cyc.length; j++) if (cyc[j] == cur) idx = j;
                 int nr = cyc[Math.floorMod(idx + (button == 1 ? -1 : 1), cyc.length)];
@@ -1134,7 +1116,7 @@ final class RiftScreen extends ModularGuiScreen {
                 m.addProperty("u", o.get("u").getAsString());
                 m.addProperty("name", "");
                 m.addProperty("r", nr);
-                say("good", "msg.role_sending", o.get("n").getAsString(), str("role." + ROLE_KEYS[nr]));
+                say("good", "msg.role_sending", o.get("n").getAsString(), str(nr == 0 ? "role.remove" : "role." + ROLE_KEYS[nr]));
                 send("role", m);
                 return true;
             }
@@ -1146,7 +1128,8 @@ final class RiftScreen extends ModularGuiScreen {
                 double x = xMin(), y = yMin();
                 if (isMouseOver()) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
                 drawFit(r, r.font(), o.get("n").getAsString(), x + 3, y + 2, 70, LIST_TEXT, 0);
-                drawFit(r, r.font(), str("role." + ROLE_KEYS[o.get("r").getAsInt()]), x + 75, y + 2, 52, o.get("key").getAsBoolean() ? 0xFFFFC040 : VALUE, 2);
+                int rr = RiftLogic.clamp(o.get("r").getAsInt(), 0, ROLE_KEYS.length - 1);
+                drawFit(r, r.font(), str(o.get("r").getAsInt() == 0 && k > 0 ? "role.remove" : "role." + ROLE_KEYS[rr]), x + 75, y + 2, 52, rr == 3 ? 0xFFFF6060 : VALUE, 2);
             }
         }
 
@@ -1357,7 +1340,7 @@ final class RiftScreen extends ModularGuiScreen {
                 case 2 -> range == RiftLogic.RANGE_ANY ? tr("about.range_any") : range == RiftLogic.RANGE_DIM ? tr("about.range_dim") : tr("about.range", range);
                 case 3 -> tr(cross ? "about.cross" : "about.no_cross");
                 case 4 -> tr("about.fee", feeLine());
-                case 5 -> tr("about.relay", RiftLogic.pct(t.get("relay").getAsDouble()), t.get("relays").getAsInt());
+                case 5 -> tr("about.tierfee", t.has("tfee") ? RiftLogic.pct(100 * t.getAsJsonArray("tfee").get(Math.min(tier, 4)).getAsDouble()) : "100");
                 case 6 -> tr("about.buffer", sn(l("m")));
                 case 7 -> tr("about.owner", t("own"));
                 default -> Component.empty();
@@ -1528,12 +1511,17 @@ final class RiftScreen extends ModularGuiScreen {
             action(page, 60, 48, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.dev")));
 
             // alarm
-            GuiElement<?> al = new GuiRectangle(page).setEnabled(() -> kind() == RiftLogic.KIND_ALARM);
+            GuiElement<?> al = new GuiRectangle(page).setEnabled(() -> kind() == RiftLogic.KIND_METER);
             Constraints.bind(al, page);
-            label(al, 24, 70, 150, () -> tr("alarm.low", i("low")), () -> Palette.BG.text(), 0)
+            label(al, 24, 70, 74, () -> i("low") <= 0 ? tr("alarm.low_off") : tr("alarm.low", i("low")), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")));
             action(al, 24, 82, "minus", () -> stepLow(-5), () -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.step")));
             action(al, 42, 82, "plus", () -> stepLow(5), () -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.step")));
+            // flow below X (0 = off): steps 0, 1k, 10k ... 1G OP/t
+            label(al, 100, 70, 76, () -> l("fb") <= 0 ? tr("alarm.flow_off") : tr("alarm.flow", sn(l("fb"))), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.info")));
+            action(al, 100, 82, "minus", () -> stepFlow(-1), () -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")));
+            action(al, 118, 82, "plus", () -> stepFlow(1), () -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")));
             toggle(al, 24, 104, () -> "alarm_sound", () -> b("snd"), () -> flip("snd", "alarm.sound"), () -> List.of(tr("alarm.sound"), onOff(b("snd")), tr(ChatFormatting.GRAY, "alarm.sound.info")));
             toggle(al, 42, 104, () -> "alarm_redstone", () -> b("rso"), () -> flip("rso", "alarm.rs"), () -> List.of(tr("alarm.rs"), onOff(b("rso")), tr(ChatFormatting.GRAY, "alarm.rs.info")));
             toggle(al, 60, 104, () -> "al_offline", () -> b("off"), () -> flip("off", "alarm.off"), () -> List.of(tr("alarm.off"), onOff(b("off")), tr(ChatFormatting.GRAY, "alarm.off.info")));
@@ -1574,10 +1562,22 @@ final class RiftScreen extends ModularGuiScreen {
                 case 4 -> tr("dev.store", sn(l("cs")), sn(l("cc")));
                 case 5 -> tr("dev.online", i("online"), i("members"));
                 case 6 -> tr("dev.signal", i("signal"));
-                case 7 -> kind() == RiftLogic.KIND_CELL ? tr("dev.cell", sn(l("e")), sn(l("m"))) : kind() == RiftLogic.KIND_RELAY ? tr("dev.relay", RiftLogic.pct(tu().has("relay") ? tu().get("relay").getAsDouble() : 0)) : Component.empty();
+                case 7 -> b("al") ? tr("dev.alarm_on") : tr("dev.alarm_off");
                 case 8 -> tr("dev.cmp", i("cmpOut"));
                 default -> Component.empty();
             };
+        }
+
+        private void stepFlow(int d) {
+            if (!editable()) return;
+            long cur = l("fb"), v;
+            if (d > 0) v = cur <= 0 ? 1_000 : Math.min(1_000_000_000_000L, cur * 10);
+            else v = cur <= 1_000 ? 0 : cur / 10;
+            s.addProperty("fb", v);
+            say("good", v <= 0 ? "msg.flow_off" : "msg.flow", sn(v));
+            JsonObject o = new JsonObject();
+            o.addProperty("v", v);
+            send("fb", o);
         }
 
         private void stepLow(int d) {
@@ -1593,7 +1593,7 @@ final class RiftScreen extends ModularGuiScreen {
         // ============================================================================================ text
 
         private List<Component> barTip() {
-            return List.of(tr(kind() == RiftLogic.KIND_CELL ? "bar.cell" : "bar"), tr(ChatFormatting.GRAY, "bar.info1", sn(l("e")), sn(l("m"))), tr(ChatFormatting.GRAY, "bar.info2"));
+            return List.of(tr("bar"), tr(ChatFormatting.GRAY, "bar.info1", sn(l("e")), sn(l("m"))), tr(ChatFormatting.GRAY, "bar.info2"));
         }
 
         private List<Component> infoTip() {
@@ -1690,7 +1690,7 @@ final class RiftScreen extends ModularGuiScreen {
                 args[k] = v.startsWith("alert.") ? str(v) : v;
             }
             String key = r.get("k").getAsString();
-            boolean good = List.of("created", "joined", "left", "copied", "pasted", "reset", "renamed", "role_set", "key_issued", "keys_revoked", "owner_set",
+            boolean good = List.of("created", "joined", "left", "copied", "pasted", "reset", "renamed", "role_set", "owner_set",
                     "deleted", "muted", "unmuted", "member_on", "member_off", "surging").contains(key);
             say(good ? "good" : "bad", "msg." + key, args);
         }

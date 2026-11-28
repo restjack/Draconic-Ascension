@@ -37,17 +37,20 @@ class RiftLogicTest {
 
     @Test
     void feeRisesWithDistanceAndDimension() {
-        assertEquals(2.0, feePct(T, at("o", 0, DRACONIC), at("o", 0, DRACONIC), 0, 0, false), 1e-9);
-        assertEquals(4.0, feePct(T, at("o", 0, DRACONIC), at("o", 4000, DRACONIC), 0, 0, false), 1e-9);
-        assertEquals(6.0, feePct(T, at("o", 0, DRACONIC), at("o", 900_000, DRACONIC), 0, 0, false), 1e-9, "capped");
-        assertEquals(8.0, feePct(T, at("o", 0, CHAOTIC), at("n", 0, CHAOTIC), 0, 0, false), 1e-9);
-        assertEquals(12.0, feePct(T, up("o", 0, WYVERN), at("n", 0, CHAOTIC), 0, 0, false), 1e-9, "upgrade costs more");
-        assertEquals(0.0, feePct(T, at("o", 0, CREATIVE), at("n", 0, WYVERN), 0, 0, false), 1e-9);
-        // relays cut the part above the base fee: 8% cross, 2 relays at 25% -> 2 + 6 * 0.5 = 5
-        assertEquals(5.0, feePct(T, at("o", 0, CHAOTIC), at("n", 0, CHAOTIC), 2, 0, false), 1e-9);
-        assertEquals(2.0 + 6 * 0.25, feePct(T, at("o", 0, CHAOTIC), at("n", 0, CHAOTIC), 9, 0, false), 1e-9, "max 3 relays");
-        assertEquals(12.0, feePct(T, at("o", 0, CHAOTIC), at("n", 0, CHAOTIC), 0, 0, true), 1e-9, "surge +4");
-        assertEquals(3.0, feePct(T, at("o", 0, DRACONIC), at("o", 0, DRACONIC), 0, 1, false), 1e-9, "player charge x1.5");
+        // tier multipliers (default): Basic 1, Wyvern 0.75, Draconic 0.5, Chaotic 0.25; a pair pays the mean of both ends
+        assertEquals(2.0, feePct(T, at("o", 0, BASIC), at("o", 0, BASIC), 0, false), 1e-9);
+        assertEquals(1.0, feePct(T, at("o", 0, DRACONIC), at("o", 0, DRACONIC), 0, false), 1e-9);
+        assertEquals(2.0, feePct(T, at("o", 0, DRACONIC), at("o", 4000, DRACONIC), 0, false), 1e-9);
+        assertEquals(3.0, feePct(T, at("o", 0, DRACONIC), at("o", 900_000, DRACONIC), 0, false), 1e-9, "capped");
+        assertEquals(2.0, feePct(T, at("o", 0, CHAOTIC), at("n", 0, CHAOTIC), 0, false), 1e-9);
+        assertEquals(6.0, feePct(T, up("o", 0, WYVERN), at("n", 0, CHAOTIC), 0, false), 1e-9, "upgrade costs more: 8 x 1.5 x mean(0.75, 0.25)");
+        assertEquals(0.0, feePct(T, at("o", 0, CREATIVE), at("n", 0, WYVERN), 0, false), 1e-9);
+        assertEquals(1.5, feePct(T, at("o", 0, BASIC), at("o", 0, DRACONIC), 0, false), 1e-9, "mixed tiers: mean of 1 and 0.5");
+        double b = feePct(T, at("o", 0, BASIC), at("o", 0, BASIC), 0, false), w = feePct(T, at("o", 0, WYVERN), at("o", 0, WYVERN), 0, false),
+                d = feePct(T, at("o", 0, DRACONIC), at("o", 0, DRACONIC), 0, false), c = feePct(T, at("o", 0, CHAOTIC), at("o", 0, CHAOTIC), 0, false);
+        assertTrue(b > w && w > d && d > c && c > 0, "higher tier = lower fee");
+        assertEquals(6.0, feePct(T, at("o", 0, CHAOTIC), at("n", 0, CHAOTIC), 0, true), 1e-9, "surge +4");
+        assertEquals(1.5, feePct(T, at("o", 0, DRACONIC), at("o", 0, DRACONIC), 1, false), 1e-9, "player charge x1.5");
     }
 
     @Test
@@ -77,7 +80,7 @@ class RiftLogicTest {
 
     // ------------------------------------------------------------------ ledger
 
-    private static final Fees F = fees(T, 0, false);
+    private static final Fees F = fees(T, false);
 
     @Test
     void priorityServesHighestFirst() {
@@ -170,7 +173,7 @@ class RiftLogicTest {
                         r.nextInt(5), r.nextInt(4) == 0, r.nextDouble()));
             long store = r.nextBoolean() ? r.nextInt(5_000_000) : 0, room = r.nextBoolean() ? r.nextInt(5_000_000) : 0;
             Tuning t = r.nextBoolean() ? T : flat();
-            Plan p = plan(src, snk, r.nextInt(4), r.nextInt(10), store, room, fees(t, r.nextInt(4), r.nextBoolean()), 2.0);
+            Plan p = plan(src, snk, r.nextInt(4), r.nextInt(10), store, room, fees(t, r.nextBoolean()), 2.0);
             assertConserved(src, p, store);
             for (int i = 0; i < snk.size(); i++) assertTrue(p.received()[i] <= snk.get(i).want(), "never more than wanted");
             assertTrue(p.toStore() <= room);
@@ -240,9 +243,9 @@ class RiftLogicTest {
     private static Tuning flat() {
         Tuning d = T;
         return new Tuning(d.rate(), d.range(), d.crossDim(), d.bufferTicks(), FEE_FLAT, d.feeBasePct(), d.feePerKPct(), d.feeMaxSamePct(), d.feeCrossPct(),
-                d.upgradeFeeMult(), d.flatSame(), d.flatCross(), d.relayCutPct(), d.maxRelays(), d.purposeMult(), d.surgeMult(), d.surgeSeconds(),
+                d.upgradeFeeMult(), d.flatSame(), d.flatCross(), d.tierFeeMult(), d.purposeMult(), d.surgeMult(), d.surgeSeconds(),
                 d.surgeCooldown(), d.surgeFeePct(), d.chunkLoading(), d.chunkLoadCost(), d.perPlayer(), d.perTeam(), d.workLimit(), d.idleTicks(),
-                d.cellCapacity(), d.logSize(), d.alarmDefaultPct());
+                d.logSize(), d.alarmDefaultPct());
     }
 
     private static void assertConserved(List<Source> src, Plan p, long store) {
@@ -283,18 +286,26 @@ class RiftLogicTest {
 
     @Test
     void rolesAndVisibility() {
-        assertEquals(Role.OWNER, roleOf(true, false, false, null, VIS_PRIVATE, false, false));
-        assertEquals(Role.NONE, roleOf(false, false, false, null, VIS_PRIVATE, true, false), "private: owner only");
-        assertEquals(Role.MEMBER, roleOf(false, false, false, null, VIS_TEAM, true, false));
-        assertEquals(Role.NONE, roleOf(false, false, false, null, VIS_TEAM, false, false));
-        assertEquals(Role.VIEWER, roleOf(false, false, false, null, VIS_PUBLIC, false, false), "public is listed, not joined");
-        assertEquals(Role.MEMBER, roleOf(false, false, false, null, VIS_PUBLIC, false, true), "a key joins");
-        assertEquals(Role.SEND, roleOf(false, false, false, Role.SEND, VIS_PUBLIC, false, false), "allow list role");
-        assertEquals(Role.RECEIVE, roleOf(false, true, true, Role.RECEIVE, VIS_PRIVATE, true, false));
-        assertEquals(Role.MEMBER, roleOf(false, true, true, null, VIS_PRIVATE, true, false), "team channel: team members");
+        assertEquals(Role.OWNER, roleOf(true, false, false, null, VIS_PRIVATE, false));
+        assertEquals(Role.NONE, roleOf(false, false, false, null, VIS_PRIVATE, true), "private: owner + allow list only");
+        assertEquals(Role.MEMBER, roleOf(false, false, false, Role.MEMBER, VIS_PRIVATE, false), "allow list");
+        assertEquals(Role.MEMBER, roleOf(false, false, false, null, VIS_TEAM, true));
+        assertEquals(Role.NONE, roleOf(false, false, false, null, VIS_TEAM, false));
+        assertEquals(Role.MEMBER, roleOf(false, false, false, null, VIS_PUBLIC, false), "public: anyone joins");
+        assertEquals(Role.NONE, roleOf(false, false, false, Role.NONE, VIS_PUBLIC, false), "blocked, even on a public channel");
+        assertEquals(Role.MANAGER, roleOf(false, true, true, Role.MANAGER, VIS_PRIVATE, true));
+        assertEquals(Role.MEMBER, roleOf(false, true, true, null, VIS_PRIVATE, true), "team channel: team members");
+        assertEquals(Role.NONE, roleOf(false, true, true, Role.NONE, VIS_PRIVATE, true), "blocked team member");
         // #26: left the team -> no access, nothing else changes
-        assertEquals(Role.NONE, roleOf(false, false, true, null, VIS_PRIVATE, false, false));
-        assertTrue(Role.MANAGER.manage && !Role.MEMBER.manage && Role.SEND.send && !Role.SEND.receive && !Role.VIEWER.send);
+        assertEquals(Role.NONE, roleOf(false, false, true, null, VIS_PRIVATE, false));
+        assertTrue(Role.MANAGER.manage && !Role.MEMBER.manage && Role.MEMBER.send && Role.MEMBER.receive && !Role.NONE.view);
+        assertEquals(4, Role.values().length, "Owner, Manager, Member (+ None)");
+        // saves from before the rework kept ordinals: Send / Receive / Viewer became Member, None stays None
+        assertEquals(Role.MEMBER, Role.saved("", 3));
+        assertEquals(Role.MEMBER, Role.saved("", 5));
+        assertEquals(Role.NONE, Role.saved("", 6));
+        assertEquals(Role.MANAGER, Role.saved("", 1));
+        assertEquals(Role.NONE, Role.saved("none", 2), "new saves go by name");
     }
 
     @Test
