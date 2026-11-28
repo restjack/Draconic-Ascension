@@ -6,7 +6,7 @@
     }
   ],
   "type": "draconicevolution:fusion_crafting",
-  "catalyst": "draconicascension:rift_gate",
+  "catalyst": "draconicascension:basic_rift_crystal",
   "ingredients": [
     {
       "consume": true,

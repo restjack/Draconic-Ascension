@@ -32,7 +32,7 @@ import java.util.function.Function;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Rift registration (DA 1.4.0, rift/core): crystals and gate, devices, items, tiles, components, packets, commands,
+ * Rift registration (DA 1.4.0, rift/core): crystals, devices, items, tiles, components, packets, commands,
  * the chunk-ticket controller and the engine. One call from DraconicAscension: {@link #register}.
  */
 public final class RiftContent {
@@ -43,7 +43,7 @@ public final class RiftContent {
     private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
 
-    /** Index = Rift tier: gate, wyvern, draconic, chaotic, creative. */
+    /** Index = Rift tier: basic, wyvern, draconic, chaotic, creative. */
     public static final List<DeferredHolder<Block, RiftCrystalBlock>> CRYSTALS = new ArrayList<>();
     /** Index = device kind - 1: relay, cell, alarm, meter. */
     public static final List<DeferredHolder<Block, RiftDeviceBlock>> DEVICES = new ArrayList<>();
@@ -51,7 +51,7 @@ public final class RiftContent {
     public static final DeferredHolder<Block, RiftCrystalBlock> VOID;
 
     private static String crystalName(int tier) {
-        return tier == RiftLogic.GATE ? "rift_gate" : RiftLogic.TIER_NAMES[tier] + "_rift_crystal";
+        return RiftLogic.TIER_NAMES[tier] + "_rift_crystal";
     }
 
     static {
@@ -114,6 +114,9 @@ public final class RiftContent {
 
     public static void register(ModContainer container, IEventBus modBus) {
         RiftConfig.register(container, modBus);
+        // DA 1.4.0: the Rift Gate became the Basic Rift Crystal; worlds from the first test builds keep their Gates
+        for (var r : List.of(BLOCKS, ITEMS))
+            r.addAlias(net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, "rift_gate"), net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, "basic_rift_crystal"));
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

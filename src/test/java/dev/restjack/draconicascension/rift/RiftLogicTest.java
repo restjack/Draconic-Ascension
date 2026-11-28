@@ -32,7 +32,7 @@ class RiftLogicTest {
         assertFalse(reaches(T, at("o", 0, DRACONIC), at("n", 0, CHAOTIC)));
         assertTrue(reaches(T, at("o", 0, CHAOTIC), at("n", 0, CHAOTIC)));
         assertTrue(reaches(T, up("o", 0, WYVERN), at("n", 0, CHAOTIC)), "Dimensional upgrade crosses");
-        assertFalse(reaches(T, at("o", 0, GATE), at("o", 501, GATE)));
+        assertFalse(reaches(T, at("o", 0, BASIC), at("o", 501, BASIC)));
     }
 
     @Test

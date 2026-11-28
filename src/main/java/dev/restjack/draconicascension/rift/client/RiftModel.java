@@ -44,23 +44,23 @@ public final class RiftModel {
         crystal = backfaced ? full.backfacedCopy() : full;
     }
 
-    /** Crystal centre height in the block, per tier (the gate sits on a taller slab, smaller core). */
+    /** Crystal centre height in the block (every tier sits on the same slab). */
     public static double centre(int tier) {
-        return tier == RiftLogic.GATE ? 0.72 : 0.62;
+        return 0.62;
     }
 
-    /** Height of the floating portal ring above the block's base (about a block above the crystal); the Gate's is lower. */
+    /** Height of the floating portal ring above the block's base (about a block above the crystal), every tier. */
     public static float portalY(int tier) {
-        return tier == RiftLogic.GATE ? 1.35F : 1.6F;
+        return 1.6F;
     }
 
-    /** Portal ring radius: 3/4 block wide, the Gate's 1/2. */
+    /** Portal ring radius: 3/4 block wide. */
     public static float portalR(int tier) {
-        return tier == RiftLogic.GATE ? 0.25F : 0.375F;
+        return 0.375F;
     }
 
     private static double scale(int tier) {
-        return tier == RiftLogic.GATE ? 0.18 : tier == RiftLogic.WYVERN ? 0.22 : 0.26;
+        return tier <= RiftLogic.WYVERN ? 0.22 : 0.26;
     }
 
     /**

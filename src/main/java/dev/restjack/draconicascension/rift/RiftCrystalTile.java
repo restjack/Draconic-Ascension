@@ -40,7 +40,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Rift Crystal (#7) and Rift Gate (#34): a channel member with a small buffer. It links into a Draconic crystal network
+ * Rift Crystal (#7; Basic is the former Rift Gate, #34): a channel member with a small buffer. It links into a Draconic crystal network
  * like a relay (#16, Crystal Binder), works its six faces (push / pull / off, #11) and an adjacent Energy Core (#55), and
  * the {@link RiftEngine} moves its buffer to and from the channel once a tick. Settings travel with the item (#20).
  */
@@ -109,7 +109,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         return TechLevel.byIndex(Math.min(3, s.getBlock() instanceof RiftCrystalBlock b ? b.tier : 1));
     }
 
-    /** Rift tier: 0 gate .. 4 creative (the Draconic tech level stops at 3). */
+    /** Rift tier: 0 basic .. 4 creative (the Draconic tech level stops at 3). */
     public int tier() {
         return getBlockState().getBlock() instanceof RiftCrystalBlock b ? b.tier : RiftLogic.WYVERN;
     }

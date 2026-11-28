@@ -52,7 +52,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 /**
  * Every Rift screen (rule 5): Fusion Conductor style like the Ward Crystal screen (Brandon's Core modular GUI, theme +
  * info + help top right, DE energy bar, 16 px icon toggles green = on / grey + red corner = off, a status line for every
- * click, tooltips everywhere). 312 x 236, fits 320 x 240. One screen, pages by what it is for: a crystal or gate (Link,
+ * click, tooltips everywhere). 312 x 236, fits 320 x 240. One screen, pages by what it is for: a crystal (Link,
  * Sides, Network, Channel, Extras), a device (Link, Device, Network, Channel), or a remote channel from the Rift Binder
  * (Network, Channel). State comes from RiftNet as JSON; controls change the local copy at once and the server answers.
  */

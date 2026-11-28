@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 
 
 /**
- * Rift Crystal / Gate / Void look (#61, option B "Ring"): the crystal and its rings, and a flat portal ring floating
+ * Rift Crystal / Void look (#61, option B "Ring"): the crystal and its rings, and a flat portal ring floating
  * above it (vanilla End-portal starfield, a Draconium rim, a tint in the channel colour that turns faster with flow).
  * The beams (crystal to ring, ring to sky, links between crystals) are Draconic's own energy beams: {@link RiftBeamFX}.
  * Culled by its box (crystal + ring); no off-screen or long view-distance rendering.

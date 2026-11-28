@@ -16,9 +16,9 @@ public final class RiftLogic {
 
     // ------------------------------------------------------------------ constants
 
-    /** Crystal tiers. Gate (#34) is the cheap entry block; Creative (#24) has no limits and no fee. */
-    public static final int GATE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3, CREATIVE = 4;
-    public static final String[] TIER_NAMES = {"gate", "wyvern", "draconic", "chaotic", "creative"};
+    /** Crystal tiers. Basic (was the Rift Gate, #34) is the cheap entry tier; Creative (#24) has no limits and no fee. */
+    public static final int BASIC = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3, CREATIVE = 4;
+    public static final String[] TIER_NAMES = {"basic", "wyvern", "draconic", "chaotic", "creative"};
     /** Range value meaning "the whole dimension" and "anywhere" (any dimension, any distance). */
     public static final int RANGE_DIM = -1, RANGE_ANY = -2;
 

@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "A $(item)Rift Crystal$() moves power wirelessly over a $(thing)channel$(). Tiers: $(item)Gate$() (cheap, short reach), $(item)Wyvern$() (2,000 blocks), $(item)Draconic$() (whole dimension), $(item)Chaotic$() (anywhere, any dimension) and $(item)Creative$()."
+      "text": "A $(item)Rift Crystal$() moves power wirelessly over a $(thing)channel$(). Tiers: $(item)Basic$() (cheap, short reach), $(item)Wyvern$() (2,000 blocks), $(item)Draconic$() (whole dimension), $(item)Chaotic$() (anywhere, any dimension) and $(item)Creative$()."
     },
     {
       "type": "patchouli:text",
@@ -22,7 +22,7 @@
     },
     {
       "type": "patchouli:crafting",
-      "recipe": "draconicascension:rift/rift_gate"
+      "recipe": "draconicascension:rift/basic_rift_crystal"
     }
   ]
 }

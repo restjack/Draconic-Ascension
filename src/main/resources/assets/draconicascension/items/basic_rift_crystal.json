@@ -4,11 +4,11 @@
     "models": [
       {
         "type": "minecraft:model",
-        "model": "draconicascension:block/rift_gate"
+        "model": "draconicascension:block/basic_rift_crystal"
       },
       {
         "type": "minecraft:special",
-        "base": "draconicascension:block/rift_gate",
+        "base": "draconicascension:block/basic_rift_crystal",
         "model": {
           "type": "draconicascension:rift_crystal",
           "tier": 0

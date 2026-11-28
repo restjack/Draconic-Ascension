@@ -26,11 +26,11 @@
               "source": "block_entity"
             }
           ],
-          "name": "draconicascension:rift_gate"
+          "name": "draconicascension:basic_rift_crystal"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "draconicascension:blocks/rift_gate"
+  "random_sequence": "draconicascension:blocks/basic_rift_crystal"
 }

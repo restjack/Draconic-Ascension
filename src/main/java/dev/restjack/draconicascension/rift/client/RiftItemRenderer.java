@@ -13,8 +13,10 @@ import org.joml.Vector3fc;
 
 import java.util.function.Consumer;
 
-/** Item layer of the Rift Crystal / Gate: the same portal core as the placed block, in the default violet. */
+/** Item layer of a Rift Crystal: the same core and portal ring as the placed block, in its tier's Draconic colour. */
 public record RiftItemRenderer(RiftModel model, int tier, boolean voidSink) implements SpecialModelRenderer<ExtractedModel> {
+    /** DE's own crystal colours per tier (CrystalFXBeam: basic cyan, wyvern violet, draconic orange, chaotic red), creative pink. */
+    static final int[] TIER_COLOUR = {0x00CCFF, 0xCC1AFF, 0xFFB333, 0xFF1F1F, 0xFF6FB0};
 
     public record Unbaked(int tier, boolean voidSink) implements SpecialModelRenderer.Unbaked<ExtractedModel> {
         public static final MapCodec<Unbaked> MAP_CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.mapCodec(b -> b.group(
@@ -35,7 +37,7 @@ public record RiftItemRenderer(RiftModel model, int tier, boolean voidSink) impl
     @Override
     public ExtractedModel extractArgument(ItemStack stack) {
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        model.emit(capture, tier, voidSink ? 0x5A2A9A : tier == RiftLogic.CREATIVE ? 0xFF6FB0 : RiftLogic.COLOURS[0], true, TimeKeeper.getClientTick(), 0, 4);
+        model.emit(capture, tier, voidSink ? 0x5A2A9A : TIER_COLOUR[Math.min(tier, TIER_COLOUR.length - 1)], true, TimeKeeper.getClientTick(), 0, 4);
         return capture.finish();
     }
 

@@ -73,7 +73,7 @@ All numbers (rates, ranges, fees, costs) are **starting values** and live in the
 31. **Keystone and Key.** A physical Key for a channel: whoever holds it can join. Keys can be revoked (each carries a hidden code).
 32. **Rift Relay.** A relay on the way lowers the fee for long distances and other dimensions, so building infrastructure pays off. (Separate from Draconic's relay crystal.)
 33. **Channel storage blocks.** Add-on blocks that give a channel its own energy store. Makes backup power real.
-34. **Rift Gate.** Cheap block to join a channel: no storage, small rate. Early-game entry.
+34. **Rift Gate.** Cheap block to join a channel: no storage, small rate. Early-game entry. *(2026-11-28, owner: renamed **Basic Rift Crystal**, the first tier of the crystal ladder Basic → Wyvern → Draconic → Chaotic, same look as the others; same numbers and recipe; old `rift_gate` ids load as Basic.)*
 35. **Surge mode.** Temporary boost past the rate limit, with a cooldown and an extra fee.
 36. **Alerts.** Chat message or toast when an output runs dry, a crystal goes offline, a channel loses its source, or someone joins your channel. Each player can mute each type.
 37. **Alarm block.** Sound and/or redstone signal when a channel runs low or a crystal goes offline.
