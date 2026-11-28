@@ -23,11 +23,11 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Compact Energy Core screen, 240 x 124: energy bar, numbers, the six faces laid out as a block net (Up above, Down below
+ * Compact Energy Core screen, 284 x 124: energy bar, numbers, the six faces laid out as a block net (Up above, Down below
  * the four sides), "all faces" buttons, redstone mode, status box.
  */
 final class CompactCoreView extends GadgetView {
-    private static final int W = 240, H = 124;
+    private static final int W = 284, H = 124, NET_X = 176, NET_STEP = 26;
     private static final String[] SIDE_ICON = {"side_in", "side_out", "side_off"};
     /** Net cell (column, row) for each Direction ordinal: DOWN, UP, NORTH, SOUTH, WEST, EAST. */
     private static final int[][] NET = {{1, 2}, {1, 0}, {1, 1}, {3, 1}, {0, 1}, {2, 1}};
@@ -68,7 +68,7 @@ final class CompactCoreView extends GadgetView {
 
         GuiRectangle stats = tk.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(() -> List.of(tk.translate("stats"),
                 tk.translate("stats.info").withStyle(ChatFormatting.GRAY)));
-        place(stats, root, 24, 16, 128, 72);
+        place(stats, root, 24, 16, 146, 72);
         List<Supplier<Component>> lines = List.of(
                 () -> tk.translate("stored", FieldLogic.shortNumber(l("e")), FieldLogic.shortNumber(l("m"))),
                 () -> tk.translate("fill", (int) Math.round(100.0 * l("e") / Math.max(1, l("m")))),
@@ -78,23 +78,22 @@ final class CompactCoreView extends GadgetView {
                 () -> tk.translate("rate", FieldLogic.shortNumber(l("rate"))));
         for (int i = 0; i < lines.size(); i++)
             place(new GuiText(stats, lines.get(i)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                    stats, 3, 3 + i * 11, 122, 9);
+                    stats, 3, 3 + i * 11, 140, 9);
 
-        // faces as a net, 18 px apart
+        // faces as a net; each face letter sits to the right of its button, not on the icon
         for (Direction d : Direction.values()) {
-            int face = d.ordinal(), x = 158 + NET[face][0] * 18, y = 16 + NET[face][1] * 18;
+            int face = d.ordinal(), x = NET_X + NET[face][0] * NET_STEP, y = 16 + NET[face][1] * 18;
             GuiButton b = cycleButton(root, () -> SIDE_ICON[side(face)], () -> cycleSide(face, 1), () -> cycleSide(face, -1), () -> sideTip(face));
             place(b, root, x, y, 16, 16);
-            place(new GuiText(b, () -> Component.literal(letter(face))).setTextColour(0xFFFFFFFF).setShadow(true).setAlignment(Align.LEFT),
-                    b, 1, 8, 8, 8);
+            place(label(root, () -> Component.literal(letter(face)), Align.LEFT).setTooltip(() -> sideTip(face)), root, x + 18, y + 4, 8, 9);
         }
         String[] all = {"all_in", "all_out", "all_off"};
         for (int v = 0; v < 3; v++) {
             int mode = v;
             place(iconButton(root, all[v], () -> setAll(mode), () -> List.of(tk.translate("all." + mode),
-                    tk.translate("all.info").withStyle(ChatFormatting.GRAY))), root, 158 + v * 18, 72, 16, 16);
+                    tk.translate("all.info").withStyle(ChatFormatting.GRAY))), root, NET_X + v * 18, 72, 16, 16);
         }
-        place(cycleButton(root, () -> "field_crystal/red_" + red(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, 212, 72, 16, 16);
+        place(cycleButton(root, () -> "field_crystal/red_" + red(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, NET_X + 54, 72, 16, 16);
 
         statusBox(root, 24, 94, W - 29, this::summary, this::settingsLine);
     }

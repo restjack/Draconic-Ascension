@@ -21,17 +21,21 @@ Energy Core one step up.
 
 ### Rift Magnet
 
-Pulls dropped items and XP orbs from a cube around it into an 18-slot buffer and an XP tank.
+Pulls dropped items and XP orbs from a box around it into an 18-slot buffer and an XP tank.
 
-| Tier | Range | XP tank |
+| Tier | Reach | XP tank |
 |---|---|---|
 | Wyvern | 8 blocks | 50,000 points |
 | Draconic | 16 blocks | 250,000 points |
 | Chaotic | 32 blocks | 1,500,000 points |
 
-- **Power:** a small upkeep every tick while on (more for a bigger area), plus OP for every item and XP point. It takes power
-  from a cable on any face, or from a **Rift channel** picked on its screen (you see the channels you may draw from).
-- **Range slider** to shrink the area, **Show area** to see the box.
+- **Area box**, set like the Field Crystal's: a **Rad** (radius) and **Off** (offset) value for X, Y and Z, with -/+
+  buttons (shift: 10 at a time). No edge of the box may be more than the tier's reach from the magnet; a new magnet starts
+  with the full cube. **Copy** / **Paste** move a box between magnets, **Reset** goes back to the full cube. **Show area**
+  draws the actual box. Magnets placed before the box keep their old range as an equal cube.
+- **Power:** a small upkeep every tick while on, plus OP for every item and XP point. The upkeep follows the box's volume:
+  the full box costs the full upkeep, a smaller box its share (at least 1 OP/t). It takes power from a cable on any face, or
+  from a **Rift channel** picked on its screen (you see the channels you may draw from).
 - **Filter:** off, allow list or deny list. Type an item id (`minecraft:cobblestone`), a whole mod (`@create`) or an item
   tag (`#c:ores`), or add the item in your hand (shift: its mod). Up to 32 entries.
 - **XP:** stored in the tank. *Take all* or *Take one level* from the screen; pumps and pipes can pull it as liquid XP
@@ -59,7 +63,8 @@ buffer.
 
 With CC: Tweaked installed:
 
-- `rift_magnet`: `getState`, `isEnabled`/`setEnabled`, `getRange`/`setRange`/`getMaxRange`, `getEnergy`,
+- `rift_magnet`: `getState`, `isEnabled`/`setEnabled`, `getBox`, `setBox(rx, ry, rz [, ox, oy, oz])`,
+  `getRange`/`setRange` (a cube around the magnet)/`getMaxRange`, `getEnergy`,
   `getEnergyCapacity`, `getXp`, `getXpCapacity`, `getBuffer`, `getStats`, `getFilterMode`/`setFilterMode`, `getFilter`,
   `addFilter`/`removeFilter`, and Rift channels as the magnet's owner sees them: `getChannel`, `listChannels`,
   `getChannelInfo(id)`, `setChannel(id or nil)`.

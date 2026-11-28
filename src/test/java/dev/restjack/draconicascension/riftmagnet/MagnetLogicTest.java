@@ -52,6 +52,39 @@ class MagnetLogicTest {
     }
 
     @Test
+    void boxClamp() {
+        int[] r = {20, 3, 0}, o = {0, 7, -9};
+        MagnetLogic.clampBox(r, o, 8);
+        assertArrayEquals(new int[]{8, 3, 0}, r); // radius capped at reach
+        assertArrayEquals(new int[]{0, 5, -8}, o); // offset pulled in so offset +- radius stays within 8
+        int[] r2 = {-2, 8, 8}, o2 = {0, 1, -1};
+        MagnetLogic.clampBox(r2, o2, 8);
+        assertArrayEquals(new int[]{0, 8, 8}, r2);
+        assertArrayEquals(new int[]{0, 0, 0}, o2); // a full-reach axis can't be moved
+        int[] box = dev.restjack.draconicascension.fieldcrystal.FieldLogic.box(new int[]{2, 1, 0}, new int[]{3, -1, 0});
+        assertArrayEquals(new int[]{1, -2, 0, 5, 0, 0}, box);
+    }
+
+    @Test
+    void oldRangeMigrates() {
+        assertArrayEquals(new int[]{5, 5, 5}, MagnetLogic.radiusFromRange(5, 16));
+        assertArrayEquals(new int[]{8, 8, 8}, MagnetLogic.radiusFromRange(30, 8)); // above the tier: full reach
+        assertEquals("17x17x17", MagnetLogic.size(MagnetLogic.radiusFromRange(8, 8)));
+    }
+
+    @Test
+    void boxUpkeepFollowsVolume() {
+        int[] full = {8, 8, 8};
+        assertEquals(4913, MagnetLogic.volume(full));
+        assertEquals(MagnetLogic.upkeep(256, 0, 8), MagnetLogic.upkeep(256, 0, 8, full)); // full box = the old full-range cost
+        assertEquals(256L * 3 * 4, MagnetLogic.upkeep(256, 2, 32, new int[]{32, 32, 32}));
+        assertEquals(1, MagnetLogic.upkeep(256, 0, 8, new int[]{0, 0, 0})); // one block: at least 1 OP/t
+        assertEquals((long) Math.ceil(256 * 17 * 17 * 3 / 4913.0), MagnetLogic.upkeep(256, 0, 8, new int[]{8, 1, 8})); // a flat layer
+        assertTrue(MagnetLogic.upkeep(256, 1, 16, new int[]{4, 4, 4}) < MagnetLogic.upkeep(256, 1, 16, new int[]{16, 16, 16}));
+        assertEquals(0, MagnetLogic.upkeep(0, 2, 32, new int[]{32, 32, 32})); // free when the config cost is 0
+    }
+
+    @Test
     void costs() {
         assertEquals(256, MagnetLogic.upkeep(256, 0, 8));
         assertEquals(256, MagnetLogic.upkeep(256, 0, 3)); // a small range still pays the base

@@ -14,7 +14,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The magnet's "show area" box: plain lines through the vanilla line render type (the Field Crystal's area box, which
+ * The magnet's "show area" box (its actual pull box, radius + offset per axis): plain lines through the vanilla line render type (the Field Crystal's area box, which
  * works with Sodium, Embeddium and Iris). Purple for the magnet. The block itself is a normal baked model.
  */
 public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRenderer.State> {
@@ -32,8 +32,8 @@ public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRen
     @Override
     public void extractRenderState(MagnetTile tile, State state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
-        int r = tile.range();
-        state.box = tile.showArea() ? new AABB(-r, -r, -r, r + 1, r + 1, r + 1).deflate(0.01) : null;
+        int[] b = tile.box();
+        state.box = tile.showArea() ? new AABB(b[0], b[1], b[2], b[3] + 1, b[4] + 1, b[5] + 1).deflate(0.01) : null;
     }
 
     @Override
@@ -55,7 +55,7 @@ public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRen
 
     @Override
     public AABB getRenderBoundingBox(MagnetTile tile) {
-        int r = tile.showArea() ? tile.range() + 1 : 1;
+        int r = tile.showArea() ? MagnetTile.maxRange(tile.tier()) + 1 : 1;
         return new AABB(tile.getBlockPos()).inflate(r);
     }
 

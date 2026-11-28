@@ -60,6 +60,26 @@ public class PeripheralMagnet implements IPeripheral {
         return tile.range();
     }
 
+    /** The pull box: radius and offset per axis, plus its corners relative to the magnet and its size. */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getBox() {
+        int[] r = tile.radius(), o = tile.offset(), b = tile.box();
+        return Map.of("radius", xyz(r[0], r[1], r[2]), "offset", xyz(o[0], o[1], o[2]),
+                "min", xyz(b[0], b[1], b[2]), "max", xyz(b[3], b[4], b[5]), "size", MagnetLogic.size(r), "volume", tile.volume(),
+                "upkeep", tile.upkeep());
+    }
+
+    /** Set the box (radius and offset per axis); clamped to the tier's reach. Returns the box it ended up with. */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> setBox(int rx, int ry, int rz, Optional<Integer> ox, Optional<Integer> oy, Optional<Integer> oz) {
+        tile.setBox(new int[]{rx, ry, rz}, new int[]{ox.orElse(0), oy.orElse(0), oz.orElse(0)});
+        return getBox();
+    }
+
+    private static Map<String, Integer> xyz(int x, int y, int z) {
+        return Map.of("x", x, "y", y, "z", z);
+    }
+
     @LuaFunction(mainThread = true)
     public final long getEnergy() { return tile.energy.getOPStored(); }
 

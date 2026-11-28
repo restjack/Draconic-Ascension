@@ -8,6 +8,7 @@ import com.brandon3055.draconicevolution.inventory.ManagedItemHandler;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import dev.restjack.draconicascension.gadget.GadgetConfig;
 import dev.restjack.draconicascension.gadget.GadgetNet;
 import dev.restjack.draconicascension.gadget.Gadgets;
@@ -53,6 +54,7 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,7 +78,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
     private final XpTank tank = new XpTank();
 
     // settings (saved, travel on the item)
-    private int range;
+    private final int[] radius = new int[3], offset = new int[3];
     private boolean enabled = true, pullItems = true, pullXp = true, respectClaims = true, showArea;
     private int filterMode = MagnetLogic.FILTER_OFF, redstone = MagnetLogic.RS_IGNORE;
     private final List<String> filter = new ArrayList<>();
@@ -98,7 +100,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         tier = state.getBlock() instanceof MagnetBlock b ? b.tier : 0;
         long cap = GadgetConfig.get(GadgetConfig.MAGNET_BUFFER[tier]);
         energy = new OPStorage(this, cap, cap, 0); // cables fill it; nothing takes it back out
-        range = maxRange(tier);
+        resetBox();
         capManager.setInternalManaged("buffer", Capabilities.Item.BLOCK, buffer).saveTile();
         buffer.setContentsChangeListener(slot -> setChanged());
         timer = Math.floorMod(pos.hashCode(), 20);
@@ -113,7 +115,23 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
     }
 
     public int tier() { return tier; }
-    public int range() { return Math.min(range, maxRange(tier)); }
+    /** Largest radius of the box (computers' getRange). */
+    public int range() { return Math.max(radius[0], Math.max(radius[1], radius[2])); }
+    public int[] radius() { return radius.clone(); }
+    public int[] offset() { return offset.clone(); }
+    /** The box relative to the magnet, inclusive: {minX, minY, minZ, maxX, maxY, maxZ}. */
+    public int[] box() { return FieldLogic.box(radius, offset); }
+    public long volume() { return MagnetLogic.volume(radius); }
+    public long upkeep() { return MagnetLogic.upkeep(GadgetConfig.get(GadgetConfig.MAGNET_UPKEEP), tier, maxRange(tier), radius); }
+
+    /** Back to the full cube the tier allows, centred on the magnet. */
+    private void resetBox() {
+        int r = maxRange(tier);
+        for (int i = 0; i < 3; i++) {
+            radius[i] = r;
+            offset[i] = 0;
+        }
+    }
     public boolean showArea() { return showArea; }
     public int xp() { return xp; }
     public UUID channel() { return channel; }
@@ -153,8 +171,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         if (level.isClientSide()) return;
         signal = level.hasNeighborSignal(worldPosition);
         boolean on = enabled && MagnetLogic.redstoneAllows(redstone, signal);
-        int r = range();
-        long upkeep = on ? MagnetLogic.upkeep(GadgetConfig.get(GadgetConfig.MAGNET_UPKEEP), tier, r) : 0;
+        long upkeep = on ? upkeep() : 0;
         // top the buffer up from the channel: enough for this tick's upkeep plus a pull, at most the free space
         if (channel != null && owner != null && energy.getOPStored() < energy.getMaxOPStored()) {
             long want = energy.getMaxOPStored() - energy.getOPStored();
@@ -170,7 +187,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
                 starved = false;
                 if (++timer >= GadgetConfig.get(GadgetConfig.MAGNET_INTERVAL)) {
                     timer = 0;
-                    pull((ServerLevel) level, r);
+                    pull((ServerLevel) level);
                 }
             }
         }
@@ -184,8 +201,10 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         }
     }
 
-    private void pull(ServerLevel sl, int r) {
-        AABB box = new AABB(worldPosition).inflate(r);
+    private void pull(ServerLevel sl) {
+        int[] b = box();
+        AABB box = new AABB(worldPosition.getX() + b[0], worldPosition.getY() + b[1], worldPosition.getZ() + b[2],
+                worldPosition.getX() + b[3] + 1, worldPosition.getY() + b[4] + 1, worldPosition.getZ() + b[5] + 1);
         Map<Long, Boolean> blocked = new HashMap<>();
         boolean bufferFull = false;
         long perItem = GadgetConfig.get(GadgetConfig.MAGNET_PER_ITEM), perXp = GadgetConfig.get(GadgetConfig.MAGNET_PER_XP);
@@ -386,7 +405,9 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         o.addProperty("t", tier);
         o.addProperty("e", energy.getOPStored());
         o.addProperty("m", energy.getMaxOPStored());
-        o.addProperty("range", range());
+        o.add("rad", ints(radius));
+        o.add("off", ints(offset));
+        o.addProperty("vol", volume());
         o.addProperty("rmax", maxRange(tier));
         o.addProperty("on", enabled);
         o.addProperty("items", pullItems);
@@ -417,7 +438,8 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         for (int i = 0; i < SLOTS; i++) count += buffer.getStackInSlot(i).getCount();
         o.addProperty("count", count);
         o.addProperty("state", state());
-        o.addProperty("upkeep", MagnetLogic.upkeep(GadgetConfig.get(GadgetConfig.MAGNET_UPKEEP), tier, range()));
+        o.addProperty("upkeep", upkeep());
+        o.addProperty("upfull", MagnetLogic.upkeep(GadgetConfig.get(GadgetConfig.MAGNET_UPKEEP), tier, maxRange(tier)));
         o.addProperty("pitem", GadgetConfig.get(GadgetConfig.MAGNET_PER_ITEM));
         o.addProperty("pxp", GadgetConfig.get(GadgetConfig.MAGNET_PER_XP));
         o.addProperty("pulled", pulledItems);
@@ -433,6 +455,12 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         ItemStack hand = viewer.getMainHandItem();
         o.addProperty("hand", hand.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(hand.getItem()).toString());
         return o;
+    }
+
+    private static JsonArray ints(int[] values) {
+        JsonArray a = new JsonArray();
+        for (int v : values) a.add(v);
+        return a;
     }
 
     static JsonObject channelJson(RiftApi.ChannelView v) {
@@ -453,7 +481,20 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         if (a.equals("get")) return;
         if (!canEdit(player)) return; // the screen shows "owner's team only"
         switch (a) {
-            case "range" -> range = MagnetLogic.clamp(msg.get("v").getAsInt(), 1, maxRange(tier));
+            case "rad", "off" -> {
+                int axis = MagnetLogic.clamp(msg.get("i").getAsInt(), 0, 2);
+                (a.equals("rad") ? radius : offset)[axis] += MagnetLogic.clamp(msg.get("d").getAsInt(), -64, 64);
+                MagnetLogic.clampBox(radius, offset, maxRange(tier));
+            }
+            case "box" -> { // paste
+                JsonArray r = msg.getAsJsonArray("rad"), f = msg.getAsJsonArray("off");
+                for (int i = 0; i < 3; i++) {
+                    radius[i] = r.get(i).getAsInt();
+                    offset[i] = f.get(i).getAsInt();
+                }
+                MagnetLogic.clampBox(radius, offset, maxRange(tier));
+            }
+            case "boxreset" -> resetBox();
             case "on" -> enabled = !enabled;
             case "items" -> pullItems = !pullItems;
             case "xpon" -> pullXp = !pullXp;
@@ -517,7 +558,20 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
     // ------------------------------------------------------------------ computers (PeripheralMagnet); same checks as the screen
 
     public void setEnabled(boolean on) { enabled = on; changedByComputer(); }
-    public void setRange(int r) { range = MagnetLogic.clamp(r, 1, maxRange(tier)); changedByComputer(); }
+    /** A cube of radius r around the magnet (the old single range). */
+    public void setRange(int r) {
+        System.arraycopy(MagnetLogic.radiusFromRange(r, maxRange(tier)), 0, radius, 0, 3);
+        Arrays.fill(offset, 0);
+        changedByComputer();
+    }
+
+    /** Any box; clamped to the tier's reach. */
+    public void setBox(int[] rad, int[] off) {
+        System.arraycopy(rad, 0, radius, 0, 3);
+        System.arraycopy(off, 0, offset, 0, 3);
+        MagnetLogic.clampBox(radius, offset, maxRange(tier));
+        changedByComputer();
+    }
     public int filterMode() { return filterMode; }
     public void setFilterMode(int mode) { filterMode = MagnetLogic.clamp(mode, 0, 2); changedByComputer(); }
     public List<String> filter() { return List.copyOf(filter); }
@@ -556,10 +610,11 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
 
     // ------------------------------------------------------------------ settings, save, item
 
-    /** Range, toggles, filter, faces and channel: what Copy/Paste, the item and the fusion upgrade carry. */
+    /** Box, toggles, filter, faces and channel: what the item, the wrench and the fusion upgrade carry. */
     public CompoundTag settings() {
         CompoundTag t = new CompoundTag();
-        t.putInt("range", range);
+        t.putIntArray("rad", radius.clone());
+        t.putIntArray("off", offset.clone());
         t.putBoolean("on", enabled);
         t.putBoolean("items", pullItems);
         t.putBoolean("xpon", pullXp);
@@ -578,7 +633,16 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
     }
 
     public void readSettings(CompoundTag t) {
-        range = MagnetLogic.clamp(t.getIntOr("range", range), 1, 64);
+        int reach = maxRange(tier);
+        var rad = t.getIntArray("rad").filter(a -> a.length == 3);
+        if (rad.isPresent()) {
+            System.arraycopy(rad.get(), 0, radius, 0, 3);
+            System.arraycopy(t.getIntArray("off").filter(a -> a.length == 3).orElse(new int[3]), 0, offset, 0, 3);
+        } else if (t.contains("range")) { // saved before the box (DA 1.4.0): one range = a cube around the magnet
+            System.arraycopy(MagnetLogic.radiusFromRange(t.getIntOr("range", reach), reach), 0, radius, 0, 3);
+            Arrays.fill(offset, 0);
+        }
+        MagnetLogic.clampBox(radius, offset, reach);
         enabled = t.getBooleanOr("on", enabled);
         pullItems = t.getBooleanOr("items", pullItems);
         pullXp = t.getBooleanOr("xpon", pullXp);

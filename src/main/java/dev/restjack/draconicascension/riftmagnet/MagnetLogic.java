@@ -70,9 +70,49 @@ public final class MagnetLogic {
         return thrownByPlayer && age < delay;
     }
 
-    /** OP per tick while on: base x tier (1..3) x range blocks / 8 (at least 1), so a big area costs more to hold. */
-    public static long upkeep(long base, int tier, int range) {
-        return base * (tier + 1) * Math.max(1, range / 8);
+    /** OP per tick while on for the full cube of {@code reach}: base x tier (1..3) x reach / 8 (at least 1). */
+    public static long upkeep(long base, int tier, int reach) {
+        return base * (tier + 1) * Math.max(1, reach / 8);
+    }
+
+    // ------------------------------------------------------------------ area box (radius + offset per axis, like the Field Crystal)
+
+    /**
+     * Clamp a box in place: radius 0..reach on each axis, then the offset so no edge is more than {@code reach} blocks
+     * from the magnet. Box per axis = offset - radius .. offset + radius (see FieldLogic.box).
+     */
+    public static void clampBox(int[] radius, int[] offset, int reach) {
+        for (int i = 0; i < 3; i++) {
+            radius[i] = clamp(radius[i], 0, reach);
+            offset[i] = clamp(offset[i], radius[i] - reach, reach - radius[i]);
+        }
+    }
+
+    /** The box an old save's single range stood for: a cube of that radius around the magnet (offset 0). */
+    public static int[] radiusFromRange(int range, int reach) {
+        int r = clamp(range, 0, reach);
+        return new int[]{r, r, r};
+    }
+
+    /** "17x5x9": blocks along X, Y, Z. */
+    public static String size(int[] radius) {
+        return (2 * radius[0] + 1) + "x" + (2 * radius[1] + 1) + "x" + (2 * radius[2] + 1);
+    }
+
+    /** Blocks in the box: (2rx+1)(2ry+1)(2rz+1). */
+    public static long volume(int[] radius) {
+        return (2L * radius[0] + 1) * (2L * radius[1] + 1) * (2L * radius[2] + 1);
+    }
+
+    /**
+     * Upkeep for a box: the full-cube upkeep scaled by the box's share of the full cube's volume, rounded up, so the
+     * full box costs what the old full range did and a smaller box is cheaper (never below 1 OP/t unless base is 0).
+     */
+    public static long upkeep(long base, int tier, int reach, int[] radius) {
+        long full = upkeep(base, tier, reach);
+        if (full <= 0) return 0;
+        long cube = 2L * reach + 1, fullVolume = cube * cube * cube;
+        return Math.max(1, (long) Math.ceil(full * (double) volume(radius) / fullVolume));
     }
 
     /** How many of {@code wanted} things at {@code each} OP the buffer can pay for. */

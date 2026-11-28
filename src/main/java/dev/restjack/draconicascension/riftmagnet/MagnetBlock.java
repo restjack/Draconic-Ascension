@@ -52,7 +52,9 @@ public class MagnetBlock extends EntityBlockBCore {
         var saved = stack.get(Gadgets.MAGNET_DATA.get());
         if (saved != null) {
             var t = saved.copyTag();
-            tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.saved", t.getIntOr("range", 0),
+            int[] rad = t.getIntArray("rad").filter(a -> a.length == 3)
+                    .orElseGet(() -> MagnetLogic.radiusFromRange(t.getIntOr("range", 0), 64)); // saves from before the box
+            tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.saved_box", MagnetLogic.size(rad),
                     t.getList("filter").map(l -> l.size()).orElse(0), t.getIntOr("xp", 0)).withStyle(ChatFormatting.AQUA));
         }
         if (tier < 2) tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.upgrade").withStyle(ChatFormatting.DARK_GRAY));
