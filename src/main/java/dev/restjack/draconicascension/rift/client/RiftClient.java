@@ -28,8 +28,8 @@ public final class RiftClient {
             if (msg.has("open")) mc.setScreen(new RiftScreen(BlockPos.ZERO, msg.get("open").getAsString()));
             else if (mc.screen instanceof RiftScreen screen) screen.receive(msg);
         }));
-        dev.restjack.draconicascension.rift.RiftCrystalTile.clientTick = RiftBeamFX::update;
-        dev.restjack.draconicascension.rift.RiftCrystalTile.clientGone = RiftBeamFX::forget;
+        dev.restjack.draconicascension.rift.RiftCrystalTile.clientTick = t -> RiftBeamFX.update(t); // lambda, not RiftBeamFX::update: a method ref loads the class (and DE's CrystalFXBase) during mod loading, which made DE read its equipment config too early and crash
+        dev.restjack.draconicascension.rift.RiftCrystalTile.clientGone = t -> RiftBeamFX.forget(t);
         RiftContent.openScreen = pos -> Minecraft.getInstance().setScreen(new RiftScreen(pos, null));
     }
 

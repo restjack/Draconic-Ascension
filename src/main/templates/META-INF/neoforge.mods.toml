@@ -23,12 +23,14 @@ versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
 
-# Required, and loaded BEFORE Draconic Evolution so the Chaos Island config patch lands before DE reads its config.
+# Required, and loaded AFTER Draconic Evolution: DE builds its tool tiers from its config when its classes load, so
+# touching DE classes before DE has read its config froze enchantability at 0 and crashed the game (2026-11-28).
+# The Chaos Island patch still lands: the file on the next start, and Installer.applyDraconicRuntime() sets it at world start.
 [[dependencies.${mod_id}]]
 modId="draconicevolution"
 type="required"
 versionRange="*"
-ordering="BEFORE"
+ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
