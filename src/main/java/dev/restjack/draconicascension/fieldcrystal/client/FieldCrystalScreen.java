@@ -168,6 +168,16 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             o.addProperty("links", 0);
             o.addProperty("found", 0);
             o.addProperty("powered", 0);
+            o.addProperty("oxy", false);
+            o.addProperty("food", false);
+            o.addProperty("oxyok", true);
+            o.addProperty("foodok", true);
+            o.addProperty("foodp", 0);
+            o.addProperty("foodmax", 0);
+            o.addProperty("oxyop", 0);
+            o.addProperty("foodop", 0);
+            o.addProperty("aired", 0);
+            o.addProperty("fed", 0);
             o.add("list", new JsonArray());
             return o;
         }
@@ -217,22 +227,24 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                         tierBox, 3, 3 + i * 11, 62, 9);
             }
 
-            // Toggle row: area, arcs, redstone | All, Allow, Deny | sort
+            // Toggle row: area, arcs, redstone, oxygen, food (1.4.0) | All, Allow, Deny | sort
             place(toggle(root, "area", () -> toggle("area"), () -> flag("area"), "area"), root, 24, 56, 16, 16);
             place(toggle(root, "arcs", () -> toggle("arcs"), () -> flag("arcs"), "arcs"), root, 42, 56, 16, 16);
             place(cycleButton(root, () -> "red_" + red(), () -> cycleRedstone(1), () -> cycleRedstone(2), this::redTip), root, 60, 56, 16, 16);
+            place(toggle(root, "oxygen", () -> lifeToggle("oxy"), () -> flag("oxy"), null).setTooltip(() -> lifeTip("oxy")), root, 78, 56, 16, 16);
+            place(toggle(root, "food", () -> lifeToggle("food"), () -> flag("food"), null).setTooltip(() -> lifeTip("food")), root, 96, 56, 16, 16);
             for (int i = 0; i < 3; i++) {
                 int mode = i;
                 GuiButton b = toggle(root, "mode_" + MODE_KEYS[mode], () -> setMode(mode), () -> s.get("mode").getAsInt() == mode, null);
-                place(b.setTooltip(() -> modeTip(mode)), root, 84 + i * 18, 56, 16, 16);
+                place(b.setTooltip(() -> modeTip(mode)), root, 118 + i * 18, 56, 16, 16);
             }
-            place(cycleButton(root, () -> "sort_" + SORT_KEYS[sort], this::cycleSort, this::cycleSort, this::sortTip), root, 144, 56, 16, 16);
+            place(cycleButton(root, () -> "sort_" + SORT_KEYS[sort], this::cycleSort, this::cycleSort, this::sortTip), root, 176, 56, 16, 16);
 
             // Max per machine (the default every machine without its own max gets)
             Supplier<List<Component>> defTip = () -> List.of(TOOLKIT.translate("default_max"),
                     TOOLKIT.translate("default_max.info", FieldLogic.shortNumber(FieldLogic.perMachineMax(tier()))).withStyle(ChatFormatting.GRAY));
-            place(new GuiText(root, TOOLKIT.translate("default_max.short")).setTextColour(Palette.BG::text).setShadow(false)
-                    .setAlignment(Align.LEFT).setTooltip(defTip), root, 166, 60, 62, 9);
+            place(new GuiText(root, TOOLKIT.translate("default_max.tiny")).setTextColour(Palette.BG::text).setShadow(false)
+                    .setAlignment(Align.RIGHT).setTrim(true).setTooltip(defTip), root, 196, 60, 31, 9);
             var def = TOOLKIT.createTextField(root);
             place(def.container(), root, 230, 58, 46, 12);
             def.container().setTooltip(defTip);
@@ -376,7 +388,8 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                             FieldLogic.machineMax(t), 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(ChatFormatting.GOLD),
                     TOOLKIT.translate("info.list").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.max").withStyle(ChatFormatting.GRAY),
-                    TOOLKIT.translate("info.locate").withStyle(ChatFormatting.GRAY));
+                    TOOLKIT.translate("info.locate").withStyle(ChatFormatting.GRAY),
+                    TOOLKIT.translate("info.life").withStyle(ChatFormatting.GRAY));
         }
 
         private Component statusLine() {
@@ -398,6 +411,9 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             return Component.empty()
                     .append(TOOLKIT.translate("summary.area").withStyle(good(flag("area")))).append("  ")
                     .append(TOOLKIT.translate("summary.arcs").withStyle(good(flag("arcs")))).append("  ")
+                    .append(TOOLKIT.translate("summary.oxy").withStyle(good(flag("oxy")))).append("  ")
+                    .append(TOOLKIT.translate(flag("food") && s.get("foodp").getAsInt() <= 0 ? "summary.food_empty" : "summary.food")
+                            .withStyle(good(flag("food") && s.get("foodp").getAsInt() > 0))).append("  ")
                     .append(TOOLKIT.translate("summary.rs", TOOLKIT.translate("summary.rs." + red()).withStyle(value))).append("  ")
                     .append(TOOLKIT.translate("summary.list", TOOLKIT.translate("summary.list." + s.get("mode").getAsInt()).withStyle(value)));
         }
@@ -416,6 +432,21 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             List<Component> tip = new ArrayList<>(List.of(TOOLKIT.translate("mode." + MODE_KEYS[s.get("mode").getAsInt()]),
                     TOOLKIT.translate("tip.sort." + SORT_KEYS[sort]).withStyle(ChatFormatting.GRAY)));
             if (hidden() > 0) tip.add(TOOLKIT.translate("more.info", hidden(), rows.size()).withStyle(ChatFormatting.GRAY));
+            return tip;
+        }
+
+        /** Oxygen / Food tooltip: name, On/Off, what it does and costs, the food buffer, and a line when the server turned it off. */
+        private List<Component> lifeTip(String key) {
+            List<Component> tip = new ArrayList<>(List.of(TOOLKIT.translate("toggle." + key), onOff(flag(key)),
+                    TOOLKIT.translate("toggle." + key + ".info", FieldLogic.shortNumber(s.get(key + "op").getAsLong())).withStyle(ChatFormatting.GRAY)));
+            if (key.equals("food")) {
+                tip.add(TOOLKIT.translate("toggle.food.stored", s.get("foodp").getAsInt(), s.get("foodmax").getAsInt()).withStyle(ChatFormatting.GOLD));
+                tip.add(TOOLKIT.translate("toggle.food.fill").withStyle(ChatFormatting.GRAY));
+                if (s.get("fed").getAsInt() > 0) tip.add(TOOLKIT.translate("toggle.food.fed", s.get("fed").getAsInt()).withStyle(ChatFormatting.DARK_AQUA));
+            } else if (s.get("aired").getAsInt() > 0) {
+                tip.add(TOOLKIT.translate("toggle.oxy.aired", s.get("aired").getAsInt()).withStyle(ChatFormatting.DARK_AQUA));
+            }
+            if (!flag(key + "ok")) tip.add(TOOLKIT.translate("toggle.disabled").withStyle(ChatFormatting.RED));
             return tip;
         }
 
@@ -533,6 +564,19 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             boolean on = !flag(key);
             s.addProperty(key, on);
             say(key + (on ? "_on" : "_off"));
+            send(key);
+        }
+
+        private void lifeToggle(String key) {
+            if (!loaded) return;
+            if (!flag(key + "ok")) {
+                say("disabled_" + key);
+                return;
+            }
+            boolean on = !flag(key);
+            s.addProperty(key, on);
+            if (on && key.equals("food") && s.get("foodp").getAsInt() <= 0) say("food_on_empty");
+            else say(key + (on ? "_on" : "_off"));
             send(key);
         }
 

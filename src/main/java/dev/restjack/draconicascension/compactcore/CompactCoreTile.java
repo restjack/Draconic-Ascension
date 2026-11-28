@@ -180,6 +180,20 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, GadgetN
         changed();
     }
 
+    public int side(Direction d) {
+        return sides[d.ordinal()];
+    }
+
+    /** For computers (PeripheralCompactCore). */
+    public void setSide(Direction d, int mode) {
+        sides[d.ordinal()] = CompactCoreLogic.clamp(mode, 0, 2);
+        changed();
+    }
+
+    public int redstone() {
+        return redstone;
+    }
+
     private void changed() {
         setChanged();
         level.invalidateCapabilities(worldPosition);

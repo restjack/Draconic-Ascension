@@ -514,6 +514,46 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         updateBlock();
     }
 
+    // ------------------------------------------------------------------ computers (PeripheralMagnet); same checks as the screen
+
+    public void setEnabled(boolean on) { enabled = on; changedByComputer(); }
+    public void setRange(int r) { range = MagnetLogic.clamp(r, 1, maxRange(tier)); changedByComputer(); }
+    public int filterMode() { return filterMode; }
+    public void setFilterMode(int mode) { filterMode = MagnetLogic.clamp(mode, 0, 2); changedByComputer(); }
+    public List<String> filter() { return List.copyOf(filter); }
+
+    /** Adds a filter entry; returns the stored form, or null when it is not a valid entry, already there, or the list is full. */
+    public String addFilter(String raw) {
+        String e = MagnetLogic.normalize(raw);
+        if (e == null || filter.contains(e) || filter.size() >= MagnetLogic.FILTER_MAX) return null;
+        filter.add(e);
+        changedByComputer();
+        return e;
+    }
+
+    public boolean removeFilter(String raw) {
+        String e = MagnetLogic.normalize(raw);
+        boolean removed = e != null && filter.remove(e);
+        if (removed) changedByComputer();
+        return removed;
+    }
+
+    /** Channel by id (null = cable only); refused unless the magnet's owner may draw from it. */
+    public boolean setChannel(UUID id) {
+        if (id != null && (owner == null || !RiftApi.channels().canDraw(id, owner))) return false;
+        channel = id;
+        changedByComputer();
+        return true;
+    }
+
+    public long pulledItems() { return pulledItems; }
+    public long pulledXp() { return pulledXp; }
+
+    private void changedByComputer() {
+        setChanged();
+        updateBlock();
+    }
+
     // ------------------------------------------------------------------ settings, save, item
 
     /** Range, toggles, filter, faces and channel: what Copy/Paste, the item and the fusion upgrade carry. */

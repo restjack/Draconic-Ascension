@@ -61,6 +61,14 @@ public final class RiftApi {
         /** True if {@code actor} may receive power from the channel. */
         boolean canDraw(UUID channel, UUID actor);
 
+        /**
+         * Channels {@code actor} (a player id) may draw from, for blocks and computers that have no player at hand
+         * (added by rift/gadgets for ComputerCraft; the default keeps older implementations compiling).
+         */
+        default List<ChannelView> drawableBy(UUID actor) {
+            return List.of();
+        }
+
         RiftChannels NONE = new RiftChannels() {
             public long draw(UUID c, long a, Access x, boolean s) { return 0; }
             public long feed(UUID c, long a, Access x, boolean s) { return 0; }

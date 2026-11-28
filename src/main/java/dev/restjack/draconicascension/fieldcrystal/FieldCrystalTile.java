@@ -28,6 +28,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
+import dev.restjack.draconicascension.gadget.GadgetConfig;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -59,6 +67,11 @@ public class FieldCrystalTile extends TileCrystalBase {
     private boolean showArcs = true;
     private final Set<Long> ticked = new LinkedHashSet<>();
     private final Map<Long, Integer> caps = new LinkedHashMap<>();
+    /** DA 1.4.0 (#64): keep players' air full / feed hungry players in the box, paid from the buffer. */
+    private boolean oxygen, food;
+    /** Food put into the crystal, as hunger points and the saturation that came with them (saved; lost when broken). */
+    private int foodPoints;
+    private float foodSat;
 
     // Runtime (server), rebuilt every second
     private final List<Machine> machines = new ArrayList<>();
@@ -66,6 +79,8 @@ public class FieldCrystalTile extends TileCrystalBase {
     private final Map<Long, Long> lastSecond = new HashMap<>();
     private int scanTimer;
     private boolean signal;
+    /** Players helped: air refills and food points given, counted over the last second (screen only). */
+    private int airCount, fedCount, lastAir, lastFed;
 
     /** Powered machine positions, synced so the client can draw arcs and the HUD can count them. */
     private long[] targets = new long[0];
@@ -166,6 +181,7 @@ public class FieldCrystalTile extends TileCrystalBase {
             updateBlock();
         }
         if (rsStop) return;
+        lifeSupport();
         for (Machine m : powered) {
             long stored = opStorage.getEnergyStored();
             if (stored <= 0) break;
@@ -180,6 +196,107 @@ public class FieldCrystalTile extends TileCrystalBase {
 
     private int[] box() {
         return FieldLogic.box(radius, offset);
+    }
+
+    // ------------------------------------------------------------------ Oxygen and Food (DA 1.4.0)
+
+    private static boolean oxygenAllowed() {
+        return GadgetConfig.get(GadgetConfig.FIELD_OXYGEN);
+    }
+
+    private static boolean foodAllowed() {
+        return GadgetConfig.get(GadgetConfig.FIELD_FOOD);
+    }
+
+    public int foodCapacity() {
+        return FieldLogic.foodCapacity(getTier(), GadgetConfig.get(GadgetConfig.FIELD_FOOD_BUFFER));
+    }
+
+    /**
+     * Players come before machines: air every tick (only while it is below max, e.g. under water or in a space
+     * dimension), food once a second. Spectators and creative players are left alone.
+     */
+    private void lifeSupport() {
+        if (scanTimer == 0) {
+            lastAir = airCount;
+            lastFed = fedCount;
+            airCount = fedCount = 0;
+        }
+        boolean ox = oxygen && oxygenAllowed(), fd = food && foodAllowed() && scanTimer == 0 && foodPoints > 0;
+        if (!ox && !fd) return;
+        int[] b = box();
+        long airCost = GadgetConfig.get(GadgetConfig.FIELD_OXYGEN_OP), foodCost = GadgetConfig.get(GadgetConfig.FIELD_FOOD_OP);
+        for (ServerPlayer p : ((net.minecraft.server.level.ServerLevel) level).players()) {
+            if (p.isSpectator() || p.isCreative() || !p.isAlive()) continue;
+            BlockPos at = p.blockPosition();
+            if (!FieldLogic.inBox(b, at.getX() - worldPosition.getX(), at.getY() - worldPosition.getY(), at.getZ() - worldPosition.getZ())) continue;
+            if (ox && FieldLogic.refillAir(p.getAirSupply(), p.getMaxAirSupply(), opStorage.getOPStored(), airCost)) {
+                p.setAirSupply(p.getMaxAirSupply());
+                opStorage.modifyEnergyStored(-airCost);
+                airCount++;
+            }
+            if (fd && foodPoints > 0) {
+                var data = p.getFoodData();
+                int n = FieldLogic.feed(data.getFoodLevel(), foodPoints, opStorage.getOPStored(), foodCost);
+                if (n <= 0) continue;
+                float sat = FieldLogic.saturationShare(foodSat, foodPoints, n);
+                int lvl = data.getFoodLevel() + n;
+                data.setFoodLevel(lvl);
+                data.setSaturation(Math.min(lvl, data.getSaturationLevel() + sat));
+                foodPoints -= n;
+                foodSat = Math.max(0, foodSat - sat);
+                opStorage.modifyEnergyStored(-foodCost * n);
+                fedCount += n;
+                setChanged();
+            }
+        }
+    }
+
+    /** Hunger points one item of this stack is worth, or 0 if the crystal does not take it (not food, or leaves a bowl / bottle). */
+    public static int foodValue(ItemStack stack) {
+        FoodProperties f = stack.get(DataComponents.FOOD);
+        if (f == null || f.nutrition() <= 0 || stack.has(DataComponents.USE_REMAINDER)) return 0;
+        return f.nutrition();
+    }
+
+    /** Put up to {@code count} of the stack into the food buffer; returns how many were (or would be) taken. */
+    public int absorbFood(ItemStack stack, int count, boolean simulate) {
+        int nut = foodValue(stack);
+        int n = FieldLogic.foodItemsThatFit(foodPoints, foodCapacity(), nut, count);
+        if (n > 0 && !simulate) {
+            FoodProperties f = stack.get(DataComponents.FOOD);
+            foodPoints = Math.min(foodCapacity(), foodPoints + n * nut);
+            foodSat = Math.min(foodPoints, foodSat + n * f.saturation());
+            setChanged();
+        }
+        return n;
+    }
+
+    /** Hoppers and pipes: insert-only, food only. Each item goes straight into the buffer. */
+    public final ResourceHandler<ItemResource> foodInput = new FoodInput();
+
+    private final class FoodInput extends SnapshotJournal<float[]> implements ResourceHandler<ItemResource> {
+        @Override public int size() { return 1; }
+        @Override public ItemResource getResource(int index) { return ItemResource.EMPTY; }
+        @Override public long getAmountAsLong(int index) { return 0; }
+        @Override public long getCapacityAsLong(int index, ItemResource resource) { return 64; }
+        @Override public boolean isValid(int index, ItemResource resource) { return foodAllowed() && foodValue(resource.toStack()) > 0; }
+        @Override public int extract(int index, ItemResource resource, int amount, TransactionContext tx) { return 0; }
+
+        @Override
+        public int insert(int index, ItemResource resource, int amount, TransactionContext tx) {
+            if (resource.isEmpty() || amount <= 0 || !isValid(index, resource)) return 0;
+            ItemStack stack = resource.toStack();
+            int n = absorbFood(stack, amount, true);
+            if (n <= 0) return 0;
+            updateSnapshots(tx);
+            absorbFood(stack, n, false);
+            return n;
+        }
+
+        @Override protected float[] createSnapshot() { return new float[]{foodPoints, foodSat}; }
+        @Override protected void revertToSnapshot(float[] snap) { foodPoints = (int) snap[0]; foodSat = snap[1]; }
+        @Override protected void onRootCommit(float[] original) { setChanged(); }
     }
 
     private static boolean skip(BlockEntity be) {
@@ -256,6 +373,16 @@ public class FieldCrystalTile extends TileCrystalBase {
     @Override
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         // Crystal Binder clicks never get here: DE handles them in its right-click event and cancels it.
+        ItemStack held = player.getItemInHand(hand);
+        if (foodAllowed() && foodValue(held) > 0) { // right-click with food: fill the food buffer instead of opening the screen
+            if (player instanceof ServerPlayer sp) {
+                int n = absorbFood(held, held.getCount(), false);
+                if (n > 0 && !sp.getAbilities().instabuild) held.shrink(n);
+                sp.sendOverlayMessage(Component.translatable(n > 0 ? "msg.draconicascension.field_crystal.food_added" : "msg.draconicascension.field_crystal.food_full",
+                        foodPoints, foodCapacity()).withStyle(n > 0 ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (level.isClientSide() && hand == InteractionHand.MAIN_HAND) FieldCrystals.openScreen.accept(worldPosition);
         return InteractionResult.SUCCESS;
     }
@@ -283,6 +410,16 @@ public class FieldCrystalTile extends TileCrystalBase {
         o.addProperty("sig", signal);
         o.addProperty("area", showArea);
         o.addProperty("arcs", showArcs);
+        o.addProperty("oxy", oxygen);
+        o.addProperty("food", food);
+        o.addProperty("oxyok", oxygenAllowed());
+        o.addProperty("foodok", foodAllowed());
+        o.addProperty("foodp", foodPoints);
+        o.addProperty("foodmax", foodCapacity());
+        o.addProperty("oxyop", GadgetConfig.get(GadgetConfig.FIELD_OXYGEN_OP));
+        o.addProperty("foodop", GadgetConfig.get(GadgetConfig.FIELD_FOOD_OP));
+        o.addProperty("aired", lastAir);
+        o.addProperty("fed", lastFed);
         o.addProperty("links", getLinks().size());
         o.addProperty("found", machines.size());
         o.addProperty("powered", powered.size());
@@ -333,6 +470,8 @@ public class FieldCrystalTile extends TileCrystalBase {
             case "red" -> redstoneMode = (redstoneMode + 1) % 3;
             case "area" -> showArea = !showArea;
             case "arcs" -> showArcs = !showArcs;
+            case "oxy" -> oxygen = !oxygen && oxygenAllowed();
+            case "food" -> food = !food && foodAllowed();
             case "tick" -> {
                 boolean on = msg.get("v").getAsBoolean();
                 List<Long> keys = new ArrayList<>();
@@ -400,6 +539,10 @@ public class FieldCrystalTile extends TileCrystalBase {
         tag.putIntArray("fc_cap_val", caps.values().stream().mapToInt(Integer::intValue).toArray());
         tag.putLongArray("fc_targets", targets);
         tag.putBoolean("fc_blocked", blocked);
+        tag.putBoolean("fc_oxy", oxygen);
+        tag.putBoolean("fc_food", food);
+        tag.putInt("fc_foodp", foodPoints);
+        tag.putFloat("fc_foodsat", foodSat);
     }
 
     @Override
@@ -428,5 +571,9 @@ public class FieldCrystalTile extends TileCrystalBase {
         }
         targets = tag.getLongArray("fc_targets").orElse(targets);
         blocked = tag.getBooleanOr("fc_blocked", false);
+        oxygen = tag.getBooleanOr("fc_oxy", oxygen);
+        food = tag.getBooleanOr("fc_food", food);
+        foodPoints = Math.max(0, tag.getIntOr("fc_foodp", foodPoints));
+        foodSat = Math.max(0, tag.getFloatOr("fc_foodsat", foodSat));
     }
 }
