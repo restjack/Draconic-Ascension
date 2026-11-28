@@ -39,11 +39,12 @@ final class RiftUi {
     }
 
     static Supplier<Material> icon(Supplier<String> name) {
-        return () -> FieldCrystalClient.TEX.get("rift_charge/" + name.get());
+        return () -> icon(name.get());
     }
 
+    /** "rift_charge/x" by default, or a full path under textures/gui/ ("gadget/area"). */
     static Material icon(String name) {
-        return FieldCrystalClient.TEX.get("rift_charge/" + name);
+        return FieldCrystalClient.TEX.get(name.contains("/") ? name : "rift_charge/" + name);
     }
 
     /** 16 px toggle: green with the icon when on; dimmed icon plus a red corner when off. */

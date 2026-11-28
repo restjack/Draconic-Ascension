@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "draconicascension:rift_charger_settings"
+              ],
+              "source": "block_entity"
+            }
+          ],
+          "name": "draconicascension:basic_rift_charger"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "draconicascension:blocks/basic_rift_charger"
+}

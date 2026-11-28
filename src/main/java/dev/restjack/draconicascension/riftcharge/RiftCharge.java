@@ -6,6 +6,7 @@ import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -13,7 +14,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -25,7 +25,6 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -38,9 +37,9 @@ import java.util.List;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Rift charging registration (DA 1.4.0, design items 41-53): Rift Charger (3 tiers), Binding Cards (Local,
- * Dimensional) + copy recipe, the player charging page data, Rift Link module, packets, events, server config.
- * One call from DraconicAscension. Only used with Draconic Evolution loaded (everything here references DE / BC).
+ * Rift charging registration (DA 1.4.0): Rift Charger (Basic, Wyvern, Draconic, Chaotic), the Link Card, the player
+ * charging page data, the retired Rift Link module (kept registered so chestpieces holding one still load), packets,
+ * events, server config. One call from DraconicAscension. Only used with Draconic Evolution loaded.
  */
 public final class RiftCharge {
     private RiftCharge() {}
@@ -51,14 +50,13 @@ public final class RiftCharge {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
     private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MODID);
-    private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MODID);
 
     public static final List<DeferredHolder<Block, ChargerBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
 
     static {
-        float[][] strength = {{5F, 16F}, {8F, 32F}, {12F, 64F}}; // DE's Wyvern / Draconic / Chaotic crystals
-        for (int tier = 0; tier < 3; tier++) {
+        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}}; // DE's Basic / Wyvern / Draconic / Chaotic crystals
+        for (int tier = 0; tier < ChargeLogic.TIER_NAMES.length; tier++) {
             int t = tier;
             String name = ChargeLogic.TIER_NAMES[tier] + "_rift_charger";
             var block = BLOCKS.register(name, id -> new ChargerBlock(BlockBehaviour.Properties.of()
@@ -70,10 +68,8 @@ public final class RiftCharge {
         }
     }
 
-    public static final DeferredHolder<Item, BindingCard> LOCAL_CARD = ITEMS.register("rift_binding_card", id -> new BindingCard(
-            new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16), ChargeLogic.Kind.LOCAL));
-    public static final DeferredHolder<Item, BindingCard> DIMENSIONAL_CARD = ITEMS.register("dimensional_binding_card", id -> new BindingCard(
-            new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16).rarity(Rarity.EPIC), ChargeLogic.Kind.DIMENSIONAL));
+    public static final DeferredHolder<Item, LinkCard> LINK_CARD = ITEMS.register("rift_link_card", id -> new LinkCard(
+            new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16).rarity(Rarity.UNCOMMON)));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChargerTile>> TILE = TILES.register("rift_charger",
             () -> new BlockEntityType<>(ChargerTile::new, BLOCK_LIST.stream().map(DeferredHolder::get).toArray(Block[]::new)));
@@ -83,17 +79,14 @@ public final class RiftCharge {
     public static final DeferredHolder<MenuType<?>, MenuType<RiftSlotsMenu>> SLOTS_MENU = MENUS.register("rift_crystal_slots",
             () -> IMenuTypeExtension.create(RiftSlotsMenu::new));
 
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<BindingCard.Data>> CARD = DATA.register("rift_card",
-            () -> DataComponentType.<BindingCard.Data>builder().persistent(BindingCard.Data.CODEC).networkSynchronized(BindingCard.Data.STREAM_CODEC).build());
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<LinkCard.Data>> CARD = DATA.register("rift_card",
+            () -> DataComponentType.<LinkCard.Data>builder().persistent(LinkCard.Data.CODEC).networkSynchronized(LinkCard.Data.STREAM_CODEC).build());
     /** A broken charger's owner settings (like the Ward Crystal's), kept through the fusion upgrade. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> SETTINGS = DATA.register("rift_charger_settings",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ChargeData>> PLAYER_DATA = ATTACHMENTS.register("rift_charging",
             () -> AttachmentType.builder(() -> ChargeData.DEFAULT).serialize(ChargeData.CODEC).copyOnDeath().build());
-
-    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<CardCopyRecipe>> CARD_COPY = SERIALIZERS.register("rift_card_copy",
-            () -> CardCopyRecipe.SERIALIZER);
 
     /** Charger item: the fusion upgrade (lower tier as catalyst) copies the owner settings onto the higher tier. */
     static final class ChargerItem extends ItemBlockBCore implements IFusionDataTransfer {
@@ -113,26 +106,23 @@ public final class RiftCharge {
 
     public static void register(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, ChargeConfig.SPEC, MODID + "-rift-charging.toml");
+        // 1.4.0 test builds: both Binding Cards became the one Link Card (their bound data still reads)
+        for (String old : new String[]{"rift_binding_card", "dimensional_binding_card"})
+            ITEMS.addAlias(Identifier.fromNamespaceAndPath(MODID, old), Identifier.fromNamespaceAndPath(MODID, "rift_link_card"));
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);
         MENUS.register(modBus);
         DATA.register(modBus);
         ATTACHMENTS.register(modBus);
-        SERIALIZERS.register(modBus);
         RiftLink.register(modBus);
         modBus.addListener(ChargeNet::register);
         modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> ChargerTile.register(e));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) ITEM_LIST.forEach(item -> e.accept(item.get()));
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-                e.accept(LOCAL_CARD.get());
-                e.accept(DIMENSIONAL_CARD.get());
-                RiftLink.ITEM_LIST.forEach(item -> e.accept(item.get()));
-            }
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(LINK_CARD.get());
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> ChargeService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> ChargeService.clear());
-        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> BindRequests.commands(e));
     }
 }

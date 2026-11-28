@@ -5,8 +5,8 @@ import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
@@ -20,28 +20,35 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargerMenu;
 import dev.restjack.draconicascension.riftcharge.ChargerTile;
+import dev.restjack.draconicascension.riftmagnet.MagnetLogic;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
@@ -49,26 +56,32 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 import static dev.restjack.draconicascension.riftcharge.client.RiftUi.*;
 
 /**
- * Rift Charger screen (#41, #44, #49, #50, #53), Fusion Conductor style: theme + info top right, energy bar with the
- * discharge / charge slots under it, the card grid, a selected-slot row (Primary / Backup, failover priority, per-card
- * rate, player priority), a row of 16 px toggles (channel, accepted cards, Dimensional cards, show location, highlight,
- * charging page, reset) plus the name field, a status box, and the player inventory. 316 x 236: fits 320 x 240.
- * Slots go through the menu; everything else is JSON over ChargeNet, polled twice a second.
+ * Rift Charger screen, Fusion Conductor style, 316 x 236 (fits 320 x 240): energy bar with the discharge / charge slots
+ * under it, an info box (owner, channel, status line), a row of 16 px toggles (channel, who may charge, show location,
+ * highlight, show area, charging page, reset) plus the name field, the area box grid (Wyvern up: radius + offset per
+ * axis, copy / paste / reset, like the Rift Magnet), the paired Link Card list (Draconic up: status, last second,
+ * Primary / Backup, priority, Revoke), and the player inventory. Slots go through the menu; everything else is JSON
+ * over ChargeNet, polled twice a second.
  */
 public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift_charger");
     private static final String K = "screen.draconicascension.rift_charger.";
-    private static final int W = 316, H = 236, GRID_X = 24, GRID_Y = 16;
+    private static final int W = 316, H = 236, ROW = 11;
     private static final int HIGHLIGHT_TICKS = 20 * 30, HIGHLIGHT_RGB = 0xC890FF;
+    private static final String[] AXES = {"X", "Y", "Z"};
 
     private ChargerTile tile;
     private BlockPos pos;
     private JsonObject s = new JsonObject();
     private boolean loaded;
-    private int sel, poll;
+    private int poll;
     private final RiftUi.Flash flash = new RiftUi.Flash();
-    private GuiTextField nameField, rateField;
-    private String nameText = "", rateText = "";
+    private GuiTextField nameField;
+    private String nameText = "";
+    private final Map<String, JsonObject> rows = new HashMap<>();
+    private GuiList<String> list;
+    private String revokeArmed = "";
+    private long revokeAt, resetArmed;
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
@@ -76,6 +89,10 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
         Constraints.bind(bg, root.getContentElement());
         return root;
+    }
+
+    private int tier() {
+        return tile == null ? 0 : tile.tier;
     }
 
     @Override
@@ -109,77 +126,77 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
                 .setTooltip(() -> List.of(TOOLKIT.translate("charge"), TOOLKIT.translate("charge.info").withStyle(ChatFormatting.GRAY)));
         place(chg, root, 3, 92, 18, 18);
 
-        // Card grid (6 per row) + the selected slot's frame
-        GuiSlots grid = new GuiSlots(root, screenAccess, menu.cards, 6)
-                .setSlotTexture(slot -> BCGuiTextures.getThemed("slot")).setEmptyIcon(icon("slot_card"));
-        grid.constrain(LEFT, relative(root.get(LEFT), GRID_X)).constrain(TOP, relative(root.get(TOP), GRID_Y));
-        new SelFrame(root);
+        // Info box: owner · channel, then the status line (last click's message, or the summary)
+        GuiRectangle info = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill)
+                .setTooltip(this::boxTip);
+        place(info, root, 24, 16, W - 24 - 19, 24);
+        place(new GuiText(info, () -> TOOLKIT.translate("box.head", str("owner"), channelText())).setTextColour(Palette.SubItem::text)
+                .setShadow(false).setAlignment(Align.LEFT).setTrim(true), info, 3, 3, W - 24 - 25, 9);
+        place(new GuiText(info, this::statusLine).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
+                info, 3, 13, W - 24 - 25, 9);
 
-        // Info box right of the grid
-        GuiRectangle info = TOOLKIT.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(this::boxTip);
-        place(info, root, 136, 16, W - 136 - 19, 36);
-        List<Supplier<Component>> lines = List.of(
-                () -> TOOLKIT.translate("box.owner", str("owner")),
-                () -> TOOLKIT.translate("box.channel", channelText()),
-                () -> TOOLKIT.translate("box.rates", ChargeLogic.shortNumber(lng("sec") / 20), ChargeLogic.shortNumber(lng("upk"))));
-        for (int i = 0; i < lines.size(); i++)
-            place(new GuiText(info, lines.get(i)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                    info, 3, 2 + i * 11, W - 136 - 25, 9);
-
-        // Selected slot: < > and its card
-        place(button(TOOLKIT, root, () -> "prev", () -> select(-1), () -> select(-1),
-                () -> List.of(TOOLKIT.translate("prev"), TOOLKIT.translate("select.info").withStyle(ChatFormatting.GRAY))), root, 24, 56, 16, 16);
-        place(button(TOOLKIT, root, () -> "next", () -> select(1), () -> select(1),
-                () -> List.of(TOOLKIT.translate("next"), TOOLKIT.translate("select.info").withStyle(ChatFormatting.GRAY))), root, 42, 56, 16, 16);
-        place(new GuiText(root, this::slotLine).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
-                .setTooltip(this::slotTip), root, 62, 60, W - 67, 9);
-
-        // Slot controls: Primary/Backup, failover priority, rate, player priority
-        place(toggle(TOOLKIT, root, () -> bool(slot(), "pri") ? "primary" : "backup", this::togglePrimary, () -> bool(slot(), "pri"),
-                this::primaryTip), root, 24, 76, 16, 16);
-        stepper(root, 44, "prio", "p");
-        GuiText rateLabel = new GuiText(root, TOOLKIT.translate("rate")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
-                .setTooltip(this::rateTip);
-        place(rateLabel, root, 118, 80, 24, 9);
-        var rate = TOOLKIT.createTextField(root);
-        place(rate.container(), root, 142, 78, 52, 12);
-        rate.container().setTooltip(this::rateTip);
-        rateField = rate.field().setMaxLength(12).setFilter(v -> v.matches("\\d*")).setOnEditComplete(this::applyRate);
-        rateField.setTextState(TextState.create(() -> rateText, v -> rateText = v));
-        rateField.setEnterPressed(() -> rateField.setFocus(false));
-        stepper(root, 202, "pprio", "pp");
-
-        // Toggle row: channel, accept, Dimensional, show location, highlight, charging page, reset | name
+        // Toggle row: channel, accept, show location, highlight, show area, charging page, reset | name
+        int y = 43;
         place(button(TOOLKIT, root, () -> str("ch").isEmpty() ? "no_channel" : "channel", () -> cycleChannel(1), () -> cycleChannel(-1),
-                this::channelTip), root, 24, 96, 16, 16);
+                this::channelTip), root, 24, y, 16, 16);
         place(button(TOOLKIT, root, () -> "accept_" + Math.floorMod(integer("accept"), 3), () -> cycleAccept(1), () -> cycleAccept(2),
-                this::acceptTip), root, 42, 96, 16, 16);
-        place(toggle(TOOLKIT, root, () -> "dimensional", () -> flip("adim"), () -> bool(s, "adim"),
-                () -> tip("toggle.adim", bool(s, "adim"))), root, 60, 96, 16, 16);
+                this::acceptTip), root, 42, y, 16, 16);
         place(toggle(TOOLKIT, root, () -> "show_loc", () -> flip("show"), () -> bool(s, "show"),
-                () -> tip("toggle.show", bool(s, "show"))), root, 78, 96, 16, 16);
+                () -> tip("toggle.show", bool(s, "show"))), root, 60, y, 16, 16);
         place(toggle(TOOLKIT, root, () -> "highlight", this::toggleHighlight, () -> FieldHighlight.isOn(pos),
-                () -> tip("toggle.highlight", FieldHighlight.isOn(pos))), root, 96, 96, 16, 16);
+                () -> tip("toggle.highlight", FieldHighlight.isOn(pos))), root, 78, y, 16, 16);
+        place(toggle(TOOLKIT, root, () -> "gadget/area", () -> flip("area"), () -> bool(s, "area"),
+                () -> tip("toggle.area", bool(s, "area"))), root, 96, y, 16, 16);
         place(button(TOOLKIT, root, () -> "page", this::openPage, this::openPage,
-                () -> List.of(TOOLKIT.translate("page"), TOOLKIT.translate("page.info").withStyle(ChatFormatting.GRAY))), root, 114, 96, 16, 16);
+                () -> List.of(TOOLKIT.translate("page"), TOOLKIT.translate("page.info").withStyle(ChatFormatting.GRAY))), root, 114, y, 16, 16);
         place(button(TOOLKIT, root, () -> "reset", this::reset, this::reset,
-                () -> List.of(TOOLKIT.translate("reset"), TOOLKIT.translate("reset.info").withStyle(ChatFormatting.GRAY))), root, 132, 96, 16, 16);
+                () -> List.of(TOOLKIT.translate("reset"), TOOLKIT.translate("reset.info").withStyle(ChatFormatting.GRAY))), root, 132, y, 16, 16);
         place(new GuiText(root, TOOLKIT.translate("name")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
-                .setTooltip(this::nameTip), root, 154, 100, 28, 9);
+                .setTooltip(this::nameTip), root, 154, y + 4, 28, 9);
         var name = TOOLKIT.createTextField(root);
-        place(name.container(), root, 182, 98, W - 187, 12);
+        place(name.container(), root, 182, y + 2, W - 187, 12);
         name.container().setTooltip(this::nameTip);
         nameField = name.field().setMaxLength(32).setOnEditComplete(this::applyName);
         nameField.setTextState(TextState.create(() -> nameText, v -> nameText = v));
         nameField.setEnterPressed(() -> nameField.setFocus(false));
 
-        // Status box
-        GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
-        place(status, root, 24, 114, W - 29, 24);
-        place(new GuiText(status, this::statusLine).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                status, 3, 3, W - 35, 9);
-        place(new GuiText(status, this::summaryLine).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                status, 3, 13, W - 35, 9);
+        // Area box grid (Wyvern up) or what a Basic pad does
+        boolean area = tier() >= ChargeLogic.WYVERN;
+        if (area) {
+            for (int a = 0; a < 3; a++) {
+                int axis = a;
+                place(new GuiText(root, () -> Component.literal(AXES[axis] + "  " + (2 * rad()[axis] + 1))).setTextColour(Palette.BG::text).setShadow(false)
+                        .setTooltip(() -> List.of(TOOLKIT.translate("box.width", AXES[axis], 2 * rad()[axis] + 1))), root, 46 + a * 56, 62, 52, 8);
+            }
+            areaRow(root, "rad", 71);
+            areaRow(root, "off", 85);
+            place(button(TOOLKIT, root, () -> "ward_crystal/copy", this::copyBox, this::copyBox, () -> List.of(TOOLKIT.translate("box.copy"),
+                    TOOLKIT.translate("box.copy.info").withStyle(ChatFormatting.GRAY))), root, 216, 71, 16, 16);
+            place(button(TOOLKIT, root, () -> "ward_crystal/paste", this::pasteBox, this::pasteBox, this::pasteTip), root, 234, 71, 16, 16);
+            place(button(TOOLKIT, root, () -> "reset", this::resetBox, this::resetBox, () -> List.of(TOOLKIT.translate("box.reset"),
+                    TOOLKIT.translate("box.reset.info", integer("rmax"), 2 * integer("rmax") + 1).withStyle(ChatFormatting.GRAY))), root, 252, 71, 16, 16);
+        } else {
+            place(new GuiText(root, TOOLKIT.translate("basic.pad")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
+                    .setTooltip(() -> List.of(TOOLKIT.translate("basic.pad"), TOOLKIT.translate("basic.pad.info").withStyle(ChatFormatting.GRAY))),
+                    root, 24, 66, W - 29, 9);
+            place(new GuiText(root, TOOLKIT.translate("basic.upgrade")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
+                    root, 24, 80, W - 29, 9);
+        }
+
+        // Paired Link Cards (Draconic up)
+        GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE).setTooltip(this::listTip);
+        frame.constrain(LEFT, relative(root.get(LEFT), 24)).constrain(RIGHT, relative(root.get(RIGHT), -16))
+                .constrain(TOP, relative(root.get(TOP), 100)).constrain(HEIGHT, literal(40));
+        list = new GuiList<String>(frame).setDisplayBuilder(CardRow::new).setItemSpacing(0);
+        Constraints.bind(list, frame, 1);
+        new GuiText(frame, () -> TOOLKIT.translate(ChargeLogic.canPair(tier()) ? "cards.empty" : "cards.none_" + ChargeLogic.TIER_NAMES[tier()]))
+                .setTextColour(DIM).setShadow(false).setEnabled(() -> loaded && rows.isEmpty())
+                .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
+                .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(9));
+        var scroll = TOOLKIT.vanillaScrollBar(root, Axis.Y);
+        scroll.container().constrain(TOP, match(frame.get(TOP))).constrain(BOTTOM, match(frame.get(BOTTOM)))
+                .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(10));
+        scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
 
         gui.onTick(() -> {
             if (++poll >= 10) {
@@ -190,18 +207,20 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         send("get", new JsonObject());
     }
 
-    /** "label [-] n [+]" for a 0-9 slot number (failover priority or player priority). */
-    private void stepper(GuiElement<?> root, int x, String key, String field) {
-        Supplier<List<Component>> tip = () -> List.of(TOOLKIT.translate(key), Component.literal(Integer.toString(integer(slot(), field))).withStyle(ChatFormatting.GOLD),
-                TOOLKIT.translate(key + ".info").withStyle(ChatFormatting.GRAY));
-        place(new GuiText(root, TOOLKIT.translate(key + ".short")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTooltip(tip),
-                root, x, 80, 22, 9);
-        place(TOOLKIT.createFlat3DButton(root, () -> Component.literal("-")).setTooltip(tip).onPress(() -> step(field, key, -1)), root, x + 22, 78, 12, 12);
-        GuiRectangle box = TOOLKIT.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(tip);
-        place(box, root, x + 35, 78, 14, 12);
-        place(new GuiText(box, () -> Component.literal(Integer.toString(integer(slot(), field)))).setTextColour(Palette.Slot::text).setShadow(false),
-                box, 0, 2, 14, 9);
-        place(TOOLKIT.createFlat3DButton(root, () -> Component.literal("+")).setTooltip(tip).onPress(() -> step(field, key, 1)), root, x + 50, 78, 12, 12);
+    /** One row of the area grid: label, then "-" [value] "+" per axis. Shift-click steps by 10. */
+    private void areaRow(GuiElement<?> root, String which, int y) {
+        Supplier<List<Component>> tip = () -> List.of(TOOLKIT.translate("box." + which), TOOLKIT.translate("box." + which + ".info", integer("rmax")).withStyle(ChatFormatting.GRAY),
+                TOOLKIT.translate("box.step").withStyle(ChatFormatting.GRAY));
+        place(new GuiText(root, TOOLKIT.translate("box." + which + ".short")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
+                .setTooltip(tip), root, 24, y + 2, 20, 9);
+        for (int a = 0; a < 3; a++) {
+            int axis = a, x = 46 + a * 56;
+            place(TOOLKIT.createFlat3DButton(root, () -> Component.literal("-")).setTooltip(tip).onPress(() -> areaStep(which, axis, -1)), root, x, y, 12, 12);
+            GuiRectangle box = TOOLKIT.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(tip);
+            place(box, root, x + 13, y, 26, 12);
+            place(new GuiText(box, () -> Component.literal(Integer.toString(arr(which)[axis]))).setTextColour(Palette.Slot::text).setShadow(false), box, 0, 2, 26, 9);
+            place(TOOLKIT.createFlat3DButton(root, () -> Component.literal("+")).setTooltip(tip).onPress(() -> areaStep(which, axis, 1)), root, x + 40, y, 12, 12);
+        }
     }
 
     // ------------------------------------------------------------------ state
@@ -212,17 +231,18 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         loaded = true;
         if (msg.has("err")) flash.show(Component.translatable(K + "err." + msg.get("err").getAsString()).withStyle(good(false)));
         if (nameField == null || !nameField.isFocused()) nameText = str("name");
-        if (rateField == null || !rateField.isFocused()) rateText = rateText();
-        if (sel >= cards()) sel = 0;
-    }
-
-    private int cards() {
-        return s.has("slots") ? s.getAsJsonArray("slots").size() : tile == null ? 0 : tile.cards;
-    }
-
-    private JsonObject slot() {
-        if (!s.has("slots") || sel >= s.getAsJsonArray("slots").size()) return new JsonObject();
-        return s.getAsJsonArray("slots").get(sel).getAsJsonObject();
+        rows.clear();
+        List<String> keys = new ArrayList<>();
+        if (s.has("cards")) for (JsonElement e : s.getAsJsonArray("cards")) {
+            JsonObject r = e.getAsJsonObject();
+            rows.put(r.get("u").getAsString(), r);
+            keys.add(r.get("u").getAsString());
+        }
+        if (list != null && !keys.equals(list.getList())) {
+            list.getList().clear();
+            list.getList().addAll(keys);
+            list.markDirty();
+        }
     }
 
     private String str(String k) {
@@ -234,20 +254,21 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     }
 
     private int integer(String k) {
-        return integer(s, k);
-    }
-
-    private static int integer(JsonObject o, String k) {
-        return o.has(k) ? o.get(k).getAsInt() : 0;
+        return s.has(k) ? s.get(k).getAsInt() : 0;
     }
 
     private static boolean bool(JsonObject o, String k) {
         return o.has(k) && o.get(k).getAsBoolean();
     }
 
-    private String rateText() {
-        long r = slot().has("r") ? slot().get("r").getAsLong() : 0;
-        return r > 0 ? Long.toString(r) : "";
+    private int[] arr(String key) {
+        int[] v = new int[3];
+        if (s.has(key)) for (int k = 0; k < 3; k++) v[k] = s.getAsJsonArray(key).get(k).getAsInt();
+        return v;
+    }
+
+    private int[] rad() {
+        return arr("rad");
     }
 
     private void send(String a, JsonObject m) {
@@ -265,7 +286,10 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
     /** Settings only the owner (or team, or an operator) may change: say so instead of pretending. */
     private boolean editable() {
-        if (!loaded) return false;
+        if (!loaded) {
+            say("loading");
+            return false;
+        }
         if (!bool(s, "edit")) {
             flash.show(TOOLKIT.translate("err.no_edit").withStyle(good(false)));
             return false;
@@ -274,58 +298,6 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     }
 
     // ------------------------------------------------------------------ actions
-
-    private void select(int d) {
-        int n = Math.max(1, cards());
-        sel = Math.floorMod(sel + d, n);
-        rateText = rateText();
-        say("selected", sel + 1, n);
-    }
-
-    private void togglePrimary() {
-        if (!editable()) return;
-        JsonObject sl = slot();
-        boolean v = !bool(sl, "pri");
-        sl.addProperty("pri", v);
-        say(v ? "primary" : "backup", sel + 1);
-        JsonObject m = new JsonObject();
-        m.addProperty("i", sel);
-        send("pri", m);
-    }
-
-    private void step(String field, String key, int d) {
-        if (!editable()) return;
-        JsonObject sl = slot();
-        int step = Minecraft.getInstance().hasShiftDown() ? d * 5 : d;
-        int before = integer(sl, field), after = ChargeLogic.clampPriority(before + step);
-        sl.addProperty(field, after);
-        if (after == before) say(key + "_limit", ChargeLogic.MAX_PRIORITY);
-        else say(key + "_set", sel + 1, after);
-        JsonObject m = new JsonObject();
-        m.addProperty("i", sel);
-        m.addProperty("d", step);
-        send(field, m);
-    }
-
-    private void applyRate() {
-        if (!loaded) return;
-        long cap = lng("cap");
-        long v = rateText.isEmpty() ? 0 : Math.min(cap, Long.parseLong(rateText.length() > 18 ? "999999999999999999" : rateText));
-        long before = slot().has("r") ? slot().get("r").getAsLong() : 0;
-        rateText = v > 0 ? Long.toString(v) : "";
-        if (v == before) return;
-        if (!bool(s, "edit")) {
-            rateText = rateText();
-            flash.show(TOOLKIT.translate("err.no_edit").withStyle(good(false)));
-            return;
-        }
-        slot().addProperty("r", v);
-        say(v > 0 ? "rate_set" : "rate_tier", sel + 1, String.format(Locale.ROOT, "%,d", v > 0 ? v : cap));
-        JsonObject m = new JsonObject();
-        m.addProperty("i", sel);
-        m.addProperty("v", v);
-        send("r", m);
-    }
 
     private void applyName() {
         if (!loaded || nameText.strip().equals(str("name"))) return;
@@ -343,6 +315,10 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
     private void flip(String key) {
         if (!editable()) return;
+        if (key.equals("area") && tier() < ChargeLogic.WYVERN) {
+            say("area_basic");
+            return;
+        }
         boolean v = !bool(s, key);
         s.addProperty(key, v);
         say(key + (v ? "_on" : "_off"));
@@ -391,8 +367,6 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         ChargeClient.openPage();
     }
 
-    private long resetArmed;
-
     private void reset() {
         if (!editable()) return;
         long now = System.currentTimeMillis();
@@ -406,6 +380,123 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         send("reset", new JsonObject());
     }
 
+    private void putBox(int[] r, int[] o) {
+        JsonArray jr = new JsonArray(), jo = new JsonArray();
+        for (int k = 0; k < 3; k++) {
+            jr.add(r[k]);
+            jo.add(o[k]);
+        }
+        s.add("rad", jr);
+        s.add("off", jo);
+    }
+
+    private void areaStep(String which, int axis, int sign) {
+        if (!editable()) return;
+        int step = sign * (Minecraft.getInstance().hasShiftDown() ? 10 : 1), reach = integer("rmax");
+        int[] r = rad(), o = arr("off");
+        int before = (which.equals("rad") ? r : o)[axis];
+        (which.equals("rad") ? r : o)[axis] += step;
+        int[] oldOff = o.clone();
+        MagnetLogic.clampBox(r, o, reach);
+        int after = (which.equals("rad") ? r : o)[axis];
+        if (after == before) {
+            say(which.equals("rad") ? (sign > 0 ? "radius_limit" : "radius_min") : "offset_limit", AXES[axis], reach);
+            return;
+        }
+        putBox(r, o);
+        if (which.equals("off")) say("offset_set", AXES[axis], after);
+        else if (o[axis] != oldOff[axis]) say("radius_shifted", AXES[axis], after, 2 * after + 1, o[axis]);
+        else say("radius_set", AXES[axis], after, 2 * after + 1);
+        JsonObject m = new JsonObject();
+        m.addProperty("i", axis);
+        m.addProperty("d", step);
+        send(which, m);
+    }
+
+    /** Copied box, shared by every charger screen until the game closes. */
+    private static int[] clipRad, clipOff;
+
+    private void copyBox() {
+        if (!loaded) {
+            say("loading");
+            return;
+        }
+        clipRad = rad();
+        clipOff = arr("off");
+        say("box_copied", MagnetLogic.size(clipRad));
+    }
+
+    private List<Component> pasteTip() {
+        return List.of(TOOLKIT.translate("box.paste"), clipRad == null ? TOOLKIT.translate("box.paste.none").withStyle(ChatFormatting.RED)
+                        : TOOLKIT.translate("box.paste.has", MagnetLogic.size(clipRad), clipOff[0], clipOff[1], clipOff[2]).withStyle(ChatFormatting.AQUA),
+                TOOLKIT.translate("box.paste.info").withStyle(ChatFormatting.GRAY));
+    }
+
+    private void pasteBox() {
+        if (!editable()) return;
+        if (clipRad == null) {
+            say("box_paste_none");
+            return;
+        }
+        int[] r = clipRad.clone(), o = clipOff.clone();
+        MagnetLogic.clampBox(r, o, integer("rmax"));
+        putBox(r, o);
+        say(java.util.Arrays.equals(r, clipRad) && java.util.Arrays.equals(o, clipOff) ? "box_pasted" : "box_pasted_clamped", MagnetLogic.size(r));
+        JsonObject m = new JsonObject();
+        m.add("rad", s.get("rad").deepCopy());
+        m.add("off", s.get("off").deepCopy());
+        send("box", m);
+    }
+
+    private void resetBox() {
+        if (!editable()) return;
+        int m = integer("rmax");
+        putBox(new int[]{m, m, m}, new int[3]);
+        say("box_reset", MagnetLogic.size(rad()));
+        send("boxreset", new JsonObject());
+    }
+
+    // card rows
+
+    private void cardPrimary(JsonObject r) {
+        if (!editable()) return;
+        boolean v = !bool(r, "pri");
+        r.addProperty("pri", v);
+        say(v ? "primary" : "backup", r.get("who").getAsString());
+        cardSend("pri", r, 0);
+    }
+
+    private void cardPriority(JsonObject r, int d) {
+        if (!editable()) return;
+        int before = r.get("p").getAsInt(), after = ChargeLogic.clampPriority(before + d);
+        r.addProperty("p", after);
+        if (after == before) say("prio_limit", ChargeLogic.MAX_PRIORITY);
+        else say("prio_set", r.get("who").getAsString(), after);
+        cardSend("p", r, d);
+    }
+
+    private void cardRevoke(JsonObject r) {
+        if (!editable()) return;
+        String u = r.get("u").getAsString();
+        long now = System.currentTimeMillis();
+        if (!u.equals(revokeArmed) || now - revokeAt > 3000) {
+            revokeArmed = u;
+            revokeAt = now;
+            flash.show(TOOLKIT.translate("msg.revoke_confirm", r.get("who").getAsString()).withStyle(ChatFormatting.GOLD));
+            return;
+        }
+        revokeArmed = "";
+        flash.show(TOOLKIT.translate("msg.revoked", r.get("who").getAsString()).withStyle(good(false)));
+        cardSend("revoke", r, 0);
+    }
+
+    private void cardSend(String a, JsonObject r, int d) {
+        JsonObject m = new JsonObject();
+        m.addProperty("u", r.get("u").getAsString());
+        m.addProperty("d", d);
+        send(a, m);
+    }
+
     // ------------------------------------------------------------------ text
 
     private Component channelText() {
@@ -413,38 +504,13 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         return Component.literal(str("chn")).withStyle(st -> st.withColor(integer("chc") == 0 ? 0xC890FF : integer("chc")));
     }
 
-    private Component slotLine() {
-        JsonObject sl = slot();
-        MutableComponent c = TOOLKIT.translate("slot", sel + 1, Math.max(1, cards())).append(" ");
-        if (!sl.has("who")) return c.append(TOOLKIT.translate("slot.empty").withStyle(ChatFormatting.GRAY));
-        c.append(Component.literal(sl.get("who").getAsString()).withStyle(value())).append(" · ").append(sl.get("code").getAsString())
-                .append(" · ").append(TOOLKIT.translate(bool(sl, "dim") ? "kind.dimensional" : "kind.local"));
-        if (!bool(sl, "ok")) c.append(" · ").append(TOOLKIT.translate("slot.refused").withStyle(good(false)));
-        else if (!bool(sl, "valid")) c.append(" · ").append(TOOLKIT.translate("slot.revoked").withStyle(good(false)));
-        else if (!bool(sl, "on")) c.append(" · ").append(TOOLKIT.translate("slot.away").withStyle(ChatFormatting.GRAY));
-        else c.append(" · ").append(TOOLKIT.translate("slot.last", ChargeLogic.shortNumber(sl.get("last").getAsLong() / 20)).withStyle(good(true)));
-        return c;
-    }
-
     private Component statusLine() {
         if (flash.get() != null) return flash.get();
         if (!loaded) return TOOLKIT.translate("loading");
         if (!bool(s, "paid")) return TOOLKIT.translate("sum.no_upkeep", ChargeLogic.shortNumber(lng("upk"))).withStyle(good(false));
-        int used = 0;
-        for (var e : s.getAsJsonArray("slots")) if (e.getAsJsonObject().has("who")) used++;
-        if (used == 0) return TOOLKIT.translate("sum.no_cards");
         if (lng("e") <= 0 && str("ch").isEmpty()) return TOOLKIT.translate("sum.no_power").withStyle(good(false));
-        if (lng("sec") > 0) return TOOLKIT.translate("sum.charging", ChargeLogic.shortNumber(lng("sec") / 20), used).withStyle(good(true));
-        return TOOLKIT.translate("sum.ready", used);
-    }
-
-    /** "Accept: Team  Dimensional  Location  Fee 10%" */
-    private Component summaryLine() {
-        return Component.empty()
-                .append(TOOLKIT.translate("summary.accept", TOOLKIT.translate("accept." + Math.floorMod(integer("accept"), 3)).withStyle(value()))).append("  ")
-                .append(TOOLKIT.translate("summary.adim").withStyle(good(bool(s, "adim")))).append("  ")
-                .append(TOOLKIT.translate("summary.show").withStyle(good(bool(s, "show")))).append("  ")
-                .append(TOOLKIT.translate("summary.fee", trim(s.has("fee") ? s.get("fee").getAsDouble() : 0), trim(s.has("dfee") ? s.get("dfee").getAsDouble() : 0)));
+        if (lng("sec") > 0) return TOOLKIT.translate("sum.charging", ChargeLogic.shortNumber(lng("sec") / 20), ChargeLogic.shortNumber(lng("upk"))).withStyle(good(true));
+        return TOOLKIT.translate("sum.ready_" + ChargeLogic.TIER_NAMES[tier()], MagnetLogic.size(rad()));
     }
 
     private static String trim(double v) {
@@ -453,17 +519,6 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
     private List<Component> tip(String key, boolean on) {
         return List.of(TOOLKIT.translate(key), onOff(TOOLKIT, on), TOOLKIT.translate(key + ".info").withStyle(ChatFormatting.GRAY));
-    }
-
-    private List<Component> primaryTip() {
-        boolean p = bool(slot(), "pri");
-        return List.of(TOOLKIT.translate("primary"), TOOLKIT.translate(p ? "primary.on" : "primary.off").withStyle(p ? ChatFormatting.GREEN : ChatFormatting.GOLD),
-                TOOLKIT.translate("primary.info").withStyle(ChatFormatting.GRAY));
-    }
-
-    private List<Component> rateTip() {
-        return List.of(TOOLKIT.translate("rate.full"), TOOLKIT.translate("rate.max", String.format(Locale.ROOT, "%,d", lng("cap"))).withStyle(ChatFormatting.GOLD),
-                TOOLKIT.translate("rate.info").withStyle(ChatFormatting.GRAY));
     }
 
     private List<Component> channelTip() {
@@ -481,42 +536,139 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         return List.of(TOOLKIT.translate("name.full"), TOOLKIT.translate("name.info").withStyle(ChatFormatting.GRAY));
     }
 
-    private List<Component> slotTip() {
-        return List.of(TOOLKIT.translate("slot.tip"), TOOLKIT.translate("select.info").withStyle(ChatFormatting.GRAY));
+    private List<Component> boxTip() {
+        return List.of(TOOLKIT.translate("box"), TOOLKIT.translate("box.info", ChargeLogic.shortNumber(lng("thr")), ChargeLogic.shortNumber(lng("cap"))).withStyle(ChatFormatting.GRAY),
+                TOOLKIT.translate("box.rates", ChargeLogic.shortNumber(lng("sec") / 20), ChargeLogic.shortNumber(lng("upk"))).withStyle(ChatFormatting.GRAY),
+                TOOLKIT.translate("summary.fee", trim(s.has("fee") ? s.get("fee").getAsDouble() : 0), trim(s.has("dfee") ? s.get("dfee").getAsDouble() : 0))
+                        .withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    private List<Component> boxTip() {
-        return List.of(TOOLKIT.translate("box"), TOOLKIT.translate("box.info", ChargeLogic.shortNumber(lng("thr")),
-                ChargeLogic.shortNumber(lng("cap"))).withStyle(ChatFormatting.GRAY));
+    private List<Component> listTip() {
+        if (!ChargeLogic.canPair(tier())) return List.of(TOOLKIT.translate("cards"), TOOLKIT.translate("cards.none_" + ChargeLogic.TIER_NAMES[tier()]).withStyle(ChatFormatting.GRAY));
+        return List.of(TOOLKIT.translate("cards"), TOOLKIT.translate("cards.count", rows.size(), integer("ccap")).withStyle(ChatFormatting.GOLD),
+                TOOLKIT.translate("cards.info", ChargeLogic.shortNumber(lng("cupk"))).withStyle(ChatFormatting.GRAY));
     }
 
     private List<Component> infoTip() {
-        int t = tile == null ? 0 : tile.tier;
-        Component range = t == ChargeLogic.WYVERN ? Component.translatable("tooltip.draconicascension.rift_charger.range.blocks", integer("range"))
-                : Component.translatable("tooltip.draconicascension.rift_charger.range." + ChargeLogic.TIER_NAMES[t]);
-        return List.of(tile == null ? Component.empty() : tile.getBlockState().getBlock().getName(),
-                Component.translatable("tooltip.draconicascension.rift_charger.what").withStyle(ChatFormatting.GRAY),
-                Component.translatable("tooltip.draconicascension.rift_charger.stats", ChargeLogic.CARD_SLOTS[t], range,
-                        ChargeLogic.shortNumber(lng("cap"))).withStyle(ChatFormatting.GOLD),
-                TOOLKIT.translate("info.cards").withStyle(ChatFormatting.GRAY),
-                TOOLKIT.translate("info.failover").withStyle(ChatFormatting.GRAY),
-                TOOLKIT.translate("info.fee").withStyle(ChatFormatting.GRAY),
-                TOOLKIT.translate("info.others").withStyle(ChatFormatting.GRAY));
+        int t = tier();
+        List<Component> out = new ArrayList<>();
+        out.add(tile == null ? Component.empty() : tile.getBlockState().getBlock().getName());
+        out.add(TOOLKIT.translate("info.pad").withStyle(ChatFormatting.GRAY));
+        if (t >= ChargeLogic.WYVERN) out.add(TOOLKIT.translate("info.area", integer("rmax")).withStyle(ChatFormatting.GRAY));
+        if (t >= ChargeLogic.DRACONIC) out.add(TOOLKIT.translate("info.cards_" + ChargeLogic.TIER_NAMES[t], integer("ccap"), ChargeLogic.shortNumber(lng("cupk")))
+                .withStyle(ChatFormatting.GRAY));
+        out.add(TOOLKIT.translate("info.fee").withStyle(ChatFormatting.GRAY));
+        out.add(TOOLKIT.translate("info.others").withStyle(ChatFormatting.DARK_GRAY));
+        return out;
     }
 
-    /** Purple frame around the selected card slot in the grid. */
-    private final class SelFrame extends GuiElement<SelFrame> implements BackgroundRender {
-        SelFrame(@NotNull GuiParent<?> parent) {
+    // ------------------------------------------------------------------ card row
+
+    /**
+     * One paired card: status · player · code · OP/t .... [P/B] [prio] [x]. Click the name for details in the status
+     * box, P/B to switch Primary / Backup, the priority to step it (right-click = down), x twice to revoke.
+     */
+    private final class CardRow extends GuiElement<CardRow> implements BackgroundRender {
+        private static final int X_W = 12, PRIO_X = 28, PB_X = 44;
+        private final String key;
+        private double mx;
+
+        CardRow(@NotNull GuiParent<?> parent, String key) {
             super(parent);
-            Constraints.bind(this, (GuiElement<?>) parent);
+            this.key = key;
+            constrain(HEIGHT, literal(ROW));
+            setTooltip(this::tip);
+            setTooltipDelay(5);
+        }
+
+        private JsonObject row() {
+            return rows.get(key);
+        }
+
+        /** 0 name, 1 P/B, 2 priority, 3 revoke. */
+        private int zone(double x) {
+            double r = xMax() - x;
+            if (r <= X_W) return 3;
+            if (r <= PRIO_X) return 2;
+            if (r <= PB_X) return 1;
+            return 0;
+        }
+
+        private String state(JsonObject r) {
+            if (!bool(r, "ok")) return "refused";
+            if (!bool(r, "on")) return "offline";
+            if (!bool(r, "carried")) return "away";
+            return r.get("last").getAsLong() > 0 ? "charging" : "ready";
+        }
+
+        private int colour(String st) {
+            return switch (st) {
+                case "charging" -> GOOD;
+                case "ready" -> VALUE;
+                case "away" -> WARN;
+                case "offline" -> DIM;
+                default -> BAD;
+            };
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            JsonObject r = row();
+            if (r == null || !isMouseOver() || !loaded) return false;
+            int z = zone(mouseX);
+            if (z == 2) cardPriority(r, button == 1 ? -1 : 1);
+            else if (button != 0) return false;
+            else if (z == 1) cardPrimary(r);
+            else if (z == 3) cardRevoke(r);
+            else say("card_" + state(r), r.get("who").getAsString(), r.get("code").getAsString(), ChargeLogic.shortNumber(r.get("last").getAsLong() / 20));
+            mc().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+            return true;
+        }
+
+        private List<Component> tip() {
+            JsonObject r = row();
+            if (r == null) return List.of();
+            String st = state(r);
+            return switch (zone(mx)) {
+                case 1 -> List.of(TOOLKIT.translate(bool(r, "pri") ? "tip.primary" : "tip.backup"), TOOLKIT.translate("tip.pb.info").withStyle(ChatFormatting.GRAY));
+                case 2 -> List.of(TOOLKIT.translate("tip.prio", r.get("p").getAsInt()), TOOLKIT.translate("tip.prio.info").withStyle(ChatFormatting.GRAY));
+                case 3 -> List.of(TOOLKIT.translate("tip.revoke").withStyle(ChatFormatting.RED), TOOLKIT.translate("tip.revoke.info").withStyle(ChatFormatting.GRAY));
+                default -> List.of(Component.literal(r.get("who").getAsString()).withStyle(ChatFormatting.AQUA),
+                        TOOLKIT.translate("card." + st).withStyle(st.equals("charging") ? ChatFormatting.GREEN : ChatFormatting.GRAY),
+                        TOOLKIT.translate("card." + st + ".info").withStyle(ChatFormatting.DARK_GRAY),
+                        TOOLKIT.translate("tip.code", r.get("code").getAsString()).withStyle(ChatFormatting.DARK_PURPLE),
+                        TOOLKIT.translate("tip.last", ChargeLogic.shortNumber(r.get("last").getAsLong() / 20)).withStyle(ChatFormatting.GOLD));
+            };
         }
 
         @Override
         public void renderBackground(GuiRender render, double mouseX, double mouseY, float partialTicks) {
-            if (cards() == 0) return;
-            GuiElement<?> root = (GuiElement<?>) getParent();
-            double x = root.xMin() + GRID_X + (sel % 6) * 18 - 1, y = root.yMin() + GRID_Y + (sel / 6) * 18 - 1;
-            render.borderRect(x, y, 20, 20, 1, 0, 0xFFC890FF);
+            mx = mouseX;
+            JsonObject r = row();
+            if (r == null) return;
+            Font font = render.font();
+            double x = xMin(), y = yMin(), right = xMax();
+            boolean hover = isMouseOver();
+            int zone = zone(mouseX);
+            String st = state(r);
+            if (hover) render.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+            if (st.equals("charging")) render.rect(x, y, 2, ySize(), GOOD);
+            String word = TOOLKIT.translate("card." + st + ".short").getString();
+            render.drawString(fit(font, word, 44), x + 4, y + 2, colour(st), false);
+            String text = r.get("who").getAsString() + "  " + r.get("code").getAsString() + "  " + ChargeLogic.shortNumber(r.get("last").getAsLong() / 20) + " OP/t";
+            double tx = x + 50;
+            render.drawString(fit(font, text, (int) (right - PB_X - 4 - tx)), tx, y + 2, LIST_TEXT, false);
+            double pb = right - PB_X;
+            boolean pri = bool(r, "pri");
+            render.borderRect(pb, y + 1, 14, 9, 1, pri ? 0xFF1E5A2A : 0xFF5A3A0A, hover && zone == 1 ? 0xFFFFFFFF : pri ? GOOD : WARN);
+            render.drawString(pri ? "P" : "B", pb + 5, y + 2, 0xFFFFFFFF, false);
+            double px = right - PRIO_X;
+            render.borderRect(px, y + 1, 14, 9, 1, 0xFF222222, hover && zone == 2 ? 0xFFFFFFFF : 0xFF555555);
+            render.drawString(Integer.toString(r.get("p").getAsInt()), px + 5, y + 2, MARK, false);
+            double rx = right - X_W;
+            boolean armed = key.equals(revokeArmed) && System.currentTimeMillis() - revokeAt <= 3000;
+            render.borderRect(rx, y + 1, 10, 9, 1, armed ? 0xFF7A1A1A : 0xFF3A1A1A, hover && zone == 3 ? 0xFFFFFFFF : BAD);
+            render.drawString("x", rx + 3, y + 1, 0xFFFFFFFF, false);
         }
     }
 
@@ -539,17 +691,11 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
         @Override
         public boolean keyPressed(KeyEvent event) {
-            // typing a name or rate must not close the screen on the inventory key; Esc leaves the field first
-            if (provider.nameField != null && provider.nameField.isFocused() || provider.rateField != null && provider.rateField.isFocused()) {
+            // typing a name must not close the screen on the inventory key; Esc leaves the field first
+            if (provider.nameField != null && provider.nameField.isFocused()) {
                 if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
-                    if (provider.nameField.isFocused()) {
-                        provider.nameText = provider.str("name");
-                        provider.nameField.setFocus(false);
-                    }
-                    if (provider.rateField.isFocused()) {
-                        provider.rateText = provider.rateText();
-                        provider.rateField.setFocus(false);
-                    }
+                    provider.nameText = provider.str("name");
+                    provider.nameField.setFocus(false);
                     provider.say("edit_cancelled");
                     return true;
                 }

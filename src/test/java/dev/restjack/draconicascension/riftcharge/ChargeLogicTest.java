@@ -100,13 +100,42 @@ class ChargeLogicTest {
     }
 
     @Test
-    void reach() {
-        assertEquals(Reach.OK, ChargeLogic.reach(0, true, 32, false, 32));
-        assertEquals(Reach.TOO_FAR, ChargeLogic.reach(0, true, 33, false, 32));
-        assertEquals(Reach.OK, ChargeLogic.reach(1, true, 1e7, false, 32));
-        assertEquals(Reach.OTHER_DIMENSION, ChargeLogic.reach(1, false, 0, true, 32));
-        assertEquals(Reach.NEEDS_DIMENSIONAL, ChargeLogic.reach(2, false, 0, false, 32));
-        assertEquals(Reach.OK, ChargeLogic.reach(2, false, 0, true, 32));
+    void tiers() {
+        assertArrayEquals(new String[]{"basic", "wyvern", "draconic", "chaotic"}, ChargeLogic.TIER_NAMES);
+        assertEquals(Reach.NO_CARDS, ChargeLogic.cardReach(ChargeLogic.BASIC, true));
+        assertEquals(Reach.NO_CARDS, ChargeLogic.cardReach(ChargeLogic.WYVERN, true));
+        assertEquals(Reach.OK, ChargeLogic.cardReach(ChargeLogic.DRACONIC, true), "Draconic: the whole dimension");
+        assertEquals(Reach.OTHER_DIMENSION, ChargeLogic.cardReach(ChargeLogic.DRACONIC, false));
+        assertEquals(Reach.OK, ChargeLogic.cardReach(ChargeLogic.CHAOTIC, false), "Chaotic: any dimension");
+        assertFalse(ChargeLogic.canPair(ChargeLogic.WYVERN));
+        assertTrue(ChargeLogic.canPair(ChargeLogic.CHAOTIC));
+    }
+
+    @Test
+    void padAndArea() {
+        int[] box = {-2, -1, -2, 2, 3, 2};
+        assertTrue(ChargeLogic.onPad(0, 1, 0), "feet right above the charger");
+        assertTrue(ChargeLogic.onPad(0, 0, 0), "a low pad puts the feet in its own space");
+        assertFalse(ChargeLogic.onPad(1, 1, 0));
+        assertFalse(ChargeLogic.onPad(0, 2, 0));
+        assertTrue(ChargeLogic.local(ChargeLogic.BASIC, box, 0, 1, 0), "every tier is a pad");
+        assertFalse(ChargeLogic.local(ChargeLogic.BASIC, box, 1, 1, 1), "Basic has no area");
+        assertTrue(ChargeLogic.local(ChargeLogic.WYVERN, box, 2, 3, -2), "box edges are inside");
+        assertFalse(ChargeLogic.local(ChargeLogic.WYVERN, box, 3, 0, 0));
+        assertTrue(ChargeLogic.local(ChargeLogic.CHAOTIC, box, -1, -1, 1), "higher tiers keep the area");
+    }
+
+    @Test
+    void pairing() {
+        assertEquals(ChargeLogic.Pair.TIER_TOO_LOW, ChargeLogic.pair(ChargeLogic.WYVERN, 0, false, 8));
+        assertEquals(ChargeLogic.Pair.PAIRED, ChargeLogic.pair(ChargeLogic.DRACONIC, 7, false, 8));
+        assertEquals(ChargeLogic.Pair.FULL, ChargeLogic.pair(ChargeLogic.DRACONIC, 8, false, 8));
+        assertEquals(ChargeLogic.Pair.REPAIRED, ChargeLogic.pair(ChargeLogic.CHAOTIC, 32, true, 32), "re-pairing replaces, even when full");
+        String here = "minecraft:overworld|5", there = "minecraft:the_nether|5";
+        assertTrue(ChargeLogic.cardCharges(2, 2, here, 42, here, 42));
+        assertFalse(ChargeLogic.cardCharges(1, 2, here, 42, here, 42), "revoked card");
+        assertFalse(ChargeLogic.cardCharges(2, 2, there, 42, here, 42), "card was paired at another charger since");
+        assertFalse(ChargeLogic.cardCharges(2, 2, here, 41, here, 42), "another card took this player's entry");
     }
 
     private static Item it(Group g, int i, long stored, long cap, boolean battery) {
@@ -145,7 +174,7 @@ class ChargeLogicTest {
     @Test
     void revokeCodes() {
         assertTrue(ChargeLogic.cardValid(0, 0));
-        assertFalse(ChargeLogic.cardValid(0, 1), "revoke bumps the owner's generation: old cards and their copies stop");
+        assertFalse(ChargeLogic.cardValid(0, 1), "revoke bumps the owner's generation: every older card stops");
         assertTrue(ChargeLogic.cardValid(1, 1), "cards bound after the revoke work");
         assertEquals("0000-0000", ChargeLogic.codeText(0));
         assertEquals(ChargeLogic.codeText(0x1234_5678_9ABC_DEF0L), ChargeLogic.codeText(0x1234_5678_9ABC_DEF0L));
@@ -155,12 +184,11 @@ class ChargeLogicTest {
 
     @Test
     void ownerControls() {
-        assertTrue(ChargeLogic.accepts(ChargeLogic.ACCEPT_OWNER, true, false, false, true));
-        assertFalse(ChargeLogic.accepts(ChargeLogic.ACCEPT_OWNER, false, true, false, true));
-        assertTrue(ChargeLogic.accepts(ChargeLogic.ACCEPT_TEAM, false, true, false, true));
-        assertFalse(ChargeLogic.accepts(ChargeLogic.ACCEPT_TEAM, false, false, false, true));
-        assertTrue(ChargeLogic.accepts(ChargeLogic.ACCEPT_ANYONE, false, false, false, true));
-        assertFalse(ChargeLogic.accepts(ChargeLogic.ACCEPT_ANYONE, true, false, true, false), "Dimensional cards refused");
+        assertTrue(ChargeLogic.accepts(ChargeLogic.ACCEPT_OWNER, true, false));
+        assertFalse(ChargeLogic.accepts(ChargeLogic.ACCEPT_OWNER, false, true));
+        assertTrue(ChargeLogic.accepts(ChargeLogic.ACCEPT_TEAM, false, true));
+        assertFalse(ChargeLogic.accepts(ChargeLogic.ACCEPT_TEAM, false, false));
+        assertTrue(ChargeLogic.accepts(ChargeLogic.ACCEPT_ANYONE, false, false));
         assertEquals(500, ChargeLogic.cardRate(0, 500));
         assertEquals(100, ChargeLogic.cardRate(100, 500));
         assertEquals(500, ChargeLogic.cardRate(900, 500));

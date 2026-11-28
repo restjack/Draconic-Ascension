@@ -45,6 +45,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:basic_rift_charger",
+      "required": false
+    },
+    {
       "id": "draconicascension:wyvern_rift_charger",
       "required": false
     },

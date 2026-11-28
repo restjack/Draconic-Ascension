@@ -18,7 +18,7 @@ import snownee.jade.api.IWailaPlugin;
 import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 
-/** Jade lines for the Rift Charger (rule 5): cards used, channel, last second, upkeep; owner and name with details. */
+/** Jade lines for the Rift Charger (rule 5): paired cards, channel, last second, upkeep; owner and name with details. */
 @WailaPlugin(DraconicAscension.MODID)
 public class ChargeJade implements IWailaPlugin {
     static final Identifier UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "rift_charger");
@@ -54,7 +54,8 @@ public class ChargeJade implements IWailaPlugin {
             if (raw.isEmpty()) return;
             JsonObject o = JsonParser.parseString(raw).getAsJsonObject();
             String k = "jade.draconicascension.rift_charger.";
-            tooltip.add(Component.translatable(k + "cards", o.get("cards").getAsInt(), o.get("slots").getAsInt()).withStyle(ChatFormatting.LIGHT_PURPLE));
+            if (o.get("t").getAsInt() >= ChargeLogic.DRACONIC)
+                tooltip.add(Component.translatable(k + "cards", o.get("cards").getAsInt(), o.get("ccap").getAsInt()).withStyle(ChatFormatting.LIGHT_PURPLE));
             String ch = o.get("ch").getAsString();
             tooltip.add(ch.isEmpty() ? Component.translatable(k + "no_channel").withStyle(ChatFormatting.GRAY)
                     : Component.translatable(k + "channel", ch).withStyle(ChatFormatting.AQUA));

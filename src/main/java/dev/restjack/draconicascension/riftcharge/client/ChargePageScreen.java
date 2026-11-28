@@ -55,8 +55,8 @@ import static dev.restjack.draconicascension.riftcharge.client.RiftUi.*;
 
 /**
  * The player's charging page (#46-#48, #52), on a keybind (K by default): what gets charged and in what order, pinned
- * slots (click any slot of your inventory or Curios), below X%, skip batteries, pause, revoke all cards, the Rift Link
- * channel, and every charger holding your card with its state, Primary / Backup and priority, and a Locate eye.
+ * slots (click any slot of your inventory or Curios), below X%, skip batteries, pause, revoke all cards, and every
+ * charger your Link Card is paired with: its state, Primary / Backup and priority, and a Locate eye.
  * Same look as the charger screen; 316 x 236.
  */
 final class ChargePageScreen extends ModularGuiScreen {
@@ -135,7 +135,7 @@ final class ChargePageScreen extends ModularGuiScreen {
             buttons.addButton(TOOLKIT::createThemeButton);
             buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip));
 
-            // Row 1: groups | order | skip batteries | pause | below % | unpin | revoke | Rift Link channel
+            // Row 1: groups | order | skip batteries | pause | below % | unpin | revoke all my cards
             for (Group g : Group.values()) {
                 int bit = 1 << g.ordinal();
                 place(toggle(TOOLKIT, root, () -> GROUP_ICONS[g.ordinal()], () -> toggleGroup(g), () -> (integer("groups") & bit) != 0,
@@ -160,10 +160,6 @@ final class ChargePageScreen extends ModularGuiScreen {
                     TOOLKIT.translate("unpin.info", pins().size()).withStyle(ChatFormatting.GRAY))), root, 212, 16, 16, 16);
             place(button(TOOLKIT, root, () -> "revoke", this::revoke, this::revoke, () -> List.of(TOOLKIT.translate("revoke").withStyle(ChatFormatting.RED),
                     TOOLKIT.translate("revoke.info").withStyle(ChatFormatting.GRAY))), root, 230, 16, 16, 16);
-            place(button(TOOLKIT, root, () -> str("link").isEmpty() ? "no_channel" : "link", () -> cycleLink(1), () -> cycleLink(-1), this::linkTip),
-                    root, 248, 16, 16, 16);
-            place(new GuiText(root, this::linkShort).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
-                    .setTooltip(this::linkTip), root, 266, 20, W - 266 - 19, 9);
 
             // Inventory pin grid: armor 2x2 + offhand, main 3x9 + hotbar, Curios 5 wide
             new PinGrid(root);
@@ -338,33 +334,9 @@ final class ChargePageScreen extends ModularGuiScreen {
             send("revoke", new JsonObject());
         }
 
-        private void cycleLink(int d) {
-            if (!loaded) return;
-            if (integer("lt") < 0 && str("link").isEmpty()) {
-                say("no_module");
-                return;
-            }
-            JsonArray chans = s.getAsJsonArray("chans");
-            if (chans == null || chans.isEmpty()) {
-                say(bool(s, "api") ? "no_channels" : "no_engine");
-                return;
-            }
-            List<String> ids = new ArrayList<>();
-            ids.add("");
-            for (var c : chans) ids.add(c.getAsJsonObject().get("id").getAsString());
-            int i = Math.floorMod(ids.indexOf(str("link")) + d, ids.size());
-            s.addProperty("link", ids.get(i));
-            String n = i == 0 ? "" : chans.get(i - 1).getAsJsonObject().get("n").getAsString();
-            s.addProperty("linkName", n);
-            say(i == 0 ? "link_none" : "link_set", n);
-            JsonObject m = new JsonObject();
-            m.addProperty("v", ids.get(i));
-            send("link", m);
-        }
-
         private void slotPrimary(JsonObject r) {
             if (!loaded) return;
-            if (r.get("slot").getAsInt() < 0) {
+            if (!bool(r, "loaded")) {
                 say("offline_edit");
                 return;
             }
@@ -379,7 +351,7 @@ final class ChargePageScreen extends ModularGuiScreen {
 
         private void slotPriority(JsonObject r, int d) {
             if (!loaded) return;
-            if (r.get("slot").getAsInt() < 0) {
+            if (!bool(r, "loaded")) {
                 say("offline_edit");
                 return;
             }
@@ -432,24 +404,6 @@ final class ChargePageScreen extends ModularGuiScreen {
             return t;
         }
 
-        private Component linkShort() {
-            if (integer("lt") < 0) return TOOLKIT.translate("link.no_module").withStyle(ChatFormatting.DARK_GRAY);
-            if (str("link").isEmpty()) return TOOLKIT.translate("link.off").withStyle(ChatFormatting.GRAY);
-            return Component.literal(str("linkName")).withStyle(good(bool(s, "linkOk")));
-        }
-
-        private List<Component> linkTip() {
-            int lt = integer("lt");
-            List<Component> t = new ArrayList<>();
-            t.add(TOOLKIT.translate("link"));
-            t.add(lt < 0 ? TOOLKIT.translate("link.no_module").withStyle(ChatFormatting.RED)
-                    : TOOLKIT.translate("link.tier", Component.translatable("tech_level.draconicevolution." + ChargeLogic.TIER_NAMES[lt])).withStyle(ChatFormatting.GOLD));
-            if (!str("link").isEmpty()) t.add(TOOLKIT.translate(bool(s, "linkOk") ? "link.ok" : "link.down", str("linkName"))
-                    .withStyle(bool(s, "linkOk") ? ChatFormatting.GREEN : ChatFormatting.RED));
-            t.add(TOOLKIT.translate("link.info").withStyle(ChatFormatting.GRAY));
-            return t;
-        }
-
         private Component statusLine() {
             if (flash.get() != null) return flash.get();
             if (!loaded) return TOOLKIT.translate("loading");
@@ -457,7 +411,7 @@ final class ChargePageScreen extends ModularGuiScreen {
             if (!str("lead").isEmpty())
                 return TOOLKIT.translate(bool(s, "leadPrimary") ? "sum.charging" : "sum.backup", str("lead"), ChargeLogic.shortNumber(s.get("sec").getAsLong() / 20))
                         .withStyle(bool(s, "leadPrimary") ? good(true) : ChatFormatting.GOLD);
-            if (rows.isEmpty() && integer("lt") < 0) return TOOLKIT.translate("sum.no_chargers");
+            if (rows.isEmpty()) return TOOLKIT.translate("sum.no_chargers");
             return TOOLKIT.translate("sum.idle");
         }
 

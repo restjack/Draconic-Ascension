@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** Rift Charger block, three tiers (#41, lowest Wyvern per #68). "Charge Pad" model (a 4 px pad); all behaviour is in {@link ChargerTile}. */
+/** Rift Charger block, four tiers (Basic, Wyvern, Draconic, Chaotic). "Charge Pad" model (a 4 px pad); all behaviour is in {@link ChargerTile}. */
 public class ChargerBlock extends EntityBlockBCore implements IHudBlock {
     public final int tier;
 
@@ -33,11 +33,11 @@ public class ChargerBlock extends EntityBlockBCore implements IHudBlock {
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         String k = "tooltip.draconicascension.rift_charger.";
-        tooltip.add(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
-        Component range = tier == ChargeLogic.WYVERN ? Component.translatable(k + "range.blocks", ChargeConfig.get(ChargeConfig.WYVERN_RANGE))
-                : Component.translatable(k + "range." + ChargeLogic.TIER_NAMES[tier]);
-        tooltip.add(Component.translatable(k + "stats", ChargeLogic.CARD_SLOTS[tier], range,
-                ChargeLogic.shortNumber(ChargeConfig.get(ChargeConfig.CARD_RATE[tier]))).withStyle(ChatFormatting.LIGHT_PURPLE));
+        tooltip.add(Component.translatable(k + "pad").withStyle(ChatFormatting.GRAY));
+        if (tier >= ChargeLogic.WYVERN) tooltip.add(Component.translatable(k + "area", ChargeConfig.areaReach(tier)).withStyle(ChatFormatting.GRAY));
+        if (tier >= ChargeLogic.DRACONIC) tooltip.add(Component.translatable(k + "cards." + ChargeLogic.TIER_NAMES[tier], ChargeConfig.cardCap(tier),
+                ChargeLogic.shortNumber(ChargeConfig.cardUpkeep(tier))).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(k + "rate", ChargeLogic.shortNumber(ChargeConfig.get(ChargeConfig.PLAYER_RATE[tier]))).withStyle(ChatFormatting.LIGHT_PURPLE));
         tooltip.add(Component.translatable(k + "how").withStyle(ChatFormatting.DARK_GRAY));
         if (stack.get(RiftCharge.SETTINGS.get()) != null) tooltip.add(Component.translatable(k + "configured").withStyle(ChatFormatting.AQUA));
         super.appendHoverText(stack, tooltip);
@@ -55,8 +55,7 @@ public class ChargerBlock extends EntityBlockBCore implements IHudBlock {
     public void generateHudText(Level level, BlockPos pos, Player player, List<Component> displayList) {
         if (!(level.getBlockEntity(pos) instanceof ChargerTile t)) return;
         displayList.add(t.getDisplayName().copy().withStyle(ChatFormatting.ITALIC, ChatFormatting.LIGHT_PURPLE));
-        int used = 0;
-        for (int i = 0; i < t.cards; i++) if (!t.card(i).isEmpty()) used++;
-        displayList.add(Component.translatable("hud.draconicascension.rift_charger.cards", used, t.cards).withStyle(ChatFormatting.GRAY));
+        if (ChargeLogic.canPair(t.tier))
+            displayList.add(Component.translatable("hud.draconicascension.rift_charger.cards", t.cards.size(), t.cardCap()).withStyle(ChatFormatting.GRAY));
     }
 }

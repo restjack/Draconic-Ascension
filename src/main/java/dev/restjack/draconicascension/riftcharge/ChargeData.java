@@ -11,8 +11,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * A player's charging page (#46) plus their card revoke counter (#43) and Rift Link channel (#52), stored on the player
- * (NeoForge attachment, kept through death). Server side is the truth; the page gets a JSON copy.
+ * A player's charging page (#46) plus their card revoke counter (#43), stored on the player (NeoForge attachment, kept
+ * through death). Server side is the truth; the page gets a JSON copy. {@code link} was the retired Rift Link module's
+ * channel: still read and kept so old saves load, no longer used.
  */
 public record ChargeData(ChargeLogic.Settings settings, Optional<UUID> link) {
     public static final ChargeData DEFAULT = new ChargeData(ChargeLogic.Settings.DEFAULT, Optional.empty());
@@ -40,9 +41,5 @@ public record ChargeData(ChargeLogic.Settings settings, Optional<UUID> link) {
 
     public static void set(Player player, ChargeLogic.Settings s) {
         player.setData(RiftCharge.PLAYER_DATA.get(), new ChargeData(s, data(player).link()));
-    }
-
-    public static void setLink(Player player, UUID channel) {
-        player.setData(RiftCharge.PLAYER_DATA.get(), new ChargeData(get(player), Optional.ofNullable(channel)));
     }
 }
