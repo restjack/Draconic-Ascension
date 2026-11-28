@@ -139,8 +139,8 @@ public final class RiftUi {
         o.addProperty("cd", c.surgeCooldown());
         o.addProperty("sent", c.lastSent());
         o.addProperty("got", c.lastGot());
-        o.addProperty("fin", c.faceIn());
-        o.addProperty("fout", c.faceOut());
+        o.addProperty("sfin", c.faceIn());
+        o.addProperty("sfout", c.faceOut());
         o.addProperty("forb", c.forbidden());
         o.addProperty("links", c.getLinks().size());
         o.addProperty("maxLinks", c.maxLinks());
@@ -236,6 +236,14 @@ public final class RiftUi {
 
     private static void channelDetail(JsonObject o, RiftChannel ch, ServerPlayer viewer) {
         JsonArray roles = new JsonArray();
+        if (ch.owner != null) {
+            JsonObject e = new JsonObject();
+            e.addProperty("u", ch.owner.toString());
+            e.addProperty("n", ch.team != null ? ch.ownerName + " (" + ch.teamName + ")" : ch.ownerName);
+            e.addProperty("r", RiftLogic.Role.OWNER.ordinal());
+            e.addProperty("key", false);
+            roles.add(e);
+        }
         ch.roles.forEach((u, r) -> {
             JsonObject e = new JsonObject();
             e.addProperty("u", u.toString());
@@ -524,7 +532,7 @@ public final class RiftUi {
         RiftData d = eng().data();
         switch (a) {
             case "rename" -> {
-                ch.name = RiftLogic.cleanName(str(m, "name"));
+                ch.rename(str(m, "name"));
                 eng().log(ch, who, "renamed|" + ch.name);
                 d.changed();
                 return new Reply("renamed", ch.name);

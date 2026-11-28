@@ -268,7 +268,7 @@ final class RiftScreen extends ModularGuiScreen {
             GuiElement<?> root = gui.getRoot();
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
-            ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
+            ButtonRow buttons = ButtonRow.topRightInside(root, Direction.LEFT, 3, 3).setSpacing(1);
             buttons.addButton(TOOLKIT::createThemeButton);
             buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
                     .onPress(() -> say("good", "msg.info")));
@@ -376,7 +376,14 @@ final class RiftScreen extends ModularGuiScreen {
         }
 
         private Label small(GuiElement<?> parent, double x, double y, double w, Supplier<Component> text, IntSupplier colour) {
-            return place(new Label(parent, text, colour, 0, 0.85F), parent, x, y, w, 8);
+            return place(new Label(parent, text, colour, 0, 1F), parent, x, y, w, 9);
+        }
+
+        /** A paragraph wrapped to its width at full size (never shrunk into micro text); the tooltip has all of it. */
+        private Para para(GuiElement<?> parent, double x, double y, double w, int lines, Supplier<Component> text, IntSupplier colour) {
+            Para pa = place(new Para(parent, text, colour), parent, x, y, w, lines * 10);
+            pa.setTooltip(() -> List.of(text.get()));
+            return pa;
         }
 
         private GuiElement<?> page(GuiElement<?> root, int which) {
@@ -434,31 +441,48 @@ final class RiftScreen extends ModularGuiScreen {
                     .setTooltip(() -> List.of(tr("channels.tip"), tr(ChatFormatting.GRAY, "channels.info1"), tr(ChatFormatting.GRAY, "channels.info2")));
             chanRows = list(page, 24, 47, 176, 157, (parent, k) -> new ChanRow(parent, k), () -> tr(loaded ? "channels.none" : "loading"));
 
-            GuiRectangle cur = box(page, 212, 36, 95, 52);
+            GuiRectangle cur = box(page, 212, 36, 95, 54);
             cur.setTooltip(() -> List.of(tr("current"), tr(ChatFormatting.GRAY, "current.info")));
-            label(cur, 3, 3, 89, () -> hasChannel() ? Component.literal(t("chn")).withColor(i("chc")) : tr("no_channel"), () -> hasChannel() ? 0xFFFFFFFF : DIM, 0);
-            small(cur, 3, 13, 89, () -> hasChannel() ? tr("by", t("team").isEmpty() ? t("cho") : t("team")) : tr("pick"), () -> DIM);
-            small(cur, 3, 22, 89, () -> hasChannel() ? tr("role_is", str("role." + ROLE_KEYS[role().ordinal()])) : Component.empty(), () -> DIM);
-            small(cur, 3, 31, 89, () -> hasChannel() ? tr("members_n", i("online"), i("members")) : Component.empty(), () -> DIM);
-            small(cur, 3, 40, 89, () -> hasChannel() ? tr("vis." + i("vis")) : Component.empty(), () -> DIM);
+            label(cur, 4, 3, 87, () -> hasChannel() ? Component.literal(t("chn")).withColor(i("chc")) : tr("no_channel"), () -> hasChannel() ? 0xFFFFFFFF : DIM, 0);
+            small(cur, 4, 13, 87, () -> hasChannel() ? tr("by", t("team").isEmpty() ? t("cho") : t("team")) : tr("pick_left"), () -> DIM);
+            small(cur, 4, 23, 87, () -> hasChannel() ? tr("role_is", str("role." + ROLE_KEYS[role().ordinal()])) : Component.empty(), () -> DIM);
+            small(cur, 4, 33, 87, () -> hasChannel() ? tr("crystals_n", i("online"), i("members")) : Component.empty(), () -> DIM);
+            small(cur, 4, 43, 87, () -> hasChannel() ? tr("vis." + i("vis")) : Component.empty(), () -> DIM);
 
-            // mode (crystals): in / out / both
+            // mode (crystals): in / out / both, then leave and rename right beside them
             for (int m = 0; m < 3; m++) {
                 int md = m;
-                toggle(page, 212 + m * 18, 92, () -> MODE_ICON[md], () -> i("mode") == md, () -> setMode(md),
+                toggle(page, 212 + m * 18, 94, () -> MODE_ICON[md], () -> i("mode") == md, () -> setMode(md),
                         () -> List.of(tr("mode." + md), tr(ChatFormatting.GRAY, "mode." + md + ".info"), tr(ChatFormatting.DARK_GRAY, "mode.need")))
                         .setEnabled(() -> kind() == RiftLogic.KIND_CRYSTAL && !isVoid());
             }
-            action(page, 291, 92, "ch_leave", this::leave, () -> List.of(tr("leave"), tr(ChatFormatting.GRAY, "leave.info")));
+            action(page, 268, 94, "ch_leave", this::leave, () -> List.of(tr("leave"), tr(ChatFormatting.GRAY, "leave.info"),
+                    hasChannel() ? Component.empty() : tr(ChatFormatting.RED, "needs_channel"))).setDisabled(() -> !hasChannel());
+            action(page, 291, 94, "ch_rename", this::goRename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.go"),
+                    hasChannel() ? Component.empty() : tr(ChatFormatting.RED, "needs_channel"))).setDisabled(() -> !hasChannel());
 
-            field(page, 212, 116, 95, () -> nameText, v -> nameText = v, "new_name", () -> List.of(tr("new_name.tip"), tr(ChatFormatting.GRAY, "new_name.info")));
-            action(page, 212, 132, "ch_new", () -> create(false), () -> List.of(tr("create"), tr(ChatFormatting.GRAY, "create.info", tu().has("perP") ? tu().get("perP").getAsInt() : 0)));
-            action(page, 230, 132, "vis_team", () -> create(true), () -> List.of(tr("create_team"), tr(ChatFormatting.GRAY, "create_team.info", tu().has("perT") ? tu().get("perT").getAsInt() : 0)));
-            small(page, 212, 154, 95, () -> tr("link.foot1"), () -> DIM);
-            small(page, 212, 163, 95, () -> tr("link.foot2"), () -> DIM);
-            small(page, 212, 172, 95, () -> tr("link.foot3"), () -> DIM);
+            label(page, 212, 115, 95, () -> tr("new_channel"), () -> Palette.BG.text(), 0);
+            field(page, 212, 126, 95, () -> nameText, v -> nameText = v, "new_name", () -> List.of(tr("new_name.tip"), tr(ChatFormatting.GRAY, "new_name.info")));
+            action(page, 212, 142, "ch_new", () -> create(false), () -> List.of(tr("create"), tr(ChatFormatting.GRAY, "create.info", tu().has("perP") ? tu().get("perP").getAsInt() : 0)));
+            action(page, 230, 142, "vis_team", () -> create(true), () -> List.of(tr("create_team"), tr(ChatFormatting.GRAY, "create_team.info", tu().has("perT") ? tu().get("perT").getAsInt() : 0)));
+            para(page, 212, 163, 95, 4, () -> tr("link.foot"), () -> DIM);
         }
 
+        /** The Link page's rename button: the Channel page, with its name field focused and filled with the current name. */
+        private void goRename() {
+            if (!hasChannel()) {
+                say("bad", "msg.no_channel");
+                return;
+            }
+            tab = CHANNEL;
+            fields.forEach(f -> f.setFocus(false));
+            if (renameField != null) {
+                renameField.setValue(t("chn"));
+                renameField.setFocus(true);
+            }
+            say("good", "msg.rename_here");
+            send("chan");
+        }
         private void setMode(int m) {
             if (!editable()) return;
             s.addProperty("mode", m);
@@ -570,7 +594,7 @@ final class RiftScreen extends ModularGuiScreen {
                                 tr(ChatFormatting.GRAY, "cycle.info")));
                 small(page, x + 19, y + 4, 40, () -> tr("face." + FACES[face]), () -> faceMode(face) == 0 ? DIM : faceMode(face) == 1 ? 0xFFFFB020 : OUT_C);
             }
-            small(page, 24, 110, 120, () -> tr("faces.foot"), () -> DIM);
+            para(page, 24, 110, 120, 3, () -> tr("faces.foot"), () -> DIM);
 
             // rate limit, priority, overflow
             label(page, 150, 36, 157, () -> tr("rate", s.has("lim") && l("lim") > 0 ? sn(l("lim")) : tr("rate.cap").getString(), sn(tierCap())), () -> Palette.BG.text(), 0)
@@ -597,14 +621,13 @@ final class RiftScreen extends ModularGuiScreen {
 
             GuiRectangle info = box(page, 150, 138, 157, 66);
             info.setTooltip(() -> List.of(tr("flow"), tr(ChatFormatting.GRAY, "flow.info")));
-            label(info, 3, 3, 151, () -> tr("flow.channel", sn(l("sent")), sn(l("got"))), () -> LIST_TEXT, 0);
-            label(info, 3, 13, 151, () -> tr("flow.faces", sn(l("fin")), sn(l("fout"))), () -> LIST_TEXT, 0);
-            label(info, 3, 23, 151, () -> tr("flow.links", i("links"), i("maxLinks")), () -> LIST_TEXT, 0);
-            label(info, 3, 33, 151, () -> b("forb") ? tr("flow.forbidden") : tr("flow.allowed"), () -> b("forb") ? th("bad") : DIM, 0);
-            label(info, 3, 43, 151, () -> tr("flow.fee", feeLine()), () -> DIM, 0);
-            label(info, 3, 53, 151, () -> b("up") ? tr("flow.upgrade") : tr("flow.no_upgrade"), () -> DIM, 0);
-            small(page, 24, 136, 120, () -> tr("sides.foot1"), () -> DIM);
-            small(page, 24, 146, 120, () -> tr("sides.foot2"), () -> DIM);
+            label(info, 4, 3, 149, () -> tr("flow.channel", sn(l("sent")), sn(l("got"))), () -> LIST_TEXT, 0);
+            label(info, 4, 13, 149, () -> tr("flow.faces", sn(l("sfin")), sn(l("sfout"))), () -> LIST_TEXT, 0);
+            label(info, 4, 23, 149, () -> tr("flow.links", i("links"), i("maxLinks")), () -> LIST_TEXT, 0);
+            label(info, 4, 33, 149, () -> b("forb") ? tr("flow.forbidden") : tr("flow.allowed"), () -> b("forb") ? th("bad") : DIM, 0);
+            label(info, 4, 43, 149, () -> tr("flow.fee", feeLine()), () -> DIM, 0);
+            label(info, 4, 53, 149, () -> b("up") ? tr("flow.upgrade") : tr("flow.no_upgrade"), () -> DIM, 0);
+            para(page, 24, 144, 120, 6, () -> tr("sides.foot"), () -> DIM);
         }
 
         private long tierCap() {
@@ -712,13 +735,13 @@ final class RiftScreen extends ModularGuiScreen {
             label(page, 24, 36, 283, this::totals, () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("totals"), tr(ChatFormatting.GRAY, "totals.info1"), tr(ChatFormatting.GRAY, "totals.info2")));
             String[] cols = {"ncol.where", "ncol.what", "ncol.in", "ncol.out", "ncol.state"};
-            double[] cx = {40, 140, 196, 228, 260}, cw = {98, 54, 30, 30, 36};
+            double[] cx = {40, 113, 161, 193, 231}, cw = {70, 46, 32, 32, 56};
             for (int k = 0; k < cols.length; k++) {
                 int c = k;
                 label(page, cx[k], 47, cw[k], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
             }
             netRows = list(page, 24, 57, 273, 89, (parent, k) -> new NetRow(parent, k), () -> tr(loaded ? (hasChannel() ? "net.none" : "no_channel") : "loading"));
-            small(page, 24, 148, 283, () -> tr("net.foot"), () -> DIM);
+            para(page, 24, 148, 283, 1, () -> tr("net.foot"), () -> DIM);
             GuiElement<?> graph = new Graph(page);
             place(graph, page, 24, 158, 283, 46);
             graph.setTooltip(this::graphTip);
@@ -738,6 +761,19 @@ final class RiftScreen extends ModularGuiScreen {
             String d = m.get("d").getAsString();
             d = d.substring(d.indexOf(':') + 1);
             return d + " " + m.get("x").getAsInt() + " " + m.get("y").getAsInt() + " " + m.get("z").getAsInt();
+        }
+
+        /** "OW 17 -60 4": the dimension shortened; the full name is in the row's tooltip. */
+        private static String whereShort(JsonObject m) {
+            String d = m.get("d").getAsString();
+            d = d.substring(d.indexOf(':') + 1);
+            String tag = switch (d) {
+                case "overworld" -> "OW";
+                case "the_nether" -> "N";
+                case "the_end" -> "E";
+                default -> d.length() > 3 ? d.substring(0, 3) : d;
+            };
+            return tag + " " + m.get("x").getAsInt() + " " + m.get("y").getAsInt() + " " + m.get("z").getAsInt();
         }
 
         private String what(JsonObject m) {
@@ -828,13 +864,13 @@ final class RiftScreen extends ModularGuiScreen {
                 r.texRect(FieldCrystalClient.TEX.get("field_crystal/locate_small"), x + 3, y + 1, 8, 8, lit || isMouseOver() ? 0xFFFFFFFF : 0xFF8A8A8A);
                 Font font = r.font();
                 int text = m.get("mine").getAsBoolean() ? VALUE : LIST_TEXT;
-                drawFit(r, font, where(m), x + 15, y + 2, 98, text, 0);
-                drawFit(r, font, what(m), x + 115, y + 2, 54, text, 0);
-                drawFit(r, font, m.has("in") ? sn(m.get("in").getAsLong()) : "—", x + 171, y + 2, 30, IN_C, 2);
-                drawFit(r, font, m.has("out") ? sn(m.get("out").getAsLong()) : "—", x + 203, y + 2, 30, OUT_C, 2);
+                drawFit(r, font, whereShort(m), x + 15, y + 2, 70, text, 0);
+                drawFit(r, font, what(m), x + 88, y + 2, 46, text, 0);
+                drawFit(r, font, m.has("in") ? sn(m.get("in").getAsLong()) : "—", x + 136, y + 2, 32, IN_C, 2);
+                drawFit(r, font, m.has("out") ? sn(m.get("out").getAsLong()) : "—", x + 168, y + 2, 32, OUT_C, 2);
                 boolean ld = m.get("ld").getAsBoolean(), on = m.get("on").getAsBoolean(), en = m.get("en").getAsBoolean();
                 String st = !en ? str("state.off") : !ld ? str("state.unloaded") : on ? str("state.online") : str("state.offline");
-                drawFit(r, font, st, x + 235, y + 2, 36, !en ? 0xFFFFC040 : on ? 0xFF55E055 : 0xFFFF6060, 0);
+                drawFit(r, font, st, x + 206, y + 2, 56, !en ? 0xFFFFC040 : on ? 0xFF55E055 : 0xFFFF6060, 0);
             }
         }
 
@@ -878,8 +914,10 @@ final class RiftScreen extends ModularGuiScreen {
                     if (hi > 0) r.rect(cx, base - hi, Math.max(1, colW / 2 - 0.3), hi, IN_C);
                     if (ho > 0) r.rect(cx + colW / 2, base - ho, Math.max(1, colW / 2 - 0.3), ho, OUT_C);
                 }
-                drawFit(r, r.font(), str("graph.scale", sn(max)), x + 3, y + 2, w - 6, DIM, 0, 0.8F);
-                drawFit(r, r.font(), str("graph.span"), x + 3, y + 2, w - 6, DIM, 2, 0.8F);
+                boolean any = false;
+                for (int k = 0; k < 60; k++) any |= in[k] > 0 || out[k] > 0;
+                drawFit(r, r.font(), !hasChannel() ? str("no_channel") : any ? str("graph.scale", sn(max)) : str("graph.none"), x + 3, y + 2, w - 40, DIM, 0, 1F);
+                drawFit(r, r.font(), str("graph.span"), x + 3, y + 2, w - 6, DIM, 2, 1F);
             }
         }
 
@@ -887,43 +925,70 @@ final class RiftScreen extends ModularGuiScreen {
 
         private void buildChannel(GuiElement<?> root) {
             GuiElement<?> page = page(root, CHANNEL);
-            action(page, 24, 36, "ch_rename", this::rename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.info")));
-            cycle(page, 42, 36, () -> "ch_colour", () -> colour(1), () -> colour(-1), () -> List.of(tr("colour"), tr(ChatFormatting.GRAY, "colour.info"), tr(ChatFormatting.GRAY, "cycle.info")));
-            cycle(page, 60, 36, () -> "sigil_" + i("chi"), () -> sigil(1), () -> sigil(-1), () -> List.of(tr("icon"), tr(ChatFormatting.GRAY, "icon.info"), tr(ChatFormatting.GRAY, "cycle.info")));
-            cycle(page, 78, 36, () -> VIS_ICON[i("vis")], () -> vis(1), () -> vis(-1),
-                    () -> List.of(tr("vis"), tr(ChatFormatting.YELLOW, "vis." + i("vis")), tr(ChatFormatting.GRAY, "vis." + i("vis") + ".info"), tr(ChatFormatting.GRAY, "cycle.info")));
-            cycle(page, 96, 36, () -> BAL_ICON[i("bal")], () -> bal(1), () -> bal(-1),
-                    () -> List.of(tr("bal"), tr(ChatFormatting.YELLOW, "bal." + i("bal")), tr(ChatFormatting.GRAY, "bal." + i("bal") + ".info"), tr(ChatFormatting.GRAY, "cycle.info")));
-            action(page, 118, 36, "key", this::issueKey, () -> List.of(tr("key"), tr(ChatFormatting.GRAY, "key.info1"), tr(ChatFormatting.GRAY, "key.info2", i("keystones"))));
-            action(page, 136, 36, "key_revoke", this::revoke, () -> List.of(tr("revoke"), tr(ChatFormatting.GRAY, "revoke.info")));
-            action(page, 158, 36, "crown", this::transfer, () -> List.of(tr("transfer"), tr(ChatFormatting.GRAY, "transfer.info")));
-            action(page, 176, 36, "ch_delete", this::delete, () -> List.of(tr("delete"), tr(ChatFormatting.RED, "delete.info1"), tr(ChatFormatting.GRAY, "delete.info2")));
-            label(page, 198, 40, 109, () -> hasChannel() ? Component.literal(t("chn")).withColor(i("chc")) : tr("no_channel"), () -> 0xFFFFFFFF, 0);
+            Supplier<Boolean> off = () -> !hasChannel() || !role().manage;
+            // row 1: the channel's name (filled in; edit it and press Rename or Enter), colour, sigil, visibility, balancing, keys
+            renameField = field(page, 24, 36, 146, () -> renameText, v -> renameText = v, "rename_field",
+                    () -> List.of(tr("rename_field.tip"), tr(ChatFormatting.GRAY, "rename_field.info")));
+            renameField.setEnterPressed(this::rename);
+            renameField.setEditable(() -> !off.get());
+            manage(action(page, 174, 34, "ch_rename", this::rename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.info"))), off);
+            manage(cycle(page, 192, 34, () -> "ch_colour", () -> colour(1), () -> colour(-1), () -> List.of(tr("colour"), tr(ChatFormatting.GRAY, "colour.info"), tr(ChatFormatting.GRAY, "cycle.info"))), off);
+            manage(cycle(page, 210, 34, () -> "sigil_" + i("chi"), () -> sigil(1), () -> sigil(-1), () -> List.of(tr("icon"), tr(ChatFormatting.GRAY, "icon.info"), tr(ChatFormatting.GRAY, "cycle.info"))), off);
+            manage(cycle(page, 228, 34, () -> VIS_ICON[i("vis")], () -> vis(1), () -> vis(-1),
+                    () -> List.of(tr("vis"), tr(ChatFormatting.YELLOW, "vis." + i("vis")), tr(ChatFormatting.GRAY, "vis." + i("vis") + ".info"), tr(ChatFormatting.GRAY, "cycle.info"))), off);
+            manage(cycle(page, 246, 34, () -> BAL_ICON[i("bal")], () -> bal(1), () -> bal(-1),
+                    () -> List.of(tr("bal"), tr(ChatFormatting.YELLOW, "bal." + i("bal")), tr(ChatFormatting.GRAY, "bal." + i("bal") + ".info"), tr(ChatFormatting.GRAY, "cycle.info"))), off);
+            manage(action(page, 270, 34, "key", this::issueKey, () -> List.of(tr("key"), tr(ChatFormatting.GRAY, "key.info1"), tr(ChatFormatting.GRAY, "key.info2", i("keystones")))), off);
+            manage(action(page, 288, 34, "key_revoke", this::revoke, () -> List.of(tr("revoke"), tr(ChatFormatting.GRAY, "revoke.info"))), off);
 
-            field(page, 24, 56, 140, () -> playerText, v -> playerText = v, "name_field", () -> List.of(tr("name_field.tip"), tr(ChatFormatting.GRAY, "name_field.info")));
-            action(page, 168, 54, "allow", () -> addRole(RiftLogic.Role.MEMBER), () -> List.of(tr("allow"), tr(ChatFormatting.GRAY, "allow.info")));
-            action(page, 186, 54, "members", () -> addRole(RiftLogic.Role.MANAGER), () -> List.of(tr("make_manager"), tr(ChatFormatting.GRAY, "make_manager.info")));
-            action(page, 204, 54, "deny", () -> addRole(RiftLogic.Role.NONE), () -> List.of(tr("deny"), tr(ChatFormatting.GRAY, "deny.info")));
-            small(page, 224, 58, 83, () -> tr("roles.hint"), () -> DIM);
+            // row 2: a player's name, then add / manager / remove / hand over, and delete at the end
+            field(page, 24, 56, 146, () -> playerText, v -> playerText = v, "name_field", () -> List.of(tr("name_field.tip"), tr(ChatFormatting.GRAY, "name_field.info")));
+            manage(action(page, 174, 54, "allow", () -> addRole(RiftLogic.Role.MEMBER), () -> List.of(tr("allow"), tr(ChatFormatting.GRAY, "allow.info"))), off);
+            manage(action(page, 192, 54, "members", () -> addRole(RiftLogic.Role.MANAGER), () -> List.of(tr("make_manager"), tr(ChatFormatting.GRAY, "make_manager.info"))), off);
+            manage(action(page, 210, 54, "deny", () -> addRole(RiftLogic.Role.NONE), () -> List.of(tr("deny"), tr(ChatFormatting.GRAY, "deny.info"))), off);
+            manage(action(page, 232, 54, "crown", this::transfer, () -> List.of(tr("transfer"), tr(ChatFormatting.GRAY, "transfer.info"))), off);
+            manage(action(page, 288, 54, "ch_delete", this::delete, () -> List.of(tr("delete"), tr(ChatFormatting.RED, "delete.info1"), tr(ChatFormatting.GRAY, "delete.info2"))), off);
 
-            label(page, 24, 72, 140, () -> tr("roles"), () -> Palette.BG.text(), 0)
+            label(page, 24, 74, 140, () -> tr("roles"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("roles"), tr(ChatFormatting.GRAY, "roles.info1"), tr(ChatFormatting.GRAY, "roles.info2"), tr(ChatFormatting.GRAY, "roles.info3")));
-            roleRows = list(page, 24, 82, 130, 122, (parent, k) -> new RoleRow(parent, k), () -> tr(loaded ? "roles.none" : "loading"));
-            label(page, 166, 72, 141, () -> tr("log"), () -> Palette.BG.text(), 0).setTooltip(() -> List.of(tr("log"), tr(ChatFormatting.GRAY, "log.info")));
-            logRows = list(page, 166, 82, 131, 122, (parent, k) -> new LogRow(parent, k), () -> tr(loaded ? "log.none" : "loading"));
+            roleRows = list(page, 24, 84, 130, 120, (parent, k) -> new RoleRow(parent, k), () -> tr(loaded ? (hasChannel() ? "roles.none" : "no_channel") : "loading"));
+            label(page, 166, 74, 141, () -> tr("log"), () -> Palette.BG.text(), 0).setTooltip(() -> List.of(tr("log"), tr(ChatFormatting.GRAY, "log.info")));
+            logRows = list(page, 166, 84, 131, 120, (parent, k) -> new LogRow(parent, k), () -> tr(loaded ? (hasChannel() ? "log.none" : "no_channel") : "loading"));
         }
 
+        /** Channel buttons are grey without a channel or for non-managers, and their tooltip says why. */
+        private GuiButton manage(GuiButton b, Supplier<Boolean> off) {
+            b.setDisabled(off);
+            var tip = b.getTooltip();
+            b.setTooltip(() -> {
+                List<Component> l = new ArrayList<>(tip == null ? List.of() : tip.get());
+                if (!hasChannel()) l.add(tr(ChatFormatting.RED, "needs_channel"));
+                else if (!role().manage) l.add(tr(ChatFormatting.RED, "needs_manager"));
+                return l;
+            });
+            return b;
+        }
+        private String renameText = "";
+        private GuiTextField renameField;
+
+        /** Rename the channel: only its label changes; every crystal stays on it (channels are kept by id). */
         private void rename() {
             if (!manager()) return;
-            if (playerText.isBlank()) {
+            String n = renameField != null ? renameField.getValue() : renameText;
+            if (n.isBlank()) {
                 say("bad", "msg.type_name");
                 return;
             }
+            n = RiftLogic.cleanName(n);
+            if (n.equals(t("chn"))) {
+                say("amber", "msg.same_name", n);
+                return;
+            }
             JsonObject o = new JsonObject();
-            o.addProperty("name", RiftLogic.cleanName(playerText));
-            say("good", "msg.renaming", RiftLogic.cleanName(playerText));
+            o.addProperty("name", n);
+            say("good", "msg.renaming", n);
             send("rename", o);
-            playerText = "";
+            if (renameField != null) renameField.setFocus(false);
         }
 
         private void colour(int d) {
@@ -1130,7 +1195,11 @@ final class RiftScreen extends ModularGuiScreen {
                 String raw = logAt(k);
                 if (raw == null) return;
                 if (isMouseOver()) r.rect(xMin(), yMin(), xSize(), ySize(), 0x30FFFFFF);
-                drawFit(r, r.font(), logText(raw), xMin() + 3, yMin() + 1, xSize() - 6, LIST_TEXT, 0, 0.85F);
+                String txt = logText(raw);
+                Font font = r.font();
+                int w = (int) xSize() - 6;
+                if (font.width(txt) > w) txt = font.plainSubstrByWidth(txt, w - font.width("…")) + "…";
+                r.drawString(txt, xMin() + 3, yMin() + 1, LIST_TEXT, false);
             }
         }
 
@@ -1159,16 +1228,16 @@ final class RiftScreen extends ModularGuiScreen {
             // Energy Core link (#55)
             GuiRectangle core = box(page, 24, 104, 126, 100);
             core.setTooltip(() -> List.of(tr("core"), tr(ChatFormatting.GRAY, "core.info1"), tr(ChatFormatting.GRAY, "core.info2")));
-            label(core, 3, 3, 120, () -> tr("core"), () -> LIST_TEXT, 0);
-            label(core, 3, 14, 120, () -> s.has("core") ? tr("core.fill", pctOf(a("core")), sn(a("core").get(0).getAsLong())) : tr("core.none"), () -> s.has("core") ? VALUE : DIM, 0);
-            label(core, 3, 30, 120, () -> tr("reserve", i("res")), () -> LIST_TEXT, 0);
-            action(core, 3, 40, "minus", () -> step("res", -10), () -> List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")));
-            action(core, 21, 40, "plus", () -> step("res", 10), () -> List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")));
-            label(core, 3, 62, 120, () -> tr("emergency", i("emg") >= 100 ? str("off_lower") : i("emg") + "%"), () -> LIST_TEXT, 0);
-            action(core, 3, 72, "minus", () -> step("emg", -10), () -> List.of(tr("emergency.tip"), tr(ChatFormatting.GRAY, "emergency.info")));
-            action(core, 21, 72, "plus", () -> step("emg", 10), () -> List.of(tr("emergency.tip"), tr(ChatFormatting.GRAY, "emergency.info")));
-            small(core, 42, 44, 80, () -> tr("reserve.short"), () -> DIM);
-            small(core, 42, 76, 80, () -> tr("emergency.short"), () -> DIM);
+            label(core, 4, 4, 118, () -> tr("core"), () -> LIST_TEXT, 0);
+            label(core, 4, 15, 118, () -> s.has("core") ? tr("core.fill", pctOf(a("core")), sn(a("core").get(0).getAsLong())) : tr("core.none"), () -> s.has("core") ? VALUE : DIM, 0);
+            label(core, 4, 31, 118, () -> tr("reserve.line"), () -> LIST_TEXT, 0);
+            action(core, 4, 42, "minus", () -> step("res", -10), () -> List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")));
+            action(core, 22, 42, "plus", () -> step("res", 10), () -> List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")));
+            small(core, 42, 46, 80, () -> i("res") <= 0 ? tr("reserve.none") : tr("reserve.value", i("res")), () -> VALUE);
+            label(core, 4, 64, 118, () -> tr("emergency.line"), () -> LIST_TEXT, 0);
+            action(core, 4, 75, "minus", () -> step("emg", -10), () -> List.of(tr("emergency.tip"), tr(ChatFormatting.GRAY, "emergency.info")));
+            action(core, 22, 75, "plus", () -> step("emg", 10), () -> List.of(tr("emergency.tip"), tr(ChatFormatting.GRAY, "emergency.info")));
+            small(core, 42, 79, 80, () -> i("emg") >= 100 ? tr("emergency.none") : tr("emergency.value", i("emg")), () -> VALUE);
 
             buildAlerts(page, 160, 36);
             buildSlots(page, 160, 170);
@@ -1537,13 +1606,13 @@ final class RiftScreen extends ModularGuiScreen {
             if (kind() < 0) return tr("remote.line", t("chn")).withColor(th("good") & 0xFFFFFF);
             String st = t("st");
             boolean on = b("on");
+            if (st.equals("no_channel") && tab == LINK) return tr("pick_here").withColor(th("amber") & 0xFFFFFF);
             return Component.translatable("hud.draconicascension.rift.status." + st).withColor(th(on ? "good" : st.equals("no_channel") ? "amber" : "bad") & 0xFFFFFF);
         }
 
         private Component summaryLine() {
             List<String> w = new ArrayList<>();
             if (hasChannel()) w.add(t("chn"));
-            else w.add(str("no_channel"));
             if (isVoid()) {
                 w.add(str("void.short", capText(l("vcap"))));
                 w.add(str("void.now", sn(l("vlast"))));
@@ -1554,6 +1623,7 @@ final class RiftScreen extends ModularGuiScreen {
                 if (i("wr") != 0) w.add(str("wr." + i("wr")));
             } else if (kind() > 0) w.add(str("kind." + RiftLogic.KIND_NAMES[kind()]));
             if (hasChannel()) w.add(str("role." + ROLE_KEYS[role().ordinal()]));
+            if (w.isEmpty()) w.add(str("no_channel"));
             return Component.literal(String.join(" · ", w));
         }
 
@@ -1602,6 +1672,7 @@ final class RiftScreen extends ModularGuiScreen {
             for (String k : new String[]{"net", "hin", "hout", "roles", "log"}) if (!msg.has(k) && s.has(k)) msg.add(k, s.get(k));
             s = msg;
             loaded = true;
+            if (renameField != null && !renameField.isFocused() && !t("chn").equals(renameField.getValue())) renameField.setValue(t("chn"));
             if (!tabs().contains(tab)) tab = tabs().get(0);
             fill(chanRows, a("list").size());
             fill(netRows, a("net").size());
@@ -1647,6 +1718,25 @@ final class RiftScreen extends ModularGuiScreen {
             pose.scale(scale, scale, 1);
             r.drawString(text, 0, 0, colour, false);
             pose.popPose();
+        }
+
+        private static final class Para extends GuiElement<Para> implements BackgroundRender {
+            private final Supplier<Component> text;
+            private final IntSupplier colour;
+
+            Para(@NotNull GuiParent<?> parent, Supplier<Component> text, IntSupplier colour) {
+                super(parent);
+                this.text = text;
+                this.colour = colour;
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                var lines = r.font().getSplitter().splitLines(text.get(), (int) xSize(), net.minecraft.network.chat.Style.EMPTY);
+                int max = (int) (ySize() / 10);
+                for (int k = 0; k < lines.size() && k < max; k++)
+                    drawFit(r, r.font(), Component.literal(lines.get(k).getString()), xMin(), yMin() + k * 10, xSize(), colour.getAsInt(), 0, 1F);
+            }
         }
 
         private static final class Label extends GuiElement<Label> implements BackgroundRender {

@@ -57,8 +57,10 @@ public class RiftJade implements IWailaPlugin {
                 t.putBoolean("on", c.online());
                 t.putLong("e", c.storedOP());
                 t.putLong("m", c.capOP());
-                t.putLong("in", c.lastSent() + c.faceIn());
-                t.putLong("out", c.lastGot() + c.faceOut());
+                t.putLong("in", c.lastSent());
+                t.putLong("out", c.lastGot());
+                t.putLong("sin", c.faceIn());
+                t.putLong("sout", c.faceOut());
                 t.putInt("mode", c.mode());
                 t.putLong("rate", c.rate());
                 int push = 0, pull = 0;
@@ -123,6 +125,8 @@ public class RiftJade implements IWailaPlugin {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             CompoundTag f = accessor.getServerData().getCompoundOrEmpty(KEY);
             if (f.isEmpty()) return;
+            // Jade's generic energy bar reads the FE capability ("0 FE / 8.19k FE"); Rift shows its own OP lines instead
+            tooltip.remove(snownee.jade.api.JadeIds.UNIVERSAL_ENERGY_STORAGE);
             if (f.contains("ch")) tooltip.add(Component.literal(f.getStringOr("ch", "")).withColor(f.getIntOr("col", 0xA850FF)));
             else tooltip.add(Component.translatable(P + "no_channel").withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("hud.draconicascension.rift.status." + f.getStringOr("st", "no_channel"))
@@ -131,6 +135,8 @@ public class RiftJade implements IWailaPlugin {
                 tooltip.add(Component.translatable(P + "crystal", Component.translatable(P + "mode." + f.getIntOr("mode", 0)), s(f.getLongOr("rate", 0)),
                         f.getIntOr("push", 0), f.getIntOr("pull", 0)).withStyle(ChatFormatting.DARK_PURPLE));
                 tooltip.add(Component.translatable(P + "flow", s(f.getLongOr("in", 0)), s(f.getLongOr("out", 0))).withStyle(ChatFormatting.GRAY));
+                if (f.getLongOr("sin", 0) > 0 || f.getLongOr("sout", 0) > 0)
+                    tooltip.add(Component.translatable(P + "sides", s(f.getLongOr("sin", 0)), s(f.getLongOr("sout", 0))).withStyle(ChatFormatting.GRAY));
             }
             if (f.contains("m") && f.getLongOr("m", 0) > 0)
                 tooltip.add(Component.translatable(P + "buffer", s(f.getLongOr("e", 0)), s(f.getLongOr("m", 0))).withStyle(ChatFormatting.GOLD));
@@ -162,5 +168,9 @@ public class RiftJade implements IWailaPlugin {
 
         @Override
         public Identifier getUid() { return UID; }
+
+        /** After Jade's own energy line, so it can be taken out. */
+        @Override
+        public int getDefaultPriority() { return 10_000; }
     }
 }

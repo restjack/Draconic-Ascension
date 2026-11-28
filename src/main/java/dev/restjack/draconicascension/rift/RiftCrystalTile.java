@@ -390,7 +390,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
                 if (got > 0) {
                     opStorage.modifyEnergyStored(got);
                     budgetIn -= got;
-                    faceIn += got;
                     secFaceIn += got;
                 }
             } else if (f == RiftLogic.FACE_PUSH && mode != RiftLogic.MODE_IN && !isVoid() && budgetOut > 0) {
@@ -401,7 +400,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
                 if (sent > 0) {
                     opStorage.modifyEnergyStored(-sent);
                     budgetOut -= sent;
-                    faceOut += sent;
                     secFaceOut += sent;
                 }
             }

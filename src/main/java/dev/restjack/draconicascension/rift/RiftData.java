@@ -63,7 +63,7 @@ public final class RiftData extends SavedData {
         for (int step : RiftLogic.migrationSteps(version)) t = migrate(t, step);
         for (Tag e : t.getListOrEmpty("channels")) {
             if (!(e instanceof CompoundTag ct)) continue;
-            RiftChannel c = RiftChannel.load(ct);
+            RiftChannel c = RiftChannelNbt.load(ct);
             if (c != null) d.channels.put(c.id, c);
         }
         for (Tag e : t.getListOrEmpty("parties")) {
@@ -102,7 +102,7 @@ public final class RiftData extends SavedData {
         CompoundTag t = new CompoundTag();
         t.putInt("version", Math.max(RiftLogic.DATA_VERSION, loadedVersion));
         ListTag ch = new ListTag();
-        channels.values().forEach(c -> ch.add(c.save()));
+        channels.values().forEach(c -> ch.add(RiftChannelNbt.save(c)));
         t.put("channels", ch);
         ListTag p = new ListTag();
         parties.forEach((leader, m) -> {
