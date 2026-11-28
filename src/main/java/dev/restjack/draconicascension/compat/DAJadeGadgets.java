@@ -6,6 +6,7 @@ import dev.restjack.draconicascension.compactcore.CompactCoreBlock;
 import dev.restjack.draconicascension.compactcore.CompactCoreTile;
 import dev.restjack.draconicascension.rift.api.RiftApi;
 import dev.restjack.draconicascension.riftmagnet.MagnetBlock;
+import dev.restjack.draconicascension.riftmagnet.MagnetLogic;
 import dev.restjack.draconicascension.riftmagnet.MagnetTile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
@@ -96,7 +97,9 @@ final class DAJadeGadgets {
             t.putInt("xp", mg.xp());
             t.putInt("xpmax", MagnetTile.tankSize(mg.tier()));
             t.putInt("used", mg.usedSlots());
-            t.putInt("range", mg.range());
+            t.putString("size", MagnetLogic.size(mg.radius()));
+            t.putLong("vol", mg.volume());
+            t.putLong("upkeep", mg.upkeep());
             if (mg.channel() != null) RiftApi.channels().view(mg.channel()).ifPresent(v -> t.putString("chan", v.name()));
             t.putBoolean("haschan", mg.channel() != null);
             data.put("da_magnet", t);
@@ -114,11 +117,14 @@ final class DAJadeGadgets {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_magnet");
             if (t.isEmpty()) return;
             String state = t.getStringOr("state", "off");
-            tooltip.add(Component.translatable("screen.draconicascension.rift_magnet.sum." + state, t.getIntOr("range", 0), 2 * t.getIntOr("range", 0) + 1)
+            tooltip.add((state.equals("running") ? Component.translatable("screen.draconicascension.rift_magnet.sum.box", t.getStringOr("size", "?"), op(t.getLongOr("vol", 0)))
+                            : Component.translatable("screen.draconicascension.rift_magnet.sum." + state))
                     .withStyle(state.equals("running") ? ChatFormatting.GREEN : ChatFormatting.RED));
             tooltip.add(Component.literal(op(t.getLongOr("e", 0)) + " / " + op(t.getLongOr("m", 0)) + " OP").withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("jade.draconicascension.rift_magnet.store", t.getIntOr("used", 0), MagnetTile.SLOTS,
                     op(t.getIntOr("xp", 0)), op(t.getIntOr("xpmax", 0))).withStyle(ChatFormatting.GRAY));
+            if (accessor.showDetails())
+                tooltip.add(Component.translatable("jade.draconicascension.rift_magnet.box", t.getStringOr("size", "?"), op(t.getLongOr("upkeep", 0))).withStyle(ChatFormatting.GRAY));
             if (accessor.showDetails() || t.getBooleanOr("haschan", false))
                 tooltip.add(t.getBooleanOr("haschan", false)
                         ? Component.translatable("jade.draconicascension.rift_magnet.channel", t.getStringOr("chan", "?")).withStyle(ChatFormatting.LIGHT_PURPLE)

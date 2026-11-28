@@ -47,12 +47,12 @@ public final class GadgetConfig {
         B.comment("Rift Magnet: pulls item drops and XP orbs into its buffer, paid in OP from a Rift channel or a cable.").push("riftMagnet");
         for (int t = 0; t < 3; t++) {
             B.push(TIERS[t]);
-            MAGNET_RANGE[t] = B.comment("Most blocks out from the magnet (the screen slider can shrink it).").defineInRange("range", range[t], 1, 64);
+            MAGNET_RANGE[t] = B.comment("Reach: no edge of the pull box may be more than this many blocks from the magnet. The default box is the full cube.").defineInRange("range", range[t], 1, 64);
             MAGNET_XP_TANK[t] = B.comment("XP points it can hold.").defineInRange("xpTank", tank[t], 0, Integer.MAX_VALUE / 32);
             MAGNET_BUFFER[t] = B.comment("OP it can hold.").defineInRange("energyBuffer", buffer[t], 1000L, Long.MAX_VALUE / 4);
             B.pop();
         }
-        MAGNET_UPKEEP = B.comment("OP per tick while switched on, times the tier (1, 2, 3) and the range used (range / 8, at least 1).")
+        MAGNET_UPKEEP = B.comment("OP per tick while switched on with the full box, times the tier (1, 2, 3) and the reach / 8 (at least 1). A smaller box pays its share of the full cube's volume (at least 1 OP/t).")
                 .defineInRange("upkeepPerTick", 256L, 0L, 1_000_000_000L);
         MAGNET_PER_ITEM = B.comment("OP for every item pulled in (per item, not per stack).").defineInRange("opPerItem", 200L, 0L, 1_000_000_000L);
         MAGNET_PER_XP = B.comment("OP for every XP point pulled in.").defineInRange("opPerXp", 100L, 0L, 1_000_000_000L);

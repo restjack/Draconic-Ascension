@@ -14,7 +14,6 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
-import com.brandon3055.brandonscore.client.gui.modular.lib.SliderState;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -36,12 +35,13 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
 
 /**
- * Rift Magnet screen, 312 x 236 (fits 320 x 240): energy bar, range slider, toggles (on, items, XP, claims, area,
+ * Rift Magnet screen, 312 x 236 (fits 320 x 240): energy bar, area box grid (radius + offset per axis, copy / paste / reset), toggles (on, items, XP, claims, area,
  * redstone, filter mode), power source picker (Rift channels from RiftApi, or cable only), status box, filter list with
  * a text field, output faces, XP tap and buffer eject.
  */
@@ -53,7 +53,7 @@ final class MagnetView extends GadgetView {
     private GuiList<Integer> list;
     private GuiTextField field;
     private String text = "";
-    private int sentRange = -1;
+    private static final String[] AXES = {"X", "Y", "Z"};
 
     MagnetView(BlockPos pos) {
         super(pos, "rift_magnet");
@@ -64,7 +64,10 @@ final class MagnetView extends GadgetView {
         JsonObject o = new JsonObject();
         o.addProperty("t", 0);
         o.addProperty("m", 1L);
-        o.addProperty("range", 1);
+        JsonArray zero = new JsonArray();
+        for (int k = 0; k < 3; k++) zero.add(0);
+        o.add("rad", zero);
+        o.add("off", zero.deepCopy());
         o.addProperty("rmax", 8);
         o.addProperty("state", "off");
         JsonArray push = new JsonArray(), near = new JsonArray();
@@ -93,28 +96,25 @@ final class MagnetView extends GadgetView {
         bar.bar().setEnergy(() -> l("e")).setCapacity(() -> Math.max(1L, l("m")));
         place(bar.container(), root, 5, 16, 14, 74);
 
-        // range slider
-        var rangeTip = (java.util.function.Supplier<List<Component>>) () -> List.of(tk.translate("range"),
-                tk.translate("range.info", i("rmax")).withStyle(ChatFormatting.GRAY));
-        place(label(root, () -> tk.translate("range.short"), Align.LEFT).setTooltip(rangeTip), root, 24, 18, 36, 9);
-        var slider = tk.vanillaScrollBar(root, Axis.X);
-        place(slider.container(), root, 62, 17, 110, 10);
-        slider.container().setTooltip(rangeTip);
-        slider.slider().setSliderState(SliderState.forSlider(
-                () -> i("rmax") <= 1 ? 0 : (i("range") - 1) / (double) (i("rmax") - 1),
-                this::slide, () -> i("rmax") <= 1 ? 1 : 1.0 / (i("rmax") - 1)));
-        place(label(root, () -> tk.translate("range.value", i("range"), 2 * i("range") + 1), Align.LEFT).setTooltip(rangeTip), root, 176, 18, 48, 9);
+        // area box: axis header, Rad row, Off row (the Field Crystal's grid)
+        for (int a = 0; a < 3; a++) {
+            int axis = a;
+            place(label(root, () -> Component.literal(AXES[axis] + "  " + (2 * rad(axis) + 1)), Align.CENTER)
+                    .setTooltip(() -> List.of(tk.translate("box.width", AXES[axis], 2 * rad(axis) + 1))), root, 46 + a * 56, 16, 52, 8);
+        }
+        areaRow(root, "rad", 25);
+        areaRow(root, "off", 38);
 
         // toggles
-        place(toggle(root, () -> "power", () -> flip("on"), () -> b("on"), toggleTip("on", () -> b("on"))), root, 24, 32, 16, 16);
-        place(toggle(root, () -> "items", () -> flip("items"), () -> b("items"), toggleTip("items", () -> b("items"))), root, 42, 32, 16, 16);
-        place(toggle(root, () -> "xp", () -> flip("xpon"), () -> b("xpon"), toggleTip("xpon", () -> b("xpon"))), root, 60, 32, 16, 16);
-        place(toggle(root, () -> "claims", () -> flip("claims"), () -> b("claims") && b("claimsok"), this::claimsTip), root, 78, 32, 16, 16);
-        place(toggle(root, () -> "area", () -> flip("area"), () -> b("area"), toggleTip("area", () -> b("area"))), root, 96, 32, 16, 16);
-        place(cycleButton(root, () -> "field_crystal/red_" + red(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, 114, 32, 16, 16);
+        place(toggle(root, () -> "power", () -> flip("on"), () -> b("on"), toggleTip("on", () -> b("on"))), root, 24, 53, 16, 16);
+        place(toggle(root, () -> "items", () -> flip("items"), () -> b("items"), toggleTip("items", () -> b("items"))), root, 42, 53, 16, 16);
+        place(toggle(root, () -> "xp", () -> flip("xpon"), () -> b("xpon"), toggleTip("xpon", () -> b("xpon"))), root, 60, 53, 16, 16);
+        place(toggle(root, () -> "claims", () -> flip("claims"), () -> b("claims") && b("claimsok"), this::claimsTip), root, 78, 53, 16, 16);
+        place(toggle(root, () -> "area", () -> flip("area"), () -> b("area"), toggleTip("area", () -> b("area"))), root, 96, 53, 16, 16);
+        place(cycleButton(root, () -> "field_crystal/red_" + red(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, 114, 53, 16, 16);
         for (int m = 0; m < 3; m++) {
             int mode = m;
-            place(toggle(root, () -> MODE_ICON[mode], () -> setMode(mode), () -> i("fmode") == mode, () -> modeTip(mode)), root, 140 + m * 18, 32, 16, 16);
+            place(toggle(root, () -> MODE_ICON[mode], () -> setMode(mode), () -> i("fmode") == mode, () -> modeTip(mode)), root, 140 + m * 18, 53, 16, 16);
         }
 
         // tier / stats box
@@ -125,35 +125,40 @@ final class MagnetView extends GadgetView {
                 () -> tk.translate("xp", FieldLogic.shortNumber(l("xp")), FieldLogic.shortNumber(l("xpmax"))),
                 () -> tk.translate("slots", i("used"), i("slots")),
                 () -> tk.translate("upkeep", FieldLogic.shortNumber(l("upkeep"))),
-                () -> tk.translate("max_range", i("rmax")));
+                () -> tk.translate("reach", i("rmax")));
         for (int k = 0; k < lines.size(); k++)
             place(new GuiText(box, lines.get(k)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true), box, 3, 3 + k * 11, 62, 9);
 
         // power source
         GuiButton src = tk.createFlat3DButton(root, this::sourceText).setTooltip(this::sourceTip)
                 .onPress(() -> cycleChannel(1), GuiButton.LEFT_CLICK).onPress(() -> cycleChannel(-1), GuiButton.RIGHT_CLICK);
-        place(src, root, 24, 52, 196, 14);
+        place(src, root, 24, 72, 142, 14);
+        place(iconButton(root, "ward_crystal/copy", this::copyBox, () -> List.of(tk.translate("box.copy"),
+                tk.translate("box.copy.info").withStyle(ChatFormatting.GRAY))), root, 170, 71, 16, 16);
+        place(iconButton(root, "ward_crystal/paste", this::pasteBox, this::pasteTip), root, 188, 71, 16, 16);
+        place(iconButton(root, "rift_charge/reset", this::resetBox, () -> List.of(tk.translate("box.reset"),
+                tk.translate("box.reset.info", i("rmax"), 2 * i("rmax") + 1).withStyle(ChatFormatting.GRAY))), root, 206, 71, 16, 16);
         new GuiRectangle(src).fill(() -> 0xFF000000 | channelColour()).setEnabled(() -> !str("chan").isEmpty())
                 .constrain(LEFT, relative(src.get(LEFT), 3)).constrain(TOP, relative(src.get(TOP), 3))
                 .constrain(WIDTH, literal(8)).constrain(HEIGHT, literal(8));
 
-        statusBox(root, 24, 68, W - 29, this::summary, this::settingsLine);
+        statusBox(root, 24, 89, W - 29, this::summary, this::settingsLine);
 
         // filter: text field + add / hand / clear, list in a dark frame
         place(label(root, () -> tk.translate("filter.head", s.getAsJsonArray("filter").size(), MagnetLogic.FILTER_MAX), Align.LEFT)
-                .setTooltip(() -> List.of(tk.translate("filter"), tk.translate("filter.info").withStyle(ChatFormatting.GRAY))), root, 24, 96, 150, 9);
+                .setTooltip(() -> List.of(tk.translate("filter"), tk.translate("filter.info").withStyle(ChatFormatting.GRAY))), root, 24, 116, 150, 9);
         var tf = tk.createTextField(root);
-        place(tf.container(), root, 24, 108, 104, 14);
+        place(tf.container(), root, 24, 128, 104, 14);
         tf.container().setTooltip(() -> List.of(tk.translate("filter.type"), tk.translate("filter.type.info").withStyle(ChatFormatting.GRAY)));
         field = tf.field().setMaxLength(MagnetLogic.ENTRY_MAX).setEnterPressed(this::addTyped);
         field.setTextState(TextState.create(() -> text, v -> text = v));
         place(iconButton(root, "add", this::addTyped, () -> List.of(tk.translate("filter.add"),
-                tk.translate("filter.add.info").withStyle(ChatFormatting.GRAY))), root, 130, 107, 16, 16);
-        place(iconButton(root, "hand", this::addHand, this::handTip), root, 148, 107, 16, 16);
+                tk.translate("filter.add.info").withStyle(ChatFormatting.GRAY))), root, 130, 127, 16, 16);
+        place(iconButton(root, "hand", this::addHand, this::handTip), root, 148, 127, 16, 16);
         place(iconButton(root, "clear", this::clearFilter, () -> List.of(tk.translate("filter.clear"),
-                tk.translate("filter.clear.info").withStyle(ChatFormatting.GRAY))), root, 166, 107, 16, 16);
+                tk.translate("filter.clear.info").withStyle(ChatFormatting.GRAY))), root, 166, 127, 16, 16);
         GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
-        place(frame, root, 24, 126, 147, H - 131);
+        place(frame, root, 24, 146, 147, H - 151);
         list = new GuiList<Integer>(frame).setDisplayBuilder((parent, idx) -> new EntryRow(parent, idx)).setItemSpacing(0);
         Constraints.bind(list, frame, 1);
         new GuiText(frame, () -> tk.translate(i("fmode") == MagnetLogic.FILTER_OFF ? "filter.empty_off" : "filter.empty")).setTextColour(DIM).setShadow(false)
@@ -161,32 +166,32 @@ final class MagnetView extends GadgetView {
                 .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(30));
         var scroll = tk.vanillaScrollBar(root, Axis.Y);
-        place(scroll.container(), root, 172, 126, 10, H - 131);
+        place(scroll.container(), root, 172, 146, 10, H - 151);
         scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
 
         // right column: output faces, XP, buffer
         int rx = 192;
         place(label(root, () -> tk.translate("faces"), Align.LEFT).setTooltip(() -> List.of(tk.translate("faces"),
-                tk.translate("faces.info").withStyle(ChatFormatting.GRAY))), root, rx, 96, 110, 9);
+                tk.translate("faces.info").withStyle(ChatFormatting.GRAY))), root, rx, 116, 110, 9);
         for (Direction d : Direction.values()) {
             int f = d.ordinal();
-            place(toggle(root, () -> "push", () -> togglePush(f), () -> pushOn(f), () -> faceTip(f)), root, rx + f * 18, 107, 16, 16);
-            place(label(root, () -> tk.translate("face." + d.getSerializedName() + ".short"), Align.CENTER), root, rx + f * 18, 125, 16, 9);
+            place(toggle(root, () -> "push", () -> togglePush(f), () -> pushOn(f), () -> faceTip(f)), root, rx + f * 18, 127, 16, 16);
+            place(label(root, () -> tk.translate("face." + d.getSerializedName() + ".short"), Align.CENTER), root, rx + f * 18, 145, 16, 9);
         }
-        place(label(root, () -> tk.translate("xp.head", num(l("xp"))), Align.LEFT).setTooltip(this::xpTip), root, rx, 140, 110, 9);
+        place(label(root, () -> tk.translate("xp.head", num(l("xp"))), Align.LEFT).setTooltip(this::xpTip), root, rx, 158, 110, 9);
         place(iconButton(root, "take_xp", () -> takeXp(false), () -> List.of(tk.translate("take_all"),
-                tk.translate("take_all.info").withStyle(ChatFormatting.GRAY))), root, rx, 151, 16, 16);
+                tk.translate("take_all.info").withStyle(ChatFormatting.GRAY))), root, rx, 169, 16, 16);
         place(iconButton(root, "take_level", () -> takeXp(true), () -> List.of(tk.translate("take_level"),
-                tk.translate("take_level.info").withStyle(ChatFormatting.GRAY))), root, rx + 18, 151, 16, 16);
-        place(toggle(root, () -> "liquid", () -> say(b("liquid") ? "liquid_yes" : "liquid_no"), () -> b("liquid"), this::liquidTip), root, rx + 36, 151, 16, 16);
+                tk.translate("take_level.info").withStyle(ChatFormatting.GRAY))), root, rx + 18, 169, 16, 16);
+        place(toggle(root, () -> "liquid", () -> say(b("liquid") ? "liquid_yes" : "liquid_no"), () -> b("liquid"), this::liquidTip), root, rx + 36, 169, 16, 16);
         place(label(root, () -> tk.translate("buffer.head", i("used"), i("slots"), num(l("count"))), Align.LEFT)
-                .setTooltip(() -> List.of(tk.translate("buffer"), tk.translate("buffer.info").withStyle(ChatFormatting.GRAY))), root, rx, 174, 112, 9);
+                .setTooltip(() -> List.of(tk.translate("buffer"), tk.translate("buffer.info").withStyle(ChatFormatting.GRAY))), root, rx, 190, 112, 9);
         place(iconButton(root, "eject", this::eject, () -> List.of(tk.translate("eject"),
-                tk.translate("eject.info").withStyle(ChatFormatting.GRAY))), root, rx, 185, 16, 16);
+                tk.translate("eject.info").withStyle(ChatFormatting.GRAY))), root, rx, 201, 16, 16);
         place(label(root, () -> tk.translate("pulled", FieldLogic.shortNumber(l("pulled")), FieldLogic.shortNumber(l("pulledxp"))), Align.LEFT)
-                .setTooltip(() -> List.of(tk.translate("pulled.info"))), root, rx + 20, 189, 92, 9);
+                .setTooltip(() -> List.of(tk.translate("pulled.info"))), root, rx + 20, 205, 92, 9);
         place(label(root, () -> b("edit") ? Component.empty() : tk.translate("locked", str("owner")).withStyle(good(false)), Align.LEFT)
-                .setTooltip(() -> List.of(tk.translate("locked.info"))), root, rx, 210, 112, 9);
+                .setTooltip(() -> List.of(tk.translate("locked.info"))), root, rx, 222, 112, 9);
     }
 
     // ------------------------------------------------------------------ state helpers
@@ -238,7 +243,7 @@ final class MagnetView extends GadgetView {
     private Component summary() {
         String st = str("state");
         return switch (st) {
-            case "running" -> tk.translate("sum.running", i("range"), 2 * i("range") + 1).withStyle(good(true));
+            case "running" -> tk.translate("sum.box", MagnetLogic.size(rad()), num(l("vol"))).withStyle(good(true));
             case "full" -> tk.translate("sum.full").withStyle(good(false));
             default -> tk.translate("sum." + st).withStyle(good(false));
         };
@@ -319,18 +324,106 @@ final class MagnetView extends GadgetView {
         return true;
     }
 
-    private void slide(double pos) {
+    /** One row of the area grid: label, then "-" [value] "+" per axis. Shift-click steps by 10. */
+    private void areaRow(GuiElement<?> root, String which, int y) {
+        Supplier<List<Component>> tip = () -> List.of(tk.translate("box." + which), tk.translate("box." + which + ".info", i("rmax")).withStyle(ChatFormatting.GRAY),
+                tk.translate("box.step").withStyle(ChatFormatting.GRAY));
+        place(label(root, () -> tk.translate("box." + which + ".short"), Align.LEFT).setTooltip(tip), root, 24, y + 2, 20, 9);
+        for (int a = 0; a < 3; a++) {
+            int axis = a, x = 46 + a * 56;
+            place(tk.createFlat3DButton(root, () -> Component.literal("-")).setTooltip(tip).onPress(() -> areaStep(which, axis, -1)), root, x, y, 12, 12);
+            GuiRectangle box = tk.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(tip);
+            place(box, root, x + 13, y, 26, 12);
+            place(new GuiText(box, () -> Component.literal(Integer.toString(arr(which)[axis]))).setTextColour(Palette.Slot::text).setShadow(false), box, 0, 2, 26, 9);
+            place(tk.createFlat3DButton(root, () -> Component.literal("+")).setTooltip(tip).onPress(() -> areaStep(which, axis, 1)), root, x + 40, y, 12, 12);
+        }
+    }
+
+    private int[] arr(String key) {
+        int[] v = new int[3];
+        if (s.has(key)) for (int k = 0; k < 3; k++) v[k] = s.getAsJsonArray(key).get(k).getAsInt();
+        return v;
+    }
+
+    private int[] rad() { return arr("rad"); }
+    private int rad(int axis) { return rad()[axis]; }
+
+    private void putBox(int[] r, int[] o) {
+        JsonArray jr = new JsonArray(), jo = new JsonArray();
+        for (int k = 0; k < 3; k++) {
+            jr.add(r[k]);
+            jo.add(o[k]);
+        }
+        s.add("rad", jr);
+        s.add("off", jo);
+    }
+
+    private void areaStep(String which, int axis, int sign) {
         if (!editable()) return;
-        int max = Math.max(1, i("rmax"));
-        int r = MagnetLogic.clamp(1 + (int) Math.round(pos * (max - 1)), 1, max);
-        if (r == i("range") && r == sentRange) return;
-        s.addProperty("range", r);
-        if (r == sentRange) return;
-        sentRange = r;
-        say("range", r, 2 * r + 1);
+        int step = sign * (shift() ? 10 : 1), reach = i("rmax");
+        int[] r = rad(), o = arr("off");
+        int before = (which.equals("rad") ? r : o)[axis];
+        (which.equals("rad") ? r : o)[axis] += step;
+        int[] oldOff = o.clone();
+        MagnetLogic.clampBox(r, o, reach);
+        int after = (which.equals("rad") ? r : o)[axis];
+        if (after == before) {
+            say(which.equals("rad") ? (sign > 0 ? "radius_limit" : "radius_min") : "offset_limit", AXES[axis], reach);
+            return;
+        }
+        putBox(r, o);
+        if (which.equals("off")) say("offset_set", AXES[axis], after);
+        else if (o[axis] != oldOff[axis]) say("radius_shifted", AXES[axis], after, 2 * after + 1, o[axis]);
+        else say("radius_set", AXES[axis], after, 2 * after + 1);
         JsonObject m = new JsonObject();
-        m.addProperty("v", r);
-        send("range", m);
+        m.addProperty("i", axis);
+        m.addProperty("d", step);
+        send(which, m);
+    }
+
+    /** Copied box, shared by every magnet screen until the game closes. */
+    private static int[] clipRad, clipOff;
+
+    private void copyBox() {
+        if (!loaded) return;
+        clipRad = rad();
+        clipOff = arr("off");
+        say("box_copied", MagnetLogic.size(clipRad));
+    }
+
+    private List<Component> pasteTip() {
+        return List.of(tk.translate("box.paste"), clipRad == null ? tk.translate("box.paste.none").withStyle(ChatFormatting.RED)
+                        : tk.translate("box.paste.has", MagnetLogic.size(clipRad), clipOff[0], clipOff[1], clipOff[2]).withStyle(ChatFormatting.AQUA),
+                tk.translate("box.paste.info").withStyle(ChatFormatting.GRAY));
+    }
+
+    private void pasteBox() {
+        if (!editable()) return;
+        if (clipRad == null) {
+            say("box_paste_none");
+            return;
+        }
+        int[] r = clipRad.clone(), o = clipOff.clone();
+        MagnetLogic.clampBox(r, o, i("rmax"));
+        putBox(r, o);
+        say(java.util.Arrays.equals(r, clipRad) && java.util.Arrays.equals(o, clipOff) ? "box_pasted" : "box_pasted_clamped", MagnetLogic.size(r));
+        JsonObject m = new JsonObject();
+        JsonArray jr = new JsonArray(), jo = new JsonArray();
+        for (int k = 0; k < 3; k++) {
+            jr.add(r[k]);
+            jo.add(o[k]);
+        }
+        m.add("rad", jr);
+        m.add("off", jo);
+        send("box", m);
+    }
+
+    private void resetBox() {
+        if (!editable()) return;
+        int m = i("rmax");
+        putBox(new int[]{m, m, m}, new int[3]);
+        say("box_reset", MagnetLogic.size(rad()));
+        send("boxreset");
     }
 
     private void flip(String key) {
@@ -494,7 +587,6 @@ final class MagnetView extends GadgetView {
 
     @Override
     void onReceive() {
-        sentRange = i("range");
         refreshList();
     }
 
