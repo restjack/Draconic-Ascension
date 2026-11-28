@@ -29,6 +29,7 @@ public final class DAClient {
     private DAClient() {}
 
     static void register(IEventBus modBus) {
+        AutoJoin.register(); // test instances: open a set world from the title screen
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerBlockEntityRenderer(DAContent.TILE_FUSION_CONDUCTOR.get(), RenderTileFusionConductor::new);
             e.registerBlockEntityRenderer(DAContent.TILE_CORE_MONITOR.get(), RenderTileCoreMonitor::new);
