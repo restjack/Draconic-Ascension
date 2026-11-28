@@ -99,13 +99,16 @@ public final class FieldCrystalModel {
     }
 
     /** One quad, drawn both ways round so winding never hides it. */
+    private static final float[][] UV = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
+    /** Scratch vectors, reused every face (emit runs on the render thread only). */
+    private static final Vector3f N = new Vector3f();
+    private static final Vector3f[] V = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
+
     private static void face(VertexConsumer vc, Matrix4f m, float nx, float ny, float nz, float... p) {
-        Vector3f n = m.transformDirection(nx, ny, nz, new Vector3f()).normalize();
-        Vector3f[] v = new Vector3f[4];
-        for (int i = 0; i < 4; i++) v[i] = m.transformPosition(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], new Vector3f());
-        float[][] uv = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
-        for (int i = 0; i < 4; i++) steel(vc, v[i], uv[i], n, 1);
-        for (int i = 3; i >= 0; i--) steel(vc, v[i], uv[i], n, -1);
+        Vector3f n = m.transformDirection(nx, ny, nz, N).normalize();
+        for (int i = 0; i < 4; i++) m.transformPosition(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], V[i]);
+        for (int i = 0; i < 4; i++) steel(vc, V[i], UV[i], n, 1);
+        for (int i = 3; i >= 0; i--) steel(vc, V[i], UV[i], n, -1);
     }
 
     private static void steel(VertexConsumer vc, Vector3f p, float[] uv, Vector3f n, float sign) {

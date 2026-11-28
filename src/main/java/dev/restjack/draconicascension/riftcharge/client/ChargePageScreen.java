@@ -524,7 +524,16 @@ final class ChargePageScreen extends ModularGuiScreen {
                 setTooltipDelay(5);
             }
 
+            private static net.neoforged.neoforge.items.IItemHandlerModifiable curios() {
+                return dev.restjack.draconicascension.riftcharge.ChargeService.curios(Minecraft.getInstance().player);
+            }
+
             private ItemStack stack(int key) {
+                return stack(key, ChargeLogic.groupOf(key) == Group.CURIOS ? curios() : null);
+            }
+
+            /** @param c the curios handler, resolved once by the caller (only read for curios keys) */
+            private ItemStack stack(int key, net.neoforged.neoforge.items.IItemHandlerModifiable c) {
                 var p = Minecraft.getInstance().player;
                 if (p == null) return ItemStack.EMPTY;
                 int i = ChargeLogic.indexOf(key);
@@ -533,17 +542,16 @@ final class ChargePageScreen extends ModularGuiScreen {
                     case OFFHAND -> p.getInventory().getItem(40);
                     case HOTBAR -> p.getInventory().getItem(i);
                     case MAIN -> p.getInventory().getItem(9 + i);
-                    case CURIOS -> {
-                        var c = dev.restjack.draconicascension.riftcharge.ChargeService.curios(p);
-                        yield c == null || i >= c.getSlots() ? ItemStack.EMPTY : c.getStackInSlot(i);
-                    }
+                    case CURIOS -> c == null || i >= c.getSlots() ? ItemStack.EMPTY : c.getStackInSlot(i);
                 };
             }
 
             private boolean exists(int key) {
-                if (ChargeLogic.groupOf(key) != Group.CURIOS) return true;
-                var c = dev.restjack.draconicascension.riftcharge.ChargeService.curios(Minecraft.getInstance().player);
-                return c != null && ChargeLogic.indexOf(key) < c.getSlots();
+                return ChargeLogic.groupOf(key) != Group.CURIOS || exists(key, curios());
+            }
+
+            private boolean exists(int key, net.neoforged.neoforge.items.IItemHandlerModifiable c) {
+                return ChargeLogic.groupOf(key) != Group.CURIOS || (c != null && ChargeLogic.indexOf(key) < c.getSlots());
             }
 
             private Cell hit(double x, double y) {
@@ -598,17 +606,21 @@ final class ChargePageScreen extends ModularGuiScreen {
                 mx = mouseX;
                 my = mouseY;
                 List<Integer> pins = pins();
+                var curios = curios(); // once per frame, not twice per curio cell
+                int groups = integer("groups");
                 Font font = render.font();
                 for (Cell c : cells) {
-                    if (!exists(c.key)) continue;
+                    if (!exists(c.key, curios)) continue;
                     double x = xMin() + c.x, y = yMin() + c.y;
-                    boolean pinned = pins.contains(c.key), on = (integer("groups") & (1 << ChargeLogic.groupOf(c.key).ordinal())) != 0;
+                    boolean pinned = pins.contains(c.key), on = (groups & (1 << ChargeLogic.groupOf(c.key).ordinal())) != 0;
                     render.texRect(BCGuiTextures.getThemed("slot"), x, y, 18, 18);
-                    ItemStack st = stack(c.key);
+                    ItemStack st = stack(c.key, curios);
                     if (!st.isEmpty()) {
                         render.renderItem(st, x + 1, y + 1);
-                        if (EnergyUtils.isEnergyItem(st) && EnergyUtils.getMaxEnergyStored(st) > 0) {
-                            double f = Math.min(1, EnergyUtils.getEnergyStored(st) / (double) EnergyUtils.getMaxEnergyStored(st));
+                        var energy = EnergyUtils.getStorage(st); // one capability lookup per stack, not three
+                        long max = energy == null ? 0 : energy.getMaxOPStored();
+                        if (max > 0) {
+                            double f = Math.min(1, energy.getOPStored() / (double) max);
                             render.rect(x + 2, y + 15, 14, 1, 0xFF333333);
                             render.rect(x + 2, y + 15, Math.max(1, 14 * f), 1, f >= 1 ? GOOD : VALUE);
                         }

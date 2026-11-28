@@ -19,12 +19,16 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * eli.8 Core Monitor screen, laid out like the mockups (artifact EH52817rQQMr5U8Gxmf923, boards Main and Render).
@@ -49,11 +53,15 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
 
     private record Rect(float x0, float y0, float x1, float y1, int colour, float z) {}
 
-    private record Txt(String text, float x, float y, float size, int colour) {}
+    private record Txt(FormattedCharSequence text, float x, float y, float size, int colour) {
+        Txt(String text, float x, float y, float size, int colour) {
+            this(Component.literal(text).getVisualOrderText(), x, y, size, colour);
+        }
+    }
 
     private record CoreOp(float cx, float cy, float k) {}
 
-    private record GraphOp(float x0, float y0, float x1, float y1, long[] data, float unitScale) {}
+    private record GraphOp(float x0, float y0, float x1, float y1, long[] data, float unitScale, GraphScale sc) {}
 
     public static class State extends BlockEntityRenderState {
         boolean draw;
@@ -61,8 +69,25 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         int w, h;
         float time;
         float px = B; // canvas units per block: 180, or 135 on 4x4 so it uses the 3x3 design at full mockup size (720 px = Render board)
-        final List<Object> ops = new ArrayList<>();
+        List<Object> ops = List.of();
     }
+
+    /**
+     * Per tile: the size scan and the built op list. Rebuilt once per {@link #REBUILD_TICKS} game ticks (4 Hz), not every
+     * frame; the alarm flash (10-tick period) flips on a bucket edge, so it is unchanged. The core picture still animates
+     * every frame (it reads State.time at submit). Render thread only.
+     */
+    private static final class Cached {
+        long bucket = Long.MIN_VALUE;
+        boolean draw;
+        Direction facing;
+        int w, h;
+        float px;
+        List<Object> ops = List.of();
+    }
+
+    private static final int REBUILD_TICKS = 5;
+    private final Map<TileCoreMonitor, Cached> cache = new WeakHashMap<>();
 
     @Override
     public State createRenderState() {
@@ -74,10 +99,15 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         return 48;
     }
 
-    /** The bottom-left panel draws the whole screen (up to 4x4), so keep it drawn when only another part of the screen is in view. */
+    /** The whole merged screen (the bottom-left panel draws all of it), so it stays drawn while any part is in view. */
     @Override
-    public boolean shouldRenderOffScreen() {
-        return true;
+    public AABB getRenderBoundingBox(TileCoreMonitor tile) {
+        Cached c = cache.get(tile);
+        if (!(tile.getBlockState().getBlock() instanceof CoreMonitor)) return new AABB(tile.getBlockPos());
+        Direction right = tile.getBlockState().getValue(CoreMonitor.FACING).getCounterClockWise();
+        int w = c == null ? TileCoreMonitor.MAX_SIZE : c.w, h = c == null ? TileCoreMonitor.MAX_SIZE : c.h;
+        BlockPos pos = tile.getBlockPos();
+        return new AABB(pos).minmax(new AABB(pos.relative(right, Math.max(1, w) - 1).above(Math.max(1, h) - 1))).inflate(0.1);
     }
 
     private static boolean isPanel(Level level, BlockPos pos, Direction facing) {
@@ -89,13 +119,32 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
     public void extractRenderState(TileCoreMonitor tile, State state, float partialTicks, Vec3 cameraPosition,
                                    ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
-        state.ops.clear();
         Level level = tile.getLevel();
-        if (level == null) { state.draw = false; return; }
+        if (level == null) { state.draw = false; state.ops = List.of(); return; }
+        state.time = level.getGameTime() + partialTicks;
+        state.lightCoords = FULL_BRIGHT;
+        Cached c = cache.computeIfAbsent(tile, k -> new Cached());
+        long bucket = level.getGameTime() / REBUILD_TICKS;
+        if (c.bucket != bucket) {
+            c.bucket = bucket;
+            rebuild(tile, c, state, level);
+        }
+        state.draw = c.draw;
+        state.facing = c.facing;
+        state.w = c.w;
+        state.h = c.h;
+        state.px = c.px;
+        state.ops = c.ops;
+    }
+
+    /** Size scan + layout into the cache. */
+    private static void rebuild(TileCoreMonitor tile, Cached c, State state, Level level) {
+        c.draw = false;
+        c.ops = List.of();
         Direction facing = tile.getBlockState().getValue(CoreMonitor.FACING);
         Direction right = facing.getCounterClockWise(); // the viewer's right when looking at the screen
         BlockPos pos = tile.getBlockPos();
-        if (isPanel(level, pos.relative(right.getOpposite()), facing) || isPanel(level, pos.below(), facing)) { state.draw = false; return; }
+        if (isPanel(level, pos.relative(right.getOpposite()), facing) || isPanel(level, pos.below(), facing)) { c.w = c.h = 1; return; }
         int w = 1, h = 1;
         while (w < TileCoreMonitor.MAX_SIZE && isPanel(level, pos.relative(right, w), facing)) w++;
         while (h < TileCoreMonitor.MAX_SIZE && isPanel(level, pos.above(h), facing)) h++;
@@ -105,14 +154,14 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
                 if (!isPanel(level, pos.relative(right, x).above(y), facing)) { h = y; break rows; }
             }
         }
-        state.draw = true;
-        state.facing = facing;
-        state.w = w;
-        state.h = h;
-        state.px = Math.min(w, h) >= 4 ? 135F : B;
-        state.time = level.getGameTime() + partialTicks;
-        state.lightCoords = FULL_BRIGHT;
-        new Layout(tile, state, level).build();
+        c.draw = true;
+        c.facing = state.facing = facing;
+        c.w = state.w = w;
+        c.h = state.h = h;
+        c.px = state.px = Math.min(w, h) >= 4 ? 135F : B;
+        List<Object> ops = new ArrayList<>();
+        new Layout(tile, state, level, ops).build();
+        c.ops = List.copyOf(ops);
     }
 
     // ### Layout
@@ -133,11 +182,11 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         boolean live;
         int pctColour, wordColour, frame;
 
-        Layout(TileCoreMonitor t, State s, Level level) {
+        Layout(TileCoreMonitor t, State s, Level level, List<Object> ops) {
             this.t = t;
             this.s = s;
             this.level = level;
-            this.ops = s.ops;
+            this.ops = ops;
             W = s.w * s.px;
             H = s.h * s.px;
             m = Math.min(s.w, s.h);
@@ -214,6 +263,14 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
 
         int range() {
             return Math.max(0, Math.min(2, t.screenRange.get()));
+        }
+
+        /** A graph plus its scale labels (as text ops right after it, the order submit used to draw them in). */
+        void graph(float gx0, float gy0, float gx1, float gy1, long[] data) {
+            GraphScale sc = GraphScale.of(gx0, gy0, gy1, data);
+            GraphOp g = new GraphOp(gx0, gy0, gx1, gy1, data, us(), sc);
+            ops.add(g);
+            graphLabels(ops, g);
         }
 
         long max(long[] d) {
@@ -389,7 +446,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
                 long[] data = t.statSeries[range()];
                 float gy = y0 + (show(TileCoreMonitor.SHOW_HEADER) || show(TileCoreMonitor.SHOW_STATUS) ? 24 + gap : 0);
                 text("Net " + unit + "/t \u00B7 " + RANGE_NAMES[range()], split + 18, gy, fit("Net " + unit + "/t \u00B7 " + RANGE_NAMES[range()], 20, x1 - split - 18), CYAN);
-                ops.add(new GraphOp(split + 18, gy + 24, x1, y1, data, us()));
+                graph(split + 18, gy + 24, x1, y1, data);
             }
             if (show(TileCoreMonitor.SHOW_HEADER) || show(TileCoreMonitor.SHOW_STATUS)) {
                 header(y, 24, show(TileCoreMonitor.SHOW_HEADER) ? title : "", show(TileCoreMonitor.SHOW_STATUS) ? word : "", CYAN);
@@ -424,7 +481,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             if (!sideGraph && s.h >= 3 && show(TileCoreMonitor.SHOW_GRAPH) && y1 - y > 70) {
                 long[] data = t.statSeries[range()];
                 text("Net " + unit + "/t \u00B7 last " + RANGE_NAMES[range()], x0, y, 22, CYAN);
-                ops.add(new GraphOp(x0, y + 26, x1, y1, data, us()));
+                graph(x0, y + 26, x1, y1, data);
             }
         }
 
@@ -470,7 +527,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             long[] data = t.statSeries[range()];
             if (show(TileCoreMonitor.SHOW_GRAPH) && (footer ? footY - gap : y1) - y > 50) {
                 text("Net " + unit + "/t \u00B7 last " + RANGE_NAMES[range()], x0, y, 22, CYAN);
-                ops.add(new GraphOp(x0, y + 26, x1, footer ? footY - gap : y1, data, us()));
+                graph(x0, y + 26, x1, footer ? footY - gap : y1, data);
             }
             if (footer) {
                 String f = eta.isEmpty() ? targetEta : eta;
@@ -521,7 +578,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
                     textRight(chip, rx, y, 16.5F, i == range() ? WHITE : 0xFF6A6A78);
                     rx -= width(chip, 16.5F) + 6;
                 }
-                ops.add(new GraphOp(x0, y + 20, x1, y1, t.statSeries[range()], us()));
+                graph(x0, y + 20, x1, y1, t.statSeries[range()]);
             }
         }
 
@@ -556,7 +613,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         pose.mulPose(Axis.YP.rotationDegrees(-state.facing.toYRot())); // local +Z = facing, +X = viewer's right
         pose.translate(-0.5, state.h - 0.5, 0.5015);
         pose.scale(1F / state.px, -1F / state.px, 1F / state.px); // canvas: x right, y down, mockup pixels
-        List<Object> ops = List.copyOf(state.ops);
+        List<Object> ops = state.ops; // immutable, shared with the cache
         float time = state.time;
         collector.submitCustomGeometry(pose, RenderTypes.textBackground(), (p, vc) -> {
             for (Object op : ops) {
@@ -566,19 +623,18 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             }
         });
         for (Object op : ops) {
-            if (op instanceof Txt tx) text(pose, collector, tx.text, tx.x, tx.y, tx.size, tx.colour);
-            else if (op instanceof GraphOp g) graphLabels(pose, collector, g);
+            if (op instanceof Txt tx) text(pose, collector, tx.text, tx.x, tx.y, tx.size, tx.colour); // graph labels are Txt ops too
         }
         pose.popPose();
     }
 
-    private static void text(PoseStack pose, SubmitNodeCollector collector, String s, float x, float y, float size, int colour) {
+    private static void text(PoseStack pose, SubmitNodeCollector collector, FormattedCharSequence s, float x, float y, float size, int colour) {
         float sc = size / 12F; // MC glyphs are 8 px tall; size/12 matches the mockup font's visible height
         pose.pushPose();
         pose.translate(x, y + size * 0.17F, Z_TEXT);
         pose.scale(sc, sc, sc);
         // Argument order: ..., displayMode, light, colour, background, outline (light first; swapped = invisible text).
-        collector.submitText(pose, 0, 0, Component.literal(s).getVisualOrderText(), false, Font.DisplayMode.POLYGON_OFFSET,
+        collector.submitText(pose, 0, 0, s, false, Font.DisplayMode.POLYGON_OFFSET,
                 FULL_BRIGHT, colour, 0, 0);
         pose.popPose();
     }
@@ -595,21 +651,21 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
 
     /** Shared layout of a graph: value range, zero line and plot area. */
     private record GraphScale(long maxPos, long maxNeg, double up, double down, float labelSize, float gx0, float top, float hgt, float zero) {
-        static GraphScale of(GraphOp g) {
+        static GraphScale of(float x0, float y0, float y1, long[] data) {
             long maxPos = 0, maxNeg = 0;
-            for (long v : g.data) { maxPos = Math.max(maxPos, v); maxNeg = Math.max(maxNeg, -v); }
+            for (long v : data) { maxPos = Math.max(maxPos, v); maxNeg = Math.max(maxNeg, -v); }
             // Headroom, and a little room on the empty side so a one-way flow does not glue the zero line to the edge.
             double up = maxPos > 0 ? maxPos * 1.15 : maxNeg > 0 ? maxNeg * 0.15 : 1;
             double down = maxNeg > 0 ? maxNeg * 1.15 : maxPos > 0 ? maxPos * 0.15 : 1;
-            float labelSize = Math.max(12, Math.min(16, (g.y1 - g.y0) / 6));
-            float gx0 = g.x0 + 6 + Minecraft.getInstance().font.width("-888.8k") * labelSize / 12F;
-            float top = g.y0 + 4, hgt = g.y1 - 4 - top;
+            float labelSize = Math.max(12, Math.min(16, (y1 - y0) / 6));
+            float gx0 = x0 + 6 + Minecraft.getInstance().font.width("-888.8k") * labelSize / 12F;
+            float top = y0 + 4, hgt = y1 - 4 - top;
             return new GraphScale(maxPos, maxNeg, up, down, labelSize, gx0, top, hgt, (float) (top + hgt * up / (up + down)));
         }
     }
 
     private static void drawGraph(PoseStack.Pose p, VertexConsumer vc, GraphOp g) {
-        GraphScale sc = GraphScale.of(g);
+        GraphScale sc = g.sc;
         quad(p, vc, g.x0, g.y0, g.x1, g.y1, Z_BOX, 0xFF3A2450);
         quad(p, vc, g.x0 + 1, g.y0 + 1, g.x1 - 1, g.y1 - 1, Z_FILL, 0xFF120A18);
         quad(p, vc, sc.gx0, sc.zero, g.x1 - 2, sc.zero + 1, Z_CORE - 0.2F, 0xFF5A5A66);
@@ -628,9 +684,9 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         }
     }
 
-    /** The scale numbers: the largest value each way and zero. */
-    private static void graphLabels(PoseStack pose, SubmitNodeCollector c, GraphOp g) {
-        GraphScale sc = GraphScale.of(g);
+    /** The scale numbers: the largest value each way and zero, added as text ops. */
+    private static void graphLabels(List<Object> ops, GraphOp g) {
+        GraphScale sc = g.sc;
         Font font = Minecraft.getInstance().font;
         float ls = sc.labelSize;
         // Labels are dropped when they would overlap: the max labels win over "0" (a small value right by the zero
@@ -640,16 +696,16 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         if (sc.maxPos > 0) {
             String s = compact((long) (sc.maxPos * g.unitScale));
             float y = Math.max(g.y0 + 1, (float) (sc.zero - sc.maxPos / (sc.up + sc.down) * sc.hgt) - ls / 2);
-            text(pose, c, s, sc.gx0 - 4 - font.width(s) * ls / 12F, y, ls, GREEN);
+            ops.add(new Txt(s, sc.gx0 - 4 - font.width(s) * ls / 12F, y, ls, GREEN));
             if (Math.abs(y - zeroY) < ls) zeroFree = false;
         }
         if (sc.maxNeg > 0) {
             String s = compact((long) (-sc.maxNeg * g.unitScale));
             float y = Math.min(g.y1 - ls - 1, (float) (sc.zero + sc.maxNeg / (sc.up + sc.down) * sc.hgt) - ls / 2);
-            text(pose, c, s, sc.gx0 - 4 - font.width(s) * ls / 12F, y, ls, RED);
+            ops.add(new Txt(s, sc.gx0 - 4 - font.width(s) * ls / 12F, y, ls, RED));
             if (Math.abs(y - zeroY) < ls) zeroFree = false;
         }
-        if (zeroFree) text(pose, c, "0", sc.gx0 - 4 - font.width("0") * ls / 12F, zeroY, ls, GRAY);
+        if (zeroFree) ops.add(new Txt("0", sc.gx0 - 4 - font.width("0") * ls / 12F, zeroY, ls, GRAY));
     }
 
     // ### Core picture (mockup board "Render": svg 300x300, sphere r70, halo r110, orbs r13 at 134, beams 130 -> 80)

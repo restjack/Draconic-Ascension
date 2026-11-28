@@ -64,9 +64,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     @Override
     public State createRenderState() { return new State(); }
 
-    @Override
-    public boolean shouldRenderOffScreen() { return true; }
-
+    /** Frustum culled by this box: the core frame below plus every injector beam (injectors sit within the injector range of the core, one block down). */
     @Override
     public AABB getRenderBoundingBox(TileFusionConductor tile) {
         return new AABB(tile.getBlockPos()).inflate(DEConfig.fusionInjectorRange + 1);

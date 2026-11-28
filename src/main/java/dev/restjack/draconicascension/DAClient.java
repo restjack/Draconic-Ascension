@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension;
 
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
+import com.brandon3055.brandonscore.client.shader.ShaderDraw;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import dev.restjack.draconicascension.fusion.FusionConductorGui;
@@ -9,6 +10,7 @@ import dev.restjack.draconicascension.fusion.RenderTileFusionConductor;
 import dev.restjack.draconicascension.monitor.CoreMonitorGui;
 import dev.restjack.draconicascension.monitor.RenderTileCoreMonitor;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -19,6 +21,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
 import org.joml.Vector3fc;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /** Client registration for the Fusion Conductor and Core Monitor: renderers, screens, item model. */
@@ -59,9 +62,22 @@ public final class DAClient {
                 @Override
                 public void submit(ExtractedModel geometry, PoseStack pose, SubmitNodeCollector collector, int light, int overlay, boolean hasFoil, int outlineColor) {
                     if (geometry == null) return;
-                    new ExtractedModel(geometry.batches().stream().map(batch -> new ExtractedModel.Batch(batch.type(),
-                            batch.vertices().stream().map(v -> new ExtractedModel.Vertex(v.x(), v.y(), v.z(), v.color(),
-                                    v.u(), v.v(), overlay, light, v.nx(), v.ny(), v.nz())).toList())).toList()).submit(pose, collector);
+                    // Same as ExtractedModel.submit, but writes the item's light/overlay straight into the buffer instead
+                    // of copying every vertex into a new model first.
+                    for (ExtractedModel.Batch batch : geometry.batches()) {
+                        boolean shader = ShaderDraw.hasParameters(batch.type());
+                        RenderType type = shader ? ShaderDraw.withPose(batch.type(), pose.last().pose()) : batch.type();
+                        List<ExtractedModel.Vertex> vertices = batch.vertices();
+                        collector.submitCustomGeometry(pose, type, (transform, buffer) -> {
+                            for (ExtractedModel.Vertex v : vertices) {
+                                if (shader) buffer.addVertex(v.x(), v.y(), v.z());
+                                else buffer.addVertex(transform, v.x(), v.y(), v.z());
+                                buffer.setColor(v.color()).setUv(v.u(), v.v()).setOverlay(overlay).setLight(light);
+                                if (shader) buffer.setNormal(v.nx(), v.ny(), v.nz());
+                                else buffer.setNormal(transform, v.nx(), v.ny(), v.nz());
+                            }
+                        });
+                    }
                 }
 
                 @Override
