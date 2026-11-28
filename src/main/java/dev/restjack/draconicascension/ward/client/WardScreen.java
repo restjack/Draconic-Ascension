@@ -27,6 +27,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
+import org.lwjgl.glfw.GLFW;
 import dev.restjack.draconicascension.ward.WardCrystalTile;
 import dev.restjack.draconicascension.ward.WardLogic;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
@@ -91,9 +93,12 @@ final class WardScreen extends ModularGuiScreen {
             return;
         }
         super.tick();
-        if (++poll >= 10) {
-            poll = 0;
-            view.send("get");
+        if (++poll % 10 == 0) {
+            // the Wards page polls its list; the map page re-reads other crystals (and terrain) every 10 s
+            if (poll >= 200 && View.tab == 0) {
+                poll = 0;
+                view.send("map");
+            } else view.send(View.tab == 5 ? "wards" : "get");
         }
     }
 
@@ -110,8 +115,10 @@ final class WardScreen extends ModularGuiScreen {
         // Mockup colours
         private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GREY = 0xFFA8A8A8,
                 VALUE = 0xFF7FD8FF, ROSE = 0xFFFF6FB0, LOADC = 0xFFFFB020, TEAM = 0xFF3FBF5A, OTHER = 0xFF4A8CFF, HEAT = 0xFFFF3A2A, AMBER_D = 0xFFFFC040;
-        private static final String[] TABS = {"map", "spawns", "rules", "stats", "power"};
-        private static final String[] TAB_ICONS = {"tab_map", "tab_spawns", "tab_rules", "tab_stats", "tab_power"};
+        private static final String[] TABS = {"map", "spawns", "rules", "stats", "power", "wards"};
+        private static final String[] TAB_ICONS = {"tab_map", "tab_spawns", "tab_rules", "tab_stats", "tab_power", "tab_wards"};
+        /** Other crystals' markers / arrows; Locate highlight colour and length (30 s). */
+        private static final int OTHER_CRYSTAL = 0xFFC890FF, LOCATE_RGB = 0xFF6FB0, LOCATE_TICKS = 20 * 30;
         private static final String[] TOOLS = {"ward", "load", "erase"};
         private static final String[] PRESETS = {"base", "farm", "peace"};
         private static int tab, tool;
@@ -140,6 +147,18 @@ final class WardScreen extends ModularGuiScreen {
         private GuiTextField search;
         private String searchText = "", lastSearch = "";
         private List<String> allMobs;
+        // map zoom (1..3) and pan, in screen pixels of the zoomed map
+        private int zoom = 1;
+        private double panX, panY, panLastX, panLastY;
+        private boolean panning;
+        // other crystals in view ("oc"): chunk -> indexes; focus = the one the hover panel / Locate button is about
+        private List<JsonObject> others = List.of();
+        private final Map<Long, List<Integer>> otherAt = new HashMap<>();
+        private int focus = -1;
+        // Wards page
+        private JsonObject wl;
+        private GuiList<Integer> wardRows;
+        private static boolean pastePattern;
 
         View(BlockPos pos) {
             this.pos = pos;
@@ -305,24 +324,26 @@ final class WardScreen extends ModularGuiScreen {
             bar.bar().setTooltip(this::barTip);
 
             // top row: pages | presets | redstone, sharing, owner lock | draw
+            // 1.3.0: six pages, so the rest of the row moved 8 px right (same 2 px / 4 px gaps)
             for (int i = 0; i < TABS.length; i++) {
                 int t = i;
                 toggle(root, 24 + i * 18, 16, () -> TAB_ICONS[t], () -> tab == t, () -> {
                     tab = t;
                     say("good", "msg.page", str("tab." + TABS[t]));
+                    if (t == 5) send("wards");
                 }, () -> List.of(tr("tab." + TABS[t] + ".tip"), tr(ChatFormatting.GRAY, "tab." + TABS[t] + ".info")));
             }
             for (int i = 0; i < 3; i++) {
                 int p = i;
-                toggle(root, 122 + i * 18, 16, () -> "pre_" + PRESETS[p], () -> WardLogic.presetIs(opts(), listMode(), p), () -> preset(p),
+                toggle(root, 134 + i * 18, 16, () -> "pre_" + PRESETS[p], () -> WardLogic.presetIs(opts(), listMode(), p), () -> preset(p),
                         () -> List.of(tr("preset", str("preset." + PRESETS[p])), tr(ChatFormatting.GRAY, "preset." + PRESETS[p] + ".info"),
                                 tr(ChatFormatting.GRAY, "preset.click")));
             }
-            cycle(root, 182, 16, () -> "red_" + s.get("red").getAsInt(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip);
-            cycle(root, 200, 16, () -> "share_" + s.get("share").getAsInt(), () -> cycleShare(1), () -> cycleShare(-1), this::shareTip);
-            toggle(root, 218, 16, () -> "lock", () -> s.get("lock").getAsBoolean(), this::toggleLock,
+            cycle(root, 190, 16, () -> "red_" + s.get("red").getAsInt(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip);
+            cycle(root, 208, 16, () -> "share_" + s.get("share").getAsInt(), () -> cycleShare(1), () -> cycleShare(-1), this::shareTip);
+            toggle(root, 226, 16, () -> "lock", () -> s.get("lock").getAsBoolean(), this::toggleLock,
                     () -> List.of(tr("lock"), onOff(s.get("lock").getAsBoolean()), tr(ChatFormatting.GRAY, "lock.info1"), tr(ChatFormatting.GRAY, "lock.info2")));
-            label(root, 238, 20, 55, () -> Component.literal("−" + sn(cost()) + " OP/t"), () -> running() ? Palette.BG.text() : th("dim"), 2)
+            label(root, 246, 20, 47, () -> Component.literal("−" + sn(cost()) + " OP/t"), () -> running() ? Palette.BG.text() : th("dim"), 2)
                     .setTooltip(() -> List.of(tr("draw"), tr(ChatFormatting.GRAY, "draw.info", sn(cost()), sn(cost() * 20)), tr(ChatFormatting.GRAY, "draw.more")));
 
             buildMap(root);
@@ -330,6 +351,7 @@ final class WardScreen extends ModularGuiScreen {
             buildRules(root);
             buildStats(root);
             buildPower(root);
+            buildWards(root);
 
             GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
             place(status, root, 24, 208, 283, 24);
@@ -439,6 +461,9 @@ final class WardScreen extends ModularGuiScreen {
             optToggle(page, BX, 98, "claims", WardLogic.OV_CLAIMS, "ov_claims", null);
             optToggle(page, BX + 18, 98, "heat", WardLogic.OV_HEAT, "ov_heat", null);
             optToggle(page, BX + 36, 98, "anchor", WardLogic.LOADING, "loading", null);
+            action(page, BX + 54, 98, "zoom_reset", this::resetZoom, () -> List.of(tr("zoom"), tr(ChatFormatting.YELLOW, "zoom.now", zoom),
+                    tr(ChatFormatting.GRAY, "zoom.info1"), tr(ChatFormatting.GRAY, "zoom.info2")));
+            toggle(page, BX + 72, 98, () -> "locate", this::focusLit, () -> locate(focusCrystal()), this::locateTip);
 
             int[] sw = {ROSE, LOADC, TEAM, OTHER, HEAT};
             String[] lg = {"legend.warded", "legend.loaded", "legend.team", "legend.other", "legend.heat"};
@@ -515,10 +540,130 @@ final class WardScreen extends ModularGuiScreen {
             return (MAP_S - cell() * n()) / 2;
         }
 
+        /** Chunk under the mouse; zoom / pan undone first, so painting, erasing and hover all hit the cell drawn there. */
         private long cellAt(double mx, double my, double x0, double y0) {
-            int c = cell(), i = (int) Math.floor((mx - x0 - ox()) / c), j = (int) Math.floor((my - y0 - ox()) / c);
+            double lx = (mx - x0 + panX) / zoom, ly = (my - y0 + panY) / zoom;
+            int c = cell(), i = (int) Math.floor((lx - ox()) / c), j = (int) Math.floor((ly - ox()) / c);
             if (i < 0 || j < 0 || i >= n() || j >= n()) return Long.MIN_VALUE;
             return WardLogic.key(i - vr, j - vr);
+        }
+
+        // ---------------------------------------------------------------- zoom + pan
+
+        private void clampPan() {
+            double max = MAP_S * (zoom - 1);
+            panX = Math.max(0, Math.min(max, panX));
+            panY = Math.max(0, Math.min(max, panY));
+        }
+
+        /** Wheel: 1x / 2x / 3x, the point under the cursor stays put. */
+        private void zoomAt(double mx, double my, double x0, double y0, int step) {
+            int z = WardLogic.clamp(zoom + step, 1, 3);
+            if (z == zoom) {
+                say("amber", z == 3 ? "msg.zoom_max" : "msg.zoom_min");
+                return;
+            }
+            double lx = (mx - x0 + panX) / zoom, ly = (my - y0 + panY) / zoom;
+            zoom = z;
+            panX = lx * zoom - (mx - x0);
+            panY = ly * zoom - (my - y0);
+            clampPan();
+            say("good", "msg.zoom", zoom);
+        }
+
+        private void resetZoom() {
+            if (zoom == 1) {
+                say("amber", "msg.zoom_already");
+                return;
+            }
+            zoom = 1;
+            panX = panY = 0;
+            say("good", "msg.zoom_reset");
+        }
+
+        private void pan(double dx, double dy) {
+            panX += dx;
+            panY += dy;
+            clampPan();
+        }
+
+        // ---------------------------------------------------------------- other crystals
+
+        private boolean mine(JsonObject o) {
+            return o.get("mine").getAsBoolean();
+        }
+
+        private static BlockPos posOf(JsonObject o) {
+            return new BlockPos(o.get("x").getAsInt(), o.get("y").getAsInt(), o.get("z").getAsInt());
+        }
+
+        private static String at(JsonObject o) {
+            return o.get("x").getAsInt() + ", " + o.get("y").getAsInt() + ", " + o.get("z").getAsInt();
+        }
+
+        private static String stateWord(int st) {
+            return str("ostate." + WardLogic.clamp(st, 0, 3));
+        }
+
+        /** "Draconic Ward Crystal at 120, 64, -30", or "another team's ward" (no position for other teams). */
+        private String otherName(JsonObject o) {
+            return mine(o) ? str("other.named", str("tier." + o.get("t").getAsInt()), at(o)) : str("other.private");
+        }
+
+        private JsonObject focusCrystal() {
+            return focus >= 0 && focus < others.size() ? others.get(focus) : null;
+        }
+
+        private boolean focusLit() {
+            JsonObject o = focusCrystal();
+            return o != null && mine(o) && FieldHighlight.isOn(posOf(o));
+        }
+
+        private boolean lit(JsonObject o) {
+            return o.has("x") && FieldHighlight.isOn(posOf(o));
+        }
+
+        /** Highlight a crystal in the world for 30 s (outline through walls + a line from this crystal), or stop. */
+        private void locate(JsonObject o) {
+            if (o == null) {
+                say("amber", "msg.locate_none");
+                return;
+            }
+            if (!o.has("x")) {
+                say("bad", "msg.locate_private");
+                return;
+            }
+            BlockPos p = posOf(o);
+            if (p.equals(pos)) {
+                say("amber", "msg.locate_self");
+                return;
+            }
+            if (FieldHighlight.toggle(pos, p, LOCATE_TICKS, LOCATE_RGB)) say("good", "msg.locate_on", str("tier." + o.get("t").getAsInt()), at(o));
+            else say("amber", "msg.locate_off");
+        }
+
+        private List<Component> locateTip() {
+            JsonObject o = focusCrystal();
+            List<Component> l = new ArrayList<>(List.of(tr("locate")));
+            if (o == null) l.add(tr(ChatFormatting.YELLOW, "locate.none"));
+            else if (!mine(o)) l.add(tr(ChatFormatting.RED, "locate.private"));
+            else l.add(Component.literal(otherName(o)).withStyle(ChatFormatting.LIGHT_PURPLE));
+            l.add(tr(ChatFormatting.GRAY, "locate.info1"));
+            l.add(tr(ChatFormatting.GRAY, "locate.info2"));
+            return l;
+        }
+
+        /** Hover lines for the other crystals covering a chunk: name + state, then position + owner (same team only). */
+        private void otherLines(long k, List<Component> l) {
+            for (int i : otherAt.getOrDefault(k, List.of())) {
+                JsonObject o = others.get(i);
+                if (!mine(o)) {
+                    l.add(tr(ChatFormatting.LIGHT_PURPLE, "other.team_ward"));
+                    continue;
+                }
+                l.add(tr(ChatFormatting.LIGHT_PURPLE, "other.line1", str("tier." + o.get("t").getAsInt()), stateWord(o.get("st").getAsInt())));
+                l.add(tr(ChatFormatting.GRAY, "other.line2", at(o), o.get("o").getAsString()));
+            }
         }
 
         private int claimAt(int dx, int dz) {
@@ -558,6 +703,7 @@ final class WardScreen extends ModularGuiScreen {
             int dx = WardLogic.dx(k), dz = WardLogic.dz(k), cx = s.get("cx").getAsInt() + dx, cz = s.get("cz").getAsInt() + dz;
             List<Component> l = new ArrayList<>();
             l.add(tr("chunk", cx, cz));
+            otherLines(k, l);
             l.add(Component.literal(biomeName(dx, dz)).withStyle(ChatFormatting.GRAY));
             if (!WardLogic.inRange(dx, dz, range())) l.add(tr(ChatFormatting.RED, "out_of_range"));
             if (warded.contains(k)) l.add(running() ? tr(ChatFormatting.GREEN, "warded_rate", String.format(Locale.ROOT, "%.1f", heat(dx, dz)))
@@ -567,7 +713,7 @@ final class WardScreen extends ModularGuiScreen {
             if (loadedSet.contains(k)) l.add(tr(ChatFormatting.YELLOW, "kept_loaded", WardLogic.num(tu.scaled(tu.extraChunkLoad()))));
             int c = claimAt(dx, dz) & 0x7F;
             if (c > 0 && c < claimNames.size()) l.add(tr(ChatFormatting.GRAY, c == ownClaim ? "claim_yours" : "claim_other", claimNames.get(c)));
-            if (otherWard(dx, dz)) l.add(tr(ChatFormatting.GRAY, "other_ward"));
+            if (otherWard(dx, dz)) l.add(tr(ChatFormatting.GRAY, tu.allowOverlap() ? "other_ward" : "other_ward_no"));
             return l;
         }
 
@@ -587,6 +733,7 @@ final class WardScreen extends ModularGuiScreen {
             int v = col.getValue();
             if (v == 0x55FF55) return 0xFF55E055;
             if (v == 0xFF5555) return 0xFFFF6060;
+            if (v == 0xFF55FF) return OTHER_CRYSTAL;
             return 0xFFCFCFCF;
         }
 
@@ -617,7 +764,11 @@ final class WardScreen extends ModularGuiScreen {
             switch (dragTool) {
                 case 0 -> {
                     if (dragAdd) {
-                        var r = WardLogic.canWard(tu, tier(), dx, dz, warded.size(), warded.contains(k), false);
+                        var r = WardLogic.canWard(tu, tier(), dx, dz, warded.size(), warded.contains(k), false, otherAt.containsKey(k));
+                        if (r == WardLogic.Paint.OTHER_WARD) {
+                            say("bad", "msg.other_ward", otherName(others.get(otherAt.get(k).get(0))));
+                            return;
+                        }
                         if (r == WardLogic.Paint.NO_BUDGET) {
                             say("bad", "msg.no_budget", budget(), budget());
                             return;
@@ -686,7 +837,7 @@ final class WardScreen extends ModularGuiScreen {
             for (int dx = -r; dx <= r; dx++)
                 for (int dz = -r; dz <= r; dz++) {
                     long k = WardLogic.key(dx, dz);
-                    if (!warded.contains(k) && !(tu.respectClaims() && claimKind(dx, dz) == 2)) cand.add(new long[]{(long) dx * dx + (long) dz * dz, k});
+                    if (!warded.contains(k) && !(tu.respectClaims() && claimKind(dx, dz) == 2) && !(!tu.allowOverlap() && otherAt.containsKey(k))) cand.add(new long[]{(long) dx * dx + (long) dz * dz, k});
                 }
             cand.sort(Comparator.comparingLong(v -> v[0]));
             int added = 0;
@@ -713,13 +864,29 @@ final class WardScreen extends ModularGuiScreen {
         private final class MapView extends GuiElement<MapView> implements BackgroundRender {
             MapView(@NotNull GuiParent<?> parent) {
                 super(parent);
-                setTooltip(() -> hover == Long.MIN_VALUE ? List.of() : chunkLines(hover));
+                setTooltip(() -> {
+                    if (hover == Long.MIN_VALUE) return List.of();
+                    List<Component> l = new ArrayList<>(chunkLines(hover));
+                    l.add(tr(ChatFormatting.DARK_GRAY, zoom > 1 ? "zoom.hint_pan" : "zoom.hint"));
+                    return l;
+                });
                 setTooltipDelay(2);
             }
 
             @Override
             public boolean mouseClicked(double mx, double my, int button) {
                 if (!isMouseOver() || !loaded) return false;
+                if (button == 2) {
+                    click();
+                    if (zoom == 1) say("amber", "msg.pan_needs_zoom");
+                    else {
+                        panning = true;
+                        panLastX = mx;
+                        panLastY = my;
+                        say("good", "msg.panning");
+                    }
+                    return true;
+                }
                 long k = cellAt(mx, my, xMin(), yMin());
                 if (k == Long.MIN_VALUE || (button != 0 && button != 1)) return false;
                 click();
@@ -729,8 +896,17 @@ final class WardScreen extends ModularGuiScreen {
 
             @Override
             public void mouseMoved(double mx, double my) {
+                if (panning) {
+                    pan(panLastX - mx, panLastY - my);
+                    panLastX = mx;
+                    panLastY = my;
+                }
                 long k = isMouseOver() ? cellAt(mx, my, xMin(), yMin()) : Long.MIN_VALUE;
                 hover = k;
+                if (k != Long.MIN_VALUE) {
+                    List<Integer> at = otherAt.get(k);
+                    if (at != null) focus = at.stream().filter(i -> mine(others.get(i))).findFirst().orElse(at.get(0));
+                }
                 if (dragging && k != Long.MIN_VALUE && k != dragLast) {
                     dragLast = k;
                     paint(k);
@@ -739,8 +915,32 @@ final class WardScreen extends ModularGuiScreen {
 
             @Override
             public boolean mouseReleased(double mx, double my, int button) {
+                if (button == 2) panning = false;
                 paintEnd();
                 return false;
+            }
+
+            @Override
+            public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+                if (!isMouseOver() || scrollY == 0) return false;
+                zoomAt(mx, my, xMin(), yMin(), scrollY > 0 ? 1 : -1);
+                return true;
+            }
+
+            @Override
+            public boolean keyPressed(int key, int scancode, int modifiers) {
+                if (tab != 0 || zoom == 1) return false;
+                double step = MAP_S / 8.0;
+                switch (key) {
+                    case GLFW.GLFW_KEY_LEFT -> pan(-step, 0);
+                    case GLFW.GLFW_KEY_RIGHT -> pan(step, 0);
+                    case GLFW.GLFW_KEY_UP -> pan(0, -step);
+                    case GLFW.GLFW_KEY_DOWN -> pan(0, step);
+                    default -> {
+                        return false;
+                    }
+                }
+                return true;
             }
 
             @Override
@@ -748,7 +948,13 @@ final class WardScreen extends ModularGuiScreen {
                 double x0 = xMin(), y0 = yMin();
                 int n = n(), c = cell(), ox = ox(), side = n * c;
                 r.rect(x0, y0, MAP_S, MAP_S, 0xFF101010);
-                r.pushScissor(x0, y0, MAP_S, MAP_S);
+                r.pushScissorRect(x0, y0, MAP_S, MAP_S);
+                // zoom: everything below is drawn in unzoomed map coordinates, scaled about the map corner and shifted by the pan
+                var pose = r.pose();
+                pose.pushPose();
+                pose.translate(x0 - panX, y0 - panY, 0);
+                pose.scale(zoom, zoom, 1);
+                pose.translate(-x0, -y0, 0);
                 // terrain: 4 x 4 samples per chunk
                 int sp = n * 4;
                 double ss = c / 4.0;
@@ -798,13 +1004,61 @@ final class WardScreen extends ModularGuiScreen {
                 diamond(r, bx, by, rr + 1, 0xFF000000);
                 diamond(r, bx, by, rr, ROSE);
                 if (loading()) r.rect(cx + 1, cy + 1, Math.max(2, c / 7.0), Math.max(2, c / 7.0), LOADC);
+                // other crystals of your team: their diamond where it sits; off the visible part an edge arrow (below)
+                List<double[]> offView = new ArrayList<>();
+                for (JsonObject o : others) {
+                    if (!mine(o)) continue;
+                    int x = o.get("x").getAsInt(), z = o.get("z").getAsInt();
+                    double lx = ox + ((x >> 4) - s.get("cx").getAsInt() + vr) * c + ((x & 15) + 0.5) / 16 * c;
+                    double ly = ox + ((z >> 4) - s.get("cz").getAsInt() + vr) * c + ((z & 15) + 0.5) / 16 * c;
+                    double sx = lx * zoom - panX, sy = ly * zoom - panY;
+                    int col = WardLogic.pays(o.get("st").getAsInt()) ? OTHER_CRYSTAL : 0xFF9A9A9A;
+                    if (sx >= 0 && sy >= 0 && sx < MAP_S && sy < MAP_S) {
+                        diamond(r, x0 + lx, y0 + ly, rr + 1, lit(o) ? 0xFFFFFFFF : 0xFF000000);
+                        diamond(r, x0 + lx, y0 + ly, rr, col);
+                    } else offView.add(new double[]{sx, sy, col});
+                }
                 long hl = hover != Long.MIN_VALUE ? hover : marked;
                 if (hl != Long.MIN_VALUE) {
                     double hx = x0 + ox + (WardLogic.dx(hl) + vr) * c, hy = y0 + ox + (WardLogic.dz(hl) + vr) * c;
-                    r.borderRect(hx, hy, c, c, 1, 0, 0xFFFFFFFF);
+                    r.borderRect(hx, hy, c, c, 1.0 / zoom, 0, 0xFFFFFFFF);
+                }
+                pose.popPose();
+                double mid = MAP_S / 2.0;
+                for (double[] a : offView) {
+                    double dx = a[0] - mid, dy = a[1] - mid, len = Math.hypot(dx, dy);
+                    if (len < 1) continue;
+                    double ux = dx / len, uy = dy / len, t = Math.min((mid - 6) / Math.max(1e-6, Math.abs(dx)), (mid - 6) / Math.max(1e-6, Math.abs(dy)));
+                    double px = x0 + mid + dx * t, py = y0 + mid + dy * t;
+                    arrow(r, px, py, ux, uy, 4.6, 0xFF000000);
+                    arrow(r, px, py, ux, uy, 3.6, (int) a[2]);
+                }
+                if (zoom > 1) {
+                    // "2x" corner label and the mini outline of the part in view
+                    String zl = zoom + "x";
+                    r.rect(x0 + MAP_S - r.font().width(zl) - 5, y0 + 1, r.font().width(zl) + 4, 10, 0xB0000000);
+                    r.drawString(zl, x0 + MAP_S - r.font().width(zl) - 3, y0 + 2, 0xFFFFFFFF, false);
+                    double m = 28, mx = x0 + MAP_S - m - 2, my = y0 + MAP_S - m - 2;
+                    r.borderRect(mx, my, m, m, 1, 0xA0000000, 0xFF8A8A8A);
+                    double w = m / zoom;
+                    r.borderRect(mx + panX / (MAP_S * zoom) * m, my + panY / (MAP_S * zoom) * m, w, w, 1, 0x40FFFFFF, 0xFFFFFFFF);
                 }
                 if (!mapLoaded) r.drawString(str("map_loading"), x0 + 4, y0 + 4, 0xFFFFFFFF, true);
                 r.popScissor();
+            }
+
+            /** Small filled triangle pointing along (ux, uy), centred near (px, py). */
+            private void arrow(GuiRender r, double px, double py, double ux, double uy, double size, int colour) {
+                double nx = -uy, ny = ux, tx = px + ux * size, ty = py + uy * size, bx = px - ux * size * 0.7, by = py - uy * size * 0.7;
+                int steps = (int) Math.ceil(size * 3);
+                for (int i = 0; i <= steps; i++) {
+                    double f = i / (double) steps * 2 - 1, ex = bx + nx * size * 0.8 * f, ey = by + ny * size * 0.8 * f;
+                    int seg = (int) Math.ceil(Math.hypot(tx - ex, ty - ey) * 1.5);
+                    for (int j = 0; j <= seg; j++) {
+                        double g = j / (double) Math.max(1, seg);
+                        r.rect(ex + (tx - ex) * g - 0.5, ey + (ty - ey) * g - 0.5, 1, 1, colour);
+                    }
+                }
             }
 
             private void edges(GuiRender r, double x0, double y0, CellTest in, int colour, double lw) {
@@ -1313,6 +1567,158 @@ final class WardScreen extends ModularGuiScreen {
             }
         }
 
+        // ============================================================================================ Wards page (1.3.0)
+
+        private void buildWards(GuiElement<?> root) {
+            GuiElement<?> page = page(root, () -> tab == 5);
+            action(page, 24, 36, "copy", this::copy, () -> List.of(tr("copy"), tr(ChatFormatting.GRAY, "copy.info1"), tr(ChatFormatting.GRAY, "copy.info2")));
+            action(page, 42, 36, "paste", this::paste, () -> List.of(tr("paste"), tr(ChatFormatting.GRAY, "paste.info1"),
+                    tr(ChatFormatting.YELLOW, pastePattern ? "paste.with" : "paste.without"), tr(ChatFormatting.GRAY, "paste.info2")));
+            toggle(page, 60, 36, () -> "pattern", () -> pastePattern, () -> {
+                pastePattern = !pastePattern;
+                say(pastePattern ? "good" : "amber", "msg.pattern", str(pastePattern ? "on_lower" : "off_lower"));
+            }, () -> List.of(tr("pattern"), onOff(pastePattern), tr(ChatFormatting.GRAY, "pattern.info1"), tr(ChatFormatting.GRAY, "pattern.info2")));
+            action(page, 78, 36, "reset_all", this::resetAll, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.info1"), tr(ChatFormatting.GRAY, "reset.info2")));
+            label(page, 100, 40, 193, this::clipLine, () -> s.has("clip") ? Palette.BG.text() : th("dim"), 0)
+                    .setTooltip(() -> List.of(tr("clip"), tr(ChatFormatting.GRAY, "clip.info")));
+
+            String[] cols = {"wcol.pos", "wcol.tier", "wcol.chunks", "wcol.draw", "wcol.state"};
+            double[] cx = {40, 110, 154, 196, 238}, cw = {68, 42, 40, 38, 42};
+            for (int i = 0; i < cols.length; i++) {
+                int c = i;
+                label(page, cx[i], 57, cw[i], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
+            }
+            GuiRectangle frame = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
+            place(frame, page, 24, 67, 259, 112);
+            frame.setTooltip(() -> List.of(tr("wlist"), tr(ChatFormatting.GRAY, "wlist.info1"), tr(ChatFormatting.GRAY, "wlist.info2")));
+            wardRows = new GuiList<Integer>(frame).setDisplayBuilder((parent, i) -> new WardRow(parent, i)).setItemSpacing(0);
+            Constraints.bind(wardRows, frame, 1);
+            label(frame, 4, 6, 250, () -> tr(wl == null ? "loading" : "wlist.none"), () -> DIM, 0).setEnabled(() -> wardRows.getList().isEmpty());
+            var scroll = TOOLKIT.vanillaScrollBar(page, Axis.Y);
+            place(scroll.container(), page, 284, 67, 9, 112);
+            scroll.slider().setSliderState(wardRows.scrollState()).setScrollableElement(wardRows);
+
+            label(page, 24, 182, 200, this::totalsLine, () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("wtotal"), tr(ChatFormatting.GRAY, "wtotal.info")));
+            label(page, 226, 182, 67, () -> tr("overlaps", wl == null ? 0 : wl.get("ov").getAsInt()),
+                    () -> wl != null && wl.get("ov").getAsInt() > 0 ? th("amber") : th("good"), 2)
+                    .setTooltip(() -> List.of(tr("overlaps.tip"), tr(ChatFormatting.GRAY, "overlaps.info1"), tr(ChatFormatting.GRAY, "overlaps.info2")));
+            small(page, 24, 194, 269, () -> tr("wlist.foot"), () -> th("dim"));
+        }
+
+        private JsonArray wardArray() {
+            return wl == null ? new JsonArray() : wl.getAsJsonArray("l");
+        }
+
+        private void refreshWardRows() {
+            if (wardRows == null) return;
+            int n = wardArray().size();
+            if (wardRows.getList().size() == n) return;
+            wardRows.getList().clear();
+            for (int i = 0; i < n; i++) wardRows.getList().add(i);
+            wardRows.markDirty();
+        }
+
+        private Component clipLine() {
+            if (!s.has("clip")) return tr("clip.empty");
+            JsonObject c = s.getAsJsonObject("clip");
+            return tr("clip.has", c.get("n").getAsInt(), str("tier." + c.get("t").getAsInt()), at(c));
+        }
+
+        private Component totalsLine() {
+            JsonArray a = wardArray();
+            int chunks = 0;
+            long draw = 0;
+            for (JsonElement e : a) {
+                chunks += e.getAsJsonObject().get("n").getAsInt();
+                draw += e.getAsJsonObject().get("d").getAsLong();
+            }
+            return tr("wtotals", a.size(), a.size() == 1 ? "" : "s", chunks, sn(draw));
+        }
+
+        private void copy() {
+            if (!loaded) return;
+            say("good", "msg.copied", warded.size());
+            send("copy");
+        }
+
+        private void paste() {
+            if (!loaded) return;
+            if (!s.has("clip")) {
+                say("bad", "msg.clip_empty");
+                return;
+            }
+            if (!editable()) return;
+            say("good", pastePattern ? "msg.pasting_pattern" : "msg.pasting");
+            JsonObject m = new JsonObject();
+            m.addProperty("pattern", pastePattern);
+            send("paste", m);
+        }
+
+        private void resetAll() {
+            if (!editable()) return;
+            say("amber", "msg.reset_done");
+            send("reset");
+        }
+
+        /** One crystal: [eye] position · tier · chunks used / budget · OP/t · status. Click = Locate (30 s). */
+        private final class WardRow extends GuiElement<WardRow> implements BackgroundRender {
+            private final int index;
+
+            WardRow(@NotNull GuiParent<?> parent, int index) {
+                super(parent);
+                this.index = index;
+                constrain(HEIGHT, literal(11));
+                setTooltip(this::tip);
+                setTooltipDelay(5);
+            }
+
+            private JsonObject row() {
+                JsonArray a = wardArray();
+                return index < a.size() ? a.get(index).getAsJsonObject() : null;
+            }
+
+            private List<Component> tip() {
+                JsonObject o = row();
+                if (o == null) return List.of();
+                List<Component> l = new ArrayList<>();
+                l.add(tr(ChatFormatting.LIGHT_PURPLE, "other.named", str("tier." + o.get("t").getAsInt()), at(o)));
+                l.add(tr(ChatFormatting.GRAY, "wrow.owner", o.get("o").getAsString()));
+                l.add(tr(ChatFormatting.GRAY, "wrow.use", o.get("n").getAsInt(), o.get("b").getAsInt(), sn(o.get("d").getAsLong())));
+                l.add(Component.literal(stateWord(o.get("st").getAsInt())).withStyle(WardLogic.pays(o.get("st").getAsInt()) ? ChatFormatting.GREEN : ChatFormatting.RED));
+                l.add(o.get("self").getAsBoolean() ? tr(ChatFormatting.YELLOW, "wrow.self") : tr(ChatFormatting.DARK_AQUA, lit(o) ? "wrow.locate_off" : "wrow.locate"));
+                return l;
+            }
+
+            @Override
+            public boolean mouseClicked(double mx, double my, int button) {
+                JsonObject o = row();
+                if (o == null || !isMouseOver() || button != 0) return false;
+                click();
+                locate(o);
+                return true;
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                JsonObject o = row();
+                if (o == null) return;
+                double x = xMin(), y = yMin();
+                boolean self = o.get("self").getAsBoolean(), lit = lit(o), hover = isMouseOver();
+                if (hover) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+                if (lit) r.rect(x + 2, y + 1, 10, 9, 0xFF6A2FA8);
+                r.texRect(FieldCrystalClient.TEX.get("field_crystal/locate_small"), x + 3, y + 1, 8, 8, lit || hover ? 0xFFFFFFFF : 0xFF8A8A8A);
+                Font font = r.font();
+                int text = self ? VALUE : LIST_TEXT, st = o.get("st").getAsInt();
+                drawFit(r, font, at(o), x + 15, y + 2, 68, text, 0);
+                drawFit(r, font, str("tier." + o.get("t").getAsInt()), x + 85, y + 2, 42, text, 0);
+                int n = o.get("n").getAsInt(), b = o.get("b").getAsInt();
+                drawFit(r, font, n + " / " + b, x + 129, y + 2, 40, n >= b ? AMBER_D : text, 2);
+                drawFit(r, font, sn(o.get("d").getAsLong()), x + 171, y + 2, 38, text, 2);
+                drawFit(r, font, stateWord(st), x + 213, y + 2, 42, st == WardLogic.RUN ? 0xFF55E055 : st == WardLogic.LOW ? 0xFFFFC040 : 0xFFFF6060, 0);
+            }
+        }
+
         // ============================================================================================ text
 
         private List<Component> barTip() {
@@ -1437,16 +1843,50 @@ final class WardScreen extends ModularGuiScreen {
                 for (JsonElement e : msg.getAsJsonArray("bp")) biomePalette.add(e.getAsString());
                 ownClaim = msg.get("ot").getAsInt();
                 mapLoaded = true;
+                others = new ArrayList<>();
+                otherAt.clear();
+                if (msg.has("oc")) for (JsonElement e : msg.getAsJsonArray("oc")) {
+                    JsonObject o = e.getAsJsonObject();
+                    JsonArray c = o.getAsJsonArray("c");
+                    for (int i = 0; i + 1 < c.size(); i += 2)
+                        otherAt.computeIfAbsent(WardLogic.key(c.get(i).getAsInt(), c.get(i + 1).getAsInt()), x -> new ArrayList<>()).add(others.size());
+                    others.add(o);
+                }
+                if (focus >= others.size()) focus = -1;
+            }
+            if (msg.has("wl")) {
+                wl = msg.getAsJsonObject("wl");
+                refreshWardRows();
             }
             if (msg.has("err")) say("bad", "msg." + msg.get("err").getAsString(), str("share." + msg.get("share").getAsInt()));
+            if (msg.has("say")) reply(msg.getAsJsonObject("say"));
             refreshMobList();
+        }
+
+        /** Server answer to copy / paste / reset, with the real counts. */
+        private void reply(JsonObject r) {
+            JsonArray a = r.getAsJsonArray("n");
+            int[] n = new int[a.size()];
+            for (int i = 0; i < n.length; i++) n[i] = a.get(i).getAsInt();
+            switch (r.get("k").getAsString()) {
+                case "copied" -> say("good", "msg.copied", n[0]);
+                case "pasted_filters" -> say("good", "msg.pasted_filters");
+                case "pasted" -> {
+                    List<String> why = new ArrayList<>();
+                    String[] keys = {"skip.reach", "skip.budget", "skip.ward", "skip.claim"};
+                    for (int i = 0; i < 4; i++) if (n[2 + i] > 0) why.add(str(keys[i], n[2 + i]));
+                    say(n[0] == n[1] ? "good" : "amber", "msg.pasted", n[0], n[1], why.isEmpty() ? "" : " (" + String.join(", ", why) + ")");
+                }
+                case "reset" -> say("amber", "msg.reset_done");
+                default -> {}
+            }
         }
 
         private static WardLogic.Tuning tuning(JsonObject t) {
             return new WardLogic.Tuning(ints(t, "range"), ints(t, "budget"), ints(t, "loaded"), t.get("per").getAsLong(), ints(t, "pct")[0], ints(t, "pct")[1],
                     ints(t, "pct")[2], ints(t, "pct")[3], ints(t, "pct")[4], ints(t, "pct")[5], t.get("own").getAsLong(), t.get("extra").getAsLong(),
                     t.get("clear").getAsLong(), t.get("grace").getAsInt(), t.get("restart").getAsInt(), t.get("cap").getAsInt(), t.get("allowLoad").getAsBoolean(),
-                    t.get("claims").getAsBoolean(), t.get("plock").getAsBoolean(), t.get("mult").getAsDouble());
+                    t.get("claims").getAsBoolean(), t.get("plock").getAsBoolean(), t.get("mult").getAsDouble(), t.has("overlap") && t.get("overlap").getAsBoolean());
         }
 
         private static int[] ints(JsonObject o, String k) {
@@ -1463,6 +1903,7 @@ final class WardScreen extends ModularGuiScreen {
                 refreshMobList();
             }
             if (dragging && !Minecraft.getInstance().mouseHandler.isLeftPressed() && !Minecraft.getInstance().mouseHandler.isRightPressed()) paintEnd();
+            if (panning && !Minecraft.getInstance().mouseHandler.isMiddlePressed()) panning = false;
         }
 
         // ============================================================================================ scaled text

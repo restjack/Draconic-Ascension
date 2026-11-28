@@ -67,6 +67,24 @@ public class WardCrystalBlock extends EntityBlockBCore implements IHudBlock {
         tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.what").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.stats", 2 * tu.range()[t] + 1, 2 * tu.range()[t] + 1,
                 tu.budget()[t], tu.extraLoaded()[t], WardLogic.num(tu.scaled(tu.perChunk()))).withStyle(ChatFormatting.LIGHT_PURPLE));
+        var saved = stack.get(WardCrystals.SETTINGS.get());
+        if (saved != null) {
+            var tag = saved.copyTag();
+            int o = tag.getIntOr("opts", 0), list = tag.getIntOr("list", 0);
+            List<String> w = new java.util.ArrayList<>();
+            w.add(Component.translatable("tooltip.draconicascension.ward_crystal.chunks", tag.getLongArray("w").map(v -> v.length).orElse(1)).getString());
+            String p = "screen.draconicascension.ward_crystal.w.";
+            if (list == WardLogic.LIST_ALLOW) w.add(Component.translatable(p + "allow_only").getString());
+            else {
+                if (WardLogic.has(o, WardLogic.HOSTILE)) w.add(Component.translatable(p + "hostile").getString());
+                if (WardLogic.has(o, WardLogic.PASSIVE)) w.add(Component.translatable(p + "passive").getString());
+                if (list == WardLogic.LIST_DENY) w.add(Component.translatable(p + "deny").getString());
+            }
+            if (WardLogic.has(o, WardLogic.TP_LEAVE) || WardLogic.has(o, WardLogic.TP_ENTER)) w.add(Component.translatable(p + "tp").getString());
+            if (WardLogic.has(o, WardLogic.GRIEF_PICK) || WardLogic.has(o, WardLogic.GRIEF_BLAST)) w.add(Component.translatable(p + "grief").getString());
+            tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.configured", String.join(" · ", w)).withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.configured.info").withStyle(ChatFormatting.DARK_GRAY));
+        }
         super.appendHoverText(stack, tooltip);
     }
 

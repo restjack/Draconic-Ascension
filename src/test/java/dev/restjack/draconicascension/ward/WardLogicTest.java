@@ -33,6 +33,48 @@ class WardLogicTest {
     }
 
     @Test
+    void noDoubleWarding() {
+        assertEquals(Paint.OTHER_WARD, canWard(T, 1, 1, 1, 2, false, false, true));
+        assertEquals(Paint.OTHER_CLAIM, canWard(T, 1, 1, 1, 2, false, true, true)); // claim is named first
+        assertEquals(Paint.OUT_OF_RANGE, canWard(T, 1, 9, 0, 2, false, false, true));
+        Tuning overlap = new Tuning(T.range(), T.budget(), T.extraLoaded(), T.perChunk(), T.passivePct(), T.tpLeavePct(), T.tpEnterPct(),
+                T.tpPlayerPct(), T.griefPickPct(), T.griefBlastPct(), T.ownChunkLoad(), T.extraChunkLoad(), T.clearPerChunk(), T.graceSeconds(),
+                T.restartPercent(), T.serverLoadedCap(), T.loadingAllowed(), T.respectClaims(), T.playerLockAllowed(), T.costMultiplier(), true);
+        assertEquals(Paint.OK, canWard(overlap, 1, 1, 1, 2, false, false, true));
+    }
+
+    @Test
+    void patternShiftAndTrim() {
+        // 7x7 pattern (reach 3) put on a Basic crystal (reach 1, 9 chunks): only the 3x3 survives
+        long[] p = new long[49];
+        int i = 0;
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) p[i++] = key(dx, dz);
+        Applied a = applyPattern(T, 0, p, k -> false, k -> false);
+        assertEquals(9, a.kept().length);
+        assertEquals(49, a.total());
+        assertEquals(40, a.outOfReach());
+        assertEquals(key(0, 0), a.kept()[0]);
+        // another crystal holds (1, 0); a claim on (0, 1); own chunk is kept even if another ward covers it
+        a = applyPattern(T, 0, p, k -> k == key(0, 1), k -> k == key(1, 0) || k == key(0, 0));
+        assertEquals(7, a.kept().length);
+        assertEquals(1, a.otherWard());
+        assertEquals(1, a.otherClaim());
+        // budget trim keeps the nearest: Wyvern 25 from a full 15x15 Draconic pattern = the 5x5 core
+        long[] big = new long[225];
+        i = 0;
+        for (int dx = -7; dx <= 7; dx++) for (int dz = -7; dz <= 7; dz++) big[i++] = key(dx, dz);
+        a = applyPattern(T, 1, big, k -> false, k -> false);
+        assertEquals(25, a.kept().length);
+        for (long k : a.kept()) assertTrue(inRange(WardLogic.dx(k), WardLogic.dz(k), 2));
+        assertEquals(225 - 49, a.outOfReach());
+        assertEquals(49 - 25, a.noBudget());
+        // duplicates and a missing own chunk
+        a = applyPattern(T, 1, new long[]{key(1, 1), key(1, 1)}, k -> false, k -> false);
+        assertArrayEquals(new long[]{key(0, 0), key(1, 1)}, a.kept());
+        assertEquals(2, a.total());
+    }
+
+    @Test
     void loadingRules() {
         assertEquals(Paint.LOADING_OFF, canLoad(T, 1, 1, 0, false, true, false, 0, 0));
         assertEquals(Paint.NOT_WARDED, canLoad(T, 1, 1, 0, true, false, false, 0, 0));

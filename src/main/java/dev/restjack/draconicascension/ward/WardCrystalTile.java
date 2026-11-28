@@ -17,9 +17,13 @@ import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -143,6 +147,9 @@ public class WardCrystalTile extends TileCrystalBase {
 
     // ------------------------------------------------------------------ lifecycle
 
+    /** Who just placed this crystal: set in onTilePlaced, used once by applyImplicitComponents (which runs right after). */
+    private ServerPlayer placer;
+
     @Override
     public void onTilePlaced(BlockPlaceContext context, BlockState state) {
         super.onTilePlaced(context, state);
@@ -151,6 +158,132 @@ public class WardCrystalTile extends TileCrystalBase {
             ownerName = context.getPlayer().getGameProfile().name();
         }
         refreshPower();
+        if (context.getPlayer() instanceof ServerPlayer sp) {
+            placer = sp;
+            for (WardCrystalTile w : WardIndex.at(level, cx(), cz()))
+                if (w != this) {
+                    sp.sendSystemMessage(sameTeam(w, sp.getUUID())
+                            ? Component.translatable("msg.draconicascension.ward_crystal.placed_overlap", w.getBlockState().getBlock().getName(),
+                            w.worldPosition.getX(), w.worldPosition.getY(), w.worldPosition.getZ()).withStyle(ChatFormatting.GOLD)
+                            : Component.translatable("msg.draconicascension.ward_crystal.placed_overlap_other").withStyle(ChatFormatting.GOLD));
+                    break;
+                }
+        }
+    }
+
+    /** Is {@code w} owned by the viewer's team (privacy rule: other teams' wards show no position, owner or locate)? */
+    private static boolean sameTeam(WardCrystalTile w, UUID viewer) {
+        UUID t = WardFtb.teamOf(w.owner);
+        return t != null && t.equals(WardFtb.teamOf(viewer));
+    }
+
+    // ------------------------------------------------------------------ settings that travel (item component, copy / paste)
+
+    /** Filters, toggles and the chunk pattern (offsets from the crystal's chunk, so it can move). */
+    public CompoundTag settingsTag() {
+        CompoundTag t = new CompoundTag();
+        t.putLongArray("w", warded.toLongArray());
+        t.putLongArray("ld", loaded.toLongArray());
+        t.putInt("opts", opts);
+        t.putInt("list", listMode);
+        t.putString("mobs", String.join(",", mobs));
+        t.putInt("red", redstone);
+        t.putInt("share", share);
+        t.putBoolean("lock", ownerLock);
+        t.putInt("tier", getTier());
+        return t;
+    }
+
+    private boolean isDefault() {
+        return warded.size() == 1 && loaded.isEmpty() && opts == WardLogic.DEFAULT_OPTS && listMode == WardLogic.LIST_OFF && mobs.isEmpty()
+                && redstone == WardLogic.RS_IGNORE && share == WardLogic.SHARE_TEAM_EDIT && !ownerLock;
+    }
+
+    /**
+     * Apply saved settings. Filters and toggles always; the pattern only when {@code pattern} (shifted to this crystal, trimmed
+     * to reach / budget, skipping other crystals' chunks and other teams' claims); sharing + lock only when {@code sharing}.
+     * Returns what happened to the pattern, or null when it was not applied.
+     */
+    public WardLogic.Applied applySettings(CompoundTag tag, boolean pattern, boolean sharing) {
+        WardLogic.Tuning t = tuning();
+        opts = tag.getIntOr("opts", opts) & ((WardLogic.OV_HEAT << 1) - 1);
+        if (!t.playerLockAllowed()) opts &= ~WardLogic.TP_PLAYER;
+        if (!t.loadingAllowed()) opts &= ~WardLogic.LOADING;
+        listMode = WardLogic.clamp(tag.getIntOr("list", listMode), 0, 2);
+        mobs.clear();
+        for (String s : tag.getStringOr("mobs", "").split(",")) if (!s.isBlank() && mobs.size() < MOBS_MAX) mobs.add(s);
+        redstone = WardLogic.clamp(tag.getIntOr("red", redstone), 0, 2);
+        if (sharing) {
+            share = WardLogic.clamp(tag.getIntOr("share", share), 0, 2);
+            ownerLock = tag.getBooleanOr("lock", ownerLock);
+        }
+        WardLogic.Applied a = null;
+        if (pattern) {
+            a = WardLogic.applyPattern(t, getTier(), tag.getLongArray("w").orElse(new long[0]),
+                    k -> otherClaim(WardLogic.dx(k), WardLogic.dz(k)), k -> otherWard(WardLogic.dx(k), WardLogic.dz(k)));
+            warded.clear();
+            for (long k : a.kept()) warded.add(k);
+            loaded.clear();
+            if (loading()) for (long k : tag.getLongArray("ld").orElse(new long[0]))
+                if (k != WardLogic.key(0, 0) && warded.contains(k) && loaded.size() < t.extraLoaded()[getTier()]) loaded.add(k);
+        } else if (!loading()) loaded.clear();
+        clearDone = false;
+        changed();
+        return a;
+    }
+
+    /** Back to a fresh crystal (owner kept): shift + right-click with an empty hand, or the screen's Reset button. */
+    public void resetSettings() {
+        warded.clear();
+        warded.add(WardLogic.key(0, 0));
+        loaded.clear();
+        opts = WardLogic.DEFAULT_OPTS;
+        listMode = WardLogic.LIST_OFF;
+        mobs.clear();
+        redstone = WardLogic.RS_IGNORE;
+        share = WardLogic.SHARE_TEAM_EDIT;
+        ownerLock = false;
+        clearDone = false;
+        changed();
+    }
+
+    private void changed() {
+        if (!(level instanceof ServerLevel sl)) return;
+        reindex();
+        refreshPower();
+        syncTickets(sl);
+        updateBlock();
+        setChanged();
+    }
+
+    /** Chat line for a re-applied pattern: "20 / 25 chunks (3 outside reach, 2 warded by another crystal)". */
+    static MutableComponent appliedText(String key, WardLogic.Applied a) {
+        List<String> why = new ArrayList<>();
+        String p = "msg.draconicascension.ward_crystal.skip.";
+        if (a.outOfReach() > 0) why.add(Component.translatable(p + "reach", a.outOfReach()).getString());
+        if (a.noBudget() > 0) why.add(Component.translatable(p + "budget", a.noBudget()).getString());
+        if (a.otherWard() > 0) why.add(Component.translatable(p + "ward", a.otherWard()).getString());
+        if (a.otherClaim() > 0) why.add(Component.translatable(p + "claim", a.otherClaim()).getString());
+        return Component.translatable(key, a.kept().length, a.total(), why.isEmpty() ? "" : " (" + String.join(", ", why) + ")");
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (!isDefault()) components.set(WardCrystals.SETTINGS.get(), CustomData.of(settingsTag()));
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        CustomData d = components.get(WardCrystals.SETTINGS.get()); // read always, so the component is not kept on the block
+        ServerPlayer p = placer;
+        placer = null;
+        if (d == null || !(level instanceof ServerLevel)) return;
+        WardLogic.Applied a = applySettings(d.copyTag(), true, true);
+        if (p == null) return;
+        boolean all = a.kept().length == a.total();
+        p.sendSystemMessage(appliedText("msg.draconicascension.ward_crystal.restored", a).withStyle(all ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GOLD));
     }
 
     @Override
@@ -345,6 +478,16 @@ public class WardCrystalTile extends TileCrystalBase {
 
     @Override
     public InteractionResult onBlockUse(BlockState blockState, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
+            if (player instanceof ServerPlayer sp && hand == InteractionHand.MAIN_HAND) {
+                if (!canEdit(sp)) sp.sendOverlayMessage(Component.translatable("msg.draconicascension.ward_crystal.reset_denied").withStyle(ChatFormatting.RED));
+                else {
+                    resetSettings();
+                    sp.sendOverlayMessage(Component.translatable("msg.draconicascension.ward_crystal.reset").withStyle(ChatFormatting.LIGHT_PURPLE));
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (level.isClientSide() && hand == InteractionHand.MAIN_HAND) WardCrystals.openScreen.accept(worldPosition);
         return InteractionResult.SUCCESS;
     }
@@ -423,7 +566,18 @@ public class WardCrystalTile extends TileCrystalBase {
         tu.addProperty("claims", t.respectClaims());
         tu.addProperty("plock", t.playerLockAllowed());
         tu.addProperty("mult", t.costMultiplier());
+        tu.addProperty("overlap", t.allowOverlap());
         o.add("tu", tu);
+        CompoundTag clip = clipboard(viewer);
+        if (clip != null) {
+            JsonObject c = new JsonObject();
+            c.addProperty("n", clip.getLongArray("w").map(v -> v.length).orElse(1));
+            c.addProperty("t", clip.getIntOr("tier", 0));
+            c.addProperty("x", clip.getIntOr("x", 0));
+            c.addProperty("y", clip.getIntOr("y", 0));
+            c.addProperty("z", clip.getIntOr("z", 0));
+            o.add("clip", c);
+        }
         // stats
         JsonArray cr = new JsonArray();
         chunkRates().long2IntEntrySet().stream().sorted(Comparator.comparingInt((Map.Entry<Long, Integer> e) -> -e.getValue())).limit(64).forEach(e -> {
@@ -479,18 +633,150 @@ public class WardCrystalTile extends TileCrystalBase {
         JsonArray bp = new JsonArray();
         b.palette().forEach(bp::add);
         o.add("bp", bp);
+        o.add("oc", otherCrystals(viewer, vr));
         return o;
+    }
+
+    /**
+     * Other crystals warding chunks in view, each with those chunks (offsets from this crystal's chunk). Same-team crystals
+     * carry position, tier, owner, state and draw; other teams' only "mine": false (privacy).
+     */
+    private JsonArray otherCrystals(ServerPlayer viewer, int vr) {
+        Map<WardCrystalTile, JsonArray> seen = new java.util.IdentityHashMap<>();
+        List<WardCrystalTile> order = new ArrayList<>();
+        for (int dz = -vr; dz <= vr; dz++)
+            for (int dx = -vr; dx <= vr; dx++)
+                for (WardCrystalTile w : WardIndex.at(level, cx() + dx, cz() + dz)) {
+                    if (w == this) continue;
+                    JsonArray c = seen.get(w);
+                    if (c == null) {
+                        seen.put(w, c = new JsonArray());
+                        order.add(w);
+                    }
+                    c.add(dx);
+                    c.add(dz);
+                }
+        JsonArray out = new JsonArray();
+        for (WardCrystalTile w : order) {
+            JsonObject e = new JsonObject();
+            boolean mine = sameTeam(w, viewer.getUUID());
+            e.addProperty("mine", mine);
+            e.add("c", seen.get(w));
+            if (mine) describe(w, e);
+            out.add(e);
+        }
+        return out;
+    }
+
+    private static void describe(WardCrystalTile w, JsonObject e) {
+        e.addProperty("x", w.worldPosition.getX());
+        e.addProperty("y", w.worldPosition.getY());
+        e.addProperty("z", w.worldPosition.getZ());
+        e.addProperty("t", w.getTier());
+        e.addProperty("o", w.ownerName);
+        e.addProperty("st", w.state);
+        e.addProperty("d", w.draw);
+        e.addProperty("n", w.warded.size());
+        e.addProperty("b", w.tuning().budget()[w.getTier()]);
+    }
+
+    /** The Wards page: the viewer's team's crystals in this dimension (loaded ones; the index only holds those), nearest first. */
+    public JsonObject wardList(ServerPlayer viewer) {
+        JsonArray l = new JsonArray();
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet overlap = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        List<WardCrystalTile> mine = new ArrayList<>();
+        for (WardCrystalTile w : WardIndex.all(level)) if (w == this || sameTeam(w, viewer.getUUID())) mine.add(w);
+        mine.sort(Comparator.comparingDouble(w -> w.worldPosition.distSqr(worldPosition)));
+        for (WardCrystalTile w : mine) {
+            if (l.size() < 64) {
+                JsonObject e = new JsonObject();
+                describe(w, e);
+                e.addProperty("self", w == this);
+                l.add(e);
+            }
+            for (long k : w.warded) {
+                int x = w.cx() + WardLogic.dx(k), z = w.cz() + WardLogic.dz(k);
+                if (WardIndex.at(level, x, z).length > 1) overlap.add(ChunkPos.pack(x, z));
+            }
+        }
+        JsonObject o = new JsonObject();
+        o.add("l", l);
+        o.addProperty("all", mine.size());
+        o.addProperty("ov", overlap.size());
+        return o;
+    }
+
+    // ------------------------------------------------------------------ copy / paste (kept on the player, survives death)
+
+    private static final String CLIP = "draconicascension_ward_clipboard";
+
+    private static CompoundTag clipboard(ServerPlayer p) {
+        return p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG).getCompound(CLIP).orElse(null);
+    }
+
+    private void copyTo(ServerPlayer p) {
+        CompoundTag c = settingsTag();
+        c.putInt("x", worldPosition.getX());
+        c.putInt("y", worldPosition.getY());
+        c.putInt("z", worldPosition.getZ());
+        CompoundTag data = p.getPersistentData(), keep = data.getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+        keep.put(CLIP, c);
+        data.put(Player.PERSISTED_NBT_TAG, keep);
+    }
+
+    private boolean otherWard(int dx, int dz) {
+        for (WardCrystalTile w : WardIndex.at(level, cx() + dx, cz() + dz)) if (w != this) return true;
+        return false;
+    }
+
+    /** A short reply for the screen's status box: key under msg. plus number args. Taken by WardNet with the state. */
+    private JsonObject reply;
+
+    public JsonObject takeReply() {
+        JsonObject r = reply;
+        reply = null;
+        return r;
+    }
+
+    private void reply(String key, int... n) {
+        reply = new JsonObject();
+        reply.addProperty("k", key);
+        reply.add("n", ints(n));
     }
 
     /** A change from the screen. Validated here; the client is never trusted. Returns an error key, or null. */
     public String action(ServerPlayer player, JsonObject msg) {
         String a = msg.get("a").getAsString();
-        if (a.equals("get") || a.equals("map")) return null;
+        if (a.equals("get") || a.equals("map") || a.equals("wards")) return null;
+        boolean gm = player.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+        boolean team = owner == null || owner.equals(player.getUUID()) || WardFtb.sameTeam(owner, player.getUUID());
+        if (a.equals("copy")) {
+            if (!team && !gm) return "copy_other_team";
+            copyTo(player);
+            reply("copied", warded.size());
+            return null;
+        }
         if (!canEdit(player)) return "no_edit";
         WardLogic.Tuning t = tuning();
         int tier = getTier();
         boolean reindex = false;
+        String err = null;
         switch (a) {
+            case "paste" -> {
+                if (!team && !gm) return "paste_other_team";
+                CompoundTag clip = clipboard(player);
+                if (clip == null) return "clip_empty";
+                boolean pattern = msg.has("pattern") && msg.get("pattern").getAsBoolean();
+                WardLogic.Applied r = applySettings(clip, pattern, false);
+                if (r == null) reply("pasted_filters");
+                else reply("pasted", r.kept().length, r.total(), r.outOfReach(), r.noBudget(), r.otherWard(), r.otherClaim());
+                return null;
+            }
+            case "reset" -> {
+                resetSettings();
+                reply("reset");
+                return null;
+            }
             case "paint" -> {
                 String tool = msg.get("tool").getAsString();
                 boolean add = msg.get("add").getAsBoolean();
@@ -501,7 +787,9 @@ public class WardCrystalTile extends TileCrystalBase {
                     switch (tool) {
                         case "ward" -> {
                             if (add) {
-                                if (WardLogic.canWard(t, tier, dx, dz, warded.size(), warded.contains(k), otherClaim(dx, dz)) == WardLogic.Paint.OK) warded.add(k);
+                                var p = WardLogic.canWard(t, tier, dx, dz, warded.size(), warded.contains(k), otherClaim(dx, dz), otherWard(dx, dz));
+                                if (p == WardLogic.Paint.OK) warded.add(k);
+                                else if (p == WardLogic.Paint.OTHER_WARD) err = "other_ward_srv";
                             } else if (WardLogic.canUnward(dx, dz, warded.contains(k)) == WardLogic.Paint.OK) {
                                 warded.remove(k);
                                 loaded.remove(k);
@@ -527,7 +815,7 @@ public class WardCrystalTile extends TileCrystalBase {
                 for (int dx = -r; dx <= r; dx++)
                     for (int dz = -r; dz <= r; dz++) {
                         long k = WardLogic.key(dx, dz);
-                        if (!warded.contains(k) && !(t.respectClaims() && otherClaim(dx, dz))) cand.add(new long[]{(long) (dx * dx + dz * dz), k});
+                        if (!warded.contains(k) && !(t.respectClaims() && otherClaim(dx, dz)) && !(!t.allowOverlap() && otherWard(dx, dz))) cand.add(new long[]{(long) (dx * dx + dz * dz), k});
                     }
                 cand.sort(Comparator.comparingLong(v -> v[0]));
                 for (long[] v : cand) {
@@ -585,7 +873,7 @@ public class WardCrystalTile extends TileCrystalBase {
         if (level instanceof ServerLevel sl) syncTickets(sl);
         updateBlock();
         setChanged();
-        return null;
+        return err;
     }
 
     private boolean otherClaim(int dx, int dz) {

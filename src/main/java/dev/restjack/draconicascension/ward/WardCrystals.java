@@ -2,11 +2,17 @@ package dev.restjack.draconicascension.ward;
 
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
+import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
+import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -46,8 +52,29 @@ public final class WardCrystals {
                     .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PINK)
                     .strength(strength[t][0], strength[t][1]).noOcclusion().lightLevel(s -> 7), TechLevel.byIndex(t)));
             BLOCK_LIST.add(block);
-            ITEM_LIST.add(ITEMS.register(name, id -> new ItemBlockBCore(block.get(),
+            ITEM_LIST.add(ITEMS.register(name, id -> new CrystalItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())));
+        }
+    }
+
+    private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+    /**
+     * DA 1.3.0: a broken crystal's settings (filters, toggles, chunk pattern relative to its own chunk), like a shulker box's
+     * contents. Written by the loot table (copy_components), read back when placed, carried over by the fusion upgrade.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> SETTINGS = DATA.register("ward_settings",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+
+    /** The crystal item; the fusion upgrade (lower tier as catalyst) copies the settings onto the higher tier. */
+    static final class CrystalItem extends ItemBlockBCore implements IFusionDataTransfer {
+        CrystalItem(Block block, Item.Properties properties) {
+            super(block, properties);
+        }
+
+        @Override
+        public void transferIngredientData(ItemStack result, IFusionInventory inv, HolderLookup.Provider provider) {
+            CustomData d = inv.getCatalystStack().get(SETTINGS.get());
+            if (d != null) result.set(SETTINGS.get(), d);
         }
     }
 
@@ -61,6 +88,7 @@ public final class WardCrystals {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);
+        DATA.register(modBus);
         modBus.addListener(WardNet::register);
         modBus.addListener(WardTickets::register);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {

@@ -33,7 +33,7 @@ public final class Config {
     public static final ModConfigSpec.LongValue WARD_PER_CHUNK, WARD_OWN_LOAD, WARD_EXTRA_LOAD, WARD_CLEAR;
     public static final ModConfigSpec.IntValue WARD_PASSIVE, WARD_TP_LEAVE, WARD_TP_ENTER, WARD_TP_PLAYER, WARD_GRIEF_PICK, WARD_GRIEF_BLAST,
             WARD_GRACE, WARD_RESTART, WARD_SERVER_CAP;
-    public static final ModConfigSpec.BooleanValue WARD_LOADING, WARD_CLAIMS, WARD_PLAYER_LOCK;
+    public static final ModConfigSpec.BooleanValue WARD_LOADING, WARD_CLAIMS, WARD_PLAYER_LOCK, WARD_OVERLAP;
     public static final ModConfigSpec.DoubleValue WARD_MULT;
 
     static {
@@ -64,6 +64,8 @@ public final class Config {
         WARD_SERVER_CAP = B.comment("Most chunks all wards together may keep loaded (own chunks included).").defineInRange("maxLoadedChunksServer", 64, 0, 4096);
         WARD_CLAIMS = B.comment("Wards can't cover another FTB team's claimed chunks.").define("respectClaims", true);
         WARD_PLAYER_LOCK = B.comment("Allow the 'Players: lock pearls and chorus fruit' option.").define("allowPlayerTeleportLock", true);
+        WARD_OVERLAP = B.comment("Let two Ward Crystals ward the same chunk (both pay, cost split). Off: painting a chunk another crystal",
+                "already wards is refused. Overlaps that already exist in a world are left alone.").define("allowOverlap", false);
         B.pop();
     }
 
@@ -88,14 +90,14 @@ public final class Config {
         WardLogic.Tuning t = new WardLogic.Tuning(r, b, l, WARD_PER_CHUNK.get(), WARD_PASSIVE.get(), WARD_TP_LEAVE.get(),
                 WARD_TP_ENTER.get(), WARD_TP_PLAYER.get(), WARD_GRIEF_PICK.get(), WARD_GRIEF_BLAST.get(), WARD_OWN_LOAD.get(), WARD_EXTRA_LOAD.get(),
                 WARD_CLEAR.get(), WARD_GRACE.get(), WARD_RESTART.get(), WARD_SERVER_CAP.get(), WARD_LOADING.get(), WARD_CLAIMS.get(),
-                WARD_PLAYER_LOCK.get(), WARD_MULT.get());
+                WARD_PLAYER_LOCK.get(), WARD_MULT.get(), WARD_OVERLAP.get());
         wardTuning = t;
         DraconicAscension.LOG.info("Ward Crystal config: range {} maxChunks {} extraLoaded {} | {} OP/t per chunk x{} | surcharges passive {}% teleportLeave {}% "
                         + "teleportEnter {}% teleportPlayers {}% griefPickup {}% griefBlast {}% | own chunk {} OP/t, extra loaded {} OP/t, clear {} OP/chunk | "
-                        + "grace {} s, restart {}% | chunk loading {} (server cap {}) | respectClaims {} playerTeleportLock {}",
+                        + "grace {} s, restart {}% | chunk loading {} (server cap {}) | respectClaims {} playerTeleportLock {} allowOverlap {}",
                 Arrays.toString(r), Arrays.toString(b), Arrays.toString(l), t.perChunk(), t.costMultiplier(), t.passivePct(),
                 t.tpLeavePct(), t.tpEnterPct(), t.tpPlayerPct(), t.griefPickPct(), t.griefBlastPct(), t.ownChunkLoad(), t.extraChunkLoad(),
-                t.clearPerChunk(), t.graceSeconds(), t.restartPercent(), t.loadingAllowed(), t.serverLoadedCap(), t.respectClaims(), t.playerLockAllowed());
+                t.clearPerChunk(), t.graceSeconds(), t.restartPercent(), t.loadingAllowed(), t.serverLoadedCap(), t.respectClaims(), t.playerLockAllowed(), t.allowOverlap());
         for (int i = 0; i < 4; i++)
             if (WARD_BUDGET[i].get() > b[i])
                 DraconicAscension.LOG.warn("Ward Crystal {}: maxChunks {} is more than its reach holds; using {}", TIERS[i], WARD_BUDGET[i].get(), b[i]);

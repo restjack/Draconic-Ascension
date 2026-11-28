@@ -17,6 +17,13 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "include": ["draconicascension:ward_settings"],
+              "source": "block_entity"
+            }
+          ],
           "name": "draconicascension:chaotic_ward_crystal"
         }
       ],

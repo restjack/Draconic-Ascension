@@ -49,9 +49,12 @@ public final class WardNet {
                 if (!(level.getBlockEntity(pos) instanceof WardCrystalTile tile)) return;
                 String err = tile.action(player, msg);
                 if (!player.connection.hasChannel(Down.TYPE)) return;
-                boolean map = msg.get("a").getAsString().equals("map");
-                JsonObject out = map ? tile.mapState(player) : tile.screenState(player);
+                String a = msg.get("a").getAsString();
+                JsonObject out = a.equals("map") ? tile.mapState(player) : tile.screenState(player);
+                if (a.equals("wards")) out.add("wl", tile.wardList(player));
                 if (err != null) out.addProperty("err", err);
+                JsonObject reply = tile.takeReply();
+                if (reply != null) out.add("say", reply);
                 PacketDistributor.sendToPlayer(player, new Down(out.toString()));
             } catch (Exception e) {
                 DraconicAscension.LOG.warn("Ward Crystal action from {} failed: {}", player.getGameProfile().name(), payload.json(), e);

@@ -1,8 +1,11 @@
 package dev.restjack.draconicascension.ward;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.LongPredicate;
 
 /**
  * Ward Crystal rules with no Minecraft or Draconic types, so the unit test can load them.
@@ -42,9 +45,9 @@ public final class WardLogic {
     public record Tuning(int[] range, int[] budget, int[] extraLoaded, long perChunk, int passivePct, int tpLeavePct, int tpEnterPct,
                          int tpPlayerPct, int griefPickPct, int griefBlastPct, long ownChunkLoad, long extraChunkLoad, long clearPerChunk,
                          int graceSeconds, int restartPercent, int serverLoadedCap, boolean loadingAllowed, boolean respectClaims,
-                         boolean playerLockAllowed, double costMultiplier) {
+                         boolean playerLockAllowed, double costMultiplier, boolean allowOverlap) {
         public static final Tuning DEFAULT = new Tuning(new int[]{1, 3, 7, 12}, new int[]{9, 25, 100, 300}, new int[]{0, 2, 6, 12},
-                1000, 50, 50, 25, 25, 15, 15, 2000, 20000, 250_000, 30, 25, 64, true, true, true, 1.0);
+                1000, 50, 50, 25, 25, 15, 15, 2000, 20000, 250_000, 30, 25, 64, true, true, true, 1.0, false);
 
         public long scaled(long op) {
             return Math.round(op * costMultiplier);
@@ -80,15 +83,49 @@ public final class WardLogic {
 
     // ---------------------------------------------------------------------------------------------- painting
 
-    public enum Paint { OK, OUT_OF_RANGE, NO_BUDGET, OTHER_CLAIM, OWN_CHUNK, NOT_WARDED, LOADING_OFF, LOAD_CAP, NO_LOAD_TIER, SERVER_CAP, NO_CHANGE }
+    public enum Paint { OK, OUT_OF_RANGE, NO_BUDGET, OTHER_CLAIM, OTHER_WARD, OWN_CHUNK, NOT_WARDED, LOADING_OFF, LOAD_CAP, NO_LOAD_TIER, SERVER_CAP, NO_CHANGE }
 
-    /** Can this chunk be added to the ward? {@code count} = chunks warded now (the crystal's own included). */
     public static Paint canWard(Tuning t, int tier, int dx, int dz, int count, boolean already, boolean otherTeamClaim) {
+        return canWard(t, tier, dx, dz, count, already, otherTeamClaim, false);
+    }
+
+    /**
+     * Can this chunk be added to the ward? {@code count} = chunks warded now (the crystal's own included);
+     * {@code otherWard} = another crystal already wards it (refused unless allowOverlap, DA 1.3.0).
+     */
+    public static Paint canWard(Tuning t, int tier, int dx, int dz, int count, boolean already, boolean otherTeamClaim, boolean otherWard) {
         if (already) return Paint.NO_CHANGE;
         if (!inRange(dx, dz, t.range()[tier])) return Paint.OUT_OF_RANGE;
         if (otherTeamClaim && t.respectClaims()) return Paint.OTHER_CLAIM;
+        if (otherWard && !t.allowOverlap()) return Paint.OTHER_WARD;
         if (count >= t.budget()[tier]) return Paint.NO_BUDGET;
         return Paint.OK;
+    }
+
+    /** A saved chunk pattern re-applied to a crystal: chunks kept (own chunk first), pattern size, and why the rest was skipped. */
+    public record Applied(long[] kept, int total, int outOfReach, int noBudget, int otherWard, int otherClaim) {}
+
+    /**
+     * Re-apply a pattern (offsets relative to the crystal's chunk) with the paint rules: own chunk always kept, the rest
+     * nearest first, trimmed to reach and budget, skipping chunks another crystal holds or another team claims.
+     */
+    public static Applied applyPattern(Tuning t, int tier, long[] pattern, LongPredicate otherClaim, LongPredicate otherWard) {
+        long own = key(0, 0);
+        long[] rest = Arrays.stream(pattern).filter(k -> k != own).distinct().boxed()
+                .sorted(Comparator.comparingLong((Long k) -> (long) dx(k) * dx(k) + (long) dz(k) * dz(k)).thenComparingLong(k -> k))
+                .mapToLong(Long::longValue).toArray();
+        List<Long> kept = new ArrayList<>(List.of(own));
+        int reach = 0, budget = 0, ward = 0, claim = 0;
+        for (long k : rest) {
+            switch (canWard(t, tier, dx(k), dz(k), kept.size(), false, otherClaim.test(k), otherWard.test(k))) {
+                case OK -> kept.add(k);
+                case OUT_OF_RANGE -> reach++;
+                case NO_BUDGET -> budget++;
+                case OTHER_WARD -> ward++;
+                default -> claim++;
+            }
+        }
+        return new Applied(kept.stream().mapToLong(Long::longValue).toArray(), rest.length + 1, reach, budget, ward, claim);
     }
 
     public static Paint canUnward(int dx, int dz, boolean warded) {

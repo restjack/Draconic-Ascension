@@ -23,6 +23,35 @@ It needs our Draconic Evolution 26.1.2 port with the hooks this add-on uses:
 | Enchantments | Lets Draconic tools and armour take a chosen set of vanilla enchantments |
 | Chaos Island spacing | Sets Draconic's `chaosIslandSeparation` to 2000 (fits our End world border) |
 
+### Ward Crystal
+
+- **Map:** paint chunks to ward (and, with the anchor toggle, to keep loaded); right-click erases, Fill reach, Clear.
+  Mouse wheel zooms 1x / 2x / 3x around the cursor; middle-drag or the arrow keys move a zoomed map; a corner label and a
+  mini outline show where you are; the magnifier button resets the zoom.
+- **No double warding:** a chunk another crystal already wards can't be painted (config `allowOverlap`, default
+  `false`). Overlaps that already exist in a world stay and are counted on the Wards page.
+- **Other crystals:** your team's crystals show as violet diamonds on the map (an edge arrow when off the view); hovering a
+  chunk names the crystal covering it (tier, position, owner, running or not). Other teams' wards only show as "Another
+  team's ward": no position, owner, marker or Locate.
+- **Locate:** outlines a crystal in the world for 30 s, visible through walls (map button, or a row on the Wards page).
+- **Wards page:** your team's crystals in this dimension (loaded ones): position, tier, chunks, OP/t, status, totals and an
+  overlap count. Copy / Paste settings between your team's crystals ("Include chunk pattern" toggle, off by default;
+  the pattern is shifted, trimmed to reach / budget and skips other crystals' chunks), and Reset.
+- **Settings travel with the crystal:** a broken crystal keeps its settings on the item (tooltip "Configured: ..."); placed
+  again, everything comes back with the pattern re-applied around the new spot (you're told what was skipped). The fusion
+  upgrade to the next tier keeps them too. Shift + right-click with an empty hand resets a crystal (owner / team only).
+- Placing a crystal in a chunk another crystal wards tells you which one.
+
+Quick test: two crystals side by side, try to paint into the other's area (refused, named); zoom and pan the Chaotic map;
+hover the other crystal's chunks and Locate it; break a configured crystal, check the tooltip, place it elsewhere; upgrade
+one by fusion and place it; Copy on one, Paste (with and without pattern) on another; shift + right-click to reset; a
+second team's crystal shows no position.
+
+## Changelog
+
+- **1.3.0** Ward Crystal: map zoom / pan, no double warding (`allowOverlap`), other crystals on the map and in the hover
+  panel, Locate, Wards page, settings kept on the item and through the fusion upgrade, Copy / Paste / Reset.
+
 The Fusion Conductor and Core Monitor switches and the Conductor tier settings live in Draconic's own config
 (`config/brandon3055/DraconicEvolution.cfg`, sections Extras and Fusion Conductor).
 

@@ -26,7 +26,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * to it, for 10 s or until toggled off. Same approach as Draconic's Core Monitor highlight (MonitorHighlight, eli.8),
  * copied rather than called so we do not depend on a class only our DE fork has. Client only.
  */
-final class FieldHighlight {
+public final class FieldHighlight {
     private static final int DURATION = 20 * 10;
     private static final int RGB = 0x40F0E0;
 
@@ -40,7 +40,7 @@ final class FieldHighlight {
     private static final RenderType FILL = RenderType.create("draconicascension_field_highlight_fill", RenderSetup.builder(FILL_PIPELINE).createRenderSetup());
     private static final RenderType LINES = RenderType.create("draconicascension_field_highlight_lines", RenderSetup.builder(LINE_PIPELINE).createRenderSetup());
 
-    private record Mark(String dim, BlockPos from, BlockPos pos, long until) {}
+    private record Mark(String dim, BlockPos from, BlockPos pos, long until, int rgb) {}
 
     private static final List<Mark> MARKS = new ArrayList<>();
 
@@ -56,7 +56,7 @@ final class FieldHighlight {
         return level == null ? "" : level.dimension().identifier().toString();
     }
 
-    static boolean isOn(BlockPos pos) {
+    public static boolean isOn(BlockPos pos) {
         long t = now();
         String d = dim();
         return MARKS.stream().anyMatch(m -> m.pos.equals(pos) && m.dim.equals(d) && m.until > t);
@@ -64,12 +64,17 @@ final class FieldHighlight {
 
     /** Turns the highlight on (10 s) or off. Returns true if it is now on. */
     static boolean toggle(BlockPos crystal, BlockPos pos) {
+        return toggle(crystal, pos, DURATION, RGB);
+    }
+
+    /** Same, with its own length (ticks) and colour; the Ward Crystal's Locate uses 30 s in rose. */
+    public static boolean toggle(BlockPos crystal, BlockPos pos, int ticks, int rgb) {
         String d = dim();
         if (isOn(pos)) {
             MARKS.removeIf(m -> m.pos.equals(pos) && m.dim.equals(d));
             return false;
         }
-        MARKS.add(new Mark(d, crystal.immutable(), pos.immutable(), now() + DURATION));
+        MARKS.add(new Mark(d, crystal.immutable(), pos.immutable(), now() + ticks, rgb & 0xFFFFFF));
         return true;
     }
 
@@ -86,17 +91,17 @@ final class FieldHighlight {
         float pulse = 0.6F + 0.4F * (float) Math.sin((t + partialTicks) * Math.PI / 15); // 1.5 s
         for (Mark m : MARKS) {
             if (!m.dim.equals(d)) continue;
-            int line = ((int) (0xFF * pulse) << 24) | RGB;
+            int line = ((int) (0xFF * pulse) << 24) | m.rgb;
             pose.pushPose();
             pose.translate(m.pos.getX() - cam.x, m.pos.getY() - cam.y, m.pos.getZ() - cam.z);
             float a = -0.03F, b = 1.03F;
-            box(source.getBuffer(FILL), pose.last(), a, b, ((int) (0x40 * pulse) << 24) | RGB);
+            box(source.getBuffer(FILL), pose.last(), a, b, ((int) (0x40 * pulse) << 24) | m.rgb);
             source.endBatch(FILL);
             VertexConsumer vc = source.getBuffer(LINES);
             edges(vc, pose.last(), a, b, line);
             // crystal (its gem sits at y + 0.62) to the machine's centre
             line(vc, pose.last(), m.from.getX() - m.pos.getX() + 0.5F, m.from.getY() - m.pos.getY() + 0.62F,
-                    m.from.getZ() - m.pos.getZ() + 0.5F, 0.5F, 0.5F, 0.5F, (0x90 << 24) | RGB);
+                    m.from.getZ() - m.pos.getZ() + 0.5F, 0.5F, 0.5F, 0.5F, (0x90 << 24) | m.rgb);
             source.endBatch(LINES);
             pose.popPose();
         }

@@ -5,8 +5,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -55,6 +57,13 @@ public final class WardIndex {
         var map = LEVELS.get(level);
         if (map == null) return NONE;
         return map.getOrDefault(ChunkPos.pack(chunkX, chunkZ), NONE);
+    }
+
+    /** Every indexed crystal in this level (only crystals whose chunk is loaded are indexed). */
+    public static List<WardCrystalTile> all(Level level) {
+        List<WardCrystalTile> out = new ArrayList<>();
+        for (WardCrystalTile t : REGISTERED.keySet()) if (t.getLevel() == level) out.add(t);
+        return out;
     }
 
     public static boolean any(Level level) {
