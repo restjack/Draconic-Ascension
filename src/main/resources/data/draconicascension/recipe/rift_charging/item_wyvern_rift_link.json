@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:ingots/draconium",
+    "C": "draconicevolution:wyvern_core",
+    "W": "draconicevolution:wyvern_wireless_crystal",
+    "M": "draconicevolution:module_core",
+    "D": "draconicascension:dimensional_binding_card"
+  },
+  "pattern": [
+    "#D#",
+    "WMW",
+    "#C#"
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:item_wyvern_rift_link"
+  }
+}

@@ -1,0 +1,53 @@
+package dev.restjack.draconicascension.riftcharge;
+
+import com.brandon3055.brandonscore.api.hud.IHudBlock;
+import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+import java.util.List;
+
+/** Rift Charger block, three tiers (#41, lowest Wyvern per #68). Plain cube model; all behaviour is in {@link ChargerTile}. */
+public class ChargerBlock extends EntityBlockBCore implements IHudBlock {
+    public final int tier;
+
+    public ChargerBlock(Properties properties, int tier) {
+        super(properties);
+        this.tier = tier;
+        setBlockEntity(() -> RiftCharge.TILE.get(), true);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        String k = "tooltip.draconicascension.rift_charger.";
+        tooltip.add(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
+        Component range = tier == ChargeLogic.WYVERN ? Component.translatable(k + "range.blocks", ChargeConfig.get(ChargeConfig.WYVERN_RANGE))
+                : Component.translatable(k + "range." + ChargeLogic.TIER_NAMES[tier]);
+        tooltip.add(Component.translatable(k + "stats", ChargeLogic.CARD_SLOTS[tier], range,
+                ChargeLogic.shortNumber(ChargeConfig.get(ChargeConfig.CARD_RATE[tier]))).withStyle(ChatFormatting.LIGHT_PURPLE));
+        tooltip.add(Component.translatable(k + "how").withStyle(ChatFormatting.DARK_GRAY));
+        if (stack.get(RiftCharge.SETTINGS.get()) != null) tooltip.add(Component.translatable(k + "configured").withStyle(ChatFormatting.AQUA));
+        super.appendHoverText(stack, tooltip);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+                            @org.jetbrains.annotations.Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide() && placer instanceof Player p && level.getBlockEntity(pos) instanceof ChargerTile t)
+            t.setOwner(p, stack.get(RiftCharge.SETTINGS.get()) != null);
+    }
+
+    @Override
+    public void generateHudText(Level level, BlockPos pos, Player player, List<Component> displayList) {
+        if (!(level.getBlockEntity(pos) instanceof ChargerTile t)) return;
+        displayList.add(t.getDisplayName().copy().withStyle(ChatFormatting.ITALIC, ChatFormatting.LIGHT_PURPLE));
+        int used = 0;
+        for (int i = 0; i < t.cards; i++) if (!t.card(i).isEmpty()) used++;
+        displayList.add(Component.translatable("hud.draconicascension.rift_charger.cards", used, t.cards).withStyle(ChatFormatting.GRAY));
+    }
+}
