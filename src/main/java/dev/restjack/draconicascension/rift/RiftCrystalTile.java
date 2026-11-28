@@ -82,6 +82,9 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     private final long[] voidHist = new long[200];
     private int voidIdx;
 
+    /** Set by the client: the beams (RiftBeamFX) every client tick, and forgetting them when the tile goes. */
+    public static java.util.function.Consumer<RiftCrystalTile> clientTick = t -> {}, clientGone = t -> {};
+
     public RiftCrystalTile(BlockPos pos, BlockState state) {
         super(RiftContent.CRYSTAL_TILE.get(), techOf(state), pos, state);
         timer = Math.floorMod(pos.hashCode(), 20);
@@ -314,6 +317,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     public void tick() {
         if (level instanceof ServerLevel && isVoid()) voidTick();
         super.tick();
+        if (level != null && level.isClientSide()) clientTick.accept(this);
         if (!(level instanceof ServerLevel sl)) return;
         tickSent = tickGot = 0;
         if (surge > 0 || surgeCooldown > 0) {
@@ -623,6 +627,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     }
 
     private void unloaded() {
+        if (level != null && level.isClientSide()) clientGone.accept(this);
         if (!(level instanceof ServerLevel sl)) return;
         RiftChannel ch = RiftEngine.INSTANCE.channel(channel);
         RiftEngine.INSTANCE.unindex(this);

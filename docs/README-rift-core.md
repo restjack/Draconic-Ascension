@@ -20,7 +20,7 @@ Rift moves OP over long distances on **channels**. A channel belongs to a player
 
 ### Look
 
-Each crystal has a flat **portal ring** floating about a block above it: a Draconium rim around an End-portal starfield. While power moves, the starfield takes the channel colour and turns faster. When idle it is dim and slow. A thin beam rises from the crystal into the ring, and a wider sky beam rises out of the ring; both get brighter with flow (8 steps). The **Sky beam** toggle on the Extras page turns off both beams, but the ring stays. The Gate has a smaller, lower ring.
+Each crystal has a flat **portal ring** floating about a block above it: a Draconium rim around an End-portal starfield. While power moves, the starfield takes the channel colour and turns faster. When idle it is dim and slow. A thin beam rises from the crystal into the ring, and a wider sky beam rises out of the ring. They are drawn like Draconic's own crystal energy beams, in the channel colour, and get brighter and wider with flow (8 steps). Thinner beams of the same kind link crystals on the same channel within 48 blocks. The **Sky beam** toggle on the Extras page turns off both beams, but the ring stays. The Gate has a smaller, lower ring.
 
 ### How it works
 

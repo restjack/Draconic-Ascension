@@ -28,6 +28,8 @@ public final class RiftClient {
             if (msg.has("open")) mc.setScreen(new RiftScreen(BlockPos.ZERO, msg.get("open").getAsString()));
             else if (mc.screen instanceof RiftScreen screen) screen.receive(msg);
         }));
+        dev.restjack.draconicascension.rift.RiftCrystalTile.clientTick = RiftBeamFX::update;
+        dev.restjack.draconicascension.rift.RiftCrystalTile.clientGone = RiftBeamFX::forget;
         RiftContent.openScreen = pos -> Minecraft.getInstance().setScreen(new RiftScreen(pos, null));
     }
 
