@@ -1,0 +1,20 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "draconicascension:block/creative_rift_void_crystal"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "draconicascension:block/creative_rift_void_crystal",
+        "model": {
+          "type": "draconicascension:rift_crystal",
+          "tier": 4,
+          "void": true
+        }
+      }
+    ]
+  }
+}

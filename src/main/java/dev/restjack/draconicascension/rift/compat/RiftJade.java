@@ -74,6 +74,15 @@ public class RiftJade implements IWailaPlugin {
                 t.putBoolean("up", c.upgrade());
                 t.putInt("cmp", c.comparator());
                 t.putInt("surge", c.surgeLeft());
+                if (c.isVoid()) {
+                    t.putBoolean("void", true);
+                    t.putLong("vcap", c.voidCap());
+                    t.putLong("vlast", c.voidLast());
+                    t.putLong("vavg", c.voidAvg());
+                    t.putLong("vtotal", c.voidTotal());
+                    t.remove("mode");
+                    t.remove("m");
+                }
             } else if (accessor.getBlockEntity() instanceof RiftDeviceTile d) {
                 ch = RiftEngine.INSTANCE.channel(d.channel());
                 t.putString("st", d.status());
@@ -126,6 +135,12 @@ public class RiftJade implements IWailaPlugin {
             if (f.contains("m") && f.getLongOr("m", 0) > 0)
                 tooltip.add(Component.translatable(P + "buffer", s(f.getLongOr("e", 0)), s(f.getLongOr("m", 0))).withStyle(ChatFormatting.GOLD));
             if (f.getBooleanOr("al", false)) tooltip.add(Component.translatable("hud.draconicascension.rift.alarm").withStyle(ChatFormatting.RED));
+            if (f.getBooleanOr("void", false)) {
+                long cap = f.getLongOr("vcap", 0);
+                tooltip.add(Component.translatable(P + "void", s(f.getLongOr("vlast", 0)), s(f.getLongOr("vavg", 0)),
+                        cap <= 0 ? Component.translatable(P + "void_unlimited") : Component.literal(s(cap))).withStyle(ChatFormatting.DARK_PURPLE));
+                if (accessor.showDetails()) tooltip.add(Component.translatable(P + "void_total", s(f.getLongOr("vtotal", 0))).withStyle(ChatFormatting.DARK_GRAY));
+            }
             if (f.getIntOr("surge", 0) > 0) tooltip.add(Component.translatable(P + "surge", f.getIntOr("surge", 0)).withStyle(ChatFormatting.GREEN));
             if (accessor.showDetails()) {
                 if (f.contains("ch")) {

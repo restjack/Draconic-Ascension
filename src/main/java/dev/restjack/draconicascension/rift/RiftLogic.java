@@ -515,6 +515,62 @@ public final class RiftLogic {
         return s;
     }
 
+    // ------------------------------------------------------------------ Rift Void Crystal (creative energy trash can)
+
+    /** Intake presets in OP/t; 0 = unlimited. */
+    public static final long[] VOID_PRESETS = {1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000, 1_000_000_000, 0};
+    /** "Unlimited": what the void accepts per tick then (its buffer size). */
+    public static final long VOID_UNLIMITED = Long.MAX_VALUE / 4;
+
+    /** The void's buffer for a cap (it is emptied every tick, so the buffer IS the per-tick cap). */
+    public static long voidBuffer(long cap) {
+        return cap <= 0 ? VOID_UNLIMITED : cap;
+    }
+
+    /** How much of {@code offered} the void takes when it already took {@code taken} this tick. */
+    public static long voidAccept(long cap, long taken, long offered) {
+        if (offered <= 0) return 0;
+        return Math.max(0, Math.min(offered, voidBuffer(cap) - Math.max(0, taken)));
+    }
+
+    /** Comparator from intake: share of the cap, or (unlimited) 1 OP/t = 1 ... 1G OP/t = 15 on a log scale. */
+    public static int voidComparator(long intake, long cap) {
+        if (intake <= 0) return 0;
+        if (cap > 0) return comparator(intake, cap);
+        return clamp(1 + (int) (Math.log10(intake) * 14 / 9), 1, 15);
+    }
+
+    /** Adds without wrapping past Long.MAX_VALUE (total destroyed). */
+    public static long addCapped(long a, long b) {
+        long r = a + b;
+        return ((a ^ r) & (b ^ r)) < 0 ? Long.MAX_VALUE : r;
+    }
+
+    /**
+     * A typed amount: "2500", "10k", "2.5M", "1g", "1,000" (case and spaces ignored). "0", "inf", "unlimited" or "max"
+     * mean unlimited (0). Returns -1 when it can't be read or is negative.
+     */
+    public static long parseOp(String text) {
+        if (text == null) return -1;
+        String t = text.trim().toLowerCase(Locale.ROOT).replace(",", "").replace("_", "").replace(" ", "").replace("op/t", "").replace("op", "");
+        if (t.isEmpty()) return -1;
+        if (t.equals("inf") || t.equals("unlimited") || t.equals("max") || t.equals("∞")) return 0;
+        double mult = 1;
+        char last = t.charAt(t.length() - 1);
+        int i = "kmgt".indexOf(last);
+        if (i >= 0) {
+            mult = Math.pow(1000, i + 1);
+            t = t.substring(0, t.length() - 1);
+        }
+        try {
+            double v = Double.parseDouble(t) * mult;
+            if (Double.isNaN(v) || v < 0) return -1;
+            return v >= VOID_UNLIMITED ? 0 : Math.round(v);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
     // ------------------------------------------------------------------ text
 
     public static String shortNumber(long v) {
