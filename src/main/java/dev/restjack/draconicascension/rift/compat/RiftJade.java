@@ -1,0 +1,151 @@
+package dev.restjack.draconicascension.rift.compat;
+
+import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.rift.RiftChannel;
+import dev.restjack.draconicascension.rift.RiftCrystalBlock;
+import dev.restjack.draconicascension.rift.RiftCrystalTile;
+import dev.restjack.draconicascension.rift.RiftDeviceBlock;
+import dev.restjack.draconicascension.rift.RiftDeviceTile;
+import dev.restjack.draconicascension.rift.RiftEngine;
+import dev.restjack.draconicascension.rift.RiftLogic;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.IServerDataProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.IWailaClientRegistration;
+import snownee.jade.api.IWailaCommonRegistration;
+import snownee.jade.api.IWailaPlugin;
+import snownee.jade.api.WailaPlugin;
+import snownee.jade.api.config.IPluginConfig;
+
+/**
+ * Jade lines for every Rift block (#63): channel (in its colour), status, buffer / store, flow in and out, mode and
+ * sides summary; with details (Shift): owner, fee, chunk loading, wireless redstone, comparator. Jade loads this only
+ * when installed. Text is sent as translation keys + values, so the player's language is used on a dedicated server.
+ */
+@WailaPlugin(DraconicAscension.MODID)
+public class RiftJade implements IWailaPlugin {
+    static final Identifier UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "rift");
+    static final String KEY = "da_rift";
+
+    @Override
+    public void register(IWailaCommonRegistration registration) {
+        registration.registerBlockDataProvider(Data.INSTANCE, RiftCrystalTile.class);
+        registration.registerBlockDataProvider(Data.INSTANCE, RiftDeviceTile.class);
+    }
+
+    @Override
+    public void registerClient(IWailaClientRegistration registration) {
+        registration.registerBlockComponent(Tip.INSTANCE, RiftCrystalBlock.class);
+        registration.registerBlockComponent(Tip.INSTANCE, RiftDeviceBlock.class);
+    }
+
+    enum Data implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            CompoundTag t = new CompoundTag();
+            RiftChannel ch = null;
+            if (accessor.getBlockEntity() instanceof RiftCrystalTile c) {
+                ch = RiftEngine.INSTANCE.channel(c.channel());
+                t.putString("st", c.status());
+                t.putBoolean("on", c.online());
+                t.putLong("e", c.storedOP());
+                t.putLong("m", c.capOP());
+                t.putLong("in", c.lastSent() + c.faceIn());
+                t.putLong("out", c.lastGot() + c.faceOut());
+                t.putInt("mode", c.mode());
+                t.putLong("rate", c.rate());
+                int push = 0, pull = 0;
+                for (int i = 0; i < 6; i++) {
+                    if (c.face(i) == RiftLogic.FACE_PUSH) push++;
+                    if (c.face(i) == RiftLogic.FACE_PULL) pull++;
+                }
+                t.putInt("push", push);
+                t.putInt("pull", pull);
+                t.putString("owner", c.ownerName());
+                t.putBoolean("load", c.chunkLoaded());
+                t.putInt("wr", c.wireless());
+                t.putBoolean("up", c.upgrade());
+                t.putInt("cmp", c.comparator());
+                t.putInt("surge", c.surgeLeft());
+            } else if (accessor.getBlockEntity() instanceof RiftDeviceTile d) {
+                ch = RiftEngine.INSTANCE.channel(d.channel());
+                t.putString("st", d.status());
+                t.putBoolean("on", d.online());
+                t.putInt("kind", d.kind());
+                if (d.kind() == RiftLogic.KIND_CELL) {
+                    t.putLong("e", d.energy());
+                    t.putLong("m", d.cellCap());
+                }
+                t.putBoolean("al", d.alarming());
+                t.putString("owner", d.ownerName());
+                t.putInt("cmp", d.comparator());
+            } else return;
+            if (ch != null) {
+                t.putString("ch", ch.name);
+                t.putInt("col", ch.colour);
+                t.putLong("cin", ch.flowIn);
+                t.putLong("cout", ch.flowOut);
+                t.putLong("fees", ch.feesPaid);
+                long[] st = RiftEngine.INSTANCE.store(ch.id);
+                t.putLong("cs", st[0]);
+                t.putLong("cc", st[1]);
+                t.putInt("sig", ch.signal);
+            }
+            data.put(KEY, t);
+        }
+
+        @Override
+        public Identifier getUid() { return UID; }
+    }
+
+    enum Tip implements IBlockComponentProvider {
+        INSTANCE;
+
+        private static final String P = "jade.draconicascension.rift.";
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            CompoundTag f = accessor.getServerData().getCompoundOrEmpty(KEY);
+            if (f.isEmpty()) return;
+            if (f.contains("ch")) tooltip.add(Component.literal(f.getStringOr("ch", "")).withColor(f.getIntOr("col", 0xA850FF)));
+            else tooltip.add(Component.translatable(P + "no_channel").withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("hud.draconicascension.rift.status." + f.getStringOr("st", "no_channel"))
+                    .withStyle(f.getBooleanOr("on", false) ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
+            if (f.contains("mode")) {
+                tooltip.add(Component.translatable(P + "crystal", Component.translatable(P + "mode." + f.getIntOr("mode", 0)), s(f.getLongOr("rate", 0)),
+                        f.getIntOr("push", 0), f.getIntOr("pull", 0)).withStyle(ChatFormatting.DARK_PURPLE));
+                tooltip.add(Component.translatable(P + "flow", s(f.getLongOr("in", 0)), s(f.getLongOr("out", 0))).withStyle(ChatFormatting.GRAY));
+            }
+            if (f.contains("m") && f.getLongOr("m", 0) > 0)
+                tooltip.add(Component.translatable(P + "buffer", s(f.getLongOr("e", 0)), s(f.getLongOr("m", 0))).withStyle(ChatFormatting.GOLD));
+            if (f.getBooleanOr("al", false)) tooltip.add(Component.translatable("hud.draconicascension.rift.alarm").withStyle(ChatFormatting.RED));
+            if (f.getIntOr("surge", 0) > 0) tooltip.add(Component.translatable(P + "surge", f.getIntOr("surge", 0)).withStyle(ChatFormatting.GREEN));
+            if (accessor.showDetails()) {
+                if (f.contains("ch")) {
+                    tooltip.add(Component.translatable(P + "channel", s(f.getLongOr("cin", 0)), s(f.getLongOr("cout", 0)), s(f.getLongOr("fees", 0))).withStyle(ChatFormatting.DARK_GRAY));
+                    if (f.getLongOr("cc", 0) > 0)
+                        tooltip.add(Component.translatable(P + "store", s(f.getLongOr("cs", 0)), s(f.getLongOr("cc", 0))).withStyle(ChatFormatting.DARK_GRAY));
+                }
+                if (f.getIntOr("wr", 0) != 0) tooltip.add(Component.translatable(P + "wr." + f.getIntOr("wr", 0), f.getIntOr("sig", 0)).withStyle(ChatFormatting.DARK_GRAY));
+                if (f.getBooleanOr("load", false)) tooltip.add(Component.translatable(P + "loaded").withStyle(ChatFormatting.DARK_GRAY));
+                if (f.getBooleanOr("up", false)) tooltip.add(Component.translatable(P + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
+                tooltip.add(Component.translatable(P + "cmp", f.getIntOr("cmp", 0)).withStyle(ChatFormatting.DARK_GRAY));
+                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(Component.translatable(P + "owner", f.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
+
+        private static String s(long v) {
+            return RiftLogic.shortNumber(v);
+        }
+
+        @Override
+        public Identifier getUid() { return UID; }
+    }
+}

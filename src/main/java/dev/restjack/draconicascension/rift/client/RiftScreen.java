@@ -1,0 +1,1492 @@
+package dev.restjack.draconicascension.rift.client;
+
+import com.brandon3055.brandonscore.BCConfig;
+import com.brandon3055.brandonscore.client.BCGuiTextures;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
+import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
+import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiProvider;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
+import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
+import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
+import dev.restjack.draconicascension.rift.RiftLogic;
+import dev.restjack.draconicascension.rift.RiftNode;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.sounds.SoundEvents;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
+
+/**
+ * Every Rift screen (rule 5): Fusion Conductor style like the Ward Crystal screen (Brandon's Core modular GUI, theme +
+ * info + help top right, DE energy bar, 16 px icon toggles green = on / grey + red corner = off, a status line for every
+ * click, tooltips everywhere). 312 x 236, fits 320 x 240. One screen, pages by what it is for: a crystal or gate (Link,
+ * Sides, Network, Channel, Extras), a device (Link, Device, Network, Channel), or a remote channel from the Rift Binder
+ * (Network, Channel). State comes from RiftNet as JSON; controls change the local copy at once and the server answers.
+ */
+final class RiftScreen extends ModularGuiScreen {
+    private final View view;
+    private int poll;
+
+    RiftScreen(BlockPos pos, String remote) {
+        this(new View(pos, remote));
+    }
+
+    private RiftScreen(View view) {
+        super(view);
+        this.view = view;
+        getModularGui().setGuiTitle(view.title());
+    }
+
+    @Override
+    public void tick() {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || view.closed
+                || view.remote == null && (!(mc.level.getBlockEntity(view.pos) instanceof RiftNode) || mc.player.distanceToSqr(view.pos.getCenter()) > 15 * 15)) {
+            onClose();
+            return;
+        }
+        super.tick();
+        if (++poll % 10 == 0) view.send(view.pageName());
+    }
+
+    void receive(JsonObject msg) {
+        view.receive(msg);
+    }
+
+    static final int CRYSTAL = 0, LINK = 0, SIDES = 1, NETWORK = 2, CHANNEL = 3, EXTRAS = 4, DEVICE = 5;
+
+    private static final class View implements GuiProvider {
+        private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift");
+        private static final int W = 312, H = 236;
+        private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, VALUE = 0xFF7FD8FF,
+                IN_C = 0xFFC890FF, OUT_C = 0xFF4FF0E0;
+        private static final String[] FACES = {"down", "up", "north", "south", "west", "east"};
+        private static final String[] FACE_ICON = {"face_off", "face_push", "face_pull"};
+        private static final String[] MODE_ICON = {"mode_in", "mode_out", "mode_both"};
+        private static final String[] VIS_ICON = {"vis_private", "vis_team", "vis_public"};
+        private static final String[] BAL_ICON = {"bal_priority", "bal_rr", "bal_even", "bal_lowest"};
+        private static final String[] WR_ICON = {"wr_off", "wr_send", "wr_recv"};
+        private static final String[] ROLE_KEYS = {"owner", "manager", "member", "send", "receive", "viewer", "none"};
+        private static int lastTab;
+
+        final BlockPos pos;
+        final String remote;
+        private JsonObject s = new JsonObject();
+        private boolean loaded, closed;
+        private int tab;
+        private Component flash;
+        private long flashUntil;
+        private String nameText = "", playerText = "";
+        private GuiList<Integer> chanRows, netRows, roleRows, logRows;
+        private boolean deleteArmed;
+
+        View(BlockPos pos, String remote) {
+            this.pos = pos;
+            this.remote = remote;
+            tab = remote != null ? NETWORK : lastTab;
+            if (!tabs().contains(tab)) tab = tabs().get(0);
+        }
+
+        Component title() {
+            var level = Minecraft.getInstance().level;
+            if (remote != null || level == null) return Component.translatable("screen.draconicascension.rift.remote");
+            return level.getBlockState(pos).getBlock().getName();
+        }
+
+        /** -1 remote, 0 crystal, 1..4 device kinds; from the block before the first state arrives. */
+        private int kind() {
+            if (s.has("kind")) return s.get("kind").getAsInt();
+            if (remote != null) return -1;
+            var level = Minecraft.getInstance().level;
+            return level != null && level.getBlockEntity(pos) instanceof RiftNode n ? n.riftKind() : 0;
+        }
+
+        private List<Integer> tabs() {
+            int k = kind();
+            if (k < 0) return List.of(NETWORK, CHANNEL);
+            if (k == RiftLogic.KIND_CRYSTAL) return List.of(LINK, SIDES, NETWORK, CHANNEL, EXTRAS);
+            return List.of(LINK, DEVICE, NETWORK, CHANNEL);
+        }
+
+        String pageName() {
+            return tab == NETWORK ? "net" : tab == CHANNEL ? "chan" : "get";
+        }
+
+        // -------------------------------------------------------------------------------------- small helpers
+
+        private static MutableComponent tr(String key, Object... args) {
+            return TOOLKIT.translate(key, args);
+        }
+
+        private static MutableComponent tr(ChatFormatting f, String key, Object... args) {
+            return TOOLKIT.translate(key, args).withStyle(f);
+        }
+
+        private static String str(String key, Object... args) {
+            return tr(key, args).getString();
+        }
+
+        private long l(String k) {
+            return s.has(k) && !s.get(k).isJsonNull() ? s.get(k).getAsLong() : 0;
+        }
+
+        private int i(String k) {
+            return s.has(k) && !s.get(k).isJsonNull() ? s.get(k).getAsInt() : 0;
+        }
+
+        private boolean b(String k) {
+            return s.has(k) && !s.get(k).isJsonNull() && s.get(k).getAsBoolean();
+        }
+
+        private String t(String k) {
+            return s.has(k) && !s.get(k).isJsonNull() ? s.get(k).getAsString() : "";
+        }
+
+        private JsonArray a(String k) {
+            return s.has(k) && s.get(k).isJsonArray() ? s.getAsJsonArray(k) : new JsonArray();
+        }
+
+        private JsonObject tu() {
+            return s.has("tu") ? s.getAsJsonObject("tu") : new JsonObject();
+        }
+
+        private boolean hasChannel() {
+            return !t("ch").isEmpty();
+        }
+
+        private RiftLogic.Role role() {
+            return hasChannel() ? RiftLogic.Role.of(i("role")) : RiftLogic.Role.NONE;
+        }
+
+        private static String sn(long v) {
+            return RiftLogic.shortNumber(v);
+        }
+
+        private static ChatFormatting good(boolean on) {
+            return on ? (BCConfig.darkMode ? ChatFormatting.GREEN : ChatFormatting.DARK_GREEN) : (BCConfig.darkMode ? ChatFormatting.RED : ChatFormatting.DARK_RED);
+        }
+
+        private static int th(String which) {
+            boolean d = BCConfig.darkMode;
+            return switch (which) {
+                case "good" -> d ? 0xFF55E055 : 0xFF0F6A14;
+                case "bad" -> d ? 0xFFFF6060 : 0xFF9A1010;
+                case "amber" -> d ? 0xFFFFC040 : 0xFF7A4A00;
+                default -> d ? 0xFF8A8A8A : 0xFF505050;
+            };
+        }
+
+        private static MutableComponent onOff(boolean on) {
+            return tr(on ? "on" : "off").withStyle(good(on));
+        }
+
+        private void say(Component c) {
+            flash = c;
+            flashUntil = System.currentTimeMillis() + 5000;
+        }
+
+        private void say(String kind, String key, Object... args) {
+            say(tr(key, args).withColor(th(kind) & 0xFFFFFF));
+        }
+
+        private boolean editable() {
+            if (!loaded) return false;
+            if (b("edit")) return true;
+            say("bad", "msg.no_edit");
+            return false;
+        }
+
+        private boolean manager() {
+            if (!loaded) return false;
+            if (!hasChannel()) {
+                say("bad", "msg.no_channel");
+                return false;
+            }
+            if (role().manage) return true;
+            say("bad", "msg.not_manager");
+            return false;
+        }
+
+        private static void click() {
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+        }
+
+        // -------------------------------------------------------------------------------------- build
+
+        @Override
+        public GuiElement<?> createRootElement(ModularGui gui) {
+            GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
+            GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
+            Constraints.bind(bg, root.getContentElement());
+            return root;
+        }
+
+        @Override
+        public void buildGui(ModularGui gui) {
+            gui.initStandardGui(W, H);
+            GuiElement<?> root = gui.getRoot();
+            TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
+
+            ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
+            buttons.addButton(TOOLKIT::createThemeButton);
+            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
+                    .onPress(() -> say("good", "msg.info")));
+            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, () -> FieldCrystalClient.TEX.get("rift/help"))
+                    .setTooltip(() -> List.of(tr("help"), tr(ChatFormatting.GRAY, "help.info")))
+                    .onPress(() -> {
+                        say("good", "msg.help");
+                        JsonObject m = new JsonObject();
+                        m.addProperty("page", tab == NETWORK ? "rift_network" : tab == CHANNEL ? "rift_channels" : kind() > 0 ? "rift_devices" : "rift_crystal");
+                        send("help", m);
+                    }));
+
+            var bar = TOOLKIT.createEnergyBar(root, null);
+            bar.bar().setEnergy(() -> l("e")).setCapacity(() -> Math.max(1L, l("m")));
+            place(bar.container(), root, 5, 16, 14, 216);
+            bar.container().setTooltip(this::barTip);
+            bar.bar().setTooltip(this::barTip);
+            bar.container().setEnabled(() -> kind() == RiftLogic.KIND_CRYSTAL || kind() == RiftLogic.KIND_CELL);
+
+            String[] tabIcons = {"tab_link", "tab_sides", "tab_network", "tab_channel", "tab_extras", "tab_device"};
+            String[] tabKeys = {"link", "sides", "network", "channel", "extras", "device"};
+            for (int k = 0; k < 6; k++) {
+                int tb = k;
+                // the slot follows the order of this screen's tabs
+                GuiButton btn = toggle(root, 0, 16, () -> tabIcons[tb], () -> tab == tb, () -> {
+                    tab = tb;
+                    if (remote == null) lastTab = tb;
+                    deleteArmed = false;
+                    say("good", "msg.page", str("tab." + tabKeys[tb]));
+                    send(pageName());
+                }, () -> List.of(tr("tab." + tabKeys[tb]), tr(ChatFormatting.GRAY, "tab." + tabKeys[tb] + ".info")));
+                btn.setEnabled(() -> tabs().contains(tb));
+                btn.constrain(LEFT, dynamic(() -> root.xMin() + 24 + 18 * Math.max(0, tabs().indexOf(tb))));
+            }
+            // channel chip next to the tabs
+            GuiElement<?> chip = new Chip(root);
+            place(chip, root, 120, 16, 172, 16);
+
+            buildLink(root);
+            buildSides(root);
+            buildNetwork(root);
+            buildChannel(root);
+            buildExtras(root);
+            buildDevice(root);
+
+            GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
+            place(status, root, 24, 208, 283, 24);
+            status.setTooltip(() -> List.of(tr("status"), tr(ChatFormatting.GRAY, "status.info1"), tr(ChatFormatting.GRAY, "status.info2")));
+            label(status, 3, 3, 277, this::statusLine, () -> Palette.SubItem.text(), 0);
+            label(status, 3, 13, 277, this::summaryLine, () -> Palette.SubItem.text(), 0);
+            send(pageName());
+        }
+
+        private static <E extends GuiElement<?>> E place(E e, GuiElement<?> parent, double x, double y, double w, double h) {
+            e.constrain(LEFT, relative(parent.get(LEFT), x)).constrain(TOP, relative(parent.get(TOP), y))
+                    .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
+            return e;
+        }
+
+        private static Supplier<Material> icon(Supplier<String> name) {
+            return () -> {
+                String n = name.get();
+                return FieldCrystalClient.TEX.get(n.contains("/") ? n : "rift/" + n);
+            };
+        }
+
+        /** 16 px toggle like the Conductor's: green with the icon when on; dimmed icon plus a red corner when off. */
+        private GuiButton toggle(GuiElement<?> parent, double x, double y, Supplier<String> icon, Supplier<Boolean> state, Runnable press, Supplier<List<Component>> tip) {
+            GuiButton button = TOOLKIT.createFlat3DButton(parent, null).onPress(press).setToggleMode(state);
+            button.setTooltip(tip);
+            place(button, parent, x, y, 16, 16);
+            inset(new GuiRectangle(button).fill(0xB040C040).setEnabled(state), button);
+            Constraints.bind(new GuiTexture(button, icon(icon)), button);
+            inset(new GuiRectangle(button).fill(0x90202020).setEnabled(() -> !state.get()), button);
+            new GuiRectangle(button).fill(0xFFD03030).setEnabled(() -> !state.get())
+                    .constrain(RIGHT, relative(button.get(RIGHT), -1)).constrain(BOTTOM, relative(button.get(BOTTOM), -1))
+                    .constrain(WIDTH, literal(4)).constrain(HEIGHT, literal(4));
+            return button;
+        }
+
+        private static void inset(GuiRectangle r, GuiButton b) {
+            r.constrain(LEFT, relative(b.get(LEFT), 1)).constrain(TOP, relative(b.get(TOP), 1))
+                    .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1));
+        }
+
+        /** Plain button whose icon shows the mode: click = next, right-click = back. */
+        private GuiButton cycle(GuiElement<?> parent, double x, double y, Supplier<String> icon, Runnable next, Runnable back, Supplier<List<Component>> tip) {
+            GuiButton b = TOOLKIT.createFlat3DButton(parent, null).setTooltip(tip).onPress(next, GuiButton.LEFT_CLICK).onPress(back, GuiButton.RIGHT_CLICK);
+            place(b, parent, x, y, 16, 16);
+            Constraints.bind(new GuiTexture(b, icon(icon)), b);
+            return b;
+        }
+
+        private GuiButton action(GuiElement<?> parent, double x, double y, String icon, Runnable press, Supplier<List<Component>> tip) {
+            GuiButton b = TOOLKIT.createFlat3DButton(parent, null).setTooltip(tip).onPress(press, GuiButton.LEFT_CLICK).onPress(press, GuiButton.RIGHT_CLICK);
+            place(b, parent, x, y, 16, 16);
+            Constraints.bind(new GuiTexture(b, icon(() -> icon)), b);
+            return b;
+        }
+
+        private Label label(GuiElement<?> parent, double x, double y, double w, Supplier<Component> text, IntSupplier colour, int align) {
+            return place(new Label(parent, text, colour, align, 1F), parent, x, y, w, 9);
+        }
+
+        private Label small(GuiElement<?> parent, double x, double y, double w, Supplier<Component> text, IntSupplier colour) {
+            return place(new Label(parent, text, colour, 0, 0.85F), parent, x, y, w, 8);
+        }
+
+        private GuiElement<?> page(GuiElement<?> root, int which) {
+            GuiElement<?> p = new GuiRectangle(root).setEnabled(() -> tab == which && tabs().contains(which));
+            Constraints.bind(p, root);
+            return p;
+        }
+
+        private GuiRectangle box(GuiElement<?> page, double x, double y, double w, double h) {
+            GuiRectangle r = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
+            place(r, page, x, y, w, h);
+            return r;
+        }
+
+        private GuiTextField field(GuiElement<?> page, double x, double y, double w, Supplier<String> get, java.util.function.Consumer<String> set, String hint,
+                                   Supplier<List<Component>> tip) {
+            var f = TOOLKIT.createTextField(page);
+            place(f.container(), page, x, y, w, 13);
+            GuiTextField tf = f.field().setMaxLength(32).setSuggestion(tr(hint));
+            tf.setTextState(TextState.create(get, set));
+            f.container().setTooltip(tip);
+            return tf;
+        }
+
+        private <T> GuiList<T> list(GuiElement<?> page, double x, double y, double w, double h, java.util.function.BiFunction<GuiList<T>, T, ? extends GuiElement<?>> rows, Supplier<Component> empty) {
+            GuiRectangle frame = box(page, x, y, w, h);
+            GuiList<T> l = new GuiList<T>(frame).setDisplayBuilder(rows).setItemSpacing(0);
+            Constraints.bind(l, frame, 1);
+            label(frame, 4, 6, w - 8, empty, () -> DIM, 0).setEnabled(() -> l.getList().isEmpty());
+            var scroll = TOOLKIT.vanillaScrollBar(page, Axis.Y);
+            place(scroll.container(), page, x + w + 1, y, 9, h);
+            scroll.slider().setSliderState(l.scrollState()).setScrollableElement(l);
+            return l;
+        }
+
+        private static void fill(GuiList<Integer> l, int n) {
+            if (l == null || l.getList().size() == n) return;
+            l.getList().clear();
+            for (int k = 0; k < n; k++) l.getList().add(k);
+            l.markDirty();
+        }
+
+        // ============================================================================================ Link page (#8, #9, #10, #15)
+
+        private void buildLink(GuiElement<?> root) {
+            GuiElement<?> page = page(root, LINK);
+            label(page, 24, 36, 180, () -> tr("channels", a("list").size()), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("channels.tip"), tr(ChatFormatting.GRAY, "channels.info1"), tr(ChatFormatting.GRAY, "channels.info2")));
+            chanRows = list(page, 24, 47, 176, 157, (parent, k) -> new ChanRow(parent, k), () -> tr(loaded ? "channels.none" : "loading"));
+
+            GuiRectangle cur = box(page, 212, 36, 95, 52);
+            cur.setTooltip(() -> List.of(tr("current"), tr(ChatFormatting.GRAY, "current.info")));
+            label(cur, 3, 3, 89, () -> hasChannel() ? Component.literal(t("chn")).withColor(i("chc")) : tr("no_channel"), () -> hasChannel() ? 0xFFFFFFFF : DIM, 0);
+            small(cur, 3, 13, 89, () -> hasChannel() ? tr("by", t("team").isEmpty() ? t("cho") : t("team")) : tr("pick"), () -> DIM);
+            small(cur, 3, 22, 89, () -> hasChannel() ? tr("role_is", str("role." + ROLE_KEYS[role().ordinal()])) : Component.empty(), () -> DIM);
+            small(cur, 3, 31, 89, () -> hasChannel() ? tr("members_n", i("online"), i("members")) : Component.empty(), () -> DIM);
+            small(cur, 3, 40, 89, () -> hasChannel() ? tr("vis." + i("vis")) : Component.empty(), () -> DIM);
+
+            // mode (crystals): in / out / both
+            for (int m = 0; m < 3; m++) {
+                int md = m;
+                toggle(page, 212 + m * 18, 92, () -> MODE_ICON[md], () -> i("mode") == md, () -> setMode(md),
+                        () -> List.of(tr("mode." + md), tr(ChatFormatting.GRAY, "mode." + md + ".info"), tr(ChatFormatting.DARK_GRAY, "mode.need")))
+                        .setEnabled(() -> kind() == RiftLogic.KIND_CRYSTAL);
+            }
+            action(page, 291, 92, "ch_leave", this::leave, () -> List.of(tr("leave"), tr(ChatFormatting.GRAY, "leave.info")));
+
+            field(page, 212, 116, 95, () -> nameText, v -> nameText = v, "new_name", () -> List.of(tr("new_name.tip"), tr(ChatFormatting.GRAY, "new_name.info")));
+            action(page, 212, 132, "ch_new", () -> create(false), () -> List.of(tr("create"), tr(ChatFormatting.GRAY, "create.info", tu().has("perP") ? tu().get("perP").getAsInt() : 0)));
+            action(page, 230, 132, "vis_team", () -> create(true), () -> List.of(tr("create_team"), tr(ChatFormatting.GRAY, "create_team.info", tu().has("perT") ? tu().get("perT").getAsInt() : 0)));
+            small(page, 250, 136, 57, () -> tr("create.hint"), () -> DIM);
+            small(page, 212, 154, 95, () -> tr("link.foot1"), () -> DIM);
+            small(page, 212, 163, 95, () -> tr("link.foot2"), () -> DIM);
+            small(page, 212, 172, 95, () -> tr("link.foot3"), () -> DIM);
+        }
+
+        private void setMode(int m) {
+            if (!editable()) return;
+            s.addProperty("mode", m);
+            say("good", "msg.mode", str("mode." + m));
+            JsonObject o = new JsonObject();
+            o.addProperty("v", m);
+            send("mode", o);
+        }
+
+        private void leave() {
+            if (!editable()) return;
+            if (!hasChannel() && t("chId").isEmpty()) {
+                say("bad", "msg.no_channel");
+                return;
+            }
+            say("amber", "msg.leaving");
+            send("leave");
+        }
+
+        private void create(boolean team) {
+            if (!editable()) return;
+            String n = RiftLogic.cleanName(nameText);
+            say("good", "msg.creating", n);
+            JsonObject o = new JsonObject();
+            o.addProperty("name", n);
+            o.addProperty("team", team);
+            send("create", o);
+            nameText = "";
+        }
+
+        private JsonObject chan(int k) {
+            JsonArray l = a("list");
+            return k < l.size() ? l.get(k).getAsJsonObject() : null;
+        }
+
+        /** A channel: sigil in its colour, name, owner, visibility, members. Click = join. */
+        private final class ChanRow extends GuiElement<ChanRow> implements BackgroundRender {
+            private final int k;
+
+            ChanRow(@NotNull GuiParent<?> parent, int k) {
+                super(parent);
+                this.k = k;
+                constrain(HEIGHT, literal(12));
+                setTooltip(this::tip);
+                setTooltipDelay(5);
+            }
+
+            private List<Component> tip() {
+                JsonObject c = chan(k);
+                if (c == null) return List.of();
+                List<Component> l = new ArrayList<>();
+                l.add(Component.literal(c.get("n").getAsString()).withColor(c.get("c").getAsInt()));
+                l.add(tr(ChatFormatting.GRAY, "by", c.get("o").getAsString()));
+                l.add(tr(ChatFormatting.GRAY, "vis." + c.get("v").getAsInt()));
+                l.add(tr(ChatFormatting.GRAY, "role_is", str("role." + ROLE_KEYS[c.get("r").getAsInt()])));
+                l.add(tr(ChatFormatting.GRAY, "members", c.get("m").getAsInt()));
+                boolean cur = c.get("id").getAsString().equals(t("ch"));
+                l.add(cur ? tr(ChatFormatting.YELLOW, "row.current") : tr(ChatFormatting.DARK_AQUA, "row.join"));
+                return l;
+            }
+
+            @Override
+            public boolean mouseClicked(double mx, double my, int button) {
+                JsonObject c = chan(k);
+                if (c == null || !isMouseOver() || button != 0) return false;
+                click();
+                if (c.get("id").getAsString().equals(t("ch"))) {
+                    say("amber", "msg.already", c.get("n").getAsString());
+                    return true;
+                }
+                if (!editable()) return true;
+                say("good", "msg.joining", c.get("n").getAsString());
+                JsonObject o = new JsonObject();
+                o.addProperty("id", c.get("id").getAsString());
+                send("join", o);
+                return true;
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                JsonObject c = chan(k);
+                if (c == null) return;
+                double x = xMin(), y = yMin();
+                boolean cur = c.get("id").getAsString().equals(t("ch"));
+                if (cur) r.rect(x, y, xSize(), ySize(), 0x40A850FF);
+                if (isMouseOver()) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+                r.texRect(FieldCrystalClient.TEX.get("rift/sigil_" + c.get("i").getAsInt()), x + 1, y, 12, 12, 0xFF000000 | c.get("c").getAsInt());
+                Font font = r.font();
+                drawFit(r, font, c.get("n").getAsString(), x + 15, y + 2, 82, cur ? VALUE : LIST_TEXT, 0);
+                drawFit(r, font, c.get("o").getAsString(), x + 99, y + 2, 46, DIM, 0);
+                r.texRect(FieldCrystalClient.TEX.get("rift/" + VIS_ICON[c.get("v").getAsInt()]), x + 147, y + 1, 10, 10, 0xFFFFFFFF);
+                drawFit(r, font, String.valueOf(c.get("m").getAsInt()), x + 158, y + 2, 14, DIM, 2);
+            }
+        }
+
+        // ============================================================================================ Sides page (#11, #12, #28, #40, #58, #60)
+
+        private void buildSides(GuiElement<?> root) {
+            GuiElement<?> page = page(root, SIDES);
+            label(page, 24, 36, 120, () -> tr("faces"), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("faces"), tr(ChatFormatting.GRAY, "faces.info1"), tr(ChatFormatting.GRAY, "faces.info2"), tr(ChatFormatting.GRAY, "cycle.info")));
+            // two columns: up / north / west, down / south / east
+            int[] order = {1, 2, 4, 0, 3, 5};
+            for (int k = 0; k < 6; k++) {
+                int face = order[k];
+                double x = 24 + (k / 3) * 60, y = 48 + (k % 3) * 20;
+                cycle(page, x, y, () -> FACE_ICON[faceMode(face)], () -> cycleFace(face, 1), () -> cycleFace(face, -1),
+                        () -> List.of(tr("face." + FACES[face]), tr(ChatFormatting.YELLOW, "face_mode." + faceMode(face)), tr(ChatFormatting.GRAY, "face_mode." + faceMode(face) + ".info"),
+                                tr(ChatFormatting.GRAY, "cycle.info")));
+                small(page, x + 19, y + 4, 40, () -> tr("face." + FACES[face]), () -> faceMode(face) == 0 ? DIM : faceMode(face) == 1 ? 0xFFFFB020 : OUT_C);
+            }
+            small(page, 24, 110, 120, () -> tr("faces.foot"), () -> DIM);
+
+            // rate limit, priority, overflow
+            label(page, 150, 36, 157, () -> tr("rate", s.has("lim") && l("lim") > 0 ? sn(l("lim")) : tr("rate.cap").getString(), sn(tierCap())), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("rate.tip"), tr(ChatFormatting.GRAY, "rate.info1", sn(tierCap())), tr(ChatFormatting.GRAY, "rate.info2")));
+            action(page, 150, 48, "minus", () -> rate(false), () -> List.of(tr("rate.down"), tr(ChatFormatting.GRAY, "rate.down.info")));
+            action(page, 168, 48, "plus", () -> rate(true), () -> List.of(tr("rate.up"), tr(ChatFormatting.GRAY, "rate.up.info")));
+            action(page, 186, 48, "cmp_flow", this::rateReset, () -> List.of(tr("rate.reset"), tr(ChatFormatting.GRAY, "rate.reset.info")));
+
+            label(page, 150, 70, 157, () -> tr("prio", i("prio")), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("prio.tip"), tr(ChatFormatting.GRAY, "prio.info1"), tr(ChatFormatting.GRAY, "prio.info2")));
+            action(page, 150, 82, "minus", () -> prio(-1), () -> List.of(tr("prio.down"), tr(ChatFormatting.GRAY, "prio.step")));
+            action(page, 168, 82, "plus", () -> prio(1), () -> List.of(tr("prio.up"), tr(ChatFormatting.GRAY, "prio.step")));
+            toggle(page, 186, 82, () -> "overflow", () -> b("over"), () -> flip("over", "overflow"),
+                    () -> List.of(tr("overflow"), onOff(b("over")), tr(ChatFormatting.GRAY, "overflow.info1"), tr(ChatFormatting.GRAY, "overflow.info2")));
+
+            label(page, 150, 104, 157, () -> tr("controls"), () -> Palette.BG.text(), 0);
+            cycle(page, 150, 116, () -> "ward_crystal/red_" + i("red"), () -> cycleRed(1), () -> cycleRed(-1),
+                    () -> List.of(tr("red"), tr(ChatFormatting.YELLOW, "red." + i("red")), tr(ChatFormatting.GRAY, "red.signal", onOff(b("sig")).getString()), tr(ChatFormatting.GRAY, "cycle.info")));
+            cycle(page, 168, 116, () -> i("cmp") == 0 ? "cmp_buffer" : "cmp_flow", () -> cycleCmp(), () -> cycleCmp(),
+                    () -> List.of(tr("cmp"), tr(ChatFormatting.YELLOW, "cmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "cmp.info")));
+            cycle(page, 186, 116, () -> WR_ICON[i("wr")], () -> cycleWr(1), () -> cycleWr(-1),
+                    () -> List.of(tr("wr"), tr(ChatFormatting.YELLOW, "wr." + i("wr")), tr(ChatFormatting.GRAY, "wr.info1"), tr(ChatFormatting.GRAY, "wr.info2", i("signal")), tr(ChatFormatting.GRAY, "cycle.info")));
+            small(page, 206, 120, 101, () -> tr("wr.now", i("wr") == RiftLogic.WR_SEND ? i("sigIn") : i("signal")), () -> DIM);
+
+            GuiRectangle info = box(page, 150, 138, 157, 66);
+            info.setTooltip(() -> List.of(tr("flow"), tr(ChatFormatting.GRAY, "flow.info")));
+            label(info, 3, 3, 151, () -> tr("flow.channel", sn(l("sent")), sn(l("got"))), () -> LIST_TEXT, 0);
+            label(info, 3, 13, 151, () -> tr("flow.faces", sn(l("fin")), sn(l("fout"))), () -> LIST_TEXT, 0);
+            label(info, 3, 23, 151, () -> tr("flow.links", i("links"), i("maxLinks")), () -> LIST_TEXT, 0);
+            label(info, 3, 33, 151, () -> b("forb") ? tr("flow.forbidden") : tr("flow.allowed"), () -> b("forb") ? th("bad") : DIM, 0);
+            label(info, 3, 43, 151, () -> tr("flow.fee", feeLine()), () -> DIM, 0);
+            label(info, 3, 53, 151, () -> b("up") ? tr("flow.upgrade") : tr("flow.no_upgrade"), () -> DIM, 0);
+            small(page, 24, 136, 120, () -> tr("sides.foot1"), () -> DIM);
+            small(page, 24, 146, 120, () -> tr("sides.foot2"), () -> DIM);
+        }
+
+        private long tierCap() {
+            JsonArray r = tu().has("rate") ? tu().getAsJsonArray("rate") : null;
+            int tier = i("tier");
+            return r == null || tier >= r.size() ? 0 : r.get(tier).getAsLong();
+        }
+
+        private String feeLine() {
+            JsonObject t = tu();
+            if (!t.has("base")) return "";
+            if (t.get("model").getAsInt() == RiftLogic.FEE_FLAT) return str("fee.flat", sn(t.get("flatS").getAsLong()), sn(t.get("flatX").getAsLong()));
+            return str("fee.pct", RiftLogic.pct(t.get("base").getAsDouble()), RiftLogic.pct(t.get("max").getAsDouble()), RiftLogic.pct(t.get("xdim").getAsDouble()));
+        }
+
+        private int faceMode(int f) {
+            JsonArray a = a("faces");
+            return f < a.size() ? a.get(f).getAsInt() : 0;
+        }
+
+        private void cycleFace(int f, int d) {
+            if (!editable()) return;
+            int v = Math.floorMod(faceMode(f) + d, 3);
+            JsonArray a = a("faces");
+            if (f < a.size()) a.set(f, new com.google.gson.JsonPrimitive(v));
+            say(v == 0 ? "amber" : "good", "msg.face", str("face." + FACES[f]), str("face_mode." + v));
+            JsonObject o = new JsonObject();
+            o.addProperty("i", f);
+            o.addProperty("v", v);
+            send("face", o);
+        }
+
+        private void rate(boolean up) {
+            if (!editable()) return;
+            long cap = tierCap(), cur = l("lim") <= 0 ? cap : l("lim");
+            long v = up ? Math.min(cap, cur * 2) : Math.max(1_000, cur / 2);
+            if (v >= cap) v = 0;
+            s.addProperty("lim", v);
+            say("good", "msg.rate", v == 0 ? str("rate.cap") : sn(v));
+            JsonObject o = new JsonObject();
+            o.addProperty("v", v);
+            send("rate", o);
+        }
+
+        private void rateReset() {
+            if (!editable()) return;
+            s.addProperty("lim", 0);
+            say("good", "msg.rate", str("rate.cap"));
+            JsonObject o = new JsonObject();
+            o.addProperty("v", 0);
+            send("rate", o);
+        }
+
+        private void prio(int d) {
+            if (!editable()) return;
+            int v = RiftLogic.clamp(i("prio") + d * (Minecraft.getInstance().hasShiftDown() ? 10 : 1), -99, 99);
+            s.addProperty("prio", v);
+            say("good", "msg.prio", v);
+            JsonObject o = new JsonObject();
+            o.addProperty("v", v);
+            send("prio", o);
+        }
+
+        private void flip(String key, String what) {
+            if (!editable()) return;
+            boolean v = !b(key);
+            s.addProperty(key, v);
+            say(v ? "good" : "amber", "msg.toggle", str(what), str(v ? "on_lower" : "off_lower"));
+            send(key);
+        }
+
+        private void cycleRed(int d) {
+            if (!editable()) return;
+            int v = Math.floorMod(i("red") + d, 3);
+            s.addProperty("red", v);
+            say("good", "msg.red", str("red." + v));
+            JsonObject o = new JsonObject();
+            o.addProperty("d", d);
+            send("red", o);
+        }
+
+        private void cycleCmp() {
+            if (!editable()) return;
+            int n = kind() == RiftLogic.KIND_METER ? 3 : 2;
+            int v = Math.floorMod(i("cmp") + 1, n);
+            s.addProperty("cmp", v);
+            say("good", "msg.cmp", str((kind() == RiftLogic.KIND_METER ? "mcmp." : "cmp.") + v));
+            send("cmp");
+        }
+
+        private void cycleWr(int d) {
+            if (!editable()) return;
+            int v = Math.floorMod(i("wr") + d, 3);
+            s.addProperty("wr", v);
+            say("good", "msg.wr", str("wr." + v));
+            JsonObject o = new JsonObject();
+            o.addProperty("d", d);
+            send("wr", o);
+        }
+
+        // ============================================================================================ Network page (#19, #39, #62)
+
+        private void buildNetwork(GuiElement<?> root) {
+            GuiElement<?> page = page(root, NETWORK);
+            label(page, 24, 36, 283, this::totals, () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("totals"), tr(ChatFormatting.GRAY, "totals.info1"), tr(ChatFormatting.GRAY, "totals.info2")));
+            String[] cols = {"ncol.where", "ncol.what", "ncol.in", "ncol.out", "ncol.state"};
+            double[] cx = {40, 140, 196, 228, 260}, cw = {98, 54, 30, 30, 36};
+            for (int k = 0; k < cols.length; k++) {
+                int c = k;
+                label(page, cx[k], 47, cw[k], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
+            }
+            netRows = list(page, 24, 57, 273, 89, (parent, k) -> new NetRow(parent, k), () -> tr(loaded ? (hasChannel() ? "net.none" : "no_channel") : "loading"));
+            small(page, 24, 148, 283, () -> tr("net.foot"), () -> DIM);
+            GuiElement<?> graph = new Graph(page);
+            place(graph, page, 24, 158, 283, 46);
+            graph.setTooltip(this::graphTip);
+        }
+
+        private Component totals() {
+            if (!hasChannel()) return tr("no_channel");
+            return tr("totals.line", sn(l("fin")), sn(l("fout")), sn(l("fees")), sn(l("cs")), sn(l("cc")), i("online"), i("members"));
+        }
+
+        private JsonObject member(int k) {
+            JsonArray l = a("net");
+            return k < l.size() ? l.get(k).getAsJsonObject() : null;
+        }
+
+        private static String where(JsonObject m) {
+            String d = m.get("d").getAsString();
+            d = d.substring(d.indexOf(':') + 1);
+            return d + " " + m.get("x").getAsInt() + " " + m.get("y").getAsInt() + " " + m.get("z").getAsInt();
+        }
+
+        private String what(JsonObject m) {
+            int k = m.get("k").getAsInt();
+            if (k == RiftLogic.KIND_CRYSTAL) return str("tier." + m.get("t").getAsInt()) + " " + str("mode_short." + m.get("m").getAsInt());
+            return str("kind." + RiftLogic.KIND_NAMES[k]);
+        }
+
+        private static BlockPos posOf(JsonObject m) {
+            return new BlockPos(m.get("x").getAsInt(), m.get("y").getAsInt(), m.get("z").getAsInt());
+        }
+
+        private boolean sameDim(JsonObject m) {
+            var level = Minecraft.getInstance().level;
+            return level != null && level.dimension().identifier().toString().equals(m.get("d").getAsString());
+        }
+
+        private void locate(JsonObject m) {
+            if (!sameDim(m)) {
+                say("amber", "msg.other_dim", where(m));
+                return;
+            }
+            BlockPos from = remote == null ? pos : Minecraft.getInstance().player.blockPosition();
+            boolean on = FieldHighlight.toggle(from, posOf(m), 20 * 30, 0xA850FF);
+            say(on ? "good" : "amber", on ? "msg.locate_on" : "msg.locate_off", where(m));
+        }
+
+        private void memberAction(JsonObject m, String a) {
+            JsonObject o = new JsonObject();
+            o.addProperty("d", m.get("d").getAsString());
+            o.addProperty("x", m.get("x").getAsInt());
+            o.addProperty("y", m.get("y").getAsInt());
+            o.addProperty("z", m.get("z").getAsInt());
+            say("good", "msg." + a + "_sent", where(m));
+            send(a, o);
+        }
+
+        /** One member. Click = Locate (30 s); right-click = switch on / off; Shift-click = copy, Shift-right-click = paste. */
+        private final class NetRow extends GuiElement<NetRow> implements BackgroundRender {
+            private final int k;
+
+            NetRow(@NotNull GuiParent<?> parent, int k) {
+                super(parent);
+                this.k = k;
+                constrain(HEIGHT, literal(11));
+                setTooltip(this::tip);
+                setTooltipDelay(5);
+            }
+
+            private List<Component> tip() {
+                JsonObject m = member(k);
+                if (m == null) return List.of();
+                List<Component> l = new ArrayList<>();
+                l.add(tr(ChatFormatting.LIGHT_PURPLE, "row.member", what(m), where(m)));
+                l.add(tr(ChatFormatting.GRAY, "row.owner", m.get("o").getAsString()));
+                String st = m.has("st") ? m.get("st").getAsString() : "unloaded";
+                l.add(Component.translatable("hud.draconicascension.rift.status." + (m.get("ld").getAsBoolean() ? st : "unloaded"))
+                        .withStyle(m.get("on").getAsBoolean() ? ChatFormatting.GREEN : ChatFormatting.RED));
+                if (m.has("e")) l.add(tr(ChatFormatting.GOLD, "row.cell", sn(m.get("e").getAsLong())));
+                if (!m.get("en").getAsBoolean()) l.add(tr(ChatFormatting.RED, "row.switched_off"));
+                l.add(tr(ChatFormatting.DARK_AQUA, sameDim(m) ? "row.locate" : "row.no_locate"));
+                l.add(tr(ChatFormatting.DARK_AQUA, "row.toggle"));
+                if (m.get("k").getAsInt() == RiftLogic.KIND_CRYSTAL) l.add(tr(ChatFormatting.DARK_AQUA, "row.copy"));
+                return l;
+            }
+
+            @Override
+            public boolean mouseClicked(double mx, double my, int button) {
+                JsonObject m = member(k);
+                if (m == null || !isMouseOver()) return false;
+                click();
+                boolean shift = Minecraft.getInstance().hasShiftDown();
+                if (button == 0 && shift) memberAction(m, "rcopy");
+                else if (button == 1 && shift) memberAction(m, "rpaste");
+                else if (button == 1) memberAction(m, "toggle");
+                else if (button == 0) locate(m);
+                return true;
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                JsonObject m = member(k);
+                if (m == null) return;
+                double x = xMin(), y = yMin();
+                boolean lit = sameDim(m) && FieldHighlight.isOn(posOf(m));
+                if (isMouseOver()) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+                if (lit) r.rect(x + 2, y + 1, 10, 9, 0xFF6A2FA8);
+                r.texRect(FieldCrystalClient.TEX.get("field_crystal/locate_small"), x + 3, y + 1, 8, 8, lit || isMouseOver() ? 0xFFFFFFFF : 0xFF8A8A8A);
+                Font font = r.font();
+                int text = m.get("mine").getAsBoolean() ? VALUE : LIST_TEXT;
+                drawFit(r, font, where(m), x + 15, y + 2, 98, text, 0);
+                drawFit(r, font, what(m), x + 115, y + 2, 54, text, 0);
+                drawFit(r, font, m.has("in") ? sn(m.get("in").getAsLong()) : "—", x + 171, y + 2, 30, IN_C, 2);
+                drawFit(r, font, m.has("out") ? sn(m.get("out").getAsLong()) : "—", x + 203, y + 2, 30, OUT_C, 2);
+                boolean ld = m.get("ld").getAsBoolean(), on = m.get("on").getAsBoolean(), en = m.get("en").getAsBoolean();
+                String st = !en ? str("state.off") : !ld ? str("state.unloaded") : on ? str("state.online") : str("state.offline");
+                drawFit(r, font, st, x + 235, y + 2, 36, !en ? 0xFFFFC040 : on ? 0xFF55E055 : 0xFFFF6060, 0);
+            }
+        }
+
+        private List<Component> graphTip() {
+            long[] in = hist("hin"), out = hist("hout");
+            long maxIn = 0, maxOut = 0, sumIn = 0, sumOut = 0;
+            for (int k = 0; k < 60; k++) {
+                maxIn = Math.max(maxIn, in[k]);
+                maxOut = Math.max(maxOut, out[k]);
+                sumIn += in[k];
+                sumOut += out[k];
+            }
+            return List.of(tr("graph"), tr(ChatFormatting.LIGHT_PURPLE, "graph.in", sn(sumIn / 60), sn(maxIn)), tr(ChatFormatting.AQUA, "graph.out", sn(sumOut / 60), sn(maxOut)),
+                    tr(ChatFormatting.GRAY, "graph.info"));
+        }
+
+        private long[] hist(String k) {
+            long[] v = new long[60];
+            JsonArray a = a(k);
+            for (int j = 0; j < 60 && j < a.size(); j++) v[j] = a.get(j).getAsLong();
+            return v;
+        }
+
+        /** #62: the last 60 s, one pair of bars per second (in violet, out cyan), oldest left. */
+        private final class Graph extends GuiElement<Graph> implements BackgroundRender {
+            Graph(@NotNull GuiParent<?> parent) {
+                super(parent);
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                double x = xMin(), y = yMin(), w = xSize(), h = ySize();
+                r.borderRect(x, y, w, h, 1, LIST_BG, LIST_EDGE);
+                long[] in = hist("hin"), out = hist("hout");
+                long max = 1;
+                for (int k = 0; k < 60; k++) max = Math.max(max, Math.max(in[k], out[k]));
+                double colW = (w - 4) / 60.0, base = y + h - 2, top = h - 12;
+                for (int k = 0; k < 60; k++) {
+                    double cx = x + 2 + k * colW;
+                    double hi = top * in[k] / max, ho = top * out[k] / max;
+                    if (hi > 0) r.rect(cx, base - hi, Math.max(1, colW / 2 - 0.3), hi, IN_C);
+                    if (ho > 0) r.rect(cx + colW / 2, base - ho, Math.max(1, colW / 2 - 0.3), ho, OUT_C);
+                }
+                drawFit(r, r.font(), str("graph.scale", sn(max)), x + 3, y + 2, w - 6, DIM, 0, 0.8F);
+                drawFit(r, r.font(), str("graph.span"), x + 3, y + 2, w - 6, DIM, 2, 0.8F);
+            }
+        }
+
+        // ============================================================================================ Channel page (#9, #15, #21, #28-#31)
+
+        private void buildChannel(GuiElement<?> root) {
+            GuiElement<?> page = page(root, CHANNEL);
+            action(page, 24, 36, "ch_rename", this::rename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.info")));
+            cycle(page, 42, 36, () -> "ch_colour", () -> colour(1), () -> colour(-1), () -> List.of(tr("colour"), tr(ChatFormatting.GRAY, "colour.info"), tr(ChatFormatting.GRAY, "cycle.info")));
+            cycle(page, 60, 36, () -> "sigil_" + i("chi"), () -> sigil(1), () -> sigil(-1), () -> List.of(tr("icon"), tr(ChatFormatting.GRAY, "icon.info"), tr(ChatFormatting.GRAY, "cycle.info")));
+            cycle(page, 78, 36, () -> VIS_ICON[i("vis")], () -> vis(1), () -> vis(-1),
+                    () -> List.of(tr("vis"), tr(ChatFormatting.YELLOW, "vis." + i("vis")), tr(ChatFormatting.GRAY, "vis." + i("vis") + ".info"), tr(ChatFormatting.GRAY, "cycle.info")));
+            cycle(page, 96, 36, () -> BAL_ICON[i("bal")], () -> bal(1), () -> bal(-1),
+                    () -> List.of(tr("bal"), tr(ChatFormatting.YELLOW, "bal." + i("bal")), tr(ChatFormatting.GRAY, "bal." + i("bal") + ".info"), tr(ChatFormatting.GRAY, "cycle.info")));
+            action(page, 118, 36, "key", this::issueKey, () -> List.of(tr("key"), tr(ChatFormatting.GRAY, "key.info1"), tr(ChatFormatting.GRAY, "key.info2", i("keystones"))));
+            action(page, 136, 36, "key_revoke", this::revoke, () -> List.of(tr("revoke"), tr(ChatFormatting.GRAY, "revoke.info")));
+            action(page, 158, 36, "crown", this::transfer, () -> List.of(tr("transfer"), tr(ChatFormatting.GRAY, "transfer.info")));
+            action(page, 176, 36, "ch_delete", this::delete, () -> List.of(tr("delete"), tr(ChatFormatting.RED, "delete.info1"), tr(ChatFormatting.GRAY, "delete.info2")));
+            label(page, 198, 40, 109, () -> hasChannel() ? Component.literal(t("chn")).withColor(i("chc")) : tr("no_channel"), () -> 0xFFFFFFFF, 0);
+
+            field(page, 24, 56, 140, () -> playerText, v -> playerText = v, "name_field", () -> List.of(tr("name_field.tip"), tr(ChatFormatting.GRAY, "name_field.info")));
+            action(page, 168, 54, "allow", () -> addRole(RiftLogic.Role.MEMBER), () -> List.of(tr("allow"), tr(ChatFormatting.GRAY, "allow.info")));
+            action(page, 186, 54, "members", () -> addRole(RiftLogic.Role.MANAGER), () -> List.of(tr("make_manager"), tr(ChatFormatting.GRAY, "make_manager.info")));
+            action(page, 204, 54, "deny", () -> addRole(RiftLogic.Role.NONE), () -> List.of(tr("deny"), tr(ChatFormatting.GRAY, "deny.info")));
+            small(page, 224, 58, 83, () -> tr("roles.hint"), () -> DIM);
+
+            label(page, 24, 72, 140, () -> tr("roles"), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("roles"), tr(ChatFormatting.GRAY, "roles.info1"), tr(ChatFormatting.GRAY, "roles.info2"), tr(ChatFormatting.GRAY, "roles.info3")));
+            roleRows = list(page, 24, 82, 130, 122, (parent, k) -> new RoleRow(parent, k), () -> tr(loaded ? "roles.none" : "loading"));
+            label(page, 166, 72, 141, () -> tr("log"), () -> Palette.BG.text(), 0).setTooltip(() -> List.of(tr("log"), tr(ChatFormatting.GRAY, "log.info")));
+            logRows = list(page, 166, 82, 131, 122, (parent, k) -> new LogRow(parent, k), () -> tr(loaded ? "log.none" : "loading"));
+        }
+
+        private void rename() {
+            if (!manager()) return;
+            if (playerText.isBlank()) {
+                say("bad", "msg.type_name");
+                return;
+            }
+            JsonObject o = new JsonObject();
+            o.addProperty("name", RiftLogic.cleanName(playerText));
+            say("good", "msg.renaming", RiftLogic.cleanName(playerText));
+            send("rename", o);
+            playerText = "";
+        }
+
+        private void colour(int d) {
+            if (!manager()) return;
+            int cur = 0;
+            for (int k = 0; k < RiftLogic.COLOURS.length; k++) if (RiftLogic.COLOURS[k] == i("chc")) cur = k;
+            int v = Math.floorMod(cur + d, RiftLogic.COLOURS.length);
+            s.addProperty("chc", RiftLogic.COLOURS[v]);
+            say(tr("msg.colour", v + 1).withColor(RiftLogic.COLOURS[v]));
+            JsonObject o = new JsonObject();
+            o.addProperty("v", v);
+            send("colour", o);
+        }
+
+        private void sigil(int d) {
+            if (!manager()) return;
+            int v = Math.floorMod(i("chi") + d, RiftLogic.ICONS);
+            s.addProperty("chi", v);
+            say("good", "msg.icon", str("sigil." + v));
+            JsonObject o = new JsonObject();
+            o.addProperty("v", v);
+            send("icon", o);
+        }
+
+        private void vis(int d) {
+            if (!manager()) return;
+            int v = Math.floorMod(i("vis") + d, 3);
+            s.addProperty("vis", v);
+            say("good", "msg.vis", str("vis." + v));
+            JsonObject o = new JsonObject();
+            o.addProperty("v", v);
+            send("vis", o);
+        }
+
+        private void bal(int d) {
+            if (!manager()) return;
+            int v = Math.floorMod(i("bal") + d, 4);
+            s.addProperty("bal", v);
+            say("good", "msg.bal", str("bal." + v));
+            JsonObject o = new JsonObject();
+            o.addProperty("v", v);
+            send("bal", o);
+        }
+
+        private void issueKey() {
+            if (!manager()) return;
+            if (i("vis") != RiftLogic.VIS_PUBLIC) {
+                say("bad", "msg.key_needs_public");
+                return;
+            }
+            if (i("keystones") == 0) {
+                say("bad", "msg.key_no_blank");
+                return;
+            }
+            say("good", "msg.key_making");
+            send("key");
+        }
+
+        private void revoke() {
+            if (!manager()) return;
+            say("amber", "msg.revoking");
+            send("revoke");
+        }
+
+        private void transfer() {
+            if (!manager()) return;
+            if (!b("isOwner")) {
+                say("bad", "msg.owner_only");
+                return;
+            }
+            if (playerText.isBlank()) {
+                say("bad", "msg.type_player");
+                return;
+            }
+            JsonObject o = new JsonObject();
+            o.addProperty("name", playerText.trim());
+            say("amber", "msg.transferring", playerText.trim());
+            send("owner", o);
+        }
+
+        private void delete() {
+            if (!manager()) return;
+            if (!b("isOwner")) {
+                say("bad", "msg.owner_only");
+                return;
+            }
+            if (!deleteArmed) {
+                deleteArmed = true;
+                say("bad", "msg.delete_confirm", t("chn"));
+                return;
+            }
+            deleteArmed = false;
+            send("delete");
+        }
+
+        private void addRole(RiftLogic.Role r) {
+            if (!manager()) return;
+            if (playerText.isBlank()) {
+                say("bad", "msg.type_player");
+                return;
+            }
+            JsonObject o = new JsonObject();
+            o.addProperty("name", playerText.trim());
+            o.addProperty("r", r == RiftLogic.Role.NONE ? 0 : r.ordinal());
+            say("good", "msg.role_sending", playerText.trim(), str("role." + ROLE_KEYS[r.ordinal()]));
+            send("role", o);
+        }
+
+        private JsonObject roleAt(int k) {
+            JsonArray l = a("roles");
+            return k < l.size() ? l.get(k).getAsJsonObject() : null;
+        }
+
+        /** A listed player and role; click = next role, right-click = back. Roles: manager, member, send, receive, viewer. */
+        private final class RoleRow extends GuiElement<RoleRow> implements BackgroundRender {
+            private final int k;
+
+            RoleRow(@NotNull GuiParent<?> parent, int k) {
+                super(parent);
+                this.k = k;
+                constrain(HEIGHT, literal(11));
+                setTooltip(() -> {
+                    JsonObject o = roleAt(k);
+                    if (o == null) return List.of();
+                    int rr = o.get("r").getAsInt();
+                    return List.of(Component.literal(o.get("n").getAsString()), tr(ChatFormatting.YELLOW, "role." + ROLE_KEYS[rr]), tr(ChatFormatting.GRAY, "role." + ROLE_KEYS[rr] + ".info"),
+                            o.get("key").getAsBoolean() ? tr(ChatFormatting.GOLD, "role.via_key") : Component.empty(), tr(ChatFormatting.GRAY, "role.cycle"));
+                });
+            }
+
+            @Override
+            public boolean mouseClicked(double mx, double my, int button) {
+                JsonObject o = roleAt(k);
+                if (o == null || !isMouseOver()) return false;
+                click();
+                if (!manager()) return true;
+                int[] cyc = {1, 2, 3, 4, 5};
+                int cur = o.get("r").getAsInt(), idx = 0;
+                for (int j = 0; j < cyc.length; j++) if (cyc[j] == cur) idx = j;
+                int nr = cyc[Math.floorMod(idx + (button == 1 ? -1 : 1), cyc.length)];
+                o.addProperty("r", nr);
+                JsonObject m = new JsonObject();
+                m.addProperty("u", o.get("u").getAsString());
+                m.addProperty("name", "");
+                m.addProperty("r", nr);
+                say("good", "msg.role_sending", o.get("n").getAsString(), str("role." + ROLE_KEYS[nr]));
+                send("role", m);
+                return true;
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                JsonObject o = roleAt(k);
+                if (o == null) return;
+                double x = xMin(), y = yMin();
+                if (isMouseOver()) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+                drawFit(r, r.font(), o.get("n").getAsString(), x + 3, y + 2, 70, LIST_TEXT, 0);
+                drawFit(r, r.font(), str("role." + ROLE_KEYS[o.get("r").getAsInt()]), x + 75, y + 2, 52, o.get("key").getAsBoolean() ? 0xFFFFC040 : VALUE, 2);
+            }
+        }
+
+        private String logAt(int k) {
+            JsonArray l = a("log");
+            int idx = l.size() - 1 - k; // newest first
+            return idx >= 0 && idx < l.size() ? l.get(idx).getAsString() : null;
+        }
+
+        /** "time|actor|what|args": shown as "actor: what". */
+        private String logText(String raw) {
+            String[] p = raw.split("\\|");
+            if (p.length < 3) return raw;
+            Object[] args = new Object[Math.max(0, p.length - 3)];
+            System.arraycopy(p, 3, args, 0, args.length);
+            return p[1] + ": " + str("logk." + p[2], args);
+        }
+
+        private final class LogRow extends GuiElement<LogRow> implements BackgroundRender {
+            private final int k;
+
+            LogRow(@NotNull GuiParent<?> parent, int k) {
+                super(parent);
+                this.k = k;
+                constrain(HEIGHT, literal(10));
+                setTooltip(() -> {
+                    String raw = logAt(k);
+                    if (raw == null) return List.of();
+                    String[] p = raw.split("\\|");
+                    long when = p.length > 0 ? parse(p[0]) : 0;
+                    return List.of(Component.literal(logText(raw)), tr(ChatFormatting.GRAY, "log.when",
+                            java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").format(java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(when), java.time.ZoneId.systemDefault()))));
+                });
+            }
+
+            private static long parse(String s) {
+                try {
+                    return Long.parseLong(s);
+                } catch (NumberFormatException e) {
+                    return 0;
+                }
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                String raw = logAt(k);
+                if (raw == null) return;
+                if (isMouseOver()) r.rect(xMin(), yMin(), xSize(), ySize(), 0x30FFFFFF);
+                drawFit(r, r.font(), logText(raw), xMin() + 3, yMin() + 1, xSize() - 6, LIST_TEXT, 0, 0.85F);
+            }
+        }
+
+        // ============================================================================================ Extras page (#20, #35, #36, #55, #56, #61)
+
+        private void buildExtras(GuiElement<?> root) {
+            GuiElement<?> page = page(root, EXTRAS);
+            label(page, 24, 36, 120, () -> tr("settings"), () -> Palette.BG.text(), 0);
+            action(page, 24, 48, "ward_crystal/copy", this::copy, () -> List.of(tr("copy"), tr(ChatFormatting.GRAY, "copy.info1"), tr(ChatFormatting.GRAY, "copy.info2")));
+            action(page, 42, 48, "ward_crystal/paste", this::paste, () -> List.of(tr("paste"), tr(ChatFormatting.GRAY, "paste.info1"), tr(ChatFormatting.GRAY, "paste.info2")));
+            action(page, 60, 48, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.info1"), tr(ChatFormatting.GRAY, "reset.info2")));
+            small(page, 80, 52, 70, () -> s.has("clip") ? tr("clip.has", str("tier." + s.getAsJsonObject("clip").get("t").getAsInt())) : tr("clip.empty"), () -> DIM);
+
+            label(page, 24, 70, 126, () -> tr("power"), () -> Palette.BG.text(), 0);
+            toggle(page, 24, 82, () -> "surge", () -> i("surge") > 0, this::surge,
+                    () -> List.of(tr("surge"), tr(ChatFormatting.GRAY, "surge.info1", tu().has("sMult") ? RiftLogic.pct(tu().get("sMult").getAsDouble()) : "2",
+                            tu().has("sSec") ? tu().get("sSec").getAsInt() : 0), tr(ChatFormatting.GRAY, "surge.info2", tu().has("sFee") ? RiftLogic.pct(tu().get("sFee").getAsDouble()) : "0",
+                            tu().has("sCd") ? tu().get("sCd").getAsInt() : 0), surgeNow()));
+            toggle(page, 42, 82, () -> "chunk_load", () -> b("load"), this::toggleLoad,
+                    () -> List.of(tr("load"), onOff(b("load")), tr(ChatFormatting.GRAY, "load.info1", sn(tu().has("loadCost") ? tu().get("loadCost").getAsLong() : 0)),
+                            tr(ChatFormatting.GRAY, "load.info2"), tu().has("loadOk") && !tu().get("loadOk").getAsBoolean() ? tr(ChatFormatting.RED, "cfg_off") : b("lc") ? tr(ChatFormatting.GREEN, "load.now") : Component.empty()));
+            toggle(page, 60, 82, () -> "meter_flow", () -> b("beam"), () -> flip("beam", "beam"),
+                    () -> List.of(tr("beam"), onOff(b("beam")), tr(ChatFormatting.GRAY, "beam.info1"), tr(ChatFormatting.GRAY, "beam.info2")));
+            small(page, 80, 86, 70, this::surgeNow, () -> DIM);
+
+            // Energy Core link (#55)
+            GuiRectangle core = box(page, 24, 104, 126, 100);
+            core.setTooltip(() -> List.of(tr("core"), tr(ChatFormatting.GRAY, "core.info1"), tr(ChatFormatting.GRAY, "core.info2")));
+            label(core, 3, 3, 120, () -> tr("core"), () -> LIST_TEXT, 0);
+            label(core, 3, 14, 120, () -> s.has("core") ? tr("core.fill", pctOf(a("core")), sn(a("core").get(0).getAsLong())) : tr("core.none"), () -> s.has("core") ? VALUE : DIM, 0);
+            label(core, 3, 30, 120, () -> tr("reserve", i("res")), () -> LIST_TEXT, 0);
+            action(core, 3, 40, "minus", () -> step("res", -10), () -> List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")));
+            action(core, 21, 40, "plus", () -> step("res", 10), () -> List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")));
+            label(core, 3, 62, 120, () -> tr("emergency", i("emg") >= 100 ? str("off_lower") : i("emg") + "%"), () -> LIST_TEXT, 0);
+            action(core, 3, 72, "minus", () -> step("emg", -10), () -> List.of(tr("emergency.tip"), tr(ChatFormatting.GRAY, "emergency.info")));
+            action(core, 21, 72, "plus", () -> step("emg", 10), () -> List.of(tr("emergency.tip"), tr(ChatFormatting.GRAY, "emergency.info")));
+            small(core, 42, 44, 80, () -> tr("reserve.short"), () -> DIM);
+            small(core, 42, 76, 80, () -> tr("emergency.short"), () -> DIM);
+
+            buildAlerts(page, 160, 36);
+        }
+
+        private void buildAlerts(GuiElement<?> page, double x, double y) {
+            label(page, x, y, 147, () -> tr("alerts"), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("alerts"), tr(ChatFormatting.GRAY, "alerts.info1"), tr(ChatFormatting.GRAY, "alerts.info2")));
+            String[] icons = {"al_dry", "al_offline", "al_source", "al_join"};
+            for (int k = 0; k < 4; k++) {
+                int bit = 1 << k, kk = k;
+                toggle(page, x + k * 18, y + 12, () -> icons[kk], () -> (i("mutes") & bit) == 0, () -> mute(bit),
+                        () -> List.of(tr("alert." + RiftLogic.AL_NAMES[kk]), onOff((i("mutes") & bit) == 0), tr(ChatFormatting.GRAY, "alert." + RiftLogic.AL_NAMES[kk] + ".info"),
+                                tr(ChatFormatting.GRAY, "alerts.mine")));
+            }
+            GuiRectangle info = box(page, x, y + 34, 147, 134);
+            info.setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info")));
+            for (int k = 0; k < 8; k++) {
+                int line = k;
+                label(info, 3, 3 + k * 10.5, 141, () -> aboutLine(line), () -> line == 0 ? LIST_TEXT : DIM, 0);
+            }
+        }
+
+        private Component aboutLine(int k) {
+            JsonObject t = tu();
+            int tier = i("tier");
+            if (!t.has("range")) return Component.empty();
+            int range = t.getAsJsonArray("range").get(Math.min(tier, 4)).getAsInt();
+            boolean cross = t.getAsJsonArray("cross").get(Math.min(tier, 4)).getAsBoolean() || b("up");
+            return switch (kind() == RiftLogic.KIND_CRYSTAL ? k : k + 10) {
+                case 0 -> tr("about.tier", str("tier." + tier));
+                case 1 -> tr("about.rate", sn(tierCap()));
+                case 2 -> range == RiftLogic.RANGE_ANY ? tr("about.range_any") : range == RiftLogic.RANGE_DIM ? tr("about.range_dim") : tr("about.range", range);
+                case 3 -> tr(cross ? "about.cross" : "about.no_cross");
+                case 4 -> tr("about.fee", feeLine());
+                case 5 -> tr("about.relay", RiftLogic.pct(t.get("relay").getAsDouble()), t.get("relays").getAsInt());
+                case 6 -> tr("about.buffer", sn(l("m")));
+                case 7 -> tr("about.owner", t("own"));
+                default -> Component.empty();
+            };
+        }
+
+        private static String pctOf(JsonArray a) {
+            long s = a.get(0).getAsLong(), m = a.get(1).getAsLong();
+            return m <= 0 ? "0" : RiftLogic.pct(100.0 * s / m);
+        }
+
+        private Component surgeNow() {
+            if (i("surge") > 0) return tr(ChatFormatting.GREEN, "surge.on", i("surge"));
+            if (i("cd") > 0) return tr(ChatFormatting.GOLD, "surge.cd", i("cd"));
+            return tr(ChatFormatting.GRAY, "surge.ready");
+        }
+
+        private void surge() {
+            if (!editable()) return;
+            if (!hasChannel()) {
+                say("bad", "msg.no_channel");
+                return;
+            }
+            if (i("surge") > 0 || i("cd") > 0) {
+                say("amber", i("surge") > 0 ? "msg.surging" : "msg.surge_wait", Math.max(i("surge"), i("cd")));
+                return;
+            }
+            say("good", "msg.surge_start");
+            send("surge");
+        }
+
+        private void toggleLoad() {
+            if (!editable()) return;
+            if (tu().has("loadOk") && !tu().get("loadOk").getAsBoolean()) {
+                say("bad", "msg.load_off_cfg");
+                return;
+            }
+            flip("load", "load");
+        }
+
+        private void step(String key, int d) {
+            if (!editable()) return;
+            int v = RiftLogic.clamp(i(key) + d, 0, 100);
+            s.addProperty(key, v);
+            say("good", key.equals("res") ? "msg.reserve" : "msg.emergency", v >= 100 && key.equals("emg") ? str("off_lower") : v + "%");
+            JsonObject o = new JsonObject();
+            o.addProperty("v", v);
+            send(key, o);
+        }
+
+        private void mute(int bit) {
+            int m = i("mutes") ^ bit;
+            s.addProperty("mutes", m);
+            JsonObject o = new JsonObject();
+            o.addProperty("v", bit);
+            send("mute", o);
+            say((m & bit) == 0 ? "good" : "amber", "msg.alert", str("alert." + RiftLogic.AL_NAMES[Integer.numberOfTrailingZeros(bit)]), str((m & bit) == 0 ? "on_lower" : "off_lower"));
+        }
+
+        private void copy() {
+            if (!loaded) return;
+            say("good", "msg.copying");
+            send("copy");
+        }
+
+        private void paste() {
+            if (!editable()) return;
+            if (!s.has("clip")) {
+                say("bad", "msg.clip_empty");
+                return;
+            }
+            say("good", "msg.pasting");
+            send("paste");
+        }
+
+        private void reset() {
+            if (!editable()) return;
+            say("amber", "msg.resetting");
+            send("reset");
+        }
+
+        // ============================================================================================ Device page (#32, #33, #37, #38, #40, #58)
+
+        private void buildDevice(GuiElement<?> root) {
+            GuiElement<?> page = page(root, DEVICE);
+            label(page, 24, 36, 150, () -> tr("kind." + RiftLogic.KIND_NAMES[Math.max(1, kind())]), () -> Palette.BG.text(), 0);
+            cycle(page, 24, 48, () -> "ward_crystal/red_" + i("red"), () -> cycleRed(1), () -> cycleRed(-1),
+                    () -> List.of(tr("red"), tr(ChatFormatting.YELLOW, "red." + i("red")), tr(ChatFormatting.GRAY, "cycle.info")));
+            cycle(page, 42, 48, () -> i("cmp") == 1 ? "meter_flow" : i("cmp") == 2 ? "meter_count" : "meter_stored", this::cycleCmp, this::cycleCmp,
+                    () -> List.of(tr("mcmp"), tr(ChatFormatting.YELLOW, "mcmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "mcmp.info")))
+                    .setEnabled(() -> kind() == RiftLogic.KIND_METER);
+            action(page, 60, 48, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.dev")));
+
+            // alarm
+            GuiElement<?> al = new GuiRectangle(page).setEnabled(() -> kind() == RiftLogic.KIND_ALARM);
+            Constraints.bind(al, page);
+            label(al, 24, 70, 150, () -> tr("alarm.low", i("low")), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")));
+            action(al, 24, 82, "minus", () -> stepLow(-5), () -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.step")));
+            action(al, 42, 82, "plus", () -> stepLow(5), () -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.step")));
+            toggle(al, 24, 104, () -> "alarm_sound", () -> b("snd"), () -> flip("snd", "alarm.sound"), () -> List.of(tr("alarm.sound"), onOff(b("snd")), tr(ChatFormatting.GRAY, "alarm.sound.info")));
+            toggle(al, 42, 104, () -> "alarm_redstone", () -> b("rso"), () -> flip("rso", "alarm.rs"), () -> List.of(tr("alarm.rs"), onOff(b("rso")), tr(ChatFormatting.GRAY, "alarm.rs.info")));
+            toggle(al, 60, 104, () -> "al_offline", () -> b("off"), () -> flip("off", "alarm.off"), () -> List.of(tr("alarm.off"), onOff(b("off")), tr(ChatFormatting.GRAY, "alarm.off.info")));
+            toggle(al, 78, 104, () -> "al_source", () -> b("src"), () -> flip("src", "alarm.src"), () -> List.of(tr("alarm.src"), onOff(b("src")), tr(ChatFormatting.GRAY, "alarm.src.info")));
+            label(al, 24, 126, 150, () -> b("al") ? tr("alarm.ringing") : tr("alarm.quiet"), () -> b("al") ? th("bad") : th("good"), 0);
+
+            // live numbers (all devices)
+            GuiRectangle info = box(page, 180, 36, 127, 168);
+            info.setTooltip(() -> List.of(tr("dev.live"), tr(ChatFormatting.GRAY, "dev.live.info")));
+            for (int k = 0; k < 9; k++) {
+                int line = k;
+                label(info, 3, 3 + k * 11, 121, () -> devLine(line), () -> line == 0 ? LIST_TEXT : VALUE, 0);
+            }
+            small(page, 24, 150, 150, () -> tr("dev.foot." + RiftLogic.KIND_NAMES[Math.max(1, kind())]), () -> DIM);
+            small(page, 24, 160, 150, () -> tr("dev.foot2." + RiftLogic.KIND_NAMES[Math.max(1, kind())]), () -> DIM);
+            buildAlertsSmall(page);
+        }
+
+        private void buildAlertsSmall(GuiElement<?> page) {
+            String[] icons = {"al_dry", "al_offline", "al_source", "al_join"};
+            label(page, 24, 176, 150, () -> tr("alerts"), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("alerts"), tr(ChatFormatting.GRAY, "alerts.info1"), tr(ChatFormatting.GRAY, "alerts.info2")));
+            for (int k = 0; k < 4; k++) {
+                int bit = 1 << k, kk = k;
+                toggle(page, 24 + k * 18, 186, () -> icons[kk], () -> (i("mutes") & bit) == 0, () -> mute(bit),
+                        () -> List.of(tr("alert." + RiftLogic.AL_NAMES[kk]), onOff((i("mutes") & bit) == 0), tr(ChatFormatting.GRAY, "alert." + RiftLogic.AL_NAMES[kk] + ".info"),
+                                tr(ChatFormatting.GRAY, "alerts.mine")));
+            }
+        }
+
+        private Component devLine(int k) {
+            if (!hasChannel()) return k == 0 ? tr("no_channel") : Component.empty();
+            return switch (k) {
+                case 0 -> Component.literal(t("chn")).withColor(i("chc"));
+                case 1 -> tr("dev.in", sn(l("fin")));
+                case 2 -> tr("dev.out", sn(l("fout")));
+                case 3 -> tr("dev.fees", sn(l("fees")));
+                case 4 -> tr("dev.store", sn(l("cs")), sn(l("cc")));
+                case 5 -> tr("dev.online", i("online"), i("members"));
+                case 6 -> tr("dev.signal", i("signal"));
+                case 7 -> kind() == RiftLogic.KIND_CELL ? tr("dev.cell", sn(l("e")), sn(l("m"))) : kind() == RiftLogic.KIND_RELAY ? tr("dev.relay", RiftLogic.pct(tu().has("relay") ? tu().get("relay").getAsDouble() : 0)) : Component.empty();
+                case 8 -> tr("dev.cmp", i("cmpOut"));
+                default -> Component.empty();
+            };
+        }
+
+        private void stepLow(int d) {
+            if (!editable()) return;
+            int v = RiftLogic.clamp(i("low") + d, 0, 100);
+            s.addProperty("low", v);
+            say("good", "msg.low", v);
+            JsonObject o = new JsonObject();
+            o.addProperty("v", v);
+            send("low", o);
+        }
+
+        // ============================================================================================ text
+
+        private List<Component> barTip() {
+            return List.of(tr(kind() == RiftLogic.KIND_CELL ? "bar.cell" : "bar"), tr(ChatFormatting.GRAY, "bar.info1", sn(l("e")), sn(l("m"))), tr(ChatFormatting.GRAY, "bar.info2"));
+        }
+
+        private List<Component> infoTip() {
+            return List.of(title(), tr(ChatFormatting.GRAY, "info.1"), tr(ChatFormatting.GRAY, "info.2"), tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4"));
+        }
+
+        private Component statusLine() {
+            if (!loaded) return tr("loading");
+            if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
+            if (kind() < 0) return tr("remote.line", t("chn")).withColor(th("good") & 0xFFFFFF);
+            String st = t("st");
+            boolean on = b("on");
+            return Component.translatable("hud.draconicascension.rift.status." + st).withColor(th(on ? "good" : st.equals("no_channel") ? "amber" : "bad") & 0xFFFFFF);
+        }
+
+        private Component summaryLine() {
+            List<String> w = new ArrayList<>();
+            if (hasChannel()) w.add(t("chn"));
+            else w.add(str("no_channel"));
+            if (kind() == RiftLogic.KIND_CRYSTAL) {
+                w.add(str("mode." + i("mode")));
+                w.add(l("lim") > 0 ? sn(l("lim")) + " OP/t" : str("rate.cap") + " " + sn(tierCap()) + " OP/t");
+                if (b("load")) w.add(str("w.loaded"));
+                if (i("wr") != 0) w.add(str("wr." + i("wr")));
+            } else if (kind() > 0) w.add(str("kind." + RiftLogic.KIND_NAMES[kind()]));
+            if (hasChannel()) w.add(str("role." + ROLE_KEYS[role().ordinal()]));
+            return Component.literal(String.join(" · ", w));
+        }
+
+        /** The channel chip next to the tabs: sigil in colour + name + flow. */
+        private final class Chip extends GuiElement<Chip> implements BackgroundRender {
+            Chip(@NotNull GuiParent<?> parent) {
+                super(parent);
+                setTooltip(() -> hasChannel() ? List.of(Component.literal(t("chn")).withColor(i("chc")), tr(ChatFormatting.GRAY, "chip.flow", sn(l("fin")), sn(l("fout"))),
+                        tr(ChatFormatting.GRAY, "chip.info")) : List.of(tr("no_channel"), tr(ChatFormatting.GRAY, "pick")));
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                double x = xMin(), y = yMin();
+                if (!hasChannel()) {
+                    drawFit(r, r.font(), str(loaded ? "no_channel" : "loading"), x + 2, y + 4, xSize() - 4, th("dim"), 0, 1F);
+                    return;
+                }
+                r.texRect(FieldCrystalClient.TEX.get("rift/sigil_" + i("chi")), x, y, 16, 16, 0xFF000000 | i("chc"));
+                drawFit(r, r.font(), Component.literal(t("chn")), x + 19, y + 4, 90, 0xFF000000 | i("chc"), 0, 1F);
+                drawFit(r, r.font(), "▲" + sn(l("fin")) + " ▼" + sn(l("fout")), x + 112, y + 4, xSize() - 114, Palette.BG.text(), 2, 0.85F);
+            }
+        }
+
+        // ============================================================================================ network + state
+
+        void send(String action) {
+            send(action, new JsonObject());
+        }
+
+        private void send(String action, JsonObject msg) {
+            msg.addProperty("a", action);
+            if (!msg.has("page")) msg.addProperty("page", pageName());
+            RiftClient.send(pos, remote, msg);
+        }
+
+        void receive(JsonObject msg) {
+            if (msg.has("closed")) {
+                if (msg.has("say")) reply(msg.getAsJsonObject("say"));
+                closed = true;
+                return;
+            }
+            if (remote != null ? !remote.equals(msg.has("rc") ? msg.get("rc").getAsString() : "")
+                    : !msg.has("x") || msg.get("x").getAsInt() != pos.getX() || msg.get("y").getAsInt() != pos.getY() || msg.get("z").getAsInt() != pos.getZ()) return;
+            // keep lists a page did not ask for
+            for (String k : new String[]{"net", "hin", "hout", "roles", "log"}) if (!msg.has(k) && s.has(k)) msg.add(k, s.get(k));
+            s = msg;
+            loaded = true;
+            if (!tabs().contains(tab)) tab = tabs().get(0);
+            fill(chanRows, a("list").size());
+            fill(netRows, a("net").size());
+            fill(roleRows, a("roles").size());
+            fill(logRows, a("log").size());
+            if (msg.has("say")) reply(msg.getAsJsonObject("say"));
+        }
+
+        /** The server's answer: msg.<key> with its arguments; good / bad picked from the key. */
+        private void reply(JsonObject r) {
+            JsonArray a = r.getAsJsonArray("n");
+            Object[] args = new Object[a.size()];
+            for (int k = 0; k < args.length; k++) {
+                String v = a.get(k).getAsString();
+                args[k] = v.startsWith("alert.") ? str(v) : v;
+            }
+            String key = r.get("k").getAsString();
+            boolean good = List.of("created", "joined", "left", "copied", "pasted", "reset", "renamed", "role_set", "key_issued", "keys_revoked", "owner_set",
+                    "deleted", "muted", "unmuted", "member_on", "member_off", "surging").contains(key);
+            say(good ? "good" : "bad", "msg." + key, args);
+        }
+
+        // ============================================================================================ scaled text (same as the Ward screen)
+
+        static void drawFit(GuiRender r, Font font, String text, double x, double y, double w, int colour, int align) {
+            drawFit(r, font, Component.literal(text), x, y, w, colour, align, 1F);
+        }
+
+        static void drawFit(GuiRender r, Font font, String text, double x, double y, double w, int colour, int align, float base) {
+            drawFit(r, font, Component.literal(text), x, y, w, colour, align, base);
+        }
+
+        static void drawFit(GuiRender r, Font font, Component text, double x, double y, double w, int colour, int align, float base) {
+            int tw = font.width(text);
+            if (tw == 0) return;
+            float scale = (float) Math.min(base, w / tw);
+            double dw = tw * scale;
+            double dx = align == 2 ? x + w - dw : align == 1 ? x + (w - dw) / 2 : x;
+            double dy = y + (9 - 9 * scale) / 2 * (base < 1 ? 0 : 1);
+            var pose = r.pose();
+            pose.pushPose();
+            pose.translate(dx, dy, 0);
+            pose.scale(scale, scale, 1);
+            r.drawString(text, 0, 0, colour, false);
+            pose.popPose();
+        }
+
+        private static final class Label extends GuiElement<Label> implements BackgroundRender {
+            private final Supplier<Component> text;
+            private final IntSupplier colour;
+            private final int align;
+            private final float base;
+
+            Label(@NotNull GuiParent<?> parent, Supplier<Component> text, IntSupplier colour, int align, float base) {
+                super(parent);
+                this.text = text;
+                this.colour = colour;
+                this.align = align;
+                this.base = base;
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                drawFit(r, r.font(), text.get(), xMin(), yMin(), xSize(), colour.getAsInt(), align, base);
+            }
+        }
+    }
+}

@@ -1,0 +1,548 @@
+package dev.restjack.draconicascension.rift;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Rift pure logic: no Minecraft classes, so every rule here has a JUnit test (RiftLogicTest). Tiers, reach, fees, the
+ * per-tick channel ledger (who sends what to whom), refunds when a delivery falls short, roles, redstone, surge,
+ * comparator and the flow history. Every number comes from {@link Tuning} (config/draconicascension-rift.toml).
+ */
+public final class RiftLogic {
+    private RiftLogic() {}
+
+    // ------------------------------------------------------------------ constants
+
+    /** Crystal tiers. Gate (#34) is the cheap entry block; Creative (#24) has no limits and no fee. */
+    public static final int GATE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3, CREATIVE = 4;
+    public static final String[] TIER_NAMES = {"gate", "wyvern", "draconic", "chaotic", "creative"};
+    /** Range value meaning "the whole dimension" and "anywhere" (any dimension, any distance). */
+    public static final int RANGE_DIM = -1, RANGE_ANY = -2;
+
+    /** What a channel member is: a crystal (or gate), or one of the add-on devices. */
+    public static final int KIND_CRYSTAL = 0, KIND_RELAY = 1, KIND_CELL = 2, KIND_ALARM = 3, KIND_METER = 4;
+    public static final String[] KIND_NAMES = {"crystal", "relay", "cell", "alarm", "meter"};
+
+    /** Crystal mode (#10). */
+    public static final int MODE_IN = 0, MODE_OUT = 1, MODE_BOTH = 2;
+    /** Face setting (#11). */
+    public static final int FACE_OFF = 0, FACE_PUSH = 1, FACE_PULL = 2;
+    /** Channel balancing (#28). */
+    public static final int BAL_PRIORITY = 0, BAL_RR = 1, BAL_EVEN = 2, BAL_LOWEST = 3;
+    public static final String[] BAL_NAMES = {"priority", "rr", "even", "lowest"};
+    /** Redstone control (#40): ignore, run only with a signal, run only without one. */
+    public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2;
+    /** Wireless redstone (#60). */
+    public static final int WR_OFF = 0, WR_SEND = 1, WR_RECV = 2;
+    /** Comparator mode (#58). */
+    public static final int CMP_BUFFER = 0, CMP_FLOW = 1;
+    /** Visibility (#9), same order as RiftApi.Visibility. */
+    public static final int VIS_PRIVATE = 0, VIS_TEAM = 1, VIS_PUBLIC = 2;
+    /** Alert types (#36), bit per type in a player's mute mask. */
+    public static final int AL_DRY = 1, AL_OFFLINE = 2, AL_SOURCE = 4, AL_JOIN = 8;
+    public static final String[] AL_NAMES = {"dry", "offline", "source", "join"};
+    /** Fee model (#13). */
+    public static final int FEE_PERCENT = 0, FEE_FLAT = 1;
+
+    /** Saved-data version (#25). Bump when the saved layout changes and add a step to {@link #migrationSteps}. */
+    public static final int DATA_VERSION = 1;
+
+    public static int clamp(int v, int min, int max) {
+        return Math.max(min, Math.min(max, v));
+    }
+
+    public static long clamp(long v, long min, long max) {
+        return Math.max(min, Math.min(max, v));
+    }
+
+    // ------------------------------------------------------------------ tuning
+
+    /**
+     * @param rate        rate cap per tier, OP/t (index = tier)
+     * @param range       reach per tier in blocks, or RANGE_DIM / RANGE_ANY
+     * @param crossDim    tier may cross dimensions without the Dimensional upgrade
+     * @param bufferTicks a crystal's buffer holds this many ticks of its rate (small on purpose: #25)
+     */
+    public record Tuning(long[] rate, int[] range, boolean[] crossDim, int bufferTicks, int feeModel, double feeBasePct, double feePerKPct,
+                         double feeMaxSamePct, double feeCrossPct, double upgradeFeeMult, long flatSame, long flatCross, double relayCutPct,
+                         int maxRelays, double[] purposeMult, double surgeMult, int surgeSeconds, int surgeCooldown, double surgeFeePct,
+                         boolean chunkLoading, long chunkLoadCost, int perPlayer, int perTeam, int workLimit, int idleTicks, long cellCapacity,
+                         int logSize, int alarmDefaultPct) {
+        public static final Tuning DEFAULT = new Tuning(new long[]{4_096, 256_000, 8_000_000, 128_000_000, 1L << 40},
+                new int[]{500, 2_000, RANGE_DIM, RANGE_ANY, RANGE_ANY}, new boolean[]{false, false, false, true, true}, 2,
+                FEE_PERCENT, 2.0, 0.5, 6.0, 8.0, 1.5, 100, 400, 25.0, 3, new double[]{1.0, 1.5, 1.0, 1.0, 1.0},
+                2.0, 10, 60, 4.0, true, 5_000, 8, 16, 4_000, 40, 256_000_000L, 50, 10);
+
+        public long rate(int tier) {
+            return rate[clamp(tier, 0, rate.length - 1)];
+        }
+
+        public long buffer(int tier) {
+            long r = rate(tier);
+            return tier == CREATIVE ? Long.MAX_VALUE / 4 : Math.max(1, r) * Math.max(1, bufferTicks);
+        }
+    }
+
+    // ------------------------------------------------------------------ reach and fees
+
+    /** Where one end of a transfer is: dimension id, block position, tier, Dimensional upgrade. */
+    public record End(String dim, long x, long y, long z, int tier, boolean upgrade, boolean surge) {
+        public End(String dim, long x, long y, long z, int tier, boolean upgrade) {
+            this(dim, x, y, z, tier, upgrade, false);
+        }
+
+        boolean crosses(Tuning t) {
+            return t.crossDim()[clamp(tier, 0, 4)] || upgrade;
+        }
+
+        int range(Tuning t) {
+            return t.range()[clamp(tier, 0, 4)];
+        }
+
+        double dist(End o) {
+            double dx = x - o.x, dy = y - o.y, dz = z - o.z;
+            return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+    }
+
+    /** May these two ends exchange power? Both ends' limits apply (#7, #14). */
+    public static boolean reaches(Tuning t, End a, End b) {
+        if (!a.dim.equals(b.dim)) return a.crosses(t) && b.crosses(t);
+        double d = a.dist(b);
+        return within(a.range(t), d) && within(b.range(t), d);
+    }
+
+    private static boolean within(int range, double d) {
+        return range == RANGE_DIM || range == RANGE_ANY || d <= range;
+    }
+
+    /**
+     * Transfer fee in percent of what is sent (#13): base in the same dimension, rising with distance up to a cap; across
+     * dimensions the cross fee (times the upgrade factor when a lower tier crosses with the Dimensional upgrade). Relays (#32)
+     * cut the part above the base fee. Creative at either end: no fee (#24). Purpose (RiftApi.Purpose) multiplies it.
+     */
+    public static double feePct(Tuning t, End a, End b, int relays, int purpose, boolean surge) {
+        if (a.tier == CREATIVE || b.tier == CREATIVE) return 0;
+        double pct;
+        if (!a.dim.equals(b.dim)) {
+            pct = t.feeCrossPct();
+            boolean viaUpgrade = !t.crossDim()[clamp(a.tier, 0, 4)] || !t.crossDim()[clamp(b.tier, 0, 4)];
+            if (viaUpgrade) pct *= t.upgradeFeeMult();
+        } else pct = Math.min(t.feeMaxSamePct(), t.feeBasePct() + a.dist(b) / 1000.0 * t.feePerKPct());
+        double above = Math.max(0, pct - t.feeBasePct());
+        double cut = Math.min(1, t.relayCutPct() / 100.0 * clamp(relays, 0, t.maxRelays()));
+        pct = Math.min(pct, t.feeBasePct()) + above * (1 - cut);
+        if (surge || a.surge || b.surge) pct += t.surgeFeePct();
+        return pct * t.purposeMult()[clamp(purpose, 0, t.purposeMult().length - 1)];
+    }
+
+    /** Flat-model fee per tick for one pair (#13, config feeModel = flat). */
+    public static long flatFee(Tuning t, End a, End b) {
+        if (a.tier == CREATIVE || b.tier == CREATIVE) return 0;
+        return a.dim.equals(b.dim) ? t.flatSame() : t.flatCross();
+    }
+
+    /**
+     * The fee taken out of {@code gross} OP sent. Percent model: rounded up and never 0 while a fee applies, so no loop of
+     * crystals can move power for free (#13). Flat model: the flat amount (all of it when gross is smaller).
+     */
+    public static long feeOf(long gross, double pct, long flat, int model) {
+        if (gross <= 0) return 0;
+        if (model == FEE_FLAT) return Math.min(gross, flat);
+        if (pct <= 0) return 0;
+        long f = (long) Math.ceil(gross * pct / 100.0);
+        return Math.min(gross, Math.max(1, f));
+    }
+
+    /** Gross OP needed so that {@code net} arrives (inverse of {@link #feeOf}, never too little). */
+    public static long grossFor(long net, double pct, long flat, int model) {
+        if (net <= 0) return 0;
+        if (model == FEE_FLAT) return net + flat;
+        if (pct <= 0) return net;
+        if (pct >= 100) return Long.MAX_VALUE / 4;
+        long g = (long) Math.ceil(net / (1 - pct / 100.0));
+        while (g - feeOf(g, pct, flat, model) < net) g++;
+        return g;
+    }
+
+    // ------------------------------------------------------------------ the ledger (#25, #28)
+
+    /** A sender this tick: how much it can give (buffer, already within its rate). */
+    public record Source(int id, End end, long available) {}
+
+    /**
+     * A receiver this tick: how much it can take (free buffer, within its rate), priority (higher first), overflow (#28:
+     * only gets what is left), fill fraction for "lowest % first".
+     */
+    public record Sink(int id, End end, long want, int priority, boolean overflow, double fill) {}
+
+    /** One move: source index to sink index (indexes into the lists given to {@link #plan}), gross sent, fee, net received. */
+    public record Move(int source, int sink, long gross, long fee, long net) {}
+
+    /**
+     * What happens this tick. {@code fromStore} / {@code toStore}: the channel's own storage (#33). Conservation:
+     * sum(taken) + fromStore == sum(gross) + toStore, and every gross == fee + net.
+     */
+    public record Plan(List<Move> moves, long[] taken, long[] received, long fromStore, long toStore, long fees) {
+        public long totalNet() {
+            return Arrays.stream(received).sum();
+        }
+
+        public long totalTaken() {
+            return Arrays.stream(taken).sum();
+        }
+    }
+
+    /** Fee context the plan needs per pair. */
+    public interface Fees {
+        double pct(End a, End b);
+
+        long flat(End a, End b);
+
+        boolean reaches(End a, End b);
+
+        int model();
+    }
+
+    public static Fees fees(Tuning t, int relays, boolean surge) {
+        return fees(t, relays, surge, 0);
+    }
+
+    public static Fees fees(Tuning t, int relays, boolean surge, int purpose) {
+        return new Fees() {
+            public double pct(End a, End b) { return feePct(t, a, b, relays, purpose, surge); }
+            public long flat(End a, End b) { return flatFee(t, a, b); }
+            public boolean reaches(End a, End b) { return RiftLogic.reaches(t, a, b); }
+            public int model() { return t.feeModel(); }
+        };
+    }
+
+    /**
+     * Plan one tick of a channel. Sinks are served in balancing order from the sources they can reach, each drained evenly
+     * (#28 "inputs can drain several sources evenly"); a crystal never sends to itself (Send + Receive). The store fills
+     * from what is left and only feeds sinks after the crystals ran dry. Store power pays the base fee (it has no place).
+     *
+     * @param rr        round-robin start (the engine bumps it every tick)
+     * @param storeHave power in the channel's store; {@code storeRoom} room left in it
+     */
+    public static Plan plan(List<Source> sources, List<Sink> sinks, int balance, int rr, long storeHave, long storeRoom, Fees fees, double storePct) {
+        long[] left = new long[sources.size()];
+        for (int i = 0; i < left.length; i++) left[i] = Math.max(0, sources.get(i).available);
+        long[] got = new long[sinks.size()];
+        long[] storeLeft = {Math.max(0, storeHave)};
+        List<Move> moves = new ArrayList<>();
+        List<Integer> main = new ArrayList<>(), over = new ArrayList<>();
+        for (int i = 0; i < sinks.size(); i++) (sinks.get(i).overflow ? over : main).add(i);
+        serve(order(main, sinks, balance, rr), balance, sources, sinks, left, got, moves, fees, storeLeft, storePct, false);
+        serve(order(over, sinks, BAL_PRIORITY, 0), BAL_PRIORITY, sources, sinks, left, got, moves, fees, storeLeft, storePct, false);
+        // store power only after every crystal source is used up
+        serve(order(main, sinks, balance, rr), balance, sources, sinks, left, got, moves, fees, storeLeft, storePct, true);
+        serve(order(over, sinks, BAL_PRIORITY, 0), BAL_PRIORITY, sources, sinks, left, got, moves, fees, storeLeft, storePct, true);
+        long[] taken = new long[sources.size()];
+        for (int i = 0; i < taken.length; i++) taken[i] = Math.max(0, sources.get(i).available) - left[i];
+        // what is left fills the store, taken evenly from the sources
+        long toStore = 0;
+        long room = Math.max(0, storeRoom);
+        if (room > 0) {
+            long[] give = evenSplit(left, room);
+            for (int i = 0; i < give.length; i++) {
+                taken[i] += give[i];
+                toStore += give[i];
+            }
+        }
+        long fromStore = Math.max(0, storeHave) - storeLeft[0];
+        long fees0 = moves.stream().mapToLong(Move::fee).sum();
+        return new Plan(moves, taken, got, fromStore, toStore, fees0);
+    }
+
+    private static List<Integer> order(List<Integer> idx, List<Sink> sinks, int balance, int rr) {
+        List<Integer> o = new ArrayList<>(idx);
+        switch (balance) {
+            case BAL_PRIORITY -> o.sort(Comparator.comparingInt((Integer i) -> -sinks.get(i).priority).thenComparingInt(i -> sinks.get(i).id));
+            case BAL_LOWEST -> o.sort(Comparator.comparingDouble((Integer i) -> sinks.get(i).fill).thenComparingInt(i -> sinks.get(i).id));
+            case BAL_RR -> {
+                o.sort(Comparator.comparingInt(i -> sinks.get(i).id));
+                if (!o.isEmpty()) java.util.Collections.rotate(o, -Math.floorMod(rr, o.size()));
+            }
+            default -> o.sort(Comparator.comparingInt(i -> sinks.get(i).id));
+        }
+        return o;
+    }
+
+    private static void serve(List<Integer> order, int balance, List<Source> sources, List<Sink> sinks, long[] left, long[] got, List<Move> moves,
+                              Fees fees, long[] storeLeft, double storePct, boolean fromStore) {
+        if (order.isEmpty()) return;
+        if (balance == BAL_EVEN) {
+            // equal shares, a few rounds so what one sink can't take goes to the others
+            for (int round = 0; round < 4; round++) {
+                List<Integer> open = new ArrayList<>();
+                for (int i : order) if (sinks.get(i).want - got[i] > 0) open.add(i);
+                if (open.isEmpty()) return;
+                long supply = fromStore ? storeLeft[0] : reachableSupply(open, sources, sinks, left, fees);
+                if (supply <= 0) return;
+                long share = Math.max(1, supply / open.size());
+                boolean moved = false;
+                for (int i : open) moved |= fill(i, Math.min(share, sinks.get(i).want - got[i]), sources, sinks, left, got, moves, fees, storeLeft, storePct, fromStore) > 0;
+                if (!moved) return;
+            }
+            return;
+        }
+        for (int i : order) fill(i, sinks.get(i).want - got[i], sources, sinks, left, got, moves, fees, storeLeft, storePct, fromStore);
+    }
+
+    private static long reachableSupply(List<Integer> open, List<Source> sources, List<Sink> sinks, long[] left, Fees fees) {
+        long s = 0;
+        for (int j = 0; j < sources.size(); j++) {
+            if (left[j] <= 0) continue;
+            for (int i : open)
+                if (sources.get(j).id != sinks.get(i).id && fees.reaches(sources.get(j).end, sinks.get(i).end)) {
+                    s += left[j];
+                    break;
+                }
+        }
+        return s;
+    }
+
+    /** Deliver up to {@code net} into sink i. Returns net delivered. */
+    private static long fill(int i, long net, List<Source> sources, List<Sink> sinks, long[] left, long[] got, List<Move> moves, Fees fees,
+                             long[] storeLeft, double storePct, boolean fromStore) {
+        if (net <= 0) return 0;
+        Sink k = sinks.get(i);
+        if (fromStore) {
+            long flat = fees.model() == FEE_FLAT ? fees.flat(k.end, k.end) : 0;
+            long gross = Math.min(storeLeft[0], grossFor(net, storePct, flat, fees.model()));
+            long fee = feeOf(gross, storePct, flat, fees.model());
+            long n = Math.min(net, gross - fee);
+            if (n <= 0) return 0;
+            gross = n + fee;
+            storeLeft[0] -= gross;
+            got[i] += n;
+            moves.add(new Move(-1, i, gross, fee, n));
+            return n;
+        }
+        List<Integer> able = new ArrayList<>();
+        for (int j = 0; j < sources.size(); j++)
+            if (left[j] > 0 && sources.get(j).id != k.id && fees.reaches(sources.get(j).end, k.end)) able.add(j);
+        long done = 0;
+        // drain the reachable sources evenly: equal net share per source, a few rounds
+        for (int round = 0; round < 4 && done < net && !able.isEmpty(); round++) {
+            long share = Math.max(1, (net - done) / able.size());
+            List<Integer> still = new ArrayList<>();
+            for (int j : able) {
+                if (done >= net) break;
+                Source s = sources.get(j);
+                double pct = fees.pct(s.end, k.end);
+                long flat = fees.flat(s.end, k.end);
+                long wantNet = Math.min(share, net - done);
+                long gross = Math.min(left[j], grossFor(wantNet, pct, flat, fees.model()));
+                long fee = feeOf(gross, pct, flat, fees.model());
+                long n = Math.min(wantNet, gross - fee);
+                if (n <= 0) continue;
+                gross = n + fee;
+                left[j] -= gross;
+                got[i] += n;
+                done += n;
+                moves.add(new Move(j, i, gross, fee, n));
+                if (left[j] > 0) still.add(j);
+            }
+            able = still;
+        }
+        return done;
+    }
+
+    /** Split {@code amount} over {@code have} evenly (water fill), never more than each has. */
+    public static long[] evenSplit(long[] have, long amount) {
+        long[] out = new long[have.length];
+        long need = amount;
+        for (int round = 0; round < 8 && need > 0; round++) {
+            int open = 0;
+            for (int i = 0; i < have.length; i++) if (have[i] - out[i] > 0) open++;
+            if (open == 0) break;
+            long share = Math.max(1, need / open);
+            for (int i = 0; i < have.length && need > 0; i++) {
+                long g = Math.min(Math.min(share, need), have[i] - out[i]);
+                if (g <= 0) continue;
+                out[i] += g;
+                need -= g;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A sink took less than planned (#25 "if a transfer fails partway, the power goes back to the source"). For each move,
+     * the part not delivered goes back to its source with its share of the fee, so nothing is charged for it. Returns the
+     * refund per source and to the store ({@code [sources.length]} = store), and the fee actually kept.
+     */
+    public record Refund(long[] toSource, long toStore, long feeKept) {}
+
+    public static Refund refund(Plan p, int sourceCount, long[] accepted) {
+        long[] back = new long[sourceCount];
+        long store = 0, kept = 0;
+        long[] room = accepted.clone();
+        for (Move m : p.moves) {
+            long take = Math.min(m.net, Math.max(0, room[m.sink]));
+            room[m.sink] -= take;
+            long fee = m.net == 0 ? m.fee : (long) Math.ceil((double) m.fee * take / m.net);
+            if (take == 0) fee = 0;
+            fee = Math.min(fee, m.fee);
+            long ret = m.gross - take - fee;
+            kept += fee;
+            if (m.source < 0) store += ret;
+            else back[m.source] += ret;
+        }
+        return new Refund(back, store, kept);
+    }
+
+    // ------------------------------------------------------------------ Send + Receive, rate, surge
+
+    /** Send + Receive (#10): sends what is above half its buffer, takes up to half, so two of them never ping-pong. */
+    public static long bothAvailable(long stored, long buffer) {
+        return Math.max(0, stored - buffer / 2);
+    }
+
+    public static long bothWant(long stored, long buffer) {
+        return Math.max(0, buffer / 2 - stored);
+    }
+
+    /** The rate a crystal runs at now: its limit (#12, 0 = tier cap) below the tier cap, times the surge factor (#35). */
+    public static long effectiveRate(Tuning t, int tier, long limit, boolean surging) {
+        long cap = t.rate(tier);
+        long r = limit <= 0 ? cap : Math.min(limit, cap);
+        if (surging && tier != CREATIVE) r = (long) Math.min(Long.MAX_VALUE / 8, r * t.surgeMult());
+        return r;
+    }
+
+    /** Surge (#35): ticks left of the boost, then the cooldown. Returns {active ticks left, cooldown ticks left}. */
+    public static int[] surgeTick(int active, int cooldown) {
+        if (active > 0) return active == 1 ? new int[]{0, cooldown} : new int[]{active - 1, cooldown};
+        return new int[]{0, Math.max(0, cooldown - 1)};
+    }
+
+    public static boolean canSurge(int active, int cooldown) {
+        return active == 0 && cooldown == 0;
+    }
+
+    // ------------------------------------------------------------------ redstone, comparator
+
+    public static boolean redstoneAllows(int mode, boolean signal) {
+        return switch (mode) {
+            case RS_HIGH -> signal;
+            case RS_LOW -> !signal;
+            default -> true;
+        };
+    }
+
+    /** 0..15 from a fill fraction; never 0 while anything is stored. */
+    public static int comparator(long value, long max) {
+        if (value <= 0 || max <= 0) return 0;
+        return clamp(1 + (int) (14.0 * Math.min(1.0, (double) value / max)), 1, 15);
+    }
+
+    /** Energy Core link (#55): may a crystal take from the core now (reserve), may it fill the core now (emergency)? */
+    public static boolean coreMayGive(int reservePct, long stored, long max) {
+        return max > 0 && stored > (long) (max * (reservePct / 100.0));
+    }
+
+    public static boolean coreMayTake(int emergencyPct, long stored, long max) {
+        return emergencyPct >= 100 || max <= 0 || stored < (long) (max * (emergencyPct / 100.0));
+    }
+
+    // ------------------------------------------------------------------ roles (#29)
+
+    public enum Role {
+        OWNER(true, true, true, true), MANAGER(true, true, true, true), MEMBER(true, true, false, true),
+        SEND(true, false, false, true), RECEIVE(false, true, false, true), VIEWER(false, false, false, true), NONE(false, false, false, false);
+
+        public final boolean send, receive, manage, view;
+
+        Role(boolean send, boolean receive, boolean manage, boolean view) {
+            this.send = send;
+            this.receive = receive;
+            this.manage = manage;
+            this.view = view;
+        }
+
+        public String key() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        public static Role of(int i) {
+            Role[] v = values();
+            return v[clamp(i, 0, v.length - 1)];
+        }
+    }
+
+    /**
+     * Role of a player on a channel. Owner / team rules: the owner (or anyone in the owning team for a team channel) is
+     * owner; a listed role wins otherwise; team members of a Team or Public channel are members; a Key holder joins a public
+     * channel as member (#31); everyone may see a public channel (viewer).
+     */
+    public static Role roleOf(boolean isOwner, boolean inOwningTeam, boolean teamChannel, Role listed, int visibility, boolean sameTeamAsOwner,
+                              boolean hasKey) {
+        if (isOwner) return Role.OWNER;
+        if (teamChannel && inOwningTeam) return listed != null && listed != Role.OWNER ? listed : Role.MEMBER;
+        if (listed != null && listed != Role.NONE && listed != Role.OWNER) return listed;
+        if (visibility >= VIS_TEAM && sameTeamAsOwner) return Role.MEMBER;
+        if (visibility == VIS_PUBLIC) return hasKey ? Role.MEMBER : Role.VIEWER;
+        return Role.NONE;
+    }
+
+    // ------------------------------------------------------------------ flow history (#62)
+
+    /** 60 one-second samples, newest last. */
+    public static long[] pushSample(long[] hist, long v) {
+        long[] out = new long[hist.length];
+        System.arraycopy(hist, 1, out, 0, hist.length - 1);
+        out[hist.length - 1] = v;
+        return out;
+    }
+
+    // ------------------------------------------------------------------ saved data versions (#25)
+
+    /**
+     * Steps to bring saved data from {@code from} up to {@link #DATA_VERSION}, in order. Empty when it is current; a
+     * newer save than this build (a downgrade) is read as-is and never rewritten down.
+     */
+    public static int[] migrationSteps(int from) {
+        if (from >= DATA_VERSION) return new int[0];
+        int start = Math.max(0, from);
+        int[] s = new int[DATA_VERSION - start];
+        for (int i = 0; i < s.length; i++) s[i] = start + i + 1;
+        return s;
+    }
+
+    // ------------------------------------------------------------------ text
+
+    public static String shortNumber(long v) {
+        double a = Math.abs((double) v);
+        String[] u = {"", "k", "M", "G", "T", "P"};
+        int i = 0;
+        while (a >= 1000 && i < u.length - 1) {
+            a /= 1000;
+            i++;
+        }
+        String s = i == 0 ? Long.toString(Math.abs(v)) : (a >= 100 ? String.format(Locale.ROOT, "%.0f", a) : a >= 10 ? String.format(Locale.ROOT, "%.1f", a) : String.format(Locale.ROOT, "%.2f", a));
+        return (v < 0 ? "-" : "") + s + u[i];
+    }
+
+    public static String pct(double p) {
+        return String.format(Locale.ROOT, p >= 10 ? "%.0f" : "%.1f", p);
+    }
+
+    /** Channel name: trimmed, printable, at most 32 characters; empty becomes "Channel". */
+    public static String cleanName(String s) {
+        StringBuilder b = new StringBuilder();
+        for (char c : (s == null ? "" : s).toCharArray()) if (c >= 32 && c != 127 && c != '§' && b.length() < 32) b.append(c);
+        String r = b.toString().trim();
+        return r.isEmpty() ? "Channel" : r;
+    }
+
+    /** The 16 channel colours (#15): Draconic-ish, readable on dark and light themes. */
+    public static final int[] COLOURS = {0xA850FF, 0x4FF0E0, 0xFF6FB0, 0xFFB020, 0x55E055, 0x4A8CFF, 0xFF4040, 0xF2F2F6,
+            0xC890FF, 0x00B0B0, 0xD03070, 0xC07020, 0x2E9E3E, 0x2050C0, 0x900020, 0x707080};
+    public static final int ICONS = 8;
+}

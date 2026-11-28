@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " E ",
+    "DCD",
+    "III"
+  ],
+  "key": {
+    "E": "minecraft:ender_eye",
+    "D": "draconicevolution:draconium_ingot",
+    "C": "draconicevolution:draconium_core",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:rift_gate"
+  }
+}

@@ -1,0 +1,25 @@
+---
+navigation:
+  title: "Rift Crystal"
+  parent: energy_network/index.md
+  icon: draconicascension:wyvern_rift_crystal
+  position: 10
+item_ids:
+  - draconicascension:wyvern_rift_crystal
+---
+
+# Rift Crystal
+
+A **Rift Crystal** moves power wirelessly over a **channel**. Tiers: **Gate** (cheap, short reach), **Wyvern** (2,000 blocks), **Draconic** (whole dimension), **Chaotic** (anywhere, any dimension) and **Creative**.
+
+Right-click it. On **Link** pick or make a channel and choose **Input** (sends into the channel), **Output** (takes from it) or **Send + Receive**.
+
+Feed it from a Draconic crystal network (link it with the **Crystal Binder**) or set its **Sides** to pull from generators and push into machines.
+
+Every transfer pays a **fee**: about 2% next door, more with distance, about 8% across dimensions. A **Rift Dimensional Upgrade** lets a lower tier cross dimensions for a higher fee.
+
+Settings stay with the crystal when it is broken or upgraded by Fusion; placed again, it rejoins its channel.
+
+**Extras**: copy / paste / reset, **Surge** (more rate for a while, extra fee), keep its chunk loaded for OP, the sky beam, and an **Energy Core** next door with **Reserve** and **Emergency** limits.
+
+<Recipe id="draconicascension:rift/rift_gate" />

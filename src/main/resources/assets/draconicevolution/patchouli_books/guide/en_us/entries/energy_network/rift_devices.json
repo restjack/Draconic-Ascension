@@ -1,0 +1,28 @@
+{
+  "name": "Rift Devices",
+  "icon": "draconicascension:rift_cell",
+  "category": "draconicevolution:energy_network",
+  "sortnum": 13,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(item)Rift Relay$(): while online it cuts the long-distance and cross-dimension part of the channel's fee.$(br2)$(item)Rift Cell$(): the channel's own store; spare power fills it, outputs use it when inputs stop. It keeps its energy when broken."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(item)Rift Alarm$(): a bell and redstone when the store is low, a member is offline or the channel has no source.$(br2)$(item)Rift Meter$(): flow, store and members; a comparator reads the value you pick."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Every Rift block has redstone control (ignore / with signal / without) and a comparator output. Crystals can also send or receive a $(thing)wireless redstone$() signal over their channel."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "draconicascension:rift/rift_cell"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "draconicascension:rift/rift_relay"
+    }
+  ]
+}

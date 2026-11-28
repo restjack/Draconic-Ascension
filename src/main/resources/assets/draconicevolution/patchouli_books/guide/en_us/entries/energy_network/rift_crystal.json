@@ -1,0 +1,28 @@
+{
+  "name": "Rift Crystal",
+  "icon": "draconicascension:wyvern_rift_crystal",
+  "category": "draconicevolution:energy_network",
+  "sortnum": 10,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A $(item)Rift Crystal$() moves power wirelessly over a $(thing)channel$(). Tiers: $(item)Gate$() (cheap, short reach), $(item)Wyvern$() (2,000 blocks), $(item)Draconic$() (whole dimension), $(item)Chaotic$() (anywhere, any dimension) and $(item)Creative$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Right-click it. On $(thing)Link$() pick or make a channel and choose $(thing)Input$() (sends into the channel), $(thing)Output$() (takes from it) or $(thing)Send + Receive$().$(br2)Feed it from a Draconic crystal network (link it with the $(item)Crystal Binder$()) or set its $(thing)Sides$() to pull from generators and push into machines."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Every transfer pays a $(thing)fee$(): about 2% next door, more with distance, about 8% across dimensions. A $(item)Rift Dimensional Upgrade$() lets a lower tier cross dimensions for a higher fee.$(br2)Settings stay with the crystal when it is broken or upgraded by Fusion; placed again, it rejoins its channel."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(thing)Extras$(): copy / paste / reset, $(thing)Surge$() (more rate for a while, extra fee), keep its chunk loaded for OP, the sky beam, and an $(item)Energy Core$() next door with $(thing)Reserve$() and $(thing)Emergency$() limits."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "draconicascension:rift/rift_gate"
+    }
+  ]
+}

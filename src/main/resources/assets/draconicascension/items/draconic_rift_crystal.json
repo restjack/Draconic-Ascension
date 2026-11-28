@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "draconicascension:block/draconic_rift_crystal"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "draconicascension:block/draconic_rift_crystal",
+        "model": {
+          "type": "draconicascension:rift_crystal",
+          "tier": 2
+        }
+      }
+    ]
+  }
+}
