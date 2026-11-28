@@ -22,7 +22,10 @@ public final class GadgetClient {
             JsonObject msg = JsonParser.parseString(payload.json()).getAsJsonObject();
             if (Minecraft.getInstance().screen instanceof GadgetScreen screen) screen.receive(msg);
         }));
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerBlockEntityRenderer(Gadgets.TILE_MAGNET.get(), MagnetRenderer::new));
+        modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+            e.registerBlockEntityRenderer(Gadgets.TILE_MAGNET.get(), MagnetRenderer::new);
+            e.registerBlockEntityRenderer(Gadgets.TILE_CORE.get(), CoreRenderer::new);
+        });
         Gadgets.openScreen = pos -> {
             var level = Minecraft.getInstance().level;
             if (level == null) return;

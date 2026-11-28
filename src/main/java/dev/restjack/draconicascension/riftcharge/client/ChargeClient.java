@@ -33,6 +33,8 @@ public final class ChargeClient {
             e.registerCategory(CATEGORY);
             e.register(PAGE_KEY);
         });
+        modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
+                e.registerBlockEntityRenderer(RiftCharge.TILE.get(), ChargerRenderer::new));
         modBus.addListener((RegisterMenuScreensEvent e) -> {
             e.register(RiftCharge.MENU.get(), ChargerScreen.Screen::new);
             e.register(RiftCharge.SLOTS_MENU.get(), RiftSlotsScreen.Screen::new);

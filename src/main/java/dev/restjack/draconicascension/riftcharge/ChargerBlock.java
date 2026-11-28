@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** Rift Charger block, three tiers (#41, lowest Wyvern per #68). Plain cube model; all behaviour is in {@link ChargerTile}. */
+/** Rift Charger block, three tiers (#41, lowest Wyvern per #68). "Charge Pad" model (a 4 px pad); all behaviour is in {@link ChargerTile}. */
 public class ChargerBlock extends EntityBlockBCore implements IHudBlock {
     public final int tier;
 
@@ -19,6 +19,15 @@ public class ChargerBlock extends EntityBlockBCore implements IHudBlock {
         super(properties);
         this.tier = tier;
         setBlockEntity(() -> RiftCharge.TILE.get(), true);
+    }
+
+    /** The Charge Pad (ChargerRenderer draws its rings). */
+    private static final net.minecraft.world.phys.shapes.VoxelShape SHAPE = net.minecraft.world.level.block.Block.box(0, 0, 0, 16, 4, 16);
+
+    @Override
+    public net.minecraft.world.phys.shapes.VoxelShape getShape(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
+                                                             BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+        return SHAPE;
     }
 
     @Override

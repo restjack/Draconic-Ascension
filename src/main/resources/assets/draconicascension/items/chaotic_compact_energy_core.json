@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "draconicascension:block/chaotic_compact_energy_core"
+    "model": "draconicascension:item/chaotic_compact_energy_core"
   }
 }

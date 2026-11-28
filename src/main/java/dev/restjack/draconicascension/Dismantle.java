@@ -28,7 +28,7 @@ import java.util.List;
 public final class Dismantle {
     private Dismantle() {}
 
-    private static final TagKey<Item> WRENCH = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "tools/wrench"));
+    public static final TagKey<Item> WRENCH = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "tools/wrench"));
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(Dismantle::onRightClick);
