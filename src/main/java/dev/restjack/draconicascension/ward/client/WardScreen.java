@@ -131,6 +131,10 @@ final class WardScreen extends ModularGuiScreen {
         // map data
         private int vr = 2;
         private byte[] colours = new byte[0], claims = new byte[0], biomes = new byte[0];
+        // One shared texture for the map terrain (only one Ward screen is open at a time).
+        private static final Identifier TERRAIN_ID = Identifier.fromNamespaceAndPath("draconicascension", "dynamic/ward_map");
+        private static net.minecraft.client.renderer.texture.DynamicTexture terrainTex;
+        private static byte[] terrainFrom;
         private List<String> claimNames = List.of(""), biomePalette = List.of();
         private int ownClaim;
         private long hover = Long.MIN_VALUE, marked = Long.MIN_VALUE;
@@ -943,6 +947,38 @@ final class WardScreen extends ModularGuiScreen {
                 return true;
             }
 
+            /**
+             * Terrain as one texture: rebuilt only when the server sends a new map. Drawing it as 4 x 4 rectangles per
+             * chunk (thousands of draw states every frame) dropped the game to ~13 fps on larger crystals.
+             */
+            private void terrain(GuiRender r, int sp, int x, int y, int size) {
+                if (terrainFrom != colours) {
+                    if (terrainTex == null || terrainTex.getPixels() == null || terrainTex.getPixels().getWidth() != sp) {
+                        if (terrainTex != null) terrainTex.close();
+                        terrainTex = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "draconicascension ward map", sp, sp, false);
+                        Minecraft.getInstance().getTextureManager().register(TERRAIN_ID, terrainTex);
+                    }
+                    var img = terrainTex.getPixels();
+                    for (int j = 0; j < sp; j++)
+                        for (int i = 0; i < sp; i++) {
+                            int packed = colours[j * sp + i] & 0xFF;
+                            img.setPixel(i, j, packed == 0 ? 0xFF2A2A2A : 0xFF000000 | MapColor.getColorFromPackedId(packed));
+                        }
+                    terrainTex.upload();
+                    terrainFrom = colours;
+                }
+                // Same transform GuiRender applies to its own draws (zoom / pan live in r.pose()).
+                var g = r.guiGraphicsWrapper();
+                var m = r.pose().last().pose();
+                g.pose().pushMatrix();
+                try {
+                    g.pose().mul(new org.joml.Matrix3x2f(m.m00(), m.m01(), m.m10(), m.m11(), m.m30(), m.m31()));
+                    g.blit(TERRAIN_ID, x, y, x + size, y + size, 0F, 1F, 0F, 1F);
+                } finally {
+                    g.pose().popMatrix();
+                }
+            }
+
             @Override
             public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
                 double x0 = xMin(), y0 = yMin();
@@ -957,15 +993,7 @@ final class WardScreen extends ModularGuiScreen {
                 pose.translate(-x0, -y0, 0);
                 // terrain: 4 x 4 samples per chunk
                 int sp = n * 4;
-                double ss = c / 4.0;
-                if (colours.length == sp * sp) {
-                    for (int j = 0; j < sp; j++)
-                        for (int i = 0; i < sp; i++) {
-                            int packed = colours[j * sp + i] & 0xFF;
-                            int argb = packed == 0 ? 0xFF2A2A2A : 0xFF000000 | MapColor.getColorFromPackedId(packed);
-                            r.rect(x0 + ox + i * ss, y0 + ox + j * ss, ss + 0.01, ss + 0.01, argb);
-                        }
-                }
+                if (colours.length == sp * sp) terrain(r, sp, (int) (x0 + ox), (int) (y0 + ox), n * c);
                 boolean run = running(), claimsOn = has(WardLogic.OV_CLAIMS), heatOn = has(WardLogic.OV_HEAT);
                 for (int j = 0; j < n; j++)
                     for (int i = 0; i < n; i++) {
