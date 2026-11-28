@@ -43,6 +43,18 @@
     {
       "id": "draconicascension:chaotic_ward_crystal",
       "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_rift_charger",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_rift_charger",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_rift_charger",
+      "required": false
     }
   ]
 }

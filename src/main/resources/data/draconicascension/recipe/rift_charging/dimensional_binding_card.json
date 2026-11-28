@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:rift_binding_card",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:awakened_draconium_ingot"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:ender_eye"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:chorus_fruit"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:awakened_draconium_ingot"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:dimensional_binding_card"
+  },
+  "techLevel": "draconic",
+  "totalEnergy": 64000000
+}

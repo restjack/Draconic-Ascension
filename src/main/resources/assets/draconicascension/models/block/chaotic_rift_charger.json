@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "draconicascension:block/chaotic_rift_charger_top",
+    "bottom": "draconicascension:block/chaotic_rift_charger_bottom",
+    "side": "draconicascension:block/chaotic_rift_charger_side",
+    "particle": "draconicascension:block/chaotic_rift_charger_side"
+  }
+}

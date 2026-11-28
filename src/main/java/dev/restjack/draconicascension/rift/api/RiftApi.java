@@ -61,12 +61,21 @@ public final class RiftApi {
         /** True if {@code actor} may receive power from the channel. */
         boolean canDraw(UUID channel, UUID actor);
 
+        /**
+         * Added by rift/charging (Rift Link module, #52): distance in blocks from {@code pos} to the channel's nearest
+         * online crystal in {@code dimension}; empty when the channel has no online crystal in that dimension.
+         */
+        default java.util.OptionalDouble nearestCrystal(UUID channel, ResourceKey<Level> dimension, BlockPos pos) {
+            return java.util.OptionalDouble.empty();
+        }
+
         RiftChannels NONE = new RiftChannels() {
             public long draw(UUID c, long a, Access x, boolean s) { return 0; }
             public long feed(UUID c, long a, Access x, boolean s) { return 0; }
             public Optional<ChannelView> view(UUID c) { return Optional.empty(); }
             public List<ChannelView> visibleTo(ServerPlayer p) { return List.of(); }
             public boolean canDraw(UUID c, UUID a) { return false; }
+            public java.util.OptionalDouble nearestCrystal(UUID c, ResourceKey<Level> d, BlockPos p) { return java.util.OptionalDouble.empty(); }
         };
     }
 }

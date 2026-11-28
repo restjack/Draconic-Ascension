@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:ingots/draconium",
+    "E": "minecraft:ender_pearl",
+    "P": "minecraft:paper",
+    "C": "draconicevolution:draconium_core"
+  },
+  "pattern": [
+    "#E#",
+    "PCP",
+    "#E#"
+  ],
+  "result": {
+    "count": 4,
+    "id": "draconicascension:rift_binding_card"
+  }
+}
