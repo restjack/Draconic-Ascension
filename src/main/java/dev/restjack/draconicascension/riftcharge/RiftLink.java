@@ -37,7 +37,14 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 public final class RiftLink {
     private RiftLink() {}
 
-    public static final ModuleType<NoData> TYPE = new ModuleTypeImpl<NoData>("rift_link", 2, 2, ModuleCategory.CHESTPIECE).setMaxInstallable(1);
+    // Built on first use, not at class load: ModuleTypeImpl needs Draconic's module registry, which only exists after
+    // NewRegistryEvent (building it during mod construction crashed the game on start).
+    private static ModuleType<NoData> type;
+
+    public static synchronized ModuleType<NoData> type() {
+        if (type == null) type = new ModuleTypeImpl<NoData>("rift_link", 2, 2, ModuleCategory.CHESTPIECE).setMaxInstallable(1);
+        return type;
+    }
 
     private static final DeferredRegister<Module<?>> MODULES = DeferredRegister.create(DEModules.MODULE_KEY, MODID);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
@@ -48,7 +55,7 @@ public final class RiftLink {
         for (int i = 0; i < 3; i++) {
             String name = ChargeLogic.TIER_NAMES[i] + "_rift_link";
             int t = i;
-            DeferredHolder<Module<?>, Module<?>> module = MODULES.register(name, () -> new ModuleImpl<>(TYPE, LEVELS[t], m -> new NoData()));
+            DeferredHolder<Module<?>, Module<?>> module = MODULES.register(name, () -> new ModuleImpl<>(type(), LEVELS[t], m -> new NoData()));
             ITEM_LIST.add(ITEMS.register("item_" + name, id -> new ModuleItem<NoData>(new Item.Properties()
                     .setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(1), module::get)));
         }
@@ -79,7 +86,7 @@ public final class RiftLink {
             if (host == null) return -1;
             int best = -1;
             for (Module<?> m : host.getModules().toList()) {
-                if (m.getType() != TYPE) continue;
+                if (m.getType() != type()) continue;
                 best = Math.max(best, Math.max(0, m.getModuleTechLevel().index - 1)); // WYVERN index 1 -> 0
             }
             return best;
