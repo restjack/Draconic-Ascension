@@ -55,7 +55,7 @@ public final class RiftContent {
     }
 
     static {
-        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}, {-1F, 3_600_000F}};
+        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}, {12F, 64F}}; // creative breaks like Chaotic (survival test worlds)
         for (int tier = 0; tier < 5; tier++) {
             int t = tier;
             String name = crystalName(tier);
@@ -66,7 +66,7 @@ public final class RiftContent {
         }
         // Rift Void Crystal: creative tier, destroys what it gets (dev / testing trash can); no recipe
         VOID = BLOCKS.register("creative_rift_void_crystal", id -> new RiftCrystalBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                .mapColor(MapColor.COLOR_BLACK).strength(-1F, 3_600_000F).noOcclusion().lightLevel(s -> 9), RiftLogic.CREATIVE, true));
+                .mapColor(MapColor.COLOR_BLACK).strength(12F, 64F).noOcclusion().lightLevel(s -> 9), RiftLogic.CREATIVE, true));
         TAB.add(ITEMS.register("creative_rift_void_crystal", id -> new RiftItems.BlockItem(VOID.get(), props(id).rarity(Rarity.EPIC))));
         for (int kind = 1; kind <= 4; kind++) {
             int k = kind;
