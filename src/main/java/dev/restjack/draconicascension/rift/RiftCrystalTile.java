@@ -457,7 +457,10 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         chunkLoad(sl);
         // client look: colour, icon, flow level (eight steps), peers for link beams
         int col = ch == null ? 0x707080 : ch.colour, ic = ch == null ? 0 : ch.icon;
-        int fl = online ? (int) Math.min(8, Math.ceil(8.0 * Math.max(lastSent, lastGot) / Math.max(1, rate()))) : 0;
+        // Trickles (a Draconic network rebalancing a few OP, a full buffer topping up) don't count as flow: below 1% of
+        // the rate (min 1k OP/t) the sky beam stays off, so it really goes away when the crystal is idle.
+        long flow = Math.max(lastSent, lastGot);
+        int fl = online && flow >= Math.max(1_000, rate() / 100) ? (int) Math.min(8, Math.ceil(8.0 * flow / Math.max(1, rate()))) : 0;
         List<BlockPos> pe = peers(sl, ch);
         if (col != colour || ic != icon || fl != flowLevel || !pe.equals(peers) || was != online) {
             colour = col;
