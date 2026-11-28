@@ -76,11 +76,30 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     // client copy (synced)
     private int colour = RiftLogic.COLOURS[0], icon, flowLevel;
     private final List<BlockPos> peers = new ArrayList<>();
+    // Rift Void Crystal: intake cap (0 = unlimited, saved with the settings) and its numbers (total / peak saved)
+    private long voidCap;
+    private long voidLast, voidPeak, voidTotal, voidSum;
+    private final long[] voidHist = new long[200];
+    private int voidIdx;
 
     public RiftCrystalTile(BlockPos pos, BlockState state) {
         super(RiftContent.CRYSTAL_TILE.get(), techOf(state), pos, state);
         timer = Math.floorMod(pos.hashCode(), 20);
+        if (isVoid()) {
+            mode = RiftLogic.MODE_OUT;
+            java.util.Arrays.fill(faces, RiftLogic.FACE_PULL);
+        }
         resize();
+    }
+
+    /** The Rift Void Crystal: a creative crystal that destroys every OP it receives. */
+    public boolean isVoid() {
+        return getBlockState().getBlock() instanceof RiftCrystalBlock b && b.voidSink;
+    }
+
+    /** A void with no channel still eats from its sides and its Draconic links (redstone permitting). */
+    private boolean voidLocal() {
+        return isVoid() && channel == null && RiftLogic.redstoneAllows(redstone, signal);
     }
 
     private static TechLevel techOf(BlockState s) {
@@ -97,10 +116,12 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     }
 
     private void resize() {
-        long cap = tu().buffer(tier());
-        opStorage.setCapacity(cap).setMaxTransfer(rate());
+        boolean v = isVoid();
+        long cap = v ? RiftLogic.voidBuffer(voidCap) : tu().buffer(tier());
+        opStorage.setCapacity(cap).setMaxTransfer(v ? cap : rate());
         if (opStorage.getOPStored() > cap) opStorage.modifyEnergyStored(cap - opStorage.getOPStored());
-        opStorage.setIOMode(mode != RiftLogic.MODE_IN, mode != RiftLogic.MODE_OUT);
+        if (v) opStorage.setIOMode(false, true);
+        else opStorage.setIOMode(mode != RiftLogic.MODE_IN, mode != RiftLogic.MODE_OUT);
     }
 
     public long rate() {
@@ -218,6 +239,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
 
     @Override
     public int balanceMode() {
+        if (isVoid()) return online || voidLocal() ? 0 : 2;
         if (!online) return 2;
         return switch (mode) {
             case RiftLogic.MODE_IN -> forbidden ? 2 : 0;
@@ -229,7 +251,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     @Override
     public void balanceLinkedDevices() {
         if (level.isClientSide()) return;
-        if (!online || mode == RiftLogic.MODE_IN) {
+        if (!online || mode == RiftLogic.MODE_IN || isVoid()) {
             for (BlockPos linked : new ArrayList<>(getLinks()))
                 if (LoadedLookup.isLoaded(level, linked) && !(LoadedLookup.blockEntity(level, linked) instanceof ICrystalLink)) {
                     breakLink(linked);
@@ -290,6 +312,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
 
     @Override
     public void tick() {
+        if (level instanceof ServerLevel && isVoid()) voidTick();
         super.tick();
         if (!(level instanceof ServerLevel sl)) return;
         tickSent = tickGot = 0;
@@ -301,12 +324,46 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
             if (ended) resize();
         }
         if (tier() == RiftLogic.CREATIVE && mode != RiftLogic.MODE_OUT) opStorage.modifyEnergyStored(cap() - stored());
-        if (online) faces(sl);
+        if (online || voidLocal()) faces(sl);
         if (online) itemSlots();
         if (++timer >= 20) {
             timer = 0;
             second(sl);
         }
+    }
+
+    /** Void: everything that came in since last tick is destroyed now; the buffer (= the cap) is empty again. */
+    private void voidTick() {
+        long in = stored();
+        if (in > 0) opStorage.modifyEnergyStored(-in);
+        voidLast = in;
+        voidPeak = Math.max(voidPeak, in);
+        voidTotal = RiftLogic.addCapped(voidTotal, in);
+        voidSum += in - voidHist[voidIdx];
+        voidHist[voidIdx] = in;
+        voidIdx = (voidIdx + 1) % voidHist.length;
+    }
+
+    public long voidCap() { return voidCap; }
+    public long voidLast() { return voidLast; }
+    public long voidAvg() { return voidSum / voidHist.length; }
+    public long voidPeak() { return voidPeak; }
+    public long voidTotal() { return voidTotal; }
+
+    public void setVoidCap(long cap) {
+        voidCap = cap <= 0 || cap >= RiftLogic.VOID_UNLIMITED ? 0 : cap;
+        resize();
+        changed();
+    }
+
+    public void resetVoidPeak() {
+        voidPeak = 0;
+        setChanged();
+    }
+
+    public void resetVoidTotal() {
+        voidTotal = 0;
+        setChanged();
     }
 
     /** Push / pull on each face (#11), within the rate; an Energy Core next door follows reserve / emergency (#55). */
@@ -320,7 +377,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
             BlockEntity be = sl.getBlockEntity(np);
             if (be == null || be instanceof RiftCrystalTile || be instanceof TileCrystalBase) continue;
             long[] core = coreOf(be);
-            if (f == RiftLogic.FACE_PULL && mode != RiftLogic.MODE_OUT && budgetIn > 0) {
+            if (f == RiftLogic.FACE_PULL && (mode != RiftLogic.MODE_OUT || isVoid()) && budgetIn > 0) {
                 if (core != null && !RiftLogic.coreMayGive(reservePct, core[0], core[1])) continue;
                 long room = mode == RiftLogic.MODE_BOTH ? cap() - stored() : cap() - stored();
                 long want = Math.min(budgetIn, room);
@@ -332,7 +389,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
                     faceIn += got;
                     secFaceIn += got;
                 }
-            } else if (f == RiftLogic.FACE_PUSH && mode != RiftLogic.MODE_IN && budgetOut > 0) {
+            } else if (f == RiftLogic.FACE_PUSH && mode != RiftLogic.MODE_IN && !isVoid() && budgetOut > 0) {
                 if (core != null && !RiftLogic.coreMayTake(emergencyPct, core[0], core[1])) continue;
                 long give = Math.min(budgetOut, stored());
                 if (give <= 0) continue;
@@ -438,6 +495,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         if (online && sl.getGameTime() % 100 == timer) forbidden = networkForbidden();
         if (online && forbidden) why = "forbidden";
         status = why != null ? why : engineNote.isEmpty() ? "running" : engineNote;
+        if (isVoid()) status = why == null || why.equals("no_channel") && voidLocal() ? "void" : why;
         if (ch != null && m == null && channel != null) RiftMembers.join(this, sl, null); // the member list lost it (data reset): add it back
         if (ch != null && m != null) {
             m.lastSeen = sl.getGameTime();
@@ -461,6 +519,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         // the rate (min 1k OP/t) the sky beam stays off, so it really goes away when the crystal is idle.
         long flow = Math.max(lastSent, lastGot);
         int fl = online && flow >= Math.max(1_000, rate() / 100) ? (int) Math.min(8, Math.ceil(8.0 * flow / Math.max(1, rate()))) : 0;
+        if (isVoid()) fl = (online || voidLocal()) && voidAvg() >= 1_000 ? RiftLogic.clamp((int) Math.ceil(8 * Math.log10(voidAvg()) / 12), 1, 8) : 0;
         List<BlockPos> pe = peers(sl, ch);
         if (col != colour || ic != icon || fl != flowLevel || !pe.equals(peers) || was != online) {
             colour = col;
@@ -620,7 +679,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     public int flowLevel() { return flowLevel; }
     public List<BlockPos> peers() { return peers; }
 
-    public void setMode(int v) { mode = RiftLogic.clamp(v, 0, 2); resize(); changed(); }
+    public void setMode(int v) { if (isVoid()) return; mode = RiftLogic.clamp(v, 0, 2); resize(); changed(); }
     public void setFace(int i, int v) { faces[RiftLogic.clamp(i, 0, 5)] = RiftLogic.clamp(v, 0, 2); changed(); }
     public void setRateLimit(long v) { rateLimit = RiftLogic.clamp(v, 0, tu().rate(tier())); resize(); changed(); }
     public void setPriority(int v) { priority = RiftLogic.clamp(v, -99, 99); changed(); }
@@ -660,6 +719,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         t.putInt("res", reservePct);
         t.putInt("emg", emergencyPct);
         t.putInt("tier", tier());
+        if (voidCap > 0) t.putLong("vcap", voidCap);
         return t;
     }
 
@@ -684,6 +744,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         reservePct = RiftLogic.clamp(t.getIntOr("res", 0), 0, 100);
         emergencyPct = RiftLogic.clamp(t.getIntOr("emg", 100), 0, 100);
         if (withChannel) upgrade = t.getBooleanOr("up", false);
+        voidCap = Math.max(0, t.getLongOr("vcap", 0));
+        if (isVoid()) mode = RiftLogic.MODE_OUT;
         resize();
         changed();
     }
@@ -701,6 +763,11 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         beam = true;
         reservePct = 0;
         emergencyPct = 100;
+        voidCap = 0;
+        if (isVoid()) {
+            mode = RiftLogic.MODE_OUT;
+            java.util.Arrays.fill(faces, RiftLogic.FACE_PULL);
+        }
         resize();
         changed();
     }
@@ -755,6 +822,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     }
 
     public int comparator() {
+        if (isVoid()) return RiftLogic.voidComparator(voidLast, voidCap);
         return cmpMode == RiftLogic.CMP_FLOW ? RiftLogic.comparator(Math.max(lastSent, lastGot), rate()) : RiftLogic.comparator(stored(), cap());
     }
 
@@ -778,6 +846,11 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         tag.putInt("rc_cd", surgeCooldown);
         tag.putBoolean("rc_on", online);
         tag.putBoolean("rc_lc", loadedChunk);
+        if (isVoid()) {
+            tag.putLong("rv_total", voidTotal);
+            tag.putLong("rv_peak", voidPeak);
+            tag.putLong("rv_last", voidLast);
+        }
         net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
         var ops = level == null ? null : level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
         for (int i = 0; i < 2 && ops != null; i++) {
@@ -812,6 +885,9 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         surgeCooldown = tag.getIntOr("rc_cd", 0);
         online = tag.getBooleanOr("rc_on", online);
         loadedChunk = tag.getBooleanOr("rc_lc", loadedChunk);
+        voidTotal = tag.getLongOr("rv_total", voidTotal);
+        voidPeak = tag.getLongOr("rv_peak", voidPeak);
+        voidLast = tag.getLongOr("rv_last", voidLast);
         if (tag.contains("rc_slots")) {
             pendingSlots = tag.getListOrEmpty("rc_slots");
             if (level != null) loadSlots();
@@ -840,6 +916,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         beam = t.getBooleanOr("beam", true);
         reservePct = RiftLogic.clamp(t.getIntOr("res", 0), 0, 100);
         emergencyPct = RiftLogic.clamp(t.getIntOr("emg", 100), 0, 100);
+        voidCap = Math.max(0, t.getLongOr("vcap", 0));
+        if (isVoid()) mode = RiftLogic.MODE_OUT;
     }
 
     /** Capability for cables (#11): only on push / pull faces; null side (internal) always. */

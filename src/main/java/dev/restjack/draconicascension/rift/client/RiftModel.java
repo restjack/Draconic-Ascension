@@ -34,6 +34,9 @@ public final class RiftModel {
     private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/models/crystal_no_shader.png"));
     private static final RenderType STEEL = RenderTypes.entitySolid(Identifier.withDefaultNamespace("textures/block/iron_block.png"));
     private static final int FULL_BRIGHT = 0xF000F0;
+    /** Portal rim: Draconium block texture. Portal tint: an emissive translucent layer over the End-portal starfield. */
+    private static final RenderType DRACONIUM = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/block/draconium_block.png"));
+    private static final RenderType TINT = RenderTypes.entityTranslucentEmissive(Identifier.withDefaultNamespace("textures/block/white_concrete.png"));
     private final CCModel crystal;
 
     public RiftModel(boolean backfaced) {
@@ -46,6 +49,16 @@ public final class RiftModel {
         return tier == RiftLogic.GATE ? 0.72 : 0.62;
     }
 
+    /** Height of the floating portal ring above the block's base (about a block above the crystal); the Gate's is lower. */
+    public static float portalY(int tier) {
+        return tier == RiftLogic.GATE ? 1.35F : 1.6F;
+    }
+
+    /** Portal ring radius: 3/4 block wide, the Gate's 1/2. */
+    public static float portalR(int tier) {
+        return tier == RiftLogic.GATE ? 0.25F : 0.375F;
+    }
+
     private static double scale(int tier) {
         return tier == RiftLogic.GATE ? 0.18 : tier == RiftLogic.WYVERN ? 0.22 : 0.26;
     }
@@ -55,7 +68,7 @@ public final class RiftModel {
      * @param online   bright and fast when online
      * @param distance 0 = near (shader), 1 = far (plain texture)
      */
-    public void emit(MultiBufferSource buffers, int tier, int rgb, boolean online, float time, float distance) {
+    public void emit(MultiBufferSource buffers, int tier, int rgb, boolean online, float time, float distance, int flow) {
         CCRenderState ccrs = CCRenderState.instance();
         ccrs.reset();
         ccrs.brightness = 240;
@@ -88,6 +101,45 @@ public final class RiftModel {
         ring(vc, new Matrix4f().translate(0.5F, (float) cy, 0.5F).rotateY(spin).rotateX((float) (Math.PI / 2)), 0.30F * s, 0.03F * s, 0.012F);
         // a flat ring counter-spinning around the waist
         ring(vc, new Matrix4f().translate(0.5F, (float) cy - 0.02F, 0.5F).rotateY(-spin * 1.6F).rotateX(0.15F), 0.24F * s, 0.018F * s, 0.009F);
+        portal(buffers, tier, rgb, online ? flow : 0, time);
+    }
+
+    /**
+     * The floating portal (the owner's option B "Ring"): a flat Draconium rim, and over the End-portal starfield (drawn by the
+     * renderer, vanilla end-portal type) a tint in the channel colour that turns faster and brighter with flow. Idle: the
+     * tint is a dark veil turning slowly, so the starfield looks dim.
+     */
+    private static void portal(MultiBufferSource buffers, int tier, int rgb, int flow, float time) {
+        float y = portalY(tier), r = portalR(tier);
+        ring(buffers.getBuffer(DRACONIUM), new Matrix4f().translate(0.5F, y, 0.5F).rotateY(time * 0.004F), r, 0.055F * r / 0.375F, 0.03F);
+        boolean active = flow > 0;
+        int col = active ? rgb & 0xFFFFFF : 0x0A0614;
+        int base = active ? 0x40 + flow * 0x12 : 0x88;
+        float spin = time * (active ? 0.02F + flow * 0.006F : 0.003F);
+        VertexConsumer vc = buffers.getBuffer(TINT);
+        int seg = 16;
+        float ri = r - 0.05F * r / 0.375F;
+        for (int i = 0; i < seg; i++) {
+            double a0 = spin + i * Math.PI * 2 / seg, a1 = a0 + Math.PI * 2 / seg;
+            int argb = Math.min(255, base + (i % 2 == 0 ? 0x24 : -0x18)) << 24 | col;
+            float x0 = 0.5F + ri * (float) Math.cos(a0), z0 = 0.5F + ri * (float) Math.sin(a0), x1 = 0.5F + ri * (float) Math.cos(a1), z1 = 0.5F + ri * (float) Math.sin(a1);
+            for (float side : new float[]{1, -1}) {
+                float yy = y + 0.004F * side;
+                tint(vc, 0.5F, yy, 0.5F, argb, side);
+                if (side > 0) {
+                    tint(vc, x1, yy, z1, argb, side);
+                    tint(vc, x0, yy, z0, argb, side);
+                } else {
+                    tint(vc, x0, yy, z0, argb, side);
+                    tint(vc, x1, yy, z1, argb, side);
+                }
+                tint(vc, 0.5F, yy, 0.5F, argb, side);
+            }
+        }
+    }
+
+    private static void tint(VertexConsumer vc, float x, float y, float z, int argb, float ny) {
+        vc.addVertex(x, y, z).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(0, ny, 0);
     }
 
     /** Flat steel band (outer radius r, width w, half height h), 32 segments; same as the Ward / Field Crystal ring. */
@@ -122,7 +174,7 @@ public final class RiftModel {
     public static void extents(Consumer<Vector3fc> out) {
         for (float x : new float[]{0F, 1F})
             for (float z : new float[]{0F, 1F})
-                for (float y : new float[]{0F, 1F})
+                for (float y : new float[]{0F, 1.7F})
                     out.accept(new Vector3f(x, y, z));
     }
 

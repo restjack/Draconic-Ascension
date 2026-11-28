@@ -199,6 +199,44 @@ class RiftLogicTest {
         assertEquals(p.fromStore(), f.toStore());
     }
 
+    @Test
+    void voidCapAndUnlimited() {
+        assertEquals(1_000, voidBuffer(1_000));
+        assertEquals(VOID_UNLIMITED, voidBuffer(0));
+        assertEquals(400, voidAccept(1_000, 600, 900), "only the rest of the cap this tick");
+        assertEquals(0, voidAccept(1_000, 1_000, 5), "cap reached");
+        assertEquals(0, voidAccept(1_000, 1_500, 5), "never negative");
+        assertEquals(5_000_000_000L, voidAccept(0, 123, 5_000_000_000L), "unlimited takes everything");
+        assertEquals(0, voidAccept(0, 0, -3));
+        // a tick: several offers never exceed the cap
+        long cap = 10_000, taken = 0;
+        for (long offer : new long[]{4_000, 4_000, 4_000, 4_000}) taken += voidAccept(cap, taken, offer);
+        assertEquals(cap, taken);
+        assertEquals(0, voidComparator(0, 1_000));
+        assertEquals(15, voidComparator(1_000, 1_000));
+        assertEquals(1, voidComparator(1, 0));
+        assertEquals(15, voidComparator(1_000_000_000, 0));
+        assertEquals(Long.MAX_VALUE, addCapped(Long.MAX_VALUE - 5, 10), "total never wraps");
+        assertEquals(15, addCapped(5, 10));
+    }
+
+    @Test
+    void voidTypedValues() {
+        assertEquals(2_500, parseOp("2500"));
+        assertEquals(10_000, parseOp("10k"));
+        assertEquals(2_500_000, parseOp("2.5M"));
+        assertEquals(1_000_000_000, parseOp(" 1 G "));
+        assertEquals(1_000, parseOp("1,000 OP/t"));
+        assertEquals(0, parseOp("unlimited"));
+        assertEquals(0, parseOp("0"));
+        assertEquals(0, parseOp("99999999t"), "beyond the unlimited size is unlimited");
+        assertEquals(-1, parseOp("lots"));
+        assertEquals(-1, parseOp("-5"));
+        assertEquals(-1, parseOp(""));
+        assertEquals(8, VOID_PRESETS.length);
+        assertEquals(0, VOID_PRESETS[7], "last preset is unlimited");
+    }
+
     private static Tuning flat() {
         Tuning d = T;
         return new Tuning(d.rate(), d.range(), d.crossDim(), d.bufferTicks(), FEE_FLAT, d.feeBasePct(), d.feePerKPct(), d.feeMaxSamePct(), d.feeCrossPct(),

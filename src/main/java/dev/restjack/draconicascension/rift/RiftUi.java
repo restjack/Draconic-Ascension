@@ -146,6 +146,14 @@ public final class RiftUi {
         o.addProperty("maxLinks", c.maxLinks());
         o.addProperty("own", c.ownerName());
         o.addProperty("cmpOut", c.comparator());
+        if (c.isVoid()) {
+            o.addProperty("void", true);
+            o.addProperty("vcap", c.voidCap());
+            o.addProperty("vlast", c.voidLast());
+            o.addProperty("vavg", c.voidAvg());
+            o.addProperty("vpeak", c.voidPeak());
+            o.addProperty("vtotal", c.voidTotal());
+        }
     }
 
     private static void device(JsonObject o, RiftDeviceTile d) {
@@ -385,7 +393,7 @@ public final class RiftUi {
 
     /** Settings of a crystal. Returns true when the action was one of these (and allowed). */
     private static boolean crystalAction(ServerPlayer p, RiftCrystalTile c, String a, JsonObject m) {
-        if (!List.of("mode", "face", "rate", "prio", "over", "red", "cmp", "wr", "load", "beam", "res", "emg", "surge", "copy", "paste", "reset").contains(a)) return false;
+        if (!List.of("mode", "face", "rate", "prio", "over", "red", "cmp", "wr", "load", "beam", "res", "emg", "surge", "copy", "paste", "reset", "vcap", "vpeak", "vtotal").contains(a)) return false;
         if (!a.equals("copy") && !canEdit(c, p)) return true;
         switch (a) {
             case "mode" -> {
@@ -421,6 +429,12 @@ public final class RiftUi {
                 if (clip != null && clip.getIntOr("kind", 0) == RiftLogic.KIND_CRYSTAL) c.applySettings(clip, false);
             }
             case "reset" -> c.resetSettings();
+            case "vcap" -> {
+                long v = m.has("v") ? m.get("v").getAsLong() : -1;
+                if (c.isVoid() && v >= 0) c.setVoidCap(v);
+            }
+            case "vpeak" -> c.resetVoidPeak();
+            case "vtotal" -> c.resetVoidTotal();
             default -> {}
         }
         return true;
@@ -430,6 +444,7 @@ public final class RiftUi {
         if (!a.equals("copy") && !canEdit(c, p)) return new Reply("no_edit");
         return switch (a) {
             case "mode" -> {
+                if (c.isVoid()) yield new Reply("void_mode");
                 RiftChannel ch = eng().channel(c.channel());
                 int v = RiftLogic.clamp(num(m, "v"), 0, 2);
                 yield ch != null && !RiftMembers.mayJoin(p, ch, v) ? new Reply("mode_denied") : null;

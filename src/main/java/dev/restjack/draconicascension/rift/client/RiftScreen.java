@@ -86,7 +86,7 @@ final class RiftScreen extends ModularGuiScreen {
         view.receive(msg);
     }
 
-    static final int CRYSTAL = 0, LINK = 0, SIDES = 1, NETWORK = 2, CHANNEL = 3, EXTRAS = 4, DEVICE = 5;
+    static final int CRYSTAL = 0, LINK = 0, SIDES = 1, NETWORK = 2, CHANNEL = 3, EXTRAS = 4, DEVICE = 5, VOID = 6;
 
     private static final class View implements GuiProvider {
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift");
@@ -134,10 +134,18 @@ final class RiftScreen extends ModularGuiScreen {
             return level != null && level.getBlockEntity(pos) instanceof RiftNode n ? n.riftKind() : 0;
         }
 
+        /** The Rift Void Crystal (from the state, or the block before the first state arrives). */
+        private boolean isVoid() {
+            if (s.has("void")) return true;
+            if (remote != null || loaded) return false;
+            var level = Minecraft.getInstance().level;
+            return level != null && level.getBlockState(pos).getBlock() instanceof dev.restjack.draconicascension.rift.RiftCrystalBlock b && b.voidSink;
+        }
+
         private List<Integer> tabs() {
             int k = kind();
             if (k < 0) return List.of(NETWORK, CHANNEL);
-            if (k == RiftLogic.KIND_CRYSTAL) return List.of(LINK, SIDES, NETWORK, CHANNEL, EXTRAS);
+            if (k == RiftLogic.KIND_CRYSTAL) return isVoid() ? List.of(LINK, SIDES, NETWORK, CHANNEL, VOID) : List.of(LINK, SIDES, NETWORK, CHANNEL, EXTRAS);
             return List.of(LINK, DEVICE, NETWORK, CHANNEL);
         }
 
@@ -280,9 +288,9 @@ final class RiftScreen extends ModularGuiScreen {
             bar.bar().setTooltip(this::barTip);
             bar.container().setEnabled(() -> kind() == RiftLogic.KIND_CRYSTAL || kind() == RiftLogic.KIND_CELL);
 
-            String[] tabIcons = {"tab_link", "tab_sides", "tab_network", "tab_channel", "tab_extras", "tab_device"};
-            String[] tabKeys = {"link", "sides", "network", "channel", "extras", "device"};
-            for (int k = 0; k < 6; k++) {
+            String[] tabIcons = {"tab_link", "tab_sides", "tab_network", "tab_channel", "tab_extras", "tab_device", "tab_void"};
+            String[] tabKeys = {"link", "sides", "network", "channel", "extras", "device", "void"};
+            for (int k = 0; k < 7; k++) {
                 int tb = k;
                 // the slot follows the order of this screen's tabs
                 GuiButton btn = toggle(root, 0, 16, () -> tabIcons[tb], () -> tab == tb, () -> {
@@ -305,6 +313,7 @@ final class RiftScreen extends ModularGuiScreen {
             buildChannel(root);
             buildExtras(root);
             buildDevice(root);
+            buildVoid(root);
 
             GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
             place(status, root, 24, 208, 283, 24);
@@ -430,7 +439,7 @@ final class RiftScreen extends ModularGuiScreen {
                 int md = m;
                 toggle(page, 212 + m * 18, 92, () -> MODE_ICON[md], () -> i("mode") == md, () -> setMode(md),
                         () -> List.of(tr("mode." + md), tr(ChatFormatting.GRAY, "mode." + md + ".info"), tr(ChatFormatting.DARK_GRAY, "mode.need")))
-                        .setEnabled(() -> kind() == RiftLogic.KIND_CRYSTAL);
+                        .setEnabled(() -> kind() == RiftLogic.KIND_CRYSTAL && !isVoid());
             }
             action(page, 291, 92, "ch_leave", this::leave, () -> List.of(tr("leave"), tr(ChatFormatting.GRAY, "leave.info")));
 
@@ -1354,6 +1363,70 @@ final class RiftScreen extends ModularGuiScreen {
             send("reset");
         }
 
+        // ============================================================================================ Void page (Rift Void Crystal)
+
+        private String voidText = "";
+        private static final String[] VOID_ICON = {"void_1k", "void_10k", "void_100k", "void_1m", "void_10m", "void_100m", "void_1g", "void_inf"};
+
+        private String capText(long cap) {
+            return cap <= 0 ? str("void.unlimited") : sn(cap) + " OP/t";
+        }
+
+        private void buildVoid(GuiElement<?> root) {
+            GuiElement<?> page = page(root, VOID);
+            label(page, 24, 36, 283, () -> tr("void.cap", capText(l("vcap"))), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("void.cap.tip"), tr(ChatFormatting.GRAY, "void.cap.info1"), tr(ChatFormatting.GRAY, "void.cap.info2")));
+            for (int k = 0; k < RiftLogic.VOID_PRESETS.length; k++) {
+                long v = RiftLogic.VOID_PRESETS[k];
+                int kk = k;
+                toggle(page, 24 + k * 18, 48, () -> VOID_ICON[kk], () -> l("vcap") == v, () -> setVoidCap(v),
+                        () -> List.of(tr("void.preset", capText(v)), tr(ChatFormatting.GRAY, kk == 7 ? "void.preset.inf" : "void.preset.info")));
+            }
+            field(page, 24, 70, 100, () -> voidText, v -> voidText = v, "void.type", () -> List.of(tr("void.type.tip"), tr(ChatFormatting.GRAY, "void.type.info")));
+            action(page, 128, 68, "void_set", this::typedCap, () -> List.of(tr("void.set"), tr(ChatFormatting.GRAY, "void.set.info")));
+
+            GuiRectangle box = box(page, 24, 92, 160, 64);
+            box.setTooltip(() -> List.of(tr("void.stats"), tr(ChatFormatting.GRAY, "void.stats.info")));
+            label(box, 3, 3, 154, () -> tr("void.now", sn(l("vlast"))), () -> VALUE, 0);
+            label(box, 3, 15, 154, () -> tr("void.avg", sn(l("vavg"))), () -> LIST_TEXT, 0);
+            label(box, 3, 27, 154, () -> tr("void.peak", sn(l("vpeak"))), () -> LIST_TEXT, 0);
+            label(box, 3, 39, 154, () -> tr("void.total", sn(l("vtotal"))), () -> LIST_TEXT, 0);
+            label(box, 3, 51, 154, () -> tr("void.cmp", i("cmpOut")), () -> DIM, 0);
+            action(page, 188, 116, "void_rpeak", () -> resetVoid("vpeak"), () -> List.of(tr("void.rpeak"), tr(ChatFormatting.GRAY, "void.rpeak.info")));
+            action(page, 188, 134, "void_rtotal", () -> resetVoid("vtotal"), () -> List.of(tr("void.rtotal"), tr(ChatFormatting.GRAY, "void.rtotal.info")));
+            small(page, 24, 162, 283, () -> tr("void.foot1"), () -> DIM);
+            small(page, 24, 172, 283, () -> tr("void.foot2"), () -> DIM);
+            small(page, 24, 182, 283, () -> tr("void.foot3"), () -> DIM);
+            action(page, 196, 48, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "void.reset.info")));
+        }
+
+        private void setVoidCap(long v) {
+            if (!editable()) return;
+            s.addProperty("vcap", v);
+            say("good", "msg.void_cap", capText(v));
+            JsonObject o = new JsonObject();
+            o.addProperty("v", v);
+            send("vcap", o);
+        }
+
+        private void typedCap() {
+            if (!editable()) return;
+            long v = RiftLogic.parseOp(voidText);
+            if (v < 0) {
+                say("bad", "msg.void_bad", voidText);
+                return;
+            }
+            voidText = "";
+            setVoidCap(v);
+        }
+
+        private void resetVoid(String what) {
+            if (!editable()) return;
+            s.addProperty(what, 0);
+            say("amber", what.equals("vpeak") ? "msg.void_rpeak" : "msg.void_rtotal");
+            send(what);
+        }
+
         // ============================================================================================ Device page (#32, #33, #37, #38, #40, #58)
 
         private void buildDevice(GuiElement<?> root) {
@@ -1452,7 +1525,10 @@ final class RiftScreen extends ModularGuiScreen {
             List<String> w = new ArrayList<>();
             if (hasChannel()) w.add(t("chn"));
             else w.add(str("no_channel"));
-            if (kind() == RiftLogic.KIND_CRYSTAL) {
+            if (isVoid()) {
+                w.add(str("void.short", capText(l("vcap"))));
+                w.add(str("void.now", sn(l("vlast"))));
+            } else if (kind() == RiftLogic.KIND_CRYSTAL) {
                 w.add(str("mode." + i("mode")));
                 w.add(l("lim") > 0 ? sn(l("lim")) + " OP/t" : str("rate.cap") + " " + sn(tierCap()) + " OP/t");
                 if (b("load")) w.add(str("w.loaded"));

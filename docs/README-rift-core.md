@@ -9,6 +9,7 @@ Rift moves OP over long distances on **channels**. A channel belongs to a player
 | **Rift Gate** | The cheap way in: 4k OP/t, 500 blocks, same dimension. Crafted. |
 | **Wyvern / Draconic / Chaotic Rift Crystal** | 256k / 8M / 128M OP/t. Reach: 2,000 blocks / the whole dimension / anywhere. Only Chaotic crosses dimensions by itself. Made by Fusion: Gate → Wyvern → Draconic → Chaotic. Settings carry over. |
 | **Creative Rift Crystal** | Unlimited power, no fee. For pack makers and testing. |
+| **Creative Rift Void Crystal** | A creative energy trash can for testing: it destroys every OP it receives. It takes power as an output on its channel, from cables or blocks on its pull sides (all of them by default), and from Draconic crystals linked to it. It also works without a channel. Its intake limit is a preset (1k to 1G OP/t, or Unlimited) or a typed value (`2.5M`, `10k`). Its screen shows intake now, the 10 s average, the peak and the total destroyed (both can be reset). The comparator reads the intake. It has no recipe. |
 | **Rift Relay** | While online, cuts the long-distance and cross-dimension part of the channel's fee by 25%. Up to 3 relays count. |
 | **Rift Cell** | The channel's own store (256M OP each). Spare power fills it, and outputs draw from it when the inputs stop. It keeps its energy when broken. |
 | **Rift Alarm** | Rings a bell and gives a redstone signal when the store is low, a member is offline, or the channel has no source. |
@@ -16,6 +17,10 @@ Rift moves OP over long distances on **channels**. A channel belongs to a player
 | **Rift Dimensional Upgrade** | Right-click a Gate, Wyvern or Draconic crystal so it can cross dimensions, at a higher fee. |
 | **Rift Keystone / Rift Key** | Issue a Key from a public channel's page. Whoever right-clicks the Key joins the channel. Revoke turns every Key off. |
 | **Rift Binder** | A Crystal Binder that also opens a Rift crystal's network page from anywhere. |
+
+### Look
+
+Each crystal has a flat **portal ring** floating about a block above it: a Draconium rim around an End-portal starfield. While power moves, the starfield takes the channel colour and turns faster. When idle it is dim and slow. A thin beam rises from the crystal into the ring, and a wider sky beam rises out of the ring; both get brighter with flow (8 steps). The **Sky beam** toggle on the Extras page turns off both beams, but the ring stays. The Gate has a smaller, lower ring.
 
 ### How it works
 
