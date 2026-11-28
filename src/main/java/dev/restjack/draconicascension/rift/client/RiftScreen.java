@@ -1155,6 +1155,91 @@ final class RiftScreen extends ModularGuiScreen {
             small(core, 42, 76, 80, () -> tr("emergency.short"), () -> DIM);
 
             buildAlerts(page, 160, 36);
+            buildSlots(page, 160, 170);
+        }
+
+        // -------------------------------------------------------------------------------------- #53 item slots (rift/charging)
+
+        /**
+         * Charge / discharge slots (#53): both items with their fill, what they did last second, and a button that opens
+         * the slot screen (a container, so items can be moved by hand). Clicking a slot opens it too.
+         */
+        private void buildSlots(GuiElement<?> page, double x, double y) {
+            GuiRectangle box = box(page, x, y, 147, 34);
+            box.setTooltip(() -> List.of(tr("slots"), tr(ChatFormatting.GRAY, "slots.info1"), tr(ChatFormatting.GRAY, "slots.info2")));
+            label(box, 3, 3, 120, () -> tr("slots"), () -> LIST_TEXT, 0);
+            for (int k = 0; k < 2; k++) place(new SlotView(box, k), box, 3 + k * 20, 13, 18, 18);
+            action(box, 46, 14, "rift_charge/page", this::openSlots, () -> List.of(tr("slots.open"), tr(ChatFormatting.GRAY, "slots.open.info")));
+            small(box, 66, 15, 78, () -> slotLine(0), () -> DIM);
+            small(box, 66, 24, 78, () -> slotLine(1), () -> DIM);
+        }
+
+        private JsonObject slot(int k) {
+            JsonObject sl = s.has("slots") ? s.getAsJsonObject("slots") : new JsonObject();
+            return sl.has("items") ? sl.getAsJsonArray("items").get(k).getAsJsonObject() : new JsonObject();
+        }
+
+        /** "In 1.2k OP/t" / "Out 640 OP/t" from last second, or what the slot is for when idle. */
+        private Component slotLine(int k) {
+            JsonObject sl = s.has("slots") ? s.getAsJsonObject("slots") : new JsonObject();
+            long v = sl.has(k == 0 ? "out" : "in") ? sl.get(k == 0 ? "out" : "in").getAsLong() : 0;
+            if (!slot(k).has("id")) return tr(k == 0 ? "slots.charge.empty" : "slots.discharge.empty");
+            return tr(k == 0 ? "slots.charge.flow" : "slots.discharge.flow", sn(v / 20));
+        }
+
+        private void openSlots() {
+            if (!editable()) return;
+            say("good", "msg.slots_open");
+            dev.restjack.draconicascension.riftcharge.client.ChargeClient.openRiftSlots(pos);
+        }
+
+        /** One slot, drawn by hand (item icon + fill bar); click opens the slot screen. */
+        private final class SlotView extends GuiElement<SlotView> implements BackgroundRender {
+            private final int k;
+
+            SlotView(GuiElement<?> parent, int k) {
+                super(parent);
+                this.k = k;
+                setTooltip(() -> {
+                    JsonObject it = slot(k);
+                    List<Component> t = new ArrayList<>();
+                    t.add(tr(k == 0 ? "slots.charge" : "slots.discharge"));
+                    if (it.has("id")) {
+                        t.add(Component.literal(it.get("n").getAsString()).withStyle(ChatFormatting.AQUA));
+                        t.add(Component.literal(sn(it.get("e").getAsLong()) + " / " + sn(it.get("m").getAsLong()) + " OP").withStyle(ChatFormatting.GOLD));
+                    } else {
+                        t.add(tr(ChatFormatting.GRAY, k == 0 ? "slots.charge.empty" : "slots.discharge.empty"));
+                    }
+                    t.add(tr(ChatFormatting.DARK_GRAY, "slots.open.info"));
+                    return t;
+                });
+            }
+
+            @Override
+            public boolean mouseClicked(double mouseX, double mouseY, int button) {
+                if (!isMouseOver() || button != 0) return false;
+                click();
+                openSlots();
+                return true;
+            }
+
+            @Override
+            public void renderBackground(GuiRender render, double mouseX, double mouseY, float partialTicks) {
+                render.texRect(com.brandon3055.brandonscore.client.BCGuiTextures.getThemed("slot"), xMin(), yMin(), 18, 18);
+                JsonObject it = slot(k);
+                if (it.has("id")) {
+                    var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(it.get("id").getAsString()));
+                    render.renderItem(new net.minecraft.world.item.ItemStack(item), xMin() + 1, yMin() + 1);
+                    long e = it.get("e").getAsLong(), m = it.get("m").getAsLong();
+                    if (m > 0) {
+                        render.rect(xMin() + 2, yMin() + 15, 14, 1, 0xFF333333);
+                        render.rect(xMin() + 2, yMin() + 15, Math.max(1, 14 * Math.min(1, e / (double) m)), 1, e >= m ? 0xFF55E055 : VALUE);
+                    }
+                } else {
+                    render.texRect(FieldCrystalClient.TEX.get(k == 0 ? "rift_charge/slot_charge" : "rift_charge/slot_discharge"), xMin() + 1, yMin() + 1, 16, 16, 0x80FFFFFF);
+                }
+                if (isMouseOver()) render.rect(xMin() + 1, yMin() + 1, 16, 16, 0x40FFFFFF);
+            }
         }
 
         private void buildAlerts(GuiElement<?> page, double x, double y) {
@@ -1167,7 +1252,7 @@ final class RiftScreen extends ModularGuiScreen {
                         () -> List.of(tr("alert." + RiftLogic.AL_NAMES[kk]), onOff((i("mutes") & bit) == 0), tr(ChatFormatting.GRAY, "alert." + RiftLogic.AL_NAMES[kk] + ".info"),
                                 tr(ChatFormatting.GRAY, "alerts.mine")));
             }
-            GuiRectangle info = box(page, x, y + 34, 147, 134);
+            GuiRectangle info = box(page, x, y + 34, 147, 96); // 8 lines; the #53 slots box sits under it
             info.setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info")));
             for (int k = 0; k < 8; k++) {
                 int line = k;

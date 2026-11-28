@@ -134,6 +134,7 @@ public final class RiftUi {
             a.add(core[1]);
             o.add("core", a);
         }
+        o.add("slots", c.slotState()); // #53 charge / discharge slots (rift/charging)
         o.addProperty("surge", c.surgeLeft());
         o.addProperty("cd", c.surgeCooldown());
         o.addProperty("sent", c.lastSent());

@@ -506,6 +506,16 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         return out;
     }
 
+    /** Channels {@code actor} may receive power from (ComputerCraft, players offline included): their role can receive. */
+    @Override
+    public List<RiftApi.ChannelView> drawableBy(UUID actor) {
+        RiftData d = data();
+        if (d == null || actor == null) return List.of();
+        List<RiftApi.ChannelView> out = new ArrayList<>();
+        for (RiftChannel ch : d.channels.values()) if (role(ch, actor).receive) out.add(viewOf(ch));
+        return out;
+    }
+
     @Override
     public boolean canDraw(UUID channel, UUID actor) {
         return role(channel(channel), actor).receive;

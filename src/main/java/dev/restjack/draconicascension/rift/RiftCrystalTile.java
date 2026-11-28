@@ -66,10 +66,13 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     private int timer, dry;
     /**
      * #53 charge / discharge slots: 0 = charge (an item filled from the channel), 1 = discharge (a battery feeding the
-     * channel). Saved and dropped with the block. TODO(rift/charging #53): wire {@link #itemSlots()} to
-     * riftcharge/RiftItemSlots (charge / discharge) and add the two slots to a screen; nothing moves power through them yet.
+     * channel). Saved and dropped with the block. Power moves in {@link #itemSlots()} (riftcharge/RiftItemSlots); the
+     * Extras page shows them and opens the slot screen; hoppers / pipes use them through RiftSlotContainer's face rules.
      */
-    private final net.minecraft.world.SimpleContainer slots = new net.minecraft.world.SimpleContainer(2);
+    private final dev.restjack.draconicascension.riftcharge.RiftSlotContainer slots = new dev.restjack.draconicascension.riftcharge.RiftSlotContainer(this::setChanged);
+    /** OP moved through the charge / discharge slots: this second so far, and the last full second. */
+    private long slotIn, slotOut, lastSlotIn, lastSlotOut;
+    private int slotTimer;
     // client copy (synced)
     private int colour = RiftLogic.COLOURS[0], icon, flowLevel;
     private final List<BlockPos> peers = new ArrayList<>();
@@ -344,8 +347,41 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         }
     }
 
-    /** TODO(rift/charging #53): charge slot 0 / discharge slot 1 through RiftItemSlots. Called every tick while online. */
-    void itemSlots() {}
+    /**
+     * #53: slot 0 charges an item from the channel (not on an Input-only crystal), slot 1 feeds a battery into it (not on
+     * an Output-only crystal), each up to this crystal's rate per tick. Called every tick while online.
+     */
+    void itemSlots() {
+        if (++slotTimer >= 20) {
+            slotTimer = 0;
+            lastSlotIn = slotIn;
+            lastSlotOut = slotOut;
+            slotIn = slotOut = 0;
+        }
+        if (channel == null || level == null) return;
+        var access = new dev.restjack.draconicascension.rift.api.RiftApi.Access(owner == null ? new UUID(0, 0) : owner, level.dimension(),
+                worldPosition, dev.restjack.draconicascension.rift.api.RiftApi.Purpose.BLOCK);
+        long got = mode == RiftLogic.MODE_IN ? 0
+                : dev.restjack.draconicascension.riftcharge.RiftItemSlots.charge(slots.getItem(0), channel, access, rate());
+        long fed = mode == RiftLogic.MODE_OUT ? 0
+                : dev.restjack.draconicascension.riftcharge.RiftItemSlots.discharge(slots.getItem(1), channel, access, rate());
+        slotOut += got;
+        slotIn += fed;
+        if (got > 0 || fed > 0) slots.setChanged(); // components changed in place: save + resync
+    }
+
+    /** Screen state of the #53 slots: items, last second's flow, and why a slot is idle. */
+    public com.google.gson.JsonObject slotState() {
+        var o = new com.google.gson.JsonObject();
+        o.add("items", slots.json());
+        o.addProperty("in", lastSlotIn);
+        o.addProperty("out", lastSlotOut);
+        o.addProperty("mode", mode);
+        o.addProperty("ch", channel != null);
+        o.addProperty("on", online);
+        o.addProperty("rate", rate());
+        return o;
+    }
 
     /** Slot items read before the level (and its registries) were there; parsed in onLoad. */
     private net.minecraft.nbt.ListTag pendingSlots;
@@ -362,7 +398,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         }
     }
 
-    public net.minecraft.world.SimpleContainer slots() {
+    public dev.restjack.draconicascension.riftcharge.RiftSlotContainer slots() {
         return slots;
     }
 
