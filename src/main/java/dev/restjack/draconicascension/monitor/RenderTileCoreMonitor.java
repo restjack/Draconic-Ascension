@@ -99,6 +99,13 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         return 48;
     }
 
+    // The screen spans several blocks (and maybe chunk sections) but only the master panel renders it: skip section
+    // occlusion so it never vanishes while part of it is visible. Frustum culling still uses getRenderBoundingBox.
+    @Override
+    public boolean shouldRenderOffScreen() {
+        return true;
+    }
+
     /** The whole merged screen (the bottom-left panel draws all of it), so it stays drawn while any part is in view. */
     @Override
     public AABB getRenderBoundingBox(TileCoreMonitor tile) {

@@ -64,6 +64,10 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     @Override
     public State createRenderState() { return new State(); }
 
+    // Beams reach past this block's chunk section, so skip section occlusion; the frustum still culls by the box below.
+    @Override
+    public boolean shouldRenderOffScreen() { return true; }
+
     /** Frustum culled by this box: the core frame below plus every injector beam (injectors sit within the injector range of the core, one block down). */
     @Override
     public AABB getRenderBoundingBox(TileFusionConductor tile) {
