@@ -6,7 +6,7 @@
     }
   ],
   "type": "draconicevolution:fusion_crafting",
-  "catalyst": "draconicevolution:wyvern_wireless_crystal",
+  "catalyst": "draconicascension:basic_rift_charger",
   "ingredients": [
     {
       "consume": true,
@@ -18,7 +18,7 @@
     },
     {
       "consume": true,
-      "ingredient": "minecraft:ender_eye"
+      "ingredient": "draconicevolution:wyvern_wireless_crystal"
     },
     {
       "consume": true,

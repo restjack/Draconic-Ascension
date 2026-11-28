@@ -8,7 +8,6 @@ import com.brandon3055.draconicevolution.items.equipment.IModularMelee;
 import com.brandon3055.draconicevolution.items.equipment.IModularMiningTool;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import dev.restjack.draconicascension.rift.api.RiftApi;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic.Group;
 import dev.restjack.draconicascension.ward.WardFtb;
 import net.minecraft.ChatFormatting;
@@ -25,9 +24,10 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,10 +38,11 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Server side of player charging. Once a tick (server tick end, after every charger ticked and paid its upkeep) each
- * online player gets exactly one selection across every loaded charger holding their card (#44) plus their Rift Link
- * module (#52): {@link ChargeLogic#select} decides who sends what, only those chargers pay, then the power goes into the
- * player's items in page order (#46). Players whose chargers give them a better player priority (#50) go first, so a
- * charger short on throughput serves them first. Server thread only.
+ * online player gets exactly one selection across every loaded charger that can charge them (#44): chargers whose pad
+ * or area they are in (no card) and chargers where a Link Card they carry is paired. {@link ChargeLogic#select} decides
+ * who sends what, only those chargers pay, then the power goes into the player's items in page order (#46). Pad / area
+ * chargers count as backups ahead of the card backups, so a chosen Primary keeps leading and walking through an area
+ * doesn't flip the lead (and its alerts) back and forth. Server thread only.
  */
 public final class ChargeService {
     private ChargeService() {}
@@ -49,30 +50,30 @@ public final class ChargeService {
     public static final TagKey<net.minecraft.world.item.Item> BATTERY = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "rift_battery"));
     public static final TagKey<net.minecraft.world.item.Item> NOT_BATTERY = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "rift_not_battery"));
 
-    /** Selector id of the Rift Link module (chargers use {@link #id}). */
-    static final long MODULE = Long.MIN_VALUE + 1;
     private static final long ROOM_PROBE = 1L << 40;
     private static final int ALERT_STABLE_TICKS = 40;
+    /** Pad / area chargers: backups, tried before the card backups. */
+    private static final int LOCAL_PRIORITY = -1;
 
-    // ------------------------------------------------------------------ index: card owner -> loaded chargers
+    // ------------------------------------------------------------------ index: loaded chargers, and card owner -> chargers
 
+    private static final Set<ChargerTile> LOADED = Collections.newSetFromMap(new IdentityHashMap<>());
     private static final Map<UUID, Set<ChargerTile>> BY_OWNER = new HashMap<>();
     private static final Map<ChargerTile, Set<UUID>> OWNERS = new IdentityHashMap<>();
 
     static void index(ChargerTile tile) {
         unindex(tile);
         if (tile.isRemoved()) return;
+        LOADED.add(tile);
         Set<UUID> owners = new LinkedHashSet<>();
-        for (int i = 0; i < tile.cards; i++) {
-            BindingCard.Data d = BindingCard.data(tile.card(i));
-            if (d != null) owners.add(d.owner());
-        }
+        for (ChargerTile.Paired c : tile.cards) owners.add(c.owner);
         if (owners.isEmpty()) return;
         OWNERS.put(tile, owners);
         for (UUID u : owners) BY_OWNER.computeIfAbsent(u, k -> Collections.newSetFromMap(new IdentityHashMap<>())).add(tile);
     }
 
     static void unindex(ChargerTile tile) {
+        LOADED.remove(tile);
         Set<UUID> owners = OWNERS.remove(tile);
         if (owners == null) return;
         for (UUID u : owners) {
@@ -86,72 +87,113 @@ public final class ChargeService {
     }
 
     static void clear() {
+        LOADED.clear();
         BY_OWNER.clear();
         OWNERS.clear();
         STATE.clear();
-        BindRequests.clear();
     }
 
     static long id(ChargerTile t) {
         return ((long) t.getLevel().dimension().identifier().toString().hashCode() << 32) ^ t.getBlockPos().asLong();
     }
 
-    // ------------------------------------------------------------------ per player state (alerts, page)
+    // ------------------------------------------------------------------ per player state (alerts, page, carried cards)
 
     private static final class State {
         long lead = ChargeLogic.NONE, alerted = ChargeLogic.NONE, pendingLead = ChargeLogic.NONE;
-        boolean leadPrimary, alertedPrimary;
+        boolean leadPrimary, alertedPrimary, alertedLocal;
         int stable;
         String leadName = "";
         long second, lastSecond;
-        int tick, linkTier = -1;
+        int tick;
+        /** Link Cards the player carries, current and paired: charger "at" -> card codes. Scanned once a second. */
+        Map<String, Set<Long>> carried;
     }
 
     private static final Map<UUID, State> STATE = new HashMap<>();
 
+    private static State state(ServerPlayer p) {
+        return STATE.computeIfAbsent(p.getUUID(), k -> new State());
+    }
+
+    /** A card was bound / paired / revoked: rescan this player's inventory next tick. */
+    static void cardsChanged(ServerPlayer p) {
+        state(p).carried = null;
+    }
+
+    /** Does the player carry a current card paired at {@code at} with this code (cached, at most a second old)? */
+    static boolean carries(ServerPlayer p, String at, long code) {
+        return carried(p).getOrDefault(at, Set.of()).contains(code);
+    }
+
+    private static Map<String, Set<Long>> carried(ServerPlayer p) {
+        State st = state(p);
+        if (st.carried == null) st.carried = scanCards(p);
+        return st.carried;
+    }
+
+    private static Map<String, Set<Long>> scanCards(ServerPlayer p) {
+        Map<String, Set<Long>> out = new HashMap<>();
+        int gen = ChargeData.get(p).generation();
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) addCard(out, inv.getItem(i), p.getUUID(), gen);
+        IItemHandlerModifiable curios = curios(p);
+        if (curios != null) for (int i = 0; i < curios.getSlots(); i++) addCard(out, curios.getStackInSlot(i), p.getUUID(), gen);
+        return out;
+    }
+
+    private static void addCard(Map<String, Set<Long>> out, ItemStack stack, UUID player, int gen) {
+        LinkCard.Data d = LinkCard.data(stack);
+        if (d == null || d.at().isEmpty() || !d.owner().equals(player) || !ChargeLogic.cardValid(d.generation(), gen)) return;
+        out.computeIfAbsent(d.at(), k -> new HashSet<>()).add(d.code());
+    }
+
     /** One energy item, live: charging it writes straight into the stack (curios slots are written back). */
     private record Slot(ChargeLogic.Item item, ItemStack stack, IItemHandlerModifiable handler, int handlerSlot) {}
+
+    /** One charger that can charge this player this tick. {@code card} null = pad / area. */
+    private record Source(ChargerTile tile, ChargerTile.Paired card, boolean cross) {}
 
     // ------------------------------------------------------------------ tick
 
     static void tick(MinecraftServer server) {
-        List<ServerPlayer> players = new ArrayList<>(server.getPlayerList().getPlayers());
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return;
-        Map<ServerPlayer, Integer> prio = new IdentityHashMap<>();
-        for (ServerPlayer p : players) {
-            int best = ChargeLogic.MAX_PRIORITY + 1;
-            for (ChargerTile t : chargersOf(p.getUUID())) {
-                int s = t.slotFor(p.getUUID());
-                if (s >= 0) best = Math.min(best, t.playerPriority[s]);
-            }
-            prio.put(p, best);
-        }
-        players.sort(Comparator.comparingInt(prio::get));
-        for (ServerPlayer p : players) {
+        for (ServerPlayer p : List.copyOf(players)) {
             try {
                 charge(p);
             } catch (Exception e) {
                 dev.restjack.draconicascension.DraconicAscension.LOG.warn("Rift charging for {} failed", p.getGameProfile().name(), e);
             }
         }
-        if (server.getTickCount() % 20 == 0) BindRequests.expire();
+    }
+
+    /** The paired card here, if the player carries it and may be charged from here (cardReach aside). */
+    private static ChargerTile.Paired usableCard(ServerPlayer p, ChargerTile t) {
+        ChargerTile.Paired c = t.card(p.getUUID());
+        return c != null && t.allows(p.getUUID()) && carries(p, t.at(), c.code) ? c : null;
     }
 
     private static void charge(ServerPlayer p) {
-        Set<ChargerTile> chargers = chargersOf(p.getUUID());
-        UUID link = ChargeData.data(p).link().orElse(null);
-        State st = STATE.computeIfAbsent(p.getUUID(), k -> new State());
+        State st = state(p);
         if (++st.tick >= 20) {
             st.tick = 0;
             st.lastSecond = st.second;
             st.second = 0;
-            st.linkTier = RiftLink.tier(p); // reading the chestpiece's module grid is not free: once a second
+            st.carried = null;
         }
-        int linkTier = st.linkTier;
-        boolean moduleOn = linkTier >= 0 && link != null;
-        if (moduleOn) moduleUpkeep(p, link);
-        if (chargers.isEmpty() && !moduleOn) {
-            lead(p, st, ChargeLogic.NONE, false, "", false);
+        // who could charge: card chargers (paired, carried, in reach), then pad / area chargers
+        Map<ChargerTile, Source> sources = new LinkedHashMap<>();
+        for (ChargerTile t : chargersOf(p.getUUID())) {
+            ChargerTile.Paired c = usableCard(p, t);
+            boolean same = t.getLevel() == p.level();
+            if (c != null && ChargeLogic.cardReach(t.tier, same) == ChargeLogic.Reach.OK) sources.put(t, new Source(t, c, !same));
+        }
+        for (ChargerTile t : LOADED) {
+            if (!sources.containsKey(t) && t.covers(p) && t.allows(p.getUUID())) sources.put(t, new Source(t, null, false));
+        }
+        if (sources.isEmpty()) {
+            lead(p, st, ChargeLogic.NONE, false, "", false, false);
             return;
         }
         ChargeLogic.Settings s = ChargeData.get(p);
@@ -161,29 +203,21 @@ public final class ChargeService {
         List<ChargeLogic.Item> targets = ChargeLogic.targets(items, s, ChargeConfig.get(ChargeConfig.FORCE_SKIP_BATTERIES));
         long need = ChargeLogic.need(targets, Long.MAX_VALUE / 4);
 
-        Map<Long, ChargerTile> byId = new HashMap<>();
-        Map<Long, Integer> slotOf = new HashMap<>();
-        Map<Long, Boolean> cross = new HashMap<>();
+        Map<Long, Source> byId = new HashMap<>();
         List<ChargeLogic.Candidate> cands = new ArrayList<>();
-        int gen = s.generation();
-        for (ChargerTile t : chargers) {
-            int slot = t.slotFor(p.getUUID());
-            if (slot < 0) continue;
-            BindingCard.Data d = BindingCard.data(t.card(slot));
-            if (d == null || !ChargeLogic.cardValid(d.generation(), gen) || !t.accepted(slot)) continue;
+        for (Source src : sources.values()) {
+            ChargerTile t = src.tile;
             long id = id(t);
-            boolean same = t.getLevel() == p.level();
-            double dist = same ? Math.sqrt(p.distanceToSqr(t.getBlockPos().getCenter())) : 0;
-            boolean ok = ChargeLogic.reach(t.tier, same, dist, BindingCard.dimensional(t.card(slot)), ChargeConfig.get(ChargeConfig.WYVERN_RANGE)) == ChargeLogic.Reach.OK;
-            long avail = ok && need > 0 ? t.supply(slot, !same) : 0;
-            cands.add(new ChargeLogic.Candidate(id, t.primary[slot], t.priority[slot], ok, avail));
-            byId.put(id, t);
-            slotOf.put(id, slot);
-            cross.put(id, !same);
-        }
-        if (moduleOn && need > 0) {
-            long avail = moduleSupply(p, link, linkTier);
-            cands.add(new ChargeLogic.Candidate(MODULE, false, ChargeLogic.MAX_PRIORITY + 1, avail > 0, avail));
+            ChargerTile.Paired c = src.card;
+            long avail = need > 0 ? t.supply(p.getUUID(), c, src.cross) : 0;
+            if (c != null && avail <= 0 && !src.cross && t.covers(p)) { // card side stalled (upkeep): the pad / area still works
+                c = null;
+                avail = need > 0 ? t.supply(p.getUUID(), null, false) : 0;
+            }
+            Source used = new Source(t, c, src.cross);
+            cands.add(c != null ? new ChargeLogic.Candidate(id, c.primary, c.priority, true, avail)
+                    : new ChargeLogic.Candidate(id, false, LOCAL_PRIORITY, true, avail));
+            byId.put(id, used);
         }
         List<ChargeLogic.Allocation> alloc = ChargeLogic.select(cands, need);
 
@@ -194,10 +228,8 @@ public final class ChargeService {
         for (Slot sl : slots) byKey.put(sl.item.key(), sl);
         Set<Slot> touched = new LinkedHashSet<>();
         for (ChargeLogic.Allocation a : alloc) {
-            long paid;
-            ChargerTile t = byId.get(a.id());
-            if (a.id() == MODULE) paid = modulePay(p, link, linkTier, a.amount());
-            else paid = t.pay(slotOf.get(a.id()), a.amount(), cross.get(a.id()));
+            Source src = byId.get(a.id());
+            long paid = src.tile.pay(p.getUUID(), a.amount(), src.cross);
             long left = paid;
             while (left > 0 && ti < targets.size()) {
                 Slot sl = byKey.get(targets.get(ti).key());
@@ -207,23 +239,23 @@ public final class ChargeService {
                 room[ti] -= put;
                 if (room[ti] <= 0 || put <= 0) ti++;
             }
-            if (t != null) {
-                t.refund(left); // didn't fit after all: back into that charger's buffer
-                t.note(slotOf.get(a.id()), paid - left);
-            }
+            src.tile.refund(left); // didn't fit after all: back into that charger's buffer
+            src.tile.note(p.getUUID(), paid - left);
             st.second += paid - left;
         }
         for (Slot sl : touched) if (sl.handler != null) sl.handler.setStackInSlot(sl.handlerSlot, sl.stack);
 
         long now = ChargeLogic.lead(alloc);
+        Source lead = byId.get(now);
         boolean nowPrimary = !alloc.isEmpty() && alloc.get(0).primary();
-        String name = now == MODULE ? Component.translatable("screen.draconicascension.rift_page.module").getString()
-                : byId.containsKey(now) ? byId.get(now).displayName() : "";
-        lead(p, st, now, nowPrimary, name, need > 0);
+        lead(p, st, now, nowPrimary, lead == null ? "" : lead.tile.displayName(), need > 0, lead != null && lead.card == null);
     }
 
-    /** Lead bookkeeping plus the failover alert (#45), debounced so a flickering buffer doesn't spam chat. */
-    private static void lead(ServerPlayer p, State st, long now, boolean nowPrimary, String name, boolean needs) {
+    /**
+     * Lead bookkeeping plus the failover alert (#45), debounced so a flickering buffer doesn't spam chat. Quiet when a
+     * pad / area charger is involved (stepping on or off one is not a failover).
+     */
+    private static void lead(ServerPlayer p, State st, long now, boolean nowPrimary, String name, boolean needs, boolean local) {
         st.lead = now;
         st.leadPrimary = nowPrimary;
         if (now != ChargeLogic.NONE || !needs) st.leadName = name;
@@ -237,10 +269,12 @@ public final class ChargeService {
         }
         if (++st.stable < ALERT_STABLE_TICKS) return;
         ChargeLogic.Switch sw = ChargeLogic.failover(st.alerted, st.alertedPrimary, now, nowPrimary, needs);
+        boolean quiet = local || st.alertedLocal;
         st.alerted = now;
         st.alertedPrimary = nowPrimary;
+        st.alertedLocal = local;
         st.stable = 0;
-        if (sw == ChargeLogic.Switch.NONE) return;
+        if (sw == ChargeLogic.Switch.NONE || quiet) return;
         String k = "msg.draconicascension.rift_page.switch." + sw.name().toLowerCase(java.util.Locale.ROOT);
         ChatFormatting c = sw == ChargeLogic.Switch.TO_PRIMARY ? ChatFormatting.GREEN : sw == ChargeLogic.Switch.LOST ? ChatFormatting.RED : ChatFormatting.GOLD;
         p.sendSystemMessage(Component.translatable(k, name).withStyle(c));
@@ -299,45 +333,9 @@ public final class ChargeService {
         return storage.canExtract();
     }
 
-    // ------------------------------------------------------------------ Rift Link module (#52)
-
-    private static RiftApi.Access linkAccess(ServerPlayer p) {
-        return new RiftApi.Access(p.getUUID(), p.level().dimension(), p.blockPosition(), RiftApi.Purpose.PLAYER_CHARGE);
-    }
-
-    /** Can the module reach the channel from here (tier rules)? */
-    static boolean linkReach(ServerPlayer p, UUID link, int tier) {
-        if (tier >= ChargeLogic.CHAOTIC) return true;
-        var d = RiftApi.channels().nearestCrystal(link, p.level().dimension(), p.blockPosition());
-        if (d.isEmpty()) return false;
-        return tier >= ChargeLogic.DRACONIC || d.getAsDouble() <= ChargeConfig.get(ChargeConfig.LINK_RANGE);
-    }
-
-    private static final Map<UUID, Boolean> LINK_PAID = new HashMap<>();
-
-    private static void moduleUpkeep(ServerPlayer p, UUID link) {
-        long u = ChargeConfig.get(ChargeConfig.LINK_UPKEEP);
-        boolean paid = u <= 0 || RiftApi.channels().draw(link, u, linkAccess(p), true) >= u;
-        if (paid && u > 0) RiftApi.channels().draw(link, u, linkAccess(p), false);
-        LINK_PAID.put(p.getUUID(), paid);
-    }
-
-    private static long moduleSupply(ServerPlayer p, UUID link, int tier) {
-        if (!LINK_PAID.getOrDefault(p.getUUID(), false) || !linkReach(p, link, tier)) return 0;
-        double fee = ChargeConfig.get(ChargeConfig.LINK_FEE[tier]);
-        long rate = ChargeConfig.get(ChargeConfig.LINK_RATE[tier]);
-        return Math.min(rate, ChargeLogic.affordable(RiftApi.channels().draw(link, ChargeLogic.cost(rate, fee), linkAccess(p), true), fee));
-    }
-
-    private static long modulePay(ServerPlayer p, UUID link, int tier, long amount) {
-        double fee = ChargeConfig.get(ChargeConfig.LINK_FEE[tier]);
-        long got = RiftApi.channels().draw(link, ChargeLogic.cost(amount, fee), linkAccess(p), false);
-        return Math.min(amount, ChargeLogic.affordable(got, fee));
-    }
-
     // ------------------------------------------------------------------ player page (#46, #47, #48)
 
-    public enum Status { ACTIVE, STANDBY, OFFLINE, NO_POWER, OUT_OF_RANGE, REVOKED, REFUSED }
+    public enum Status { ACTIVE, STANDBY, OFFLINE, NO_POWER, OUT_OF_RANGE, NOT_CARRIED, REFUSED }
 
     static JsonObject pageState(ServerPlayer p) {
         JsonObject o = new JsonObject();
@@ -356,40 +354,21 @@ public final class ChargeService {
         o.addProperty("lead", st.lead == ChargeLogic.NONE ? "" : st.leadName);
         o.addProperty("leadPrimary", st.leadPrimary);
         o.addProperty("curios", curios(p) != null);
-        // Rift Link
-        int lt = RiftLink.tier(p);
-        st.linkTier = lt;
-        o.addProperty("lt", lt);
-        UUID link = ChargeData.data(p).link().orElse(null);
-        o.addProperty("link", link == null ? "" : link.toString());
-        o.addProperty("linkName", link == null ? "" : RiftApi.channels().view(link).map(RiftApi.ChannelView::name).orElse("?"));
-        o.addProperty("linkOk", link != null && lt >= 0 && linkReach(p, link, lt) && LINK_PAID.getOrDefault(p.getUUID(), false));
-        o.addProperty("api", !RiftApi.channels().equals(RiftApi.RiftChannels.NONE));
-        JsonArray chans = new JsonArray();
-        for (RiftApi.ChannelView v : RiftApi.channels().visibleTo(p)) {
-            if (!RiftApi.channels().canDraw(v.id(), p.getUUID())) continue;
-            JsonObject c = new JsonObject();
-            c.addProperty("id", v.id().toString());
-            c.addProperty("n", v.name());
-            c.addProperty("c", v.color());
-            chans.add(c);
-        }
-        o.add("chans", chans);
-        // charger list: every charger the registry knows holds one of this player's cards
+        // charger list: every charger the registry knows has this player's card paired
         Map<String, ChargerTile> loaded = new HashMap<>();
         for (ChargerTile t : chargersOf(p.getUUID())) loaded.put(t.at(), t);
         JsonArray list = new JsonArray();
         Set<String> seen = new LinkedHashSet<>();
         for (ChargerRegistry.Entry e : ChargerRegistry.get(p.level().getServer()).of(p.getUUID())) {
             seen.add(e.at());
-            list.add(row(p, e, loaded.get(e.at()), st, s.generation()));
+            list.add(row(p, e, loaded.get(e.at()), st));
         }
-        for (var e : loaded.entrySet()) if (!seen.contains(e.getKey())) list.add(row(p, null, e.getValue(), st, s.generation()));
+        for (var e : loaded.entrySet()) if (!seen.contains(e.getKey())) list.add(row(p, null, e.getValue(), st));
         o.add("list", list);
         return o;
     }
 
-    private static JsonObject row(ServerPlayer p, ChargerRegistry.Entry e, ChargerTile t, State st, int gen) {
+    private static JsonObject row(ServerPlayer p, ChargerRegistry.Entry e, ChargerTile t, State st) {
         JsonObject r = new JsonObject();
         String at = t != null ? t.at() : e.at();
         String[] parts = at.split("\\|");
@@ -406,7 +385,7 @@ public final class ChargeService {
             r.addProperty("y", pos.getY());
             r.addProperty("z", pos.getZ());
         }
-        r.addProperty("name", t != null ? t.displayName() : e.name().isEmpty() ? "" : e.name());
+        r.addProperty("name", t != null ? t.name : e.name());
         r.addProperty("tier", t != null ? t.tier : e.tier());
         r.addProperty("owner", t != null ? t.ownerName : e.ownerName());
         Status status;
@@ -414,20 +393,16 @@ public final class ChargeService {
             status = Status.OFFLINE;
             r.addProperty("pri", e.primary());
             r.addProperty("p", e.priority());
-            r.addProperty("slot", -1);
+            r.addProperty("loaded", false);
         } else {
-            int slot = t.slotFor(p.getUUID());
-            BindingCard.Data d = slot < 0 ? null : BindingCard.data(t.card(slot));
-            r.addProperty("pri", slot >= 0 && t.primary[slot]);
-            r.addProperty("p", slot >= 0 ? t.priority[slot] : 0);
-            r.addProperty("slot", slot);
+            ChargerTile.Paired c = t.card(p.getUUID());
+            r.addProperty("pri", c != null && c.primary);
+            r.addProperty("p", c != null ? c.priority : 0);
+            r.addProperty("loaded", c != null);
             boolean same = t.getLevel() == p.level();
-            double dist = same ? Math.sqrt(p.distanceToSqr(t.getBlockPos().getCenter())) : 0;
-            if (d == null) status = Status.OFFLINE;
-            else if (!ChargeLogic.cardValid(d.generation(), gen)) status = Status.REVOKED;
-            else if (!t.accepted(slot)) status = Status.REFUSED;
-            else if (ChargeLogic.reach(t.tier, same, dist, BindingCard.dimensional(t.card(slot)), ChargeConfig.get(ChargeConfig.WYVERN_RANGE)) != ChargeLogic.Reach.OK)
-                status = Status.OUT_OF_RANGE;
+            if (c == null || !carries(p, t.at(), c.code)) status = Status.NOT_CARRIED;
+            else if (!t.allows(p.getUUID())) status = Status.REFUSED;
+            else if (ChargeLogic.cardReach(t.tier, same) != ChargeLogic.Reach.OK) status = Status.OUT_OF_RANGE;
             else if (st.lead == id(t)) status = Status.ACTIVE;
             else if (!t.upkeepPaid() || (t.opStorage.getOPStored() <= 0 && t.channelSupply(1) <= 0)) status = Status.NO_POWER;
             else status = Status.STANDBY;
@@ -457,27 +432,16 @@ public final class ChargeService {
                 s = s.withPins(pins);
             }
             case "unpin" -> s = s.withPins(List.of());
-            case "revoke" -> s = s.withGeneration(s.generation() + 1);
-            case "link" -> {
-                String v = msg.get("v").getAsString();
-                if (v.isEmpty()) ChargeData.setLink(p, null);
-                else {
-                    try {
-                        UUID id = UUID.fromString(v);
-                        if (!RiftApi.channels().canDraw(id, p.getUUID())) return "channel_denied";
-                        ChargeData.setLink(p, id);
-                    } catch (IllegalArgumentException e) {
-                        return "channel_denied";
-                    }
-                }
-                return null;
+            case "revoke" -> {
+                s = s.withGeneration(s.generation() + 1);
+                cardsChanged(p);
             }
             case "slot" -> {
                 String at = msg.get("at").getAsString();
                 for (ChargerTile t : chargersOf(p.getUUID())) {
                     if (!t.at().equals(at)) continue;
                     Boolean prim = msg.has("pri") ? msg.get("pri").getAsBoolean() : null;
-                    return t.setFromPage(p, t.slotFor(p.getUUID()), prim, msg.has("d") ? msg.get("d").getAsInt() : 0) ? null : "slot_denied";
+                    return t.setFromPage(p, prim, msg.has("d") ? msg.get("d").getAsInt() : 0) ? null : "slot_denied";
                 }
                 return "slot_offline";
             }

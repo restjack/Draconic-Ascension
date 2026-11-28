@@ -9,18 +9,18 @@
   "category": "misc",
   "key": {
     "#": "#c:ingots/draconium",
-    "C": "draconicevolution:wyvern_core",
-    "W": "draconicevolution:wyvern_wireless_crystal",
-    "M": "draconicevolution:module_core",
-    "D": "draconicascension:dimensional_binding_card"
+    "P": "minecraft:heavy_weighted_pressure_plate",
+    "E": "minecraft:ender_pearl",
+    "C": "draconicevolution:draconium_core",
+    "R": "minecraft:redstone_block"
   },
   "pattern": [
-    "#D#",
-    "WMW",
-    "#C#"
+    "#P#",
+    "ECE",
+    "#R#"
   ],
   "result": {
     "count": 1,
-    "id": "draconicascension:item_wyvern_rift_link"
+    "id": "draconicascension:basic_rift_charger"
   }
 }

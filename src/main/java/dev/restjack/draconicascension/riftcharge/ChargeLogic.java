@@ -15,26 +15,58 @@ public final class ChargeLogic {
 
     // ------------------------------------------------------------------ tiers (#41)
 
-    /** Charger tier index: 0 Wyvern, 1 Draconic, 2 Chaotic (design #68: no Basic tier). */
-    public static final String[] TIER_NAMES = {"wyvern", "draconic", "chaotic"};
-    public static final int WYVERN = 0, DRACONIC = 1, CHAOTIC = 2;
-    public static final int[] CARD_SLOTS = {2, 6, 12};
+    /**
+     * Charger tier index; each tier keeps the lower tiers' abilities. Basic: charges a player standing on it. Wyvern:
+     * also everyone allowed inside its box area. Draconic: also players carrying a Link Card paired here, anywhere in
+     * its dimension. Chaotic: those players in any dimension.
+     */
+    public static final String[] TIER_NAMES = {"basic", "wyvern", "draconic", "chaotic"};
+    public static final int BASIC = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
 
-    /** Range result: why a charger can or cannot reach a player. */
-    public enum Reach { OK, TOO_FAR, OTHER_DIMENSION, NEEDS_DIMENSIONAL }
+    /** Range result for card charging: why a charger can or cannot reach a paired card's player. */
+    public enum Reach { OK, NO_CARDS, OTHER_DIMENSION }
+
+    /** Can a charger of {@code tier} charge a paired card's player ({@code sameDim} false: in another dimension)? */
+    public static Reach cardReach(int tier, boolean sameDim) {
+        if (tier < DRACONIC) return Reach.NO_CARDS;
+        if (!sameDim && tier < CHAOTIC) return Reach.OTHER_DIMENSION;
+        return Reach.OK;
+    }
+
+    public static boolean canPair(int tier) {
+        return tier >= DRACONIC;
+    }
 
     /**
-     * Can a charger of {@code tier} reach a player {@code distance} blocks away ({@code sameDim} false: in another
-     * dimension)? Wyvern: {@code wyvernRange} blocks, same dimension. Draconic: whole dimension. Chaotic: anywhere,
-     * but other dimensions only with a Dimensional card. A Local card always stays in the charger's own dimension.
+     * Is a player whose feet block is at {@code dx, dy, dz} from the charger standing on it? The block space right
+     * above it, or the charger's own space (a pad lower than a full block puts the feet there).
      */
-    public static Reach reach(int tier, boolean sameDim, double distance, boolean dimensionalCard, int wyvernRange) {
-        if (!sameDim) {
-            if (tier < CHAOTIC) return Reach.OTHER_DIMENSION;
-            return dimensionalCard ? Reach.OK : Reach.NEEDS_DIMENSIONAL;
-        }
-        if (tier == WYVERN && distance > wyvernRange) return Reach.TOO_FAR;
-        return Reach.OK;
+    public static boolean onPad(int dx, int dy, int dz) {
+        return dx == 0 && dz == 0 && (dy == 1 || dy == 0);
+    }
+
+    /** No-card charging (pad, plus the box area from Wyvern up) of a player whose feet block is at {@code dx, dy, dz}. */
+    public static boolean local(int tier, int[] box, int dx, int dy, int dz) {
+        if (onPad(dx, dy, dz)) return true;
+        return tier >= WYVERN && dx >= box[0] && dx <= box[3] && dy >= box[1] && dy <= box[4] && dz >= box[2] && dz <= box[5];
+    }
+
+    /** Outcome of right-clicking a charger with your bound Link Card. */
+    public enum Pair { PAIRED, REPAIRED, TIER_TOO_LOW, FULL }
+
+    /** {@code listed}: cards paired here now; {@code alreadyHere}: this player has an entry here (it is replaced). */
+    public static Pair pair(int tier, int listed, boolean alreadyHere, int cap) {
+        if (!canPair(tier)) return Pair.TIER_TOO_LOW;
+        if (alreadyHere) return Pair.REPAIRED;
+        return listed >= cap ? Pair.FULL : Pair.PAIRED;
+    }
+
+    /**
+     * A carried card charges at a charger only while it is current (not revoked), says it is paired at that charger,
+     * and its code is the one listed there (pairing elsewhere or a Revoke at the charger turns it off).
+     */
+    public static boolean cardCharges(int cardGeneration, int ownerGeneration, String cardAt, long cardCode, String chargerAt, long listedCode) {
+        return cardValid(cardGeneration, ownerGeneration) && chargerAt.equals(cardAt) && cardCode == listedCode;
     }
 
     // ------------------------------------------------------------------ selection + failover (#44)
@@ -136,7 +168,7 @@ public final class ChargeLogic {
         return d;
     }
 
-    /** Upkeep a charger pays per tick: a flat amount per active card (bound, valid, owner online), paused or not. */
+    /** Upkeep a charger pays per tick: a flat amount per paired card whose owner is online, paused or not. */
     public static long upkeep(int activeCards, long perCard) {
         return activeCards <= 0 || perCard <= 0 ? 0 : activeCards * perCard;
     }
@@ -239,18 +271,15 @@ public final class ChargeLogic {
 
     // ------------------------------------------------------------------ cards (#42, #43)
 
-    /** Card kinds (#42): Local works in the charger's range, Dimensional also from other dimensions (Chaotic chargers). */
-    public enum Kind { LOCAL, DIMENSIONAL }
-
     /**
      * A card is valid while its revocation generation matches its owner's. "Revoke all my cards" bumps the owner's
-     * generation, which turns every card and every copy bound before it off at once.
+     * generation, which turns every card bound before it off at once.
      */
     public static boolean cardValid(int cardGeneration, int ownerGeneration) {
         return cardGeneration == ownerGeneration;
     }
 
-    /** Shown as "Code A1B2-C3D4" so a player can tell their card sets apart. Copies share it (#43). */
+    /** Shown as "Code A1B2-C3D4" so a player can tell their cards apart. */
     public static String codeText(long code) {
         String h = String.format(Locale.ROOT, "%08X", (int) (code ^ (code >>> 32)));
         return h.substring(0, 4) + "-" + h.substring(4);
@@ -258,11 +287,10 @@ public final class ChargeLogic {
 
     // ------------------------------------------------------------------ owner controls (#50)
 
-    /** Which cards a charger accepts: only its owner's, its owner's team's too, or anyone's. */
+    /** Who a charger charges (pad, area and paired cards): only its owner, its owner's team too, or anyone. */
     public static final int ACCEPT_OWNER = 0, ACCEPT_TEAM = 1, ACCEPT_ANYONE = 2;
 
-    public static boolean accepts(int mode, boolean isOwner, boolean sameTeam, boolean dimensional, boolean acceptDimensional) {
-        if (dimensional && !acceptDimensional) return false;
+    public static boolean accepts(int mode, boolean isOwner, boolean sameTeam) {
         return switch (mode) {
             case ACCEPT_ANYONE -> true;
             case ACCEPT_TEAM -> isOwner || sameTeam;
@@ -277,7 +305,7 @@ public final class ChargeLogic {
         return slotLimit > 0 ? Math.min(slotLimit, tierCap) : tierCap;
     }
 
-    /** Player priority (0 = first) the charger owner gives a card slot: when throughput runs short, lower numbers go first. */
+    /** Failover priority of a paired card (0 = tried first). */
     public static final int MAX_PRIORITY = 9;
 
     public static int clampPriority(int v) {
