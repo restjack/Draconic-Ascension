@@ -69,6 +69,8 @@ public final class FieldCrystals {
         TILES.register(modBus);
         modBus.addListener(FieldNet::register);
         modBus.addListener(FieldCrystals::creativeTab);
+        modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> e.registerBlockEntity( // food input (1.4.0)
+                net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, TILE.get(), (t, side) -> t.foodInput));
     }
 
     private static void creativeTab(BuildCreativeModeTabContentsEvent event) {

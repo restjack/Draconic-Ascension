@@ -1,0 +1,261 @@
+package dev.restjack.draconicascension.compactcore;
+
+import com.brandon3055.brandonscore.api.power.IOInfo;
+import com.brandon3055.brandonscore.api.power.IOPStorage;
+import com.brandon3055.brandonscore.api.power.IOTrackerSelfTimed;
+import com.brandon3055.brandonscore.api.power.OPStorage;
+import com.brandon3055.brandonscore.blocks.TileBCore;
+import com.brandon3055.brandonscore.lib.IInteractTile;
+import com.brandon3055.brandonscore.utils.EnergyUtils;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.gadget.GadgetConfig;
+import dev.restjack.draconicascension.gadget.GadgetNet;
+import dev.restjack.draconicascension.gadget.Gadgets;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+
+/**
+ * Compact Energy Core (#65): a one-block energy store. Every face is Input, Output (pushes into the block there) or Off;
+ * output can follow redstone. Breaking it keeps the energy and settings on the item (like a shulker box), and the fusion
+ * upgrade to the next tier carries both over.
+ */
+public class CompactCoreTile extends TileBCore implements IInteractTile, GadgetNet.Screen {
+    private final int tier;
+    public final OPStorage energy;
+    private final IOTrackerSelfTimed tracker = new IOTrackerSelfTimed(20);
+    private final int[] sides = new int[6];
+    private final SideHandler[] handlers = new SideHandler[6];
+    private int redstone = CompactCoreLogic.RS_IGNORE;
+    private boolean signal;
+    private int lastComparator = -1;
+
+    public CompactCoreTile(BlockPos pos, BlockState state) {
+        super(Gadgets.TILE_CORE.get(), pos, state);
+        tier = state.getBlock() instanceof CompactCoreBlock b ? b.tier : 0;
+        long rate = rate(tier);
+        energy = new OPStorage(this, capacity(tier), rate, rate);
+        energy.setIOTracker(tracker);
+        for (int i = 0; i < 6; i++) {
+            int face = i;
+            handlers[i] = new SideHandler(energy, () -> sides[face]);
+        }
+    }
+
+    public static long capacity(int tier) {
+        return GadgetConfig.get(GadgetConfig.CORE_CAPACITY[tier]);
+    }
+
+    public static long rate(int tier) {
+        return GadgetConfig.get(GadgetConfig.CORE_RATE[tier]);
+    }
+
+    public int tier() {
+        return tier;
+    }
+
+    /** What cables see on a face; null side (Jade, The One Probe, wrenches) reads the store but moves nothing. */
+    public SideHandler handler(Direction side) {
+        return side == null ? new SideHandler(energy, () -> CompactCoreLogic.SIDE_OFF) : handlers[side.ordinal()];
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level.isClientSide()) return;
+        // the config may change while running: follow it (energy above a lowered cap is kept until spent)
+        long cap = capacity(tier), rate = rate(tier);
+        if (energy.getMaxOPStored() != cap) energy.setCapacity(Math.max(cap, energy.getOPStored()));
+        if (energy.maxReceive() != rate) energy.setMaxTransfer(rate);
+        signal = level.hasNeighborSignal(worldPosition);
+        if (CompactCoreLogic.outputAllowed(redstone, signal)) push(rate);
+        if (onInterval(10)) {
+            int c = comparator();
+            if (c != lastComparator) {
+                lastComparator = c;
+                level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+            }
+        }
+    }
+
+    private void push(long rate) {
+        int outs = 0;
+        for (int s : sides) if (s == CompactCoreLogic.SIDE_OUT) outs++;
+        if (outs == 0) return;
+        long sent = 0;
+        for (Direction d : Direction.values()) {
+            if (sides[d.ordinal()] != CompactCoreLogic.SIDE_OUT) continue;
+            long budget = CompactCoreLogic.outBudget(rate, sent, energy.getOPStored());
+            if (budget <= 0) return;
+            BlockEntity be = level.getBlockEntity(worldPosition.relative(d));
+            long offer = CompactCoreLogic.share(budget, outs--);
+            if (be == null) continue;
+            IOPStorage target = EnergyUtils.getStorage(be, d.getOpposite());
+            if (target == null || !target.canReceive()) continue;
+            long took = target.receiveOP(offer, false);
+            if (took > 0) {
+                energy.modifyEnergyStored(-took);
+                sent += took;
+            }
+        }
+    }
+
+    public int comparator() {
+        return CompactCoreLogic.comparator(energy.getOPStored(), energy.getMaxOPStored());
+    }
+
+    public long inPerTick() {
+        IOInfo io = energy.getIOInfo();
+        return io == null ? 0 : io.currentInput();
+    }
+
+    public long outPerTick() {
+        IOInfo io = energy.getIOInfo();
+        return io == null ? 0 : io.currentOutput();
+    }
+
+    // ------------------------------------------------------------------ screen
+
+    @Override
+    public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (level.isClientSide()) Gadgets.openScreen.accept(worldPosition);
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public JsonObject screenState(ServerPlayer viewer) {
+        JsonObject o = new JsonObject();
+        o.addProperty("x", worldPosition.getX());
+        o.addProperty("y", worldPosition.getY());
+        o.addProperty("z", worldPosition.getZ());
+        o.addProperty("t", tier);
+        o.addProperty("e", energy.getOPStored());
+        o.addProperty("m", energy.getMaxOPStored());
+        o.addProperty("rate", rate(tier));
+        o.addProperty("in", inPerTick());
+        o.addProperty("out", outPerTick());
+        o.addProperty("red", redstone);
+        o.addProperty("sig", signal);
+        JsonArray s = new JsonArray(), n = new JsonArray();
+        for (Direction d : Direction.values()) {
+            s.add(sides[d.ordinal()]);
+            BlockPos p = worldPosition.relative(d);
+            BlockEntity be = level.getBlockEntity(p);
+            // what is on that face: its name key, "" for nothing that holds energy
+            n.add(be != null && EnergyUtils.getStorage(be, d.getOpposite()) != null ? level.getBlockState(p).getBlock().getDescriptionId() : "");
+        }
+        o.add("sides", s);
+        o.add("near", n);
+        return o;
+    }
+
+    @Override
+    public void action(ServerPlayer player, JsonObject msg) {
+        switch (msg.get("a").getAsString()) {
+            case "side" -> {
+                int i = CompactCoreLogic.clamp(msg.get("i").getAsInt(), 0, 5);
+                sides[i] = CompactCoreLogic.nextSide(sides[i], msg.get("d").getAsInt() < 0 ? -1 : 1);
+            }
+            case "all" -> {
+                int v = CompactCoreLogic.clamp(msg.get("v").getAsInt(), 0, 2);
+                java.util.Arrays.fill(sides, v);
+            }
+            case "red" -> redstone = Math.floorMod(redstone + (msg.get("d").getAsInt() < 0 ? -1 : 1), 3);
+            default -> {
+                return;
+            }
+        }
+        changed();
+    }
+
+    public int side(Direction d) {
+        return sides[d.ordinal()];
+    }
+
+    /** For computers (PeripheralCompactCore). */
+    public void setSide(Direction d, int mode) {
+        sides[d.ordinal()] = CompactCoreLogic.clamp(mode, 0, 2);
+        changed();
+    }
+
+    public int redstone() {
+        return redstone;
+    }
+
+    private void changed() {
+        setChanged();
+        level.invalidateCapabilities(worldPosition);
+        level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+    }
+
+    // ------------------------------------------------------------------ save + item
+
+    private CompoundTag settings() {
+        CompoundTag t = new CompoundTag();
+        t.putLong("e", energy.getOPStored());
+        t.putIntArray("sides", sides.clone());
+        t.putInt("red", redstone);
+        return t;
+    }
+
+    private void readSettings(CompoundTag t) {
+        // a lowered config cap never deletes energy: the cap stays above it until it is spent (tick() follows the config)
+        long e = Math.max(0, t.getLongOr("e", 0L));
+        energy.setCapacity(Math.max(capacity(tier), e));
+        energy.modifyEnergyStored(CompactCoreLogic.carry(e, energy.getMaxOPStored()) - energy.getOPStored());
+        int[] s = t.getIntArray("sides").orElse(null);
+        if (s != null && s.length == 6) for (int i = 0; i < 6; i++) sides[i] = CompactCoreLogic.clamp(s[i], 0, 2);
+        redstone = CompactCoreLogic.clamp(t.getIntOr("red", redstone), 0, 2);
+    }
+
+    private boolean isDefault() {
+        if (energy.getOPStored() > 0 || redstone != CompactCoreLogic.RS_IGNORE) return false;
+        for (int s : sides) if (s != CompactCoreLogic.SIDE_IN) return false;
+        return true;
+    }
+
+    @Override
+    public boolean saveToItem() {
+        return false; // the loot table copies our own component instead (see collectImplicitComponents)
+    }
+
+    @Override
+    public void writeToItemStack(CompoundTag nbt, boolean willHarvest) {}
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (!isDefault()) components.set(Gadgets.CORE_DATA.get(), CustomData.of(settings()));
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        CustomData d = components.get(Gadgets.CORE_DATA.get());
+        if (d != null) readSettings(d.copyTag());
+    }
+
+    @Override
+    public void writeExtraNBT(CompoundTag tag) {
+        super.writeExtraNBT(tag);
+        tag.put("cc", settings());
+    }
+
+    @Override
+    public void readExtraNBT(CompoundTag tag) {
+        super.readExtraNBT(tag);
+        tag.getCompound("cc").ifPresent(this::readSettings);
+    }
+}

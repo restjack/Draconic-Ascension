@@ -1,0 +1,126 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "draconicascension:block/rift_magnet_side_chaotic",
+    "side": "draconicascension:block/rift_magnet_side_chaotic",
+    "top": "draconicascension:block/rift_magnet_top_chaotic",
+    "bottom": "draconicascension:block/rift_magnet_bottom"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        10,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bottom"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "north": {
+          "texture": "#side",
+          "uv": [
+            1,
+            6,
+            15,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            1,
+            6,
+            15,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            1,
+            6,
+            15,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            1,
+            6,
+            15,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        10,
+        4
+      ],
+      "to": [
+        12,
+        14,
+        12
+      ],
+      "faces": {
+        "up": {
+          "texture": "#top",
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ]
+        },
+        "north": {
+          "texture": "#side",
+          "uv": [
+            4,
+            2,
+            12,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            4,
+            2,
+            12,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            4,
+            2,
+            12,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            4,
+            2,
+            12,
+            6
+          ]
+        }
+      }
+    }
+  ]
+}

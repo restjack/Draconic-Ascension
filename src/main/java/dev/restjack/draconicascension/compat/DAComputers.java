@@ -13,5 +13,9 @@ public final class DAComputers {
     public static void register(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(PeripheralCapability.get(), DAContent.TILE_CORE_MONITOR.get(), (be, side) -> new PeripheralCoreMonitor(be));
         event.registerBlockEntity(PeripheralCapability.get(), DAContent.TILE_FUSION_CONDUCTOR.get(), (be, side) -> new PeripheralFusionConductor(be));
+        event.registerBlockEntity(PeripheralCapability.get(), dev.restjack.draconicascension.gadget.Gadgets.TILE_MAGNET.get(), // 1.4.0
+                (be, side) -> new dev.restjack.draconicascension.riftmagnet.PeripheralMagnet(be));
+        event.registerBlockEntity(PeripheralCapability.get(), dev.restjack.draconicascension.gadget.Gadgets.TILE_CORE.get(),
+                (be, side) -> new dev.restjack.draconicascension.compactcore.PeripheralCompactCore(be));
     }
 }

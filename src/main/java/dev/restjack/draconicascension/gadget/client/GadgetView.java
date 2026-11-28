@@ -1,0 +1,240 @@
+package dev.restjack.draconicascension.gadget.client;
+
+import com.brandon3055.brandonscore.BCConfig;
+import com.brandon3055.brandonscore.client.BCGuiTextures;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
+import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiProvider;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
+import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
+import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
+import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.level.block.entity.BlockEntity;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Supplier;
+
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.literal;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.relative;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
+
+/**
+ * Shared layout pieces for the gadget screens, matching the Field Crystal / Fusion Conductor look: Brandon's Core theme
+ * background, theme + info buttons top right, 16 px icon toggles (green = on, dimmed with a red corner = off), a status box
+ * whose top line flashes what the last click did for 2 s. State is a JSON copy from GadgetNet; a click changes the local
+ * copy at once, the server's reply replaces it.
+ */
+abstract class GadgetView implements GuiProvider {
+    final BlockPos pos;
+    final GuiToolkit tk;
+    JsonObject s;
+    boolean loaded;
+    private Component flash;
+    private long flashUntil;
+    long flashAt;
+
+    GadgetView(BlockPos pos, String name) {
+        this.pos = pos;
+        this.tk = new GuiToolkit("screen.draconicascension." + name);
+        this.s = placeholder();
+    }
+
+    abstract JsonObject placeholder();
+
+    abstract boolean stillThere(BlockEntity be);
+
+    abstract int width();
+
+    abstract int height();
+
+    abstract void build(GuiElement<?> root);
+
+    abstract List<Component> infoTip();
+
+    void onReceive() {}
+
+    void tick() {}
+
+    /** Esc while typing cancels the edit instead of closing the screen. */
+    boolean escape() {
+        return false;
+    }
+
+    Component title() {
+        var level = Minecraft.getInstance().level;
+        return level == null ? Component.empty() : level.getBlockState(pos).getBlock().getName();
+    }
+
+    @Override
+    public GuiElement<?> createRootElement(ModularGui gui) {
+        GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
+        GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
+        Constraints.bind(bg, root.getContentElement());
+        return root;
+    }
+
+    @Override
+    public void buildGui(ModularGui gui) {
+        gui.initStandardGui(width(), height());
+        GuiElement<?> root = gui.getRoot();
+        tk.createHeading(root, gui.getGuiTitle(), true);
+        ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
+        buttons.addButton(tk::createThemeButton);
+        buttons.addButton(e -> tk.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip));
+        build(root);
+        gui.onTick(this::tick);
+        send("get");
+    }
+
+    // ------------------------------------------------------------------ building blocks
+
+    static <E extends GuiElement<?>> E place(E e, GuiElement<?> parent, double x, double y, double w, double h) {
+        e.constrain(LEFT, relative(parent.get(LEFT), x)).constrain(TOP, relative(parent.get(TOP), y))
+                .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
+        return e;
+    }
+
+    GuiText label(GuiElement<?> parent, Supplier<Component> text, Align align) {
+        return new GuiText(parent, text).setTextColour(Palette.BG::text).setShadow(false).setAlignment(align).setTrim(true);
+    }
+
+    /** 16 px toggle: green with the icon when on; dimmed icon plus a red corner when off. */
+    GuiButton toggle(GuiElement<?> parent, Supplier<String> icon, Runnable press, Supplier<Boolean> state, Supplier<List<Component>> tip) {
+        GuiButton button = tk.createFlat3DButton(parent, null).onPress(press).setToggleMode(state).setTooltip(tip);
+        inset(new GuiRectangle(button).fill(0xB040C040).setEnabled(state), button);
+        Constraints.bind(new GuiTexture(button, icon(icon)), button);
+        inset(new GuiRectangle(button).fill(0x90202020).setEnabled(() -> !state.get()), button);
+        new GuiRectangle(button).fill(0xFFD03030).setEnabled(() -> !state.get())
+                .constrain(RIGHT, relative(button.get(RIGHT), -1)).constrain(BOTTOM, relative(button.get(BOTTOM), -1))
+                .constrain(WIDTH, literal(4)).constrain(HEIGHT, literal(4));
+        return button;
+    }
+
+    /** The usual toggle tooltip: name, On/Off, what it does (keys toggle.KEY and toggle.KEY.info). */
+    Supplier<List<Component>> toggleTip(String key, Supplier<Boolean> state) {
+        return () -> List.of(tk.translate("toggle." + key), onOff(state.get()), tk.translate("toggle." + key + ".info").withStyle(ChatFormatting.GRAY));
+    }
+
+    private static void inset(GuiRectangle r, GuiButton b) {
+        r.constrain(LEFT, relative(b.get(LEFT), 1)).constrain(TOP, relative(b.get(TOP), 1))
+                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1));
+    }
+
+    /** Plain button whose icon shows the mode: click = next, right-click = back. */
+    GuiButton cycleButton(GuiElement<?> parent, Supplier<String> icon, Runnable next, Runnable back, Supplier<List<Component>> tip) {
+        GuiButton b = tk.createFlat3DButton(parent, null).setTooltip(tip).onPress(next, GuiButton.LEFT_CLICK).onPress(back, GuiButton.RIGHT_CLICK);
+        Constraints.bind(new GuiTexture(b, icon(icon)), b);
+        return b;
+    }
+
+    /** Plain icon button that does one thing. */
+    GuiButton iconButton(GuiElement<?> parent, String icon, Runnable press, Supplier<List<Component>> tip) {
+        GuiButton b = tk.createFlat3DButton(parent, null).setTooltip(tip).onPress(press);
+        Constraints.bind(new GuiTexture(b, icon(() -> icon)), b);
+        return b;
+    }
+
+    /** One of our 16 px sprites: "gadget/x" by default, or a full path under textures/gui/ ("field_crystal/red_0"). */
+    static Supplier<Material> icon(Supplier<String> name) {
+        return () -> {
+            String n = name.get();
+            return FieldCrystalClient.TEX.get(n.contains("/") ? n : "gadget/" + n);
+        };
+    }
+
+    /** The Conductor's status box: two lines, the top one shows the last click's message for 2 s. */
+    GuiRectangle statusBox(GuiElement<?> root, int x, int y, int w, Supplier<Component> summary, Supplier<Component> second) {
+        GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
+        place(status, root, x, y, w, 24);
+        place(new GuiText(status, () -> flashOr(summary.get())).setTextColour(Palette.SubItem::text).setShadow(false)
+                .setAlignment(Align.LEFT).setTrim(true), status, 3, 3, w - 6, 9);
+        place(new GuiText(status, second).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
+                status, 3, 13, w - 6, 9);
+        return status;
+    }
+
+    // ------------------------------------------------------------------ text
+
+    /** Green / red that stays readable on both themes' status box. */
+    static ChatFormatting good(boolean on) {
+        return on ? (BCConfig.darkMode ? ChatFormatting.GREEN : ChatFormatting.DARK_GREEN)
+                : (BCConfig.darkMode ? ChatFormatting.RED : ChatFormatting.DARK_RED);
+    }
+
+    static ChatFormatting value() {
+        return BCConfig.darkMode ? ChatFormatting.AQUA : ChatFormatting.DARK_BLUE;
+    }
+
+    static MutableComponent onOff(boolean on) {
+        return Component.translatable(on ? "screen.draconicascension.gadget.on" : "screen.draconicascension.gadget.off").withStyle(good(on));
+    }
+
+    static String num(long v) {
+        return String.format(Locale.ROOT, "%,d", v);
+    }
+
+    void say(String key, Object... args) {
+        flash = tk.translate("msg." + key, args);
+        flashAt = System.currentTimeMillis();
+        flashUntil = flashAt + 2000;
+    }
+
+    Component flashOr(Component normal) {
+        if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
+        return loaded ? normal : Component.translatable("screen.draconicascension.gadget.loading");
+    }
+
+    static boolean shift() {
+        return Minecraft.getInstance().hasShiftDown();
+    }
+
+    int i(String k) {
+        return s.has(k) ? s.get(k).getAsInt() : 0;
+    }
+
+    long l(String k) {
+        return s.has(k) ? s.get(k).getAsLong() : 0;
+    }
+
+    boolean b(String k) {
+        return s.has(k) && s.get(k).getAsBoolean();
+    }
+
+    String str(String k) {
+        return s.has(k) ? s.get(k).getAsString() : "";
+    }
+
+    // ------------------------------------------------------------------ network
+
+    void send(String action) {
+        send(action, new JsonObject());
+    }
+
+    void send(String action, JsonObject msg) {
+        msg.addProperty("a", action);
+        GadgetClient.send(pos, msg);
+    }
+
+    void receive(JsonObject msg) {
+        if (msg.get("x").getAsInt() != pos.getX() || msg.get("y").getAsInt() != pos.getY() || msg.get("z").getAsInt() != pos.getZ()) return;
+        s = msg;
+        loaded = true;
+        onReceive();
+    }
+}

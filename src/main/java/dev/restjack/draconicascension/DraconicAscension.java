@@ -41,6 +41,7 @@ public final class DraconicAscension {
         DAContent.register(modBus); // Fusion Conductor + Core Monitor
         dev.restjack.draconicascension.rift.RiftContent.register(container, modBus); // Rift (1.4.0)
         dev.restjack.draconicascension.riftcharge.RiftCharge.register(modBus, container); // Rift charging (1.4.0)
+        dev.restjack.draconicascension.gadget.Gadgets.register(modBus, container); // Compact Energy Core + Rift Magnet (1.4.0)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.register(modBus);
             dev.restjack.draconicascension.catalyst.client.CatalystClient.register(modBus);
@@ -48,6 +49,7 @@ public final class DraconicAscension {
             DAClient.register(modBus);
             dev.restjack.draconicascension.rift.client.RiftClient.register(modBus); // Rift (1.4.0)
             dev.restjack.draconicascension.riftcharge.client.ChargeClient.register(modBus);
+            dev.restjack.draconicascension.gadget.client.GadgetClient.register(modBus); // gadget screens + magnet area
         }
     }
 

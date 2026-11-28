@@ -1,0 +1,61 @@
+package dev.restjack.draconicascension.riftmagnet;
+
+import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
+import dev.restjack.draconicascension.gadget.GadgetConfig;
+import dev.restjack.draconicascension.gadget.Gadgets;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.List;
+
+/** The magnet: a plinth with a crystal on top (block model), one block entity type for all three tiers. */
+public class MagnetBlock extends EntityBlockBCore {
+    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 14, 15);
+    public final int tier;
+
+    public MagnetBlock(Properties properties, int tier) {
+        super(properties);
+        this.tier = tier;
+        setBlockEntity(() -> Gadgets.TILE_MAGNET.get(), true);
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+        return level.getBlockEntity(pos) instanceof MagnetTile t ? t.comparator() : 0;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.what").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.stats", MagnetTile.maxRange(tier),
+                String.format(java.util.Locale.ROOT, "%,d", MagnetTile.tankSize(tier)),
+                MagnetLogic.upkeep(GadgetConfig.get(GadgetConfig.MAGNET_UPKEEP), tier, MagnetTile.maxRange(tier))).withStyle(ChatFormatting.LIGHT_PURPLE));
+        var saved = stack.get(Gadgets.MAGNET_DATA.get());
+        if (saved != null) {
+            var t = saved.copyTag();
+            tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.saved", t.getIntOr("range", 0),
+                    t.getList("filter").map(l -> l.size()).orElse(0), t.getIntOr("xp", 0)).withStyle(ChatFormatting.AQUA));
+        }
+        if (tier < 2) tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        super.appendHoverText(stack, tooltip);
+    }
+}

@@ -81,6 +81,14 @@ public final class RiftApi {
         /** Last 60 s of flow, one sample per second, OP/t: {in[60], out[60]}, oldest first (#62). Added by rift/core. */
         default long[][] history(UUID channel) { return new long[][]{new long[60], new long[60]}; }
 
+        /**
+         * Channels {@code actor} (a player id) may draw from, for blocks and computers that have no player at hand
+         * (added by rift/gadgets for ComputerCraft; the default keeps older implementations compiling).
+         */
+        default List<ChannelView> drawableBy(UUID actor) {
+            return List.of();
+        }
+
         RiftChannels NONE = new RiftChannels() {
             public long draw(UUID c, long a, Access x, boolean s) { return 0; }
             public long feed(UUID c, long a, Access x, boolean s) { return 0; }

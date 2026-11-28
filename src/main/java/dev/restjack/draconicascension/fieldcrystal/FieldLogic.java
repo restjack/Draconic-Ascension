@@ -111,4 +111,34 @@ public final class FieldLogic {
         }
         return (v >= 100 ? String.format(java.util.Locale.ROOT, "%.0f", v) : String.format(java.util.Locale.ROOT, "%.1f", v)) + units[u];
     }
+
+    // ------------------------------------------------------------------ Oxygen and Food toggles (DA 1.4.0, design #64)
+
+    /** Food points a crystal can store: the per-tier config value times the tier (Basic 1 .. Chaotic 4). */
+    public static int foodCapacity(int tier, int perTier) {
+        return perTier * (tier + 1);
+    }
+
+    /** How many of {@code count} food items with {@code nutrition} each fit into the buffer (at least one if any room is left). */
+    public static int foodItemsThatFit(int stored, int capacity, int nutrition, int count) {
+        if (nutrition <= 0 || count <= 0 || stored >= capacity) return 0;
+        return Math.min(count, Math.max(1, (capacity - stored) / nutrition));
+    }
+
+    /** Points to give a player at {@code foodLevel} (0..20): what is missing, limited by the buffer and by the OP to pay for it. */
+    public static int feed(int foodLevel, int stored, long energy, long opPerPoint) {
+        int want = Math.min(Math.max(0, 20 - foodLevel), stored);
+        if (opPerPoint > 0) want = (int) Math.min(want, energy / opPerPoint);
+        return Math.max(0, want);
+    }
+
+    /** Saturation that goes with {@code points} taken out of a buffer holding {@code stored} points and {@code saturation}. */
+    public static float saturationShare(float saturation, int stored, int points) {
+        return stored <= 0 ? 0 : saturation * points / stored;
+    }
+
+    /** Oxygen: refill a player whose air is below max, if the crystal can pay this tick. */
+    public static boolean refillAir(int air, int maxAir, long energy, long opPerTick) {
+        return air < maxAir && energy >= opPerTick;
+    }
 }
