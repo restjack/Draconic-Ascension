@@ -513,8 +513,8 @@ final class ChargePageScreen extends ModularGuiScreen {
 
             PinGrid(@NotNull GuiParent<?> parent) {
                 super(parent);
-                Constraints.bind(this, (GuiElement<?>) parent);
-                int y0 = 36;
+                place(this, (GuiElement<?>) parent, 0, 34, W, 80); // own area only, so it never covers other controls' tooltips
+                int y0 = 2;
                 for (int i = 0; i < 4; i++) cells.add(new Cell(ChargeLogic.key(Group.ARMOR, 3 - i), 5 + (i % 2) * 18, y0 + (i / 2) * 18));
                 cells.add(new Cell(ChargeLogic.key(Group.OFFHAND, 0), 5, y0 + 40));
                 for (int i = 0; i < 27; i++) cells.add(new Cell(ChargeLogic.key(Group.MAIN, i), 45 + (i % 9) * 18, y0 + (i / 9) * 18));
@@ -618,7 +618,7 @@ final class ChargePageScreen extends ModularGuiScreen {
                     if (mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18) render.rect(x + 1, y + 1, 16, 16, 0x40FFFFFF);
                 }
                 if (!bool(s, "curios")) render.drawString(RiftUi.fit(font, TOOLKIT.translate("grid.no_curios").getString(), 90),
-                        xMin() + 213, yMin() + 40, DIM, false);
+                        xMin() + 213, yMin() + 6, DIM, false);
             }
         }
 
