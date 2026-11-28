@@ -61,6 +61,18 @@ public final class RiftApi {
         /** True if {@code actor} may receive power from the channel. */
         boolean canDraw(UUID channel, UUID actor);
 
+        /** Every channel on the server (admin tools, scripts). Added by rift/core. */
+        default List<ChannelView> all() { return List.of(); }
+
+        /** The channel's wireless redstone signal 0..15 (#60). Added by rift/core. */
+        default int signal(UUID channel) { return 0; }
+
+        /** True if {@code actor} may send power into the channel. Added by rift/core. */
+        default boolean canFeed(UUID channel, UUID actor) { return false; }
+
+        /** Last 60 s of flow, one sample per second, OP/t: {in[60], out[60]}, oldest first (#62). Added by rift/core. */
+        default long[][] history(UUID channel) { return new long[][]{new long[60], new long[60]}; }
+
         RiftChannels NONE = new RiftChannels() {
             public long draw(UUID c, long a, Access x, boolean s) { return 0; }
             public long feed(UUID c, long a, Access x, boolean s) { return 0; }
