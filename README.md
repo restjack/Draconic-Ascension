@@ -60,16 +60,13 @@ Rift moves OP over long distances on **channels**. A channel belongs to a player
 
 | Block / item | What it does |
 |---|---|
-| **Rift Gate** | The cheap way in: 4k OP/t, 500 blocks, same dimension. Crafted. |
-| **Wyvern / Draconic / Chaotic Rift Crystal** | 256k / 8M / 128M OP/t. Reach: 2,000 blocks / the whole dimension / anywhere. Only Chaotic crosses dimensions by itself. Made by Fusion: Gate → Wyvern → Draconic → Chaotic. Settings carry over. |
+| **Basic Rift Crystal** | The cheap way in: 4k OP/t, 500 blocks, same dimension. Crafted. (Was the Rift Gate.) |
+| **Wyvern / Draconic / Chaotic Rift Crystal** | 256k / 8M / 128M OP/t. Reach: 2,000 blocks / the whole dimension / anywhere. Only Chaotic crosses dimensions by itself. Made by Fusion: Basic → Wyvern → Draconic → Chaotic. Settings carry over. Higher tiers pay a lower transfer fee. |
 | **Creative Rift Crystal** | Unlimited power, no fee. For pack makers and testing. |
-| **Rift Relay** | While online, cuts the long-distance and cross-dimension part of the channel's fee by 25%. Up to 3 relays count. |
-| **Rift Cell** | The channel's own store (256M OP each). Spare power fills it, and outputs draw from it when the inputs stop. It keeps its energy when broken. |
-| **Rift Alarm** | Rings a bell and gives a redstone signal when the store is low, a member is offline, or the channel has no source. |
-| **Rift Meter** | Shows the channel's flow, store and members. A comparator reads the value you pick. |
-| **Rift Dimensional Upgrade** | Right-click a Gate, Wyvern or Draconic crystal so it can cross dimensions, at a higher fee. |
-| **Rift Keystone / Rift Key** | Issue a Key from a public channel's page. Whoever right-clicks the Key joins the channel. Revoke turns every Key off. |
-| **Rift Binder** | A Crystal Binder that also opens a Rift crystal's network page from anywhere. |
+| **Creative Rift Void Crystal** | Destroys every OP it receives, up to a cap you set. For testing. |
+| **Rift Meter** | Shows the channel's flow, store and members; a comparator reads the value you pick. Its alarm gives redstone (and a bell) when the store is low, a member is offline, no source is left or the flow drops below a set amount. |
+| **Compact Energy Core: Channel storage** | Switch it on in a core's screen and pick a channel: the core becomes that channel's store. Spare power fills it; outputs draw from it when the inputs stop. |
+| **Rift Dimensional Upgrade** | Right-click a Basic, Wyvern or Draconic crystal so it can cross dimensions, at a higher fee. |
 
 ### How it works
 

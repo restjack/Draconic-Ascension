@@ -4,6 +4,15 @@ Status: **APPROVED 2026-11-28**, building as one release, **DA 1.4.0** (stage la
 
 Decisions (2026-11-28): owner said "add all of those" → items 1–65 yes. #17 yes (drop Collector / Distributor) and #18 yes (permission check) taken as defaults; flip either if wanted. #66 keep "Rift". #67 numbers OK. #68 lowest tier is Wyvern (no Basic). #69 recipes OK. #70 build everything at once in three parallel sessions, owner tests at the end. #64 correction: the Field Crystal lives in DA (`fieldcrystal/`), not only Evo Tweaks.
 
+**Rework 2026-11-28 (owner, after the first test round) — supersedes the items it names:**
+- Rift Relay (#32) **dropped**: the transfer fee scales by crystal tier instead (config `feeMultiplier` per tier, a transfer pays the mean of both ends; Basic 1, Wyvern 0.75, Draconic 0.5, Chaotic 0.25, Creative 0).
+- Rift Cell (#33) **dropped**: a Compact Energy Core (#65) with "Channel storage" on is the channel's store. Old `rift_cell` loads as an empty Wyvern core.
+- Rift Alarm (#37) **merged into the Meter** (#38): store low / member offline / no source / flow below X → redstone + optional bell. Old Relay / Alarm blocks load as Meters.
+- Keystone + Key (#31) **dropped**: Public = anyone joins; the allow list + "Blocked" cover the rest. Roles (#29) are Owner / Manager / Member (+ Blocked).
+- Rift Binder (#39) **dropped**: Draconic's Crystal Binder links; the Network page is on every crystal screen.
+- Charging (#41–#52) **redesigned**: Rift Charger in 4 tiers (Basic pad, Wyvern selectable area, Draconic whole dimension, Chaotic all dimensions; each keeps the lower tiers' abilities). Draconic / Chaotic charge players through a personal Link Card paired at the charger (cap 8 / 32, upkeep 1,000 / 4,000 OP/t per card while its owner is online). Binding / Dimensional Cards and the Rift Link module dropped.
+- New looks: Compact Core "Orbit Core", Magnet "Pulse Antenna" (pull box shown only while holding a Crystal Binder or wrench), Charger "Charge Pad".
+
 Build split (each on its own branch off `rift-base`, which holds this doc and the shared contract `rift/api/RiftApi.java`):
 - **rift/core** — items 1–40, 55–58, 60–63 (channel engine, implements `RiftApi`).
 - **rift/charging** — items 41–53 (Charger, Binding Cards, player page, Rift Link module).
