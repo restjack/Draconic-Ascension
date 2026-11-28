@@ -64,23 +64,26 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        // the portal's starfield (vanilla End-portal type); the model draws the rim and the colour tint over it
-        float py = RiftModel.portalY(s.tier), pr = RiftModel.portalR(s.tier) * 0.9F;
+        // the portal's starfield (vanilla End-portal type) in the tilted, turning portal plane; the model draws the rim and tint
+        float pr = RiftModel.portalR(s.tier) * 0.9F;
+        pose.pushPose();
+        pose.mulPose(RiftModel.portalMatrix(s.tier, s.time));
         collector.submitCustomGeometry(pose, RenderTypes.endPortal(), (p, vc) -> {
             int seg = 24;
             for (int i = 0; i < seg; i++) {
                 double a0 = i * Math.PI * 2 / seg, a1 = a0 + Math.PI * 2 / seg;
-                float x0 = 0.5F + pr * (float) Math.cos(a0), z0 = 0.5F + pr * (float) Math.sin(a0), x1 = 0.5F + pr * (float) Math.cos(a1), z1 = 0.5F + pr * (float) Math.sin(a1);
-                vc.addVertex(p, 0.5F, py, 0.5F);
-                vc.addVertex(p, x1, py, z1);
-                vc.addVertex(p, x0, py, z0);
-                vc.addVertex(p, 0.5F, py, 0.5F);
-                vc.addVertex(p, 0.5F, py, 0.5F);
-                vc.addVertex(p, x0, py, z0);
-                vc.addVertex(p, x1, py, z1);
-                vc.addVertex(p, 0.5F, py, 0.5F);
+                float x0 = pr * (float) Math.cos(a0), z0 = pr * (float) Math.sin(a0), x1 = pr * (float) Math.cos(a1), z1 = pr * (float) Math.sin(a1);
+                vc.addVertex(p, 0, 0, 0);
+                vc.addVertex(p, x1, 0, z1);
+                vc.addVertex(p, x0, 0, z0);
+                vc.addVertex(p, 0, 0, 0);
+                vc.addVertex(p, 0, 0, 0);
+                vc.addVertex(p, x0, 0, z0);
+                vc.addVertex(p, x1, 0, z1);
+                vc.addVertex(p, 0, 0, 0);
             }
         });
+        pose.popPose();
         if (s.geometry != null) s.geometry.submit(pose, collector);
     }
 

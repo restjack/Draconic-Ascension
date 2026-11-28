@@ -286,7 +286,7 @@ final class RiftScreen extends ModularGuiScreen {
             place(bar.container(), root, 5, 16, 14, 216);
             bar.container().setTooltip(this::barTip);
             bar.bar().setTooltip(this::barTip);
-            bar.container().setEnabled(() -> kind() == RiftLogic.KIND_CRYSTAL || kind() == RiftLogic.KIND_CELL);
+            bar.container().setEnabled(() -> kind() == RiftLogic.KIND_CELL); // only a Cell's store is worth a bar; a crystal's buffer is tiny
 
             String[] tabIcons = {"tab_link", "tab_sides", "tab_network", "tab_channel", "tab_extras", "tab_device", "tab_void"};
             String[] tabKeys = {"link", "sides", "network", "channel", "extras", "device", "void"};
@@ -295,6 +295,7 @@ final class RiftScreen extends ModularGuiScreen {
                 // the slot follows the order of this screen's tabs
                 GuiButton btn = toggle(root, 0, 16, () -> tabIcons[tb], () -> tab == tb, () -> {
                     tab = tb;
+                    fields.forEach(f -> f.setFocus(false));
                     if (remote == null) lastTab = tb;
                     deleteArmed = false;
                     say("good", "msg.page", str("tab." + tabKeys[tb]));
@@ -390,13 +391,20 @@ final class RiftScreen extends ModularGuiScreen {
             return r;
         }
 
+        /** Every text field, so switching pages can take focus away (a hidden field must not keep eating keys). */
+        private final List<GuiTextField> fields = new ArrayList<>();
+
         private GuiTextField field(GuiElement<?> page, double x, double y, double w, Supplier<String> get, java.util.function.Consumer<String> set, String hint,
                                    Supplier<List<Component>> tip) {
             var f = TOOLKIT.createTextField(page);
             place(f.container(), page, x, y, w, 13);
-            GuiTextField tf = f.field().setMaxLength(32).setSuggestion(tr(hint));
+            GuiTextField tf = f.field().setMaxLength(32);
             tf.setTextState(TextState.create(get, set));
+            // the hint only inside an empty, unfocused field (BC draws a suggestion after any text, like a completion)
+            tf.setSuggestion(() -> tf.getValue().isEmpty() && !tf.isFocused() ? tr(hint) : Component.empty());
+            tf.setTextColor(0xFFE8E8E8);
             f.container().setTooltip(tip);
+            fields.add(tf);
             return tf;
         }
 
@@ -446,7 +454,6 @@ final class RiftScreen extends ModularGuiScreen {
             field(page, 212, 116, 95, () -> nameText, v -> nameText = v, "new_name", () -> List.of(tr("new_name.tip"), tr(ChatFormatting.GRAY, "new_name.info")));
             action(page, 212, 132, "ch_new", () -> create(false), () -> List.of(tr("create"), tr(ChatFormatting.GRAY, "create.info", tu().has("perP") ? tu().get("perP").getAsInt() : 0)));
             action(page, 230, 132, "vis_team", () -> create(true), () -> List.of(tr("create_team"), tr(ChatFormatting.GRAY, "create_team.info", tu().has("perT") ? tu().get("perT").getAsInt() : 0)));
-            small(page, 250, 136, 57, () -> tr("create.hint"), () -> DIM);
             small(page, 212, 154, 95, () -> tr("link.foot1"), () -> DIM);
             small(page, 212, 163, 95, () -> tr("link.foot2"), () -> DIM);
             small(page, 212, 172, 95, () -> tr("link.foot3"), () -> DIM);
@@ -1366,38 +1373,48 @@ final class RiftScreen extends ModularGuiScreen {
         // ============================================================================================ Void page (Rift Void Crystal)
 
         private String voidText = "";
-        private static final String[] VOID_ICON = {"void_1k", "void_10k", "void_100k", "void_1m", "void_10m", "void_100m", "void_1g", "void_inf"};
+        private GuiTextField voidField;
 
         private String capText(long cap) {
             return cap <= 0 ? str("void.unlimited") : sn(cap) + " OP/t";
         }
 
+        private static final String[] VOID_LABEL = {"1k", "10k", "100k", "1M", "10M", "100M", "1G", "∞"};
+
         private void buildVoid(GuiElement<?> root) {
             GuiElement<?> page = page(root, VOID);
             label(page, 24, 36, 283, () -> tr("void.cap", capText(l("vcap"))), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("void.cap.tip"), tr(ChatFormatting.GRAY, "void.cap.info1"), tr(ChatFormatting.GRAY, "void.cap.info2")));
+            // presets as readable text buttons (owner, 1.4.0 test): green bar under the one in use
             for (int k = 0; k < RiftLogic.VOID_PRESETS.length; k++) {
                 long v = RiftLogic.VOID_PRESETS[k];
                 int kk = k;
-                toggle(page, 24 + k * 18, 48, () -> VOID_ICON[kk], () -> l("vcap") == v, () -> setVoidCap(v),
-                        () -> List.of(tr("void.preset", capText(v)), tr(ChatFormatting.GRAY, kk == 7 ? "void.preset.inf" : "void.preset.info")));
+                GuiButton b = TOOLKIT.createFlat3DButton(page, () -> Component.literal(VOID_LABEL[kk])).onPress(() -> setVoidCap(v)).setToggleMode(() -> l("vcap") == v);
+                place(b, page, 24 + k * 35.5, 48, 33, 16);
+                b.setTooltip(() -> List.of(tr("void.preset", capText(v)), tr(ChatFormatting.GRAY, kk == 7 ? "void.preset.inf" : "void.preset.info")));
+                new GuiRectangle(b).fill(0xFF40C040).setEnabled(() -> l("vcap") == v)
+                        .constrain(LEFT, relative(b.get(LEFT), 2)).constrain(RIGHT, relative(b.get(RIGHT), -2))
+                        .constrain(BOTTOM, relative(b.get(BOTTOM), -1)).constrain(HEIGHT, literal(2));
             }
-            field(page, 24, 70, 100, () -> voidText, v -> voidText = v, "void.type", () -> List.of(tr("void.type.tip"), tr(ChatFormatting.GRAY, "void.type.info")));
-            action(page, 128, 68, "void_set", this::typedCap, () -> List.of(tr("void.set"), tr(ChatFormatting.GRAY, "void.set.info")));
+            label(page, 24, 73, 70, () -> tr("void.type.label"), () -> Palette.BG.text(), 0);
+            voidField = field(page, 96, 70, 104, () -> voidText, v -> voidText = v, "void.type", () -> List.of(tr("void.type.tip"), tr(ChatFormatting.GRAY, "void.type.info")));
+            voidField.setEnterPressed(this::typedCap);
+            action(page, 204, 68, "void_set", this::typedCap, () -> List.of(tr("void.set"), tr(ChatFormatting.GRAY, "void.set.info")));
+            action(page, 291, 68, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "void.reset.info")));
 
-            GuiRectangle box = box(page, 24, 92, 160, 64);
+            GuiRectangle box = box(page, 24, 90, 245, 62);
             box.setTooltip(() -> List.of(tr("void.stats"), tr(ChatFormatting.GRAY, "void.stats.info")));
-            label(box, 3, 3, 154, () -> tr("void.now", sn(l("vlast"))), () -> VALUE, 0);
-            label(box, 3, 15, 154, () -> tr("void.avg", sn(l("vavg"))), () -> LIST_TEXT, 0);
-            label(box, 3, 27, 154, () -> tr("void.peak", sn(l("vpeak"))), () -> LIST_TEXT, 0);
-            label(box, 3, 39, 154, () -> tr("void.total", sn(l("vtotal"))), () -> LIST_TEXT, 0);
-            label(box, 3, 51, 154, () -> tr("void.cmp", i("cmpOut")), () -> DIM, 0);
-            action(page, 188, 116, "void_rpeak", () -> resetVoid("vpeak"), () -> List.of(tr("void.rpeak"), tr(ChatFormatting.GRAY, "void.rpeak.info")));
-            action(page, 188, 134, "void_rtotal", () -> resetVoid("vtotal"), () -> List.of(tr("void.rtotal"), tr(ChatFormatting.GRAY, "void.rtotal.info")));
-            small(page, 24, 162, 283, () -> tr("void.foot1"), () -> DIM);
-            small(page, 24, 172, 283, () -> tr("void.foot2"), () -> DIM);
-            small(page, 24, 182, 283, () -> tr("void.foot3"), () -> DIM);
-            action(page, 196, 48, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "void.reset.info")));
+            label(box, 4, 4, 237, () -> tr("void.now", sn(l("vlast"))), () -> VALUE, 0);
+            label(box, 4, 15.5, 237, () -> tr("void.avg", sn(l("vavg"))), () -> LIST_TEXT, 0);
+            label(box, 4, 27, 237, () -> tr("void.peak", sn(l("vpeak"))), () -> LIST_TEXT, 0);
+            label(box, 4, 38.5, 237, () -> tr("void.total", sn(l("vtotal"))), () -> LIST_TEXT, 0);
+            label(box, 4, 50, 237, () -> tr("void.cmp", i("cmpOut")), () -> DIM, 0);
+            action(page, 273, 113, "void_rpeak", () -> resetVoid("vpeak"), () -> List.of(tr("void.rpeak"), tr(ChatFormatting.GRAY, "void.rpeak.info")));
+            action(page, 273, 136, "void_rtotal", () -> resetVoid("vtotal"), () -> List.of(tr("void.rtotal"), tr(ChatFormatting.GRAY, "void.rtotal.info")));
+            for (int k = 1; k <= 4; k++) {
+                int line = k;
+                label(page, 24, 158 + (k - 1) * 11, 283, () -> tr("void.foot" + line), () -> DIM, 0);
+            }
         }
 
         private void setVoidCap(long v) {
@@ -1411,12 +1428,14 @@ final class RiftScreen extends ModularGuiScreen {
 
         private void typedCap() {
             if (!editable()) return;
-            long v = RiftLogic.parseOp(voidText);
+            String typed = voidField != null ? voidField.getValue() : voidText;
+            long v = RiftLogic.parseOp(typed);
             if (v < 0) {
-                say("bad", "msg.void_bad", voidText);
+                say("bad", typed.isBlank() ? "msg.void_empty" : "msg.void_bad", typed);
                 return;
             }
             voidText = "";
+            if (voidField != null) voidField.setValue("");
             setVoidCap(v);
         }
 

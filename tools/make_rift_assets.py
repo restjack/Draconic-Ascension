@@ -1222,50 +1222,7 @@ ITEMS["rift_keystone"] = sub(ITEMS["rift_key"], {"Y": "g", "P": "M", "p": "g", "
 
 
 
-# ---- Rift Void Crystal (DA 1.4.0 follow-up): presets show the cap as digits over a unit ----------------------------
-FONT = {
-    "0": ["WWW", "W.W", "W.W", "W.W", "WWW"], "1": [".W.", "WW.", ".W.", ".W.", "WWW"],
-    "K": ["P.P", "PP.", "P..", "PP.", "P.P"], "G": ["PPP", "P..", "P.P", "P.P", "PPP"],
-    "M": ["P...P", "PP.PP", "P.P.P", "P...P", "P...P"],
-}
-
-
-def text_icon(top, unit):
-    grid = [["."] * 12 for _ in range(12)]
-
-    def put(word, y0):
-        glyphs = [FONT[c] for c in word]
-        w = sum(len(g[0]) for g in glyphs) + len(glyphs) - 1
-        x = (12 - w) // 2
-        for g in glyphs:
-            for dy, row in enumerate(g):
-                for dx, ch in enumerate(row):
-                    if ch != ".":
-                        grid[y0 + dy][x + dx] = ch
-            x += len(g[0]) + 1
-
-    put(top, 0)
-    put(unit, 7)
-    return "\n" + "\n".join("".join(r) for r in grid)
-
-
-for name, top, unit in [("void_1k", "1", "K"), ("void_10k", "10", "K"), ("void_100k", "100", "K"), ("void_1m", "1", "M"),
-                        ("void_10m", "10", "M"), ("void_100m", "100", "M"), ("void_1g", "1", "G")]:
-    GUI[name] = text_icon(top, unit)
-
-GUI["void_inf"] = """
-............
-............
-............
-.PPP....PPP.
-P...P..P...P
-P....PP....P
-P....PP....P
-P...P..P...P
-.PPP....PPP.
-............
-............
-............"""
+# ---- Rift Void Crystal (DA 1.4.0 follow-up): tab icon, reset peak / total, set typed limit --------------------------
 GUI["tab_void"] = """
 ....pppp....
 ..ppPPPPpp..

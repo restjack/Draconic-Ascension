@@ -20,7 +20,7 @@ Rift moves OP over long distances on **channels**. A channel belongs to a player
 
 ### Look
 
-Each crystal has a flat **portal ring** floating about a block above it: a Draconium rim around an End-portal starfield. While power moves, the starfield takes the channel colour and turns faster. When idle it is dim and slow. A thin beam rises from the crystal into the ring, and a wider sky beam rises out of the ring. They are drawn like Draconic's own crystal energy beams, in the channel colour, and get brighter and wider with flow (8 steps). Thinner beams of the same kind link crystals on the same channel within 48 blocks. The **Sky beam** toggle on the Extras page turns off both beams, but the ring stays. The Gate has a smaller, lower ring.
+Each crystal has a **portal ring** floating about a block above it, tilted and slowly turning: a Draconium rim around an End-portal starfield. While power moves, the starfield takes the channel colour and turns faster. When idle it is dim and slow. A beam drawn like Draconic's own crystal energy beam runs from the crystal into the centre of the ring and ends there. It is in the channel colour, brighter and wider with flow (8 steps). Thinner beams of the same kind link crystals on the same channel within 48 blocks. The **Sky beam** toggle on the Extras page turns off the crystal-to-ring beam, but the ring stays. The Gate has a smaller, lower ring.
 
 ### How it works
 
@@ -35,7 +35,7 @@ Each crystal has a flat **portal ring** floating about a block above it: a Draco
 - **Extras.**
   - **Surge**: x2 rate for 10 s at +4% fee, then a 60 s cooldown.
   - **Chunk loading**: keeps the crystal's own chunk loaded for 5k OP/t. It is free where a Ward Crystal already loads that chunk.
-  - **Sky beam**: shown in the channel colour, brighter with more flow.
+  - **Sky beam**: the beam from the crystal into its portal ring, in the channel colour, brighter with more flow.
   - **Energy Core**: a core or pylon next to the crystal follows Reserve (only send while the core is above X%) and Emergency (only fill it below Y%).
 - **Wireless redstone.** A crystal can send its redstone signal over the channel or give out the channel's signal.
 - **Comparators.** Every Rift block has redstone control (ignore / with signal / without) and a comparator output.

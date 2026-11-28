@@ -109,8 +109,8 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
     private static final Map<RiftCrystalTile, Map<String, RiftBeamFX>> BEAMS = new IdentityHashMap<>();
 
     /**
-     * Once a client tick per Rift crystal: the beam up into the portal ring and the sky beam out of it (while it moves power
-     * and its Sky beam is on), and thinner links to same-channel crystals nearby. Beams it no longer wants are simply not
+     * Once a client tick per Rift crystal: the beam up into the centre of the portal ring (while it moves power and its
+     * Sky beam is on; it ends at the ring), and thinner links to same-channel crystals nearby. Beams it no longer wants are simply not
      * fed and fade out.
      */
     public static void update(RiftCrystalTile tile) {
@@ -125,8 +125,7 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
             BlockPos p = tile.getBlockPos();
             double cx = p.getX() + 0.5, cz = p.getZ() + 0.5, y0 = p.getY() + RiftModel.centre(tile.tier()) + 0.2, ry = p.getY() + RiftModel.portalY(tile.tier());
             if (tile.beam()) {
-                beam(level, tile, mine, "up").set(new Vector3(cx, y0, cz), new Vector3(cx, ry, cz), rgb, 0.05F, power, true, false);
-                beam(level, tile, mine, "sky").set(new Vector3(cx, ry, cz), new Vector3(cx, ry + 256, cz), rgb, 0.12F, power, false, false);
+                beam(level, tile, mine, "up").set(new Vector3(cx, y0, cz), new Vector3(cx, ry, cz), rgb, 0.06F, power, true, true);
             }
             for (BlockPos o : tile.peers()) {
                 double py = RiftModel.centre(tile.tier());

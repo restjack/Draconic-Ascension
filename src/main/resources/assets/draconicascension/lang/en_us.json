@@ -1907,14 +1907,17 @@
   "screen.draconicascension.rift.void.rpeak.info": "Starts the peak again from now.",
   "screen.draconicascension.rift.void.rtotal": "Reset total",
   "screen.draconicascension.rift.void.rtotal.info": "Sets the total destroyed back to 0.",
-  "screen.draconicascension.rift.void.foot1": "Every OP that reaches it is destroyed: from its channel (as an output),",
-  "screen.draconicascension.rift.void.foot2": "from cables or blocks on its pull sides, and from Draconic crystals linked to it.",
-  "screen.draconicascension.rift.void.foot3": "Works without a channel too. Comparator: intake (share of the limit, or a log scale).",
+  "screen.draconicascension.rift.void.foot1": "Every OP that reaches it is destroyed:",
+  "screen.draconicascension.rift.void.foot2": "from its channel (as an output), from blocks or",
+  "screen.draconicascension.rift.void.foot3": "cables on its pull sides, and from linked Draconic",
   "screen.draconicascension.rift.void.reset.info": "Limit back to Unlimited, all sides pull; the channel stays.",
   "screen.draconicascension.rift.void.short": "Void, limit %s",
   "screen.draconicascension.rift.msg.void_cap": "Intake limit: %s",
   "screen.draconicascension.rift.msg.void_bad": "Can't read \"%s\": try 5000, 10k, 2.5M, 1G or unlimited.",
   "screen.draconicascension.rift.msg.void_rpeak": "Peak reset.",
   "screen.draconicascension.rift.msg.void_rtotal": "Total reset.",
-  "screen.draconicascension.rift.msg.void_mode": "The Void Crystal is always an output."
+  "screen.draconicascension.rift.msg.void_mode": "The Void Crystal is always an output.",
+  "screen.draconicascension.rift.void.foot4": "crystals. It also works without a channel.",
+  "screen.draconicascension.rift.void.type.label": "Or type:",
+  "screen.draconicascension.rift.msg.void_empty": "Type a limit in the field first (e.g. 2.5M), then press Enter or the check."
 }

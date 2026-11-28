@@ -109,9 +109,18 @@ public final class RiftModel {
      * renderer, vanilla end-portal type) a tint in the channel colour that turns faster and brighter with flow. Idle: the
      * tint is a dark veil turning slowly, so the starfield looks dim.
      */
+    /** Portal tilt (rad) and its slow turn about the vertical, so the swirl keeps facing round to the viewer. */
+    static final float TILT = 0.42F;
+
+    /** Block space to the portal's own plane: centre at (0.5, portalY, 0.5), tilted, turning slowly (one turn per ~30 s). */
+    public static Matrix4f portalMatrix(int tier, float time) {
+        return new Matrix4f().translate(0.5F, portalY(tier), 0.5F).rotateY(time * 0.0105F).rotateX(TILT);
+    }
+
     private static void portal(MultiBufferSource buffers, int tier, int rgb, int flow, float time) {
-        float y = portalY(tier), r = portalR(tier);
-        ring(buffers.getBuffer(DRACONIUM), new Matrix4f().translate(0.5F, y, 0.5F).rotateY(time * 0.004F), r, 0.055F * r / 0.375F, 0.03F);
+        float r = portalR(tier);
+        Matrix4f m = portalMatrix(tier, time);
+        ring(buffers.getBuffer(DRACONIUM), new Matrix4f(m), r, 0.055F * r / 0.375F, 0.03F);
         boolean active = flow > 0;
         int col = active ? rgb & 0xFFFFFF : 0x0A0614;
         int base = active ? 0x40 + flow * 0x12 : 0x88;
@@ -119,27 +128,30 @@ public final class RiftModel {
         VertexConsumer vc = buffers.getBuffer(TINT);
         int seg = 16;
         float ri = r - 0.05F * r / 0.375F;
+        Vector3f up = m.transformDirection(0, 1, 0, new Vector3f()).normalize();
         for (int i = 0; i < seg; i++) {
             double a0 = spin + i * Math.PI * 2 / seg, a1 = a0 + Math.PI * 2 / seg;
             int argb = Math.min(255, base + (i % 2 == 0 ? 0x24 : -0x18)) << 24 | col;
-            float x0 = 0.5F + ri * (float) Math.cos(a0), z0 = 0.5F + ri * (float) Math.sin(a0), x1 = 0.5F + ri * (float) Math.cos(a1), z1 = 0.5F + ri * (float) Math.sin(a1);
+            float x0 = ri * (float) Math.cos(a0), z0 = ri * (float) Math.sin(a0), x1 = ri * (float) Math.cos(a1), z1 = ri * (float) Math.sin(a1);
             for (float side : new float[]{1, -1}) {
-                float yy = y + 0.004F * side;
-                tint(vc, 0.5F, yy, 0.5F, argb, side);
+                float yy = 0.004F * side;
+                Vector3f c = m.transformPosition(0, yy, 0, new Vector3f()), p0 = m.transformPosition(x0, yy, z0, new Vector3f()),
+                        p1 = m.transformPosition(x1, yy, z1, new Vector3f());
+                tint(vc, c, argb, up, side);
                 if (side > 0) {
-                    tint(vc, x1, yy, z1, argb, side);
-                    tint(vc, x0, yy, z0, argb, side);
+                    tint(vc, p1, argb, up, side);
+                    tint(vc, p0, argb, up, side);
                 } else {
-                    tint(vc, x0, yy, z0, argb, side);
-                    tint(vc, x1, yy, z1, argb, side);
+                    tint(vc, p0, argb, up, side);
+                    tint(vc, p1, argb, up, side);
                 }
-                tint(vc, 0.5F, yy, 0.5F, argb, side);
+                tint(vc, c, argb, up, side);
             }
         }
     }
 
-    private static void tint(VertexConsumer vc, float x, float y, float z, int argb, float ny) {
-        vc.addVertex(x, y, z).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(0, ny, 0);
+    private static void tint(VertexConsumer vc, Vector3f p, int argb, Vector3f n, float sign) {
+        vc.addVertex(p.x, p.y, p.z).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(n.x * sign, n.y * sign, n.z * sign);
     }
 
     /** Flat steel band (outer radius r, width w, half height h), 32 segments; same as the Ward / Field Crystal ring. */
