@@ -373,7 +373,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         if (online && sl.getGameTime() % 100 == timer) forbidden = networkForbidden();
         if (online && forbidden) why = "forbidden";
         status = why != null ? why : engineNote.isEmpty() ? "running" : engineNote;
-        if (ch != null && m == null && channel != null) eng.index(this, channel); // re-joined after the member list lost it
+        if (ch != null && m == null && channel != null) RiftMembers.join(this, sl, null); // the member list lost it (data reset): add it back
         if (ch != null && m != null) {
             m.lastSeen = sl.getGameTime();
             m.mode = mode;

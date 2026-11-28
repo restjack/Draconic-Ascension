@@ -103,7 +103,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         else if (!RiftLogic.redstoneAllows(redstone, sl.hasNeighborSignal(worldPosition))) status = "redstone";
         else status = "running";
         online = status.equals("running");
-        if (ch != null && m == null && channel != null) eng.index(this, channel);
+        if (ch != null && m == null && channel != null) RiftMembers.join(this, sl, null);
         if (m != null) m.lastSeen = sl.getGameTime();
         if (was != online && ch != null) {
             if (online) eng.cameOnline(ch, sl, worldPosition);

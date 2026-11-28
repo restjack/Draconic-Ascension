@@ -186,6 +186,19 @@ class RiftLogicTest {
         }
     }
 
+    /** #25: a receiver unloads (or is broken) mid-transfer and takes nothing: every OP goes back, no fee is kept. */
+    @Test
+    void unloadedReceiverLosesNothing() {
+        List<Source> src = List.of(new Source(1, at("o", 0, DRACONIC), 5_000), new Source(2, at("o", 900, DRACONIC), 7_000));
+        List<Sink> snk = List.of(new Sink(3, at("o", 50, DRACONIC), 9_000, 0, false, 0));
+        Plan p = plan(src, snk, BAL_PRIORITY, 0, 3_000, 0, F, 2.0);
+        Refund f = refund(p, src.size(), new long[]{0});
+        assertEquals(0, f.feeKept());
+        assertEquals(p.taken()[0], f.toSource()[0]);
+        assertEquals(p.taken()[1], f.toSource()[1]);
+        assertEquals(p.fromStore(), f.toStore());
+    }
+
     private static Tuning flat() {
         Tuning d = T;
         return new Tuning(d.rate(), d.range(), d.crossDim(), d.bufferTicks(), FEE_FLAT, d.feeBasePct(), d.feePerKPct(), d.feeMaxSamePct(), d.feeCrossPct(),
