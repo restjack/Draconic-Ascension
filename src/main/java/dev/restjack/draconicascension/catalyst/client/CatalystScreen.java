@@ -460,6 +460,8 @@ final class CatalystScreen extends ModularGuiScreen {
                     }
                     if (k.equals(CatalystLogic.FIELD)) c.append("  ").append(TOOLKIT.translate("node.field",
                             n.get("powered").getAsInt(), n.get("found").getAsInt(), n.get("limit").getAsInt(), flow(n.get("per").getAsLong())));
+                    if (k.equals(CatalystLogic.WARD)) c.append("  ").append(TOOLKIT.translate("node.ward",
+                            n.get("chunks").getAsInt(), flow(n.get("draw").getAsLong())));
                     if (k.equals(CatalystLogic.WIRELESS)) {
                         long count = CatalystLogic.machines(s).asList().stream().filter(e -> e.getAsJsonObject().get("via").getAsInt() == i).count();
                         c.append("  ").append(TOOLKIT.translate("node.wireless", count));
@@ -490,6 +492,7 @@ final class CatalystScreen extends ModularGuiScreen {
             if (k.equals(CatalystLogic.CORE)) return 0xFFFF8A2A;
             if (k.equals(CatalystLogic.CAT)) return GOOD;
             if (k.equals(CatalystLogic.FIELD)) return 0xFF2FD6C8;
+            if (k.equals(CatalystLogic.WARD)) return 0xFFFF6FB0;
             int t = n.has("tier") ? n.get("tier").getAsInt() : 0;
             return TIER[Math.max(0, Math.min(3, t))];
         }

@@ -1,0 +1,79 @@
+package dev.restjack.draconicascension.ward;
+
+import com.brandon3055.brandonscore.api.TechLevel;
+import com.brandon3055.brandonscore.api.hud.IHudBlock;
+import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
+import dev.restjack.draconicascension.Config;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.List;
+
+/** Same slab + socket as the Field Crystal; the renderer adds the rose crystal, the two rings and the dome. */
+public class WardCrystalBlock extends EntityBlockBCore implements IHudBlock {
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(5, 5, 5, 11, 13, 11));
+    public final TechLevel techLevel;
+
+    public WardCrystalBlock(Properties properties, TechLevel techLevel) {
+        super(properties);
+        this.techLevel = techLevel;
+        setBlockEntity(() -> WardCrystals.TILE.get(), true);
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+        return level.getBlockEntity(pos) instanceof WardCrystalTile t ? t.comparator() : 0;
+    }
+
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof WardCrystalTile t) t.onBroken();
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        // the tile is gone by now; make sure no ticket outlives the block (explosions, /setblock, pistons)
+        WardTickets.releaseAll(level, pos);
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        int t = techLevel.index;
+        var tu = Config.ward();
+        tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.what").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.stats", 2 * tu.range()[t] + 1, 2 * tu.range()[t] + 1,
+                tu.budget()[t], tu.extraLoaded()[t], WardLogic.num(tu.scaled(tu.perChunk()))).withStyle(ChatFormatting.LIGHT_PURPLE));
+        super.appendHoverText(stack, tooltip);
+    }
+
+    @Override
+    public void generateHudText(Level level, BlockPos pos, Player player, List<Component> displayList) {
+        if (!(level.getBlockEntity(pos) instanceof WardCrystalTile tile)) return;
+        displayList.add(Component.translatable(asItem().getDescriptionId()).withStyle(ChatFormatting.ITALIC, ChatFormatting.LIGHT_PURPLE));
+        tile.addDisplayData(displayList);
+    }
+}

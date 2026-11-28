@@ -12,6 +12,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.fieldcrystal.FieldCrystalTile;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
+import dev.restjack.draconicascension.ward.WardCrystalTile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -120,6 +121,12 @@ final class CatalystWalk {
                 }
                 if (be instanceof TileCrystalWirelessIO w) wireless(level, w, i, machines);
                 if (be instanceof FieldCrystalTile f) field(f, n, i, machines);
+                if (be instanceof WardCrystalTile w) {
+                    n.addProperty("st", w.state());
+                    n.addProperty("draw", w.draw());
+                    n.addProperty("chunks", w.warded().size());
+                    n.addProperty("sec", dev.restjack.draconicascension.ward.WardLogic.secondsLeft(w.getEnergyStored(), Math.max(1, w.draw())));
+                }
             }
         }
         prev.clear();
@@ -140,6 +147,7 @@ final class CatalystWalk {
         if (be == null) kind = UNLOADED;
         else if (be instanceof CatalystTile) kind = CAT;
         else if (be instanceof FieldCrystalTile) kind = FIELD;
+        else if (be instanceof WardCrystalTile) kind = WARD;
         else if (be instanceof TileCrystalBase c) kind = switch (c.getCrystalType()) {
             case RELAY -> RELAY;
             case WIRELESS -> WIRELESS;

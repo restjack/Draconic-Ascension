@@ -1,0 +1,68 @@
+package dev.restjack.draconicascension.ward;
+
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+
+import java.util.Arrays;
+import java.util.IdentityHashMap;
+import java.util.Map;
+
+/**
+ * Per-level lookup: chunk -> the ward crystals covering it. Every hook does one hash lookup here; nothing ever scans
+ * the world. Server thread only. Crystals add themselves when they load or change, and remove themselves when they
+ * unload or break, so a ward only acts while its crystal's chunk is loaded.
+ */
+public final class WardIndex {
+    private WardIndex() {}
+
+    private static final WardCrystalTile[] NONE = new WardCrystalTile[0];
+    private static final Map<Level, Long2ObjectOpenHashMap<WardCrystalTile[]>> LEVELS = new IdentityHashMap<>();
+    /** What each crystal registered, so it can be removed exactly. */
+    private static final Map<WardCrystalTile, long[]> REGISTERED = new IdentityHashMap<>();
+
+    public static void put(WardCrystalTile tile, long[] absoluteChunks) {
+        remove(tile);
+        if (!(tile.getLevel() instanceof ServerLevel level)) return;
+        var map = LEVELS.computeIfAbsent(level, l -> new Long2ObjectOpenHashMap<>());
+        for (long c : absoluteChunks) {
+            WardCrystalTile[] old = map.getOrDefault(c, NONE);
+            WardCrystalTile[] now = Arrays.copyOf(old, old.length + 1);
+            now[old.length] = tile;
+            map.put(c, now);
+        }
+        REGISTERED.put(tile, absoluteChunks.clone());
+    }
+
+    public static void remove(WardCrystalTile tile) {
+        long[] chunks = REGISTERED.remove(tile);
+        if (chunks == null) return;
+        var map = LEVELS.get(tile.getLevel());
+        if (map == null) return;
+        for (long c : chunks) {
+            WardCrystalTile[] old = map.get(c);
+            if (old == null) continue;
+            WardCrystalTile[] now = Arrays.stream(old).filter(t -> t != tile).toArray(WardCrystalTile[]::new);
+            if (now.length == 0) map.remove(c);
+            else map.put(c, now);
+        }
+        if (map.isEmpty()) LEVELS.remove(tile.getLevel());
+    }
+
+    /** Wards covering this chunk (running or not); empty array when none. */
+    public static WardCrystalTile[] at(Level level, int chunkX, int chunkZ) {
+        var map = LEVELS.get(level);
+        if (map == null) return NONE;
+        return map.getOrDefault(ChunkPos.pack(chunkX, chunkZ), NONE);
+    }
+
+    public static boolean any(Level level) {
+        return LEVELS.containsKey(level);
+    }
+
+    public static void clear() {
+        LEVELS.clear();
+        REGISTERED.clear();
+    }
+}

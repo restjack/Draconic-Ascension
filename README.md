@@ -13,6 +13,7 @@ It needs our Draconic Evolution 26.1.2 port with the hooks this add-on uses:
 | Feature | What it does |
 |---|---|
 | **Field Crystals** (4 tiers) | One crystal powers every energy machine in a box around it, fed from Draconic's energy crystal network. Screen to set the box, mode, redstone, which machines get power |
+| **Ward Crystals** (4 tiers) | Protect chunks you pick on a map (FTB Chunks style): block hostile / passive / chosen mobs from spawning, keep endermen and shulkers from teleporting out or in, stop mob griefing and creeper / ghast / wither block damage, optional paid chunk loading (off by default). Paid per chunk from the crystal network, 30 s grace buffer. Bosses, spawners, eggs, breeding, commands, tamed and named mobs untouched. Every number in `config/draconicascension-common.toml`, section `wardCrystal` |
 | **Crystal Catalyst** | Overview of a whole Draconic energy network: links, flow, alerts, a world overlay |
 | **Fusion Conductor** | Sits on a Fusion Crafting Core and automates it: auto-craft, push output, recipe lock (JEI "+"), batch count, capacitor speed tiers, redstone modes, CC: Tweaked peripheral, Jade lines |
 | **Core Monitor** | Wall screen (1x1 up to 4x4) for a Draconic energy core: live numbers, graphs, alerts, I/O limits, reserve, redstone output, CC: Tweaked peripheral |

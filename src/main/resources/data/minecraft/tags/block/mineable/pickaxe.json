@@ -27,6 +27,22 @@
     {
       "id": "draconicascension:core_monitor",
       "required": false
+    },
+    {
+      "id": "draconicascension:basic_ward_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_ward_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_ward_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_ward_crystal",
+      "required": false
     }
   ]
 }

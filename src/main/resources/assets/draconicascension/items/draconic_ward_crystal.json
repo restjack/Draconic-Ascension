@@ -1,0 +1,18 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "draconicascension:block/draconic_ward_crystal"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "draconicascension:block/draconic_ward_crystal",
+        "model": {
+          "type": "draconicascension:ward_crystal"
+        }
+      }
+    ]
+  }
+}

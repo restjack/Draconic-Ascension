@@ -19,7 +19,7 @@ import java.util.List;
 public final class CatalystLogic {
     private CatalystLogic() {}
 
-    public static final String CAT = "cat", RELAY = "relay", IO = "io", WIRELESS = "wireless", FIELD = "field", CORE = "core",
+    public static final String CAT = "cat", RELAY = "relay", IO = "io", WIRELESS = "wireless", FIELD = "field", WARD = "ward", CORE = "core",
             UNLOADED = "unl", OTHER = "other";
     /** Machine states. */
     public static final int OK = 0, CAPPED = 1, UNPOWERED = 2, IDLE = 3, FULL = 4, UNLOADED_M = 5;
@@ -181,6 +181,13 @@ public final class CatalystLogic {
                 out.add(new Alert(BAD, i, "over_limit", num(n, "found"), num(n, "limit"), num(n, "found") - num(n, "limit")));
             }
             if (capped[i] > 0) out.add(new Alert(WARN, i, "capped", capped[i], listed[i]));
+            if (k.equals(WARD)) {
+                // the Ward Crystal sizes its own buffer (grace seconds); its run state is the alert, not the fill
+                int st = (int) num(n, "st");
+                if (st == 1) out.add(new Alert(WARN, i, "ward_low", num(n, "sec")));
+                else if (st == 2) out.add(new Alert(BAD, i, "ward_down"));
+                continue;
+            }
             if (counts(n) && !k.equals(CORE) && fill(n) <= EMPTY && linkIn(s, i) + Math.max(0, num(n, "ext")) == 0 && hasOutgoingUse(s, i, n)) {
                 out.add(new Alert(BAD, i, "empty"));
             } else if (counts(n) && !k.equals(CORE) && fill(n) <= EMPTY) {
@@ -198,6 +205,7 @@ public final class CatalystLogic {
     /** A crystal that feeds something: Field and wireless crystals with machines, or a relay with outgoing links. */
     private static boolean hasOutgoingUse(JsonObject s, int i, JsonObject n) {
         String k = kind(n);
+        if (k.equals(WARD)) return true;
         if (k.equals(FIELD) || k.equals(WIRELESS)) {
             for (JsonElement e : machines(s)) if (e.getAsJsonObject().get("via").getAsInt() == i) return true;
             return false;

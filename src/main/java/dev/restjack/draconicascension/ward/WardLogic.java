@@ -1,0 +1,284 @@
+package dev.restjack.draconicascension.ward;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Ward Crystal rules with no Minecraft or Draconic types, so the unit test can load them.
+ * Tier index 0..3 = Basic, Wyvern, Draconic, Chaotic. Chunk offsets are relative to the crystal's chunk.
+ * Every number comes from {@link Tuning} (built from config/draconicascension-common.toml, section wardCrystal).
+ */
+public final class WardLogic {
+    private WardLogic() {}
+
+    public static final String[] TIER_NAMES = {"basic", "wyvern", "draconic", "chaotic"};
+
+    // ---------------------------------------------------------------------------------------------- options (bit flags)
+    public static final int HOSTILE = 1, PASSIVE = 1 << 1, SPAWNERS = 1 << 2, TP_LEAVE = 1 << 3, TP_ENTER = 1 << 4, TP_PLAYER = 1 << 5,
+            GRIEF_PICK = 1 << 6, GRIEF_BLAST = 1 << 7, JOURNEYMAP = 1 << 8, CLEAR = 1 << 9, WARN = 1 << 10, LOADING = 1 << 11,
+            OV_CLAIMS = 1 << 12, OV_HEAT = 1 << 13;
+    /** New crystal: the Base preset, map overlays on, JourneyMap + low-power warning on, chunk loading OFF (owner, 2026-11-27). */
+    public static final int DEFAULT_OPTS = HOSTILE | GRIEF_PICK | GRIEF_BLAST | JOURNEYMAP | WARN | OV_CLAIMS | OV_HEAT;
+    /** Options a preset sets; the rest (overlays, JourneyMap, warning, clear, loading) a preset leaves alone. */
+    public static final int PRESET_MASK = HOSTILE | PASSIVE | SPAWNERS | TP_LEAVE | TP_ENTER | TP_PLAYER | GRIEF_PICK | GRIEF_BLAST;
+
+    public static final int LIST_OFF = 0, LIST_DENY = 1, LIST_ALLOW = 2;
+    public static final int RS_IGNORE = 0, RS_NEED_SIGNAL = 1, RS_NEED_NO_SIGNAL = 2;
+    public static final int SHARE_PRIVATE = 0, SHARE_TEAM_EDIT = 1, SHARE_TEAM_VIEW = 2;
+    public static final int PRESET_BASE = 0, PRESET_FARM = 1, PRESET_PEACEFUL = 2;
+
+    /** Run states. OFF = redstone says stop; DOWN = buffer ran dry. */
+    public static final int RUN = 0, LOW = 1, DOWN = 2, OFF = 3;
+
+    /** Spawn reason classes (the MC enum is mapped in WardEvents). */
+    public static final int REASON_NATURAL = 0, REASON_SPAWNER = 1, REASON_OTHER = 2;
+    /** Mob groups (from MobCategory). */
+    public static final int GROUP_HOSTILE = 0, GROUP_PASSIVE = 1, GROUP_NONE = 2;
+
+    // ---------------------------------------------------------------------------------------------- tuning
+
+    /** Every tunable number. Arrays are per tier (4 entries). Percent surcharges apply per warded chunk. */
+    public record Tuning(int[] range, int[] budget, int[] extraLoaded, long perChunk, int passivePct, int tpLeavePct, int tpEnterPct,
+                         int tpPlayerPct, int griefPickPct, int griefBlastPct, long ownChunkLoad, long extraChunkLoad, long clearPerChunk,
+                         int graceSeconds, int restartPercent, int serverLoadedCap, boolean loadingAllowed, boolean respectClaims,
+                         boolean playerLockAllowed, double costMultiplier) {
+        public static final Tuning DEFAULT = new Tuning(new int[]{1, 3, 7, 12}, new int[]{9, 25, 100, 300}, new int[]{0, 2, 6, 12},
+                1000, 50, 50, 25, 25, 15, 15, 2000, 20000, 250_000, 30, 25, 64, true, true, true, 1.0);
+
+        public long scaled(long op) {
+            return Math.round(op * costMultiplier);
+        }
+    }
+
+    public static int clamp(int v, int min, int max) {
+        return Math.max(min, Math.min(max, v));
+    }
+
+    // ---------------------------------------------------------------------------------------------- chunk keys
+
+    public static long key(int dx, int dz) {
+        return ((long) dx << 32) | (dz & 0xFFFFFFFFL);
+    }
+
+    public static int dx(long key) {
+        return (int) (key >> 32);
+    }
+
+    public static int dz(long key) {
+        return (int) key;
+    }
+
+    public static boolean inRange(int dx, int dz, int range) {
+        return Math.max(Math.abs(dx), Math.abs(dz)) <= range;
+    }
+
+    /** Chunks shown on the map: reach plus one ring, so the range square has room around it. */
+    public static int viewRadius(int range) {
+        return range + 1;
+    }
+
+    // ---------------------------------------------------------------------------------------------- painting
+
+    public enum Paint { OK, OUT_OF_RANGE, NO_BUDGET, OTHER_CLAIM, OWN_CHUNK, NOT_WARDED, LOADING_OFF, LOAD_CAP, NO_LOAD_TIER, SERVER_CAP, NO_CHANGE }
+
+    /** Can this chunk be added to the ward? {@code count} = chunks warded now (the crystal's own included). */
+    public static Paint canWard(Tuning t, int tier, int dx, int dz, int count, boolean already, boolean otherTeamClaim) {
+        if (already) return Paint.NO_CHANGE;
+        if (!inRange(dx, dz, t.range()[tier])) return Paint.OUT_OF_RANGE;
+        if (otherTeamClaim && t.respectClaims()) return Paint.OTHER_CLAIM;
+        if (count >= t.budget()[tier]) return Paint.NO_BUDGET;
+        return Paint.OK;
+    }
+
+    public static Paint canUnward(int dx, int dz, boolean warded) {
+        if (dx == 0 && dz == 0) return Paint.OWN_CHUNK;
+        return warded ? Paint.OK : Paint.NO_CHANGE;
+    }
+
+    /** Can this chunk be kept loaded? {@code serverUsed} = loaded chunks counted against the server cap right now. */
+    public static Paint canLoad(Tuning t, int tier, int dx, int dz, boolean loadingOn, boolean warded, boolean already, int loadedCount, int serverUsed) {
+        if (already) return Paint.NO_CHANGE;
+        if (!t.loadingAllowed() || !loadingOn) return Paint.LOADING_OFF;
+        if (dx == 0 && dz == 0) return Paint.OWN_CHUNK;
+        if (!warded) return Paint.NOT_WARDED;
+        if (t.extraLoaded()[tier] <= 0) return Paint.NO_LOAD_TIER;
+        if (loadedCount >= t.extraLoaded()[tier]) return Paint.LOAD_CAP;
+        if (serverUsed >= t.serverLoadedCap()) return Paint.SERVER_CAP;
+        return Paint.OK;
+    }
+
+    // ---------------------------------------------------------------------------------------------- presets
+
+    public static int applyPreset(int opts, int preset) {
+        int set = switch (preset) {
+            case PRESET_FARM -> HOSTILE | TP_LEAVE | GRIEF_PICK | GRIEF_BLAST;
+            case PRESET_PEACEFUL -> HOSTILE | PASSIVE | GRIEF_PICK | GRIEF_BLAST;
+            default -> HOSTILE | GRIEF_PICK | GRIEF_BLAST;
+        };
+        return (opts & ~PRESET_MASK) | set;
+    }
+
+    /** Same test the mockup uses to light a preset button. */
+    public static boolean presetIs(int opts, int listMode, int preset) {
+        boolean h = has(opts, HOSTILE), p = has(opts, PASSIVE), s = has(opts, SPAWNERS), gp = has(opts, GRIEF_PICK), gb = has(opts, GRIEF_BLAST),
+                tl = has(opts, TP_LEAVE);
+        return switch (preset) {
+            case PRESET_BASE -> h && !p && listMode == LIST_OFF && !s && gp && gb && !tl;
+            case PRESET_FARM -> h && !p && !s && tl && gp && gb;
+            default -> h && p && listMode == LIST_OFF && gp && gb;
+        };
+    }
+
+    public static boolean has(int opts, int flag) {
+        return (opts & flag) != 0;
+    }
+
+    // ---------------------------------------------------------------------------------------------- power
+
+    public record Row(String key, String rate, long value) {}
+
+    /** Itemised draw per tick, as the Power page shows it. */
+    public static List<Row> costRows(Tuning t, int chunks, int opts, int extraLoaded) {
+        return costRows(t, chunks, chunks, opts, extraLoaded);
+    }
+
+    /**
+     * {@code units}: warded chunks counted for cost, where a chunk two wards share counts 1/2 (overlap splits the cost);
+     * {@code chunks} is the plain count shown in the rate column.
+     */
+    public static List<Row> costRows(Tuning t, int chunks, double units, int opts, int extraLoaded) {
+        List<Row> rows = new ArrayList<>();
+        long per = t.scaled(t.perChunk());
+        rows.add(new Row("chunks", chunks + " × " + num(per), Math.round(units * per)));
+        surcharge(rows, opts, PASSIVE, "passive", t.passivePct(), units, per);
+        surcharge(rows, opts, TP_LEAVE, "tp_leave", t.tpLeavePct(), units, per);
+        surcharge(rows, opts, TP_ENTER, "tp_enter", t.tpEnterPct(), units, per);
+        surcharge(rows, opts, TP_PLAYER, "tp_player", t.tpPlayerPct(), units, per);
+        surcharge(rows, opts, GRIEF_PICK, "grief_pick", t.griefPickPct(), units, per);
+        surcharge(rows, opts, GRIEF_BLAST, "grief_blast", t.griefBlastPct(), units, per);
+        boolean loading = has(opts, LOADING) && t.loadingAllowed();
+        if (loading) rows.add(new Row("own_load", "flat", t.scaled(t.ownChunkLoad())));
+        if (loading && extraLoaded > 0)
+            rows.add(new Row("extra_load", extraLoaded + " × " + shortNumber(t.scaled(t.extraChunkLoad())), extraLoaded * t.scaled(t.extraChunkLoad())));
+        return rows;
+    }
+
+    private static void surcharge(List<Row> rows, int opts, int flag, String key, int pct, double units, long per) {
+        if (has(opts, flag) && pct > 0) rows.add(new Row(key, "+" + pct + "%", Math.round(units * per * pct / 100)));
+    }
+
+    public static long cost(Tuning t, int chunks, int opts, int extraLoaded) {
+        return cost(t, chunks, chunks, opts, extraLoaded);
+    }
+
+    public static long cost(Tuning t, int chunks, double units, int opts, int extraLoaded) {
+        long total = 0;
+        for (Row r : costRows(t, chunks, units, opts, extraLoaded)) total += r.value();
+        return total;
+    }
+
+    /** One-time price of "clear hostiles on start". */
+    public static long clearCost(Tuning t, int chunks) {
+        return chunks * t.scaled(t.clearPerChunk());
+    }
+
+    /** Grace buffer size: graceSeconds of the current draw (at least one second's worth). */
+    public static long bufferFor(Tuning t, long costPerTick) {
+        return Math.max(1, costPerTick) * 20L * Math.max(1, t.graceSeconds());
+    }
+
+    /**
+     * Once a second. {@code stored} is the buffer before paying; the network tops it up between seconds.
+     * RUN: buffer (nearly) full, pay. LOW: network fell short (buffer not full), still paying. DOWN: can't pay a second;
+     * stays down until the buffer reaches restartPercent. OFF: redstone stop (no pay).
+     */
+    public static int nextState(Tuning t, int prev, boolean redstoneAllows, long stored, long capacity, long payPerSecond) {
+        if (!redstoneAllows) return OFF;
+        if (payPerSecond <= 0) return RUN;
+        if (prev == DOWN || prev == OFF) {
+            if (prev == OFF && stored >= payPerSecond) return stored >= capacity * 98 / 100 ? RUN : LOW;
+            return stored * 100 >= capacity * (long) t.restartPercent() && stored >= payPerSecond ? RUN : DOWN;
+        }
+        if (stored < payPerSecond) return DOWN;
+        return stored >= capacity * 98 / 100 ? RUN : LOW;
+    }
+
+    public static boolean pays(int state) {
+        return state == RUN || state == LOW;
+    }
+
+    /** Whole seconds of draw left in the buffer. */
+    public static int secondsLeft(long stored, long costPerTick) {
+        return costPerTick <= 0 ? 0 : (int) Math.min(Integer.MAX_VALUE, stored / (costPerTick * 20));
+    }
+
+    /** Vanilla-style comparator: 0 only when empty, 15 only when full. */
+    public static int comparator(long stored, long capacity) {
+        if (capacity <= 0 || stored <= 0) return 0;
+        if (stored >= capacity) return 15;
+        return 1 + (int) (14 * (double) stored / capacity);
+    }
+
+    public static boolean redstoneAllows(int mode, boolean signal) {
+        return switch (mode) {
+            case RS_NEED_SIGNAL -> signal;
+            case RS_NEED_NO_SIGNAL -> !signal;
+            default -> true;
+        };
+    }
+
+    // ---------------------------------------------------------------------------------------------- filters
+
+    /**
+     * Does one ward block this spawn? Bosses ({@code protectedMob}), spawn eggs, breeding, commands and every other
+     * reason outside natural / spawner never are; spawners only when SPAWNERS is on; group NONE (misc) never.
+     */
+    public static boolean blocksSpawn(int opts, int listMode, boolean inList, int group, int reason, boolean protectedMob) {
+        if (protectedMob || group == GROUP_NONE) return false;
+        if (reason == REASON_OTHER) return false;
+        if (reason == REASON_SPAWNER && !has(opts, SPAWNERS)) return false;
+        if (listMode == LIST_ALLOW) return !inList;
+        if (listMode == LIST_DENY && inList) return true;
+        return group == GROUP_HOSTILE ? has(opts, HOSTILE) : has(opts, PASSIVE);
+    }
+
+    /** Teleport lock for endermen / shulkers: leaving needs TP_LEAVE at the start, entering TP_ENTER at the target. */
+    public static boolean blocksEnderTeleport(int fromOpts, boolean fromWarded, int toOpts, boolean toWarded) {
+        if (fromWarded && !toWarded && has(fromOpts, TP_LEAVE)) return true;
+        return !fromWarded && toWarded && has(toOpts, TP_ENTER);
+    }
+
+    /** Player pearls / chorus: crossing the edge either way, when the ward on that side opted in. */
+    public static boolean blocksPlayerTeleport(Tuning t, int fromOpts, boolean fromWarded, int toOpts, boolean toWarded) {
+        if (!t.playerLockAllowed() || fromWarded == toWarded) return false;
+        return fromWarded ? has(fromOpts, TP_PLAYER) : has(toOpts, TP_PLAYER);
+    }
+
+    /** Who may change the ward. Viewing is always allowed. */
+    public static boolean canEdit(boolean isOwner, boolean sameTeam, int share, boolean ownerLock) {
+        if (isOwner) return true;
+        if (ownerLock) return false;
+        return share == SHARE_TEAM_EDIT && sameTeam;
+    }
+
+    // ---------------------------------------------------------------------------------------------- text
+
+    public static String num(long v) {
+        return String.format(Locale.ROOT, "%,d", v);
+    }
+
+    /** Mockup style: 950, 9,600 -> "9,600", 12,345 -> "12.3k", 1,500,000 -> "1.5M". */
+    public static String shortNumber(long v) {
+        if (v >= 1_000_000_000L) return trim(v / 1e9, 2) + "G";
+        if (v >= 1_000_000L) return trim(v / 1e6, 1) + "M";
+        if (v >= 10_000L) return trim(v / 1e3, 1) + "k";
+        return num(v);
+    }
+
+    private static String trim(double v, int places) {
+        String s = String.format(Locale.ROOT, "%." + places + "f", v);
+        if (s.contains(".")) s = s.replaceAll("0+$", "").replaceAll("\\.$", "");
+        return s;
+    }
+}
