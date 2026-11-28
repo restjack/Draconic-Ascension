@@ -49,9 +49,9 @@ public final class RiftModel {
         return 0.62;
     }
 
-    /** Height of the floating portal ring above the block's base (about a block above the crystal), every tier. */
+    /** Height of the floating portal ring above the block's base, every tier (owner 2026-11-28: lowered by a third from 1.6). */
     public static float portalY(int tier) {
-        return 1.6F;
+        return 1.07F;
     }
 
     /** Portal ring radius: 3/4 block wide. */
