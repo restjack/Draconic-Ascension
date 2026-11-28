@@ -105,6 +105,7 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, GadgetN
             if (c != lastComparator) {
                 lastComparator = c;
                 level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+                updateBlock(); // the client draws the orb from the synced energy (one of 16 steps, at most every 10 ticks)
             }
         }
     }

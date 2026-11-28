@@ -8,12 +8,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 
-/** Full-cube energy store; one block entity type for all three tiers. */
+/** Energy store ("Orbit Core": slab + floating orb); one block entity type for all three tiers. */
 public class CompactCoreBlock extends EntityBlockBCore {
     public final int tier;
 
@@ -21,6 +25,14 @@ public class CompactCoreBlock extends EntityBlockBCore {
         super(properties);
         this.tier = tier;
         setBlockEntity(() -> Gadgets.TILE_CORE.get(), true);
+    }
+
+    /** The slab under the floating orb (CoreRenderer draws the orb and rings). */
+    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 6, 16);
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
     }
 
     @Override
