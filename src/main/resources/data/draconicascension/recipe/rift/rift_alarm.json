@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " N ",
+    "DRD",
+    " D "
+  ],
+  "key": {
+    "N": "minecraft:note_block",
+    "D": "draconicevolution:draconium_ingot",
+    "R": "minecraft:redstone_lamp"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:rift_alarm"
+  }
+}

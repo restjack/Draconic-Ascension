@@ -45,6 +45,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.catalyst.client.CatalystClient.register(modBus);
             dev.restjack.draconicascension.ward.client.WardClient.register(modBus);
             DAClient.register(modBus);
+            dev.restjack.draconicascension.rift.client.RiftClient.register(modBus); // Rift (1.4.0)
         }
     }
 

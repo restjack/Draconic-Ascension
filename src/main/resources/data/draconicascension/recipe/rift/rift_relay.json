@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DED",
+    "EWE",
+    "DED"
+  ],
+  "key": {
+    "D": "draconicevolution:draconium_ingot",
+    "E": "minecraft:ender_eye",
+    "W": "draconicevolution:wyvern_core"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:rift_relay"
+  }
+}

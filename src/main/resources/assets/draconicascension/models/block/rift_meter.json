@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "draconicascension:block/rift/rift_meter_front",
+    "south": "draconicascension:block/rift/rift_meter_front",
+    "east": "draconicascension:block/rift/rift_meter_side",
+    "west": "draconicascension:block/rift/rift_meter_side",
+    "up": "draconicascension:block/rift/rift_meter_top",
+    "down": "draconicascension:block/rift/rift_meter_top",
+    "particle": "draconicascension:block/rift/rift_meter_side"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OEO",
+    "ACA",
+    "OEO"
+  ],
+  "key": {
+    "O": "minecraft:crying_obsidian",
+    "E": "minecraft:ender_eye",
+    "A": "draconicevolution:awakened_draconium_ingot",
+    "C": "draconicevolution:awakened_core"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:rift_dimensional_upgrade"
+  }
+}
