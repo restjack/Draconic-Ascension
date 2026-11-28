@@ -1032,7 +1032,7 @@ final class WardScreen extends ModularGuiScreen {
                 long hl = hover != Long.MIN_VALUE ? hover : marked;
                 if (hl != Long.MIN_VALUE) {
                     double hx = x0 + ox + (WardLogic.dx(hl) + vr) * c, hy = y0 + ox + (WardLogic.dz(hl) + vr) * c;
-                    r.borderRect(hx, hy, c, c, 1.0 / zoom, 0, 0xFFFFFFFF);
+                    r.borderRect(hx, hy, c, c, 1.0, 0, 0xFFFFFFFF);
                 }
                 pose.popPose();
                 double mid = MAP_S / 2.0;
@@ -1130,7 +1130,7 @@ final class WardScreen extends ModularGuiScreen {
             }
 
             private void stripes(Layer r, double x, double y, int c, int colour) {
-                double step = Math.max(3, c / 4.0), w = Math.max(0.6, c / 12.0);
+                double step = Math.max(3, c / 4.0), w = Math.max(1.0, c / 12.0);
                 for (double sOff = -c; sOff < c; sOff += step)
                     for (int t = 0; t < c; t++) {
                         double px = x + sOff + t;
