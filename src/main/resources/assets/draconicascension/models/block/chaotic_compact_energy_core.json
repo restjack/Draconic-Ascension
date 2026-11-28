@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "draconicascension:block/compact_core_side_chaotic",
+    "top": "draconicascension:block/compact_core_top_chaotic",
+    "bottom": "draconicascension:block/compact_core_top_chaotic"
+  }
+}

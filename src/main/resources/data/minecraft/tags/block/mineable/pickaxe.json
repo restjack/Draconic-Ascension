@@ -43,6 +43,30 @@
     {
       "id": "draconicascension:chaotic_ward_crystal",
       "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_compact_energy_core",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_rift_magnet",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_compact_energy_core",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_rift_magnet",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_compact_energy_core",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_rift_magnet",
+      "required": false
     }
   ]
 }

@@ -1,0 +1,73 @@
+<!-- README section for DA 1.4.0 (rift/gadgets: design items 54, 59, 64, 65). The coordinating session pastes this into README.md. -->
+
+### Compact Energy Core
+
+A one-block energy store for the mid game: no stabilizers, no multiblock. Three tiers, each holding less than the Draconic
+Energy Core one step up.
+
+| Tier | Stores | In / out per tick |
+|---|---|---|
+| Wyvern | 64M OP | 512k OP/t |
+| Draconic | 1G OP | 4M OP/t |
+| Chaotic | 16G OP | 32M OP/t |
+
+- Right-click for its screen: energy, flow in and out, time to full or empty, and the six faces laid out as a net. Each
+  face is **Input** (takes power), **Output** (pushes power into the block there) or **Off**. "All faces" buttons and a
+  redstone mode for the outputs (Ignore / with signal / without signal).
+- Works with OP and FE cables, Draconic crystals and anything that reads energy. Comparator output follows how full it is.
+- Breaking it keeps the energy and the face settings on the item. Fusion-upgrading (lower tier as the catalyst) keeps both.
+- Recipes (Fusion): Wyvern from a Draconic Energy Core block with Wyvern cores, Wyvern energy cores and Draconium blocks;
+  Draconic and Chaotic upgrade the tier below with Awakened / Chaotic parts.
+
+### Rift Magnet
+
+Pulls dropped items and XP orbs from a cube around it into an 18-slot buffer and an XP tank.
+
+| Tier | Range | XP tank |
+|---|---|---|
+| Wyvern | 8 blocks | 50,000 points |
+| Draconic | 16 blocks | 250,000 points |
+| Chaotic | 32 blocks | 1,500,000 points |
+
+- **Power:** a small upkeep every tick while on (more for a bigger area), plus OP for every item and XP point. It takes power
+  from a cable on any face, or from a **Rift channel** picked on its screen (you see the channels you may draw from).
+- **Range slider** to shrink the area, **Show area** to see the box.
+- **Filter:** off, allow list or deny list. Type an item id (`minecraft:cobblestone`), a whole mod (`@create`) or an item
+  tag (`#c:ores`), or add the item in your hand (shift: its mod). Up to 32 entries.
+- **XP:** stored in the tank. *Take all* or *Take one level* from the screen; pumps and pipes can pull it as liquid XP
+  (20 mB per point) when a mod adds a fluid in the `c:experience` tag.
+- **Output:** turn on *Push* for any face and the buffer goes into the chest or pipe there; hoppers and pipes may also
+  pull from it. *Take the buffer* moves it into your inventory.
+- Leaves alone items a player threw in the last 3 seconds, so you can drop things next to it.
+- **Respect claims and wards** (on by default): skips other teams' FTB Chunks claims and active Ward Crystals.
+- Redstone mode, comparator output (buffer fill), and a "buffer full" warning in the status box and in Jade.
+- Only the owner's team (or an operator) can change it. Breaking it keeps settings, XP and energy on the item; the buffer
+  drops. The fusion upgrade keeps everything.
+
+### Field Crystal: Oxygen and Food
+
+Two more toggles on the Field Crystal screen. Both help players standing inside the crystal's area and are paid from its
+buffer.
+
+- **Oxygen:** keeps every player's air full (under water, or in a dimension that uses the air bar). 2,000 OP per tick for
+  each player who is short of air.
+- **Food:** feeds hungry players once a second from food stored in the crystal. Fill it by right-clicking the crystal with
+  food or by piping / hoppering food into it (food that leaves a bowl or bottle is refused). 20,000 OP per food point.
+  The store holds 640 points per tier (Basic 640 .. Chaotic 2,560).
+
+### ComputerCraft
+
+With CC: Tweaked installed:
+
+- `rift_magnet`: `getState`, `isEnabled`/`setEnabled`, `getRange`/`setRange`/`getMaxRange`, `getEnergy`,
+  `getEnergyCapacity`, `getXp`, `getXpCapacity`, `getBuffer`, `getStats`, `getFilterMode`/`setFilterMode`, `getFilter`,
+  `addFilter`/`removeFilter`, and Rift channels as the magnet's owner sees them: `getChannel`, `listChannels`,
+  `getChannelInfo(id)`, `setChannel(id or nil)`.
+- `compact_energy_core`: `getEnergy`, `getEnergyCapacity`, `getInputRate`, `getOutputRate`, `getMaxRate`, `getTier`,
+  `getSides`, `setSide(face, "input"|"output"|"off")`.
+
+### Config
+
+All numbers above live in `config/draconicascension-gadgets.toml` (capacities and rates, magnet ranges, tanks, upkeep and
+per-item / per-XP costs, throw delay, pull interval, whether "respect claims" is allowed, Oxygen and Food costs and buffer,
+and switches to turn Oxygen or Food off).

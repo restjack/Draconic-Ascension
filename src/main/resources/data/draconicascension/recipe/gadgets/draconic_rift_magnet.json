@@ -1,0 +1,42 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:wyvern_rift_magnet",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:awakened_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconic_energy_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:nether_star"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:awakened_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconic_energy_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:nether_star"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:draconic_rift_magnet"
+  },
+  "techLevel": "draconic",
+  "totalEnergy": 128000000
+}
