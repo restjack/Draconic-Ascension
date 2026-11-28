@@ -21,6 +21,7 @@ It needs our Draconic Evolution 26.1.2 port with the hooks this add-on uses:
 | **Rift Charger** + Binding Cards | Charges bound players' armour, tools and Curios from a Rift channel, with backup chargers and a per-player charging page; also a Rift Link armour module |
 | **Rift Magnet** (3 tiers) | Pulls items and XP into its buffer, with filters, XP tank and side output; runs on channel or cable power |
 | **Compact Energy Core** (3 tiers) | One-block energy store for the mid game |
+| **Wrench pick-up** | Sneak + right-click any Draconic Ascension block with a wrench (any item in `#c:tools/wrench`: Pipez, Powah, AE2, RFTools, Refined Storage... wrenches) to put it straight into your inventory, settings and stored energy kept |
 | Draconic quest chapter | FTB Quests chapter for Draconic Evolution, copied into `config/ftbquests/` at start |
 | Draconium retrogen | Adds Draconium ore to chunks generated before Draconic Evolution was installed (once per chunk) |
 | Recipe fixes | Mystical Agriculture Draconium ore infusion; Draconium ore in other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech; switch `crusherOreRecipes` in `config/draconicascension-common.toml`) |
