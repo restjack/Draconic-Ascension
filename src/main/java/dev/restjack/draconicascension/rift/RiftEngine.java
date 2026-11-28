@@ -517,6 +517,17 @@ public final class RiftEngine implements RiftApi.RiftChannels {
     }
 
     @Override
+    public java.util.OptionalDouble nearestCrystal(UUID channel, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, BlockPos pos) {
+        double best = Double.MAX_VALUE;
+        for (RiftNode n : loaded(channel)) {
+            var t = n.riftTile();
+            if (!(n instanceof RiftCrystalTile) || !n.riftOnline() || t.getLevel() == null || t.getLevel().dimension() != dimension) continue;
+            best = Math.min(best, Math.sqrt(t.getBlockPos().distSqr(pos)));
+        }
+        return best == Double.MAX_VALUE ? java.util.OptionalDouble.empty() : java.util.OptionalDouble.of(best);
+    }
+
+    @Override
     public List<RiftApi.ChannelView> all() {
         RiftData d = data();
         return d == null ? List.of() : d.channels.values().stream().map(this::viewOf).toList();

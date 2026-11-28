@@ -64,6 +64,12 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     private String status = "no_channel", engineNote = "";
     private long tickSent, tickGot, secSent, secGot, lastSent, lastGot, faceIn, faceOut, secFaceIn, secFaceOut;
     private int timer, dry;
+    /**
+     * #53 charge / discharge slots: 0 = charge (an item filled from the channel), 1 = discharge (a battery feeding the
+     * channel). Saved and dropped with the block. TODO(rift/charging #53): wire {@link #itemSlots()} to
+     * riftcharge/RiftItemSlots (charge / discharge) and add the two slots to a screen; nothing moves power through them yet.
+     */
+    private final net.minecraft.world.SimpleContainer slots = new net.minecraft.world.SimpleContainer(2);
     // client copy (synced)
     private int colour = RiftLogic.COLOURS[0], icon, flowLevel;
     private final List<BlockPos> peers = new ArrayList<>();
@@ -293,6 +299,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         }
         if (tier() == RiftLogic.CREATIVE && mode != RiftLogic.MODE_OUT) opStorage.modifyEnergyStored(cap() - stored());
         if (online) faces(sl);
+        if (online) itemSlots();
         if (++timer >= 20) {
             timer = 0;
             second(sl);
@@ -335,6 +342,28 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
                 }
             }
         }
+    }
+
+    /** TODO(rift/charging #53): charge slot 0 / discharge slot 1 through RiftItemSlots. Called every tick while online. */
+    void itemSlots() {}
+
+    /** Slot items read before the level (and its registries) were there; parsed in onLoad. */
+    private net.minecraft.nbt.ListTag pendingSlots;
+
+    private void loadSlots() {
+        var items = pendingSlots;
+        pendingSlots = null;
+        if (items == null || level == null) return;
+        var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        for (int i = 0; i < 2 && i < items.size(); i++) {
+            var e = items.getCompoundOrEmpty(i).get("s");
+            slots.setItem(i, e == null ? net.minecraft.world.item.ItemStack.EMPTY
+                    : net.minecraft.world.item.ItemStack.CODEC.parse(ops, e).result().orElse(net.minecraft.world.item.ItemStack.EMPTY));
+        }
+    }
+
+    public net.minecraft.world.SimpleContainer slots() {
+        return slots;
     }
 
     /** {stored, max} of the Draconic Energy Core behind this block (the core or one of its pylons), or null. */
@@ -478,6 +507,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     @Override
     public void onLoad() {
         super.onLoad();
+        loadSlots();
         resize();
         if (level instanceof ServerLevel && channel != null) RiftEngine.INSTANCE.index(this, channel);
     }
@@ -505,6 +535,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     /** Broken (not unloaded): leave the channel's member list, give back the chunk ticket. */
     void onBroken() {
         if (!(level instanceof ServerLevel sl)) return;
+        net.minecraft.world.Containers.dropContents(sl, worldPosition, slots);
         RiftMembers.leave(this, sl, null);
         RiftTickets.set(sl, worldPosition, false);
     }
@@ -708,6 +739,16 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         tag.putInt("rc_cd", surgeCooldown);
         tag.putBoolean("rc_on", online);
         tag.putBoolean("rc_lc", loadedChunk);
+        net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
+        var ops = level == null ? null : level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        for (int i = 0; i < 2 && ops != null; i++) {
+            var st = slots.getItem(i);
+            CompoundTag e = new CompoundTag();
+            if (!st.isEmpty()) net.minecraft.world.item.ItemStack.CODEC.encodeStart(ops, st).result().ifPresent(t -> e.put("s", t));
+            items.add(e);
+        }
+        if (pendingSlots != null) tag.put("rc_slots", pendingSlots);
+        else if (ops != null) tag.put("rc_slots", items);
         tag.putInt("rc_col", colour);
         tag.putInt("rc_icon", icon);
         tag.putInt("rc_flow", flowLevel);
@@ -732,6 +773,10 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         surgeCooldown = tag.getIntOr("rc_cd", 0);
         online = tag.getBooleanOr("rc_on", online);
         loadedChunk = tag.getBooleanOr("rc_lc", loadedChunk);
+        if (tag.contains("rc_slots")) {
+            pendingSlots = tag.getListOrEmpty("rc_slots");
+            if (level != null) loadSlots();
+        }
         colour = tag.getIntOr("rc_col", colour);
         icon = tag.getIntOr("rc_icon", icon);
         flowLevel = tag.getIntOr("rc_flow", flowLevel);
