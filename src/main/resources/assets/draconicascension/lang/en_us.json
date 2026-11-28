@@ -1972,5 +1972,6 @@
   "screen.draconicascension.rift_magnet.msg.box_pasted_clamped": "Box pasted, cut down to fit this tier (%s)",
   "screen.draconicascension.rift_magnet.msg.box_reset": "Box reset to the full area (%s)",
   "jade.draconicascension.rift_magnet.box": "Box %s, upkeep %s OP/t",
-  "tooltip.draconicascension.rift_magnet.saved_box": "Saved settings: %s box, %s filter entries, %s XP stored"
+  "tooltip.draconicascension.rift_magnet.saved_box": "Saved settings: %s box, %s filter entries, %s XP stored",
+  "itemGroup.draconicascension": "Draconic Ascension"
 }
