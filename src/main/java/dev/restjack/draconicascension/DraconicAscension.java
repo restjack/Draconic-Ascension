@@ -39,11 +39,13 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.catalyst.Catalyst.register(modBus);
         dev.restjack.draconicascension.ward.WardCrystals.register(modBus); // Ward Crystal (1.2.0)
         DAContent.register(modBus); // Fusion Conductor + Core Monitor
+        dev.restjack.draconicascension.gadget.Gadgets.register(modBus, container); // Compact Energy Core + Rift Magnet (1.4.0)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.register(modBus);
             dev.restjack.draconicascension.catalyst.client.CatalystClient.register(modBus);
             dev.restjack.draconicascension.ward.client.WardClient.register(modBus);
             DAClient.register(modBus);
+            dev.restjack.draconicascension.gadget.client.GadgetClient.register(modBus); // gadget screens + magnet area
         }
     }
 

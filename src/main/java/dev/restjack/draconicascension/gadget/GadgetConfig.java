@@ -1,0 +1,89 @@
+package dev.restjack.draconicascension.gadget;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * config/draconicascension-gadgets.toml (DA 1.4.0): Compact Energy Core, Rift Magnet and the Field Crystal's Oxygen and
+ * Food toggles. Its own file so the Rift channel settings (draconicascension-common.toml) stay readable. Every number is a
+ * starting value owner may tune; changes apply when the file is saved, also while the server runs.
+ */
+public final class GadgetConfig {
+    private GadgetConfig() {}
+
+    /** Gadget tiers: 0 Wyvern, 1 Draconic, 2 Chaotic (no Basic, design #68). */
+    public static final String[] TIERS = {"wyvern", "draconic", "chaotic"};
+
+    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+
+    // ------------------------------------------------------------------ Compact Energy Core (#65)
+    public static final ModConfigSpec.LongValue[] CORE_CAPACITY = new ModConfigSpec.LongValue[3], CORE_RATE = new ModConfigSpec.LongValue[3];
+
+    // ------------------------------------------------------------------ Rift Magnet (#54)
+    public static final ModConfigSpec.IntValue[] MAGNET_RANGE = new ModConfigSpec.IntValue[3], MAGNET_XP_TANK = new ModConfigSpec.IntValue[3];
+    public static final ModConfigSpec.LongValue[] MAGNET_BUFFER = new ModConfigSpec.LongValue[3];
+    public static final ModConfigSpec.LongValue MAGNET_UPKEEP, MAGNET_PER_ITEM, MAGNET_PER_XP;
+    public static final ModConfigSpec.IntValue MAGNET_THROW_TICKS, MAGNET_INTERVAL;
+    public static final ModConfigSpec.BooleanValue MAGNET_CLAIMS;
+
+    // ------------------------------------------------------------------ Field Crystal Oxygen / Food (#64)
+    public static final ModConfigSpec.LongValue FIELD_OXYGEN_OP, FIELD_FOOD_OP;
+    public static final ModConfigSpec.IntValue FIELD_FOOD_BUFFER;
+    public static final ModConfigSpec.BooleanValue FIELD_OXYGEN, FIELD_FOOD;
+
+    static {
+        long[] cap = {64_000_000L, 1_000_000_000L, 16_000_000_000L}, rate = {512_000L, 4_000_000L, 32_000_000L};
+        B.comment("Compact Energy Core: one block, no stabilizers. Each tier holds less than the Draconic Energy Core one step up",
+                "(core tiers 2, 3 and 5 hold about 273M, 1.6G and 59G). Fusion-upgrading keeps the stored energy.").push("compactEnergyCore");
+        for (int t = 0; t < 3; t++) {
+            B.push(TIERS[t]);
+            CORE_CAPACITY[t] = B.comment("OP it stores.").defineInRange("capacity", cap[t], 1L, Long.MAX_VALUE / 4);
+            CORE_RATE[t] = B.comment("Most OP per tick in and out (each, shared by all sides).").defineInRange("ratePerTick", rate[t], 1L, Long.MAX_VALUE / 4);
+            B.pop();
+        }
+        B.pop();
+
+        int[] range = {8, 16, 32}, tank = {50_000, 250_000, 1_500_000};
+        long[] buffer = {1_000_000L, 4_000_000L, 16_000_000L};
+        B.comment("Rift Magnet: pulls item drops and XP orbs into its buffer, paid in OP from a Rift channel or a cable.").push("riftMagnet");
+        for (int t = 0; t < 3; t++) {
+            B.push(TIERS[t]);
+            MAGNET_RANGE[t] = B.comment("Most blocks out from the magnet (the screen slider can shrink it).").defineInRange("range", range[t], 1, 64);
+            MAGNET_XP_TANK[t] = B.comment("XP points it can hold.").defineInRange("xpTank", tank[t], 0, Integer.MAX_VALUE / 32);
+            MAGNET_BUFFER[t] = B.comment("OP it can hold.").defineInRange("energyBuffer", buffer[t], 1000L, Long.MAX_VALUE / 4);
+            B.pop();
+        }
+        MAGNET_UPKEEP = B.comment("OP per tick while switched on, times the tier (1, 2, 3) and the range used (range / 8, at least 1).")
+                .defineInRange("upkeepPerTick", 256L, 0L, 1_000_000_000L);
+        MAGNET_PER_ITEM = B.comment("OP for every item pulled in (per item, not per stack).").defineInRange("opPerItem", 200L, 0L, 1_000_000_000L);
+        MAGNET_PER_XP = B.comment("OP for every XP point pulled in.").defineInRange("opPerXp", 100L, 0L, 1_000_000_000L);
+        MAGNET_THROW_TICKS = B.comment("Ticks after a player throws an item before the magnet may take it (60 = 3 s).").defineInRange("throwDelayTicks", 60, 0, 1200);
+        MAGNET_INTERVAL = B.comment("Ticks between pulls (a lower number reacts faster but costs more server time).").defineInRange("pullIntervalTicks", 5, 1, 100);
+        MAGNET_CLAIMS = B.comment("Allow the 'respect claims and wards' option (each magnet still has its own switch).").define("allowRespectClaims", true);
+        B.pop();
+
+        B.comment("Field Crystal toggles: Oxygen keeps players' air full, Food feeds hungry players from food put into the crystal.").push("fieldCrystal");
+        FIELD_OXYGEN = B.comment("Allow the Oxygen toggle.").define("allowOxygen", true);
+        FIELD_OXYGEN_OP = B.comment("OP per tick for each player in the field who is out of air (under water, in a space dimension).")
+                .defineInRange("oxygenOpPerPlayerTick", 2_000L, 0L, 1_000_000_000L);
+        FIELD_FOOD = B.comment("Allow the Food toggle.").define("allowFood", true);
+        FIELD_FOOD_OP = B.comment("OP for every food point (half a drumstick) given to a player.").defineInRange("foodOpPerPoint", 20_000L, 0L, 1_000_000_000L);
+        FIELD_FOOD_BUFFER = B.comment("Food points a crystal stores, times the tier (Basic 1 .. Chaotic 4). 20 = a full hunger bar.")
+                .defineInRange("foodBufferPerTier", 640, 20, 1_000_000);
+        B.pop();
+    }
+
+    public static final ModConfigSpec SPEC = B.build();
+
+    /** Config values throw before the file is loaded (item tooltips during start-up); fall back to the default then. */
+    public static long get(ModConfigSpec.LongValue v) {
+        return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    public static int get(ModConfigSpec.IntValue v) {
+        return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    public static boolean get(ModConfigSpec.BooleanValue v) {
+        return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+}

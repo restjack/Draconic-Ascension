@@ -511,6 +511,11 @@ public class WardCrystalTile extends TileCrystalBase {
 
     // ------------------------------------------------------------------ screen
 
+    /** Who placed it (null for /setblock'd crystals). Read by the Rift Magnet's "respect wards" option (DA 1.4.0). */
+    public UUID owner() {
+        return owner;
+    }
+
     public boolean canEdit(ServerPlayer p) {
         if (p.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) return true;
         boolean isOwner = owner == null || owner.equals(p.getUUID());
