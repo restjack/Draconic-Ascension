@@ -48,13 +48,14 @@ public final class RiftContent {
     /** Index = device kind - 1: relay, cell, alarm, meter. */
     public static final List<DeferredHolder<Block, RiftDeviceBlock>> DEVICES = new ArrayList<>();
     public static final List<DeferredHolder<Item, ? extends Item>> TAB = new ArrayList<>();
+    public static final DeferredHolder<Block, RiftCrystalBlock> VOID;
 
     private static String crystalName(int tier) {
         return tier == RiftLogic.GATE ? "rift_gate" : RiftLogic.TIER_NAMES[tier] + "_rift_crystal";
     }
 
     static {
-        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}, {-1F, 3_600_000F}};
+        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}, {12F, 64F}}; // creative breaks like Chaotic (survival test worlds)
         for (int tier = 0; tier < 5; tier++) {
             int t = tier;
             String name = crystalName(tier);
@@ -63,6 +64,10 @@ public final class RiftContent {
             CRYSTALS.add(block);
             TAB.add(ITEMS.register(name, id -> new RiftItems.BlockItem(block.get(), props(id).rarity(t >= RiftLogic.CHAOTIC ? Rarity.EPIC : t >= RiftLogic.DRACONIC ? Rarity.RARE : Rarity.UNCOMMON))));
         }
+        // Rift Void Crystal: creative tier, destroys what it gets (dev / testing trash can); no recipe
+        VOID = BLOCKS.register("creative_rift_void_crystal", id -> new RiftCrystalBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
+                .mapColor(MapColor.COLOR_BLACK).strength(12F, 64F).noOcclusion().lightLevel(s -> 9), RiftLogic.CREATIVE, true));
+        TAB.add(ITEMS.register("creative_rift_void_crystal", id -> new RiftItems.BlockItem(VOID.get(), props(id).rarity(Rarity.EPIC))));
         for (int kind = 1; kind <= 4; kind++) {
             int k = kind;
             String name = "rift_" + RiftLogic.KIND_NAMES[kind];
@@ -93,7 +98,7 @@ public final class RiftContent {
     public static final DeferredHolder<Item, RiftItems.Binder> BINDER = item("rift_binder", RiftItems.Binder::new, 1);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RiftCrystalTile>> CRYSTAL_TILE = TILES.register("rift_crystal",
-            () -> new BlockEntityType<>(RiftCrystalTile::new, CRYSTALS.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(RiftCrystalTile::new, java.util.stream.Stream.concat(CRYSTALS.stream(), java.util.stream.Stream.of(VOID)).map(DeferredHolder::get).toArray(Block[]::new)));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RiftDeviceTile>> DEVICE_TILE = TILES.register("rift_device",
             () -> new BlockEntityType<>(RiftDeviceTile::new, DEVICES.stream().map(DeferredHolder::get).toArray(Block[]::new)));
 

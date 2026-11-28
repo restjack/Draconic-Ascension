@@ -630,24 +630,32 @@ final class CatalystScreen extends ModularGuiScreen {
             }
         }
 
-        /** A line drawn as small squares (BC's GuiRender has no line call). */
+        /**
+         * A line as one rotated rectangle. (It used to be one small square per pixel, thousands of draws per frame on a
+         * big network, which tanked FPS.) GuiRender rounds rect corners to whole units, so widths are whole numbers.
+         */
         private static void line(GuiRender render, double x1, double y1, double x2, double y2, double w, int col) {
             double dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy);
-            int steps = (int) Math.max(1, len);
-            for (int i = 0; i <= steps; i++) {
-                double t = i / (double) steps;
-                render.rect(x1 + dx * t - w / 2, y1 + dy * t - w / 2, w, w, col);
-            }
+            if (len < 0.5) return;
+            int wi = Math.max(1, (int) Math.round(w));
+            var pose = render.pose();
+            pose.pushPose();
+            pose.translate(x1, y1, 0);
+            pose.mulPose(com.mojang.math.Axis.ZP.rotation((float) Math.atan2(dy, dx)));
+            render.rect(0, -(wi / 2), Math.ceil(len), wi, col);
+            pose.popPose();
         }
 
+        /** Dashed 3-on / 3-off line: one rotated rectangle per dash. */
         private static void dashed(GuiRender render, double x1, double y1, double x2, double y2, int col) {
             double dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy);
-            int steps = (int) Math.max(1, len);
-            for (int i = 0; i <= steps; i++) {
-                if ((i / 3) % 2 == 1) continue;
-                double t = i / (double) steps;
-                render.rect(x1 + dx * t - 0.5, y1 + dy * t - 0.5, 1, 1, col);
-            }
+            if (len < 0.5) return;
+            var pose = render.pose();
+            pose.pushPose();
+            pose.translate(x1, y1, 0);
+            pose.mulPose(com.mojang.math.Axis.ZP.rotation((float) Math.atan2(dy, dx)));
+            for (int s = 0; s < len; s += 6) render.rect(s, 0, Math.min(3, Math.ceil(len - s)), 1, col);
+            pose.popPose();
         }
 
         private Component alertText(CatalystLogic.Alert a) {

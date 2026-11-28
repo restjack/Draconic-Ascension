@@ -67,7 +67,50 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
         if (s != null) overlay(state, s, pos, time);
     }
 
+    /**
+     * The overlay's fixed lines, rings, boxes and bounding box, built once per snapshot (the server sends one a second)
+     * instead of re-reading the JSON every frame. Only the moving dashes are added per frame.
+     */
+    private static final class Cached {
+        JsonObject s;
+        Lines stat;
+        final java.util.List<float[][]> dashes = new java.util.ArrayList<>();
+        AABB box;
+    }
+
+    private static final java.util.Map<BlockPos, Cached> CACHE = new java.util.HashMap<>();
+
+    private static Cached cached(JsonObject s, BlockPos pos) {
+        Cached k = CACHE.get(pos);
+        if (k == null || k.s != s) CACHE.put(pos.immutable(), k = build(s, pos));
+        return k;
+    }
+
     private static void overlay(State st, JsonObject s, BlockPos pos, float time) {
+        Cached k = cached(s, pos);
+        Lines out = new Lines();
+        out.lines = java.util.Arrays.copyOf(k.stat.lines, Math.max(k.stat.lines.length, (k.stat.n + k.dashes.size()) * 6));
+        out.colour = java.util.Arrays.copyOf(k.stat.colour, Math.max(k.stat.colour.length, k.stat.n + k.dashes.size()));
+        out.width = java.util.Arrays.copyOf(k.stat.width, out.colour.length);
+        out.n = k.stat.n;
+        for (float[][] d : k.dashes) {
+            // a dash running from sender to receiver; faster for bigger flows
+            float[] from = d[0], to = d[1];
+            double share = d[2][0];
+            float len = dist(from, to);
+            float speed = (float) (0.05 + 0.25 * share);
+            float u = len <= 0 ? 0 : (time * speed / len) % 1F, du = Math.min(0.25F, 0.8F / Math.max(1, len));
+            out.add(lerp(from, to, u), lerp(from, to, Math.min(1, u + du)), DASH, (float) (3 + 6 * share));
+        }
+        st.lines = out.lines;
+        st.colour = out.colour;
+        st.width = out.width;
+        st.count = out.n;
+    }
+
+    private static Cached build(JsonObject s, BlockPos pos) {
+        Cached cache = new Cached();
+        cache.s = s;
         Lines out = new Lines();
         JsonArray nodes = CatalystLogic.nodes(s);
         float[][] c = new float[nodes.size()][];
@@ -86,13 +129,7 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
             float[] from = f >= 0 ? c[a] : c[b], to = f >= 0 ? c[b] : c[a];
             double share = Math.sqrt(Math.abs(f) / (double) max);
             out.add(from, to, unl ? GREY : f == 0 ? 0x80000000 | (LINK & 0xFFFFFF) : LINK, f == 0 ? 1.5F : (float) (2 + 6 * share));
-            if (f != 0 && !unl) {
-                // a dash running from sender to receiver; faster for bigger flows
-                float len = dist(from, to);
-                float speed = (float) (0.05 + 0.25 * share);
-                float u = len <= 0 ? 0 : (time * speed / len) % 1F, du = Math.min(0.25F, 0.8F / Math.max(1, len));
-                out.add(lerp(from, to, u), lerp(from, to, Math.min(1, u + du)), DASH, (float) (3 + 6 * share));
-            }
+            if (f != 0 && !unl) cache.dashes.add(new float[][]{from, to, {(float) share}});
         }
         if (s.has("fl")) {
             for (JsonElement e : s.getAsJsonArray("fl")) {
@@ -116,10 +153,12 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
             JsonArray p = m.getAsJsonArray("p");
             box(out, p.get(0).getAsInt() - pos.getX(), p.get(1).getAsInt() - pos.getY(), p.get(2).getAsInt() - pos.getZ(), col);
         }
-        st.lines = out.lines;
-        st.colour = out.colour;
-        st.width = out.width;
-        st.count = out.n;
+        cache.stat = out;
+        AABB box = new AABB(pos).inflate(0.5);
+        for (JsonElement e : CatalystLogic.nodes(s)) box = box.minmax(new AABB(at(e.getAsJsonObject().getAsJsonArray("p"))).inflate(2.5));
+        for (JsonElement e : CatalystLogic.machines(s)) box = box.minmax(new AABB(at(e.getAsJsonObject().getAsJsonArray("p"))));
+        cache.box = box;
+        return cache;
     }
 
     private static int colourFor(double fill) {
@@ -207,10 +246,7 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
         BlockPos p = tile.getBlockPos();
         AABB box = new AABB(p).inflate(0.5);
         JsonObject s = CatalystClient.overlayOn(p) ? CatalystClient.LATEST.get(p) : null;
-        if (s == null) return box;
-        for (JsonElement e : CatalystLogic.nodes(s)) box = box.minmax(new AABB(at(e.getAsJsonObject().getAsJsonArray("p"))).inflate(2.5));
-        for (JsonElement e : CatalystLogic.machines(s)) box = box.minmax(new AABB(at(e.getAsJsonObject().getAsJsonArray("p"))));
-        return box;
+        return s == null ? box : cached(s, p).box;
     }
 
     private static BlockPos at(JsonArray p) {

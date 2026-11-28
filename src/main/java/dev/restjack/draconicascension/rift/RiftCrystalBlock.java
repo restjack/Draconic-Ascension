@@ -24,10 +24,17 @@ public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
     private static final VoxelShape CRYSTAL = Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(4, 5, 4, 12, 14, 12));
     private static final VoxelShape GATE = Shapes.or(Block.box(0, 0, 0, 16, 8, 16), Block.box(5, 8, 5, 11, 12, 11));
     public final int tier;
+    /** The Rift Void Crystal: a creative crystal that destroys every OP it receives. */
+    public final boolean voidSink;
 
     public RiftCrystalBlock(Properties properties, int tier) {
+        this(properties, tier, false);
+    }
+
+    public RiftCrystalBlock(Properties properties, int tier, boolean voidSink) {
         super(properties);
         this.tier = tier;
+        this.voidSink = voidSink;
         setBlockEntity(() -> RiftContent.CRYSTAL_TILE.get(), true);
     }
 
@@ -71,6 +78,12 @@ public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         var t = RiftConfig.get();
+        if (voidSink) {
+            tooltip.add(Component.translatable("tooltip.draconicascension.rift.void").withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("tooltip.draconicascension.rift.void2").withStyle(ChatFormatting.DARK_PURPLE));
+            super.appendHoverText(stack, tooltip);
+            return;
+        }
         tooltip.add(Component.translatable("tooltip.draconicascension.rift." + (tier == RiftLogic.GATE ? "gate" : "crystal")).withStyle(ChatFormatting.GRAY));
         int r = t.range()[tier];
         Component range = r == RiftLogic.RANGE_ANY ? Component.translatable("tooltip.draconicascension.rift.range_any")
