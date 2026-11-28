@@ -104,7 +104,7 @@ public final class ChargeService {
         int stable;
         String leadName = "";
         long second, lastSecond;
-        int tick;
+        int tick, linkTier = -1;
     }
 
     private static final Map<UUID, State> STATE = new HashMap<>();
@@ -139,14 +139,15 @@ public final class ChargeService {
 
     private static void charge(ServerPlayer p) {
         Set<ChargerTile> chargers = chargersOf(p.getUUID());
-        int linkTier = RiftLink.tier(p);
         UUID link = ChargeData.data(p).link().orElse(null);
         State st = STATE.computeIfAbsent(p.getUUID(), k -> new State());
         if (++st.tick >= 20) {
             st.tick = 0;
             st.lastSecond = st.second;
             st.second = 0;
+            st.linkTier = RiftLink.tier(p); // reading the chestpiece's module grid is not free: once a second
         }
+        int linkTier = st.linkTier;
         boolean moduleOn = linkTier >= 0 && link != null;
         if (moduleOn) moduleUpkeep(p, link);
         if (chargers.isEmpty() && !moduleOn) {
@@ -357,6 +358,7 @@ public final class ChargeService {
         o.addProperty("curios", curios(p) != null);
         // Rift Link
         int lt = RiftLink.tier(p);
+        st.linkTier = lt;
         o.addProperty("lt", lt);
         UUID link = ChargeData.data(p).link().orElse(null);
         o.addProperty("link", link == null ? "" : link.toString());
