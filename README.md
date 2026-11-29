@@ -43,6 +43,7 @@ More in [Pictures](#pictures). Every block in 3D, with its screens: **[the wiki]
 | **Rift Charger** (4 tiers) + Link Card | Charges players' armour, tools and Curios: on the pad, in an area, or anywhere with a paired Link Card; backup chargers and a per-player charging page<br><br><img src=".github/readme/anim/rift-charger.webp" width="300" alt="Rift Charger"> <img src=".github/readme/rift_charger_screen.webp" width="300" alt="Rift Charger screen"> |
 | **Rift Magnet** (3 tiers) | Pulls items and XP into its buffer, with filters, XP tank and side output; runs on channel or cable power<br><br><img src=".github/readme/anim/rift-magnet.webp" width="300" alt="Rift Magnet"> <img src=".github/readme/rift_magnet_screen.webp" width="300" alt="Rift Magnet screen"> |
 | **Compact Energy Core** (3 tiers) | One-block energy store for the mid game, looks like a mini Draconic core; can be a Rift channel's storage<br><br><img src=".github/readme/anim/compact-core.webp" width="300" alt="Compact Energy Core"> <img src=".github/readme/compact_core_screen.webp" width="300" alt="Compact Energy Core screen"> |
+| **Injector Upgrade Kits** (Wyvern, Draconic, Chaotic) | Right-click a placed Draconic Fusion Crafting Injector to raise it one tier (Drake → Wyvern → Draconic → Chaotic) without breaking it: it keeps its facing, its item and its single item / stack mode. One kit per step, made by fusion from the same parts as Draconic's own injector upgrade plus a core |
 | **Wrench pick-up** | Sneak + right-click any Draconic Ascension block with a wrench (any item in `#c:tools/wrench`: Pipez, Powah, AE2, RFTools, Refined Storage... wrenches) to put it straight into your inventory, settings and stored energy kept |
 | Draconic quest chapter | FTB Quests chapter for Draconic Evolution, copied into `config/ftbquests/` at start<br><br><img src="src/main/resources/assets/draconicascension/textures/quests/draconic_evolution_title.png" width="320" alt="Draconic quest chapter"> |
 | Draconium retrogen | Adds Draconium ore to chunks generated before Draconic Evolution was installed (once per chunk) |
@@ -280,6 +281,10 @@ switches to turn Oxygen or Food off, and the Field Crystal's largest box radius 
     still load as the new blocks and items through registry aliases; one rename table drives them all
     (`Renames.java`). Our Draconic Evolution fork (branch `drake-lang`) shows DE's own Basic crystals and the Draconium
     Fusion Crafting Injector as Drake too (display only, DE ids unchanged).
+  - **Injector Upgrade Kits.** Wyvern / Draconic / Chaotic kit: right-click a Fusion Crafting Injector of the tier just
+    below to swap it in place for the next tier (facing, item and single item / stack mode kept; refused while its core is
+    crafting). Fusion recipes: Draconic's own injector step, with a Draconium / Wyvern / Draconic core as the catalyst.
+    Guide page under Fusion Crafting.
 - **1.5.0** Solar Crystal: 4 tiers, sun-tracking gimbal with a cored crystal, sends power to linked relays then its
   output faces, capacitor slot multiplies the buffer, sky dial with sunset countdown. Config: `draconicascension-solar.toml`.
 - **1.4.0** Rift: wireless power channels, Rift Charger (4 tiers) and Link Cards, Rift Meter with alarm, Rift Magnet, Compact Energy Core, Field Crystal Oxygen and Food toggles, ComputerCraft methods. Design: `docs/RIFT-DESIGN.md`.

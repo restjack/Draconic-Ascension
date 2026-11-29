@@ -2240,5 +2240,18 @@
   "screen.draconicascension.solar_crystal.buffer": "Buffer %s / %s",
   "screen.draconicascension.solar_crystal.reserve": "Night reserve: %s",
   "screen.draconicascension.solar_crystal.linked": "Linked %s of %s",
-  "screen.draconicascension.solar_crystal.comparator": "Comparator: %s"
+  "screen.draconicascension.solar_crystal.comparator": "Comparator: %s",
+  "item.draconicascension.wyvern_injector_kit": "Wyvern Injector Upgrade Kit",
+  "item.draconicascension.draconic_injector_kit": "Draconic Injector Upgrade Kit",
+  "item.draconicascension.chaotic_injector_kit": "Chaotic Injector Upgrade Kit",
+  "tier.draconicascension.injector.drake": "Drake",
+  "tier.draconicascension.injector.wyvern": "Wyvern",
+  "tier.draconicascension.injector.draconic": "Draconic",
+  "tier.draconicascension.injector.chaotic": "Chaotic",
+  "tooltip.draconicascension.injector_kit": "Right-click a %s Fusion Crafting Injector to make it %s, without breaking it.",
+  "tooltip.draconicascension.injector_kit.keeps": "Keeps its facing, its item and its single item / stack mode. The kit is used up.",
+  "msg.draconicascension.injector_kit.done": "Injector upgraded to %s",
+  "msg.draconicascension.injector_kit.already": "This injector is already %2$s or higher",
+  "msg.draconicascension.injector_kit.too_low": "This kit only upgrades a %1$s injector: upgrade this one to %1$s first",
+  "msg.draconicascension.injector_kit.crafting": "Its fusion core is crafting: wait until the craft is done"
 }

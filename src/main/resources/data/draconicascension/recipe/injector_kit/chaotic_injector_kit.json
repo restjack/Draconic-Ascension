@@ -1,0 +1,54 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicevolution:awakened_core",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "#c:gems/diamond"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:gems/diamond"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:large_chaos_frag"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:large_chaos_frag"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:large_chaos_frag"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:large_chaos_frag"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:dragon_egg"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:gems/diamond"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:gems/diamond"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:chaotic_injector_kit"
+  },
+  "techLevel": "draconic",
+  "totalEnergy": 8000000
+}

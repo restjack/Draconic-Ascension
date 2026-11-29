@@ -1,0 +1,62 @@
+---
+navigation:
+  title: "Injector Upgrade Kits"
+  parent: fusion_crafting/index.md
+  icon: draconicascension:wyvern_injector_kit
+  position: 4
+item_ids:
+  - draconicascension:wyvern_injector_kit
+  - draconicascension:draconic_injector_kit
+  - draconicascension:chaotic_injector_kit
+---
+
+# Injector Upgrade Kits
+
+An **Injector Upgrade Kit** raises a placed Fusion Crafting Injector one tier without breaking it: right-click the injector with the kit. The injector keeps the way it faces, the item in it and its single item / stack mode, and the kit is used up.
+
+There is one kit per step, named by the tier it makes:
+
+- **Wyvern kit**: Drake injector to Wyvern
+- **Draconic kit**: Wyvern injector to Draconic
+- **Chaotic kit**: Draconic injector to Chaotic
+
+A kit only takes the tier just below it, like Draconic Evolution's own upgrade recipes, and it costs the same parts as that recipe plus a core as the catalyst. It can't be used while the injector's core is crafting. Claim protection applies: you can only use a kit where you could use the injector.
+
+## Wyvern Injector Upgrade Kit
+
+### Fusion: <ItemLink id="draconicascension:wyvern_injector_kit" />
+
+<Row><ItemImage id="draconicevolution:draconium_core" scale="2" /><ItemImage id="draconicascension:wyvern_injector_kit" scale="2" /></Row>
+
+Catalyst (core): <ItemLink id="draconicevolution:draconium_core" />  
+Injectors:
+
+<ItemGrid><ItemIcon id="draconicevolution:wyvern_core" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="draconicevolution:draconium_core" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="draconicevolution:draconium_core" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="draconicevolution:draconium_block" /><ItemIcon id="minecraft:diamond" /></ItemGrid>
+
+Draconium (Drake injectors), 32k OP
+
+## Draconic Injector Upgrade Kit
+
+### Fusion: <ItemLink id="draconicascension:draconic_injector_kit" />
+
+<Row><ItemImage id="draconicevolution:wyvern_core" scale="2" /><ItemImage id="draconicascension:draconic_injector_kit" scale="2" /></Row>
+
+Catalyst (core): <ItemLink id="draconicevolution:wyvern_core" />  
+Injectors:
+
+<ItemGrid><ItemIcon id="minecraft:diamond" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="draconicevolution:wyvern_core" /><ItemIcon id="draconicevolution:awakened_draconium_block" /><ItemIcon id="draconicevolution:wyvern_core" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="minecraft:diamond" /></ItemGrid>
+
+Wyvern injectors, 256k OP
+
+## Chaotic Injector Upgrade Kit
+
+### Fusion: <ItemLink id="draconicascension:chaotic_injector_kit" />
+
+<Row><ItemImage id="draconicevolution:awakened_core" scale="2" /><ItemImage id="draconicascension:chaotic_injector_kit" scale="2" /></Row>
+
+Catalyst (core): <ItemLink id="draconicevolution:awakened_core" />  
+Injectors:
+
+<ItemGrid><ItemIcon id="minecraft:diamond" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="draconicevolution:large_chaos_frag" /><ItemIcon id="draconicevolution:large_chaos_frag" /><ItemIcon id="draconicevolution:large_chaos_frag" /><ItemIcon id="draconicevolution:large_chaos_frag" /><ItemIcon id="minecraft:dragon_egg" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="minecraft:diamond" /></ItemGrid>
+
+Draconic injectors, 8M OP
