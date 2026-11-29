@@ -60,7 +60,8 @@ final class RiftChannelNbt {
             if (!(e instanceof CompoundTag ct)) continue;
             UUID u = RiftChannel.uuid(ct.getStringOr("u", ""));
             if (u == null) continue;
-            c.roles.put(u, RiftLogic.Role.saved(ct.getStringOr("rk", "")));
+            // "rk" = role name; saves from before the rework only have the old ordinal "r" (audit #5)
+            c.roles.put(u, ct.contains("rk") ? RiftLogic.Role.saved(ct.getStringOr("rk", "")) : RiftLogic.Role.legacy(ct.getIntOr("r", 2)));
             c.names.put(u, ct.getStringOr("n", ""));
         }
         for (Tag e : t.getListOrEmpty("log")) e.asString().ifPresent(c.log::addLast);

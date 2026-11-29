@@ -18,6 +18,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
 import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -95,8 +96,9 @@ abstract class GadgetView implements GuiProvider {
         GuiElement<?> root = gui.getRoot();
         tk.createHeading(root, gui.getGuiTitle(), true);
         ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-        buttons.addButton(tk::createThemeButton);
-        buttons.addButton(e -> tk.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip));
+        buttons.addButton(e -> ScreenKit.themeButton(tk, e, this::say));
+        buttons.addButton(e -> tk.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
+                .onPress(() -> say(Component.translatable("screen.draconicascension.gadget.info_click"))));
         build(root);
         gui.onTick(this::tick);
         send("get");
@@ -158,9 +160,11 @@ abstract class GadgetView implements GuiProvider {
         };
     }
 
-    /** The Conductor's status box: two lines, the top one shows the last click's message for 2 s. */
+    /** The Conductor's status box: two lines, the top one shows the last click's message for 2 s. Hover shows both lines in full. */
     GuiRectangle statusBox(GuiElement<?> root, int x, int y, int w, Supplier<Component> summary, Supplier<Component> second) {
         GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
+        status.setTooltip(() -> List.of(Component.translatable("screen.draconicascension.gadget.status"), flashOr(summary.get()), second.get(),
+                Component.translatable("screen.draconicascension.gadget.status.info").withStyle(ChatFormatting.GRAY)));
         place(status, root, x, y, w, 24);
         place(new GuiText(status, () -> flashOr(summary.get())).setTextColour(Palette.SubItem::text).setShadow(false)
                 .setAlignment(Align.LEFT).setTrim(true), status, 3, 3, w - 6, 9);
@@ -190,7 +194,11 @@ abstract class GadgetView implements GuiProvider {
     }
 
     void say(String key, Object... args) {
-        flash = tk.translate("msg." + key, args);
+        say(tk.translate("msg." + key, args));
+    }
+
+    void say(Component message) {
+        flash = message;
         flashAt = System.currentTimeMillis();
         flashUntil = flashAt + 2000;
     }
@@ -198,6 +206,12 @@ abstract class GadgetView implements GuiProvider {
     Component flashOr(Component normal) {
         if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
         return loaded ? normal : Component.translatable("screen.draconicascension.gadget.loading");
+    }
+
+    /** True once the first data has arrived; before that a click only says the screen is still loading. */
+    boolean ready() {
+        if (!loaded) say(ScreenKit.loading());
+        return loaded;
     }
 
     static boolean shift() {

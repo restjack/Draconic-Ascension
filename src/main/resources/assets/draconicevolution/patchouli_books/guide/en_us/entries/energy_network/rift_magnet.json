@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(thing)Show area$() sends pulses from the antenna out to the edge of the box. Hold a $(item)Crystal Binder$() or a wrench to see the box outlined.$(br2)Power: a small upkeep while it is on (smaller box, smaller upkeep) plus OP for every item and XP point, from a cable on any face or a Rift channel picked in its screen."
+      "text": "$(thing)Show area$() sends pulses from the antenna out to the edge of the box. Hold a $(item)Crystal Binder$() or a wrench to see the box outlined.$(br2)Power: a small upkeep while it is on (smaller box, smaller upkeep) plus OP for every item and XP point, from a Draconic relay, wireless or I/O crystal linked to it with the $(item)Crystal Binder$() (up to 4 links), a cable on any face, or a Rift channel picked in its screen."
     },
     {
       "type": "patchouli:text",

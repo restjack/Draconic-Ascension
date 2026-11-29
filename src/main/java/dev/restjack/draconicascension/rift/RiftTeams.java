@@ -28,11 +28,12 @@ public final class RiftTeams {
             if (t != null && !t.equals(player)) return new Team(t, ftbName(server, player));
         }
         var profile = server.getPlayerList().getPlayer(player);
-        String name = profile != null ? profile.getGameProfile().name() : null;
+        String name = profile != null ? profile.getGameProfile().name() : offlineName(server, player);
         if (name != null) {
             PlayerTeam pt = server.getScoreboard().getPlayersTeam(name);
             if (pt != null) return new Team(UUID.nameUUIDFromBytes(("scoreboard:" + pt.getName()).getBytes(StandardCharsets.UTF_8)), pt.getName());
         }
+        if (FTB) return null; // with FTB Teams the /rift party list is ignored (audit #2)
         RiftData data = RiftData.get(server);
         UUID leader = data.partyOf(player);
         if (leader != null) return new Team(UUID.nameUUIDFromBytes(("party:" + leader).getBytes(StandardCharsets.UTF_8)), data.partyNames.getOrDefault(leader, "Party"));
@@ -47,10 +48,24 @@ public final class RiftTeams {
         return ta != null && tb != null && ta.id().equals(tb.id());
     }
 
+    /** The shared edit rule ({@link RiftLogic#mayEdit}) for a block owned by {@code owner}. */
+    public static boolean mayEdit(UUID owner, net.minecraft.server.level.ServerPlayer p) {
+        return RiftLogic.mayEdit(RiftEngine.admin(p), owner, p.getUUID(), owner != null && same(p.level().getServer(), owner, p.getUUID()));
+    }
+
     public static boolean inTeam(MinecraftServer server, UUID player, UUID team) {
         if (team == null) return false;
         Team t = of(server, player);
         return t != null && t.id().equals(team);
+    }
+
+    /** Name of an offline player from the server's user cache, so scoreboard teams work while they are away (audit #6). */
+    private static String offlineName(MinecraftServer server, UUID player) {
+        try {
+            return server.services().nameToIdCache().get(player).map(net.minecraft.server.players.NameAndId::name).orElse(null);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private static String ftbName(MinecraftServer server, UUID player) {

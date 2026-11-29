@@ -20,6 +20,8 @@ public final class RiftClient {
     private RiftClient() {}
 
     public static void register(IEventBus modBus) {
+        ShapeExport.register(); // dev tool, idle unless run/client/shape-export.request exists
+        dev.restjack.draconicascension.monitor.client.ScreenExport.register(); // dev tool, idle unless run/client/screen-export.request exists
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerBlockEntityRenderer(RiftContent.CRYSTAL_TILE.get(), RiftRenderer::new));
         modBus.addListener((RegisterSpecialModelRendererEvent e) -> e.register(Identifier.fromNamespaceAndPath(MODID, "rift_crystal"), RiftItemRenderer.Unbaked.MAP_CODEC));
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(RiftNet.Down.TYPE, (payload, context) -> {
@@ -38,6 +40,7 @@ public final class RiftClient {
         msg.addProperty("x", pos.getX());
         msg.addProperty("y", pos.getY());
         msg.addProperty("z", pos.getZ());
+        if (net.minecraft.client.Minecraft.getInstance().getConnection() == null) return; // no server (dev screen export)
         ClientPacketDistributor.sendToServer(new RiftNet.Up(msg.toString()));
     }
 }

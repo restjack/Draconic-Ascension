@@ -34,7 +34,31 @@ public final class RiftTickets {
     }
 
     public static void set(ServerLevel level, BlockPos owner, boolean on) {
+        if (!on) release(level, owner);
         CONTROLLER.forceChunk(level, owner, owner.getX() >> 4, owner.getZ() >> 4, on, false);
+    }
+
+    /** Loaded chunks per crystal owner: owner -> (crystal "dim|pos" -> chunk "dim|chunk"). Rebuilt by the crystals each second. */
+    private static final java.util.Map<java.util.UUID, java.util.Map<String, String>> HELD = new java.util.HashMap<>();
+
+    /**
+     * May the crystal at {@code pos} (owned by {@code owner}) keep its chunk loaded under the per-player cap (audit #10)?
+     * Records it when yes; asked every second while the crystal wants its chunk.
+     */
+    public static boolean claim(java.util.UUID owner, ServerLevel level, BlockPos pos) {
+        String dim = level.dimension().identifier().toString(), crystal = dim + "|" + pos.asLong(), chunk = dim + "|" + ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
+        var mine = HELD.computeIfAbsent(owner == null ? new java.util.UUID(0, 0) : owner, k -> new java.util.HashMap<>());
+        if (mine.containsKey(crystal)) return true;
+        java.util.Set<String> chunks = new java.util.HashSet<>(mine.values());
+        if (!RiftLogic.mayLoadChunk(chunks.size(), chunks.contains(chunk), RiftConfig.chunksPerPlayer())) return false;
+        mine.put(crystal, chunk);
+        return true;
+    }
+
+    /** The crystal at {@code pos} no longer holds its chunk (switched off, broken, unloaded). */
+    public static void release(ServerLevel level, BlockPos pos) {
+        String crystal = level.dimension().identifier().toString() + "|" + pos.asLong();
+        for (var m : HELD.values()) m.remove(crystal);
     }
 
     public static boolean wardHolds(ServerLevel level, BlockPos pos) {

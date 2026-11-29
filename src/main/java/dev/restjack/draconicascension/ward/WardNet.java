@@ -57,7 +57,7 @@ public final class WardNet {
                 if (reply != null) out.add("say", reply);
                 PacketDistributor.sendToPlayer(player, new Down(out.toString()));
             } catch (Exception e) {
-                DraconicAscension.LOG.warn("Ward Crystal action from {} failed: {}", player.getGameProfile().name(), payload.json(), e);
+                dev.restjack.draconicascension.NetLog.bad("Ward Crystal action", player, payload.json(), e);
             }
         });
     }

@@ -67,6 +67,11 @@ public class FieldCrystalTile extends TileCrystalBase {
     private boolean showArcs = true;
     private final Set<Long> ticked = new LinkedHashSet<>();
     private final Map<Long, Integer> caps = new LinkedHashMap<>();
+    /** Placer (audit #3): only the owner, the owner's team or an op may change settings. Null = first editor claims it. */
+    private java.util.UUID owner;
+    private String ownerName = "";
+    /** A screen change asks for a rescan; it runs once on the next tick however many packets came (audit #17). */
+    private boolean rescanSoon;
     /** DA 1.4.0 (#64): keep players' air full / feed hungry players in the box, paid from the buffer. */
     private boolean oxygen, food;
     /** Food put into the crystal, as hunger points and the saturation that came with them (saved; lost when broken). */
@@ -169,7 +174,11 @@ public class FieldCrystalTile extends TileCrystalBase {
         if (level.isClientSide()) return;
         if (++scanTimer >= 20) {
             scanTimer = 0;
+            rescanSoon = false;
             rescan(true);
+        } else if (rescanSoon) {
+            rescanSoon = false;
+            rescan(false);
         }
         signal = level.hasNeighborSignal(worldPosition);
         boolean rsStop = !FieldLogic.redstoneAllows(redstoneMode, signal);
@@ -300,7 +309,7 @@ public class FieldCrystalTile extends TileCrystalBase {
     }
 
     private static boolean skip(BlockEntity be) {
-        return be instanceof ICrystalLink || be instanceof TileEnergyCore || be instanceof TileEnergyCoreStabilizer || be instanceof TileEnergyPylon;
+        return be instanceof TileCrystalBase || be instanceof TileEnergyCore || be instanceof TileEnergyCoreStabilizer || be instanceof TileEnergyPylon;
     }
 
     /** Find every energy receiver in the box (loaded chunks only), nearest first, and pick the ones to power. */
@@ -395,7 +404,13 @@ public class FieldCrystalTile extends TileCrystalBase {
     }
 
     public JsonObject screenState() {
+        return screenState(null);
+    }
+
+    public JsonObject screenState(ServerPlayer viewer) {
         JsonObject o = new JsonObject();
+        o.addProperty("edit", viewer != null && dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, viewer));
+        o.addProperty("owner", ownerName);
         o.addProperty("x", worldPosition.getX());
         o.addProperty("y", worldPosition.getY());
         o.addProperty("z", worldPosition.getZ());
@@ -455,6 +470,13 @@ public class FieldCrystalTile extends TileCrystalBase {
     public void action(ServerPlayer player, JsonObject msg) {
         String a = msg.get("a").getAsString();
         int tier = getTier();
+        if (!a.equals("get")) {
+            if (!dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, player)) return; // the screen says who may
+            if (owner == null) { // placed by a machine or before owners: the first editor claims it
+                owner = player.getUUID();
+                ownerName = player.getGameProfile().name();
+            }
+        }
         switch (a) {
             case "get" -> {
                 return;
@@ -498,9 +520,18 @@ public class FieldCrystalTile extends TileCrystalBase {
                 return;
             }
         }
-        rescan(false);
+        rescanSoon = true;
         updateBlock();
         setChanged();
+    }
+
+    @Override
+    public void onTilePlaced(net.minecraft.world.item.context.BlockPlaceContext context, net.minecraft.world.level.block.state.BlockState state) {
+        super.onTilePlaced(context, state);
+        if (context.getPlayer() != null) {
+            owner = context.getPlayer().getUUID();
+            ownerName = context.getPlayer().getGameProfile().name();
+        }
     }
 
     // ------------------------------------------------------------------ client render data
@@ -543,6 +574,8 @@ public class FieldCrystalTile extends TileCrystalBase {
         tag.putBoolean("fc_food", food);
         tag.putInt("fc_foodp", foodPoints);
         tag.putFloat("fc_foodsat", foodSat);
+        if (owner != null) tag.putString("fc_owner", owner.toString());
+        tag.putString("fc_owner_name", ownerName);
     }
 
     @Override
@@ -575,5 +608,8 @@ public class FieldCrystalTile extends TileCrystalBase {
         food = tag.getBooleanOr("fc_food", food);
         foodPoints = Math.max(0, tag.getIntOr("fc_foodp", foodPoints));
         foodSat = Math.max(0, tag.getFloatOr("fc_foodsat", foodSat));
+        java.util.UUID ow = dev.restjack.draconicascension.rift.RiftChannel.uuid(tag.getStringOr("fc_owner", ""));
+        if (ow != null) owner = ow;
+        ownerName = tag.getStringOr("fc_owner_name", ownerName);
     }
 }

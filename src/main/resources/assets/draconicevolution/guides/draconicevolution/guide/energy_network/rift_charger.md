@@ -18,7 +18,7 @@ The **Rift Charger** charges players' armour, tools and Curios. Four tiers; each
 
 **Basic**: charges a player standing on the pad. **Wyvern**: also everyone allowed inside its **area**, a box you set like the Rift Magnet's (up to 8 blocks out; Draconic 16, Chaotic 32). **Draconic**: also players carrying a paired **Link Card**, anywhere in the same dimension. **Chaotic**: also from any dimension.
 
-Power comes from cables next to it, a battery in its discharge slot, or a Rift channel you pick in its screen. Its charge slot charges any item put in it. A 10% fee applies to power from its own buffer; power drawn live from a channel pays the channel's own fee instead. Charging another dimension adds 15%.
+Power comes from a Draconic relay, wireless or I/O crystal linked to it with the **Crystal Binder** (up to 4 links), cables next to it, a battery in its discharge slot, or a Rift channel you pick in its screen. Its charge slot charges any item put in it. A 10% fee applies to power from its own buffer; power drawn live from a channel pays the channel's own fee instead. Charging another dimension adds 15%.
 
 Pad and area need no card and no upkeep. Each paired Link Card costs upkeep while its owner is online: 1,000 OP/t (Draconic) or 4,000 OP/t (Chaotic). A Draconic charger holds up to 8 cards, a Chaotic one 32.
 

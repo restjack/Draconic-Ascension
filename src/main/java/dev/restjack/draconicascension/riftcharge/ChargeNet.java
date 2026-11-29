@@ -92,7 +92,7 @@ public final class ChargeNet {
                 if (err != null) out.addProperty("err", err);
                 if (player.connection.hasChannel(Down.TYPE)) PacketDistributor.sendToPlayer(player, new Down(out.toString()));
             } catch (Exception e) {
-                DraconicAscension.LOG.warn("Rift charging action from {} failed: {}", player.getGameProfile().name(), payload.json(), e);
+                dev.restjack.draconicascension.NetLog.bad("Rift charging action", player, payload.json(), e);
             }
         });
     }

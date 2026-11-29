@@ -26,6 +26,7 @@ import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
 import org.lwjgl.glfw.GLFW;
@@ -39,10 +40,14 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ItemStack;
@@ -67,8 +72,9 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * Ward Crystal screen. SPEC: the Ward Crystal mockup v3 (owner, 2026-11-27, "build must match this mockup"): same pages,
  * wording, icons, coordinates and colours. Fusion Conductor style like the Field Crystal (Brandon's Core modular GUI,
  * theme + info top right, DE energy bar, 16 px icon toggles green = on / grey + red corner = off, a status line for every
- * click, tooltips everywhere). 312 x 236, fits 320 x 240. Text that is wider than its box in Minecraft's font is scaled
- * down to fit (never cut). State comes from WardNet as JSON; every control changes the local copy at once.
+ * click, tooltips everywhere). 312 x 236, fits 320 x 240. Text is never scaled down: long lines wrap to a second line,
+ * and only names from other mods can end in "..." (their row tooltip has the full name). State comes from WardNet as JSON;
+ * every control changes the local copy at once.
  */
 final class WardScreen extends ModularGuiScreen {
     private final View view;
@@ -163,6 +169,7 @@ final class WardScreen extends ModularGuiScreen {
         private GuiList<String> mobList;
         private GuiTextField search;
         private String searchText = "", lastSearch = "";
+        private boolean searchFocused;
         private List<String> allMobs;
         // map zoom (1..3) and pan, in screen pixels of the zoomed map
         private int zoom = 1;
@@ -307,7 +314,10 @@ final class WardScreen extends ModularGuiScreen {
         }
 
         private boolean editable() {
-            if (!loaded) return false;
+            if (!loaded) {
+                say(ScreenKit.loading());
+                return false;
+            }
             if (s.get("edit").getAsBoolean()) return true;
             say("bad", "msg.no_edit", str("share." + s.get("share").getAsInt()));
             return false;
@@ -330,7 +340,7 @@ final class WardScreen extends ModularGuiScreen {
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
             ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-            buttons.addButton(TOOLKIT::createThemeButton);
+            buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::say));
             buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
                     .onPress(() -> say("good", "msg.info")));
 
@@ -360,8 +370,11 @@ final class WardScreen extends ModularGuiScreen {
             cycle(root, 208, 16, () -> "share_" + s.get("share").getAsInt(), () -> cycleShare(1), () -> cycleShare(-1), this::shareTip);
             toggle(root, 226, 16, () -> "lock", () -> s.get("lock").getAsBoolean(), this::toggleLock,
                     () -> List.of(tr("lock"), onOff(s.get("lock").getAsBoolean()), tr(ChatFormatting.GRAY, "lock.info1"), tr(ChatFormatting.GRAY, "lock.info2")));
-            label(root, 246, 20, 47, () -> Component.literal("−" + sn(cost()) + " OP/t"), () -> running() ? Palette.BG.text() : th("dim"), 2)
-                    .setTooltip(() -> List.of(tr("draw"), tr(ChatFormatting.GRAY, "draw.info", sn(cost()), sn(cost() * 20)), tr(ChatFormatting.GRAY, "draw.more")));
+            // draw: number over its unit (one line of "−195.4k OP/t" is wider than the gap)
+            Supplier<List<Component>> drawTip = () -> List.of(tr("draw"), tr(ChatFormatting.GRAY, "draw.info", sn(cost()), sn(cost() * 20)), tr(ChatFormatting.GRAY, "draw.more"));
+            IntSupplier drawColour = () -> running() ? Palette.BG.text() : th("dim");
+            label(root, 244, 16, 50, () -> Component.literal("−" + sn(cost())), drawColour, 2).setTooltip(drawTip);
+            label(root, 244, 25, 50, () -> Component.literal("OP/t"), drawColour, 2).setTooltip(drawTip);
 
             buildMap(root);
             buildSpawns(root);
@@ -373,8 +386,11 @@ final class WardScreen extends ModularGuiScreen {
             GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
             place(status, root, 24, 208, 283, 24);
             status.setTooltip(() -> List.of(tr("status"), tr(ChatFormatting.GRAY, "status.info1"), tr(ChatFormatting.GRAY, "status.info2")));
-            label(status, 3, 3, 277, this::statusLine, () -> Palette.SubItem.text(), 0);
-            label(status, 3, 13, 277, this::settingsLine, () -> Palette.SubItem.text(), 0);
+            // status + settings; a message too long for one line takes both lines while it shows
+            place(new Wrap(status, () -> {
+                Component line = statusLine();
+                return Minecraft.getInstance().font.width(line) <= 277 ? List.of(line, settingsLine()) : List.of(line);
+            }, () -> Palette.SubItem.text(), 10), status, 3, 3, 277, 19);
 
             gui.onTick(this::tick);
             send("map");
@@ -429,13 +445,14 @@ final class WardScreen extends ModularGuiScreen {
             return b;
         }
 
-        /** A text line that scales down to fit its width (align 0 left, 1 centre, 2 right). */
+        /** A text line at full size (align 0 left, 1 centre, 2 right); see {@link #drawFit}. */
         private Label label(GuiElement<?> parent, double x, double y, double w, Supplier<Component> text, IntSupplier colour, int align) {
             return place(new Label(parent, text, colour, align, 1F), parent, x, y, w, 9);
         }
 
-        private Label small(GuiElement<?> parent, double x, double y, double w, Supplier<Component> text, IntSupplier colour) {
-            return place(new Label(parent, text, colour, 0, 0.85F), parent, x, y, w, 8);
+        /** One or two lines in an 18 px slot: a single line sits in the middle, a long one wraps. */
+        private Wrap twoLine(GuiElement<?> parent, double x, double y, double w, Supplier<Component> text, IntSupplier colour) {
+            return place(new Wrap(parent, () -> List.of(text.get()), colour, 9), parent, x, y, w, 18).centre();
         }
 
         private Label plain(GuiElement<?> parent, double x, double y, double w, String key, Object... args) {
@@ -453,10 +470,10 @@ final class WardScreen extends ModularGuiScreen {
             place(box, page, BX, 36, 99, 40);
             box.setTooltip(() -> List.of(tr("limits"), tr(ChatFormatting.GRAY, "limits.reach", range(), 2 * range() + 1, 2 * range() + 1),
                     tr(ChatFormatting.GRAY, "limits.max", budget(), loadCap()), tr(ChatFormatting.GRAY, "limits.server", tu.serverLoadedCap(), s.get("srv").getAsInt())));
-            label(box, 3, 3, 93, () -> tr("chunks", warded.size(), budget()), () -> warded.size() >= budget() ? AMBER_D : Palette.Slot.text(), 0);
-            label(box, 3, 13, 93, () -> tr("reach", range(), 2 * range() + 1, 2 * range() + 1), () -> Palette.Slot.text(), 0);
-            label(box, 3, 23, 93, () -> loading() ? tr("loaded", loadedSet.size(), loadCap()) : tr("loading_off"), () -> loading() ? Palette.Slot.text() : GREY, 0);
-            small(box, 3, 31, 93, () -> tr("server", s.get("srv").getAsInt(), tu.serverLoadedCap()), () -> GREY);
+            label(box, 3, 2, 93, () -> tr("chunks", warded.size(), budget()), () -> warded.size() >= budget() ? AMBER_D : Palette.Slot.text(), 0);
+            label(box, 3, 11, 93, () -> tr("reach", range(), 2 * range() + 1, 2 * range() + 1), () -> Palette.Slot.text(), 0);
+            label(box, 3, 20, 93, () -> loading() ? tr("loaded", loadedSet.size(), loadCap()) : tr("loading_off"), () -> loading() ? Palette.Slot.text() : GREY, 0);
+            label(box, 3, 29, 93, () -> tr("server", s.get("srv").getAsInt(), tu.serverLoadedCap()), () -> GREY, 0);
 
             for (int i = 0; i < 3; i++) {
                 int t = i;
@@ -491,10 +508,8 @@ final class WardScreen extends ModularGuiScreen {
             }
             GuiRectangle hb = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
             place(hb, page, BX, 171, 99, 33);
-            for (int i = 0; i < 3; i++) {
-                int line = i;
-                label(hb, 3, 2 + i * 9.5, 92, () -> hoverLine(line), () -> hoverColour(line), 0);
-            }
+            // the hovered chunk's first lines, wrapped; the map tooltip has all of them
+            place(new Wrap(hb, this::hoverLines, () -> 0xFFCFCFCF, 9.5), hb, 3, 2, 92, 28);
         }
 
         private GuiElement<?> page(GuiElement<?> root, Supplier<Boolean> enabled) {
@@ -731,18 +746,18 @@ final class WardScreen extends ModularGuiScreen {
             return l;
         }
 
-        private Component hoverLine(int line) {
-            if (hover == Long.MIN_VALUE) return tr(line == 0 ? "hover.1" : line == 1 ? "hover.2" : "hover.3");
-            List<Component> l = chunkLines(hover);
-            return line < l.size() ? l.get(line) : Component.empty();
+        /** Hover box lines, in the mockup's colours: first line white, then green / red / purple / light grey. */
+        private List<Component> hoverLines() {
+            List<Component> l = hover == Long.MIN_VALUE ? List.of(tr("hover.1"), tr("hover.2"), tr("hover.3")) : chunkLines(hover);
+            List<Component> out = new ArrayList<>();
+            for (int i = 0; i < l.size(); i++) out.add(l.get(i).copy().withColor(hoverColour(l.get(i), i) & 0xFFFFFF));
+            return out;
         }
 
-        private int hoverColour(int line) {
-            if (line == 0) return Palette.BG.text() == 0 ? 0xFFFFFFFF : 0xFFFFFFFF;
+        private int hoverColour(Component c, int line) {
+            if (line == 0) return 0xFFFFFFFF;
             if (hover == Long.MIN_VALUE) return 0xFFCFCFCF;
-            List<Component> l = chunkLines(hover);
-            if (line >= l.size()) return 0xFFCFCFCF;
-            var col = l.get(line).getStyle().getColor();
+            var col = c.getStyle().getColor();
             if (col == null) return 0xFFCFCFCF;
             int v = col.getValue();
             if (v == 0x55FF55) return 0xFF55E055;
@@ -892,7 +907,12 @@ final class WardScreen extends ModularGuiScreen {
 
             @Override
             public boolean mouseClicked(double mx, double my, int button) {
-                if (!isMouseOver() || !loaded) return false;
+                if (!isMouseOver()) return false;
+                if (!loaded) {
+                    click();
+                    say(ScreenKit.loading());
+                    return true;
+                }
                 if (button == 2) {
                     click();
                     if (zoom == 1) say("amber", "msg.pan_needs_zoom");
@@ -1263,7 +1283,7 @@ final class WardScreen extends ModularGuiScreen {
             cycle(page, 60, 36, () -> "list_" + listMode(), () -> cycleList(1), () -> cycleList(-1),
                     () -> List.of(tr("list"), tr(ChatFormatting.YELLOW, "list." + listMode() + ".long"), tr(ChatFormatting.GRAY, "cycle.info")));
             optToggle(page, 78, 36, "spawner", WardLogic.SPAWNERS, "spawners", null);
-            label(page, 100, 40, 193, this::spawnSummary, () -> listMode() == WardLogic.LIST_ALLOW ? th("amber") : Palette.BG.text(), 0);
+            twoLine(page, 100, 36, 193, this::spawnSummary, () -> listMode() == WardLogic.LIST_ALLOW ? th("amber") : Palette.BG.text());
 
             var field = TOOLKIT.createTextField(page);
             place(field.container(), page, 24, 57, 140, 13);
@@ -1284,7 +1304,7 @@ final class WardScreen extends ModularGuiScreen {
             place(frame, page, 24, 85, 259, 119);
             mobList = new GuiList<String>(frame).setDisplayBuilder((parent, id) -> new MobRow(parent, id)).setItemSpacing(0);
             Constraints.bind(mobList, frame, 1);
-            label(frame, 4, 6, 250, () -> tr("no_match", searchText), () -> DIM, 0).setEnabled(() -> mobList.getList().isEmpty());
+            place(new Wrap(frame, () -> List.of(tr("no_match", searchText)), () -> DIM, 9), frame, 4, 6, 250, 18).setEnabled(() -> mobList.getList().isEmpty());
             var scroll = TOOLKIT.vanillaScrollBar(page, Axis.Y);
             place(scroll.container(), page, 284, 85, 9, 119);
             scroll.slider().setSliderState(mobList.scrollState()).setScrollableElement(mobList);
@@ -1409,9 +1429,9 @@ final class WardScreen extends ModularGuiScreen {
 
             @Override
             public boolean mouseClicked(double mx, double my, int button) {
-                if (!isMouseOver() || button != 0 || !loaded) return false;
+                if (!isMouseOver() || button != 0) return false;
                 click();
-                tickMob(id);
+                tickMob(id); // before the first data this only says "loading" (editable())
                 return true;
             }
 
@@ -1442,7 +1462,7 @@ final class WardScreen extends ModularGuiScreen {
 
             @Override
             public boolean mouseClicked(double mx, double my, int button) {
-                if (!isMouseOver() || button != 0 || !loaded) return false;
+                if (!isMouseOver() || button != 0) return false;
                 click();
                 if (!editable()) return true;
                 var player = Minecraft.getInstance().player;
@@ -1519,7 +1539,7 @@ final class WardScreen extends ModularGuiScreen {
             big.setTooltip(() -> List.of(tr("big"), tr(ChatFormatting.GRAY, "big.info1"), tr(ChatFormatting.GRAY, "big.info2")));
             label(big, 3, 3, 84, () -> tr("big.label"), () -> Palette.Slot.text(), 0);
             place(new Label(big, () -> Component.literal(Long.toString(blockedNow())), () -> VALUE, 0, 1.75F), big, 3, 12, 84, 16);
-            small(big, 3, 30, 84, () -> tr("since", sn(s.get("total").getAsLong())), () -> GREY);
+            label(big, 3, 30, 84, () -> tr("since", sn(s.get("total").getAsLong())), () -> GREY, 0);
 
             GuiRectangle graph = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
             place(graph, page, 118, 36, 175, 40);
@@ -1558,7 +1578,7 @@ final class WardScreen extends ModularGuiScreen {
                     SPARK.upload();
                 }
                 SPARK.draw(r, (int) x0, (int) y0, tw, th);
-                drawFit(r, r.font(), str("graph.30"), x0 + w - 40, y0 + 2, 36, DIM, 2, 0.8F);
+                drawFit(r, r.font(), str("graph.30"), x0 + w - 40, y0 + 2, 36, DIM, 2, 1F);
             }
 
             private void graph(Layer r, JsonArray sp, double x0, double y0, double w, double h) {
@@ -1634,8 +1654,8 @@ final class WardScreen extends ModularGuiScreen {
                     drawFit(r, font, Integer.toString(v), x + 106, y + 1, 23, LIST_TEXT, 2);
                 } else {
                     if (isMouseOver()) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
-                    drawFit(r, font, (s.get("cx").getAsInt() + a.get(0).getAsInt()) + ", " + (s.get("cz").getAsInt() + a.get(1).getAsInt()), x + 3, y + 1, 66, LIST_TEXT, 0);
-                    drawFit(r, font, str("per_min", a.get(2).getAsInt()), x + 70, y + 1, 58, VALUE, 2);
+                    drawFit(r, font, (s.get("cx").getAsInt() + a.get(0).getAsInt()) + ", " + (s.get("cz").getAsInt() + a.get(1).getAsInt()), x + 3, y + 1, 78, LIST_TEXT, 0);
+                    drawFit(r, font, str("per_min", a.get(2).getAsInt()), x + 82, y + 1, 46, VALUE, 2);
                 }
             }
         }
@@ -1661,14 +1681,14 @@ final class WardScreen extends ModularGuiScreen {
             GuiRectangle f = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
             place(f, page, 24, 36, 269, 112);
             f.setTooltip(() -> List.of(tr("ptable"), tr(ChatFormatting.GRAY, "ptable.info1"), tr(ChatFormatting.GRAY, "ptable.info2")));
-            label(f, 4, 3, 150, () -> tr("col.item"), () -> DIM, 0);
-            label(f, 150, 3, 55, () -> tr("col.rate"), () -> DIM, 2);
+            label(f, 4, 3, 130, () -> tr("col.item"), () -> DIM, 0);
+            label(f, 136, 3, 69, () -> tr("col.rate"), () -> DIM, 2);
             label(f, 208, 3, 57, () -> Component.literal("OP/t"), () -> DIM, 2);
             for (int i = 0; i < 9; i++) {
                 int row = i;
                 Supplier<Boolean> has = () -> row < rows().size();
-                label(f, 4, 14 + i * 10, 150, () -> has.get() ? tr("row." + rows().get(row).key()) : Component.empty(), () -> LIST_TEXT, 0).setEnabled(has);
-                label(f, 150, 14 + i * 10, 55, () -> has.get() ? Component.literal(rateText(rows().get(row))) : Component.empty(), () -> GREY, 2).setEnabled(has);
+                label(f, 4, 14 + i * 10, 130, () -> has.get() ? tr("row." + rows().get(row).key()) : Component.empty(), () -> LIST_TEXT, 0).setEnabled(has);
+                label(f, 136, 14 + i * 10, 69, () -> has.get() ? Component.literal(rateText(rows().get(row))) : Component.empty(), () -> GREY, 2).setEnabled(has);
                 label(f, 208, 14 + i * 10, 57, () -> has.get() ? Component.literal(sn(rows().get(row).value())) : Component.empty(), () -> LIST_TEXT, 2).setEnabled(has);
             }
             place(new TotalLine(f), f, 0, 0, 269, 112);
@@ -1688,7 +1708,7 @@ final class WardScreen extends ModularGuiScreen {
             label(n, 3, 3, 129, () -> tr("linked", s.get("links").getAsInt(), s.get("links").getAsInt() == 1 ? "" : "s"), () -> Palette.Slot.text(), 0);
             label(n, 3, 13, 129, () -> tr("net_in", sn(s.get("in").getAsLong())), () -> s.get("in").getAsLong() > 0 ? GREY : 0xFFFF6060, 0);
             label(n, 3, 25, 129, () -> tr("state." + st()).withStyle(ChatFormatting.BOLD), this::stateColour, 0);
-            small(n, 3, 37, 129, () -> tr("integrations"), () -> GREY);
+            label(n, 3, 37, 131, () -> tr("integrations"), () -> GREY, 0);
         }
 
         private String rateText(WardLogic.Row r) {
@@ -1748,11 +1768,12 @@ final class WardScreen extends ModularGuiScreen {
                 say(pastePattern ? "good" : "amber", "msg.pattern", str(pastePattern ? "on_lower" : "off_lower"));
             }, () -> List.of(tr("pattern"), onOff(pastePattern), tr(ChatFormatting.GRAY, "pattern.info1"), tr(ChatFormatting.GRAY, "pattern.info2")));
             action(page, 78, 36, "reset_all", this::resetAll, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.info1"), tr(ChatFormatting.GRAY, "reset.info2")));
-            label(page, 100, 40, 193, this::clipLine, () -> s.has("clip") ? Palette.BG.text() : th("dim"), 0)
+            twoLine(page, 100, 36, 193, this::clipLine, () -> s.has("clip") ? Palette.BG.text() : th("dim"))
                     .setTooltip(() -> List.of(tr("clip"), tr(ChatFormatting.GRAY, "clip.info")));
 
+            // columns match WardRow (row x = frame x + 1 = 25)
             String[] cols = {"wcol.pos", "wcol.tier", "wcol.chunks", "wcol.draw", "wcol.state"};
-            double[] cx = {40, 110, 154, 196, 238}, cw = {68, 42, 40, 38, 42};
+            double[] cx = {40, 99, 145, 195, 233}, cw = {56, 44, 44, 35, 49};
             for (int i = 0; i < cols.length; i++) {
                 int c = i;
                 label(page, cx[i], 57, cw[i], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
@@ -1772,7 +1793,7 @@ final class WardScreen extends ModularGuiScreen {
             label(page, 226, 182, 67, () -> tr("overlaps", wl == null ? 0 : wl.get("ov").getAsInt()),
                     () -> wl != null && wl.get("ov").getAsInt() > 0 ? th("amber") : th("good"), 2)
                     .setTooltip(() -> List.of(tr("overlaps.tip"), tr(ChatFormatting.GRAY, "overlaps.info1"), tr(ChatFormatting.GRAY, "overlaps.info2")));
-            small(page, 24, 194, 269, () -> tr("wlist.foot"), () -> th("dim"));
+            label(page, 24, 194, 269, () -> tr("wlist.foot"), () -> th("dim"), 0);
         }
 
         private JsonArray wardArray() {
@@ -1806,13 +1827,19 @@ final class WardScreen extends ModularGuiScreen {
         }
 
         private void copy() {
-            if (!loaded) return;
+            if (!loaded) {
+                say(ScreenKit.loading());
+                return;
+            }
             say("good", "msg.copied", warded.size());
             send("copy");
         }
 
         private void paste() {
-            if (!loaded) return;
+            if (!loaded) {
+                say(ScreenKit.loading());
+                return;
+            }
             if (!s.has("clip")) {
                 say("bad", "msg.clip_empty");
                 return;
@@ -1879,12 +1906,13 @@ final class WardScreen extends ModularGuiScreen {
                 r.texRect(FieldCrystalClient.TEX.get("field_crystal/locate_small"), x + 3, y + 1, 8, 8, lit || hover ? 0xFFFFFFFF : 0xFF8A8A8A);
                 Font font = r.font();
                 int text = self ? VALUE : LIST_TEXT, st = o.get("st").getAsInt();
-                drawFit(r, font, at(o), x + 15, y + 2, 68, text, 0);
-                drawFit(r, font, str("tier." + o.get("t").getAsInt()), x + 85, y + 2, 42, text, 0);
+                // x, z only (the full position with y is in the tooltip) so it fits without shrinking
+                drawFit(r, font, o.get("x").getAsInt() + ", " + o.get("z").getAsInt(), x + 15, y + 2, 56, text, 0);
+                drawFit(r, font, str("tier." + o.get("t").getAsInt()), x + 74, y + 2, 44, text, 0);
                 int n = o.get("n").getAsInt(), b = o.get("b").getAsInt();
-                drawFit(r, font, n + " / " + b, x + 129, y + 2, 40, n >= b ? AMBER_D : text, 2);
-                drawFit(r, font, sn(o.get("d").getAsLong()), x + 171, y + 2, 38, text, 2);
-                drawFit(r, font, stateWord(st), x + 213, y + 2, 42, st == WardLogic.RUN ? 0xFF55E055 : st == WardLogic.LOW ? 0xFFFFC040 : 0xFFFF6060, 0);
+                drawFit(r, font, n + "/" + b, x + 120, y + 2, 44, n >= b ? AMBER_D : text, 2);
+                drawFit(r, font, sn(o.get("d").getAsLong()), x + 170, y + 2, 35, text, 2);
+                drawFit(r, font, stateWord(st), x + 208, y + 2, 49, st == WardLogic.RUN ? 0xFF55E055 : st == WardLogic.LOW ? 0xFFFFC040 : 0xFFFF6060, 0);
             }
         }
 
@@ -1927,15 +1955,19 @@ final class WardScreen extends ModularGuiScreen {
             List<String> w = new ArrayList<>();
             if (listMode() == WardLogic.LIST_ALLOW) w.add(str("w.allow_only"));
             else {
-                if (has(WardLogic.HOSTILE)) w.add(str("w.hostile"));
-                if (has(WardLogic.PASSIVE)) w.add(str("w.passive"));
+                if (has(WardLogic.HOSTILE) && has(WardLogic.PASSIVE)) w.add(str("w.all"));
+                else if (has(WardLogic.HOSTILE)) w.add(str("w.hostile"));
+                else if (has(WardLogic.PASSIVE)) w.add(str("w.passive"));
                 if (listMode() == WardLogic.LIST_DENY) w.add(str("w.deny"));
             }
             if (has(WardLogic.TP_LEAVE) || has(WardLogic.TP_ENTER)) w.add(str("w.tp"));
             if (has(WardLogic.GRIEF_PICK) || has(WardLogic.GRIEF_BLAST)) w.add(str("w.grief"));
             if (loading()) w.add(str("w.loaded_n", 1 + loadedSet.size()));
-            w.add(str("share." + s.get("share").getAsInt()) + (s.get("lock").getAsBoolean() ? " " + str("w.locked") : ""));
-            return Component.literal(String.join(" · ", w));
+            // sharing last, and only while the line still fits (it is also on the sharing and lock buttons)
+            String line = String.join(" · ", w);
+            String share = str("share." + s.get("share").getAsInt()) + (s.get("lock").getAsBoolean() ? " " + str("w.locked") : "");
+            String all = line.isEmpty() ? share : line + " · " + share;
+            return Component.literal(Minecraft.getInstance().font.width(all) <= 277 ? all : line);
         }
 
         // ============================================================================================ actions
@@ -2074,6 +2106,9 @@ final class WardScreen extends ModularGuiScreen {
         }
 
         private void tick() {
+            boolean focused = search != null && search.isFocused();
+            if (focused && !searchFocused) say("good", "msg.search");
+            searchFocused = focused;
             if (!lastSearch.equals(searchText)) {
                 lastSearch = searchText;
                 say("good", searchText.isEmpty() ? "msg.filter_clear" : "msg.filter", searchText);
@@ -2083,7 +2118,7 @@ final class WardScreen extends ModularGuiScreen {
             if (panning && !Minecraft.getInstance().mouseHandler.isMiddlePressed()) panning = false;
         }
 
-        // ============================================================================================ scaled text
+        // ============================================================================================ text drawing
 
         static void drawFit(GuiRender r, Font font, String text, double x, double y, double w, int colour, int align) {
             drawFit(r, font, Component.literal(text), x, y, w, colour, align, 1F);
@@ -2093,23 +2128,88 @@ final class WardScreen extends ModularGuiScreen {
             drawFit(r, font, Component.literal(text), x, y, w, colour, align, base);
         }
 
-        /** Draw at {@code base} scale, shrinking further if needed so the whole text fits {@code w}; never cut. */
+        /**
+         * Draw at {@code base} scale (1, or bigger for the big number), never scaled down (style rule). Layout and wording
+         * are sized so text fits; only names from other mods (mob names) can be too wide, and they end in "..." with the
+         * full name in their row's tooltip.
+         */
         static void drawFit(GuiRender r, Font font, Component text, double x, double y, double w, int colour, int align, float base) {
             int tw = font.width(text);
             if (tw == 0) return;
-            float scale = (float) Math.min(base, w / tw);
-            double dw = tw * scale;
+            FormattedCharSequence line = tw * base <= w ? text.getVisualOrderText() : trim(font, text, (int) (w / base));
+            double dw = font.width(line) * base;
             double dx = align == 2 ? x + w - dw : align == 1 ? x + (w - dw) / 2 : x;
-            double dy = y + (9 - 9 * scale) / 2 * (base < 1 ? 0 : 1);
             var pose = r.pose();
             pose.pushPose();
-            pose.translate(dx, dy, 0);
-            pose.scale(scale, scale, 1);
-            r.drawString(text, 0, 0, colour, false);
+            pose.translate(dx, y, 0);
+            pose.scale(base, base, 1);
+            r.drawString(line, 0, 0, colour, false);
             pose.popPose();
         }
 
-        /** A line of text that keeps its wording: scaled down to fit when Minecraft's font runs wider than the mockup's. */
+        private static FormattedCharSequence trim(Font font, Component c, int width) {
+            Component tail = Component.literal("...").setStyle(c.getStyle());
+            FormattedText head = font.getSplitter().headByWidth(c, width - font.width(tail), c.getStyle());
+            return Language.getInstance().getVisualOrder(FormattedText.composite(head, tail));
+        }
+
+        /** Word-wrapped to at most {@code max} lines; past that the last line ends in "..." (only very long names get there). */
+        static List<FormattedCharSequence> wrapped(Font font, Component c, int width, int max) {
+            List<FormattedCharSequence> l = font.split(c, width);
+            if (l.size() <= max) return l;
+            String t = c.getString();
+            int at = 0;
+            var plain = font.getSplitter().splitLines(t, width, Style.EMPTY);
+            for (int i = 0; i < max - 1; i++) {
+                String part = plain.get(i).getString();
+                at = Math.max(at, t.indexOf(part, at) + part.length());
+            }
+            List<FormattedCharSequence> out = new ArrayList<>(l.subList(0, max - 1));
+            out.add(trim(font, Component.literal(t.substring(Math.min(at, t.length())).strip()).withStyle(c.getStyle()), width));
+            return out;
+        }
+
+        /**
+         * Lines of text at full size, each item word-wrapped. Items are added while they fit whole; an item that would not
+         * fit is left out (the place that shows this box also has a tooltip with every line), except a first item, which
+         * is wrapped into all the lines there are.
+         */
+        private static final class Wrap extends GuiElement<Wrap> implements BackgroundRender {
+            private final Supplier<List<Component>> text;
+            private final IntSupplier colour;
+            private final double step;
+            private boolean centre;
+
+            Wrap(@NotNull GuiParent<?> parent, Supplier<List<Component>> text, IntSupplier colour, double step) {
+                super(parent);
+                this.text = text;
+                this.colour = colour;
+                this.step = step;
+            }
+
+            Wrap centre() {
+                centre = true;
+                return this;
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                Font font = r.font();
+                int w = (int) xSize(), max = Math.max(1, (int) ((ySize() - 9) / step) + 1);
+                List<FormattedCharSequence> out = new ArrayList<>();
+                for (Component c : text.get()) {
+                    List<FormattedCharSequence> parts = wrapped(font, c, w, max - out.size());
+                    if (parts.isEmpty()) continue;
+                    if (out.size() + font.split(c, w).size() > max && !out.isEmpty()) break;
+                    out.addAll(parts);
+                    if (out.size() >= max) break;
+                }
+                double y = yMin() + (centre && out.size() == 1 ? (ySize() - 9) / 2 : 0);
+                for (int i = 0; i < out.size(); i++) r.drawString(out.get(i), xMin(), y + i * step, colour.getAsInt(), false);
+            }
+        }
+
+        /** A line of text at full size; see {@link #drawFit}. */
         private static final class Label extends GuiElement<Label> implements BackgroundRender {
             private final Supplier<Component> text;
             private final IntSupplier colour;

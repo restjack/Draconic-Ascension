@@ -70,12 +70,6 @@ public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
     }
 
     @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof RiftCrystalTile t) t.onBroken();
-        return super.playerWillDestroy(level, pos, state, player);
-    }
-
-    @Override
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
         RiftTickets.set(level, pos, false);
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);

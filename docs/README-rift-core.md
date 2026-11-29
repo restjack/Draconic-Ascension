@@ -21,7 +21,7 @@ Each crystal has a **portal ring** floating about a block above it, tilted and s
 ### How it works
 
 - **Mode.** Input sends into the channel, Output takes from it, and Send + Receive does both. Send + Receive sends what is above half its buffer and fills up to half, so two of them never ping-pong.
-- **Power in and out.** Link a crystal into a Draconic crystal network with the Crystal Binder, like a relay crystal. Or set each side to Push, Pull or Off. Cables only connect on push and pull sides.
+- **Power in and out.** Link a crystal into a Draconic crystal network with the Crystal Binder, like a relay crystal (it takes as many links as a relay of its tier: 8 / 16 / 32 / 64). The Charger and Magnet also link straight to relay, wireless and I/O crystals (up to 4 links). Or set each side to Push, Pull or Off. Cables only connect on push and pull sides.
 - **Permission check.** An input crystal refuses a Draconic network that draws from blocks in another team's FTB claim.
 - **Fee.** 2% next door, plus 0.5% per 1000 blocks up to 6%, and 8% across dimensions (x1.5 with the upgrade), then scaled by tier: Basic x1, Wyvern x0.75, Draconic x0.5, Chaotic x0.25, Creative free; a transfer pays the average of its two crystals. Server config can switch to a flat OP per tick instead. Fees are spent, so a loop of crystals always loses power.
 - **Balancing.** Each channel picks Priority, Round-robin, Fill evenly or Lowest % first. An Overflow output only gets what is left. Several inputs are drained evenly.
@@ -43,7 +43,8 @@ Each crystal has a **portal ring** floating about a block above it, tilted and s
 - `/rift stats` (admin): server load per channel.
 - `/rift list`, `/rift inspect <channel>` (admin).
 - `/rift set <channel> owner|visibility|name|delete` (admin).
-- `/rift party create|add|leave|list`: the built-in team list, used only without FTB Teams or a scoreboard team.
+- `/rift party create|add|accept|leave|list`: the built-in team list, used only without FTB Teams or a scoreboard team. `add` sends an invite, and the player joins with `/rift party accept <leader>` within 5 minutes.
+- `/rift prune <channel>` (ops): removes members whose block is not loaded. Real blocks join again when their chunk loads.
 
 ### For pack makers and other mods
 

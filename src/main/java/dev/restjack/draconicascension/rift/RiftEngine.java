@@ -160,11 +160,12 @@ public final class RiftEngine implements RiftApi.RiftChannels {
                 for (RiftNode node : new ArrayList<>(set)) if (node instanceof RiftCrystalTile c) c.engineNote("channel_gone", 0, 0);
                 continue;
             }
-            if (work > 0 && work + set.size() > t.workLimit()) {
+            int cost = RiftLogic.workCost(set.size(), ch.pairs);
+            if (work > 0 && work + cost > t.workLimit()) {
                 start = (start + k) % n; // the rest go first next tick
                 break;
             }
-            work += set.size();
+            work += cost;
             long t0 = System.nanoTime();
             signal(ch, set);
             if (ch.idle < t.idleTicks() || second) process(ch, set, t);
@@ -224,6 +225,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
             noteIdle(ch, crystals, anySource, anySink, have);
             return;
         }
+        ch.pairs = (long) sources.size() * sinks.size();
         RiftLogic.Fees fees = RiftLogic.fees(t, false);
         RiftLogic.Plan p = RiftLogic.plan(sources, sinks, ch.balance, ch.rr++, have, room, fees, t.feeBasePct());
 
@@ -292,18 +294,25 @@ public final class RiftEngine implements RiftApi.RiftChannels {
     private void notes(RiftChannel ch, List<RiftCrystalTile> crystals, List<RiftCrystalTile> srcTiles, List<RiftCrystalTile> snkTiles,
                        RiftLogic.Plan p, long[] acc, long[] took, boolean anySource, boolean anySink, long have, RiftLogic.Fees fees) {
         boolean unloaded = ch.members.size() > loaded(ch.id).size();
+        // index maps, not indexOf per crystal; the pairwise "out of range" test runs once a second (audit #15)
+        java.util.Map<RiftCrystalTile, Integer> srcAt = new java.util.IdentityHashMap<>(), snkAt = new java.util.IdentityHashMap<>();
+        for (int i = 0; i < srcTiles.size(); i++) srcAt.put(srcTiles.get(i), i);
+        for (int i = 0; i < snkTiles.size(); i++) snkAt.put(snkTiles.get(i), i);
+        boolean second = ticks % 20 == 0;
         for (RiftCrystalTile c : crystals) {
-            int si = srcTiles.indexOf(c), ki = snkTiles.indexOf(c);
+            int si = srcAt.getOrDefault(c, -1), ki = snkAt.getOrDefault(c, -1);
             long sent = si < 0 ? 0 : took[si], got = ki < 0 ? 0 : acc[ki];
             String why;
             if (sent > 0 || got > 0) why = c.atRate(Math.max(sent, got)) ? "rate_limit" : "running";
             else if (c.isSink() && !c.isSource()) {
                 if (!anySource && have == 0) why = unloaded ? "other_unloaded" : "no_input";
                 else if (ki < 0) why = "full";
+                else if (!second && (c.engineNote().equals("out_of_range") || c.engineNote().equals("no_power"))) why = c.engineNote();
                 else why = srcTiles.stream().noneMatch(s -> s != c && fees.reaches(s.end(), c.end())) && have == 0 ? "out_of_range" : "no_power";
             } else if (c.isSource() && !c.isSink()) {
                 if (!anySink) why = unloaded ? "other_unloaded" : "no_output";
                 else if (si < 0) why = "empty";
+                else if (!second && (c.engineNote().equals("out_of_range") || c.engineNote().equals("outputs_full"))) why = c.engineNote();
                 else why = snkTiles.stream().noneMatch(s -> s != c && fees.reaches(c.end(), s.end())) && p.toStore() == 0 ? "out_of_range" : "outputs_full";
             } else why = "balanced";
             c.engineNote(why, sent, got);
@@ -390,7 +399,9 @@ public final class RiftEngine implements RiftApi.RiftChannels {
     // ------------------------------------------------------------------ RiftApi
 
     private static RiftLogic.End endOf(RiftApi.Access a) {
-        return new RiftLogic.End(a.dimension().identifier().toString(), a.pos().getX(), a.pos().getY(), a.pos().getZ(), RiftLogic.CHAOTIC, false);
+        // the caller's own tier for reach and fees (audit #18); the config can bring back the old "always Chaotic"
+        int tier = RiftConfig.drawAsChaotic() ? RiftLogic.CHAOTIC : RiftLogic.clamp(a.tier(), RiftLogic.BASIC, RiftLogic.CREATIVE);
+        return new RiftLogic.End(a.dimension().identifier().toString(), a.pos().getX(), a.pos().getY(), a.pos().getZ(), tier, !RiftConfig.drawAsChaotic() && a.upgrade());
     }
 
     @Override

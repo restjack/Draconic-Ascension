@@ -30,6 +30,12 @@ public final class RiftItemSlots {
         return fed;
     }
 
+    /** Battery -> a block's own buffer with {@code room} OP free. Returns OP taken out; the caller stores all of it. */
+    public static long dischargeLocal(ItemStack battery, long room) {
+        if (battery.isEmpty() || room <= 0 || !EnergyUtils.canExtractEnergy(battery)) return 0;
+        return Math.max(0, EnergyUtils.extractEnergy(battery, room, false));
+    }
+
     /** Channel -> item. Returns OP the item received (the engine applies its fee on the draw). */
     public static long charge(ItemStack item, UUID channel, RiftApi.Access access, long rate) {
         if (item.isEmpty() || channel == null || rate <= 0 || !EnergyUtils.canReceiveEnergy(item)) return 0;

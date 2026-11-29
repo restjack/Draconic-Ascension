@@ -151,7 +151,44 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
     @Override
     public void onLoad() {
         super.onLoad();
+        if (level instanceof ServerLevel sl && !(getBlockState().getBlock() instanceof RiftDeviceBlock)) {
+            // A Rift Cell from a pre-rework save: the block id now aliases to a Wyvern Compact Core, but the saved block
+            // entity is still this type. Swap in a real core (outside chunk loading) that keeps the Cell's energy,
+            // channel and owner, and drop the Cell's old member entry (audit #12).
+            sl.getServer().execute(this::becomeCore);
+            return;
+        }
         if (level instanceof ServerLevel && channel != null) RiftEngine.INSTANCE.index(this, channel);
+    }
+
+    /** Removed by anything (player, explosion, /setblock, machines; not chunk unload): see {@link #onBroken} (audit #8). */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        onBroken();
+        super.preRemoveSideEffects(pos, state);
+    }
+
+    /** Energy a pre-rework Rift Cell held ("rd_energy"); only read to hand it to the core that replaces it. */
+    private long legacyEnergy;
+
+    private void becomeCore() {
+        if (!(level instanceof ServerLevel sl) || isRemoved() || sl.getBlockEntity(worldPosition) != this) return;
+        if (!(getBlockState().getBlock() instanceof net.minecraft.world.level.block.EntityBlock eb)
+                || !(eb.newBlockEntity(worldPosition, getBlockState()) instanceof dev.restjack.draconicascension.compactcore.CompactCoreTile core)) return;
+        if (channel != null) {
+            RiftChannel ch = RiftEngine.INSTANCE.channel(channel);
+            if (ch != null && ch.members.remove(RiftChannel.key(sl.dimension().identifier().toString(), worldPosition.asLong())) != null) RiftEngine.INSTANCE.data().changed();
+            RiftEngine.INSTANCE.unindex(this);
+        }
+        CompoundTag t = new CompoundTag();
+        t.putLong("e", legacyEnergy);
+        t.putBoolean("store", channel != null);
+        if (channel != null) t.putString("chan", channel.toString());
+        if (owner != null) t.putString("own", owner.toString());
+        t.putString("ownn", ownerName);
+        sl.setBlockEntity(core);
+        core.adoptLegacy(t);
+        dev.restjack.draconicascension.DraconicAscension.LOG.info("Old Rift Cell at {} became a Compact Energy Core ({} OP kept)", worldPosition, legacyEnergy);
     }
 
     @Override
@@ -186,6 +223,13 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
 
     public UUID channel() { return channel; }
     public UUID owner() { return owner; }
+
+    @Override
+    public void riftClaim(net.minecraft.server.level.ServerPlayer p) {
+        owner = p.getUUID();
+        ownerName = p.getGameProfile().name();
+        setChanged();
+    }
     public String ownerName() { return ownerName; }
     public String status() { return status; }
     public boolean online() { return online; }
@@ -311,6 +355,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         online = tag.getBooleanOr("rd_on", online);
         status = tag.getStringOr("rd_st", status);
         alarming = tag.getBooleanOr("rd_al", alarming);
+        legacyEnergy = Math.max(0, tag.getLongOr("rd_energy", 0L));
         if (level instanceof ServerLevel && !isRemoved() && channel != null && !channel.equals(old)) RiftEngine.INSTANCE.index(this, channel);
     }
 }

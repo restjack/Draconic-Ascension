@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 /**
  * Rift pure logic: no Minecraft classes, so every rule here has a JUnit test (RiftLogicTest). Tiers, reach, fees, the
@@ -487,6 +488,38 @@ public final class RiftLogic {
             for (Role r : values()) if (r.key().equals(name)) return r;
             return MEMBER;
         }
+
+        /**
+         * A role saved before the rework (commit 185b639) as the old ordinal "r": 0 Owner, 1 Manager, 2 Member, 3 Send,
+         * 4 Receive, 5 Viewer, 6 None. Blocked stays Blocked, Manager stays Manager, the rest are Members (audit #5).
+         */
+        public static Role legacy(int r) {
+            return r >= 6 ? NONE : r == 1 ? MANAGER : MEMBER;
+        }
+    }
+
+    /**
+     * Edit rule for every owned block (audit 2026-11-28 #1, #3, #13, #14): an op, the owner, or the owner's team.
+     * A block with no owner (placed by a machine, or saved before it had one) is open, and the first player to edit it
+     * becomes its owner (the caller saves them).
+     */
+    /** Per-player chunk-loading cap (audit #10): a chunk already held is always fine; else under the cap (0 = none). */
+    public static boolean mayLoadChunk(int chunksHeld, boolean thisChunkHeld, int cap) {
+        return thisChunkHeld || cap <= 0 || chunksHeld < cap;
+    }
+
+    /** Only the channel owner (or an admin) makes, removes, demotes or blocks a Manager (audit #11). Null = no role. */
+    public static boolean mayChangeRole(boolean owner, Role current, Role next) {
+        return owner || (current != Role.MANAGER && next != Role.MANAGER);
+    }
+
+    /** Engine work units for one channel per tick: one per loaded node plus one per 100 source x sink pairs (audit #15). */
+    public static int workCost(int nodes, long pairs) {
+        return (int) Math.min(Integer.MAX_VALUE / 2, nodes + Math.max(0, pairs) / 100);
+    }
+
+    public static boolean mayEdit(boolean admin, UUID owner, UUID player, boolean sameTeam) {
+        return admin || owner == null || owner.equals(player) || sameTeam;
     }
 
     /**

@@ -26,6 +26,7 @@ import com.brandon3055.brandonscore.utils.EnergyUtils;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic.Group;
@@ -132,8 +133,9 @@ final class ChargePageScreen extends ModularGuiScreen {
             GuiElement<?> root = gui.getRoot();
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
             ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-            buttons.addButton(TOOLKIT::createThemeButton);
-            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip));
+            buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, flash::show));
+            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
+                .onPress(() -> flash.show(Component.translatable("screen.draconicascension.info.tooltip"))));
 
             // Row 1: groups | order | skip batteries | pause | below % | unpin | revoke all my cards
             for (Group g : Group.values()) {
@@ -155,7 +157,8 @@ final class ChargePageScreen extends ModularGuiScreen {
             belowField = below.field().setMaxLength(3).setFilter(v -> v.matches("\\d*")).setOnEditComplete(this::applyBelow);
             belowField.setTextState(TextState.create(() -> belowText, v -> belowText = v));
             belowField.setEnterPressed(() -> belowField.setFocus(false));
-            place(new GuiText(root, Component.literal("%")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT), root, 200, 20, 8, 9);
+            place(new GuiText(root, Component.literal("%")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTooltip(belowTip),
+                    root, 200, 20, 8, 9);
             place(button(TOOLKIT, root, () -> "unpin", this::unpin, this::unpin, () -> List.of(TOOLKIT.translate("unpin"),
                     TOOLKIT.translate("unpin.info", pins().size()).withStyle(ChatFormatting.GRAY))), root, 212, 16, 16, 16);
             place(button(TOOLKIT, root, () -> "revoke", this::revoke, this::revoke, () -> List.of(TOOLKIT.translate("revoke").withStyle(ChatFormatting.RED),
@@ -165,7 +168,9 @@ final class ChargePageScreen extends ModularGuiScreen {
             new PinGrid(root);
 
             // Status box
-            GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
+            GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill)
+                    .setTooltip(() -> List.of(TOOLKIT.translate("box"), statusLine().copy(), summaryLine().copy(),
+                            TOOLKIT.translate("box.info").withStyle(ChatFormatting.GRAY)));
             place(status, root, 5, 116, W - 10, 24);
             place(new GuiText(status, this::statusLine).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
                     status, 3, 3, W - 16, 9);
@@ -245,10 +250,16 @@ final class ChargePageScreen extends ModularGuiScreen {
             flash.show(TOOLKIT.translate("msg." + key, args));
         }
 
+        /** False (and says so) until the first data from the server. */
+        private boolean ready() {
+            if (!loaded) flash.show(ScreenKit.loading());
+            return loaded;
+        }
+
         // ------------------------------------------------------------------ actions
 
         private void toggleGroup(Group g) {
-            if (!loaded) return;
+            if (!ready()) return;
             int v = integer("groups") ^ (1 << g.ordinal());
             s.addProperty("groups", v);
             say("group_" + ((v & (1 << g.ordinal())) != 0 ? "on" : "off"), TOOLKIT.translate("group." + g.name().toLowerCase(Locale.ROOT)));
@@ -258,7 +269,7 @@ final class ChargePageScreen extends ModularGuiScreen {
         }
 
         private void cycleOrder(int d) {
-            if (!loaded) return;
+            if (!ready()) return;
             int v = Math.floorMod(integer("order") + d, ChargeLogic.ORDERS.length);
             s.addProperty("order", v);
             say("order", TOOLKIT.translate("order." + ChargeLogic.ORDER_KEYS[v]));
@@ -268,7 +279,7 @@ final class ChargePageScreen extends ModularGuiScreen {
         }
 
         private void toggleSkip() {
-            if (!loaded) return;
+            if (!ready()) return;
             if (bool(s, "force")) {
                 say("skip_forced");
                 return;
@@ -280,7 +291,7 @@ final class ChargePageScreen extends ModularGuiScreen {
         }
 
         private void togglePause() {
-            if (!loaded) return;
+            if (!ready()) return;
             boolean v = !bool(s, "paused");
             s.addProperty("paused", v);
             say(v ? "pause_on" : "pause_off");
@@ -288,7 +299,7 @@ final class ChargePageScreen extends ModularGuiScreen {
         }
 
         private void applyBelow() {
-            if (!loaded) return;
+            if (!ready()) return;
             int v = belowText.isEmpty() ? 100 : Math.max(1, Math.min(100, Integer.parseInt(belowText)));
             belowText = Integer.toString(v);
             if (v == integer("below")) return;
@@ -300,7 +311,7 @@ final class ChargePageScreen extends ModularGuiScreen {
         }
 
         private void unpin() {
-            if (!loaded) return;
+            if (!ready()) return;
             int n = pins().size();
             s.add("pins", new JsonArray());
             say(n > 0 ? "unpinned" : "no_pins", n);
@@ -308,7 +319,7 @@ final class ChargePageScreen extends ModularGuiScreen {
         }
 
         private void pin(int key, Component name) {
-            if (!loaded) return;
+            if (!ready()) return;
             List<Integer> p = pins();
             boolean on = !p.contains(key);
             JsonArray a = new JsonArray();
@@ -322,7 +333,7 @@ final class ChargePageScreen extends ModularGuiScreen {
         }
 
         private void revoke() {
-            if (!loaded) return;
+            if (!ready()) return;
             long now = System.currentTimeMillis();
             if (now - revokeArmed > 3000) {
                 revokeArmed = now;
@@ -335,7 +346,7 @@ final class ChargePageScreen extends ModularGuiScreen {
         }
 
         private void slotPrimary(JsonObject r) {
-            if (!loaded) return;
+            if (!ready()) return;
             if (!bool(r, "loaded")) {
                 say("offline_edit");
                 return;
@@ -350,7 +361,7 @@ final class ChargePageScreen extends ModularGuiScreen {
         }
 
         private void slotPriority(JsonObject r, int d) {
-            if (!loaded) return;
+            if (!ready()) return;
             if (!bool(r, "loaded")) {
                 say("offline_edit");
                 return;
@@ -688,11 +699,11 @@ final class ChargePageScreen extends ModularGuiScreen {
                 // status word
                 String word = TOOLKIT.translate("status." + st.toLowerCase(Locale.ROOT) + ".short").getString();
                 render.drawString(word, x + 14, y + 2, statusColour(st), false);
-                // name · owner · where
-                String where = r.has("x") ? at(r) : TOOLKIT.translate("hidden_short").getString();
-                String text = name(r) + "  " + r.get("owner").getAsString() + "  " + where + " (" + dimName(r.get("dim").getAsString()) + ")";
+                // name · owner · where: only the names may shorten (both in full in the tooltip, with the dimension)
+                String where = "  " + (r.has("x") ? at(r) : TOOLKIT.translate("hidden_short").getString());
                 double tx = x + 14 + 50;
-                render.drawString(fit(font, text, (int) (right - PB_X - 4 - tx)), tx, y + 2, lit ? VALUE : LIST_TEXT, false);
+                String names = fit(font, name(r) + "  " + r.get("owner").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(where));
+                render.drawString(names + where, tx, y + 2, lit ? VALUE : LIST_TEXT, false);
                 // P/B and priority
                 double pb = right - PB_X;
                 boolean pri = bool(r, "pri");

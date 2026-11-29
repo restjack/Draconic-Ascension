@@ -1,0 +1,652 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>Draconic Ascension Wiki</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one-page wiki and source of truth for every DA block. Live Rift Crystal hero, then status-tagged searchable block cards, tier ladder grid, the Rift Charger, picked looks, fee calculator. Sticky section nav. Single dark game look on purpose. */
+:root {
+  --bg: #121019;
+  --panel: #1b1824;
+  --panel2: #221e2d;
+  --line: #2f2a3b;
+  --fg: #ece8f4;
+  --dim: #bdb6cc;
+  --accent: #ff6fb4;
+  --good: #7fe0b0;
+  --warn: #ffc067;
+  --bad: #ff8a8a;
+  --display: "Pixelify Sans", "Courier New", monospace;
+  --body: "Inter", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: #121019; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1100px; margin: 0 auto; padding-block: 20px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 38px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(28px, 5.5vw, 44px); margin: 0; line-height: 1.1; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 500; font-size: 26px; margin: 0; color: var(--accent); text-wrap: balance; }
+h3 { font-size: 16px; margin: 0; }
+p { margin: 0; color: var(--dim); max-width: 70ch; }
+a { color: var(--accent); }
+nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); display: flex; flex-wrap: wrap; gap: 6px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+nav a { color: var(--fg); text-decoration: none; font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); }
+nav a:hover, nav a:focus-visible { border-color: var(--accent); outline: none; }
+section { display: grid; gap: 14px; scroll-margin-top: 64px; min-width: 0; }
+.lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+button, input, select { font: inherit; color: var(--fg); }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=range] { accent-color: var(--accent); width: 100%; }
+select, input[type=number] { background: var(--panel2); border: 1px solid var(--line); padding: 5px 8px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); }
+.seg button { background: transparent; border: 0; padding: 6px 11px; font-size: 13px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--line); color: var(--accent); }
+.sw { width: 24px; height: 24px; border: 2px solid transparent; padding: 0; cursor: pointer; }
+.sw[aria-pressed="true"] { border-color: var(--fg); }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; background: var(--line); padding: 1px 5px; overflow-wrap: anywhere; }
+
+/* status badges */
+.badge { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 1px 7px; border: 1px solid currentColor; white-space: nowrap; }
+.badge.built { color: var(--good); }
+.badge.changing { color: var(--warn); }
+.badge.removed { color: var(--bad); }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 13.5px; color: var(--dim); }
+.legend span { display: inline-flex; gap: 7px; align-items: center; }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.stage { background: #0c0a10; border: 1px solid var(--line); max-width: 100%; }
+.stage canvas { width: 100%; height: auto; aspect-ratio: 160 / 200; display: block; image-rendering: pixelated; }
+.ctl { display: grid; gap: 14px; min-width: 0; }
+.ctl .row { display: grid; gap: 6px; }
+.readout { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { font-size: 12.5px; border: 1px solid var(--line); padding: 2px 9px; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) { .hero { grid-template-columns: 1fr; } }
+
+/* flow diagram */
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.node { background: var(--panel); border: 1px solid var(--line); padding: 8px 12px; font-size: 13.5px; color: var(--dim); max-width: 230px; }
+.node b { display: block; font-family: var(--display); font-weight: 500; color: var(--fg); }
+.arrow { color: var(--accent); font-family: var(--display); }
+
+/* cards */
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+#q { background: var(--panel2); border: 1px solid var(--line); padding: 7px 10px; min-width: 0; flex: 1 1 220px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); padding: 12px 14px; display: grid; gap: 7px; align-content: start; min-width: 0; }
+.card.removed { opacity: .82; }
+.card.removed h3 { text-decoration: line-through; text-decoration-color: var(--bad); }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
+.chip { font-size: 11.5px; color: var(--dim); border: 1px solid var(--line); padding: 1px 7px; }
+.chip.cat { color: var(--accent); border-color: var(--accent); }
+.card p { font-size: 14px; }
+.card .use { color: var(--fg); }
+.note { font-size: 13.5px; padding: 6px 9px; border-left: 3px solid var(--warn); background: var(--panel2); color: var(--fg); }
+.note.rm { border-left-color: var(--bad); }
+.note b { color: var(--warn); }
+.note.rm b { color: var(--bad); }
+.card details summary { cursor: pointer; font-size: 13px; color: var(--accent); }
+.card details .tw { overflow-x: auto; margin-top: 6px; }
+.card details table { min-width: 0; font-size: 13px; }
+.card details th, .card details td { padding: 5px 7px; }
+.ids { font-size: 12px; color: var(--dim); }
+.scr { font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.shotlink { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: zoom-in; font-size: 13px; }
+.empty { color: var(--dim); font-size: 14px; }
+
+/* tables */
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.wide { min-width: 760px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+td:first-child { font-family: var(--display); white-space: nowrap; }
+td small { display: block; color: var(--dim); font-size: 12px; }
+
+/* charger ladder */
+.ladder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.step { background: var(--panel); border: 1px solid var(--line); padding: 12px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.step .t { font-family: var(--display); font-size: 18px; }
+.step ul { margin: 0; padding-left: 18px; color: var(--dim); font-size: 13.5px; display: grid; gap: 3px; }
+.step .plus { color: var(--good); font-size: 12px; }
+@media (max-width: 820px) { .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 460px) { .ladder { grid-template-columns: 1fr; } }
+
+/* looks */
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.look { background: var(--panel); border: 1px solid var(--line); display: grid; align-content: start; min-width: 0; }
+.look .shot { border: 0; border-bottom: 1px solid var(--line); }
+.look canvas { width: 100%; max-width: 100%; height: auto; aspect-ratio: 160 / 200; display: block; image-rendering: pixelated; background: #0c0a10; border-bottom: 1px solid var(--line); }
+.look .txt { padding: 12px 14px; display: grid; gap: 8px; }
+.look .tag { font-family: var(--display); color: var(--accent); font-size: 14px; }
+.look p { font-size: 13.5px; }
+
+/* fee calculator */
+.calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 18px; background: var(--panel); border: 1px solid var(--line); padding: 16px; }
+.calc .inputs { display: grid; gap: 12px; min-width: 0; }
+.calc .out { display: grid; gap: 10px; align-content: start; }
+.big { font-family: var(--display); font-size: 40px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.bar { height: 12px; background: var(--panel2); border: 1px solid var(--line); display: flex; }
+.bar span { display: block; height: 100%; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 720px) { .calc { grid-template-columns: 1fr; } }
+
+/* decisions + questions */
+.log { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.log > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.log time { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 12.5px; padding-top: 2px; }
+.log b { color: var(--fg); }
+.log span { color: var(--dim); }
+ol.qs { margin: 0; padding-left: 22px; display: grid; gap: 9px; max-width: 80ch; }
+ol.qs li { color: var(--dim); font-size: 14px; }
+ol.qs li b { color: var(--fg); }
+
+.shot { margin: 0; background: #0c0a10; border: 1px solid var(--line); display: grid; min-width: 0; }
+.shot img { width: 100%; height: auto; display: block; cursor: zoom-in; }
+.shot figcaption { font-size: 12.5px; color: var(--dim); padding: 6px 9px; border-top: 1px solid var(--line); }
+.hero .shot img { aspect-ratio: 16 / 9; object-fit: cover; }
+.pics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pics img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; border: 1px solid var(--line); background: #0c0a10; cursor: zoom-in; }
+.pics img.ui { object-fit: contain; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.gallery .shot img { aspect-ratio: 16 / 10; object-fit: cover; }
+.gallery .shot img.ui { object-fit: contain; }
+#zoom { position: fixed; inset: 0; z-index: 20; background: rgba(8, 6, 12, .92); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); cursor: zoom-out; }
+#zoom[hidden] { display: none; }
+#zoom img { max-width: 100%; max-height: 86vh; image-rendering: auto; border: 1px solid var(--line); }
+#zoom p { text-align: center; margin-top: 8px; color: var(--fg); }
+.art img { width: 100%; height: auto; image-rendering: pixelated; border: 1px solid var(--line); display: block; }
+.links { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.links a { display: grid; gap: 4px; background: var(--panel); border: 1px solid var(--line); padding: 12px 14px; text-decoration: none; color: var(--fg); }
+.links a:hover, .links a:focus-visible { border-color: var(--accent); outline: none; }
+.links span { color: var(--dim); font-size: 13.5px; }
+</style>
+
+<style>
+.da-site { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; background: #0c0a10; border-bottom: 1px solid #2f2a3b; padding-block: 8px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); font-family: "Inter", system-ui, sans-serif; font-size: 14px; }
+.da-site b { font-family: "Pixelify Sans", "Courier New", monospace; font-weight: 700; color: #ece8f4; margin-right: 6px; }
+.da-site a { color: #bdb6cc; text-decoration: none; padding: 3px 0; border-bottom: 2px solid transparent; }
+.da-site a:hover, .da-site a:focus-visible { color: #ece8f4; outline: none; border-bottom-color: #2f2a3b; }
+.da-site a[aria-current="page"] { color: #ff6fb4; border-bottom-color: #ff6fb4; }
+/* block rail: every block as a thumbnail + name; fixed on the left on wide screens, a scrolling strip under the top bar on phones */
+.da-rail { position: fixed; left: 0; top: 0; bottom: 0; width: 148px; box-sizing: border-box; overflow-y: auto; z-index: 6; background: #0c0a10; border-right: 1px solid #2f2a3b;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 8px 10px max(8px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; font: 13px/1.25 "Inter", system-ui, sans-serif; }
+.da-rail a { display: grid; gap: 3px; color: #bdb6cc; text-decoration: none; padding: 4px; border: 1px solid transparent; }
+.da-rail a:hover, .da-rail a:focus-visible { color: #ece8f4; border-color: #2f2a3b; outline: none; }
+.da-rail a[aria-current="page"] { color: #ff6fb4; border-color: #ff6fb4; background: #1b1824; }
+.da-rail img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #121019; }
+.da-rail .home { font-family: "Pixelify Sans", "Courier New", monospace; font-size: 16px; color: #ece8f4; padding: 6px 4px; }
+.da-rail .grp { color: #8a8398; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 8px 4px 2px; }
+.da-rail .fork-group { display: contents; }
+@media (min-width: 900px) { body { padding-left: 148px !important; } }
+@media (max-width: 899px) {
+  .da-rail { position: static; width: auto; flex-direction: row; align-items: stretch; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid #2f2a3b;
+    padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+  .da-rail a { flex: 0 0 96px; font-size: 12px; }
+  .da-rail .grp { flex: 0 0 auto; align-self: center; }
+  .da-rail .home { display: none; } /* the top bar has Home */
+}
+html.embed .da-rail { display: none !important; }
+html.embed body { padding-left: 0 !important; }
+</style>
+<div class="da-site" role="navigation" aria-label="Site"><b>Draconic Ascension</b><a href="index.html" aria-current="page">Home</a><a href="viewer.html">All blocks in 3D</a><a href="screens.html">All screens</a></div>
+<nav class="da-rail" aria-label="Blocks"><a class="home" href="index.html">Draconic Ascension</a><a href="block.html#rift-crystal"><img src="thumbs/rift-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Crystal</span></a><a href="block.html#void-crystal"><img src="thumbs/void-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Void Crystal</span></a><a href="block.html#rift-meter"><img src="thumbs/rift-meter.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Meter</span></a><a href="block.html#compact-core"><img src="thumbs/compact-core.webp" alt="" width="160" height="120" loading="lazy"><span>Compact Core</span></a><a href="block.html#field-crystal"><img src="thumbs/field-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Field Crystal</span></a><a href="block.html#rift-charger"><img src="thumbs/rift-charger.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Charger</span></a><a href="block.html#ward-crystal"><img src="thumbs/ward-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Ward Crystal</span></a><a href="block.html#crystal-catalyst"><img src="thumbs/crystal-catalyst.webp" alt="" width="160" height="120" loading="lazy"><span>Crystal Catalyst</span></a><a href="block.html#fusion-conductor"><img src="thumbs/fusion-conductor.webp" alt="" width="160" height="120" loading="lazy"><span>Fusion Conductor</span></a><a href="block.html#core-monitor"><img src="thumbs/core-monitor.webp" alt="" width="160" height="120" loading="lazy"><span>Core Monitor</span></a><a href="block.html#rift-magnet"><img src="thumbs/rift-magnet.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Magnet</span></a><a href="block.html#items"><img src="thumbs/items.webp" alt="" width="160" height="120" loading="lazy"><span>Items</span></a></nav>
+<script>(function () { // highlight the current page in the rail and scroll it into the rail's view
+  var r = document.currentScript.previousElementSibling, f = location.pathname.split("/").pop() || "index.html";
+  var cur = f === "block.html" ? "block.html#" + (location.hash.slice(1) || "rift-crystal") : f;
+  [].forEach.call(r.querySelectorAll("a"), function (a) { if (a.getAttribute("href") !== cur) return; a.setAttribute("aria-current", "page");
+    if (r.scrollHeight > r.clientHeight) r.scrollTop = a.offsetTop - 60; else r.scrollLeft = a.offsetLeft - 40; });
+})();</script>
+<div class="wrap">
+  <header style="display:grid;gap:10px">
+    <span class="lbl">Draconic Ascension 1.4.0 · Minecraft 26.1.2 · 2026-11-28</span>
+    <h1>Every Draconic Ascension block, in one place</h1>
+    <p>In testing, not released; updated after the 2026-11-28 rework. What each block and item does, its tiers, how to use it, and where it stands: in the 1.4.0 test build, or removed in the rework. This page is the single source of truth. Numbers are the default config and come from the source code. Every picture is a real in-game screenshot from a test world; click one to see it full size.</p>
+    <div class="legend" id="legend" aria-label="Status counts"></div>
+  </header>
+
+  <nav aria-label="Sections"><a href="#crystal">Crystal</a><a href="#blocks">Blocks</a><a href="#tiers">Tiers</a><a href="#charging">Charger</a><a href="#looks">Looks</a><a href="#gallery">Gallery</a><a href="#fee">Fees</a><a href="#more">More</a></nav>
+
+  <section id="crystal">
+    <h2>The Rift Crystal</h2>
+    <div class="hero">
+      <figure class="shot" style="align-self:start"><img id="heroImg" src="img/rift_crystal_tiers.webp" alt="Draconic and Chaotic Rift Crystals with their portal rings" data-cap="Draconic and Chaotic Rift Crystals, idle"><figcaption id="heroCap">Draconic and Chaotic Rift Crystals, idle</figcaption></figure>
+      <div class="ctl">
+        <div class="row"><span class="lbl">View</span>
+          <div class="seg" id="heroSeg" role="group" aria-label="Rift Crystal view"></div></div>
+        <div class="row"><span class="lbl">Tier</span>
+          <div class="seg" id="tierSeg" role="group" aria-label="Tier"></div></div>
+        <div class="readout"><span class="pill" id="r-rate"></span><span class="pill" id="r-fee"></span><span class="pill" id="r-reach"></span><span class="pill" id="r-links"></span></div>
+        <p style="font-size:13px">A floating End-portal ring (option B), 3/4 block wide and 1.07 blocks above the crystal, tilted and slowly turning. While power moves a Draconic-style beam runs from the crystal into the ring and up to the sky (the sky beam can be switched off). Each tier has its own base colour. A Rift Crystal links into a Draconic crystal network with the Crystal Binder and takes as many links as a relay of its tier.</p>
+        <p style="font-size:13px"><a href="viewer.html">Open the 3D viewer</a>: turn it, change tier, state, flow and colour, built from the mod's own model and renderer.</p>
+      </div>
+    </div>
+    <div class="flow" aria-label="Power path">
+      <div class="node"><b>Generators</b>or a Draconic crystal network</div><span class="arrow">→</span>
+      <div class="node"><b>Crystal · Input</b>sends into the channel</div><span class="arrow">→</span>
+      <div class="node"><b>Channel</b>Compact Cores set to channel storage hold spare power</div><span class="arrow">→</span>
+      <div class="node"><b>Crystal · Output</b>takes from the channel</div><span class="arrow">→</span>
+      <div class="node"><b>Machines</b>or a Charger, Magnet, Void</div>
+    </div>
+    <p>A channel belongs to a player or a team and lives on the server, not in a block. Visibility: Private (owner and the allow list), Team, or Public (anyone joins). Roles: Owner, Manager, Member. Blocked keeps one player off, even on a Team or Public channel. Outputs share by Priority, Round-robin, Fill evenly or Lowest % first; an Overflow output only gets what's left.</p>
+  </section>
+
+  <section id="blocks">
+    <h2>Blocks and items</h2>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search, e.g. magnet, core, card, ward" aria-label="Search blocks and items">
+      <div class="seg" id="stSeg" role="group" aria-label="Status"></div>
+    </div>
+    <div class="filters"><div class="seg" id="catSeg" role="group" aria-label="Category"></div></div>
+    <div class="cards" id="cards"></div>
+    <p class="empty" id="none" hidden>Nothing matches. Clear the search or pick All.</p>
+  </section>
+
+  <section id="tiers">
+    <h2>Tier ladder</h2>
+    <p>Every tiered DA block side by side, default config, as in the 1.4.0 test build.</p>
+    <div class="tw"><table class="wide">
+      <thead><tr><th>Tier</th><th>Rift Crystal</th><th>Fee x</th><th>Rift Charger</th><th>Rift Magnet</th><th>Compact Energy Core</th><th>Field Crystal</th><th>Ward Crystal</th></tr></thead>
+      <tbody>
+        <tr><td>Basic</td><td>4,096 OP/t<small>500 blocks, same dimension</small></td><td>1</td><td>Stand-on pad<small>32k OP/t per player, 32k total</small></td><td>none</td><td>none</td><td>radius up to 4</td><td>1 chunk out (3x3)<small>9 chunks, 0 extra loaded</small></td></tr>
+        <tr><td>Wyvern</td><td>256,000 OP/t<small>2,000 blocks</small></td><td>0.75</td><td>+ area box, reach 8<small>64k per player, 128k total</small></td><td>8 blocks<small>50,000 XP tank</small></td><td>64M OP<small>512k OP/t</small></td><td>radius up to 6</td><td>3 chunks (7x7)<small>25 chunks, 2 extra loaded</small></td></tr>
+        <tr><td>Draconic</td><td>8,000,000 OP/t<small>whole dimension</small></td><td>0.5</td><td>+ Link Cards, whole dimension<small>area 16, 8 cards, 1,000 OP/t each; 1M / 4M</small></td><td>16 blocks<small>250,000 XP</small></td><td>1G OP<small>4M OP/t</small></td><td>radius up to 8</td><td>7 chunks (15x15)<small>100 chunks, 6 extra loaded</small></td></tr>
+        <tr><td>Chaotic</td><td>128,000,000 OP/t<small>anywhere, crosses dimensions</small></td><td>0.25</td><td>+ Link Cards, any dimension<small>area 32, 32 cards, 4,000 OP/t each; 16M / 64M</small></td><td>32 blocks<small>1,500,000 XP</small></td><td>16G OP<small>32M OP/t</small></td><td>radius up to 12</td><td>12 chunks (25x25)<small>300 chunks, 12 extra loaded</small></td></tr>
+        <tr><td>Creative</td><td>unlimited<small>also the Void crystal</small></td><td>0 (no fee)</td><td>none</td><td>none</td><td>none</td><td>none</td><td>none</td></tr>
+      </tbody>
+    </table></div>
+    <p style="font-size:13px">Fee x is the crystal's fee multiplier; a transfer pays the mean of its two ends. Charger numbers are per player / total OP/t. Lower-tier crystals cross dimensions with the Rift Dimensional Upgrade. Magnet reach is the furthest any edge of its box may be. Field Crystal radius limits are config values (<code>draconicascension-gadgets.toml</code>, <code>fieldCrystal.*MaxRadius</code>, default 4 / 6 / 8 / 12). Ward cost: 1,000 OP/t per warded chunk plus surcharges.</p>
+  </section>
+
+  <section id="charging">
+    <h2>Rift Charger</h2>
+    <p>Built in the 1.4.0 test build. One Rift Charger in four tiers; each tier keeps what the lower tiers do. Charging goes straight into gear and follows each player's charging page. Power comes from a Draconic relay, wireless or I/O crystal linked with the Crystal Binder (up to 4 links, fill only), cables, a battery in its discharge slot, or a Rift channel picked in its screen. Its charge slot charges any item put in it.</p>
+    <div class="ladder">
+      <div class="step"><span class="t" style="color:#7fb6ff">Basic</span><span class="lbl">Pad</span><ul><li>Charges players standing on it.</li><li>32k OP/t per player, 32k total.</li><li>No card, no upkeep.</li></ul></div>
+      <div class="step"><span class="t" style="color:#b88aff">Wyvern</span><span class="plus">+ Pad</span><span class="lbl">Area box</span><ul><li>A box you set, like the Magnet's: reach 8, starts at 4 out on every side.</li><li>Charges everyone allowed who is inside.</li><li>64k OP/t per player, 128k total. No card, no upkeep.</li></ul></div>
+      <div class="step"><span class="t" style="color:#ffa04a">Draconic</span><span class="plus">+ Pad + area (reach 16)</span><span class="lbl">Whole dimension</span><ul><li>Players with a Link Card paired here.</li><li>Up to 8 cards.</li><li>Upkeep 1,000 OP/t per card while its owner is online.</li><li>1M OP/t per player, 4M total.</li></ul></div>
+      <div class="step"><span class="t" style="color:#ff5a6e">Chaotic</span><span class="plus">+ Pad + area (reach 32) + dimension</span><span class="lbl">Every dimension</span><ul><li>Link Cards in any dimension, +15% fee across dimensions.</li><li>Up to 32 cards.</li><li>Upkeep 4,000 OP/t per card while its owner is online.</li><li>16M OP/t per player, 64M total.</li></ul></div>
+    </div>
+    <p>Who it charges: the owner picks only me, my team, or anyone; that applies to the pad, the area and pairing. Fee: 10% on power from the Charger's own buffer, or the channel's own fee when it draws live from a channel, never both. Only the charger that actually sends power pays.</p>
+    <div class="flow" aria-label="Link Card steps">
+      <div class="node"><b>1 · Bind</b>Right-click the air with a blank Link Card: it is yours. A card bound to someone else only says whose it is.</div><span class="arrow">→</span>
+      <div class="node"><b>2 · Pair</b>Right-click a Draconic or Chaotic Charger with it (a blank card binds first). Pairing elsewhere moves it.</div><span class="arrow">→</span>
+      <div class="node"><b>3 · Carry</b>Keep it in your inventory or a Curios slot. Only you get charged.</div><span class="arrow">→</span>
+      <div class="node"><b>4 · Manage</b>The Charger lists paired cards: status, Primary / Backup, priority, Revoke.</div>
+    </div>
+    <div class="tw"><table class="wide">
+      <thead><tr><th>Part</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>Backup power</td><td>Your paired charger is your Primary. Pads and areas you stand in act as Backups and only cover what is missing. Chat tells you when charging switches.</td></tr>
+        <tr><td>Charging page (key K)</td><td>Groups on or off, pinned slots, charging order, only below X%, skip batteries, pause all, list of your chargers with Locate, Revoke all my cards.</td></tr>
+        <tr><td>Recipes</td><td>Basic: shaped crafting from Draconium ingots, a heavy weighted pressure plate, ender pearls, a Draconium core and a redstone block. Wyvern: Fusion with the Basic charger as the catalyst; Draconic and Chaotic by Fusion from the tier below. Settings stay on the item and through the upgrade.</td></tr>
+        <tr><td>Replaced</td><td>The 3-tier Charger with card slots, Binding Cards and the Rift Link module. Old Binding Cards became Link Cards; the Rift Link module is gone.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="looks">
+    <h2>Picked looks</h2>
+    <p>Picked on 2026-11-28 from a set of block redesign mockups. All three are built in the 1.4.0 test build. These are in-game screenshots of the built blocks; the Rift Crystal's ring (option B) is at the top of this page.</p>
+    <div class="looks" id="lookGrid">
+      <article class="look"><figure class="shot"><img src="img/compact_core_charged_thumb.webp" alt="Mini Energy Core · Compact Energy Core" data-cap="Mini Energy Core · Compact Energy Core" loading="lazy"></figure><div class="txt"><span class="tag">Mini Energy Core · Compact Energy Core</span><p>Picked as the C2 Orbit Core; in game it became a mini Draconic Energy Core: Draconic's core model and swirl shader on a slab. The orb grows and brightens with fill; 1 / 2 / 3 stabilizer-style rings for Wyvern / Draconic / Chaotic. Chaotic uses Draconic's tier 8 orange.</p></div></article>
+      <article class="look"><figure class="shot"><img src="img/compact_core_wyvern.webp" alt="Mini Energy Core · Wyvern" data-cap="Mini Energy Core · Wyvern" loading="lazy"></figure><div class="txt"><span class="tag">Mini Energy Core · Wyvern</span><p>Wyvern tier: one ring, Draconic's default cyan and purple core colours.</p></div></article>
+      <article class="look"><figure class="shot"><img src="img/rift_magnet_thumb.webp" alt="M3 Pulse Antenna · Rift Magnet" data-cap="M3 Pulse Antenna · Rift Magnet" loading="lazy"></figure><div class="txt"><span class="tag">M3 Pulse Antenna · Rift Magnet</span><p>A mast with 1 / 2 / 3 crossbars by tier. Pulses grow to the edge of the pull box only while Show area is on. The solid box outline needs Show area on and a Crystal Binder or wrench in hand.</p></div></article>
+      <article class="look"><figure class="shot"><img src="img/rift_charger_player_thumb.webp" alt="H2 Charge Pad · Rift Charger" data-cap="H2 Charge Pad · Rift Charger" loading="lazy"></figure><div class="txt"><span class="tag">H2 Charge Pad · Rift Charger</span><p>A slab pad; rings rise around the player standing on it. Higher tiers add the area box, Link Cards and other dimensions.</p></div></article>
+    </div>
+  </section>
+
+  <section id="fee">
+    <h2>Fee calculator</h2>
+    <div class="calc">
+      <div class="inputs">
+        <div class="two">
+          <div style="display:grid;gap:6px"><label class="lbl" for="tA">Sending crystal tier</label><select id="tA"></select></div>
+          <div style="display:grid;gap:6px"><label class="lbl" for="tB">Receiving crystal tier</label><select id="tB"></select></div>
+        </div>
+        <div style="display:grid;gap:6px"><span class="lbl">Dimension</span><div class="seg" role="group" aria-label="Dimension"><button id="dm-same" aria-pressed="true">Same dimension</button><button id="dm-cross" aria-pressed="false">Other dimension</button></div></div>
+        <div style="display:grid;gap:6px"><label class="lbl" for="dist">Distance: <span id="distv"></span></label><input id="dist" type="range" min="0" max="20000" step="250" value="3000"></div>
+        <div class="two">
+          <div style="display:grid;gap:6px"><span class="lbl">Used for</span><div class="seg" role="group" aria-label="Purpose"><button id="pu-block" aria-pressed="true">Blocks</button><button id="pu-charge" aria-pressed="false">Player charging</button></div></div>
+          <div style="display:grid;gap:6px"><span class="lbl">Surge</span><div class="seg" role="group" aria-label="Surge"><button id="sg-off" aria-pressed="true">Off</button><button id="sg-on" aria-pressed="false">On</button></div></div>
+        </div>
+        <div style="display:grid;gap:6px"><label class="lbl" for="amt">Sending (OP/t)</label><input id="amt" type="number" min="0" step="1000" value="1000000"></div>
+      </div>
+      <div class="out" aria-live="polite">
+        <span class="lbl">Fee</span>
+        <span class="big" id="feePct">0%</span>
+        <div class="bar" aria-hidden="true"><span id="barDel" style="background:var(--good)"></span><span id="barFee" style="background:var(--accent)"></span></div>
+        <div class="readout"><span class="pill" id="o-del"></span><span class="pill" id="o-lost"></span></div>
+        <p style="font-size:13px" id="o-note"></p>
+      </div>
+    </div>
+    <p style="font-size:13px">1.4.0 default config (<code>RiftLogic.Tuning.DEFAULT</code>): 2% next door, +0.5% per 1,000 blocks, at most 6% in one dimension, 8% across dimensions (x1.5 when a lower tier crosses with the Dimensional Upgrade). That is multiplied by the mean of the two ends' tier multipliers (Basic 1, Wyvern 0.75, Draconic 0.5, Chaotic 0.25, Creative 0). Surge then adds 4%, and player charging multiplies the result by 1.5. A Creative crystal at either end: no fee. A server can switch to a flat OP per tick instead.</p>
+  </section>
+
+  <section id="gallery">
+    <h2>Gallery</h2>
+    <p>Every in-game shot from a test world, blocks first, then their screens. Click one to see it full size. Player names are blurred.</p>
+    <div class="gallery">
+      <figure class="shot"><img src="img/rift_crystals_flow.webp" alt="Rift Crystals moving power" data-cap="Rift Crystals moving power" loading="lazy"><figcaption>Rift Crystals moving power</figcaption></figure>
+      <figure class="shot"><img src="img/rift_crystal_tiers.webp" alt="Rift Crystal tiers" data-cap="Rift Crystal tiers" loading="lazy"><figcaption>Rift Crystal tiers</figcaption></figure>
+      <figure class="shot"><img src="img/compact_core_chaotic.webp" alt="Chaotic Compact Energy Core" data-cap="Chaotic Compact Energy Core" loading="lazy"><figcaption>Chaotic Compact Energy Core</figcaption></figure>
+      <figure class="shot"><img src="img/compact_core_wyvern.webp" alt="Wyvern Compact Energy Core" data-cap="Wyvern Compact Energy Core" loading="lazy"><figcaption>Wyvern Compact Energy Core</figcaption></figure>
+      <figure class="shot"><img src="img/rift_magnet.webp" alt="Rift Magnet" data-cap="Rift Magnet" loading="lazy"><figcaption>Rift Magnet</figcaption></figure>
+      <figure class="shot"><img src="img/rift_charger_player.webp" alt="Rift Charger with a player on it" data-cap="Rift Charger with a player on it" loading="lazy"><figcaption>Rift Charger with a player on it</figcaption></figure>
+      <figure class="shot"><img src="img/field_crystal.webp" alt="Field Crystal" data-cap="Field Crystal" loading="lazy"><figcaption>Field Crystal</figcaption></figure>
+      <figure class="shot"><img src="img/ward_crystal.webp" alt="Ward Crystal" data-cap="Ward Crystal" loading="lazy"><figcaption>Ward Crystal</figcaption></figure>
+      <figure class="shot"><img src="img/crystal_catalyst.webp" alt="Crystal Catalyst" data-cap="Crystal Catalyst" loading="lazy"><figcaption>Crystal Catalyst</figcaption></figure>
+      <figure class="shot"><img src="img/fusion_conductor.webp" alt="Fusion Conductor" data-cap="Fusion Conductor" loading="lazy"><figcaption>Fusion Conductor</figcaption></figure>
+      <figure class="shot"><img src="img/core_monitor_2x2.webp" alt="Core Monitor 2x2" data-cap="Core Monitor 2x2" loading="lazy"><figcaption>Core Monitor 2x2</figcaption></figure>
+      <figure class="shot"><img src="img/core_monitor_3x1.webp" alt="Core Monitor 3x1" data-cap="Core Monitor 3x1" loading="lazy"><figcaption>Core Monitor 3x1</figcaption></figure>
+      <figure class="shot"><img src="img/core_monitor_4x4.webp" alt="Core Monitor 4x4" data-cap="Core Monitor 4x4" loading="lazy"><figcaption>Core Monitor 4x4</figcaption></figure>
+      <figure class="shot"><img class="ui" src="img/rift_screen_channel.webp" alt="Rift Crystal screen" data-cap="Rift Crystal screen" loading="lazy"><figcaption>Rift Crystal screen</figcaption></figure>
+      <figure class="shot"><img class="ui" src="img/rift_void_screen.webp" alt="Void Crystal screen" data-cap="Void Crystal screen" loading="lazy"><figcaption>Void Crystal screen</figcaption></figure>
+      <figure class="shot"><img class="ui" src="img/compact_core_screen.webp" alt="Compact Core screen" data-cap="Compact Core screen" loading="lazy"><figcaption>Compact Core screen</figcaption></figure>
+      <figure class="shot"><img class="ui" src="img/rift_magnet_screen.webp" alt="Rift Magnet screen" data-cap="Rift Magnet screen" loading="lazy"><figcaption>Rift Magnet screen</figcaption></figure>
+      <figure class="shot"><img class="ui" src="img/rift_charger_screen.webp" alt="Rift Charger screen" data-cap="Rift Charger screen" loading="lazy"><figcaption>Rift Charger screen</figcaption></figure>
+      <figure class="shot"><img class="ui" src="img/field_crystal_screen.webp" alt="Field Crystal screen" data-cap="Field Crystal screen" loading="lazy"><figcaption>Field Crystal screen</figcaption></figure>
+      <figure class="shot"><img class="ui" src="img/ward_map.webp" alt="Ward Crystal map" data-cap="Ward Crystal map" loading="lazy"><figcaption>Ward Crystal map</figcaption></figure>
+      <figure class="shot"><img class="ui" src="img/crystal_catalyst_screen.webp" alt="Crystal Catalyst screen" data-cap="Crystal Catalyst screen" loading="lazy"><figcaption>Crystal Catalyst screen</figcaption></figure>
+      <figure class="shot"><img class="ui" src="img/fusion_conductor_screen.webp" alt="Fusion Conductor screen" data-cap="Fusion Conductor screen" loading="lazy"><figcaption>Fusion Conductor screen</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="art" class="art">
+    <h2>Textures and icons</h2>
+    <details><summary style="cursor:pointer;color:var(--accent)">Show the texture sheet (from before the rework)</summary>
+    <p style="margin-block:8px">Every new texture and screen icon from the 1.4.0 build sessions, enlarged 4x. It still shows blocks that are now removed (Relay, Cell, Alarm, Keystone, Binder, Binding Cards) and the old looks; the gallery above is current.</p>
+    <img src="rift-art-preview.png" alt="Sheet of all new Rift block textures and screen icons" loading="lazy">
+    </details>
+  </section>
+
+  <section id="more">
+    <h2>More</h2>
+    <div class="links">
+      <a href="viewer.html#compact-core"><b>Compact Energy Core in 3D</b><span>Live 3D core built from the mod's slab models and Draconic's core model and swirl shader: tier, fill, next to in-game photos.</span></a>
+      <a href="viewer.html#rift-magnet"><b>Rift Magnet in 3D</b><span>Live 3D Pulse Antenna from the mod's models: tier, on / off, Show area pulses, binder outline and pull box size, next to the in-game photo.</span></a>
+      <a href="viewer.html#field-crystal"><b>Field Crystal in 3D</b><span>Live 3D crystal from the mod's slab models and Draconic's half crystal: tier, area box, power arcs to stand-in machines, blocked state.</span></a>
+      <a href="viewer.html#rift-charger"><b>Rift Charger in 3D</b><span>Live 3D Charge Pad from the mod's models: tier, a stand-in player with the rising rings and sparkles, area box.</span></a>
+      <a href="viewer.html#void-crystal"><b>Creative Rift Void Crystal in 3D</b><span>The Rift Crystal renderer's void look: violet on its own, channel colour on one.</span></a>
+      <a href="viewer.html#rift-meter"><b>Rift Meter in 3D</b><span>The plain Meter block from the mod's model and textures.</span></a>
+      <a href="viewer.html#ward-crystal"><b>Ward Crystal in 3D</b><span>Rose crystal, gyroscope rings and lattice dome; Running, Low power, Down and Off.</span></a>
+      <a href="viewer.html#crystal-catalyst"><b>Crystal Catalyst in 3D</b><span>Scanner plinth with its turning map and radar sweep, plus the world overlay on a sample network.</span></a>
+      <a href="viewer.html#fusion-conductor"><b>Fusion Conductor in 3D</b><span>Storm Arc look: ice crystal, ring, arcs and injector beams over a stand-in core, idle or crafting.</span></a>
+      <a href="viewer.html#core-monitor"><b>Core Monitor in 3D</b><span>Every screen size from 1x1 to 4x4, laid out like the mod's renderer, with sample numbers.</span></a>
+      <a href="screens.html#core_monitor"><b>Core Monitor screen, interactive</b><span>The reworked settings window on the screens page: every tab works on sample data, next to the wall screen it controls and the in-game screenshots.</span></a>
+      <a href="viewer.html#items"><b>Items in 3D</b><span>Rift Link Card and Rift Dimensional Upgrade from their item models and textures.</span></a>
+      <a href="viewer.html#rift-crystal"><b>Rift Crystal in 3D</b><span>Live 3D crystal from the mod's model, textures and renderer maths, next to in-game photos. Same viewer, pick the block at the top.</span></a>
+      <a href="screens.html"><b>Screens</b><span>Every DA block screen rebuilt and working on sample data (Rift Crystal, Meter and Void, Compact Core, Magnet, Charger, Charging page, Field Crystal, Ward, Catalyst, Fusion Conductor), each beside its exact in-game screenshot.</span></a>
+    </div>
+    <p style="font-size:13px">Every block and item is in the Draconic Ascension creative tab. Pick any DA block up with its settings: sneak + right-click with any <code>#c:tools/wrench</code>. Configs: <code>config/draconicascension-common.toml</code>, <code>-rift.toml</code>, <code>-gadgets.toml</code>, and <code>world/serverconfig/draconicascension-rift-charging.toml</code>.</p>
+  </section>
+</div>
+<div id="zoom" hidden role="dialog" aria-label="Full size picture"><div><img alt=""><p></p></div></div>
+
+<script>
+const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + "G" : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + "k" : String(Math.round(n));
+const TIERS = [
+  { n: "Basic", rate: 4096, reach: "500 blocks", ring: .65, cross: false },
+  { n: "Wyvern", rate: 256000, reach: "2,000 blocks", ring: 1, cross: false },
+  { n: "Draconic", rate: 8e6, reach: "whole dimension", ring: 1, cross: false },
+  { n: "Chaotic", rate: 128e6, reach: "anywhere", ring: 1, cross: true },
+  { n: "Creative", rate: Infinity, reach: "anywhere", ring: 1, cross: true },
+];
+const $ = id => document.getElementById(id);
+const press = (ids, on) => ids.forEach(i => $(i).setAttribute("aria-pressed", i === on));
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+// ---- hero: in-game photos + tier readout
+const VIEWS = [
+  ["Tiers", "img/rift_crystal_tiers.webp", "Draconic and Chaotic Rift Crystals, idle"],
+  ["Power moving", "img/rift_crystals_flow.webp", "Rift Crystals moving power: beams into the rings and up to the sky"],
+  ["Crystal screen", "img/rift_screen_channel.webp", "A crystal's screen: channel page"],
+  ["Void screen", "img/rift_void_screen.webp", "Creative Rift Void Crystal screen"],
+];
+let tier = 2;
+VIEWS.forEach(([n, src, cap], i) => { const b = el("button", null, n); b.id = "view-" + i; b.setAttribute("aria-pressed", i === 0); b.onclick = () => { const im = $("heroImg"); im.src = src; im.alt = cap; im.dataset.cap = cap; im.classList.toggle("ui", /screen/.test(src)); $("heroCap").textContent = cap; [...$("heroSeg").children].forEach(x => x.setAttribute("aria-pressed", x === b)); }; $("heroSeg").appendChild(b); });
+const LINKS = [8, 16, 32, 64, 64], TFEE = [1, .75, .5, .25, 0];
+TIERS.forEach((t, i) => { const b = el("button", null, t.n); b.id = "tier-" + i; b.setAttribute("aria-pressed", i === tier); b.onclick = () => { tier = i; [...$("tierSeg").children].forEach(x => x.setAttribute("aria-pressed", x === b)); readout(); }; $("tierSeg").appendChild(b); });
+function readout() {
+  const t = TIERS[tier];
+  $("r-rate").textContent = "Rate " + (isFinite(t.rate) ? fmt(t.rate) + " OP/t" : "unlimited");
+  $("r-fee").textContent = "Fee x" + TFEE[tier];
+  $("r-reach").textContent = "Reach " + t.reach + (t.cross ? ", other dimensions" : "");
+  $("r-links").textContent = "Crystal links " + LINKS[tier];
+}
+readout();
+
+// ---- click any photo for full size (thumbs open their full-size shot)
+document.addEventListener("click", e => {
+  const z = document.getElementById("zoom");
+  if (!z.hidden) { z.hidden = true; return; }
+  const zb = e.target.closest("[data-zoom]");
+  if (zb) { z.querySelector("img").src = zb.dataset.zoom; z.querySelector("img").alt = zb.dataset.cap; z.querySelector("p").textContent = zb.dataset.cap; z.hidden = false; return; }
+  const im = e.target.closest(".shot img, .pics img");
+  if (!im) return;
+  z.querySelector("img").src = im.getAttribute("src").replace("_thumb", "");
+  z.querySelector("img").alt = im.alt;
+  z.querySelector("p").textContent = im.dataset.cap || im.alt;
+  z.hidden = false;
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.getElementById("zoom").hidden = true; });
+
+// ---- fee calculator (mirrors RiftLogic.feePct with Tuning.DEFAULT: tier mult, then surge, then purpose)
+["tA", "tB"].forEach((id, k) => { TIERS.forEach((t, i) => { const o = document.createElement("option"); o.value = i; o.textContent = t.n; $(id).appendChild(o); }); $(id).value = k ? 3 : 2; });
+let cross = false, purpose = 0, surge = false;
+$("dm-same").onclick = () => { cross = false; press(["dm-same", "dm-cross"], "dm-same"); fee(); };
+$("dm-cross").onclick = () => { cross = true; press(["dm-same", "dm-cross"], "dm-cross"); fee(); };
+$("pu-block").onclick = () => { purpose = 0; press(["pu-block", "pu-charge"], "pu-block"); fee(); };
+$("pu-charge").onclick = () => { purpose = 1; press(["pu-block", "pu-charge"], "pu-charge"); fee(); };
+$("sg-off").onclick = () => { surge = false; press(["sg-off", "sg-on"], "sg-off"); fee(); };
+$("sg-on").onclick = () => { surge = true; press(["sg-off", "sg-on"], "sg-on"); fee(); };
+["tA", "tB", "dist", "amt"].forEach(id => $(id).addEventListener("input", fee));
+const TMULT = [1, .75, .5, .25, 0];
+function feePct(a, b, dist) {
+  if (a === 4 || b === 4) return { pct: 0, note: "A Creative crystal at either end: no fee. " };
+  let pct, note = "";
+  if (cross) {
+    pct = 8;
+    if (!TIERS[a].cross || !TIERS[b].cross) { pct *= 1.5; note = "A lower tier crosses with the Dimensional Upgrade: cross fee x1.5. "; }
+  } else pct = Math.min(6, 2 + dist / 1000 * .5);
+  const m = (TMULT[a] + TMULT[b]) / 2;
+  pct *= m;
+  note += "Tier multiplier " + m + " (mean of " + TMULT[a] + " and " + TMULT[b] + "). ";
+  if (surge) pct += 4;
+  if (purpose === 1) pct *= 1.5;
+  return { pct, note };
+}
+function fee() {
+  const a = +$("tA").value, b = +$("tB").value, dist = +$("dist").value;
+  $("distv").textContent = cross ? "(not used across dimensions)" : dist.toLocaleString() + " blocks";
+  const { pct, note } = feePct(a, b, dist);
+  const amt = Math.max(0, +$("amt").value || 0), cap = Math.min(TIERS[a].rate, TIERS[b].rate), sent = Math.min(amt, cap);
+  const lost = pct > 0 ? Math.max(1, Math.ceil(sent * pct / 100)) : 0, del = Math.max(0, sent - lost);
+  $("feePct").textContent = (Math.round(pct * 100) / 100) + "%";
+  $("o-del").textContent = "Arrives " + fmt(del) + " OP/t";
+  $("o-lost").textContent = "Fee " + fmt(lost) + " OP/t";
+  $("barDel").style.width = (sent ? del / sent * 100 : 100) + "%";
+  $("barFee").style.width = (sent ? lost / sent * 100 : 0) + "%";
+  let n = note;
+  if (cross && (!TIERS[a].cross || !TIERS[b].cross)) n += "Basic, Wyvern and Draconic need the Dimensional Upgrade to cross. ";
+  if (amt > cap) n += "Capped at the slower crystal's rate (" + fmt(cap) + " OP/t). ";
+  if (!cross && dist > 2000 && (a < 2 || b < 2)) n += "Basic and Wyvern can't reach that far; use Draconic or higher. ";
+  else if (!cross && dist > 500 && (a === 0 || b === 0)) n += "A Basic crystal only reaches 500 blocks. ";
+  $("o-note").textContent = n || "Fee is rounded up and never zero, so crystal loops can't make free power.";
+}
+fee();
+
+// ---- block cards: st = built | changing | removed
+const T = (h, ...r) => ({ h, r });
+// block card -> its interactive screen rebuild (#id on screens.html) and its exact in-game screenshot (ingame/)
+const SCREENS = "screens.html";
+const UISCREEN = {
+  "Field Crystal": ["field_crystal", "field_crystal_all.png"], "Field Crystal: Oxygen and Food": ["field_crystal", "field_crystal_oxygen_food.png"],
+  "Ward Crystal": ["ward", "ward_crystal_power.png"], "Crystal Catalyst": ["catalyst", "crystal_catalyst_graph.png"],
+  "Fusion Conductor": ["fusion_conductor", "fusion_conductor_main.png"], "Core Monitor": ["core_monitor", null],
+  "Channels and the Network page": ["rift_crystal", "rift_crystal_extras.png"], "Basic Rift Crystal": ["rift_crystal", "rift_crystal_link.png"],
+  "Wyvern / Draconic / Chaotic Rift Crystal": ["rift_crystal", "rift_crystal_extras.png"], "Creative Rift Crystal": ["rift_crystal", "rift_crystal_extras.png"],
+  "Creative Rift Void Crystal": ["meter_void", "rift_void_void.png"], "Rift Meter": ["meter_void", "rift_meter_device.png"],
+  "Crystal charge and discharge slots": ["charger", "rift_slots_active.png"], "Rift Charger": ["charger", "rift_charger_draconic.png"],
+  "Charging page": ["charge_page", null], "Compact Energy Core": ["compact_core", "compact_core_main.png"], "Rift Magnet": ["magnet", "rift_magnet_main.png"],
+};
+const B = [
+  // Draconic network tools
+  { cat: "Draconic", st: "built", name: "Field Crystal", pics: [["field_crystal_thumb", "Field Crystal powering machines"], ["field_crystal_screen", "Field Crystal screen"]], chips: ["4 tiers"], what: "One crystal powers every energy machine in a box around it, fed from a Draconic energy crystal network. Its screen sets the box, the mode, redstone, and which machines get power.", use: "Link it into a crystal network with the Crystal Binder, set the box, done.", tiers: T(["Tier", "Box radius up to"], ["Basic", "4"], ["Wyvern", "6"], ["Draconic", "8"], ["Chaotic", "12"]) },
+  { cat: "Draconic", st: "built", name: "Field Crystal: Oxygen and Food", chips: ["toggles"], what: "Oxygen keeps every player's air full inside the field (2,000 OP/t per player short of air). Food feeds hungry players once a second from food stored in the crystal (20,000 OP per food point).", use: "Turn the toggles on in the Field Crystal screen. Fill food by right-clicking the crystal with food or by piping it in; food that leaves a bowl or bottle is refused.", tiers: T(["Tier", "Food store"], ["Basic", "640 points"], ["Chaotic", "2,560 points"]) },
+  { cat: "Draconic", st: "built", name: "Ward Crystal", pics: [["ward_crystal_thumb", "Ward Crystal"], ["ward_map", "Ward Crystal chunk map"]], chips: ["4 tiers", "1,000 OP/t per chunk"], what: "Protects chunks you paint on a map: blocks hostile, passive or chosen mob spawns, stops endermen and shulkers teleporting, stops mob griefing and explosions, optional paid chunk loading (off by default). Bosses, spawners, eggs, breeding, tamed and named mobs are untouched. 30 s grace buffer.", use: "Paint chunks on the map (zoom with the wheel, pan with middle-drag). Other teams' wards can't be painted over. Wards page lists your team's crystals with Locate, Copy / Paste and Reset.", tiers: T(["Tier", "Reach", "Max chunks", "Extra loaded"], ["Basic", "1 (3x3)", "9", "0"], ["Wyvern", "3 (7x7)", "25", "2"], ["Draconic", "7 (15x15)", "100", "6"], ["Chaotic", "12 (25x25)", "300", "12"]) },
+  { cat: "Draconic", st: "built", name: "Crystal Catalyst", pics: [["crystal_catalyst_thumb", "Crystal Catalyst"], ["crystal_catalyst_screen", "Crystal Catalyst network graph"]], chips: [], what: "Overview of a whole Draconic energy crystal network: links, flow, alerts, and an overlay in the world.", use: "Link it to the network and open it." },
+  { cat: "Draconic", st: "built", name: "Fusion Conductor", pics: [["fusion_conductor_thumb", "Fusion Conductor on a Fusion Crafting Core"], ["fusion_conductor_screen", "Fusion Conductor screen"]], chips: ["capacitor speed tiers"], what: "Sits on a Fusion Crafting Core and automates it: auto-craft, push output, recipe lock (JEI \"+\"), batch count, redstone modes, CC: Tweaked peripheral, Jade lines. Settings live in Draconic's config (Fusion Conductor section).", use: "Place it on the Fusion Crafting Core, lock a recipe from JEI, feed the injectors.", ids: "Old id draconicevolution:fusion_conductor still loads." },
+  { cat: "Draconic", st: "built", name: "Core Monitor", pics: [["core_monitor_2x2", "2x2 Core Monitor"]], chips: ["1x1 to 4x4"], what: "Wall screen for a Draconic Energy Core: live numbers, graphs (5 min / 1 h / 24 h), alerts, I/O limits, reserve, redstone output, CC: Tweaked peripheral.", use: "Build a wall of monitors next to the core; the screen fits the space.", ids: "Old id draconicevolution:core_monitor still loads." },
+
+  // Rift power
+  { cat: "Rift", st: "built", name: "Channels and the Network page", pics: [["rift_screen_channel", "Channel page on a crystal screen"]], chips: ["Private / Team / Public", "Owner / Manager / Member"], what: "A channel belongs to a player or team and lives on the server. Visibility: Private (owner and the allow list), Team, or Public (anyone joins). Roles: Owner, Manager, Member; a Member may send and receive (blocks in any mode), only Owner and Manager change channel settings. Blocked keeps one player off, even on a Team or Public channel. Old Send only / Receive only / Viewer entries load as Member, old None as Blocked. The Network page is on every crystal screen and lists every block on the channel with dimension, position, flow, online state and Locate. Alerts in chat, mutable per type. Teams come from FTB Teams, else scoreboard teams, else /rift party.", use: "Pick or create a channel on any crystal's screen." },
+  { cat: "Rift", st: "built", name: "Basic Rift Crystal", chips: ["4,096 OP/t", "500 blocks", "fee x1"], what: "The cheap first tier of the crystal ladder, crafted. Same look as the other crystals. Same dimension only unless upgraded.", use: "Two Basic crystals on one channel: power into one comes out of the other.", ids: "Was: Rift Gate. Placed Gates load as Basic crystals." },
+  { cat: "Rift", st: "built", name: "Wyvern / Draconic / Chaotic Rift Crystal", pics: [["rift_crystal_tiers", "Draconic and Chaotic Rift Crystals"], ["rift_crystals_flow_thumb", "Rift Crystals moving power"]], chips: ["256k / 8M / 128M OP/t", "Fusion"], what: "Sends (Input), receives (Output) or both on a channel. Per-side Push / Pull / Off. Links into Draconic crystal networks with the Crystal Binder (one clean outline), with as many links as a relay of its tier: 8 / 16 / 32 / 64. Rate limit, Surge, chunk loading, Energy Core reserve / emergency, wireless redstone, comparator. The Draconic HUD shows the channel. Settings survive breaking and the Fusion upgrade. Higher tier, lower fee.", use: "Input next to a generator, Output next to a machine, same channel: the machine runs.", tiers: T(["Tier", "Rate", "Reach", "Dimensions", "Fee x"], ["Basic", "4,096", "500 blocks", "upgrade", "1"], ["Wyvern", "256,000", "2,000 blocks", "upgrade", "0.75"], ["Draconic", "8,000,000", "dimension", "upgrade", "0.5"], ["Chaotic", "128,000,000", "anywhere", "yes", "0.25"]) },
+  { cat: "Rift", st: "built", name: "Creative Rift Crystal", chips: ["unlimited", "no fee"], what: "Unlimited power into a channel, for pack makers and testing. Breaks by hand.", use: "Set it to Input: every Output on the channel fills." },
+  { cat: "Rift", st: "built", name: "Creative Rift Void Crystal", pics: [["rift_void_screen", "Void Crystal screen"]], chips: ["1k to 1G or Unlimited"], what: "Energy trash can for testing. Destroys everything from its channel, cables, side blocks or a linked Draconic network. Shows now, 10 s average, peak and total. Comparator reads intake. No recipe.", use: "With a Creative crystal on the channel and a 10M cap, intake reads exactly 10M OP/t." },
+  { cat: "Rift", st: "built", name: "Rift Dimensional Upgrade", chips: ["item"], what: "Right-click a Basic, Wyvern or Draconic crystal so it can cross dimensions, at a higher cross fee (x1.5). Chaotic and Creative already cross.", use: "An upgraded crystal in the Nether receives from the Overworld." },
+  { cat: "Rift", st: "built", name: "Rift Meter", chips: ["comparator", "alarm"], what: "Shows a channel's flow, store and members. A comparator reads the value you pick. Its alarm gives redstone 15 and an optional bell when the store is below X%, a member is offline, no source is left, or the flow is below X OP/t. Every condition starts off.", use: "Turn on \"store below 20%\" and wire a lamp to it.", ids: "Old placed Rift Relays and Rift Alarms load as Meters." },
+  { cat: "Rift", st: "built", name: "Crystal charge and discharge slots", chips: [], what: "Slot 1 charges an item from the channel; slot 2 empties a battery into it. Hoppers can fill them.", use: "An empty capacitor in slot 1 fills up." },
+  { cat: "Rift", st: "removed", name: "Rift Relay", chips: ["-25% each"], what: "Cut the long-distance and cross-dimension part of a channel's fee while online.", repl: "Tier-based fees: each crystal tier has a fee multiplier, a transfer pays the mean of both ends.", ids: "Old placed Relays load as Rift Meters." },
+  { cat: "Rift", st: "removed", name: "Rift Cell", chips: ["256M OP"], what: "The channel's own energy store.", repl: "Compact Energy Core with its \"Channel storage\" switch on.", ids: "Old rift_cell loads as an empty Wyvern Compact Energy Core; stored energy is lost (test worlds only)." },
+  { cat: "Rift", st: "removed", name: "Rift Alarm", chips: [], what: "Bell and redstone when the store was low, a member offline, or no source.", repl: "The Rift Meter's alarm.", ids: "Old placed Alarms load as Rift Meters." },
+  { cat: "Rift", st: "removed", name: "Rift Keystone / Rift Key", chips: ["items"], what: "Turned into a Key on a public channel's page; right-clicking the Key joined the channel.", repl: "Public means anyone joins; the allow list and Blocked cover the rest.", ids: "No alias: old Keystones and Keys load as air." },
+  { cat: "Rift", st: "removed", name: "Rift Binder", chips: ["item"], what: "Crystal Binder that also opened a Rift crystal's Network page from anywhere.", repl: "Draconic's own Crystal Binder links; the Network page is on every crystal screen.", ids: "No alias: old Rift Binders load as air." },
+
+  // Charging
+  { cat: "Charging", st: "built", name: "Rift Charger", pics: [["rift_charger_player_thumb", "Rift Charger charging a player"], ["rift_charger_screen", "Rift Charger screen"]], chips: ["4 tiers", "Charge Pad look"], what: "A slab pad in four tiers, each keeping the lower tiers' abilities: Basic charges players standing on it; Wyvern adds a selectable area box; Draconic adds players with a paired Link Card in the whole dimension; Chaotic adds any dimension. Rings rise around a player standing on it. Power from a Draconic relay, wireless or I/O crystal linked with the Crystal Binder (up to 4 links), cables, a battery in the discharge slot, or a Rift channel; the charge slot charges an item.", use: "Stand on a Basic pad; step into a Wyvern's area; carry a Link Card paired at a Draconic or Chaotic charger.", tiers: T(["Tier", "Adds", "Per player / total", "Cards", "Upkeep per card"], ["Basic", "pad", "32k / 32k", "none", "none"], ["Wyvern", "area, reach 8", "64k / 128k", "none", "none"], ["Draconic", "dimension, area 16", "1M / 4M", "8", "1,000 OP/t"], ["Chaotic", "all dimensions, area 32", "16M / 64M", "32", "4,000 OP/t"]) },
+  { cat: "Charging", st: "built", name: "Link Card", chips: ["personal", "Curios"], what: "A personal card, Powah-style: right-click the air to bind a blank card to you. It charges only you, while it is in your inventory or a Curios slot. The tooltip shows the owner and where it is paired.", use: "Right-click a Draconic or Chaotic Charger with it to pair (a blank card binds first). The Charger lists paired cards with status, Primary / Backup, priority and Revoke; a revoked card must be paired again.", ids: "Old Binding Cards became Link Cards." },
+  { cat: "Charging", st: "built", name: "Charging page", chips: ["key K"], what: "Your own settings: which groups charge (armour, Curios, hotbar, offhand, inventory), pinned slots, order, only below X%, skip batteries, pause all. Lists your chargers (Active / Standby / Offline / No power / Not carried / Refused) with Locate, and Revoke all my cards.", use: "Turn hotbar off: the held tool stops charging." },
+  { cat: "Charging", st: "removed", name: "Binding Card / Dimensional Binding Card", chips: ["items"], what: "Bound to a player and placed inside a charger; Dimensional worked across dimensions in a Chaotic charger.", repl: "No card for pad and area charging; the personal Link Card for Draconic and Chaotic chargers.", ids: "rift_binding_card and dimensional_binding_card are aliases of rift_link_card." },
+  { cat: "Charging", st: "removed", name: "Rift Link module", chips: ["chestpiece"], what: "Draconic chestpiece module that charged you straight from a channel.", repl: "A Draconic or Chaotic Rift Charger plus a Link Card.", ids: "Removed from the mod (1.4.0 never shipped it to players)." },
+
+  // Gadgets
+  { cat: "Gadgets", st: "built", name: "Compact Energy Core", pics: [["compact_core_charged_thumb", "Chaotic Compact Energy Core, charged"], ["compact_core_screen", "Compact Energy Core screen"]], chips: ["64M / 1G / 16G OP", "mini core look"], what: "One-block energy store for the mid game, no stabilizers. Each face is Input, Output or Off; redstone mode for the outputs. Comparator follows fill. Channel storage switch plus a channel picker: the core becomes that channel's store. Keeps energy and settings when broken and through the Fusion upgrade. Looks like a mini Draconic Energy Core: DE's core model with the swirl shader orb that grows and brightens with fill, on a slab, with 1 / 2 / 3 stabilizer-style rings. Chaotic uses DE's orange tier-8 colours.", use: "Turn on Channel storage and pick a channel: spare power fills it, outputs draw from it when the inputs stop.", tiers: T(["Tier", "Stores", "In / out"], ["Wyvern", "64M OP", "512k OP/t"], ["Draconic", "1G OP", "4M OP/t"], ["Chaotic", "16G OP", "32M OP/t"]) },
+  { cat: "Gadgets", st: "built", name: "Rift Magnet", pics: [["rift_magnet_thumb", "Rift Magnet"], ["rift_magnet_screen", "Rift Magnet screen"]], chips: ["8 / 16 / 32 blocks", "Pulse Antenna look"], what: "Pulls items and XP from a box area into an 18-slot buffer and an XP tank, then pushes into a chest or pipe. Filters by item, mod or tag. Ignores items thrown in the last 3 s. Respects claims and wards. Power from a Draconic relay, wireless or I/O crystal linked with the Crystal Binder (up to 4 links), a cable, or a channel. Looks like a mast with 1 / 2 / 3 crossbars.", use: "Set the box (Rad / Off for X, Y, Z). With Show area on, pulses grow to the edge of the box; holding a Crystal Binder or any #c:tools/wrench as well draws the solid box outline.", tiers: T(["Tier", "Reach", "XP tank"], ["Wyvern", "8", "50,000"], ["Draconic", "16", "250,000"], ["Chaotic", "32", "1,500,000"]) },
+
+  // General
+  { cat: "General", st: "built", name: "Wrench pick-up", chips: ["#c:tools/wrench"], what: "Sneak + right-click any DA block with any wrench (Pipez, Powah, AE2, RFTools...) to put it straight into your inventory, settings and energy kept. Claims respected.", use: "Wrench a configured crystal and place it: same channel." },
+  { cat: "General", st: "built", name: "Creative tab", chips: [], what: "One \"Draconic Ascension\" tab that lists every DA block and item.", use: "Open the creative inventory and find the Draconic Ascension tab." },
+  { cat: "General", st: "built", name: "Draconium retrogen", chips: ["once per chunk"], what: "Adds Draconium ore to chunks generated before Draconic Evolution was installed. Keeps reading the old evotweaks_retrogen.dat.", use: "Nothing to do; old chunks get ore when they load." },
+  { cat: "General", st: "built", name: "Recipe fixes", chips: ["crusherOreRecipes"], what: "Mystical Agriculture Draconium ore infusion, and Draconium ore in other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech).", use: "Check the recipes in JEI." },
+  { cat: "General", st: "built", name: "Draconic quest chapter", chips: ["FTB Quests"], what: "A quest chapter for Draconic Evolution, copied into config/ftbquests/ at start.", use: "Open the quest book." },
+  { cat: "General", st: "built", name: "Enchantments and Chaos Island spacing", chips: [], what: "Draconic tools and armour accept a chosen set of vanilla enchantments. Chaos Island separation set to 2,000 to fit the End world border.", use: "Put a Draconic sword in an anvil with a book." },
+  { cat: "General", st: "built", name: "ComputerCraft peripherals", chips: ["CC: Tweaked"], what: "rift_magnet and compact_energy_core peripherals; Fusion Conductor and Core Monitor have their own.", use: "Wrap the block with peripheral.wrap and call getState or getEnergy." },
+];
+const ST = { built: "Built", changing: "Changing", removed: "Removed" };
+const CATS = ["All", "Draconic", "Rift", "Charging", "Gadgets", "General"];
+let cat = "All", stf = "All";
+
+// legend with counts
+const counts = { built: 0, changing: 0, removed: 0 }; B.forEach(b => counts[b.st]++);
+[["built", "in the 1.4.0 test build"], ["removed", "removed in the rework (old ids still load)"]].forEach(([k, d]) => { const s = el("span"); s.append(el("span", "badge " + k, ST[k]), document.createTextNode(counts[k] + " " + d)); $("legend").appendChild(s); });
+
+function seg(box, list, cur, set, idp) {
+  list.forEach(c => { const b = el("button", null, c === "All" ? "All" : (ST[c] || c)); b.id = idp + c; b.setAttribute("aria-pressed", c === cur); b.onclick = () => { set(c); [...box.children].forEach(x => x.setAttribute("aria-pressed", x === b)); cards(); }; box.appendChild(b); });
+}
+seg($("catSeg"), CATS, cat, v => cat = v, "cat-");
+seg($("stSeg"), ["All", "built", "removed"], stf, v => stf = v, "st-");
+$("q").addEventListener("input", cards);
+function table(t) {
+  const w = el("div", "tw"), tb = el("table"), hr = el("tr");
+  t.h.forEach(h => hr.appendChild(el("th", null, h)));
+  const th = el("thead"); th.appendChild(hr); tb.appendChild(th);
+  const bd = el("tbody"); t.r.forEach(r => { const tr = el("tr"); r.forEach(c => tr.appendChild(el("td", null, c))); bd.appendChild(tr); }); tb.appendChild(bd);
+  w.appendChild(tb); return w;
+}
+// ---- block pages: block.html#<slug> shows one block (cards, its 3D view, its screens, its pictures); index.html links to them
+// fork: Draconic Evolution fork blocks (3D view only). shots / photos: file-name prefixes in ingame/ and the gallery's img/.
+const BLOCKPAGES = [
+  { slug: "rift-crystal", title: "Rift Crystal", cards: ["Basic Rift Crystal", "Wyvern / Draconic / Chaotic Rift Crystal", "Creative Rift Crystal", "Channels and the Network page", "Crystal charge and discharge slots"], screens: ["rift_crystal"], shots: ["rift_crystal_", "rift_slots_"], photos: ["rift_crystal_tiers", "rift_crystals_flow", "rift_screen_channel"] },
+  { slug: "void-crystal", title: "Creative Rift Void Crystal", cards: ["Creative Rift Void Crystal"], screens: ["meter_void"], shots: ["rift_void_"], photos: ["rift_void_screen"] },
+  { slug: "rift-meter", title: "Rift Meter", cards: ["Rift Meter"], screens: ["meter_void"], shots: ["rift_meter_"], photos: [] },
+  { slug: "compact-core", title: "Compact Energy Core", cards: ["Compact Energy Core"], screens: ["compact_core"], shots: ["compact_core_"], photos: ["compact_core_"] },
+  { slug: "field-crystal", title: "Field Crystal", cards: ["Field Crystal", "Field Crystal: Oxygen and Food"], screens: ["field_crystal"], shots: ["field_crystal_"], photos: ["field_crystal"] },
+  { slug: "rift-charger", title: "Rift Charger", cards: ["Rift Charger", "Link Card", "Charging page"], screens: ["charger", "charge_page"], shots: ["rift_charger_", "charging_page_"], photos: ["rift_charger_"] },
+  { slug: "ward-crystal", title: "Ward Crystal", cards: ["Ward Crystal"], screens: ["ward"], shots: ["ward_crystal_"], photos: ["ward_"] },
+  { slug: "crystal-catalyst", title: "Crystal Catalyst", cards: ["Crystal Catalyst"], screens: ["catalyst"], shots: ["crystal_catalyst_"], photos: ["crystal_catalyst"] },
+  { slug: "fusion-conductor", title: "Fusion Conductor", cards: ["Fusion Conductor"], screens: ["fusion_conductor"], shots: ["fusion_conductor_"], photos: ["fusion_conductor"] },
+  { slug: "core-monitor", title: "Core Monitor", cards: ["Core Monitor"], screens: ["core_monitor"], shots: ["core_monitor_settings_"], photos: ["core_monitor_"] },
+  { slug: "rift-magnet", title: "Rift Magnet", cards: ["Rift Magnet"], screens: ["magnet"], shots: ["rift_magnet_"], photos: ["rift_magnet"] },
+  { slug: "items", title: "Items", cards: ["Rift Dimensional Upgrade", "Link Card"], screens: [], shots: [], photos: [] },
+];
+const INGAME_FILES = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_catalyst_machines.png", "field_crystal_all.png", "field_crystal_allow.png", "field_crystal_deny.png", "field_crystal_oxygen_food.png", "field_crystal_sort_empty.png", "fusion_conductor_main.png", "fusion_conductor_no_core.png", "rift_charger_basic.png", "rift_charger_draconic.png", "rift_charger_wyvern.png", "rift_crystal_extras.png", "rift_crystal_link.png", "rift_crystal_sides.png", "rift_magnet_main.png", "rift_meter_device.png", "rift_meter_link.png", "rift_slots_active.png", "rift_slots_empty.png", "rift_void_link.png", "rift_void_sides.png", "rift_void_void.png", "ward_crystal_power.png", "ward_crystal_rules.png", "ward_crystal_spawns.png"]; // filled by build_site.py with the in-game screenshots present
+const IS_BLOCK = /block\.html$/.test(location.pathname);
+const PAGE = IS_BLOCK ? (BLOCKPAGES.find(p => p.slug === location.hash.slice(1)) || BLOCKPAGES[0]) : null;
+const pageOf = name => BLOCKPAGES.find(p => p.cards.includes(name));
+function cards() {
+  const q = $("q").value.trim().toLowerCase(), box = $("cards"); box.textContent = "";
+  let n = 0;
+  for (const b of B) {
+    if (IS_BLOCK && !PAGE.cards.includes(b.name)) continue;
+    if (cat !== "All" && b.cat !== cat) continue;
+    if (stf !== "All" && b.st !== stf) continue;
+    if (q && ![b.name, b.what, b.use, b.change, b.repl, b.ids, ST[b.st], b.cat, ...b.chips].join(" ").toLowerCase().includes(q)) continue;
+    n++;
+    const d = el("article", "card " + b.st), h = el("div", "head");
+    const bp = IS_BLOCK ? null : pageOf(b.name), h3 = el("h3");
+    if (bp) { const a = el("a", null, b.name); a.href = "block.html#" + bp.slug; h3.appendChild(a); } else h3.textContent = b.name;
+    h.append(h3, el("span", "badge " + b.st, ST[b.st]), el("span", "chip cat", b.cat));
+    b.chips.forEach(x => h.appendChild(el("span", "chip", x)));
+    d.appendChild(h);
+    if (b.pics) { const ps = el("div", "pics"); b.pics.forEach(([f, alt]) => { const im = el("img"); im.src = "img/" + f + ".webp"; im.alt = alt; im.loading = "lazy"; im.dataset.cap = alt; if (/screen|map|settings/.test(f)) im.className = "ui"; ps.appendChild(im); }); if (b.pics.length === 1) ps.style.gridTemplateColumns = "1fr"; d.appendChild(ps); }
+    d.appendChild(el("p", null, b.what));
+    if (b.use) { const p = el("p", "use"); p.append(el("b", null, "Use: "), document.createTextNode(b.use)); d.appendChild(p); }
+    if (b.change) { const p = el("p", "note"); p.append(el("b", null, "Changing: "), document.createTextNode(b.change)); d.appendChild(p); }
+    if (b.repl) { const p = el("p", "note rm"); p.append(el("b", null, "Replaced by: "), document.createTextNode(b.repl)); d.appendChild(p); }
+    if (b.tiers) { const det = el("details"); det.append(el("summary", null, "Tiers"), table(b.tiers)); d.appendChild(det); }
+    const sc = UISCREEN[b.name];
+    if (sc) { const p = el("p", "scr"); p.append(el("span", "lbl", "Screen "));
+      const a = el("a", null, "interactive"); a.href = SCREENS + "#" + sc[0]; p.append(a); if (sc[1]) p.append(document.createTextNode(" · "));
+      if (sc[1]) { const z = el("button", "shotlink", "exact screenshot"); z.type = "button"; z.dataset.zoom = "ingame/" + sc[1]; z.dataset.cap = b.name + ": in-game screen (exact)"; p.append(z); } d.appendChild(p); }
+    if (b.ids) d.appendChild(el("span", "ids", b.ids));
+    box.appendChild(d);
+  }
+  $("none").hidden = n > 0;
+}
+cards();
+
+</script>
+
+<script>
+// ---- block page mode (block.html#<slug>): keep the cards of this block, add its 3D view, its screens and its pictures
+(() => {
+  if (!IS_BLOCK) return;
+  const P = PAGE;
+  addEventListener("hashchange", () => location.reload());
+  document.title = P.title + " · Draconic Ascension";
+  document.querySelector("header h1").textContent = P.title;
+  document.querySelector("header p").textContent = P.intro || "Everything about this block: what it does, its 3D view, its screens and its pictures.";
+  document.querySelectorAll(".da-site a").forEach(a => a.getAttribute("href") === "block.html#" + P.slug ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  ["legend", "crystal", "tiers", "charging", "looks", "fee", "decisions", "questions", "art", "more", "gallery", "none"].forEach(id => { const e = $(id); if (e) e.hidden = true; });
+  document.querySelectorAll(".wrap > nav, #blocks .filters").forEach(e => e.hidden = true);
+  $("blocks").querySelector("h2").textContent = "What it does";
+  if (!P.cards.length) $("blocks").hidden = true;
+  let at = $("blocks");
+  const section = (id, title, ...kids) => { const s = el("section"); s.id = id; s.append(el("h2", null, title), ...kids); at.after(s); at = s; return s; };
+  // embedded pages load when scrolled into view and grow to their content
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.src = e.target.dataset.src; io.unobserve(e.target); } }), { rootMargin: "200px" });
+  const frame = (src, title, h) => {
+    const f = el("iframe"); f.dataset.src = src; f.title = title; f.style.cssText = "width:100%;height:" + h + "px;border:1px solid var(--line);background:#0c0a10;display:block";
+    f.addEventListener("load", () => setInterval(() => { try { const ch = f.contentDocument.documentElement.scrollHeight; if (ch && Math.abs(ch - f.clientHeight) > 4) f.style.height = ch + "px"; } catch (e) {} }, 500));
+    io.observe(f); return f;
+  };
+  const more = (href, text) => { const p = el("p"); const a = el("a", null, text); a.href = href; p.appendChild(a); return p; };
+  // the 3D view goes first, above "What it does"
+  const s3d = el("section"); s3d.id = "b-3d"; s3d.append(el("h2", null, "In 3D"), frame("viewer.html?embed=1#" + P.slug, P.title + " in 3D", 620), more("viewer.html#" + P.slug, "Open it in the full 3D viewer (every block)"));
+  $("blocks").before(s3d);
+  if (P.screens.length) section("b-screens", P.screens.length > 1 ? "Its screens" : "Its screen", frame("screens.html?embed=1&only=" + P.screens.join(",") + "#" + P.screens[0], P.title + " screen", 900), more("screens.html#" + P.screens[0], "See all screens"));
+  const g = el("div", "gallery"), starts = (s, list) => list.some(x => s.startsWith(x));
+  document.querySelectorAll("#gallery figure").forEach(f => { const src = f.querySelector("img").getAttribute("src"); if (starts(src, P.photos.map(x => "img/" + x))) g.appendChild(f.cloneNode(true)); });
+  INGAME_FILES.filter(n => starts(n, P.shots)).forEach(n => {
+    const label = n.replace(/\.png$/, "").replace(/_/g, " "), f = el("figure", "shot"), im = el("img");
+    im.src = "ingame/" + n; im.alt = P.title + " screen, in game"; im.className = "ui"; im.loading = "lazy"; im.dataset.cap = P.title + ": " + label + " (in game, exact)";
+    f.append(im, el("figcaption", null, label + " · in game")); g.appendChild(f);
+  });
+  if (g.children.length) section("b-pics", "Photos and in-game screenshots", g);
+})();
+</script>
+
+</body></html>

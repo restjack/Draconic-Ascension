@@ -29,6 +29,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.fieldcrystal.FieldCrystalTile;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import net.minecraft.ChatFormatting;
@@ -40,7 +41,9 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
 
@@ -114,7 +117,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
          * From the right edge (left edge of each column): storage STO_X (STO_W wide), max box MAX_X (MAX_W wide),
          * last second LAST_X (right-aligned, 3 px pad). 4 px gaps between columns.
          */
-        private static final int NAME_X = 25, STO_X = 145, STO_W = 60, MAX_X = 81, MAX_W = 42, LAST_X = 39, LAST_W = 32;
+        private static final int NAME_X = 25, STO_X = 155, STO_W = 70, MAX_X = 81, MAX_W = 42, LAST_X = 39, LAST_W = 32;
         private static final String[] AXES = {"X", "Y", "Z"};
         private static final String[] MODE_KEYS = {"all", "allow", "deny"};
         private static final String[] SORT_KEYS = {"near", "empty"};
@@ -199,8 +202,9 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
             ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-            buttons.addButton(TOOLKIT::createThemeButton);
-            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip));
+            buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::say));
+            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
+                    .onPress(() -> say("info")));
 
             // Energy bar down the left of the controls (DE's animated bar + its standard OP tooltip)
             var bar = TOOLKIT.createEnergyBar(root, null);
@@ -258,10 +262,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             GuiRectangle status = new GuiRectangle(root)
                     .shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
             place(status, root, 24, 76, W - 29, 24);
-            place(new GuiText(status, this::statusLine).setTextColour(Palette.SubItem::text).setShadow(false)
-                    .setAlignment(Align.LEFT).setTrim(true), status, 3, 3, W - 35, 9);
-            place(new GuiText(status, this::settingsLine).setTextColour(Palette.SubItem::text).setShadow(false)
-                    .setAlignment(Align.LEFT).setTrim(true), status, 3, 13, W - 35, 9);
+            place(new StatusLines(status), status, 3, 3, W - 35, 19);
 
             // Machine list: column header, dark frame (like the Conductor's live view), scroll bar right of it
             GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
@@ -395,6 +396,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         private Component statusLine() {
             if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
             if (!loaded) return TOOLKIT.translate("loading");
+            if (s.has("edit") && !s.get("edit").getAsBoolean()) return TOOLKIT.translate("locked", s.get("owner").getAsString()).withStyle(good(false));
             boolean signal = s.get("sig").getAsBoolean();
             int found = s.get("found").getAsInt(), powered = s.get("powered").getAsInt(), limit = FieldLogic.machineMax(tier());
             if (!FieldLogic.redstoneAllows(red(), signal)) return TOOLKIT.translate("sum.redstone").withStyle(good(false));
@@ -469,6 +471,11 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         }
 
         private void send(String action, JsonObject msg) {
+            if (!action.equals("get") && loaded && s.has("edit") && !s.get("edit").getAsBoolean()) {
+                say("locked", s.get("owner").getAsString()); // not ours: say so and fetch the real state back
+                action = "get";
+                msg = new JsonObject();
+            }
             msg.addProperty("a", action);
             FieldCrystalClient.send(pos, msg);
         }
@@ -505,7 +512,11 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         }
 
         private void say(String key, Object... args) {
-            flash = TOOLKIT.translate("msg." + key, args);
+            say(TOOLKIT.translate("msg." + key, args));
+        }
+
+        private void say(Component c) {
+            flash = c;
             flashAt = System.currentTimeMillis();
             flashUntil = flashAt + 2000;
         }
@@ -542,7 +553,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         }
 
         private void areaStep(String which, int axis, int sign) {
-            if (!loaded) return;
+            if (!loaded) { say(ScreenKit.loading()); return; }
             int step = sign * (shift() ? 10 : 1);
             boolean rad = which.equals("rad");
             int lim = rad ? FieldLogic.radiusMax(tier()) : FieldLogic.offsetMax(tier());
@@ -560,7 +571,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         }
 
         private void toggle(String key) {
-            if (!loaded) return;
+            if (!loaded) { say(ScreenKit.loading()); return; }
             boolean on = !flag(key);
             s.addProperty(key, on);
             say(key + (on ? "_on" : "_off"));
@@ -568,7 +579,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         }
 
         private void lifeToggle(String key) {
-            if (!loaded) return;
+            if (!loaded) { say(ScreenKit.loading()); return; }
             if (!flag(key + "ok")) {
                 say("disabled_" + key);
                 return;
@@ -582,7 +593,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
 
         /** The server only steps +1, so "back" is two steps. */
         private void cycleRedstone(int steps) {
-            if (!loaded) return;
+            if (!loaded) { say(ScreenKit.loading()); return; }
             int v = (red() + steps) % 3;
             s.addProperty("red", v);
             say("red_" + v);
@@ -590,7 +601,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         }
 
         private void setMode(int mode) {
-            if (!loaded) return;
+            if (!loaded) { say(ScreenKit.loading()); return; }
             s.addProperty("mode", mode);
             say("mode_" + mode);
             JsonObject m = new JsonObject();
@@ -614,7 +625,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         }
 
         private void applyDefault() {
-            if (!loaded) return;
+            if (!loaded) { say(ScreenKit.loading()); return; }
             int max = FieldLogic.perMachineMax(tier());
             int v = defText.isEmpty() ? max : (int) Math.min(Integer.MAX_VALUE, Long.parseLong(defText));
             int clamped = FieldLogic.clamp(v, 0, max);
@@ -698,6 +709,31 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             return font.plainSubstrByWidth(text, Math.max(0, width - font.width("..."))) + "...";
         }
 
+        /** Word-wrapped to at most two lines; past that the second line ends in "..." (only very long machine names get there). */
+        private static List<FormattedCharSequence> twoLines(Font font, Component c, int width) {
+            List<FormattedCharSequence> l = font.split(c, width);
+            if (l.size() <= 2) return l;
+            String t = c.getString();
+            String first = font.getSplitter().splitLines(t, width, Style.EMPTY).get(0).getString();
+            String rest = t.substring(Math.min(t.length(), first.length())).strip();
+            return List.of(l.get(0), Component.literal(fit(font, rest, width)).withStyle(c.getStyle()).getVisualOrderText());
+        }
+
+        /** Status box: status line + settings line; a flash too long for one line takes both lines for its 2 s instead of being cut. */
+        private final class StatusLines extends GuiElement<StatusLines> implements BackgroundRender {
+            StatusLines(@NotNull GuiParent<?> parent) {
+                super(parent);
+            }
+
+            @Override
+            public void renderBackground(GuiRender render, double mouseX, double mouseY, float partialTicks) {
+                Font font = render.font();
+                List<FormattedCharSequence> lines = new ArrayList<>(twoLines(font, statusLine(), (int) xSize()));
+                if (lines.size() < 2) lines.add(settingsLine().getVisualOrderText());
+                for (int i = 0; i < lines.size(); i++) render.drawString(lines.get(i), xMin(), yMin() + i * 10, Palette.SubItem.text(), false);
+            }
+        }
+
         // -------------------------------------------------------------------------------------- list row
 
         /**
@@ -746,6 +782,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                 if (z == 0) tickRow(row, shift());
                 else if (z == 4 || z == 1) toggleHighlight(row);
                 else if (z == 2 && rowEdit != key) startRowEdit(row, field);
+                else if (z == 3 || z == 5) say("row_hint", I18n.get(row.get("k").getAsString()));
                 else return false;
                 mc().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
                 return true;

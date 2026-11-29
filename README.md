@@ -28,21 +28,21 @@ It needs our Draconic Evolution 26.1.2 port with the hooks this add-on uses:
   </tr>
 </table>
 
-More in [Pictures](#pictures).
+More in [Pictures](#pictures). Every block in 3D, with its screens: **[the wiki](https://restjack.github.io/Draconic-Ascension/)**.
 
 ## What it adds
 
 | Feature | What it does |
 |---|---|
-| **Field Crystals** (4 tiers) | One crystal powers every energy machine in a box around it, fed from Draconic's energy crystal network. Screen to set the box, mode, redstone, which machines get power<br><br><img src=".github/readme/field_crystal_thumb.webp" width="300" alt="Field Crystals"> <img src=".github/readme/field_crystal_screen.webp" width="300" alt="Field Crystals screen"> |
-| **Ward Crystals** (4 tiers) | Protect chunks you pick on a map (FTB Chunks style): block hostile / passive / chosen mobs from spawning, keep endermen and shulkers from teleporting out or in, stop mob griefing and creeper / ghast / wither block damage, optional paid chunk loading (off by default). Paid per chunk from the crystal network, 30 s grace buffer. Bosses, spawners, eggs, breeding, commands, tamed and named mobs untouched. Every number in `config/draconicascension-common.toml`, section `wardCrystal`<br><br><img src=".github/readme/ward_crystal_thumb.webp" width="300" alt="Ward Crystals"> <img src=".github/readme/ward_map.webp" width="300" alt="Ward Crystals screen"> |
-| **Crystal Catalyst** | Overview of a whole Draconic energy network: links, flow, alerts, a world overlay<br><br><img src=".github/readme/crystal_catalyst_thumb.webp" width="300" alt="Crystal Catalyst"> <img src=".github/readme/crystal_catalyst_screen.webp" width="300" alt="Crystal Catalyst screen"> |
-| **Fusion Conductor** | Sits on a Fusion Crafting Core and automates it: auto-craft, push output, recipe lock (JEI "+"), batch count, capacitor speed tiers, redstone modes, CC: Tweaked peripheral, Jade lines<br><br><img src=".github/readme/fusion_conductor_thumb.webp" width="300" alt="Fusion Conductor"> <img src=".github/readme/fusion_conductor_screen.webp" width="300" alt="Fusion Conductor screen"> |
-| **Core Monitor** | Wall screen (1x1 up to 4x4) for a Draconic energy core: live numbers, graphs, alerts, I/O limits, reserve, redstone output, CC: Tweaked peripheral<br><br><img src=".github/readme/core_monitor_2x2.webp" width="300" alt="Core Monitor"> <img src=".github/readme/core_monitor_settings.webp" width="300" alt="Core Monitor screen"> |
-| **Rift** (Basic + 3 tiers + Creative) | Wireless OP over long distances on channels (private / team / public), across dimensions at Chaotic. Fee per transfer (lower for higher tiers), Owner / Manager / Member roles, a Meter with an alarm, load balancing, links into Draconic crystal networks. See [Rift](#rift-da-140-wireless-power-over-channels)<br><br><img src=".github/readme/rift_crystals_flow_thumb.webp" width="300" alt="Rift"> <img src=".github/readme/rift_screen_channel.webp" width="300" alt="Rift screen"> |
-| **Rift Charger** (4 tiers) + Link Card | Charges players' armour, tools and Curios: on the pad, in an area, or anywhere with a paired Link Card; backup chargers and a per-player charging page<br><br><img src=".github/readme/rift_charger_player_thumb.webp" width="300" alt="Rift Charger"> <img src=".github/readme/rift_charger_screen.webp" width="300" alt="Rift Charger screen"> |
-| **Rift Magnet** (3 tiers) | Pulls items and XP into its buffer, with filters, XP tank and side output; runs on channel or cable power<br><br><img src=".github/readme/rift_magnet_thumb.webp" width="300" alt="Rift Magnet"> <img src=".github/readme/rift_magnet_screen.webp" width="300" alt="Rift Magnet screen"> |
-| **Compact Energy Core** (3 tiers) | One-block energy store for the mid game, looks like a mini Draconic core; can be a Rift channel's storage<br><br><img src=".github/readme/compact_core_charged_thumb.webp" width="300" alt="Compact Energy Core"> <img src=".github/readme/compact_core_screen.webp" width="300" alt="Compact Energy Core screen"> |
+| **Field Crystals** (4 tiers) | One crystal powers every energy machine in a box around it, fed from Draconic's energy crystal network. Screen to set the box, mode, redstone, which machines get power<br><br><img src=".github/readme/anim/field-crystal.webp" width="300" alt="Field Crystals"> <img src=".github/readme/field_crystal_screen.webp" width="300" alt="Field Crystals screen"> |
+| **Ward Crystals** (4 tiers) | Protect chunks you pick on a map (FTB Chunks style): block hostile / passive / chosen mobs from spawning, keep endermen and shulkers from teleporting out or in, stop mob griefing and creeper / ghast / wither block damage, optional paid chunk loading (off by default). Paid per chunk from the crystal network, 30 s grace buffer. Bosses, spawners, eggs, breeding, commands, tamed and named mobs untouched. Every number in `config/draconicascension-common.toml`, section `wardCrystal`<br><br><img src=".github/readme/anim/ward-crystal.webp" width="300" alt="Ward Crystals"> <img src=".github/readme/ward_map.webp" width="300" alt="Ward Crystals screen"> |
+| **Crystal Catalyst** | Overview of a whole Draconic energy network: links, flow, alerts, a world overlay<br><br><img src=".github/readme/anim/crystal-catalyst.webp" width="300" alt="Crystal Catalyst"> <img src=".github/readme/crystal_catalyst_screen.webp" width="300" alt="Crystal Catalyst screen"> |
+| **Fusion Conductor** | Sits on a Fusion Crafting Core and automates it: auto-craft, push output, recipe lock (JEI "+"), batch count, capacitor speed tiers, redstone modes, CC: Tweaked peripheral, Jade lines<br><br><img src=".github/readme/anim/fusion-conductor.webp" width="300" alt="Fusion Conductor"> <img src=".github/readme/fusion_conductor_screen.webp" width="300" alt="Fusion Conductor screen"> |
+| **Core Monitor** | Wall screen (1x1 up to 4x4) for a Draconic energy core: live numbers, graphs, alerts, I/O limits, reserve, redstone output, CC: Tweaked peripheral<br><br><img src=".github/readme/anim/core-monitor.webp" width="300" alt="Core Monitor"> <img src=".github/readme/core_monitor_settings.webp" width="300" alt="Core Monitor screen"> |
+| **Rift** (Basic + 3 tiers + Creative) | Wireless OP over long distances on channels (private / team / public), across dimensions at Chaotic. Fee per transfer (lower for higher tiers), Owner / Manager / Member roles, a Meter with an alarm, load balancing, links into Draconic crystal networks. See [Rift](#rift-da-140-wireless-power-over-channels)<br><br><img src=".github/readme/anim/rift-crystal.webp" width="300" alt="Rift"> <img src=".github/readme/rift_screen_channel.webp" width="300" alt="Rift screen"> |
+| **Rift Charger** (4 tiers) + Link Card | Charges players' armour, tools and Curios: on the pad, in an area, or anywhere with a paired Link Card; backup chargers and a per-player charging page<br><br><img src=".github/readme/anim/rift-charger.webp" width="300" alt="Rift Charger"> <img src=".github/readme/rift_charger_screen.webp" width="300" alt="Rift Charger screen"> |
+| **Rift Magnet** (3 tiers) | Pulls items and XP into its buffer, with filters, XP tank and side output; runs on channel or cable power<br><br><img src=".github/readme/anim/rift-magnet.webp" width="300" alt="Rift Magnet"> <img src=".github/readme/rift_magnet_screen.webp" width="300" alt="Rift Magnet screen"> |
+| **Compact Energy Core** (3 tiers) | One-block energy store for the mid game, looks like a mini Draconic core; can be a Rift channel's storage<br><br><img src=".github/readme/anim/compact-core.webp" width="300" alt="Compact Energy Core"> <img src=".github/readme/compact_core_screen.webp" width="300" alt="Compact Energy Core screen"> |
 | **Wrench pick-up** | Sneak + right-click any Draconic Ascension block with a wrench (any item in `#c:tools/wrench`: Pipez, Powah, AE2, RFTools, Refined Storage... wrenches) to put it straight into your inventory, settings and stored energy kept |
 | Draconic quest chapter | FTB Quests chapter for Draconic Evolution, copied into `config/ftbquests/` at start<br><br><img src="src/main/resources/assets/draconicascension/textures/quests/draconic_evolution_title.png" width="320" alt="Draconic quest chapter"> |
 | Draconium retrogen | Adds Draconium ore to chunks generated before Draconic Evolution was installed (once per chunk) |
@@ -97,7 +97,7 @@ Each crystal has a **portal ring** floating about a block above it, tilted and s
 ### How it works
 
 - **Mode.** Input sends into the channel, Output takes from it, and Send + Receive does both. Send + Receive sends what is above half its buffer and fills up to half, so two of them never ping-pong.
-- **Power in and out.** Link a crystal into a Draconic crystal network with the Crystal Binder, like a relay crystal. Or set each side to Push, Pull or Off. Cables only connect on push and pull sides.
+- **Power in and out.** Link a crystal into a Draconic crystal network with the Crystal Binder, like a relay crystal (it takes as many links as a relay of its tier: 8 / 16 / 32 / 64). The Charger and Magnet also link straight to relay, wireless and I/O crystals (up to 4 links). Or set each side to Push, Pull or Off. Cables only connect on push and pull sides.
 - **Permission check.** An input crystal refuses a Draconic network that draws from blocks in another team's FTB claim.
 - **Fee.** 2% next door, plus 0.5% per 1000 blocks up to 6%, and 8% across dimensions (x1.5 with the upgrade), then scaled by tier: Basic x1, Wyvern x0.75, Draconic x0.5, Chaotic x0.25, Creative free; a transfer pays the average of its two crystals. Server config can switch to a flat OP per tick instead. Fees are spent, so a loop of crystals always loses power.
 - **Balancing.** Each channel picks Priority, Round-robin, Fill evenly or Lowest % first. An Overflow output only gets what is left. Several inputs are drained evenly.
@@ -119,7 +119,8 @@ Each crystal has a **portal ring** floating about a block above it, tilted and s
 - `/rift stats` (admin): server load per channel.
 - `/rift list`, `/rift inspect <channel>` (admin).
 - `/rift set <channel> owner|visibility|name|delete` (admin).
-- `/rift party create|add|leave|list`: the built-in team list, used only without FTB Teams or a scoreboard team.
+- `/rift party create|add|accept|leave|list`: the built-in team list, used only without FTB Teams or a scoreboard team. `add` sends an invite, and the player joins with `/rift party accept <leader>` within 5 minutes.
+- `/rift prune <channel>` (ops): removes members whose block is not loaded. Real blocks join again when their chunk loads.
 
 ### For pack makers and other mods
 
@@ -307,6 +308,8 @@ The Creative Rift Void Crystal, for testing:
 
 
 ![Creative Rift Void Crystal screen](.github/readme/rift_void_screen.webp)
+
+<img src=".github/readme/anim/void-crystal.webp" width="300" alt="Creative Rift Void Crystal"> <img src=".github/readme/anim/rift-meter.webp" width="300" alt="Rift Meter"> <img src=".github/readme/anim/items.webp" width="300" alt="Rift items">
 
 **Rift Charger** (Charge Pad): rings rise around a player standing on it. Then the **Rift Magnet** (Pulse Antenna) with its
 pull box:

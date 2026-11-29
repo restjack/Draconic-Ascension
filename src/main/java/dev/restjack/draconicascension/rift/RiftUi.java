@@ -31,11 +31,16 @@ public final class RiftUi {
 
     /** Owner, owner's team, a channel manager, or an admin may change a block's settings. */
     public static boolean canEdit(RiftNode n, ServerPlayer p) {
-        if (RiftEngine.admin(p)) return true;
-        UUID o = n.riftOwner();
-        if (o == null || o.equals(p.getUUID()) || RiftTeams.same(eng().server(), o, p.getUUID())) return true;
+        if (RiftTeams.mayEdit(n.riftOwner(), p)) return true;
         RiftChannel ch = eng().channel(n.riftChannel());
         return ch != null && eng().roleFor(ch, p).manage;
+    }
+
+    /** {@link #canEdit} for a change: a block with no owner yet becomes this player's (audit #13). */
+    static boolean edit(RiftNode n, ServerPlayer p) {
+        if (!canEdit(n, p)) return false;
+        if (n.riftOwner() == null) n.riftClaim(p);
+        return true;
     }
 
     public static UUID channelAt(String dim, long pos) {
@@ -94,7 +99,7 @@ public final class RiftUi {
             o.add("clip", c);
         }
         if (ch != null && "net".equals(page)) network(o, ch, viewer);
-        if (ch != null && "chan".equals(page)) channelDetail(o, ch, viewer);
+        if (ch != null && "chan".equals(page) && eng().roleFor(ch, viewer).view) channelDetail(o, ch, viewer); // roles + log: audit #7
         return o;
     }
 
@@ -172,22 +177,24 @@ public final class RiftUi {
         o.addProperty("chn", ch.name);
         o.addProperty("chc", ch.colour);
         o.addProperty("chi", ch.icon);
-        o.addProperty("cho", ch.ownerName);
-        o.addProperty("team", ch.team == null ? "" : ch.teamName);
-        o.addProperty("vis", ch.visibility);
-        o.addProperty("bal", ch.balance);
         RiftLogic.Role r = eng().roleFor(ch, viewer);
+        // someone who may not see the channel (a stranger at the crystal, or Blocked) gets its name and colour only (audit #7)
+        boolean see = r.view;
+        o.addProperty("cho", see ? ch.ownerName : "");
+        o.addProperty("team", !see || ch.team == null ? "" : ch.teamName);
+        o.addProperty("vis", ch.visibility);
+        o.addProperty("bal", see ? ch.balance : 0);
         o.addProperty("role", r.ordinal());
         o.addProperty("isOwner", viewer.getUUID().equals(ch.owner) || RiftEngine.admin(viewer));
-        o.addProperty("signal", ch.signal);
-        o.addProperty("fin", ch.flowIn);
-        o.addProperty("fout", ch.flowOut);
-        o.addProperty("fees", ch.feesPaid);
-        long[] st = eng().store(ch.id);
+        o.addProperty("signal", see ? ch.signal : 0);
+        o.addProperty("fin", see ? ch.flowIn : 0);
+        o.addProperty("fout", see ? ch.flowOut : 0);
+        o.addProperty("fees", see ? ch.feesPaid : 0);
+        long[] st = see ? eng().store(ch.id) : new long[2];
         o.addProperty("cs", st[0]);
         o.addProperty("cc", st[1]);
-        o.addProperty("members", ch.members.size());
-        o.addProperty("online", RiftDeviceTile.onlineCount(ch));
+        o.addProperty("members", see ? ch.members.size() : 0);
+        o.addProperty("online", see ? RiftDeviceTile.onlineCount(ch) : 0);
     }
 
     /** #19 every member: where, what, online / offline / unloaded, flow; #62 the last 60 s. */
@@ -334,7 +341,7 @@ public final class RiftUi {
                 return new Reply((m & bit) != 0 ? "muted" : "unmuted", "alert." + RiftLogic.AL_NAMES[Integer.numberOfTrailingZeros(bit)]);
             }
             case "create" -> {
-                if (!canEdit(n, p)) return new Reply("no_edit");
+                if (!edit(n, p)) return new Reply("no_edit");
                 String[] why = new String[1];
                 RiftChannel c = eng().create(p, str(msg, "name"), msg.has("team") && msg.get("team").getAsBoolean(), why);
                 if (c == null) return new Reply(why[0], String.valueOf(why[0].endsWith("team") ? RiftConfig.get().perTeam() : RiftConfig.get().perPlayer()));
@@ -342,7 +349,7 @@ public final class RiftUi {
                 return new Reply("created", c.name);
             }
             case "join" -> {
-                if (!canEdit(n, p)) return new Reply("no_edit");
+                if (!edit(n, p)) return new Reply("no_edit");
                 RiftChannel c = eng().channel(RiftChannel.uuid(str(msg, "id")));
                 if (c == null) return new Reply("channel_gone");
                 if (!RiftMembers.mayJoin(p, c, n.riftMode())) return new Reply(c.visibility == RiftLogic.VIS_PUBLIC ? "join_public" : "join_denied", c.name);
@@ -350,7 +357,7 @@ public final class RiftUi {
                 return new Reply("joined", c.name);
             }
             case "leave" -> {
-                if (!canEdit(n, p)) return new Reply("no_edit");
+                if (!edit(n, p)) return new Reply("no_edit");
                 join(n, null, p);
                 return new Reply("left");
             }
@@ -380,7 +387,7 @@ public final class RiftUi {
     /** Settings of a crystal. Returns true when the action was one of these (and allowed). */
     private static boolean crystalAction(ServerPlayer p, RiftCrystalTile c, String a, JsonObject m) {
         if (!List.of("mode", "face", "rate", "prio", "over", "red", "cmp", "wr", "load", "beam", "res", "emg", "surge", "copy", "paste", "reset", "vcap", "vpeak", "vtotal").contains(a)) return false;
-        if (!a.equals("copy") && !canEdit(c, p)) return true;
+        if (!a.equals("copy") && !edit(c, p)) return true;
         switch (a) {
             case "mode" -> {
                 int v = RiftLogic.clamp(num(m, "v"), 0, 2);
@@ -450,7 +457,7 @@ public final class RiftUi {
 
     private static boolean deviceAction(ServerPlayer p, RiftDeviceTile d, String a, JsonObject m) {
         if (!List.of("red", "cmp", "low", "snd", "rso", "off", "src", "fb", "reset").contains(a)) return false;
-        if (!canEdit(d, p)) return true;
+        if (!edit(d, p)) return true;
         switch (a) {
             case "red" -> d.setRedstone(d.redstone() + num(m, "d"));
             case "cmp" -> d.setCmpMode(d.cmpMode() + 1);
@@ -545,13 +552,14 @@ public final class RiftUi {
                 if (u == null) return new Reply("player_unknown", str(m, "name"));
                 if (u.equals(ch.owner)) return new Reply("role_owner");
                 int rv = num(m, "r");
-                if (rv <= 0 || rv > RiftLogic.Role.NONE.ordinal()) {
+                RiftLogic.Role next = rv <= 0 || rv > RiftLogic.Role.NONE.ordinal() ? null : RiftLogic.Role.of(rv);
+                if (!RiftLogic.mayChangeRole(owner, ch.roles.get(u), next)) return new Reply("owner_only");
+                if (next == null) {
                     ch.roles.remove(u);
                     if (target != null) ch.names.put(u, target.getGameProfile().name());
                     eng().log(ch, who, "removed|" + ch.names.getOrDefault(u, "?"));
                 } else {
-                    RiftLogic.Role nr = RiftLogic.Role.of(rv);
-                    if (nr == RiftLogic.Role.MANAGER && !owner) return new Reply("owner_only");
+                    RiftLogic.Role nr = next;
                     ch.roles.put(u, nr);
                     if (target != null) ch.names.put(u, target.getGameProfile().name());
                     eng().log(ch, who, "role|" + ch.names.getOrDefault(u, "?") + "|" + nr.key());

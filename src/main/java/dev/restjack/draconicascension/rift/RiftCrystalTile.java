@@ -214,6 +214,10 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         secGot += x;
     }
 
+    String engineNote() {
+        return engineNote;
+    }
+
     void engineNote(String why, long sent, long got) {
         engineNote = why;
     }
@@ -238,6 +242,12 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     @Override
     public EnergyCrystal.CrystalType getCrystalType() {
         return EnergyCrystal.CrystalType.CRYSTAL_IO;
+    }
+
+    /** Relay-sized link count (8 / 16 / 32 / 64 by tier, owner 2026-11-28) so a Rift Crystal can be a network hub. */
+    @Override
+    public int maxLinks() {
+        return new int[]{8, 16, 32, 64}[Math.min(3, getTier())];
     }
 
     @Override
@@ -419,11 +429,14 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         }
         if (channel == null || level == null) return;
         var access = new dev.restjack.draconicascension.rift.api.RiftApi.Access(owner == null ? new UUID(0, 0) : owner, level.dimension(),
-                worldPosition, dev.restjack.draconicascension.rift.api.RiftApi.Purpose.BLOCK);
+                worldPosition, dev.restjack.draconicascension.rift.api.RiftApi.Purpose.BLOCK, tier(), upgrade());
         long got = mode == RiftLogic.MODE_IN ? 0
                 : dev.restjack.draconicascension.riftcharge.RiftItemSlots.charge(slots.getItem(0), channel, access, rate());
-        long fed = mode == RiftLogic.MODE_OUT ? 0
-                : dev.restjack.draconicascension.riftcharge.RiftItemSlots.discharge(slots.getItem(1), channel, access, rate());
+        long fed;
+        if (mode == RiftLogic.MODE_OUT) fed = 0;
+        else if (RiftConfig.slotDirect()) fed = dev.restjack.draconicascension.riftcharge.RiftItemSlots.discharge(slots.getItem(1), channel, access, rate());
+        else // audit #9: into this crystal's own buffer, so the engine sends it like the Input (tier reach, fees)
+            fed = riftInsert(dev.restjack.draconicascension.riftcharge.RiftItemSlots.dischargeLocal(slots.getItem(1), Math.min(rate(), cap() - stored())));
         slotOut += got;
         slotIn += fed;
         if (got > 0 || fed > 0) slots.setChanged(); // components changed in place: save + resync
@@ -567,9 +580,11 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         boolean want = loadChunk && tu().chunkLoading() && channel != null;
         if (want && !RiftTickets.wardHolds(sl, worldPosition)) {
             long pay = tu().chunkLoadCost() * 20;
-            if (tier() != RiftLogic.CREATIVE && stored() < pay) want = false;
+            if (!RiftTickets.claim(owner, sl, worldPosition)) want = false; // over the owner's chunk cap (audit #10)
+            else if (tier() != RiftLogic.CREATIVE && stored() < pay) want = false;
             else if (tier() != RiftLogic.CREATIVE) opStorage.modifyEnergyStored(-pay);
         }
+        if (!want || RiftTickets.wardHolds(sl, worldPosition)) RiftTickets.release(sl, worldPosition);
         if (want != loadedChunk) {
             loadedChunk = want;
             RiftTickets.set(sl, worldPosition, want);
@@ -631,10 +646,18 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     private void unloaded() {
         if (level != null && level.isClientSide()) clientGone.accept(this);
         if (!(level instanceof ServerLevel sl)) return;
+        RiftTickets.release(sl, worldPosition); // no longer counts toward the owner's chunk cap
         RiftChannel ch = RiftEngine.INSTANCE.channel(channel);
         RiftEngine.INSTANCE.unindex(this);
         if (online && ch != null) RiftEngine.INSTANCE.wentOffline(ch, sl, worldPosition);
         online = false;
+    }
+
+    /** Removed by anything (player, explosion, /setblock, machines; not chunk unload): see {@link #onBroken} (audit #8). */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        onBroken();
+        super.preRemoveSideEffects(pos, state);
     }
 
     /** Broken (not unloaded): leave the channel's member list, give back the chunk ticket. */
@@ -663,6 +686,13 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     public boolean online() { return online; }
     public String ownerName() { return ownerName; }
     public UUID owner() { return owner; }
+
+    @Override
+    public void riftClaim(net.minecraft.server.level.ServerPlayer p) {
+        owner = p.getUUID();
+        ownerName = p.getGameProfile().name();
+        setChanged();
+    }
     public int mode() { return mode; }
     public int face(int i) { return faces[i]; }
     public long rateLimit() { return rateLimit; }

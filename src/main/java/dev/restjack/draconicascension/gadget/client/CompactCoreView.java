@@ -50,6 +50,7 @@ final class CompactCoreView extends GadgetView {
         o.add("sides", sides);
         o.add("near", near);
         o.add("chans", new JsonArray());
+        o.addProperty("edit", true);
         return o;
     }
 
@@ -159,6 +160,7 @@ final class CompactCoreView extends GadgetView {
     }
 
     private Component summary() {
+        if (!b("edit")) return tk.translate("locked", str("sowner")).withStyle(good(false));
         boolean outsBlocked = !CompactCoreLogic.outputAllowed(red(), b("sig"));
         int outs = count(CompactCoreLogic.SIDE_OUT);
         if (outs > 0 && outsBlocked) return tk.translate("sum.redstone").withStyle(good(false));
@@ -223,7 +225,7 @@ final class CompactCoreView extends GadgetView {
     }
 
     private void flipStore() {
-        if (!loaded) return;
+        if (!editable()) return;
         boolean v = !b("store");
         s.addProperty("store", v);
         say(v ? (str("chan").isEmpty() ? "store_on_pick" : "store_on") : "store_off", chanName());
@@ -232,7 +234,7 @@ final class CompactCoreView extends GadgetView {
 
     /** No channel, then every channel the player may put power into, in the server's order. */
     private void cycleChannel(int step) {
-        if (!loaded) return;
+        if (!editable()) return;
         List<JsonObject> chans = channels();
         if (chans.isEmpty()) {
             say("store_no_channels");
@@ -253,8 +255,18 @@ final class CompactCoreView extends GadgetView {
 
     // ------------------------------------------------------------------ actions
 
+    /** Loaded and this player may change the core (owner, owner's team or an op); says so when not. */
+    private boolean editable() {
+        if (!ready()) return false;
+        if (!b("edit")) {
+            say("locked", str("sowner"));
+            return false;
+        }
+        return true;
+    }
+
     private void cycleSide(int face, int step) {
-        if (!loaded) return;
+        if (!editable()) return;
         int v = CompactCoreLogic.nextSide(side(face), step);
         s.getAsJsonArray("sides").set(face, new JsonPrimitive(v));
         say("side_" + v, face(face));
@@ -265,7 +277,7 @@ final class CompactCoreView extends GadgetView {
     }
 
     private void setAll(int mode) {
-        if (!loaded) return;
+        if (!editable()) return;
         JsonArray a = s.getAsJsonArray("sides");
         for (int f = 0; f < 6; f++) a.set(f, new JsonPrimitive(mode));
         say("all_" + mode);
@@ -275,7 +287,7 @@ final class CompactCoreView extends GadgetView {
     }
 
     private void cycleRed(int step) {
-        if (!loaded) return;
+        if (!editable()) return;
         int v = Math.floorMod(red() + step, 3);
         s.addProperty("red", v);
         say("red_" + v);

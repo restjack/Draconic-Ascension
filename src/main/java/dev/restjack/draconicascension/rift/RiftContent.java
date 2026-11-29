@@ -123,6 +123,15 @@ public final class RiftContent {
         });
         RiftEngine.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> RiftCommands.register(e.getDispatcher()));
+        // Audit #4: a Crystal Binder may only bind or link a Rift Crystal the player may edit. Runs before DE's binder
+        // handler (it skips cancelled events), on the server only: the server decides, the client shows nothing extra.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {
+            if (!(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)) return;
+            if (!(e.getItemStack().getItem() instanceof com.brandon3055.draconicevolution.api.energy.ICrystalBinder)) return;
+            if (!(e.getLevel().getBlockEntity(e.getPos()) instanceof RiftCrystalTile t) || RiftUi.canEdit(t, p)) return;
+            e.setCanceled(true);
+            p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("msg.draconicascension.rift.no_edit").withStyle(net.minecraft.ChatFormatting.RED));
+        });
     }
 
     /** Cables reach a crystal only through its push / pull faces (#11). Devices have no energy port. */

@@ -53,11 +53,15 @@ public final class CatalystNet {
                 double dist = player.distanceToSqr(pos.getCenter());
                 if (!level.isLoaded(pos) || dist > (a.equals("get") ? VIEW_SQ : REACH_SQ)) return;
                 if (!(level.getBlockEntity(pos) instanceof CatalystTile tile)) return;
-                if (a.equals("red")) tile.cycleRedstone(msg.has("d") ? Integer.signum(msg.get("d").getAsInt()) : 1);
-                else if (!a.equals("get")) return;
-                if (player.connection.hasChannel(Down.TYPE)) PacketDistributor.sendToPlayer(player, new Down(tile.screenState().toString()));
+                if (a.equals("red")) {
+                    if (tile.edit(player)) tile.cycleRedstone(msg.has("d") ? Integer.signum(msg.get("d").getAsInt()) : 1);
+                } else if (!a.equals("get")) return;
+                JsonObject st = tile.screenState();
+                st.addProperty("edit", tile.mayEdit(player));
+                st.addProperty("owner", tile.ownerName());
+                if (player.connection.hasChannel(Down.TYPE)) PacketDistributor.sendToPlayer(player, new Down(st.toString()));
             } catch (Exception e) {
-                dev.restjack.draconicascension.DraconicAscension.LOG.warn("Crystal Catalyst request from {} failed: {}", player.getGameProfile().name(), payload.json(), e);
+                dev.restjack.draconicascension.NetLog.bad("Crystal Catalyst request", player, payload.json(), e);
             }
         });
     }

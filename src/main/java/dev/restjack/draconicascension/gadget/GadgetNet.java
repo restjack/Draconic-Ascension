@@ -57,7 +57,7 @@ public final class GadgetNet {
                 tile.action(player, msg);
                 send(player, tile);
             } catch (Exception e) {
-                DraconicAscension.LOG.warn("Gadget screen action from {} failed: {}", player.getGameProfile().name(), payload.json(), e);
+                dev.restjack.draconicascension.NetLog.bad("Gadget screen action", player, payload.json(), e);
             }
         });
     }

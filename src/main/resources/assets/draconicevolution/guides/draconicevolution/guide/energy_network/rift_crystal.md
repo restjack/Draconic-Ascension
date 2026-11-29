@@ -14,7 +14,7 @@ A **Rift Crystal** moves power wirelessly over a **channel**. Tiers: **Basic** (
 
 Right-click it. On **Link** pick or make a channel and choose **Input** (sends into the channel), **Output** (takes from it) or **Send + Receive**.
 
-Feed it from a Draconic crystal network (link it with the **Crystal Binder**) or set its **Sides** to pull from generators and push into machines.
+Feed it from a Draconic crystal network (link it with the **Crystal Binder**; it takes as many links as a relay crystal of its tier: 8 / 16 / 32 / 64) or set its **Sides** to pull from generators and push into machines.
 
 Every transfer pays a **fee**: about 2% next door, more with distance, about 8% across dimensions. Higher tiers pay less: Wyvern x0.75, Draconic x0.5, Chaotic x0.25 (a transfer pays the average of both crystals). A **Rift Dimensional Upgrade** lets a lower tier cross dimensions for a higher fee.
 

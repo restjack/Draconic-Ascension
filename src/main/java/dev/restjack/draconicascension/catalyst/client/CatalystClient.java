@@ -99,6 +99,7 @@ public final class CatalystClient {
         msg.addProperty("x", pos.getX());
         msg.addProperty("y", pos.getY());
         msg.addProperty("z", pos.getZ());
+        if (net.minecraft.client.Minecraft.getInstance().getConnection() == null) return; // no server (dev screen export)
         ClientPacketDistributor.sendToServer(new CatalystNet.Up(msg.toString()));
     }
 }

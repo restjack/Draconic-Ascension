@@ -38,15 +38,15 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Const
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
 
 /**
- * Fusion Conductor screen: tall energy bar + capacitor (left), input 6x3, output 3x3, recipe lock + batch row, one row of
- * machine toggles (auto-craft, push output, power injectors, redstone mode, injector mode, show injectors), status box
- * with a settings summary and progress, live view of the injectors. Theme + info stay top right.
- * Layout v2 (restjack 2026-11-26): the old right-hand button column ran into the live view and clipped "64".
+ * Fusion Conductor screen: energy bar + capacitor (left), input 6x3, output 3x3, recipe lock + batch row, one row of
+ * machine toggles (auto-craft, push output, power injectors, redstone mode, injector mode, show injectors); live view of
+ * the injectors top right; player inventory bottom left with the status box and legend beside it. Theme + info top right.
+ * Layout v3 (restjack 2026-11-28): 320x216 so it fits a 320x240 screen; every click prints a status line.
  */
 public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("gui.draconicevolution.fusion_conductor");
-    public static final int GUI_WIDTH = 226;
-    public static final int GUI_HEIGHT = 276;
+    public static final int GUI_WIDTH = 320;
+    public static final int GUI_HEIGHT = 216;
     private static final Item[] RS_ICONS = {Items.GUNPOWDER, Items.REDSTONE_TORCH, Items.LEVER, Items.STONE_BUTTON};
     private static final String[] RS_KEYS = {"ignore", "high", "low", "pulse"};
 
@@ -73,15 +73,15 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         info.labeledValue(TOOLKIT.translate("stats.average").withStyle(ChatFormatting.GOLD), () -> Component.literal(tile.crafts.get() == 0 ? "-" : com.brandon3055.brandonscore.utils.Utils.formatNumber(tile.energyUsed.get() / tile.crafts.get()) + " OP").withStyle(ChatFormatting.GRAY));
         info.labeledValue(TOOLKIT.translate("stats.owner").withStyle(ChatFormatting.GOLD), () -> Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get()).withStyle(ChatFormatting.GRAY));
 
-        ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-        buttons.addButton(TOOLKIT::createThemeButton);
-        buttons.addButton(e -> TOOLKIT.createInfoButton(e, info));
         Flash flash = new Flash();
+        ButtonRow buttons = ButtonRow.topRightInside(root, Direction.LEFT, 3, 3).setSpacing(1);
+        buttons.addButton(e -> dev.restjack.draconicascension.ScreenKit.themeButton(TOOLKIT, e, flash::show));
+        buttons.addButton(e -> dev.restjack.draconicascension.ScreenKit.infoButton(TOOLKIT, e, info, flash::show));
 
         // Player inventory
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
         playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
-        Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_CENTER, 0, -7);
+        Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_LEFT, 5, -7);
         TOOLKIT.playerInvTitle(playInv.container());
 
         // Input 6x3, arrow, output 3x3
@@ -101,8 +101,11 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         // Row: recipe lock ghost slot + clear, batch - N +, left N
         GuiButton lock = TOOLKIT.createFlat3DButton(root, null)
                 .setTooltip(() -> lockTooltip(tile))
-                .onPress(() -> setLock(tile, menu.getCarried()), GuiButton.LEFT_CLICK)
-                .onPress(() -> tile.sendPacketToServer(out -> out.writeString(""), 1), GuiButton.RIGHT_CLICK)
+                .onPress(() -> setLock(tile, menu.getCarried(), flash), GuiButton.LEFT_CLICK)
+                .onPress(() -> {
+                    tile.sendPacketToServer(out -> out.writeString(""), 1);
+                    flash.show(TOOLKIT.translate("lock.cleared"));
+                }, GuiButton.RIGHT_CLICK)
                 .constrain(LEFT, match(input.get(LEFT)))
                 .constrain(TOP, relative(input.get(BOTTOM), 3))
                 .constrain(WIDTH, literal(18)).constrain(HEIGHT, literal(18));
@@ -118,8 +121,8 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .constrain(WIDTH, literal(40)).constrain(HEIGHT, literal(9));
 
         GuiButton minus = TOOLKIT.createFlat3DButton(root, () -> Component.literal("-"))
-                .setTooltipSingle(TOOLKIT.translate("batch.change"))
-                .onPress(() -> batch(tile, -1))
+                .setTooltip(() -> List.of(TOOLKIT.translate("batch.minus"), TOOLKIT.translate("batch.change").withStyle(ChatFormatting.GRAY)))
+                .onPress(() -> batch(tile, -1, flash))
                 .constrain(LEFT, relative(lock.get(RIGHT), 46)).constrain(TOP, relative(lock.get(TOP), 3))
                 .constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(12));
         GuiText batchText = new GuiText(root, () -> tile.batch.get() == 0 ? TOOLKIT.translate("batch.off") : TOOLKIT.translate("batch.n", tile.batch.get()))
@@ -128,8 +131,8 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .constrain(LEFT, relative(minus.get(RIGHT), 1)).constrain(TOP, relative(minus.get(TOP), 2))
                 .constrain(WIDTH, literal(54)).constrain(HEIGHT, literal(9));
         GuiButton plus = TOOLKIT.createFlat3DButton(root, () -> Component.literal("+"))
-                .setTooltipSingle(TOOLKIT.translate("batch.change"))
-                .onPress(() -> batch(tile, 1))
+                .setTooltip(() -> List.of(TOOLKIT.translate("batch.plus"), TOOLKIT.translate("batch.change").withStyle(ChatFormatting.GRAY)))
+                .onPress(() -> batch(tile, 1, flash))
                 .constrain(LEFT, relative(batchText.get(RIGHT), 1)).constrain(TOP, match(minus.get(TOP)))
                 .constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(12));
         new GuiText(root, () -> TOOLKIT.translate("batch.left", tile.batchLeft.get()))
@@ -147,7 +150,10 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 injectorButton(root, tile, flash),
                 DEToggles.toggle(root, new ItemStack(Items.ENDER_EYE), () -> {
                     TileFusionCraftingCore c = tile.getCore();
-                    if (c == null) return;
+                    if (c == null) {
+                        flash.show(Component.translatable("fusion_conductor.draconicevolution.no_core"));
+                        return;
+                    }
                     FusionCraftingCoreGui.toggleHighlight(c);
                     flash.show(DEToggles.onOff("gui.draconicevolution.fusion_craft.show_injectors", FusionCraftingCoreGui.highlightOn(c)));
                 }, () -> tile.getCore() != null && FusionCraftingCoreGui.highlightOn(tile.getCore()), "gui.draconicevolution.fusion_craft.show_injectors"),
@@ -156,38 +162,45 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
             row[i].constrain(LEFT, relative(input.get(LEFT), i * 18)).constrain(TOP, relative(lock.get(BOTTOM), 3));
         }
 
-        // Live view (right) + status box (left of it)
+        // Live view: top right, square, from the top of the slots down to the toggle row.
         LiveView live = new LiveView(root, tile);
         live.constrain(RIGHT, relative(root.get(RIGHT), -5))
-                .constrain(TOP, relative(lock.get(BOTTOM), 22))
-                .constrain(BOTTOM, relative(playInv.container().get(TOP), -24))
+                .constrain(TOP, match(input.get(TOP)))
+                .constrain(BOTTOM, match(row[0].get(BOTTOM)))
                 .constrain(WIDTH, dynamic(() -> live.ySize()));
+
+        // Status box + legend: right of the player inventory, under the live view.
+        Legend legend = new Legend(root);
+        legend.constrain(LEFT, relative(playInv.container().get(RIGHT), 5))
+                .constrain(RIGHT, relative(root.get(RIGHT), -5))
+                .constrain(BOTTOM, match(playInv.container().get(BOTTOM)))
+                .constrain(HEIGHT, literal(19));
         GuiRectangle statusBG = new GuiRectangle(root)
                 .shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill)
-                .constrain(LEFT, match(input.get(LEFT)))
-                .constrain(RIGHT, relative(live.get(LEFT), -3))
-                .constrain(TOP, match(live.get(TOP)))
-                .constrain(BOTTOM, match(live.get(BOTTOM)));
+                .constrain(LEFT, match(legend.get(LEFT)))
+                .constrain(RIGHT, match(legend.get(RIGHT)))
+                .constrain(TOP, relative(live.get(BOTTOM), 4))
+                .constrain(BOTTOM, relative(legend.get(TOP), -2));
         GuiText modes = new GuiText(statusBG, () -> summaryModes(tile))
                 .setShadow(false).setTextColour(Palette.SubItem::text).setAlignment(Align.LEFT)
                 .constrain(LEFT, relative(statusBG.get(LEFT), 3))
                 .constrain(RIGHT, relative(statusBG.get(RIGHT), -3))
                 .constrain(BOTTOM, relative(statusBG.get(BOTTOM), -6))
                 .constrain(HEIGHT, literal(9));
-        GuiText toggles = new GuiText(statusBG, () -> summaryToggles(tile))
+        new GuiText(statusBG, () -> summaryToggles(tile))
                 .setShadow(false).setTextColour(Palette.SubItem::text).setAlignment(Align.LEFT)
                 .constrain(LEFT, relative(statusBG.get(LEFT), 3))
                 .constrain(RIGHT, relative(statusBG.get(RIGHT), -3))
                 .constrain(BOTTOM, match(modes.get(TOP)))
                 .constrain(HEIGHT, literal(9));
-        // A click shows what it changed for 2 s, then the machine status comes back.
+        // A click shows what it changed for 2 s, then the machine status comes back. Room for 4 wrapped lines.
         new GuiText(statusBG, () -> flash.get() != null ? flash.get() : tile.status.get() == null ? Component.empty() : tile.status.get())
                 .setWrap(true).setShadow(false).setTextColour(Palette.SubItem::text)
                 .setAlignment(Align.LEFT)
                 .constrain(LEFT, relative(statusBG.get(LEFT), 3))
                 .constrain(RIGHT, relative(statusBG.get(RIGHT), -3))
                 .constrain(TOP, relative(statusBG.get(TOP), 3))
-                .constrain(BOTTOM, relative(toggles.get(TOP), -1));
+                .autoHeight();
         GuiRectangle barBG = new GuiRectangle(statusBG).fill(0xFF202020)
                 .constrain(LEFT, relative(statusBG.get(LEFT), 3))
                 .constrain(RIGHT, relative(statusBG.get(RIGHT), -3))
@@ -200,20 +213,13 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .constrain(BOTTOM, match(barBG.get(BOTTOM)))
                 .constrain(WIDTH, dynamic(() -> barBG.xSize() * Math.max(0, Math.min(1, tile.progress.get()))));
 
-        // Legend for the live view, one row under the status box and the view.
-        new Legend(root)
-                .constrain(LEFT, relative(root.get(LEFT), 5))
-                .constrain(RIGHT, relative(root.get(RIGHT), -5))
-                .constrain(TOP, relative(statusBG.get(BOTTOM), 2))
-                .constrain(HEIGHT, literal(9));
-
-        // Energy bar runs the full left side, capacitor slot under it (restjack: the old 34 px bar was too small)
+        // Energy bar down the left side, capacitor slot under it (level with the toggle row).
         GuiSlots cap = GuiSlots.singleSlot(root, screenAccess, menu.capacitor, 0)
                 .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
                 .setEmptyIcon(BCGuiTextures.get("slots/energy"))
                 .setTooltip(() -> List.of(TOOLKIT.translate("capacitor"), speedLine(tile).copy().withStyle(ChatFormatting.DARK_PURPLE), TOOLKIT.translate("capacitor.info").withStyle(ChatFormatting.GRAY)))
                 .constrain(LEFT, relative(root.get(LEFT), 5))
-                .constrain(BOTTOM, match(statusBG.get(BOTTOM)));
+                .constrain(BOTTOM, relative(row[0].get(BOTTOM), 1));
         var energyBar = TOOLKIT.createEnergyBar(root, tile.opStorage);
         energyBar.container()
                 .constrain(TOP, relative(heading.get(BOTTOM), 4))
@@ -239,17 +245,23 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         return core != null && FusionCraftingCoreGui.allSingle(core);
     }
 
-    private static void batch(TileFusionConductor tile, int sign) {
+    private static void batch(TileFusionConductor tile, int sign, Flash flash) {
         Minecraft mc = Minecraft.getInstance();
         int step = mc.hasControlDown() ? 64 : mc.hasShiftDown() ? 10 : 1;
         tile.sendPacketToServer(out -> out.writeInt(sign * step), 2);
+        int next = Math.max(0, Math.min(9999, tile.batch.get() + sign * step)); // same clamp as TileFusionConductor.setBatch
+        flash.show(next == 0 ? TOOLKIT.translate("batch.off") : TOOLKIT.translate("batch.n", next));
     }
 
     /** Click the ghost slot holding the item you want to make (or a recipe output from JEI's "+"). */
-    private static void setLock(TileFusionConductor tile, ItemStack carried) {
-        if (carried.isEmpty()) return;
+    private static void setLock(TileFusionConductor tile, ItemStack carried, Flash flash) {
+        if (carried.isEmpty()) {
+            flash.show(TOOLKIT.translate("lock.hold"));
+            return;
+        }
         RecipeHolder<IFusionRecipe> r = TileFusionConductor.recipeFor(tile.getLevel(), carried);
         if (r != null) tile.sendPacketToServer(out -> out.writeString(r.id().identifier().toString()), 1);
+        flash.show(TOOLKIT.translate(r != null ? "lock.locked" : "lock.no_recipe", carried.getHoverName()));
     }
 
     private static List<Component> lockTooltip(TileFusionConductor tile) {
@@ -330,7 +342,8 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .onPress(() -> {
                     boolean single = !allSingle(tile);
                     tile.sendPacketToServer(out -> out.writeBoolean(single), 3);
-                    flash.show(com.brandon3055.draconicevolution.blocks.machines.CraftingInjector.modeText(single));
+                    flash.show(tile.getCore() == null ? Component.translatable("fusion_conductor.draconicevolution.no_core")
+                            : com.brandon3055.draconicevolution.blocks.machines.CraftingInjector.modeText(single));
                 });
         Constraints.size(b, 16, 16);
         return b;
@@ -483,7 +496,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         }
     }
 
-    /** One-row key for the live view: core, empty, loaded, hand item, charge. Entries that do not fit are left off. */
+    /** Key for the live view: core, empty, loaded, hand item, charge. Wraps onto the next row when one does not fit. */
     private static class Legend extends GuiElement<Legend> implements com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender {
         Legend(@NotNull GuiParent<?> parent) {
             super(parent);
@@ -498,7 +511,10 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
             for (int i = 0; i < keys.length; i++) {
                 Component label = TOOLKIT.translate("legend." + keys[i]);
                 double w = 7 + render.font().width(label);
-                if (x + w > right) break;
+                if (x + w > right && x > xMin()) {
+                    x = xMin();
+                    y += 10;
+                }
                 if (i == 0) {
                     render.rect(x, y + 1, 3, 6, COL_CORE_IDLE);
                     render.rect(x + 3, y + 1, 3, 6, COL_CORE_CRAFTING);

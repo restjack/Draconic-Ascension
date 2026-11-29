@@ -26,6 +26,7 @@ import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.catalyst.CatalystLogic;
 import dev.restjack.draconicascension.catalyst.CatalystTile;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
@@ -36,15 +37,19 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
@@ -147,13 +152,14 @@ final class CatalystScreen extends ModularGuiScreen {
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
             ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-            buttons.addButton(TOOLKIT::createThemeButton);
-            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip));
+            buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::say));
+            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
+                    .onPress(() -> say("info")));
 
             // Energy bar: the whole network (core + every crystal buffer)
             var bar = TOOLKIT.createEnergyBar(root, null);
             bar.bar().setEnergy(() -> totals.stored()).setCapacity(() -> Math.max(1L, totals.capacity()));
-            place(bar.container(), root, 5, 16, 14, 148);
+            place(bar.container(), root, 5, 16, 14, 144);
 
             // View buttons
             for (int i = 0; i < TABS.length; i++) {
@@ -163,7 +169,7 @@ final class CatalystScreen extends ModularGuiScreen {
                 place(b, root, 24 + i * 18, 16, 16, 16);
             }
             place(new GuiText(root, this::tabLine).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                    root, 98, 20, 180, 9);
+                    root, 98, 20, 190, 9);
 
             // Toggle column
             int tx = W - 21;
@@ -183,7 +189,7 @@ final class CatalystScreen extends ModularGuiScreen {
 
             // Main panel: graph or list
             GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
-            place(frame, root, 24, 36, W - 24 - 24 - 13, 128);
+            place(frame, root, 24, 36, W - 24 - 24 - 13, 124);
             Graph graph = new Graph(frame);
             Constraints.bind(graph, frame, 1);
             graph.setEnabled(() -> tab == 0);
@@ -202,20 +208,13 @@ final class CatalystScreen extends ModularGuiScreen {
 
             // Totals
             GuiRectangle tot = TOOLKIT.shadedBorder(root).fill(Palette.Slot::fill);
-            place(tot, root, 24, 167, W - 29, 23);
-            place(new GuiText(tot, this::totalsLine1).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                    tot, 3, 3, W - 35, 9);
-            place(new GuiText(tot, this::totalsLine2).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                    tot, 3, 12, W - 35, 9);
+            place(tot, root, 24, 163, W - 29, 23);
+            place(new Lines(tot, () -> List.of(totalsLine1(), totalsLine2()), Palette.Slot::text, 2, 9), tot, 3, 3, W - 35, 18);
 
-            // Status box: flash, or the selected crystal, or the summary
+            // Status box: flash (wrapped over the lines when long), or the selected crystal (4 lines), or the summary
             GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
-            place(status, root, 5, 193, W - 10, 38);
-            for (int i = 0; i < 3; i++) {
-                int line = i;
-                place(new GuiText(status, () -> statusLine(line)).setTextColour(Palette.SubItem::text).setShadow(false)
-                        .setAlignment(Align.LEFT).setTrim(true), status, 3, 3 + i * 11, W - 16, 9);
-            }
+            place(status, root, 5, 189, W - 10, 42);
+            place(new Lines(status, this::statusLines, Palette.SubItem::text, 4, 10), status, 3, 2, W - 16, 40);
 
             CatalystClient.send(pos, "get");
             refreshList();
@@ -294,7 +293,11 @@ final class CatalystScreen extends ModularGuiScreen {
         }
 
         private void say(String key, Object... args) {
-            flash = TOOLKIT.translate("msg." + key, args);
+            say(TOOLKIT.translate("msg." + key, args));
+        }
+
+        private void say(Component c) {
+            flash = c;
             flashUntil = System.currentTimeMillis() + 2000;
         }
 
@@ -305,6 +308,7 @@ final class CatalystScreen extends ModularGuiScreen {
         private void setTab(int t) {
             tab = t;
             say("tab", TOOLKIT.translate("tab." + TABS[t]));
+            if (list != null) list.getList().clear(); // rows are rebuilt: Alerts rows are two lines tall
             refreshList();
         }
 
@@ -329,6 +333,14 @@ final class CatalystScreen extends ModularGuiScreen {
         }
 
         private void cycleRedstone(int d) {
+            if (!loaded) {
+                say(ScreenKit.loading());
+                return;
+            }
+            if (s.has("edit") && !s.get("edit").getAsBoolean()) {
+                say("locked", s.get("owner").getAsString());
+                return;
+            }
             int v = Math.floorMod(red() + d, CatalystLogic.RS_MODES);
             s.addProperty("rs", v);
             say("red_" + v, CatalystLogic.LOW_PERCENT);
@@ -371,7 +383,7 @@ final class CatalystScreen extends ModularGuiScreen {
 
         private Component tabLine() {
             int n = (int) CatalystLogic.nodes(s).asList().stream().filter(e -> !CatalystLogic.kind(e.getAsJsonObject()).equals(CatalystLogic.CAT)).count();
-            return TOOLKIT.translate("tab." + TABS[tab]).append(Component.literal("  ")).append(
+            return TOOLKIT.translate("tab." + TABS[tab]).append(Component.literal(" ")).append(
                     TOOLKIT.translate("tab.count", n, CatalystLogic.machines(s).size()).withStyle(ChatFormatting.GRAY));
         }
 
@@ -394,7 +406,7 @@ final class CatalystScreen extends ModularGuiScreen {
             if (seconds < 0) return "-";
             long h = seconds / 3600, m = seconds % 3600 / 60;
             if (h > 99) return (h / 24) + " d";
-            return h > 0 ? h + " h " + m + " min" : m + " min";
+            return h > 0 ? h + " h " + m + " m" : m + " min";
         }
 
         private Component totalsLine1() {
@@ -410,12 +422,22 @@ final class CatalystScreen extends ModularGuiScreen {
             return TOOLKIT.translate("tot.2", flow(totals.out()), n, TOOLKIT.translate(net >= 0 ? "tot.full" : "tot.empty"), when);
         }
 
-        private Component statusLine(int line) {
-            if (flash != null && System.currentTimeMillis() < flashUntil) return line == 0 ? flash : Component.empty();
-            if (!loaded) return line == 0 ? TOOLKIT.translate("loading") : Component.empty();
+        private List<Component> statusLines() {
+            if (flash != null && System.currentTimeMillis() < flashUntil) return List.of(flash);
+            if (!loaded) return List.of(TOOLKIT.translate("loading"));
             JsonArray nodes = CatalystLogic.nodes(s);
-            if (selected < 0 || selected >= nodes.size()) return summary(line);
-            return nodeLine(selected, line);
+            if (selected < 0 || selected >= nodes.size()) return List.of(summary(0), summary(1), summary(2));
+            return nodeLines(selected);
+        }
+
+        /** The selected crystal's lines (status box, graph and row tooltips), empty lines left out. */
+        private List<Component> nodeLines(int i) {
+            List<Component> l = new ArrayList<>();
+            for (int line = 0; line < 4; line++) {
+                Component c = nodeLine(i, line);
+                if (!c.getString().isEmpty()) l.add(c);
+            }
+            return l;
         }
 
         private Component summary(int line) {
@@ -449,24 +471,26 @@ final class CatalystScreen extends ModularGuiScreen {
                     if (n.has("links")) c.append("  ").append(TOOLKIT.translate("node.links", n.get("links").getAsInt(), n.get("max").getAsInt(), n.get("range").getAsInt()));
                     return c;
                 }
-                default: {
+                case 2: {
                     if (k.equals(CatalystLogic.UNLOADED) || k.equals(CatalystLogic.CAT)) return Component.empty();
                     if (k.equals(CatalystLogic.CORE)) return TOOLKIT.translate("node.core", n.get("tier").getAsInt());
-                    MutableComponent c = TOOLKIT.translate("node.flow", flow(CatalystLogic.linkIn(s, i)), flow(CatalystLogic.linkOut(s, i)));
+                    return TOOLKIT.translate("node.flow", flow(CatalystLogic.linkIn(s, i)), flow(CatalystLogic.linkOut(s, i)));
+                }
+                default: {
+                    // line 4: what this kind of crystal does beyond its links (own line so nothing gets cut)
                     if (k.equals(CatalystLogic.IO) && n.has("ext")) {
                         long ext = n.get("ext").getAsLong();
                         String on = n.has("on") ? I18n.get(n.get("on").getAsString()) : "?";
-                        c.append("  ").append(TOOLKIT.translate(ext >= 0 ? "node.from_block" : "node.to_block", flow(Math.abs(ext)), on));
+                        return TOOLKIT.translate(ext >= 0 ? "node.from_block" : "node.to_block", flow(Math.abs(ext)), on);
                     }
-                    if (k.equals(CatalystLogic.FIELD)) c.append("  ").append(TOOLKIT.translate("node.field",
-                            n.get("powered").getAsInt(), n.get("found").getAsInt(), n.get("limit").getAsInt(), flow(n.get("per").getAsLong())));
-                    if (k.equals(CatalystLogic.WARD)) c.append("  ").append(TOOLKIT.translate("node.ward",
-                            n.get("chunks").getAsInt(), flow(n.get("draw").getAsLong())));
+                    if (k.equals(CatalystLogic.FIELD)) return TOOLKIT.translate("node.field",
+                            n.get("powered").getAsInt(), n.get("found").getAsInt(), n.get("limit").getAsInt(), flow(n.get("per").getAsLong()));
+                    if (k.equals(CatalystLogic.WARD)) return TOOLKIT.translate("node.ward", n.get("chunks").getAsInt(), flow(n.get("draw").getAsLong()));
                     if (k.equals(CatalystLogic.WIRELESS)) {
                         long count = CatalystLogic.machines(s).asList().stream().filter(e -> e.getAsJsonObject().get("via").getAsInt() == i).count();
-                        c.append("  ").append(TOOLKIT.translate("node.wireless", count));
+                        return TOOLKIT.translate("node.wireless", count);
                     }
-                    return c;
+                    return Component.empty();
                 }
             }
         }
@@ -476,6 +500,11 @@ final class CatalystScreen extends ModularGuiScreen {
             if (k.equals(CatalystLogic.UNLOADED)) return I18n.get("screen.draconicascension.crystal_catalyst.kind.unl");
             if (k.equals(CatalystLogic.CORE)) return I18n.get("screen.draconicascension.crystal_catalyst.kind.core");
             return n.has("name") ? I18n.get(n.get("name").getAsString()) : k;
+        }
+
+        /** Short full-size graph label for a node's kind. */
+        private static String kindTag(JsonObject n) {
+            return I18n.get("screen.draconicascension.crystal_catalyst.tag." + CatalystLogic.kind(n));
         }
 
         private static String machineName(JsonObject m) {
@@ -500,6 +529,51 @@ final class CatalystScreen extends ModularGuiScreen {
         private static String fit(Font font, String text, int width) {
             if (font.width(text) <= width) return text;
             return font.plainSubstrByWidth(text, Math.max(0, width - font.width("..."))) + "...";
+        }
+
+        /**
+         * Text lines at full size: each wrapped to the width while they all fit in {@code max} lines; otherwise one line
+         * each, trimmed (only long names from other mods get there, and their rows / nodes have the full name in the tooltip).
+         */
+        private static void drawLines(GuiRender render, List<Component> text, double x, double y, int width, int max, double step, int colour) {
+            Font font = render.font();
+            List<FormattedCharSequence> out = new ArrayList<>();
+            for (Component c : text) {
+                List<FormattedCharSequence> parts = font.split(c, width);
+                out.addAll(parts.isEmpty() ? List.of(FormattedCharSequence.EMPTY) : parts);
+            }
+            if (out.size() > max) {
+                out.clear();
+                for (Component c : text) out.add(font.width(c) <= width ? c.getVisualOrderText() : trim(font, c, width));
+            }
+            for (int i = 0; i < out.size() && i < max; i++) render.drawString(out.get(i), x, y + i * step, colour, false);
+        }
+
+        private static FormattedCharSequence trim(Font font, Component c, int width) {
+            Component tail = Component.literal("...").setStyle(c.getStyle());
+            FormattedText head = font.getSplitter().headByWidth(c, width - font.width(tail), c.getStyle());
+            return Language.getInstance().getVisualOrder(FormattedText.composite(head, tail));
+        }
+
+        /** A box of text lines drawn by {@link #drawLines}. */
+        private static final class Lines extends GuiElement<Lines> implements BackgroundRender {
+            private final Supplier<List<Component>> text;
+            private final IntSupplier colour;
+            private final int max;
+            private final double step;
+
+            Lines(@NotNull GuiParent<?> parent, Supplier<List<Component>> text, IntSupplier colour, int max, double step) {
+                super(parent);
+                this.text = text;
+                this.colour = colour;
+                this.max = max;
+                this.step = step;
+            }
+
+            @Override
+            public void renderBackground(GuiRender render, double mouseX, double mouseY, float partialTicks) {
+                drawLines(render, text.get(), xMin(), yMin(), (int) xSize(), max, step, colour.getAsInt());
+            }
         }
 
         // -------------------------------------------------------------------------------------- graph view
@@ -595,16 +669,23 @@ final class CatalystScreen extends ModularGuiScreen {
                     for (var a : alerts) if (a.node() == i) worst = Math.max(worst, a.severity());
                     if (worst >= CatalystLogic.WARN && !dim) render.rect(x + size / 2.0, y - size / 2.0 - 2, 2.5, 2.5, worst == CatalystLogic.BAD ? BAD : LOW);
                 }
-                // names only when there is room (small networks); the tooltip and status box always have them
+                // short kind tags ("Relay", "Field"...) at full size, only when every tag fits between the columns;
+                // the full name is always in the node's tooltip and the status box
                 if (nodes.size() <= 14) {
-                    for (int i = 0; i < nodes.size(); i++) {
-                        String label = fit(font, name(nodes.get(i).getAsJsonObject()), 56);
-                        double x = xy[i][0] - font.width(label) / 2.0 * 0.75, y = xy[i][1] + 7;
-                        render.pose().pushPose();
-                        render.pose().translate(x, y, 0);
-                        render.pose().scale(0.75F, 0.75F, 1F);
-                        render.drawString(label, 0, 0, problemsOnly && !problemNodes.contains(i) ? 0x60D0D0D0 : TEXT, false);
-                        render.pose().popPose();
+                    int maxCol = 0, widest = 0, tallest = 1;
+                    for (int c : columns) maxCol = Math.max(maxCol, c);
+                    int[] perCol = new int[maxCol + 1];
+                    for (int c : columns) tallest = Math.max(tallest, ++perCol[c]);
+                    String[] tags = new String[nodes.size()];
+                    for (int i = 0; i < tags.length; i++) {
+                        tags[i] = kindTag(nodes.get(i).getAsJsonObject());
+                        widest = Math.max(widest, font.width(tags[i]));
+                    }
+                    double room = maxCol == 0 ? xSize() : (xSize() - 28) / maxCol - 4;
+                    double gap = tallest <= 1 ? 99 : (ySize() - 28) / (tallest - 1);
+                    if (widest <= room && gap >= 18) for (int i = 0; i < tags.length; i++) {
+                        render.drawString(tags[i], xy[i][0] - font.width(tags[i]) / 2.0, xy[i][1] + 7,
+                                problemsOnly && !problemNodes.contains(i) ? 0x60D0D0D0 : TEXT, false);
                     }
                 }
             }
@@ -612,19 +693,22 @@ final class CatalystScreen extends ModularGuiScreen {
             private List<Component> tip() {
                 if (hover < 0 || !loaded) return List.of();
                 List<Component> t = new ArrayList<>();
-                for (int line = 0; line < 3; line++) {
-                    Component c = nodeLine(hover, line);
-                    if (!c.getString().isEmpty()) t.add(line == 0 ? c : c.copy().withStyle(ChatFormatting.GRAY));
-                }
+                for (Component c : nodeLines(hover)) t.add(t.isEmpty() ? c : c.copy().withStyle(ChatFormatting.GRAY));
                 for (var a : alerts) if (a.node() == hover) t.add(alertText(a));
                 return t;
             }
 
             @Override
             public boolean mouseClicked(double mouseX, double mouseY, int button) {
-                if (!isMouseOver() || button != 0 || !loaded) return false;
+                if (!isMouseOver() || button != 0) return false;
+                if (!loaded) {
+                    say(ScreenKit.loading());
+                    click();
+                    return true;
+                }
                 select(hover);
                 if (hover >= 0) say("selected", name(CatalystLogic.node(s, hover)));
+                else say("deselected");
                 click();
                 return true;
             }
@@ -675,7 +759,7 @@ final class CatalystScreen extends ModularGuiScreen {
             Row(@NotNull GuiParent<?> parent, int key) {
                 super(parent);
                 this.key = key;
-                constrain(HEIGHT, literal(ROW));
+                constrain(HEIGHT, literal(tab == 3 ? 2 * ROW - 1 : ROW)); // alerts wrap to two lines
                 setTooltip(this::tip);
                 setTooltipDelay(5);
             }
@@ -697,27 +781,32 @@ final class CatalystScreen extends ModularGuiScreen {
                     if (key >= ms.size()) return List.of();
                     JsonObject m = ms.get(key).getAsJsonObject();
                     JsonArray p = m.getAsJsonArray("p");
+                    int via = m.get("via").getAsInt();
                     return List.of(Component.literal(machineName(m)).withStyle(ChatFormatting.AQUA),
                             TOOLKIT.translate("tip.at", p.get(0).getAsInt() + " " + p.get(1).getAsInt() + " " + p.get(2).getAsInt()).withStyle(ChatFormatting.GRAY),
+                            TOOLKIT.translate("tip.via", via >= 0 && via < CatalystLogic.nodes(s).size() ? name(CatalystLogic.node(s, via)) : "?").withStyle(ChatFormatting.GRAY),
                             TOOLKIT.translate("tip.machine", flow(m.get("f").getAsLong()), flow(m.get("cap").getAsLong())).withStyle(ChatFormatting.GRAY),
                             TOOLKIT.translate("state." + m.get("s").getAsInt()).withStyle(ChatFormatting.GOLD));
                 }
                 int n = node();
                 if (n < 0) return List.of();
                 List<Component> t = new ArrayList<>();
-                for (int line = 0; line < 3; line++) {
-                    Component c = nodeLine(n, line);
-                    if (!c.getString().isEmpty()) t.add(line == 0 ? c : c.copy().withStyle(ChatFormatting.GRAY));
-                }
+                for (Component c : nodeLines(n)) t.add(t.isEmpty() ? c : c.copy().withStyle(ChatFormatting.GRAY));
                 return t;
             }
 
             @Override
             public boolean mouseClicked(double mouseX, double mouseY, int button) {
-                if (!isMouseOver() || button != 0 || !loaded) return false;
+                if (!isMouseOver() || button != 0) return false;
+                if (!loaded) {
+                    say(ScreenKit.loading());
+                    click();
+                    return true;
+                }
                 int n = node();
                 select(n);
                 if (n >= 0) say("selected", name(CatalystLogic.node(s, n)));
+                else say("deselected");
                 click();
                 return true;
             }
@@ -739,18 +828,18 @@ final class CatalystScreen extends ModularGuiScreen {
                 if (key >= nodes.size()) return;
                 JsonObject n = nodes.get(key).getAsJsonObject();
                 render.rect(x + 2, y + 2, 6, 6, nodeColour(n));
-                double outX = x + w - 3, inX = outX - 44, barX = inX - 44 - 40;
-                render.drawString(fit(font, name(n), (int) (barX - x - 14)), x + 11, y + 2, TEXT, false);
+                // name | charge % (coloured like the old bar) | in | out; the full name is in the row tooltip
+                double outX = x + w - 3, inX = outX - 40, pctX = inX - 40, nameEnd = pctX - 28;
+                render.drawString(fit(font, name(n), (int) (nameEnd - x - 11)), x + 11, y + 2, TEXT, false);
                 String k = CatalystLogic.kind(n);
                 if (k.equals(CatalystLogic.UNLOADED) || k.equals(CatalystLogic.CAT)) {
                     String t = I18n.get("screen.draconicascension.crystal_catalyst." + (k.equals(CatalystLogic.CAT) ? "row.cat" : "row.unl"));
-                    render.drawString(t, barX, y + 2, DIM, false);
+                    render.drawString(t, nameEnd + 2, y + 2, DIM, false);
                     return;
                 }
                 double f = CatalystLogic.fill(n);
-                render.rect(barX, y + 4, 26, 3, 0xFF333333);
-                render.rect(barX, y + 4, 26 * f, 3, fillColour(f));
-                render.drawString((int) Math.round(f * 100) + "%", barX + 28, y + 2, TEXT, false);
+                String pct = (int) Math.round(f * 100) + "%";
+                render.drawString(pct, pctX - font.width(pct), y + 2, fillColour(f), false);
                 String in = shortFlow(CatalystLogic.linkIn(s, key)), out = shortFlow(CatalystLogic.linkOut(s, key));
                 render.drawString(in, inX - font.width(in), y + 2, 0xFF7FE8DE, false);
                 render.drawString(out, outX - font.width(out), y + 2, 0xFF7FE8DE, false);
@@ -763,9 +852,11 @@ final class CatalystScreen extends ModularGuiScreen {
                 int st = m.get("s").getAsInt();
                 String state = I18n.get("screen.draconicascension.crystal_catalyst.state." + st);
                 int stCol = st == CatalystLogic.OK || st == CatalystLogic.FULL ? GOOD : st == CatalystLogic.CAPPED ? LOW : st == CatalystLogic.UNPOWERED ? BAD : DIM;
-                double stX = x + w - 3 - 46, getsX = stX - 6, viaX = getsX - 44 - 66;
-                render.drawString(fit(font, machineName(m), (int) (viaX - x - 6)), x + 3, y + 2, TEXT, false);
-                render.drawString(fit(font, name(CatalystLogic.node(s, m.get("via").getAsInt())), 62), viaX, y + 2, DIM, false);
+                // colour square = the crystal that feeds it (named in the tooltip, with the full machine name)
+                double stX = x + w - 3 - 46, getsX = stX - 6, nameEnd = getsX - 40;
+                int via = m.get("via").getAsInt();
+                if (via >= 0 && via < CatalystLogic.nodes(s).size()) render.rect(x + 2, y + 2, 6, 6, nodeColour(CatalystLogic.node(s, via)));
+                render.drawString(fit(font, machineName(m), (int) (nameEnd - x - 11)), x + 11, y + 2, TEXT, false);
                 String gets = shortFlow(m.get("f").getAsLong());
                 render.drawString(gets, getsX - font.width(gets), y + 2, 0xFF7FE8DE, false);
                 render.drawString(fit(font, state, 46), stX, y + 2, stCol, false);
@@ -776,7 +867,14 @@ final class CatalystScreen extends ModularGuiScreen {
                 CatalystLogic.Alert a = alerts.get(key);
                 int col = a.severity() == CatalystLogic.BAD ? BAD : a.severity() == CatalystLogic.WARN ? LOW : GREY;
                 render.rect(x + 2, y + 2, 6, 6, col);
-                render.drawString(fit(font, alertText(a).getString(), (int) (w - 14)), x + 11, y + 2, TEXT, false);
+                // two lines; only a very long crystal name from another mod can still need the "..." (full text in the tooltip)
+                String t = alertText(a).getString();
+                int tw = (int) (w - 14);
+                var lines = font.getSplitter().splitLines(t, tw, net.minecraft.network.chat.Style.EMPTY);
+                String first = lines.isEmpty() ? t : lines.get(0).getString();
+                String rest = lines.size() < 2 ? "" : t.substring(Math.min(t.length(), first.length())).strip();
+                render.drawString(first, x + 11, y + 1, TEXT, false);
+                if (!rest.isEmpty()) render.drawString(fit(font, rest, tw), x + 11, y + 10, TEXT, false);
             }
 
             private String shortFlow(long v) {

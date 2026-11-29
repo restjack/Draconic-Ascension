@@ -12,6 +12,7 @@ Decisions (2026-11-28): owner said "add all of those" → items 1–65 yes. #17 
 - Rift Binder (#39) **dropped**: Draconic's Crystal Binder links; the Network page is on every crystal screen.
 - Charging (#41–#52) **redesigned**: Rift Charger in 4 tiers (Basic pad, Wyvern selectable area, Draconic whole dimension, Chaotic all dimensions; each keeps the lower tiers' abilities). Draconic / Chaotic charge players through a personal Link Card paired at the charger (cap 8 / 32, upkeep 1,000 / 4,000 OP/t per card while its owner is online). Binding / Dimensional Cards and the Rift Link module dropped.
 - New looks: Compact Core "Orbit Core", Magnet "Pulse Antenna" (pull box shown only while holding a Crystal Binder or wrench), Charger "Charge Pad".
+- Direct crystal links (owner 2026-11-28, later): the Charger and Magnet take Crystal Binder links straight from Draconic relay / wireless / I/O crystals (fill only, up to 4 links, range 32; `gadget/CrystalPort`). Rift Crystals take relay-sized link counts (8 / 16 / 32 / 64). The Compact Core stays off the crystal network: crystals balance by fill %, which would drain the core.
 
 Build split (each on its own branch off `rift-base`, which holds this doc and the shared contract `rift/api/RiftApi.java`):
 - **rift/core** — items 1–40, 55–58, 60–63 (channel engine, implements `RiftApi`).

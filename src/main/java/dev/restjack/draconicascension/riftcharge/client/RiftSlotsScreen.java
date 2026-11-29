@@ -19,6 +19,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.rift.RiftContent;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.RiftSlotsMenu;
@@ -27,7 +28,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -36,13 +39,14 @@ import static dev.restjack.draconicascension.riftcharge.client.RiftUi.*;
 /**
  * Rift Crystal charge / discharge slots (#53), opened from the crystal's Extras page. Conductor style: theme + info top
  * right, a back button to the crystal screen, the two slots with what each is doing, a status box that says what
- * changed (slot clicks included: it notices items going in or out), and the player inventory. 180 x 190.
+ * changed (slot clicks included: it notices items going in or out), and the player inventory. 220 x 190.
  */
 public class RiftSlotsScreen extends ContainerGuiProvider<RiftSlotsMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift_slots");
-    private static final int W = 180, H = 190;
+    private static final int W = 220, H = 190;
 
     private BlockPos pos;
+    private RiftSlotsMenu menu;
     private JsonObject s = new JsonObject();
     private boolean loaded;
     private int poll;
@@ -60,13 +64,14 @@ public class RiftSlotsScreen extends ContainerGuiProvider<RiftSlotsMenu> {
     @Override
     public void buildGui(ModularGui gui, ContainerScreenAccess<RiftSlotsMenu> screenAccess) {
         gui.initStandardGui(W, H);
-        RiftSlotsMenu menu = screenAccess.getMenu();
+        menu = screenAccess.getMenu();
         pos = menu.tile.getBlockPos();
         GuiElement<?> root = gui.getRoot();
         TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
         ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-        buttons.addButton(TOOLKIT::createThemeButton);
-        buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip));
+        buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, flash::show));
+        buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
+                .onPress(() -> flash.show(Component.translatable("screen.draconicascension.info.tooltip"))));
 
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
         playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
@@ -81,23 +86,24 @@ public class RiftSlotsScreen extends ContainerGuiProvider<RiftSlotsMenu> {
                 .setTooltip(() -> List.of(TOOLKIT.translate("charge"), TOOLKIT.translate("charge.info").withStyle(ChatFormatting.GRAY),
                         TOOLKIT.translate("pipes.charge").withStyle(ChatFormatting.DARK_GRAY)));
         place(chg, root, 24, 18, 18, 18);
-        place(new GuiText(root, () -> line(0)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                root, 46, 19, W - 51, 9);
-        place(new GuiText(root, () -> flow(0)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                root, 46, 28, W - 51, 9);
+        place(new GuiText(root, () -> line(0)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
+                .setTooltip(() -> slotTip(0)), root, 46, 19, W - 51, 9);
+        place(new GuiText(root, () -> flow(0)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
+                .setTooltip(() -> slotTip(0)), root, 46, 28, W - 51, 9);
 
         GuiSlots dis = GuiSlots.singleSlot(root, screenAccess, menu.discharge, 0)
                 .setSlotTexture(slot -> BCGuiTextures.getThemed("slot")).setEmptyIcon(icon("slot_discharge"))
                 .setTooltip(() -> List.of(TOOLKIT.translate("discharge"), TOOLKIT.translate("discharge.info").withStyle(ChatFormatting.GRAY),
                         TOOLKIT.translate("pipes.discharge").withStyle(ChatFormatting.DARK_GRAY)));
         place(dis, root, 24, 40, 18, 18);
-        place(new GuiText(root, () -> line(1)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                root, 46, 41, W - 51, 9);
-        place(new GuiText(root, () -> flow(1)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                root, 46, 50, W - 51, 9);
+        place(new GuiText(root, () -> line(1)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
+                .setTooltip(() -> slotTip(1)), root, 46, 41, W - 51, 9);
+        place(new GuiText(root, () -> flow(1)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
+                .setTooltip(() -> slotTip(1)), root, 46, 50, W - 51, 9);
 
         GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill)
-                .setTooltip(() -> List.of(TOOLKIT.translate("status"), TOOLKIT.translate("status.info").withStyle(ChatFormatting.GRAY)));
+                .setTooltip(() -> List.of(TOOLKIT.translate("status"), statusLine().copy(), summaryLine().copy(),
+                        TOOLKIT.translate("status.info").withStyle(ChatFormatting.GRAY)));
         place(status, root, 5, 63, W - 10, 24);
         place(new GuiText(status, this::statusLine).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
                 status, 3, 3, W - 16, 9);
@@ -105,6 +111,7 @@ public class RiftSlotsScreen extends ContainerGuiProvider<RiftSlotsMenu> {
                 status, 3, 13, W - 16, 9);
 
         gui.onTick(() -> {
+            watchSlots();
             if (++poll >= 10) {
                 poll = 0;
                 send("get");
@@ -126,17 +133,35 @@ public class RiftSlotsScreen extends ContainerGuiProvider<RiftSlotsMenu> {
     void receive(JsonObject msg) {
         if (msg.get("x").getAsInt() != pos.getX() || msg.get("y").getAsInt() != pos.getY() || msg.get("z").getAsInt() != pos.getZ()) return;
         s = msg;
-        JsonArray items = s.getAsJsonArray("items");
+        loaded = true;
+    }
+
+    /**
+     * Every tick, from the menu's own slots: a hand click shows at once (the client moves the item before the server
+     * answers), a pipe's change as soon as the slot syncs. Quiet until the first server data, so opening is not reported.
+     */
+    private void watchSlots() {
         for (int i = 0; i < 2; i++) {
-            JsonObject it = items.get(i).getAsJsonObject();
-            String now = it.has("id") ? it.get("n").getAsString() : null;
-            // a slot click (by hand or by a pipe) shows in the status box once the server confirms it
+            ItemStack st = (i == 0 ? menu.charge : menu.discharge).getSlot(0).getItem();
+            String now = st.isEmpty() ? null : st.getHoverName().getString();
             if (loaded && !Objects.equals(now, seen[i]))
                 flash.show(now == null ? TOOLKIT.translate("msg.removed", seen[i])
                         : TOOLKIT.translate(i == 0 ? "msg.charging" : "msg.discharging", now).withStyle(good(true)));
             seen[i] = now;
         }
-        loaded = true;
+    }
+
+    /** Slot text lines: the slot's name, both lines in full (item names can be trimmed), the stored energy. */
+    private List<Component> slotTip(int i) {
+        List<Component> t = new ArrayList<>();
+        t.add(TOOLKIT.translate(i == 0 ? "charge" : "discharge"));
+        t.add(line(i));
+        JsonObject it = item(i);
+        if (it.has("id")) t.add(Component.literal(ChargeLogic.shortNumber(it.get("e").getAsLong()) + " / "
+                + ChargeLogic.shortNumber(it.get("m").getAsLong()) + " OP").withStyle(ChatFormatting.GOLD));
+        if (!flow(i).getString().isEmpty()) t.add(flow(i));
+        t.add(TOOLKIT.translate(i == 0 ? "charge.info" : "discharge.info").withStyle(ChatFormatting.GRAY));
+        return t;
     }
 
     private JsonObject item(int i) {

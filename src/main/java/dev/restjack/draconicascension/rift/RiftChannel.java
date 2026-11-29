@@ -33,6 +33,8 @@ public final class RiftChannel {
     public long flowIn, flowOut, feesPaid, secIn, secOut, secFee;
     public long[] histIn = new long[60], histOut = new long[60];
     public int rr, idle, signal, nanosAvg;
+    /** Source x sink pairs in the last plan (not saved): what the engine's work limit charges for this channel (audit #15). */
+    public long pairs;
     public boolean hadSource, hadPower;
 
     /** A crystal or device on the channel. {@code enabled}: the remote on/off from the network page (#39). */

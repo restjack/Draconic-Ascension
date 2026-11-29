@@ -50,11 +50,12 @@ import java.util.UUID;
  * player and makes the chosen ones {@link #pay}. Paired cards cost an upkeep while their owner is online; pad and area
  * charging only cost the power delivered plus the fee.
  */
-public class ChargerTile extends TileBCore implements MenuProvider, IInteractTile {
+public class ChargerTile extends TileBCore implements MenuProvider, IInteractTile, com.brandon3055.draconicevolution.api.energy.ICrystalLink {
     public final int tier;
     public final int chargeSlot = 0, dischargeSlot = 1;
     public final ManagedItemHandler items;
     public final OPStorage opStorage;
+    private final dev.restjack.draconicascension.gadget.CrystalPort port;
 
     /** One paired Link Card: its owner and the code of the card that is paired here (one entry per player). */
     static final class Paired {
@@ -100,6 +101,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         long buffer = ChargeConfig.get(ChargeConfig.BUFFER[tier]);
         opStorage = new OPStorage(this, buffer, buffer, 0);
         capManager.setManaged("energy", CapabilityOP.OP, opStorage).saveTile().syncContainer();
+        port = new dev.restjack.draconicascension.gadget.CrystalPort(this, opStorage, 0.25);
         // "slots", not the old "inventory": test-build chargers had card slots before these (their contents are dropped)
         capManager.setInternalManaged("slots", net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, items).saveTile();
         resetBox();
@@ -232,7 +234,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     // ------------------------------------------------------------------ power
 
     RiftApi.Access access() {
-        return new RiftApi.Access(owner == null ? new UUID(0, 0) : owner, level.dimension(), worldPosition, RiftApi.Purpose.PLAYER_CHARGE);
+        return new RiftApi.Access(owner == null ? new UUID(0, 0) : owner, level.dimension(), worldPosition, RiftApi.Purpose.PLAYER_CHARGE, tier, false);
     }
 
     double fee(boolean crossDim) {
@@ -316,6 +318,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     public void tick() {
         super.tick();
         if (!(level instanceof ServerLevel)) return;
+        port.tick();
         sentThisTick = 0;
         sentTo.clear();
         upkeepNow = ChargeLogic.upkeep(cards.isEmpty() ? 0 : activeCards(), ChargeConfig.cardUpkeep(tier));
@@ -421,9 +424,9 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
 
     // ------------------------------------------------------------------ interaction
 
+    /** The shared edit rule (owner, owner's team or an op; unowned = first editor claims it, see action). */
     public boolean canEdit(Player p) {
-        if (p instanceof ServerPlayer sp && sp.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) return true;
-        return owner == null || owner.equals(p.getUUID()) || WardFtb.sameTeam(owner, p.getUUID());
+        return p instanceof ServerPlayer sp && dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, sp);
     }
 
     @Override
@@ -538,6 +541,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         String a = msg.get("a").getAsString();
         if (a.equals("get")) return null;
         if (!canEdit(player)) return "no_edit";
+        if (owner == null) setOwner(player, false); // placed by a machine or an old save: the first editor claims it
         boolean area = tier >= ChargeLogic.WYVERN;
         switch (a) {
             case "name" -> {
@@ -720,6 +724,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         super.writeExtraNBT(tag);
         tag.put("rc_settings", settingsTag());
         tag.put("rc_cards", cardsTag());
+        port.save(tag);
         if (owner != null) tag.putString("rc_owner", owner.toString());
         tag.putString("rc_owner_name", ownerName);
     }
@@ -729,6 +734,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         super.readExtraNBT(tag);
         tag.getCompound("rc_settings").ifPresent(this::readSettings);
         tag.getList("rc_cards").ifPresent(this::readCards);
+        port.load(tag);
         String o = tag.getStringOr("rc_owner", "");
         try {
             if (!o.isEmpty()) owner = UUID.fromString(o);
@@ -751,4 +757,19 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         o.addProperty("name", name);
         return o;
     }
+
+    // ------------------------------------------------------------------ Crystal Binder links (owner 2026-11-28)
+
+    @Override public java.util.List<BlockPos> getLinks() { return port.links(); }
+    @Override public boolean binderUsed(net.minecraft.world.entity.player.Player player, BlockPos linkTarget, net.minecraft.core.Direction sideClicked) { return port.binderUsed(player, linkTarget, sideClicked); }
+    @Override public boolean createLink(com.brandon3055.draconicevolution.api.energy.ICrystalLink otherCrystal) { return port.createLink(otherCrystal); }
+    @Override public void breakLink(BlockPos otherCrystal) { port.breakLink(otherCrystal); }
+    @Override public int balanceMode() { return 0; }
+    @Override public int maxLinks() { return dev.restjack.draconicascension.gadget.CrystalPort.MAX_LINKS; }
+    @Override public int maxLinkRange() { return dev.restjack.draconicascension.gadget.CrystalPort.RANGE; }
+    @Override public long getEnergyStored() { return port.stored(); }
+    @Override public long getMaxEnergyStored() { return port.capacity(); }
+    @Override public void modifyEnergyStored(long energy) { port.receive(energy); }
+    @Override public com.brandon3055.brandonscore.lib.Vec3D getBeamLinkPos(BlockPos linkTo) { return port.beamPos(); }
+    @Override public boolean renderBeamTermination() { return true; }
 }

@@ -146,6 +146,29 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter {
         return o;
     }
 
+    /** Placer (audit #14): only the owner, the owner's team or an op may change the redstone mode. */
+    private java.util.UUID owner;
+    private String ownerName = "";
+
+    String ownerName() {
+        return ownerName;
+    }
+
+    boolean mayEdit(net.minecraft.server.level.ServerPlayer p) {
+        return dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, p);
+    }
+
+    /** May this player change the Catalyst? An unowned one (machine-placed, old save) is claimed by its first editor. */
+    boolean edit(net.minecraft.server.level.ServerPlayer p) {
+        if (!dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, p)) return false;
+        if (owner == null) {
+            owner = p.getUUID();
+            ownerName = p.getGameProfile().name();
+            setChanged();
+        }
+        return true;
+    }
+
     void cycleRedstone(int steps) {
         redstoneMode = Math.floorMod(redstoneMode + steps, CatalystLogic.RS_MODES);
         signal = CatalystLogic.signal(redstoneMode, snapshot);
@@ -188,6 +211,10 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter {
     @Override
     public void onTilePlaced(net.minecraft.world.item.context.BlockPlaceContext context, BlockState state) {
         opStorage.setCapacity(1).setMaxTransfer(0); // DE sets the tier's buffer on placement; we hold none
+        if (context.getPlayer() != null) {
+            owner = context.getPlayer().getUUID();
+            ownerName = context.getPlayer().getGameProfile().name();
+        }
     }
 
     // ------------------------------------------------------------------ save
@@ -205,6 +232,8 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter {
     public void writeExtraNBT(CompoundTag tag) {
         super.writeExtraNBT(tag);
         tag.putInt("cc_red", redstoneMode);
+        if (owner != null) tag.putString("cc_owner", owner.toString());
+        tag.putString("cc_owner_name", ownerName);
     }
 
     @Override
@@ -212,5 +241,8 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter {
         super.readExtraNBT(tag);
         opStorage.setCapacity(1).setMaxTransfer(0); // DE resets it to the tier's buffer here
         redstoneMode = Math.floorMod(tag.getIntOr("cc_red", redstoneMode), CatalystLogic.RS_MODES);
+        java.util.UUID ow = dev.restjack.draconicascension.rift.RiftChannel.uuid(tag.getStringOr("cc_owner", ""));
+        if (ow != null) owner = ow;
+        ownerName = tag.getStringOr("cc_owner_name", ownerName);
     }
 }

@@ -31,9 +31,11 @@ public final class RiftCommands {
                         .then(Commands.literal("visibility").then(Commands.argument("v", StringArgumentType.word()).executes(RiftCommands::setVis)))
                         .then(Commands.literal("name").then(Commands.argument("name", StringArgumentType.greedyString()).executes(RiftCommands::setName)))
                         .then(Commands.literal("delete").executes(RiftCommands::delete))))
+                .then(Commands.literal("prune").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).then(Commands.argument("channel", StringArgumentType.greedyString()).executes(RiftCommands::prune)))
                 .then(Commands.literal("party")
                         .then(Commands.literal("create").then(Commands.argument("name", StringArgumentType.greedyString()).executes(RiftCommands::partyCreate)))
                         .then(Commands.literal("add").then(Commands.argument("player", EntityArgument.player()).executes(RiftCommands::partyAdd)))
+                        .then(Commands.literal("accept").then(Commands.argument("leader", StringArgumentType.word()).executes(RiftCommands::partyAccept)))
                         .then(Commands.literal("leave").executes(RiftCommands::partyLeave))
                         .then(Commands.literal("list").executes(RiftCommands::partyList))));
     }
@@ -137,10 +139,40 @@ public final class RiftCommands {
         return 1;
     }
 
+    /**
+     * Drops every member whose block is not loaded right now (audit #8: ghosts left by blocks removed before the fix,
+     * or old Rift Cells). A real block that is only unloaded joins again by itself the next time its chunk loads.
+     */
+    private static int prune(CommandContext<CommandSourceStack> c) {
+        RiftChannel ch = find(StringArgumentType.getString(c, "channel"));
+        if (ch == null) return fail(c, "unknown");
+        int before = ch.members.size();
+        ch.members.values().removeIf(m -> RiftEngine.INSTANCE.node(ch.id, m.dim, m.pos) == null);
+        int gone = before - ch.members.size();
+        if (gone > 0) {
+            RiftEngine.INSTANCE.log(ch, c.getSource().getTextName(), "pruned|" + gone);
+            RiftEngine.INSTANCE.data().changed();
+        }
+        ok(c, Component.translatable("command.draconicascension.rift.pruned", gone, ch.name));
+        return gone;
+    }
+
     // ------------------------------------------------------------------ party (rule 3)
+
+    /** Invite time-out (audit #2: "add" only invites; the player joins with /rift party accept). */
+    static final long INVITE_MS = 5 * 60_000L;
+
+    /** Pending invites, not saved: invited player -> (leader -> {leader name, expiry ms}). */
+    private static final java.util.Map<UUID, java.util.Map<UUID, Object[]>> INVITES = new java.util.HashMap<>();
+
+    /** Parties are only the fallback without FTB Teams (with it, FTB teams decide, rule 3). */
+    private static boolean ftb() {
+        return net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded("ftbteams");
+    }
 
     private static int partyCreate(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
+        if (ftb()) return fail(c, "party_ftb");
         RiftData d = RiftEngine.INSTANCE.data();
         if (d.partyOf(p.getUUID()) != null) return fail(c, "party_in");
         var s = new LinkedHashSet<UUID>();
@@ -159,10 +191,30 @@ public final class RiftCommands {
         var party = d.parties.get(p.getUUID());
         if (party == null) return fail(c, "party_not_leader");
         if (d.partyOf(t.getUUID()) != null) return fail(c, "party_other", t.getGameProfile().name());
-        party.add(t.getUUID());
+        String leader = p.getGameProfile().name();
+        INVITES.computeIfAbsent(t.getUUID(), k -> new java.util.HashMap<>()).put(p.getUUID(), new Object[]{leader, System.currentTimeMillis() + INVITE_MS});
+        ok(c, Component.translatable("command.draconicascension.rift.party_invited", t.getGameProfile().name()));
+        t.sendSystemMessage(Component.translatable("command.draconicascension.rift.party_invite", leader, d.partyNames.get(p.getUUID()), leader));
+        return 1;
+    }
+
+    private static int partyAccept(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        String name = StringArgumentType.getString(c, "leader");
+        RiftData d = RiftEngine.INSTANCE.data();
+        var mine = INVITES.getOrDefault(p.getUUID(), java.util.Map.of());
+        long now = System.currentTimeMillis();
+        UUID leader = null;
+        for (var e : mine.entrySet())
+            if (((String) e.getValue()[0]).equalsIgnoreCase(name) && (Long) e.getValue()[1] > now) leader = e.getKey();
+        if (leader == null || !d.parties.containsKey(leader)) return fail(c, "party_no_invite", name);
+        if (d.partyOf(p.getUUID()) != null) return fail(c, "party_in");
+        INVITES.remove(p.getUUID());
+        d.parties.get(leader).add(p.getUUID());
         d.changed();
-        ok(c, Component.translatable("command.draconicascension.rift.party_added", t.getGameProfile().name()));
-        t.sendSystemMessage(Component.translatable("command.draconicascension.rift.party_joined", d.partyNames.get(p.getUUID()), p.getGameProfile().name()));
+        ok(c, Component.translatable("command.draconicascension.rift.party_joined", d.partyNames.get(leader), name));
+        var l = c.getSource().getServer().getPlayerList().getPlayer(leader);
+        if (l != null) l.sendSystemMessage(Component.translatable("command.draconicascension.rift.party_added", p.getGameProfile().name()));
         return 1;
     }
 

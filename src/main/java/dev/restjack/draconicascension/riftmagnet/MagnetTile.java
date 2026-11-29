@@ -67,11 +67,12 @@ import java.util.UUID;
  * the buffer into inventories on the faces set to Push; pipes and hoppers may pull from it; pumps may pull liquid XP
  * when a fluid in the c:experience tag exists. Settings travel on the item and through the fusion upgrade.
  */
-public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceListener, GadgetNet.Screen {
+public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceListener, GadgetNet.Screen, com.brandon3055.draconicevolution.api.energy.ICrystalLink {
     public static final int SLOTS = 18;
 
     private final int tier;
     public final OPStorage energy;
+    private final dev.restjack.draconicascension.gadget.CrystalPort port;
     public final ManagedItemHandler buffer = new ManagedItemHandler(this, SLOTS);
     /** Pipes and hoppers: take out only. */
     public final ResourceHandler<ItemResource> automation = buffer.view((slot, stack) -> false, (slot, stack) -> true);
@@ -100,6 +101,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         tier = state.getBlock() instanceof MagnetBlock b ? b.tier : 0;
         long cap = GadgetConfig.get(GadgetConfig.MAGNET_BUFFER[tier]);
         energy = new OPStorage(this, cap, cap, 0); // cables fill it; nothing takes it back out
+        port = new dev.restjack.draconicascension.gadget.CrystalPort(this, energy, 0.85);
         resetBox();
         capManager.setInternalManaged("buffer", Capabilities.Item.BLOCK, buffer).saveTile();
         buffer.setContentsChangeListener(slot -> setChanged());
@@ -169,14 +171,17 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
     public void tick() {
         super.tick();
         if (level.isClientSide()) return;
+        port.tick();
         signal = level.hasNeighborSignal(worldPosition);
         boolean on = enabled && MagnetLogic.redstoneAllows(redstone, signal);
         long upkeep = on ? upkeep() : 0;
-        // top the buffer up from the channel: enough for this tick's upkeep plus a pull, at most the free space
-        if (channel != null && owner != null && energy.getOPStored() < energy.getMaxOPStored()) {
+        // top the buffer up from the channel, at most the free space: when below half, else every 10 ticks (each draw
+        // plans the whole channel, audit #16)
+        long stored = energy.getOPStored(), max = energy.getMaxOPStored();
+        if (channel != null && owner != null && stored < max && (stored < max / 2 || onInterval(10))) {
             long want = energy.getMaxOPStored() - energy.getOPStored();
             long got = RiftApi.channels().draw(channel, want,
-                    new RiftApi.Access(owner, level.dimension(), worldPosition, RiftApi.Purpose.MAGNET), false);
+                    new RiftApi.Access(owner, level.dimension(), worldPosition, RiftApi.Purpose.MAGNET, tier, false), false);
             if (got > 0) energy.modifyEnergyStored(got);
         }
         if (on) {
@@ -392,8 +397,9 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         return InteractionResult.SUCCESS;
     }
 
+    /** The shared edit rule (owner, owner's team or an op; unowned = first editor claims it, see action). */
     public boolean canEdit(Player p) {
-        return owner == null || owner.equals(p.getUUID()) || WardFtb.sameTeam(owner, p.getUUID()) || p.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+        return p instanceof ServerPlayer sp && dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, sp);
     }
 
     @Override
@@ -480,6 +486,10 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         String a = msg.get("a").getAsString();
         if (a.equals("get")) return;
         if (!canEdit(player)) return; // the screen shows "owner's team only"
+        if (owner == null) { // placed by a machine or an old save: the first editor claims it
+            owner = player.getUUID();
+            ownerName = player.getGameProfile().name();
+        }
         switch (a) {
             case "rad", "off" -> {
                 int axis = MagnetLogic.clamp(msg.get("i").getAsInt(), 0, 2);
@@ -701,6 +711,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         tag.put("mg", settings());
         tag.putInt("mg_xp", xp);
         tag.put("mg_e", energy.serializeNBT());
+        port.save(tag);
         tag.putBoolean("mg_full", full);
         tag.putLong("mg_pi", pulledItems);
         tag.putLong("mg_px", pulledXp);
@@ -714,6 +725,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         tag.getCompound("mg").ifPresent(this::readSettings);
         xp = Math.max(0, tag.getIntOr("mg_xp", xp));
         tag.getCompound("mg_e").ifPresent(energy::deserializeNBT);
+        port.load(tag);
         full = tag.getBooleanOr("mg_full", full);
         pulledItems = tag.getLongOr("mg_pi", pulledItems);
         pulledXp = tag.getLongOr("mg_px", pulledXp);
@@ -741,4 +753,19 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         }
     }
 
+
+    // ------------------------------------------------------------------ Crystal Binder links (owner 2026-11-28)
+
+    @Override public java.util.List<BlockPos> getLinks() { return port.links(); }
+    @Override public boolean binderUsed(net.minecraft.world.entity.player.Player player, BlockPos linkTarget, Direction sideClicked) { return port.binderUsed(player, linkTarget, sideClicked); }
+    @Override public boolean createLink(com.brandon3055.draconicevolution.api.energy.ICrystalLink otherCrystal) { return port.createLink(otherCrystal); }
+    @Override public void breakLink(BlockPos otherCrystal) { port.breakLink(otherCrystal); }
+    @Override public int balanceMode() { return 0; }
+    @Override public int maxLinks() { return dev.restjack.draconicascension.gadget.CrystalPort.MAX_LINKS; }
+    @Override public int maxLinkRange() { return dev.restjack.draconicascension.gadget.CrystalPort.RANGE; }
+    @Override public long getEnergyStored() { return port.stored(); }
+    @Override public long getMaxEnergyStored() { return port.capacity(); }
+    @Override public void modifyEnergyStored(long energy) { port.receive(energy); }
+    @Override public com.brandon3055.brandonscore.lib.Vec3D getBeamLinkPos(BlockPos linkTo) { return port.beamPos(); }
+    @Override public boolean renderBeamTermination() { return true; }
 }

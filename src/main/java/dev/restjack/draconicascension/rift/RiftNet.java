@@ -45,7 +45,7 @@ public final class RiftNet {
             try {
                 handle(player, JsonParser.parseString(payload.json()).getAsJsonObject());
             } catch (Exception e) {
-                DraconicAscension.LOG.warn("Rift action from {} failed: {}", player.getGameProfile().name(), payload.json(), e);
+                dev.restjack.draconicascension.NetLog.bad("Rift action", player, payload.json(), e);
             }
         });
     }

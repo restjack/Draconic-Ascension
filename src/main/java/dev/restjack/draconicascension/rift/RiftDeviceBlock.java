@@ -43,12 +43,6 @@ public class RiftDeviceBlock extends EntityBlockBCore implements IHudBlock {
     }
 
     @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof RiftDeviceTile t) t.onBroken();
-        return super.playerWillDestroy(level, pos, state, player);
-    }
-
-    @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("tooltip.draconicascension.rift.meter").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.rift.meter2").withStyle(ChatFormatting.DARK_GRAY));

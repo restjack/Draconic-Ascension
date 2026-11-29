@@ -120,14 +120,14 @@ final class MagnetView extends GadgetView {
         // tier / stats box
         GuiRectangle box = tk.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(() -> List.of(tk.translate("stats"),
                 tk.translate("stats.info", num(l("pitem")), num(l("pxp"))).withStyle(ChatFormatting.GRAY)));
-        place(box, root, W - 86, 16, 68, 47);
+        place(box, root, W - 98, 16, 80, 47);
         List<java.util.function.Supplier<Component>> lines = List.of(
                 () -> tk.translate("xp", FieldLogic.shortNumber(l("xp")), FieldLogic.shortNumber(l("xpmax"))),
                 () -> tk.translate("slots", i("used"), i("slots")),
                 () -> tk.translate("upkeep", FieldLogic.shortNumber(l("upkeep"))),
                 () -> tk.translate("reach", i("rmax")));
         for (int k = 0; k < lines.size(); k++)
-            place(new GuiText(box, lines.get(k)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true), box, 3, 3 + k * 11, 62, 9);
+            place(new GuiText(box, lines.get(k)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true), box, 3, 3 + k * 11, 74, 9);
 
         // power source
         GuiButton src = tk.createFlat3DButton(root, this::sourceText).setTooltip(this::sourceTip)
@@ -168,6 +168,7 @@ final class MagnetView extends GadgetView {
         var scroll = tk.vanillaScrollBar(root, Axis.Y);
         place(scroll.container(), root, 172, 146, 10, H - 151);
         scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
+        scroll.container().setTooltip(() -> List.of(tk.translate("filter.scroll"), tk.translate("filter.scroll.info").withStyle(ChatFormatting.GRAY)));
 
         // right column: output faces, XP, buffer
         int rx = 192;
@@ -176,22 +177,24 @@ final class MagnetView extends GadgetView {
         for (Direction d : Direction.values()) {
             int f = d.ordinal();
             place(toggle(root, () -> "push", () -> togglePush(f), () -> pushOn(f), () -> faceTip(f)), root, rx + f * 18, 127, 16, 16);
-            place(label(root, () -> tk.translate("face." + d.getSerializedName() + ".short"), Align.CENTER), root, rx + f * 18, 145, 16, 9);
+            place(label(root, () -> tk.translate("face." + d.getSerializedName() + ".short"), Align.CENTER).setTooltip(() -> faceTip(f)), root, rx + f * 18, 145, 16, 9);
         }
         place(label(root, () -> tk.translate("xp.head", num(l("xp"))), Align.LEFT).setTooltip(this::xpTip), root, rx, 158, 110, 9);
         place(iconButton(root, "take_xp", () -> takeXp(false), () -> List.of(tk.translate("take_all"),
                 tk.translate("take_all.info").withStyle(ChatFormatting.GRAY))), root, rx, 169, 16, 16);
         place(iconButton(root, "take_level", () -> takeXp(true), () -> List.of(tk.translate("take_level"),
                 tk.translate("take_level.info").withStyle(ChatFormatting.GRAY))), root, rx + 18, 169, 16, 16);
-        place(toggle(root, () -> "liquid", () -> say(b("liquid") ? "liquid_yes" : "liquid_no"), () -> b("liquid"), this::liquidTip), root, rx + 36, 169, 16, 16);
-        place(label(root, () -> tk.translate("buffer.head", i("used"), i("slots"), num(l("count"))), Align.LEFT)
+        place(toggle(root, () -> "liquid", () -> { if (ready()) say(b("liquid") ? "liquid_yes" : "liquid_no"); }, () -> b("liquid"), this::liquidTip), root, rx + 36, 169, 16, 16);
+        place(label(root, () -> tk.translate("buffer.head", num(l("count"))), Align.LEFT)
                 .setTooltip(() -> List.of(tk.translate("buffer"), tk.translate("buffer.info").withStyle(ChatFormatting.GRAY))), root, rx, 190, 112, 9);
         place(iconButton(root, "eject", this::eject, () -> List.of(tk.translate("eject"),
                 tk.translate("eject.info").withStyle(ChatFormatting.GRAY))), root, rx, 201, 16, 16);
-        place(label(root, () -> tk.translate("pulled", FieldLogic.shortNumber(l("pulled")), FieldLogic.shortNumber(l("pulledxp"))), Align.LEFT)
-                .setTooltip(() -> List.of(tk.translate("pulled.info"))), root, rx + 20, 205, 92, 9);
+        Supplier<List<Component>> pulledTip = () -> List.of(tk.translate("pulled.head"),
+                tk.translate("pulled.info", num(l("pulled")), num(l("pulledxp"))).withStyle(ChatFormatting.GRAY));
+        place(label(root, () -> tk.translate("pulled", FieldLogic.shortNumber(l("pulled"))), Align.LEFT).setTooltip(pulledTip), root, rx + 20, 200, 92, 9);
+        place(label(root, () -> tk.translate("pulled.xp", FieldLogic.shortNumber(l("pulledxp"))), Align.LEFT).setTooltip(pulledTip), root, rx + 20, 210, 92, 9);
         place(label(root, () -> b("edit") ? Component.empty() : tk.translate("locked", str("owner")).withStyle(good(false)), Align.LEFT)
-                .setTooltip(() -> List.of(tk.translate("locked.info"))), root, rx, 222, 112, 9);
+                .setTooltip(() -> b("edit") ? List.of() : List.of(tk.translate("locked", str("owner")), tk.translate("locked.info").withStyle(ChatFormatting.GRAY))), root, rx, 222, 112, 9);
     }
 
     // ------------------------------------------------------------------ state helpers
@@ -231,6 +234,7 @@ final class MagnetView extends GadgetView {
     private List<Component> sourceTip() {
         List<Component> t = new ArrayList<>();
         t.add(tk.translate("source"));
+        t.add(sourceText().copy().withStyle(ChatFormatting.AQUA));
         JsonObject c = current();
         if (!str("chan").isEmpty() && c != null)
             t.add(tk.translate("source.stored", FieldLogic.shortNumber(c.get("st").getAsLong()), FieldLogic.shortNumber(c.get("cap").getAsLong()),
@@ -316,7 +320,7 @@ final class MagnetView extends GadgetView {
     // ------------------------------------------------------------------ actions
 
     private boolean editable() {
-        if (!loaded) return false;
+        if (!ready()) return false;
         if (!b("edit")) {
             say("locked", str("owner"));
             return false;
@@ -385,7 +389,7 @@ final class MagnetView extends GadgetView {
     private static int[] clipRad, clipOff;
 
     private void copyBox() {
-        if (!loaded) return;
+        if (!ready()) return;
         clipRad = rad();
         clipOff = arr("off");
         say("box_copied", MagnetLogic.size(clipRad));
@@ -583,6 +587,15 @@ final class MagnetView extends GadgetView {
         if (!editable()) return;
         say(i("used") == 0 ? "buffer_empty" : "ejected", num(l("count")));
         send("eject");
+    }
+
+    private boolean fieldFocused;
+
+    @Override
+    void tick() {
+        boolean focused = field != null && field.isFocused();
+        if (focused && !fieldFocused) say("filter_typing");
+        fieldFocused = focused;
     }
 
     @Override

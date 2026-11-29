@@ -19,6 +19,9 @@ public interface RiftNode {
     /** Joined, allowed, enabled and redstone says go (decided once a second by the node). */
     boolean riftOnline();
 
+    /** Take ownership of a block that has none (first editor, audit #13). */
+    default void riftClaim(net.minecraft.server.level.ServerPlayer p) {}
+
     default BlockEntity riftTile() {
         return (BlockEntity) this;
     }

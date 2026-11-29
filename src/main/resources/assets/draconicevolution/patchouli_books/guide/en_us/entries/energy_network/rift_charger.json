@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Power comes from cables next to it, a battery in its discharge slot, or a Rift channel you pick in its screen. Its charge slot charges any item put in it. A 10% fee applies to power from its own buffer; power drawn live from a channel pays the channel's own fee instead. Charging another dimension adds 15%."
+      "text": "Power comes from a Draconic relay, wireless or I/O crystal linked to it with the $(item)Crystal Binder$() (up to 4 links), cables next to it, a battery in its discharge slot, or a Rift channel you pick in its screen. Its charge slot charges any item put in it. A 10% fee applies to power from its own buffer; power drawn live from a channel pays the channel's own fee instead. Charging another dimension adds 15%."
     },
     {
       "type": "patchouli:text",

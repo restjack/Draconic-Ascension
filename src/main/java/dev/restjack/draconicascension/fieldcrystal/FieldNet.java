@@ -50,9 +50,9 @@ public final class FieldNet {
                 if (!level.isLoaded(pos) || player.distanceToSqr(pos.getCenter()) > REACH_SQ) return;
                 if (!(level.getBlockEntity(pos) instanceof FieldCrystalTile tile)) return;
                 tile.action(player, msg);
-                if (player.connection.hasChannel(Down.TYPE)) PacketDistributor.sendToPlayer(player, new Down(tile.screenState().toString()));
+                if (player.connection.hasChannel(Down.TYPE)) PacketDistributor.sendToPlayer(player, new Down(tile.screenState(player).toString()));
             } catch (Exception e) {
-                dev.restjack.draconicascension.DraconicAscension.LOG.warn("Field Crystal action from {} failed: {}", player.getGameProfile().name(), payload.json(), e);
+                dev.restjack.draconicascension.NetLog.bad("Field Crystal action", player, payload.json(), e);
             }
         });
     }

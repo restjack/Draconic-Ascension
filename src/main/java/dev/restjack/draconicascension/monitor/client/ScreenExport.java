@@ -1,0 +1,383 @@
+package dev.restjack.draconicascension.monitor.client;
+
+import codechicken.lib.data.MCDataOutput;
+import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
+import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
+import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.mojang.blaze3d.platform.NativeImage;
+import dev.restjack.draconicascension.DAContent;
+import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.monitor.CoreMonitorGui;
+import dev.restjack.draconicascension.monitor.CoreMonitorMenu;
+import dev.restjack.draconicascension.monitor.TileCoreMonitor;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityEquipment;
+import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/**
+ * Dev tool (owner 2026-11-28): in-game screenshots of DA's screens, one per page, for the wiki's web rebuilds.
+ * Does nothing unless {@code screen-export.request} sits in the game folder (in dev: {@code run/client}). Then, on the
+ * first title screen, it sets a 1280x720 window at GUI scale 2 and, shot by shot, draws each screen in place of the
+ * title screen on sample data (no world, no player, no server; packets to the server are dropped). Each shot is cropped
+ * to the screen's window plus a 4 GUI pixel margin and saved as {@code screen-export/<name>.png}; then it deletes the
+ * request and quits. A non-empty request file lists name prefixes, one per line, to export only those shots.
+ * <p>
+ * Screens are drawn, not opened with setScreen: their tick needs a world and a player (container screens) or closes the
+ * screen when the block is missing. Shots come from {@link #SOURCES}: classes with {@code public static List<Shot>
+ * shots()}, looked up by name so a missing one is skipped.
+ */
+public final class ScreenExport {
+    /** One picture: file name (no extension), how to build the screen (same supplier = same screen), how to pick its page. */
+    public record Shot(String name, Supplier<Screen> make, Consumer<Screen> page) {}
+
+    private static final String[] SOURCES = {
+            "dev.restjack.draconicascension.rift.client.RiftShots",
+            "dev.restjack.draconicascension.gadget.client.GadgetShots",
+            "dev.restjack.draconicascension.riftcharge.client.ChargeShots",
+            "dev.restjack.draconicascension.fieldcrystal.client.FieldShots",
+            "dev.restjack.draconicascension.catalyst.client.CatalystShots",
+            "dev.restjack.draconicascension.ward.client.WardShots",
+            "dev.restjack.draconicascension.fusion.FusionShots",
+    };
+    private static final int WARMUP = 30, PER_SHOT = 10, TAIL = 30, MARGIN = 4;
+    private static boolean active, done;
+    private static final List<Shot> shots = new ArrayList<>();
+    private static Screen screen;
+    private static Supplier<Screen> made;
+    private static int frame, index = -1;
+    private static Path dir;
+
+    private ScreenExport() {}
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(ScreenExport::onInit);
+        NeoForge.EVENT_BUS.addListener(ScreenExport::onRender);
+        NeoForge.EVENT_BUS.addListener(ScreenExport::onFrame);
+    }
+
+    /** True while an export runs: screens and clients can use it to skip world-only work. */
+    public static boolean running() {
+        return active;
+    }
+
+    private static void onInit(ScreenEvent.Init.Post event) {
+        if (active || done || !(event.getScreen() instanceof TitleScreen)) return;
+        Minecraft mc = Minecraft.getInstance();
+        dir = mc.gameDirectory.toPath();
+        Path request = dir.resolve("screen-export.request");
+        if (!Files.exists(request)) return;
+        active = true;
+        try {
+            List<String> only = Files.readAllLines(request).stream().map(String::trim).filter(s -> !s.isEmpty()).toList();
+            Files.createDirectories(dir.resolve("screen-export"));
+            bindItemComponents();
+            for (Shot s : allShots()) if (only.isEmpty() || only.stream().anyMatch(s.name()::startsWith)) shots.add(s);
+            DraconicAscension.LOG.info("Screen export: {} shots", shots.size());
+            mc.getWindow().setWindowed(1280, 720);
+            mc.options.guiScale().set(2);
+            mc.resizeGui();
+        } catch (Exception e) {
+            DraconicAscension.LOG.error("Screen export failed to start", e);
+            finish();
+        }
+    }
+
+    /**
+     * Item stacks need their default data components, which the game binds only when a world's registries load
+     * ("Components not bound yet"). Bind them the way the server does, over the vanilla registry lookup.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void bindItemComponents() {
+        // ponytail: one build per entry (the vanilla lookup has no tags, so tag-based components fail validation);
+        // an item that fails gets name + model + stack size only, enough to draw it.
+        try {
+            var all = net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_INITIALIZERS;
+            var lookup = net.minecraft.data.registries.VanillaRegistries.createLookup();
+            List<?> entries = (List<?>) getField(all, net.minecraft.core.component.DataComponentInitializers.class, "initializers");
+            java.util.Map<net.minecraft.core.Holder.Reference<?>, net.minecraft.core.component.DataComponentMap> maps = new java.util.HashMap<>();
+            int ok = 0, fallback = 0;
+            for (Object entry : entries) {
+                var keyM = entry.getClass().getDeclaredMethod("key");
+                var initM = entry.getClass().getDeclaredMethod("initializer");
+                keyM.setAccessible(true);
+                initM.setAccessible(true);
+                net.minecraft.resources.ResourceKey key = (net.minecraft.resources.ResourceKey) keyM.invoke(entry);
+                var one = new net.minecraft.core.component.DataComponentInitializers();
+                one.add(key, (net.minecraft.core.component.DataComponentInitializers.Initializer) initM.invoke(entry));
+                try {
+                    for (var pending : one.build(lookup)) {
+                        ((net.minecraft.core.component.DataComponentInitializers.PendingComponents<Object>) pending).forEach((holder, map) -> {
+                            if (holder.key().equals(key)) maps.put(holder, map);
+                        });
+                    }
+                    ok++;
+                } catch (Throwable e) {
+                    var holder = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(key).orElse(null);
+                    if (holder instanceof net.minecraft.core.Holder.Reference<?> ref && ref.value() instanceof net.minecraft.world.item.Item item) {
+                        maps.put(ref, net.minecraft.core.component.DataComponentMap.builder()
+                                .set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 64)
+                                .set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.translatable(item.getDescriptionId()))
+                                .set(net.minecraft.core.component.DataComponents.ITEM_MODEL, key.identifier())
+                                .build());
+                        fallback++;
+                    }
+                }
+            }
+            maps.forEach((holder, map) -> holder.bindComponents(map));
+            DraconicAscension.LOG.info("Screen export: bound components for {} entries, {} with the plain fallback", ok, fallback);
+        } catch (Throwable e) {
+            DraconicAscension.LOG.error("Screen export: could not bind item components; shots with items will fail", e);
+        }
+    }
+
+    private static List<Shot> allShots() {
+        List<Shot> all = new ArrayList<>(coreMonitorShots());
+        for (String name : SOURCES) {
+            try {
+                @SuppressWarnings("unchecked")
+                List<Shot> list = (List<Shot>) Class.forName(name).getMethod("shots").invoke(null);
+                all.addAll(list);
+            } catch (ClassNotFoundException e) {
+                DraconicAscension.LOG.info("Screen export: no {}", name);
+            } catch (Throwable e) {
+                DraconicAscension.LOG.error("Screen export: {} failed", name, e);
+            }
+        }
+        return all;
+    }
+
+    /** Draws the current shot's screen instead of the title screen. */
+    private static void onRender(ScreenEvent.Render.Pre event) {
+        if (!active || screen == null || !(event.getScreen() instanceof TitleScreen)) return;
+        event.setCanceled(true);
+        Minecraft mc = Minecraft.getInstance();
+        int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+        try {
+            if (screen.width != w || screen.height != h) screen.init(w, h);
+            // Brandon's Core draws items through item(owner = mc.player, ...), which needs a player with a level.
+            mc.player = standInPlayer();
+            try {
+                screen.extractRenderStateWithTooltipAndSubtitles(event.getGuiGraphics(), -1000, -1000, event.getPartialTick());
+            } finally {
+                mc.player = null;
+            }
+        } catch (Throwable e) {
+            DraconicAscension.LOG.error("Screen export: {} failed to draw", index < shots.size() ? shots.get(index).name() : "?", e);
+            screen = null;
+        }
+    }
+
+    /** After each finished frame: next shot, a few frames to settle (ticking the GUI), grab and crop the framebuffer. */
+    private static void onFrame(RenderFrameEvent.Post event) {
+        if (!active || Minecraft.getInstance().getOverlay() != null) return; // wait out the loading overlay
+        int f = ++frame - WARMUP;
+        if (f < 0) return;
+        int i = f / PER_SHOT, k = f % PER_SHOT;
+        if (i >= shots.size()) {
+            screen = null;
+            if (f >= shots.size() * PER_SHOT + TAIL) finish();
+            return;
+        }
+        Shot shot = shots.get(i);
+        try {
+            if (k == 0) {
+                index = i;
+                if (shot.make() != made || screen == null) {
+                    made = shot.make();
+                    screen = shot.make().get();
+                    Minecraft mc = Minecraft.getInstance();
+                    screen.init(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+                }
+                shot.page().accept(screen);
+            } else if (screen != null) {
+                ModularGui gui = gui(screen);
+                if (gui != null) gui.tick();
+            }
+            if (k == PER_SHOT - 1 && screen != null) capture(shot.name(), screen);
+        } catch (Throwable e) {
+            DraconicAscension.LOG.error("Screen export: shot {} failed", shot.name(), e);
+            screen = null;
+            made = null;
+        }
+    }
+
+    private static ModularGui gui(Screen s) {
+        if (s instanceof ModularGuiScreen m) return m.getModularGui();
+        if (s instanceof ModularGuiContainer<?> m) return m.getModularGui();
+        return null;
+    }
+
+    private static void capture(String name, Screen s) {
+        Minecraft mc = Minecraft.getInstance();
+        int scale = (int) mc.getWindow().getGuiScale();
+        ModularGui gui = gui(s);
+        int x0, y0, x1, y1;
+        if (gui != null) {
+            GuiElement<?> root = gui.getRoot();
+            x0 = (int) Math.round((root.xMin() - MARGIN) * scale);
+            y0 = (int) Math.round((root.yMin() - MARGIN) * scale);
+            x1 = (int) Math.round((root.xMax() + MARGIN) * scale);
+            y1 = (int) Math.round((root.yMax() + MARGIN) * scale);
+        } else {
+            x0 = y0 = 0;
+            x1 = y1 = Integer.MAX_VALUE;
+        }
+        Path out = dir.resolve("screen-export").resolve(name + ".png");
+        Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+            try (NativeImage full = image) {
+                int ax = Math.max(0, x0), ay = Math.max(0, y0), bx = Math.min(full.getWidth(), x1), by = Math.min(full.getHeight(), y1);
+                try (NativeImage crop = new NativeImage(bx - ax, by - ay, false)) {
+                    for (int y = ay; y < by; y++) for (int x = ax; x < bx; x++) crop.setPixel(x - ax, y - ay, full.getPixel(x, y));
+                    crop.writeToFile(out);
+                }
+                DraconicAscension.LOG.info("Screen export: wrote {}", out);
+            } catch (IOException e) {
+                DraconicAscension.LOG.error("Screen export: could not write {}", out, e);
+            }
+        });
+    }
+
+    private static void finish() {
+        active = false;
+        done = true;
+        screen = null;
+        try {
+            Files.deleteIfExists(dir.resolve("screen-export.request"));
+        } catch (IOException e) {
+            DraconicAscension.LOG.error("Screen export: could not delete the request file", e);
+        }
+        Minecraft.getInstance().stop();
+    }
+
+    private static net.minecraft.client.player.LocalPlayer standIn;
+
+    /** A LocalPlayer and ClientLevel allocated without constructors (nothing set up), only so item drawing has an owner. */
+    private static net.minecraft.client.player.LocalPlayer standInPlayer() throws ReflectiveOperationException {
+        if (standIn == null) {
+            Class<?> u = Class.forName("sun.misc.Unsafe");
+            Field f = u.getDeclaredField("theUnsafe");
+            f.setAccessible(true);
+            Object unsafe = f.get(null);
+            var alloc = u.getMethod("allocateInstance", Class.class);
+            var player = (net.minecraft.client.player.LocalPlayer) alloc.invoke(unsafe, net.minecraft.client.player.LocalPlayer.class);
+            Object level = alloc.invoke(unsafe, net.minecraft.client.multiplayer.ClientLevel.class);
+            setField(player, net.minecraft.world.entity.Entity.class, "level", level);
+            EntityEquipment equipment = new EntityEquipment();
+            setField(player, net.minecraft.world.entity.LivingEntity.class, "equipment", equipment);
+            setField(player, net.minecraft.world.entity.player.Player.class, "inventory", new Inventory(player, equipment));
+            setField(player, net.minecraft.world.entity.player.Player.class, "cooldowns", new net.minecraft.world.item.ItemCooldowns());
+            standIn = player;
+        }
+        return standIn;
+    }
+
+    // ### helpers for shot sources
+
+    /** Sets a (static or instance) field by name, walking up the class tree. */
+    public static void setField(Object target, Class<?> owner, String name, Object value) {
+        try {
+            Field f = owner.getDeclaredField(name);
+            f.setAccessible(true);
+            f.set(target, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(owner.getName() + "." + name, e);
+        }
+    }
+
+    /** Reads a field by name. */
+    public static Object getField(Object target, Class<?> owner, String name) {
+        try {
+            Field f = owner.getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(target);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(owner.getName() + "." + name, e);
+        }
+    }
+
+    /** An inventory with no player, for container menus built without a world. */
+    public static Inventory noPlayerInventory() {
+        return new Inventory(null, new EntityEquipment());
+    }
+
+    /** Same seeded history as the web rebuild (wiki/ui/core-monitor.html). */
+    public static long[] series(long[] seed, double base, double swing) {
+        long[] out = new long[60];
+        for (int i = 0; i < out.length; i++) {
+            seed[0] = seed[0] * 16807 % 2147483647;
+            double rnd = seed[0] / 2147483647D;
+            out[i] = Math.round(base + Math.sin(i / 5D) * swing + (rnd - .5) * swing);
+        }
+        return out;
+    }
+
+    // ### Core Monitor settings
+
+    private static final String[] MONITOR_TABS = {"display", "control", "pylons", "options", "stats"};
+
+    private static List<Shot> coreMonitorShots() {
+        Supplier<Screen> make = ScreenExport::coreMonitor;
+        List<Shot> list = new ArrayList<>();
+        for (int t = 0; t < MONITOR_TABS.length; t++) {
+            int tab = t;
+            list.add(new Shot("core_monitor_settings_" + MONITOR_TABS[t], make, s -> setField(null, CoreMonitorGui.class, "tab", tab)));
+        }
+        return list;
+    }
+
+    /** The settings screen on a client-only tile with sample values; packets to the server are dropped. */
+    private static Screen coreMonitor() {
+        TileCoreMonitor tile = new TileCoreMonitor(BlockPos.ZERO, DAContent.CORE_MONITOR.get().defaultBlockState()) {
+            @Override
+            public void sendPacketToServer(Consumer<MCDataOutput> writer, int id) {}
+        };
+        tile.linkDim.set("minecraft:overworld");
+        tile.linkPos.set(new BlockPos(120, 64, -340));
+        tile.tier.set((byte) 2);
+        tile.capacity.set(273_000_000L);
+        tile.stored.set(168_441_000L);
+        tile.input.set(12_000L);
+        tile.output.set(4_500L);
+        tile.coreActive.set(true);
+        tile.stabilizersOk.set(true);
+        tile.loaded.set(true);
+        tile.owner.set(UUID.nameUUIDFromBytes("Player".getBytes()));
+        tile.ownerName.set("Player");
+        tile.pylonCount.set((byte) 4);
+        tile.clientPylons = List.of(
+                new TileCoreMonitor.PylonRow(new BlockPos(114, 66, -340), true, 7_000),
+                new TileCoreMonitor.PylonRow(new BlockPos(120, 66, -334), true, 5_000),
+                new TileCoreMonitor.PylonRow(new BlockPos(126, 66, -340), false, 4_500),
+                new TileCoreMonitor.PylonRow(new BlockPos(120, 66, -346), false, 0));
+        long[] seed = {7};
+        tile.statSeries = new long[][]{series(seed, 7500, 3000), series(seed, 5200, 9000), series(seed, 2600, 14000)};
+        long sum = 0;
+        for (long v : tile.statSeries[1]) sum += v;
+        tile.statAvg = Math.round(sum / 60D);
+        tile.statPeakIn = 19_000;
+        tile.statPeakOut = 11_800;
+        tile.statLow = 41.2F;
+        tile.statMinutes = 60;
+        Inventory inv = noPlayerInventory();
+        return new CoreMonitorGui.Screen(new CoreMonitorMenu(0, inv, tile), inv, Component.literal("Core Monitor"));
+    }
+}

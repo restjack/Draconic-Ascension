@@ -27,6 +27,7 @@ import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargerMenu;
@@ -105,8 +106,9 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
         ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-        buttons.addButton(TOOLKIT::createThemeButton);
-        buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip));
+        buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, flash::show));
+        buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
+                .onPress(() -> flash.show(Component.translatable("screen.draconicascension.info.tooltip"))));
 
         // Player inventory
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
@@ -179,7 +181,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             place(new GuiText(root, TOOLKIT.translate("basic.pad")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
                     .setTooltip(() -> List.of(TOOLKIT.translate("basic.pad"), TOOLKIT.translate("basic.pad.info").withStyle(ChatFormatting.GRAY))),
                     root, 24, 66, W - 29, 9);
-            place(new GuiText(root, TOOLKIT.translate("basic.upgrade")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
+            place(new GuiText(root, TOOLKIT.translate("basic.upgrade")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
+                    .setTooltip(() -> List.of(TOOLKIT.translate("basic.upgrade"), TOOLKIT.translate("basic.upgrade.info").withStyle(ChatFormatting.GRAY))),
                     root, 24, 80, W - 29, 9);
         }
 
@@ -287,7 +290,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     /** Settings only the owner (or team, or an operator) may change: say so instead of pretending. */
     private boolean editable() {
         if (!loaded) {
-            say("loading");
+            flash.show(ScreenKit.loading());
             return false;
         }
         if (!bool(s, "edit")) {
@@ -300,7 +303,11 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     // ------------------------------------------------------------------ actions
 
     private void applyName() {
-        if (!loaded || nameText.strip().equals(str("name"))) return;
+        if (!loaded) {
+            flash.show(ScreenKit.loading());
+            return;
+        }
+        if (nameText.strip().equals(str("name"))) return;
         if (!bool(s, "edit")) {
             nameText = str("name");
             flash.show(TOOLKIT.translate("err.no_edit").withStyle(good(false)));
@@ -418,7 +425,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
     private void copyBox() {
         if (!loaded) {
-            say("loading");
+            flash.show(ScreenKit.loading());
             return;
         }
         clipRad = rad();
@@ -536,8 +543,10 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         return List.of(TOOLKIT.translate("name.full"), TOOLKIT.translate("name.info").withStyle(ChatFormatting.GRAY));
     }
 
+    /** Title, then the two box lines in full (long owner / channel names and messages are trimmed in the box), then the rates. */
     private List<Component> boxTip() {
-        return List.of(TOOLKIT.translate("box"), TOOLKIT.translate("box.info", ChargeLogic.shortNumber(lng("thr")), ChargeLogic.shortNumber(lng("cap"))).withStyle(ChatFormatting.GRAY),
+        return List.of(TOOLKIT.translate("box"), TOOLKIT.translate("box.head", str("owner"), channelText()), statusLine().copy(),
+                TOOLKIT.translate("box.info", ChargeLogic.shortNumber(lng("thr")), ChargeLogic.shortNumber(lng("cap"))).withStyle(ChatFormatting.GRAY),
                 TOOLKIT.translate("box.rates", ChargeLogic.shortNumber(lng("sec") / 20), ChargeLogic.shortNumber(lng("upk"))).withStyle(ChatFormatting.GRAY),
                 TOOLKIT.translate("summary.fee", trim(s.has("fee") ? s.get("fee").getAsDouble() : 0), trim(s.has("dfee") ? s.get("dfee").getAsDouble() : 0))
                         .withStyle(ChatFormatting.DARK_GRAY));
@@ -655,9 +664,11 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             if (st.equals("charging")) render.rect(x, y, 2, ySize(), GOOD);
             String word = TOOLKIT.translate("card." + st + ".short").getString();
             render.drawString(fit(font, word, 44), x + 4, y + 2, colour(st), false);
-            String text = r.get("who").getAsString() + "  " + r.get("code").getAsString() + "  " + ChargeLogic.shortNumber(r.get("last").getAsLong() / 20) + " OP/t";
+            // only the player name may shorten (full name in the tooltip); code and rate always show whole
+            String tail = "  " + r.get("code").getAsString() + "  " + ChargeLogic.shortNumber(r.get("last").getAsLong() / 20) + " OP/t";
             double tx = x + 50;
-            render.drawString(fit(font, text, (int) (right - PB_X - 4 - tx)), tx, y + 2, LIST_TEXT, false);
+            String text = fit(font, r.get("who").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(tail)) + tail;
+            render.drawString(text, tx, y + 2, LIST_TEXT, false);
             double pb = right - PB_X;
             boolean pri = bool(r, "pri");
             render.borderRect(pb, y + 1, 14, 9, 1, pri ? 0xFF1E5A2A : 0xFF5A3A0A, hover && zone == 1 ? 0xFFFFFFFF : pri ? GOOD : WARN);
