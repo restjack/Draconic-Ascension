@@ -356,8 +356,23 @@ Server **and** every player: put the jar in `mods/` next to the Draconic Evoluti
 CodeChicken Lib. Optional: JEI, Jade, CC: Tweaked, FTB Quests, Mystical Agriculture.
 
 Download the jar from [Releases](https://github.com/restjack/Draconic-Ascension/releases). Each release is tagged
-`vX.Y.Z`, the same as the mod version. Other mods' jars (the Draconic Evolution fork, Brandon's Core, CodeChicken Lib)
-are never attached: get them from their own pages.
+`vX.Y.Z`, the same as the mod version.
+
+**Getting Draconic Evolution for 26.1.2.** There is no official 26.1.2 build, and Draconic Evolution's licence does not
+allow anyone to upload its jars (or Brandon's Core's) publicly, so build them yourself from our fork. It takes one
+command and builds all three jars:
+
+1. Install Git, Python 3.8+ and a JDK 25.
+2. `git clone -b eli/upstream-fixes https://github.com/restjack/Draconic-Evolution.git`
+3. In that folder: `python gradle/build-port.py assemble`
+4. Take `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.40.jar` from `.gradle/port-work/Draconic-Evolution/build/libs`,
+   and `BrandonsCore-3.2.1+26.1.2-port.5.jar` and `codechickenlib-4.7.0+26.1.2-port.2.jar` from `.gradle/port-work/deps`.
+
+The fork's [README](https://github.com/restjack/Draconic-Evolution/tree/eli/upstream-fixes#building-incl-windows-traps)
+lists the Windows traps. CodeChicken Lib (LGPL) can also be downloaded ready-made from
+[its release](https://github.com/restjack/CodeChickenLib/releases/tag/v4.7.0%2B26.1.2-port.2). Sharing the built jars
+privately with your own modpack or server players is covered by brandon3055's modpack permission; don't upload them
+anywhere public.
 
 Or build it yourself:
 
