@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#E#",
+    "AMA",
+    "#T#"
+  ],
+  "key": {
+    "#": "#c:ingots/draconium",
+    "E": "minecraft:echo_shard",
+    "A": "draconicevolution:draconium_core",
+    "M": "draconicevolution:module_core",
+    "T": "minecraft:totem_of_undying"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:item_wyvern_soulbound"
+  }
+}

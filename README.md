@@ -28,6 +28,9 @@ It needs our Draconic Evolution 26.1.2 port with the hooks this add-on uses:
   </tr>
 </table>
 
+> **Status 2026-11-29:** branch `drake-rename-kit-soulbound` adds the Drake rename, Injector Upgrade Kits and the
+> Soulbound module. Written without a build: not compiled or tested yet. See [Handoff](#handoff-branch-drake-rename-kit-soulbound-2026-11-29).
+
 More in [Pictures](#pictures). Every block in 3D, with its screens: **[the wiki](https://restjack.github.io/Draconic-Ascension/)**.
 
 ## What it adds
@@ -44,6 +47,7 @@ More in [Pictures](#pictures). Every block in 3D, with its screens: **[the wiki]
 | **Rift Magnet** (3 tiers) | Pulls items and XP into its buffer, with filters, XP tank and side output; runs on channel or cable power<br><br><img src=".github/readme/anim/rift-magnet.webp" width="300" alt="Rift Magnet"> <img src=".github/readme/rift_magnet_screen.webp" width="300" alt="Rift Magnet screen"> |
 | **Compact Energy Core** (3 tiers) | One-block energy store for the mid game, looks like a mini Draconic core; can be a Rift channel's storage<br><br><img src=".github/readme/anim/compact-core.webp" width="300" alt="Compact Energy Core"> <img src=".github/readme/compact_core_screen.webp" width="300" alt="Compact Energy Core screen"> |
 | **Injector Upgrade Kits** (Wyvern, Draconic, Chaotic) | Right-click a placed Draconic Fusion Crafting Injector to raise it one tier (Drake → Wyvern → Draconic → Chaotic) without breaking it: it keeps its facing, its item and its single item / stack mode. One kit per step, made by fusion from the same parts as Draconic's own injector upgrade plus a core |
+| **Soulbound module** (Wyvern) | A Draconic Evolution module for Wyvern, Draconic and Chaotic gear: the piece it is in stays with you when you die and comes back in its slot on respawn (never on the ground or in a grave). Costs 4M OP from the piece each time (config `draconicascension-soulbound.toml`) |
 | **Wrench pick-up** | Sneak + right-click any Draconic Ascension block with a wrench (any item in `#c:tools/wrench`: Pipez, Powah, AE2, RFTools, Refined Storage... wrenches) to put it straight into your inventory, settings and stored energy kept |
 | Draconic quest chapter | FTB Quests chapter for Draconic Evolution, copied into `config/ftbquests/` at start<br><br><img src="src/main/resources/assets/draconicascension/textures/quests/draconic_evolution_title.png" width="320" alt="Draconic quest chapter"> |
 | Draconium retrogen | Adds Draconium ore to chunks generated before Draconic Evolution was installed (once per chunk) |
@@ -271,6 +275,49 @@ per-item / per-XP costs, throw delay, pull interval, whether "respect claims" is
 switches to turn Oxygen or Food off, and the Field Crystal's largest box radius per tier: `fieldCrystal.drakeMaxRadius` ...
 `chaoticMaxRadius`, default 4 / 6 / 8 / 12).
 
+## Handoff (branch drake-rename-kit-soulbound, 2026-11-29)
+
+Three commits, written on a machine with no JDK: **nothing here has been compiled, run or tested.** Our Draconic
+Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide text only).
+
+**What changed**
+
+1. **Basic → Drake.** Every DA `basic_*` id, lang key, config key and texture is now `drake_*`. `Renames.java` is the one
+   rename table: `DraconicAscension.aliasRenamed` adds an alias from every old name to the new id on each block and item
+   register, and `aliasFrom` adds the old mod namespaces (`evotweaks:basic_field_crystal`). The Rift Gate chain points straight
+   at `drake_rift_crystal`. Config values under the old `basic` keys reset to defaults. No tier is stored as a word, so
+   nothing else converts. The fork's `drake-lang` renames DE's own Basic crystals and the Draconium injector to Drake on screen.
+2. **Injector Upgrade Kits** (`injector/InjectorKits.java`): three items, fusion recipes, guide page.
+3. **Soulbound module** (`soulbound/Soulbound.java`): module, item, recipe, attachment, server config, guide page.
+
+**Build and test on the desktop**
+
+- `gradlew build` here (runs the unit tests, including the new `RenamesTest`). Build the fork from `drake-lang` (or merge it).
+- Things not checked against real classes (no Minecraft or NeoForge sources on the machine it was written on):
+  `DeferredRegister.getEntries()` / `addAlias` on registers before they go on the bus; `Level.removeBlockEntity` then
+  `setBlock` giving the upgraded injector a fresh tile on the **client** too (if the client keeps the old tile, the fusion
+  screen may show the old tier until a relog); `GameRules.KEEP_INVENTORY` / `getGameRules().get(...)` in 26.1;
+  `EquipmentManager.getEquipmentInventory` clearing a Curios slot; `IEventBus.addListener(priority, true, ...)`.
+
+**Test list**
+
+1. Old world: place `basic_*` crystals / charger / solar / ward and a Rift Gate with the current main jar, then load with this
+   build. Each loads as its Drake block with its settings; items in chests and inventories are Drake items; no
+   "missing registry" warnings for `basic_*` in the log. Every Drake block's name, tooltip, screen tier label and guide page
+   say Drake; JEI shows the renamed recipes.
+2. Config: a fresh start writes `drakeMaxRadius` and `[drake]` sections; nothing still says `basic`.
+3. Fork `drake-lang`: DE's crystals read "Drake Energy Relay Crystal" etc., the injector "Drake Fusion Crafting Injector".
+4. Kits: craft each by fusion (JEI shows them). Right-click a Drake injector facing sideways with an item in it and stack mode:
+   it becomes Wyvern, same facing, item still inside, same mode, kit gone (not in creative). Then Wyvern → Draconic →
+   Chaotic. A wrong-tier kit and a Chaotic injector are refused with a message. Start a fusion craft and try a kit on one
+   of its injectors: refused. After an upgrade, the core crafts a recipe that needs the new tier without re-placing anything.
+   In someone else's claim the kit does nothing.
+5. Soulbound: install in a charged Draconic chestpiece and a Draconic sword (one in a hotbar slot, one in an armour slot) and
+   die: both stay out of the grave, come back in the same slots on respawn, and each lost 4M OP. A piece with under 4M OP
+   lands in the grave with a red chat line. Die with an Undying module ready: nothing taken, no OP spent. `/gamerule
+   keepInventory true`: no OP spent. Log out while dead, log in, respawn: pieces come back. A soulbound piece in a Curios slot
+   comes back into the inventory. Try to install it in Draconium-tier gear: refused (tier). Install two in one piece: refused.
+
 ## Changelog
 
 - **Next (branch `drake-rename-kit-soulbound`, 2026-11-29, not built yet)**
@@ -285,6 +332,10 @@ switches to turn Oxygen or Food off, and the Field Crystal's largest box radius 
     below to swap it in place for the next tier (facing, item and single item / stack mode kept; refused while its core is
     crafting). Fusion recipes: Draconic's own injector step, with a Draconium / Wyvern / Draconic core as the catalyst.
     Guide page under Fusion Crafting.
+  - **Soulbound module.** `item_wyvern_soulbound`, a 1x1 Wyvern-tier module for any module grid (one per piece). On death
+    the piece is taken out before drops and graveless's grave, kept on the player and put back on respawn; costs
+    `opPerTrigger` OP (default 4M) from the piece, or it drops if it can't pay (`keepWithoutPower` to keep it anyway).
+    Server config `draconicascension-soulbound.toml`. Guide page under Equipment.
 - **1.5.0** Solar Crystal: 4 tiers, sun-tracking gimbal with a cored crystal, sends power to linked relays then its
   output faces, capacitor slot multiplies the buffer, sky dial with sunset countdown. Config: `draconicascension-solar.toml`.
 - **1.4.0** Rift: wireless power channels, Rift Charger (4 tiers) and Link Cards, Rift Meter with alarm, Rift Magnet, Compact Energy Core, Field Crystal Oxygen and Food toggles, ComputerCraft methods. Design: `docs/RIFT-DESIGN.md`.

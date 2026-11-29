@@ -71,7 +71,7 @@ def main():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources", "assets", "draconicascension", "textures")
     for tier, (light, dark) in TIER.items():
         draw(KIT, {**BASE, "A": light, "a": dark}, os.path.join(root, "item", f"{tier}_injector_kit.png"))
-    draw(SOUL, {**BASE, "T": "#7ff0ff", "t": "#2aa8c8", "S": "#d8b8ff", "s": "#7a4ac8"}, os.path.join(root, "module", "soulbound.png"))
+    draw(SOUL, {**BASE, "T": "#7ff0ff", "t": "#2aa8c8", "S": "#d8b8ff", "s": "#7a4ac8"}, os.path.join(root, "module", "wyvern_soulbound.png"))
 
 
 if __name__ == "__main__":

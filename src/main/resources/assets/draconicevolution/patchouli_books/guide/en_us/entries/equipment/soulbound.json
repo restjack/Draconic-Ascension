@@ -1,0 +1,21 @@
+{
+  "name": "Soulbound Module",
+  "icon": "draconicascension:item_wyvern_soulbound",
+  "category": "draconicevolution:equipment",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Install a $(item)Soulbound$() module in a piece of Wyvern, Draconic or Chaotic gear (any module grid) and that piece stays with you when you die.$(br2)It is taken out of your inventory before anything drops, so it never lands on the ground or in a grave, and it comes back in the same slot when you respawn (from a Curios slot: into your inventory)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cost",
+      "text": "Each time it keeps a piece it costs $(l)4,000,000 OP$() from that piece. A piece holding less drops as usual, and chat tells you. A cancelled death (Undying module, totem) costs nothing.$(br2)One per piece, one grid cell. With $(l)keepInventory$() on it does nothing.$(br2)Server config: $(l)draconicascension-soulbound.toml$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "draconicascension:modules/item_wyvern_soulbound"
+    }
+  ]
+}
