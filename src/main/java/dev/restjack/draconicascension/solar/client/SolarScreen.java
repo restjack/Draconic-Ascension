@@ -1,0 +1,525 @@
+package dev.restjack.draconicascension.solar.client;
+
+import com.brandon3055.brandonscore.client.BCGuiTextures;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import com.brandon3055.brandonscore.client.gui.InfoPanel;
+import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
+import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiItemStack;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
+import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
+import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
+import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
+import com.brandon3055.draconicevolution.client.gui.DEToggles;
+import com.brandon3055.draconicevolution.init.DEContent;
+import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
+import dev.restjack.draconicascension.solar.SolarCrystalTile;
+import dev.restjack.draconicascension.solar.SolarLogic;
+import dev.restjack.draconicascension.solar.SolarMenu;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
+
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
+
+/**
+ * Solar Crystal screen (owner's mockup 2026-11-29), Fusion Conductor / Rift Charger style, 316 x 236: energy bar down the
+ * left with the capacitor slot under it; a toolbar (Power, Links, Sides pages; Locate, Redstone, Beams); the page; the
+ * player inventory with a status box beside it.
+ * <ul>
+ * <li>Power: sky dial (sun arc, crystal tilt, dawn-noon-dusk bar, "Sunset in 6:02" of the 10:00 day) and the factor table
+ * (peak, sunlight, weather, sky, night floor, dimension, total, rest of today).</li>
+ * <li>Links: one row per corner gem (bound relay, distance, share, unbind); sealed corners name the tier that opens them.</li>
+ * <li>Sides: output face toggles and what sits on each face.</li>
+ * </ul>
+ * Everything comes from the tile's synced fields and the client world clock; buttons send small tile packets.
+ */
+public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
+    private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.solar_crystal");
+    private static final int W = 316, H = 236, CX = 24, CY = 37, CW = W - CX - 5, CH = 101;
+    static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
+            GOOD = 0xFF55E055, BAD = 0xFFE05555, PURPLE = 0xFFC48CFF, SKY_DAY = 0xFF1D3557, SKY_LOW = 0xFF2A2A4A, SKY_NIGHT = 0xFF0E1222;
+    private static final ItemStack[] RS_ICONS = {new ItemStack(Items.GUNPOWDER), new ItemStack(Items.REDSTONE_TORCH), new ItemStack(Items.LEVER)};
+    private static final String[] RS_KEYS = {"ignore", "high", "low"}, CORNERS = {"nw", "ne", "se", "sw"};
+    private static final String[] FACES = {"d", "u", "n", "s", "w", "e"};
+    private static final int LOCATE_TICKS = 20 * 30, LOCATE_RGB = 0xFFB347;
+
+    /** Page a new screen opens on (the dev screen export sets it per shot). */
+    static int startPage;
+
+    private SolarCrystalTile tile;
+    private int page = startPage;
+    private final Flash flash = new Flash();
+    /** Rest-of-phase estimate, refreshed once a second (it walks the rest of the day in 20-tick steps). */
+    private long restCache, restAt = Long.MIN_VALUE;
+
+    @Override
+    public GuiElement<?> createRootElement(ModularGui gui) {
+        GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
+        GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
+        Constraints.bind(bg, root.getContentElement());
+        return root;
+    }
+
+    @Override
+    public void buildGui(ModularGui gui, ContainerScreenAccess<SolarMenu> screenAccess) {
+        gui.initStandardGui(W, H);
+        SolarMenu menu = screenAccess.getMenu();
+        tile = menu.tile;
+        GuiElement<?> root = gui.getRoot();
+        GuiText heading = TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
+
+        InfoPanel info = InfoPanel.create(root);
+        info.labeledValue(TOOLKIT.translate("info.owner").withStyle(ChatFormatting.GOLD), () -> Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get()).withStyle(ChatFormatting.GRAY));
+        info.labeledValue(TOOLKIT.translate("info.peak").withStyle(ChatFormatting.GOLD), () -> Component.literal(SolarLogic.num(peak()) + " OP/t").withStyle(ChatFormatting.GRAY));
+        info.labeledValue(TOOLKIT.translate("info.links").withStyle(ChatFormatting.GOLD), () -> Component.literal(tile.getLinks().size() + " / " + tile.maxLinks()).withStyle(ChatFormatting.GRAY));
+        ButtonRow corner = ButtonRow.topRightInside(root, Direction.LEFT, 3, 3).setSpacing(1);
+        corner.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, flash::show));
+        corner.addButton(e -> ScreenKit.infoButton(TOOLKIT, e, info, flash::show));
+
+        // Toolbar: pages, then Locate / Redstone / Beams.
+        GuiButton[] bar = {
+                pageButton(root, new ItemStack(Items.SUNFLOWER), 0, "power"),
+                pageButton(root, new ItemStack(DEContent.CRYSTAL_BINDER.get()), 1, "links"),
+                pageButton(root, new ItemStack(Items.HOPPER), 2, "sides"),
+                DEToggles.toggle(root, new ItemStack(Items.ENDER_EYE), this::locate, () -> FieldHighlight.isOn(tile.getBlockPos()), key("locate")),
+                redstoneButton(root, gui),
+                DEToggles.toggle(root, new ItemStack(Items.GLOWSTONE_DUST), () -> {
+                    tile.sendPacketToServer(out -> {}, SolarCrystalTile.PKT_BEAMS);
+                    flash.show(DEToggles.onOff(key("beams"), !tile.beams.get()));
+                }, tile.beams::get, key("beams")),
+        };
+        for (int i = 0; i < bar.length; i++)
+            bar[i].constrain(LEFT, relative(root.get(LEFT), CX + i * 18 + (i >= 3 ? 8 : 0))).constrain(TOP, relative(heading.get(BOTTOM), 3));
+        new GuiText(root, () -> Component.literal("+" + SolarLogic.num(tile.output.get()) + " OP/t").withStyle(ChatFormatting.AQUA))
+                .setShadow(false).setAlignment(com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align.RIGHT)
+                .constrain(RIGHT, relative(root.get(RIGHT), -6)).constrain(TOP, relative(heading.get(BOTTOM), 7))
+                .constrain(WIDTH, literal(110)).constrain(HEIGHT, literal(9));
+
+        // Pages
+        place(new PowerPage(root), root, CX, CY, CW, CH).setEnabled(() -> page == 0);
+        place(new LinksPage(root), root, CX, CY, CW, CH).setEnabled(() -> page == 1);
+        for (int i = 0; i < 4; i++) {
+            int idx = i;
+            GuiButton x = TOOLKIT.createFlat3DButton(root, () -> Component.literal("x").withStyle(ChatFormatting.RED))
+                    .setTooltipSingle(TOOLKIT.translate("links.unbind"))
+                    .onPress(() -> {
+                        tile.sendPacketToServer(out -> out.writeInt(idx), 10); // DE's "break link by index"
+                        flash.show(TOOLKIT.translate("links.unbound", corner(idx)));
+                    })
+                    .setEnabled(() -> page == 1 && idx < tile.getLinks().size());
+            place(x, root, CX + CW - 14, CY + 14 + idx * 12, 10, 10);
+        }
+        place(new SidesPage(root), root, CX, CY, CW, CH).setEnabled(() -> page == 2);
+        for (int i = 0; i < 6; i++) {
+            int f = i;
+            GuiButton b = TOOLKIT.createFlat3DButton(root, () -> Component.literal(FACES[f].toUpperCase())
+                            .withStyle(on(f) ? ChatFormatting.GREEN : ChatFormatting.RED))
+                    .setToggleMode(() -> on(f))
+                    .setTooltip(() -> List.of(TOOLKIT.translate("face." + FACES[f]),TOOLKIT.translate(on(f) ? "face.on" : "face.off")
+                            .withStyle(on(f) ? ChatFormatting.GREEN : ChatFormatting.RED)))
+                    .onPress(() -> {
+                        tile.sendPacketToServer(out -> out.writeByte(f), SolarCrystalTile.PKT_FACE);
+                        flash.show(TOOLKIT.translate("face." + FACES[f]).append(": ").append(TOOLKIT.translate(on(f) ? "face.off" : "face.on")));
+                    })
+                    .setEnabled(() -> page == 2);
+            place(b, root, CX + 4 + i * 20, CY + 14, 16, 16);
+        }
+
+        // Player inventory, status box beside it.
+        var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
+        playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
+        Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_LEFT, CX, -7);
+        TOOLKIT.playerInvTitle(playInv.container());
+        new StatusBox(root).constrain(LEFT, relative(playInv.container().get(RIGHT), 4)).constrain(RIGHT, relative(root.get(RIGHT), -5))
+                .constrain(TOP, match(playInv.container().get(TOP))).constrain(BOTTOM, match(playInv.container().get(BOTTOM)));
+
+        // Energy bar down the left side, capacitor slot under it (Fusion Conductor layout).
+        GuiSlots cap = GuiSlots.singleSlot(root, screenAccess, menu.capacitor, 0)
+                .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
+                .setEmptyIcon(BCGuiTextures.get("slots/energy"))
+                .setTooltip(() -> List.of(TOOLKIT.translate("capacitor"),
+                        TOOLKIT.translate("capacitor.mult", tile.tuning().capMult()[tile.capTier()]).withStyle(ChatFormatting.DARK_PURPLE),
+                        TOOLKIT.translate("capacitor.info", tile.tuning().capMult()[1], tile.tuning().capMult()[2], tile.tuning().capMult()[3]).withStyle(ChatFormatting.GRAY)))
+                .constrain(LEFT, relative(root.get(LEFT), 5))
+                .constrain(BOTTOM, relative(root.get(TOP), CY + CH));
+        var energyBar = TOOLKIT.createEnergyBar(root, tile.storage());
+        energyBar.container()
+                .constrain(TOP, relative(root.get(TOP), CY))
+                .constrain(LEFT, relative(root.get(LEFT), 5))
+                .constrain(BOTTOM, relative(cap.get(TOP), -2))
+                .constrain(WIDTH, literal(14));
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private static String key(String k) {
+        return "screen.draconicascension.solar_crystal." + k;
+    }
+
+    private static <E extends GuiElement<?>> E place(E e, GuiElement<?> parent, double x, double y, double w, double h) {
+        e.constrain(LEFT, relative(parent.get(LEFT), x)).constrain(TOP, relative(parent.get(TOP), y))
+                .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
+        return e;
+    }
+
+    private long peak() {
+        return tile.tuning().peak()[tile.getTier()];
+    }
+
+    private boolean on(int face) {
+        return (tile.faces.get() & (1 << face)) != 0;
+    }
+
+    private Component corner(int i) {
+        return TOOLKIT.translate("corner." + CORNERS[i]);
+    }
+
+    private long clock() {
+        Level l = tile.getLevel();
+        return l == null ? 6000 : l.getOverworldClockTime();
+    }
+
+    private GuiButton pageButton(GuiElement<?> root, ItemStack icon, int p, String name) {
+        return DEToggles.toggle(root, icon, () -> {
+            page = p;
+            flash.show(TOOLKIT.translate("page." + name));
+        }, () -> page == p, key("page." + name));
+    }
+
+    private GuiButton redstoneButton(GuiElement<?> parent, ModularGui gui) {
+        GuiButton b = TOOLKIT.createFlat3DButton(parent, null)
+                .setTooltip(() -> List.of(TOOLKIT.translate("redstone"), TOOLKIT.translate("redstone." + RS_KEYS[rs()]).withStyle(ChatFormatting.GOLD),
+                        TOOLKIT.translate("redstone.info").withStyle(ChatFormatting.GRAY)))
+                .onPress(() -> cycleRs(1), GuiButton.LEFT_CLICK)
+                .onPress(() -> cycleRs(2), GuiButton.RIGHT_CLICK);
+        Constraints.size(b, 16, 16);
+        GuiItemStack icon = new GuiItemStack(b, RS_ICONS[0]).enableStackToolTip(false);
+        Constraints.bind(icon, b, 1);
+        gui.onTick(() -> icon.setStack(RS_ICONS[rs()]));
+        return b;
+    }
+
+    private int rs() {
+        return Math.floorMod(tile.redstone.get(), 3);
+    }
+
+    private void cycleRs(int step) {
+        int next = (rs() + step) % 3;
+        tile.sendPacketToServer(out -> out.writeByte(next), SolarCrystalTile.PKT_REDSTONE);
+        flash.show(TOOLKIT.translate("redstone").append(": ").append(TOOLKIT.translate("redstone." + RS_KEYS[next]).withStyle(ChatFormatting.GOLD)));
+    }
+
+    /** Outline the crystal and every bound relay for 30 s (click again to clear). */
+    private void locate() {
+        BlockPos self = tile.getBlockPos();
+        boolean nowOn = FieldHighlight.toggle(self, self, LOCATE_TICKS, LOCATE_RGB);
+        for (BlockPos p : tile.getLinks()) {
+            if (FieldHighlight.isOn(p) != nowOn) FieldHighlight.toggle(self, p, LOCATE_TICKS, LOCATE_RGB);
+        }
+        flash.show(TOOLKIT.translate(nowOn ? "locate.on" : "locate.off", tile.getLinks().size()));
+    }
+
+    private static String fit(Font font, String text, int width) {
+        if (font.width(text) <= width) return text;
+        return font.plainSubstrByWidth(text, Math.max(0, width - font.width("..."))) + "...";
+    }
+
+    private static String weatherWord(int w) {
+        return w == SolarLogic.THUNDER ? "thunder" : w == SolarLogic.RAIN ? "rain" : "clear";
+    }
+
+    private long rest() {
+        long now = clock();
+        if (Math.abs(now - restAt) >= 20) {
+            restAt = now;
+            restCache = SolarLogic.rest(tile.tuning(), tile.getTier(), now, tile.dim.get(), tile.sky.get(), tile.weather.get());
+        }
+        return restCache;
+    }
+
+    /** 2 s message in the status box after a click. */
+    private static final class Flash {
+        private Component text;
+        private long until;
+
+        void show(Component c) {
+            text = c;
+            until = System.currentTimeMillis() + 2000;
+        }
+
+        Component get() {
+            return System.currentTimeMillis() < until ? text : null;
+        }
+    }
+
+    // ------------------------------------------------------------------ pages
+
+    private abstract static class Panel extends GuiElement<Panel> implements BackgroundRender {
+        Panel(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        void box(GuiRender r, double x, double y, double w, double h) {
+            r.borderRect(x, y, w, h, 1, BG, EDGE);
+        }
+    }
+
+    /** Sky dial (left) and factor table (right). */
+    private class PowerPage extends Panel {
+        PowerPage(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            double x = xMin(), y = yMin(), dw = 138, h = ySize();
+            dial(r, x, y, dw, h);
+            table(r, x + dw + 4, y, xSize() - dw - 4, h);
+        }
+
+        private void dial(GuiRender r, double x, double y, double w, double h) {
+            long t = clock();
+            boolean day = SolarLogic.isDay(t);
+            double sun = SolarLogic.sun(t), ph = SolarLogic.phase(t);
+            r.borderRect(x, y, w, h, 1, day ? (sun > 0.2 ? SKY_DAY : SKY_LOW) : SKY_NIGHT, EDGE);
+            Font font = r.font();
+            r.drawString(SolarLogic.clock(t) + "  " + TOOLKIT.translate("weather." + weatherWord(tile.weather.get())).getString(), x + 3, y + 3, TEXT, false);
+            String sp = day ? TOOLKIT.translate("dial.sun", Math.round(sun * 100)).getString() : TOOLKIT.translate("dial.night").getString();
+            r.drawString(sp, x + w - 3 - font.width(sp), y + 3, AQUA, false);
+            r.drawString(TOOLKIT.translate(day ? "dial.sunset" : "dial.sunrise", SolarLogic.mmss(SolarLogic.ticksLeft(t))).getString(), x + 3, y + 13, day ? GOLD : PURPLE, false);
+            String len = TOOLKIT.translate(day ? "dial.of_day" : "dial.of_night", SolarLogic.mmss(SolarLogic.DAY)).getString();
+            r.drawString(len, x + w - 3 - font.width(len), y + 13, DIM, false);
+
+            // Arc: horizon at hy, the sun (or moon) rides a half ellipse; the part already travelled is coloured.
+            double cx = x + w / 2, hy = y + h - 26, rx = w / 2 - 10, ry = hy - (y + 26);
+            r.rect(x + 4, hy, w - 8, 1, 0xFF3A4A63);
+            for (int i = 0; i <= 40; i++) {
+                double a = Math.PI * i / 40, px = cx - rx * Math.cos(a), py = hy - ry * Math.sin(a);
+                r.rect(px - 0.5, py - 0.5, 1, 1, i / 40D <= ph ? (day ? GOLD : PURPLE) : 0xFF5D6F8C);
+            }
+            double a = Math.PI * ph, sx = cx - rx * Math.cos(a), sy = hy - ry * Math.sin(a);
+            int orb = day ? 0xFFFFD28A : 0xFFD3D1C7;
+            r.rect(sx - 5, sy - 5, 10, 10, (orb & 0x00FFFFFF) | 0x40000000);
+            r.rect(sx - 3, sy - 3, 6, 6, orb);
+
+            // The crystal under the arc, leaning toward the sun while it works from it.
+            double tilt = Math.toRadians(SolarRenderer.targetAim(t, tile.status.get())), ccx = cx, ccy = hy - 8;
+            float[] c = SolarModel.TIER[Math.max(0, Math.min(3, tile.getTier()))];
+            int col = 0xFF000000 | Math.round(255 * c[0]) << 16 | Math.round(255 * c[1]) << 8 | Math.round(255 * c[2]);
+            for (int i = -7; i <= 7; i++) {
+                double k = 1 - Math.abs(i) / 8D;
+                double px = ccx + Math.sin(tilt) * i, py = ccy - Math.cos(tilt) * i;
+                r.rect(px - 2 * k, py - 0.75, 4 * k, 1.5, col);
+            }
+            if (day && tile.status.get() == SolarLogic.RUN && tile.beams.get())
+                for (int i = 1; i < 12; i++) {
+                    double f = i / 12D;
+                    if (i % 2 == 0) r.rect(sx + (ccx - sx) * f - 0.5, sy + (ccy - 7 - sy) * f - 0.5, 1, 1, 0xFFFFD28A);
+                }
+
+            // Day bar: dawn - noon - dusk (dusk - midnight - dawn at night).
+            double by = hy + 6, bw = w - 8;
+            r.borderRect(x + 4, by, bw, 6, 1, 0xFF0D1526, 0xFF3A4A63);
+            r.rect(x + 5, by + 1, (bw - 2) * ph, 4, day ? GOLD : PURPLE);
+            r.rect(x + 4 + bw / 2, by - 1, 1, 8, 0xFF5D6F8C);
+            r.rect(x + 4 + bw * ph - 0.5, by - 2, 1.5, 10, 0xFFFFFFFF);
+            String[] labels = day ? new String[]{"dawn", "noon", "dusk"} : new String[]{"dusk", "midnight", "dawn"};
+            String l0 = TOOLKIT.translate("dial." + labels[0]).getString(), l1 = TOOLKIT.translate("dial." + labels[1]).getString(),
+                    l2 = TOOLKIT.translate("dial." + labels[2]).getString();
+            r.drawString(l0, x + 4, by + 9, DIM, false);
+            r.drawString(l1, cx - font.width(l1) / 2D, by + 9, DIM, false);
+            r.drawString(l2, x + w - 4 - font.width(l2), by + 9, DIM, false);
+        }
+
+        private void table(GuiRender r, double x, double y, double w, double h) {
+            box(r, x, y, w, h);
+            Font font = r.font();
+            SolarLogic.Tuning u = tile.tuning();
+            int tier = tile.getTier();
+            long pk = peak(), t = clock();
+            double sun = SolarLogic.sun(t), floor = u.nightFloor()[tier];
+            boolean sky = tile.sky.get();
+            int wx = tile.weather.get(), d = tile.dim.get(), st = tile.status.get();
+            double wm = wx == SolarLogic.THUNDER ? u.thunder() : wx == SolarLogic.RAIN ? u.rain() : 1;
+            boolean dark = st == SolarLogic.DARK;
+            double rx = x + w - 3, mx = x + w - 52;
+            int row = 0;
+            String[][] rows = {
+                    {TOOLKIT.translate("f.factor").getString(), TOOLKIT.translate("f.rate").getString(), "OP/t"},
+                    {TOOLKIT.translate("f.peak", TOOLKIT.translate("tier." + SolarLogic.TIER_NAMES[tier]).getString()).getString(), "-", SolarLogic.num(pk)},
+                    {TOOLKIT.translate("f.sun").getString(), dark ? "-" : d == SolarLogic.DIM_FIXED ? "100%" : Math.round(sun * 100) + "%", dark ? "-" : SolarLogic.num(Math.round(pk * (d == SolarLogic.DIM_FIXED ? 1 : sun)))},
+                    {TOOLKIT.translate("f.weather", TOOLKIT.translate("weather." + weatherWord(wx)).getString()).getString(), "x" + trim(wm), ""},
+                    {TOOLKIT.translate("f.sky").getString(), TOOLKIT.translate(sky ? "f.open" : "f.blocked").getString(), ""},
+                    {TOOLKIT.translate("f.floor").getString(), Math.round(floor * 100) + "%", st == SolarLogic.NIGHT ? SolarLogic.num(Math.round(pk * floor * wm)) : TOOLKIT.translate("f.idle").getString()},
+                    {TOOLKIT.translate("f.dim").getString(), TOOLKIT.translate("dim." + d).getString(), dark ? SolarLogic.num(tile.output.get()) : ""},
+            };
+            for (String[] rw : rows) {
+                boolean header = row == 0;
+                int colour = header ? DIM : (row == 5 && st != SolarLogic.NIGHT) || (row == 6 && !dark) ? DIM : TEXT;
+                if (row == 4) colour = sky || tier == 3 ? TEXT : BAD;
+                double ty = y + 3 + row * 9.5;
+                r.drawString(fit(font, rw[0], (int) (mx - x - 6)), x + 3, ty, colour, false);
+                r.drawString(rw[1], mx + 22 - font.width(rw[1]) / 2D, ty, colour, false);
+                r.drawString(rw[2], rx - font.width(rw[2]), ty, colour, false);
+                row++;
+            }
+            double ty = y + 3 + row * 9.5 + 2;
+            r.rect(x + 3, ty - 2, w - 6, 1, TEXT);
+            String total = SolarLogic.num(tile.output.get()) + " OP/t";
+            r.drawString(TOOLKIT.translate("f.total").getString(), x + 3, ty, 0xFFFFFFFF, false);
+            r.drawString(total, rx - font.width(total), ty, AQUA, false);
+            String rest = "~" + SolarLogic.num(rest()) + " OP";
+            String rl = TOOLKIT.translate(SolarLogic.isDay(t) ? "f.rest_day" : "f.rest_night").getString();
+            r.drawString(rl, x + 3, ty + 10, DIM, false);
+            r.drawString(rest, rx - font.width(rest), ty + 10, GOLD, false);
+        }
+
+        private String trim(double v) {
+            return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v);
+        }
+    }
+
+    /** One row per corner gem: bound relay, distance, its share; unbound; sealed (opens at a higher tier). */
+    private class LinksPage extends Panel {
+        LinksPage(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            double x = xMin(), y = yMin(), w = xSize();
+            Font font = r.font();
+            box(r, x, y, w, 64);
+            r.drawString(TOOLKIT.translate("links.corner").getString(), x + 3, y + 3, DIM, false);
+            r.drawString(TOOLKIT.translate("links.relay").getString(), x + 40, y + 3, DIM, false);
+            r.drawString(TOOLKIT.translate("links.dist").getString(), x + 170, y + 3, DIM, false);
+            String op = "OP/t";
+            r.drawString(op, x + w - 20 - font.width(op), y + 3, DIM, false);
+            List<BlockPos> links = tile.getLinks();
+            int n = links.size(), max = tile.maxLinks();
+            long each = n == 0 ? 0 : tile.toLinks.get() / n;
+            for (int i = 0; i < 4; i++) {
+                double ty = y + 16 + i * 12;
+                if (i < n) {
+                    BlockPos p = links.get(i);
+                    Level l = tile.getLevel();
+                    String name = l == null ? TOOLKIT.translate("links.relay").getString() : l.getBlockState(p).getBlock().getName().getString();
+                    r.drawString("◆ " + corner(i).getString(), x + 3, ty, PURPLE, false);
+                    r.drawString(fit(font, name, 125), x + 40, ty, GOOD, false);
+                    r.drawString(Math.round(Math.sqrt(p.distSqr(tile.getBlockPos()))) + " m", x + 170, ty, TEXT, false);
+                    String s = SolarLogic.num(each);
+                    r.drawString(s, x + w - 20 - font.width(s), ty, AQUA, false);
+                } else if (i < max) {
+                    r.drawString("◇ " + corner(i).getString(), x + 3, ty, DIM, false);
+                    r.drawString(TOOLKIT.translate("links.unbound_row").getString(), x + 40, ty, GOLD, false);
+                } else {
+                    r.drawString("■ " + corner(i).getString(), x + 3, ty, DIM, false);
+                    r.drawString(TOOLKIT.translate("links.sealed", TOOLKIT.translate("tier." + SolarLogic.TIER_NAMES[i]).getString()).getString(), x + 40, ty, DIM, false);
+                }
+            }
+            r.drawString(TOOLKIT.translate("links.help1").getString(), x + 1, y + 70, Palette.BG.text(), false);
+            r.drawString(TOOLKIT.translate("links.help2").getString(), x + 1, y + 80, Palette.BG.text(), false);
+            r.drawString(TOOLKIT.translate("links.sent", SolarLogic.num(tile.toLinks.get())).getString(), x + 1, y + 91, Palette.BG.text(), false);
+        }
+    }
+
+    /** Output face toggles (buttons drawn by the screen) and what sits on each face. */
+    private class SidesPage extends Panel {
+        SidesPage(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            double x = xMin(), y = yMin(), w = xSize();
+            Font font = r.font();
+            r.drawString(TOOLKIT.translate("sides.title").getString(), x + 4, y + 3, Palette.BG.text(), false);
+            double ox = x + 130;
+            box(r, ox, y, w - 130, 33);
+            r.drawString(TOOLKIT.translate("sides.order").getString(), ox + 3, y + 3, DIM, false);
+            r.drawString(TOOLKIT.translate("sides.order1").getString(), ox + 3, y + 13, AQUA, false);
+            r.drawString(TOOLKIT.translate("sides.order2").getString(), ox + 3, y + 22, TEXT, false);
+            box(r, x, y + 36, w, 54);
+            Level l = tile.getLevel();
+            net.minecraft.core.Direction[] dirs = net.minecraft.core.Direction.values();
+            int row = 0;
+            for (int i = 0; i < 6 && l != null; i++) {
+                var state = l.getBlockState(tile.getBlockPos().relative(dirs[i]));
+                if (state.isAir()) continue;
+                double ty = y + 39 + row * 9;
+                if (row >= 5) break;
+                boolean onFace = on(i);
+                r.drawString(FACES[i].toUpperCase(), x + 3, ty, onFace ? GOOD : DIM, false);
+                r.drawString(fit(font, state.getBlock().getName().getString(), (int) w - 40), x + 16, ty, onFace ? 0xFFFFFF55 : DIM, false);
+                row++;
+            }
+            if (row == 0) r.drawString(TOOLKIT.translate("sides.none").getString(), x + 3, y + 39, DIM, false);
+            r.drawString(TOOLKIT.translate("sides.sent", SolarLogic.num(tile.toFaces.get())).getString(), x + 1, y + 93, Palette.BG.text(), false);
+        }
+    }
+
+    /** Beside the inventory: state, buffer with the capacitor multiplier, night reserve, links; a click's message for 2 s. */
+    private class StatusBox extends Panel {
+        StatusBox(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            double x = xMin(), y = yMin(), w = xSize(), h = ySize();
+            box(r, x, y, w, h);
+            Font font = r.font();
+            int st = SolarLogic.clamp(tile.status.get(), 0, SolarLogic.STATUS_KEYS.length - 1);
+            int sc = st == SolarLogic.RUN || st == SolarLogic.DARK ? GOOD : st == SolarLogic.NIGHT ? PURPLE : st == SolarLogic.IDLE ? DIM : BAD;
+            Component f = flash.get();
+            if (f != null) {
+                List<net.minecraft.util.FormattedCharSequence> lines = font.split(f, (int) w - 6);
+                for (int i = 0; i < lines.size() && i < 2; i++) r.drawString(lines.get(i), x + 3, y + 3 + i * 9, TEXT, false);
+            } else {
+                r.drawString(fit(font, TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]).getString(), (int) w - 6), x + 3, y + 3, sc, false);
+                long t = clock();
+                r.drawString(TOOLKIT.translate(SolarLogic.isDay(t) ? "dial.sunset" : "dial.sunrise", SolarLogic.mmss(SolarLogic.ticksLeft(t))).getString(),
+                        x + 3, y + 12, SolarLogic.isDay(t) ? GOLD : PURPLE, false);
+            }
+            long stored = tile.stored(), cap = Math.max(1, tile.capacity()), pk = Math.max(1, peak());
+            int mult = tile.tuning().capMult()[tile.capTier()];
+            r.drawString(TOOLKIT.translate("buffer", stored / pk / 20, cap / pk / 20).getString() + (mult > 1 ? " x" + mult : ""), x + 3, y + 23, TEXT, false);
+            r.drawString(SolarLogic.num(stored) + " / " + SolarLogic.num(cap), x + 3, y + 32, DIM, false);
+            r.rect(x + 3, y + 42, w - 6, 4, 0xFF111111);
+            r.rect(x + 3, y + 42, (w - 6) * Math.min(1, stored / (double) cap), 4, 0xFF4CCF4C);
+            long draw = Math.max(1, tile.output.get() > 0 ? tile.output.get() : pk / 4);
+            r.drawString(TOOLKIT.translate("reserve", String.format("%.1f", cap / (double) (draw * SolarLogic.DAY))).getString(), x + 3, y + 50, DIM, false);
+            r.drawString(TOOLKIT.translate("linked", tile.getLinks().size(), tile.maxLinks()).getString(), x + 3, y + 59, PURPLE, false);
+            r.drawString(TOOLKIT.translate("comparator", tile.comparator()).getString(), x + 3, y + 68, DIM, false);
+        }
+    }
+
+    public static class Screen extends ModularGuiContainer<SolarMenu> {
+        public Screen(SolarMenu menu, Inventory inv, Component title) {
+            super(menu, inv, new SolarScreen());
+            getModularGui().setGuiTitle(title);
+        }
+    }
+}

@@ -1,0 +1,42 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicevolution:basic_relay_crystal",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:daylight_detector"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:glowstone"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:daylight_detector"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:glowstone"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:basic_solar_crystal"
+  },
+  "techLevel": "draconium",
+  "totalEnergy": 1000000
+}

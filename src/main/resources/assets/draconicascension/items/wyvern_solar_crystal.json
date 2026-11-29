@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "draconicascension:block/wyvern_solar_crystal"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "draconicascension:block/wyvern_solar_crystal",
+        "model": {
+          "type": "draconicascension:solar_crystal",
+          "tier": 1
+        }
+      }
+    ]
+  }
+}

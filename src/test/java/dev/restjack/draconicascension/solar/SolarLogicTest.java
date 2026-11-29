@@ -1,0 +1,85 @@
+package dev.restjack.draconicascension.solar;
+
+import org.junit.jupiter.api.Test;
+
+import static dev.restjack.draconicascension.solar.SolarLogic.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class SolarLogicTest {
+    private static final Tuning T = Tuning.DEFAULT;
+
+    @Test
+    void sunCurve() {
+        assertEquals(0, sun(0), 1e-9);
+        assertEquals(1, sun(6000), 1e-9);
+        assertEquals(0, sun(18000), 1e-9);
+        assertEquals(1, sun(24000 + 6000), 1e-9); // later days
+        assertTrue(isDay(11999));
+        assertFalse(isDay(12000));
+        assertEquals(6000, ticksLeft(6000));
+        assertEquals(6000, ticksLeft(18000));
+        assertEquals("06:00", clock(0));
+        assertEquals("12:00", clock(6000));
+        assertEquals("5:00", mmss(6000));
+    }
+
+    @Test
+    void tierRules() {
+        // Draconic at noon, clear, Overworld: full
+        assertEquals(new Result(1, RUN), frac(T, 2, 1, DIM_OVERWORLD, true, CLEAR, false));
+        // Draconic at night keeps 25 %; Wyvern makes nothing
+        assertEquals(new Result(0.25, NIGHT), frac(T, 2, 0, DIM_OVERWORLD, true, CLEAR, false));
+        assertEquals(new Result(0, IDLE), frac(T, 1, 0, DIM_OVERWORLD, true, CLEAR, false));
+        // Basic only in the Overworld; Wyvern in any skylit dimension
+        assertEquals(WRONG_DIM, frac(T, 0, 1, DIM_SKYLIT, true, CLEAR, false).status());
+        assertEquals(RUN, frac(T, 1, 1, DIM_SKYLIT, true, CLEAR, false).status());
+        // Nether / End: Draconic and Chaotic at a flat 50 %
+        assertEquals(WRONG_DIM, frac(T, 1, 1, DIM_DARK, false, CLEAR, false).status());
+        assertEquals(new Result(0.5, DARK), frac(T, 2, 0, DIM_DARK, false, CLEAR, false));
+        // No sky: only Chaotic carries on
+        assertEquals(NO_SKY, frac(T, 2, 1, DIM_OVERWORLD, false, CLEAR, false).status());
+        assertEquals(new Result(0.5, DARK), frac(T, 3, 1, DIM_OVERWORLD, false, CLEAR, false));
+        // Fixed-time skylit dimension counts as noon
+        assertEquals(1, frac(T, 1, 0, DIM_FIXED, true, CLEAR, false).frac(), 1e-9);
+        // Redstone stop wins
+        assertEquals(new Result(0, REDSTONE), frac(T, 3, 1, DIM_OVERWORLD, true, CLEAR, true));
+    }
+
+    @Test
+    void weatherSameForAllTiers() {
+        for (int tier = 0; tier < 4; tier++) {
+            assertEquals(0.5, frac(T, tier, 1, DIM_OVERWORLD, true, RAIN, false).frac(), 1e-9);
+            assertEquals(0.25, frac(T, tier, 1, DIM_OVERWORLD, true, THUNDER, false).frac(), 1e-9);
+        }
+    }
+
+    @Test
+    void bufferAndCapacitor() {
+        assertEquals(4096L * 20 * 60, buffer(T, 2, 0));
+        assertEquals(4096L * 20 * 60 * 16, buffer(T, 2, 2));
+        assertEquals(16384L * 20 * 60 * 64, buffer(T, 3, 3)); // ~1.26B
+        assertEquals(1, links(0));
+        assertEquals(4, links(3));
+    }
+
+    @Test
+    void shareAddsUp() {
+        for (long amount : new long[]{0, 1, 7, 4096, 16383})
+            for (int n = 1; n <= 4; n++) {
+                long sum = 0;
+                for (int i = 0; i < n; i++) sum += share(amount, n, i);
+                assertEquals(amount, sum);
+            }
+    }
+
+    @Test
+    void restOfDay() {
+        // Wyvern, sunrise, clear: integral of 512 * sin over the day = 512 * 12000 * 2 / pi = 3.91M
+        assertEquals(3.911e6, rest(T, 1, 0, DIM_OVERWORLD, true, CLEAR), 0.01e6);
+        // Draconic: the 25 % floor also lifts dawn and dusk: 4096 * 12000 / pi * (2 cos a + 0.5 a), a = asin 0.25 -> 32.27M
+        assertEquals(32.27e6, rest(T, 2, 0, DIM_OVERWORLD, true, CLEAR), 0.05e6);
+        // night: 25 % floor for 12000 ticks
+        assertEquals(4096L / 4 * 12000, rest(T, 2, 12000, DIM_OVERWORLD, true, CLEAR));
+        assertEquals(0, rest(T, 1, 12000, DIM_OVERWORLD, true, CLEAR));
+    }
+}

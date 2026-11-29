@@ -44,7 +44,9 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.rift.RiftContent.register(container, modBus); // Rift (1.4.0)
         dev.restjack.draconicascension.riftcharge.RiftCharge.register(modBus, container); // Rift charging (1.4.0)
         dev.restjack.draconicascension.gadget.Gadgets.register(modBus, container); // Compact Energy Core + Rift Magnet (1.4.0)
+        dev.restjack.draconicascension.solar.SolarCrystals.register(modBus, container); // Solar Crystal (1.5.0)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
+            dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
             dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.register(modBus);
             dev.restjack.draconicascension.catalyst.client.CatalystClient.register(modBus);
             dev.restjack.draconicascension.ward.client.WardClient.register(modBus);

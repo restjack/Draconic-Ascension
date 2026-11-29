@@ -57,6 +57,7 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.catalyst.client.CatalystShots",
             "dev.restjack.draconicascension.ward.client.WardShots",
             "dev.restjack.draconicascension.fusion.FusionShots",
+            "dev.restjack.draconicascension.solar.client.SolarShots",
     };
     private static final int WARMUP = 30, PER_SHOT = 10, TAIL = 30, MARGIN = 4;
     private static boolean active, done;

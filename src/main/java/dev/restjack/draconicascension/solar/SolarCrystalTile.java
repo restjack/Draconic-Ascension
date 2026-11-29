@@ -1,0 +1,382 @@
+package dev.restjack.draconicascension.solar;
+
+import codechicken.lib.data.MCDataInput;
+import com.brandon3055.brandonscore.api.TechLevel;
+import com.brandon3055.brandonscore.api.power.IOPStorage;
+import com.brandon3055.brandonscore.lib.Vec3D;
+import com.brandon3055.brandonscore.lib.datamanager.DataFlags;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedLong;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedString;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedUUID;
+import com.brandon3055.brandonscore.utils.EnergyUtils;
+import com.brandon3055.draconicevolution.api.energy.ICrystalLink;
+import com.brandon3055.draconicevolution.blocks.energynet.EnergyCrystal;
+import com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalBase;
+import com.brandon3055.draconicevolution.client.render.effect.CrystalFXBase;
+import com.brandon3055.draconicevolution.inventory.ManagedItemHandler;
+import com.brandon3055.draconicevolution.lib.LoadedLookup;
+import dev.restjack.draconicascension.fusion.TileFusionConductor;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * Solar Crystal (DA 1.5.0): a source on the Draconic crystal network. Once a second it reads the world clock, sky,
+ * weather, dimension and redstone and sets its output ({@link SolarLogic#frac}); every tick it makes that much into its
+ * buffer, then sends it out in the owner's order: bound links (even split), then blocks on its output faces, then the
+ * buffer keeps the rest. It never takes power from the network ({@link #balanceMode()} 2), and its own push ignores DE's
+ * fill-percentage balancing, so a big capacitor buffer does not hold power back from the relays.
+ * Links: one per corner gem, Basic 1 .. Chaotic 4.
+ */
+public class SolarCrystalTile extends TileCrystalBase implements MenuProvider {
+    public static final int CAP_SLOT = 0;
+    /** Client to server packet ids (DE's own: 10 = break link by index, 20 = break all). */
+    public static final int PKT_REDSTONE = 30, PKT_FACE = 31, PKT_BEAMS = 32;
+
+    public final ManagedItemHandler items = new ManagedItemHandler(this, 1);
+    public final ManagedByte redstone = register(new ManagedByte("redstone", SolarLogic.RS_IGNORE, DataFlags.SAVE_NBT_SYNC_TILE));
+    /** Output faces, one bit per Direction ordinal; all on by default so an unlinked crystal works as a plain generator. */
+    public final ManagedByte faces = register(new ManagedByte("faces", 0x3F, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedBool beams = register(new ManagedBool("beams", true, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedUUID owner = register(new ManagedUUID("owner", (java.util.UUID) null,DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedString ownerName = register(new ManagedString("owner_name", "", DataFlags.SAVE_NBT_SYNC_TILE));
+    /** OP per tick right now (renderer: ring speed, core glow; screen). */
+    public final ManagedLong output = register(new ManagedLong("output", DataFlags.SYNC_TILE));
+    public final ManagedByte status = register(new ManagedByte("status", SolarLogic.IDLE, DataFlags.SYNC_TILE));
+    public final ManagedByte weather = register(new ManagedByte("weather", DataFlags.SYNC_CONTAINER));
+    public final ManagedByte dim = register(new ManagedByte("dim", DataFlags.SYNC_CONTAINER));
+    public final ManagedBool sky = register(new ManagedBool("sky", true, DataFlags.SYNC_CONTAINER));
+    /** What went to links and to faces over the last second, OP per tick. */
+    public final ManagedLong toLinks = register(new ManagedLong("to_links", DataFlags.SYNC_CONTAINER));
+    public final ManagedLong toFaces = register(new ManagedLong("to_faces", DataFlags.SYNC_CONTAINER));
+
+    private int timer;
+    private long linkAcc, faceAcc;
+    /** Client renderer state: smoothed tilt (degrees), accumulated gimbal angle, last frame time (ticks). */
+    public float renderAim, renderRing, renderTime = -1;
+    private int lastComparator = -1;
+
+    public SolarCrystalTile(BlockPos pos, BlockState state) {
+        super(SolarCrystals.TILE.get(), state.getBlock() instanceof SolarCrystalBlock b ? b.techLevel : TechLevel.DRACONIUM, pos, state);
+        // Tile only: breaking the block drops the capacitor, it never packs it into the item.
+        capManager.setInternalManaged("slots", net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, items).saveTile();
+        items.setSlotLimit(1);
+        items.setStackValidator((slot, stack) -> TileFusionConductor.capacitorTier(stack) > 0);
+        items.setContentsChangeListener(slot -> {
+            updateCapacity();
+            setChanged();
+        });
+        updateCapacity();
+        timer = Math.floorMod(pos.hashCode(), 20);
+    }
+
+    @Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        items.loadPending();
+        updateCapacity();
+    }
+
+    public SolarLogic.Tuning tuning() {
+        return SolarConfig.tuning();
+    }
+
+    public int capTier() {
+        return TileFusionConductor.capacitorTier(items.getStackInSlot(CAP_SLOT));
+    }
+
+    private void updateCapacity() {
+        long cap = SolarLogic.buffer(tuning(), getTier(), capTier());
+        opStorage.setCapacity(cap).setMaxTransfer(cap);
+        if (opStorage.getOPStored() > cap) opStorage.modifyEnergyStored(cap - opStorage.getOPStored());
+    }
+
+    // ------------------------------------------------------------------ Draconic network
+
+    @Override
+    public EnergyCrystal.CrystalType getCrystalType() {
+        return EnergyCrystal.CrystalType.CRYSTAL_IO; // only used by DE for a name key; links come from maxLinks()
+    }
+
+    @Override
+    public int maxLinks() {
+        return SolarLogic.links(getTier());
+    }
+
+    /** 2: DE's balance loop never sends us anything. */
+    @Override
+    public int balanceMode() {
+        return 2;
+    }
+
+    /** Our own push: the buffer goes to the links, split evenly, as much as each has room for. */
+    @Override
+    public void balanceLinkedDevices() {
+        if (level.isClientSide()) return;
+        List<BlockPos> links = getLinks();
+        int n = links.size(), left = n;
+        long avail = opStorage.getOPStored();
+        for (int i = 0; i < n; i++) {
+            BlockPos p = links.get(i);
+            long gave = 0;
+            if (LoadedLookup.isLoaded(level, p)) {
+                BlockEntity be = LoadedLookup.blockEntity(level, p);
+                if (!(be instanceof ICrystalLink link)) {
+                    breakLink(p);
+                    return;
+                }
+                if (!(be instanceof SolarCrystalTile) && avail > 0) {
+                    long room = link.getMaxEnergyStored() - link.getEnergyStored();
+                    gave = Math.max(0, Math.min(avail / left, room));
+                    if (gave > 0) {
+                        link.modifyEnergyStored(gave);
+                        opStorage.modifyEnergyStored(-gave);
+                        avail -= gave;
+                    }
+                }
+            }
+            left--;
+            linkAcc += gave;
+            if (i < transferRatesArrays.size()) transferRatesArrays.get(i)[tick % 20] = (int) Math.min(Integer.MAX_VALUE, gave);
+        }
+    }
+
+    @Override
+    public boolean hasStaticFX() {
+        return false;
+    }
+
+    @Override
+    public CrystalFXBase createStaticFX() {
+        return null;
+    }
+
+    /** Link beams end at the crystal in the gimbal. */
+    @Override
+    public Vec3D getBeamLinkPos(BlockPos linkTo) {
+        return new Vec3D(worldPosition.getX() + 0.5, worldPosition.getY() + 0.62, worldPosition.getZ() + 0.5);
+    }
+
+    @Override
+    public boolean renderBeamTermination() {
+        return true;
+    }
+
+    // ------------------------------------------------------------------ tick
+
+    @Override
+    public void tick() {
+        if (level instanceof ServerLevel) {
+            if (++timer >= 20) {
+                timer = 0;
+                refresh();
+            }
+            long gen = output.get();
+            if (gen > 0) opStorage.modifyEnergyStored(Math.min(gen, opStorage.getMaxOPStored() - opStorage.getOPStored()));
+        }
+        super.tick(); // DE: balanceLinkedDevices (ours, links first) and the link effects
+        if (level instanceof ServerLevel) pushFaces();
+    }
+
+    /** Once a second: what the sun, sky, weather, dimension and redstone allow right now. */
+    private void refresh() {
+        SolarLogic.Tuning u = tuning();
+        if (opStorage.getMaxOPStored() != SolarLogic.buffer(u, getTier(), capTier())) updateCapacity(); // config saved while running
+        boolean seesSky = level.canSeeSky(worldPosition.above());
+        int d = !level.dimensionType().hasSkyLight() ? SolarLogic.DIM_DARK : level.dimensionType().hasFixedTime() ? SolarLogic.DIM_FIXED
+                : level.dimension() == Level.OVERWORLD ? SolarLogic.DIM_OVERWORLD : SolarLogic.DIM_SKYLIT;
+        BlockPos up = worldPosition.above();
+        int w = level.isRainingAt(up) ? (level.isThundering() ? SolarLogic.THUNDER : SolarLogic.RAIN) : SolarLogic.CLEAR;
+        boolean powered = level.hasNeighborSignal(worldPosition);
+        int rs = redstone.get();
+        boolean off = rs == SolarLogic.RS_HIGH ? !powered : rs == SolarLogic.RS_LOW && powered;
+        SolarLogic.Result r = SolarLogic.frac(u, getTier(), SolarLogic.sun(level.getOverworldClockTime()), d, seesSky, w, off);
+        output.set(SolarLogic.output(u, getTier(), r.frac()));
+        status.set((byte) r.status());
+        weather.set((byte) w);
+        dim.set((byte) d);
+        sky.set(seesSky);
+        toLinks.set(linkAcc / 20);
+        toFaces.set(faceAcc / 20);
+        linkAcc = faceAcc = 0;
+        int c = comparator();
+        if (c != lastComparator) {
+            lastComparator = c;
+            level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        }
+    }
+
+    /** Whatever the links left goes to energy blocks on the output faces, split evenly. */
+    private void pushFaces() {
+        int mask = faces.get();
+        if (mask == 0 || opStorage.getOPStored() <= 0) return;
+        int outs = Integer.bitCount(mask & 0x3F);
+        for (Direction d : Direction.values()) {
+            if ((mask & (1 << d.ordinal())) == 0) continue;
+            long avail = opStorage.getOPStored();
+            if (avail <= 0) return;
+            long offer = avail / Math.max(1, outs--);
+            BlockEntity be = level.getBlockEntity(worldPosition.relative(d));
+            if (be == null || be instanceof ICrystalLink) continue; // crystals get power through links, not faces
+            IOPStorage target = EnergyUtils.getStorage(be, d.getOpposite());
+            if (target == null || !target.canReceive()) continue;
+            long took = target.receiveOP(offer, false);
+            if (took > 0) {
+                opStorage.modifyEnergyStored(-took);
+                faceAcc += took;
+            }
+        }
+    }
+
+    public int comparator() {
+        return SolarLogic.comparator(opStorage.getOPStored(), opStorage.getMaxOPStored());
+    }
+
+    public long stored() {
+        return opStorage.getOPStored();
+    }
+
+    public long capacity() {
+        return opStorage.getMaxOPStored();
+    }
+
+    public com.brandon3055.brandonscore.api.power.OPStorage storage() {
+        return opStorage;
+    }
+
+    /** 0..1 of peak, for the renderer. */
+    public float frac() {
+        long peak = tuning().peak()[getTier()];
+        return peak <= 0 ? 0 : (float) Math.min(1, output.get() / (double) peak);
+    }
+
+    // ------------------------------------------------------------------ interaction
+
+    @Override
+    public void onTilePlaced(BlockPlaceContext context, BlockState state) {
+        super.onTilePlaced(context, state);
+        updateCapacity();
+        if (context.getPlayer() != null) {
+            owner.set(context.getPlayer().getUUID());
+            ownerName.set(context.getPlayer().getGameProfile().name());
+        }
+    }
+
+    /** Owner, owner's team or an operator; an unowned crystal (placed by a command) is open to all. */
+    public boolean canEdit(Player p) {
+        return p instanceof ServerPlayer sp && (owner.get() == null || dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner.get(), sp));
+    }
+
+    @Override
+    public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        ItemStack held = player.getItemInHand(hand);
+        // Right-click with a capacitor: put it in (or swap) without opening the screen.
+        if (TileFusionConductor.capacitorTier(held) > 0 && canEdit(sp)) {
+            ItemStack old = items.getStackInSlot(CAP_SLOT).copy();
+            items.setStackInSlot(CAP_SLOT, held.split(1));
+            if (!old.isEmpty() && !player.getInventory().add(old)) player.drop(old, false);
+            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.solar_crystal.capacitor",
+                    SolarLogic.num(opStorage.getMaxOPStored())).withStyle(ChatFormatting.LIGHT_PURPLE));
+            return InteractionResult.CONSUME;
+        }
+        if (!canEdit(sp)) {
+            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.solar_crystal.not_owner", ownerName.get()).withStyle(ChatFormatting.RED));
+            return InteractionResult.CONSUME;
+        }
+        player.openMenu(this, worldPosition);
+        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public @Nullable AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
+        return new SolarMenu(id, inv, this);
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    @Override
+    public void receivePacketFromClient(MCDataInput data, ServerPlayer client, int id) {
+        if (!canEdit(client)) {
+            client.sendOverlayMessage(Component.translatable("msg.draconicascension.solar_crystal.not_owner", ownerName.get()).withStyle(ChatFormatting.RED));
+            return;
+        }
+        switch (id) {
+            case PKT_REDSTONE -> redstone.set((byte) Math.floorMod(data.readByte(), 3));
+            case PKT_FACE -> {
+                int f = SolarLogic.clamp(data.readByte(), 0, 5);
+                faces.set((byte) (faces.get() ^ (1 << f)));
+            }
+            case PKT_BEAMS -> beams.set(!beams.get());
+            default -> super.receivePacketFromClient(data, client, id); // 10 / 20: unbind
+        }
+    }
+
+    /** Broken: the capacitor drops. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel) {
+            ItemStack s = items.getStackInSlot(CAP_SLOT);
+            if (!s.isEmpty()) Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, s.copy());
+            items.setStackInSlot(CAP_SLOT, ItemStack.EMPTY);
+        }
+        super.preRemoveSideEffects(pos, state);
+    }
+
+    @Override
+    public void addDisplayData(List<Component> displayList) {
+        super.addDisplayData(displayList);
+        int st = SolarLogic.clamp(status.get(), 0, SolarLogic.STATUS_KEYS.length - 1);
+        displayList.add(Component.translatable("hud.draconicascension.solar_crystal." + SolarLogic.STATUS_KEYS[st], SolarLogic.num(output.get()))
+                .withStyle(st == SolarLogic.RUN || st == SolarLogic.DARK ? ChatFormatting.GOLD : st == SolarLogic.NIGHT ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY));
+    }
+
+    // ------------------------------------------------------------------ save
+
+    @Override
+    public boolean saveToItem() {
+        return false;
+    }
+
+    @Override
+    public void writeToItemStack(CompoundTag nbt, boolean willHarvest) {}
+
+    @Override
+    public void writeExtraNBT(CompoundTag tag) {
+        super.writeExtraNBT(tag);
+        tag.putLong("sc_cap", opStorage.getMaxOPStored());
+    }
+
+    @Override
+    public void readExtraNBT(CompoundTag tag) {
+        super.readExtraNBT(tag); // DE sets its own tier capacity here; ours comes back below and in setLevel
+        long cap = tag.getLongOr("sc_cap", 0);
+        if (cap > 0) opStorage.setCapacity(cap).setMaxTransfer(cap);
+    }
+}
