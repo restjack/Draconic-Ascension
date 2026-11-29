@@ -6,7 +6,8 @@ authors. Please don't report problems with this add-on to them.
 
 It needs our Draconic Evolution 26.1.2 port with the hooks this add-on uses:
 **[restjack/Draconic-Evolution](https://github.com/restjack/Draconic-Evolution)** (branch `eli/upstream-fixes`,
-`unofficial-1.38` or newer), plus Brandon's Core and CodeChicken Lib builds that match it.
+`unofficial-1.38` or newer), plus Brandon's Core and CodeChicken Lib builds that match it (sources:
+[restjack/BrandonsCore](https://github.com/restjack/BrandonsCore), [restjack/CodeChickenLib](https://github.com/restjack/CodeChickenLib/tree/port/26.1.2-restjack)).
 
 <table>
   <tr>
