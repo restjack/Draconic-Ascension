@@ -4,7 +4,8 @@ run/
 *.draconicascension-tmp
 libs/
 
-# Never publish jars or builds (ours or other mods'): no release uploads.
+# No jars or builds in the repo. Our own jar goes on GitHub Releases only (tag vX.Y.Z = mod_version);
+# other mods' jars (libs/) are never published anywhere.
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
 *.zip

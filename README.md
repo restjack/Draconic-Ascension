@@ -355,7 +355,11 @@ Smaller screens fit the space they have (2x2 and 3x1 here):
 Server **and** every player: put the jar in `mods/` next to the Draconic Evolution fork, Brandon's Core and
 CodeChicken Lib. Optional: JEI, Jade, CC: Tweaked, FTB Quests, Mystical Agriculture.
 
-There are no release downloads. Build it yourself:
+Download the jar from [Releases](https://github.com/restjack/Draconic-Ascension/releases). Each release is tagged
+`vX.Y.Z`, the same as the mod version. Other mods' jars (the Draconic Evolution fork, Brandon's Core, CodeChicken Lib)
+are never attached: get them from their own pages.
+
+Or build it yourself:
 
 ```
 gradlew build
