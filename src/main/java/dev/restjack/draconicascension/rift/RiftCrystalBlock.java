@@ -19,7 +19,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 
-/** Rift Crystal (Basic / Wyvern / Draconic / Chaotic / Creative, and the Void): the slab + portal core; the renderer adds the rest. */
+/** Rift Crystal (Drake / Wyvern / Draconic / Chaotic / Creative, and the Void): the slab + portal core; the renderer adds the rest. */
 public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
     private static final VoxelShape CRYSTAL = Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(4, 5, 4, 12, 14, 12));
     /** One box for outlines (selection, Crystal Binder link highlight): the two-box shape drew a double outline. */
@@ -84,7 +84,7 @@ public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
             super.appendHoverText(stack, tooltip);
             return;
         }
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift." + (tier == RiftLogic.BASIC ? "basic" : "crystal")).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.draconicascension.rift." + (tier == RiftLogic.DRAKE ? "drake" : "crystal")).withStyle(ChatFormatting.GRAY));
         int r = t.range()[tier];
         Component range = r == RiftLogic.RANGE_ANY ? Component.translatable("tooltip.draconicascension.rift.range_any")
                 : r == RiftLogic.RANGE_DIM ? Component.translatable("tooltip.draconicascension.rift.range_dim")

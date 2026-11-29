@@ -43,7 +43,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Rift Charger, 4 tiers, each keeping the lower ones' abilities: Basic charges a player standing on it, Wyvern also
+ * Rift Charger, 4 tiers, each keeping the lower ones' abilities: Drake charges a player standing on it, Wyvern also
  * everyone allowed in its box area, Draconic also players carrying a Link Card paired here (its dimension), Chaotic
  * those in any dimension. A charge and a discharge slot (#53), an OP buffer fed by cables, and optionally a Rift channel
  * it draws from live. It never picks players itself: {@link ChargeService} asks it for {@link #supply} once a tick per
@@ -139,7 +139,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
 
     /**
      * Where this charger charges without a card, relative to it, inclusive: {minX, minY, minZ, maxX, maxY, maxZ}. Wyvern
-     * up: the box area (the pad is always included too). Basic: just the pad space above it.
+     * up: the box area (the pad is always included too). Drake: just the pad space above it.
      */
     public int[] box() {
         return tier >= ChargeLogic.WYVERN ? FieldLogic.box(radius, offset) : new int[]{0, 1, 0, 0, 1, 0};
@@ -644,7 +644,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         t.putInt("accept", accept);
         t.putBoolean("show", showLocation);
         t.putBoolean("area", showArea);
-        if (tier >= ChargeLogic.WYVERN) { // a Basic has no area: upgrading it must give the Wyvern its full default area
+        if (tier >= ChargeLogic.WYVERN) { // a Drake has no area: upgrading it must give the Wyvern its full default area
             t.putIntArray("rad", radius.clone());
             t.putIntArray("off", offset.clone());
         }
@@ -667,7 +667,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
             System.arraycopy(rad.get(), 0, radius, 0, 3);
             System.arraycopy(t.getIntArray("off").filter(v -> v.length == 3).orElse(new int[3]), 0, offset, 0, 3);
         }
-        // a lower reach (config change, or Basic) clamps; the client has no config, so it keeps what the server sent
+        // a lower reach (config change, or Drake) clamps; the client has no config, so it keeps what the server sent
         if (level == null || !level.isClientSide()) MagnetLogic.clampBox(radius, offset, tier >= ChargeLogic.WYVERN ? areaReach() : 0);
     }
 

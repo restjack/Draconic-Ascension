@@ -48,7 +48,7 @@ import java.util.List;
  * buffer, then sends it out in the owner's order: bound links (even split), then blocks on its output faces, then the
  * buffer keeps the rest. It never takes power from the network ({@link #balanceMode()} 2), and its own push ignores DE's
  * fill-percentage balancing, so a big capacitor buffer does not hold power back from the relays.
- * Links: one per corner gem, Basic 1 .. Chaotic 4.
+ * Links: one per corner gem, Drake 1 .. Chaotic 4.
  */
 public class SolarCrystalTile extends TileCrystalBase implements MenuProvider {
     public static final int CAP_SLOT = 0;

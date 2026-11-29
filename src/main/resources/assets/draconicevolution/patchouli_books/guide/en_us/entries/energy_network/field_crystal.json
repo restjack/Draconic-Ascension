@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Tiers (most OP/t per machine, machines at once, links): $(thing)Basic$() 8k, 16, 1; $(thing)Wyvern$() 32k, 32, 2; $(thing)Draconic$() 128k, 64, 2; $(thing)Chaotic$() 512k, 128, 3. The largest box radius is 4 / 6 / 8 / 12 by default; a server can change it in the gadgets config."
+      "text": "Tiers (most OP/t per machine, machines at once, links): $(thing)Drake$() 8k, 16, 1; $(thing)Wyvern$() 32k, 32, 2; $(thing)Draconic$() 128k, 64, 2; $(thing)Chaotic$() 512k, 128, 3. The largest box radius is 4 / 6 / 8 / 12 by default; a server can change it in the gadgets config."
     },
     {
       "type": "patchouli:text",
@@ -22,7 +22,7 @@
     },
     {
       "type": "patchouli:crafting",
-      "recipe": "draconicascension:field_crystal/basic_field_crystal"
+      "recipe": "draconicascension:field_crystal/drake_field_crystal"
     }
   ]
 }

@@ -25,7 +25,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Screen export shots (dev only, see {@link ScreenExport}) for Rift charging: the Rift Charger screen per tier (Basic
+ * Screen export shots (dev only, see {@link ScreenExport}) for Rift charging: the Rift Charger screen per tier (Drake
  * pad, Wyvern area grid, Draconic with 3 paired Link Cards), the Rift Crystal slot screen and the charging page (K),
  * each fed the same JSON the server sends (ChargerTile.screenState, RiftCrystalTile.slotState, ChargeService.pageState).
  */
@@ -36,7 +36,7 @@ public final class ChargeShots {
 
     public static List<Shot> shots() {
         return List.of(
-                charger("basic", ChargeLogic.BASIC),
+                charger("drake", ChargeLogic.DRAKE),
                 charger("wyvern", ChargeLogic.WYVERN),
                 charger("draconic", ChargeLogic.DRACONIC),
                 slots("active", true),
@@ -95,9 +95,9 @@ public final class ChargeShots {
         chans.add(channel("Main Grid", 0xC890FF));
         chans.add(channel("Reactor Line", 0x40F0E0));
         o.add("chans", chans);
-        o.addProperty("ch", t == ChargeLogic.BASIC ? "" : uuid("Main Grid").toString());
-        o.addProperty("chn", t == ChargeLogic.BASIC ? "" : "Main Grid");
-        o.addProperty("chc", t == ChargeLogic.BASIC ? 0 : 0xC890FF);
+        o.addProperty("ch", t == ChargeLogic.DRAKE ? "" : uuid("Main Grid").toString());
+        o.addProperty("chn", t == ChargeLogic.DRAKE ? "" : "Main Grid");
+        o.addProperty("chc", t == ChargeLogic.DRAKE ? 0 : 0xC890FF);
         o.addProperty("api", true);
         JsonArray cards = new JsonArray();
         if (draconic) {

@@ -61,6 +61,8 @@ public final class DAContent {
         // Our Draconic fork registered these before 1.1.0. Menus are never saved, so they need no alias.
         for (String name : List.of("fusion_conductor", "core_monitor"))
             for (var r : List.of(BLOCKS, ITEMS, TILES)) DraconicAscension.aliasFrom("draconicevolution", r, name);
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(BLOCKS); // old ids from the rename table
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

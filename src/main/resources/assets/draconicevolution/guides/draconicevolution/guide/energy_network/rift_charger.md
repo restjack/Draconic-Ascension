@@ -5,7 +5,7 @@ navigation:
   icon: draconicascension:wyvern_rift_charger
   position: 14
 item_ids:
-  - draconicascension:basic_rift_charger
+  - draconicascension:drake_rift_charger
   - draconicascension:wyvern_rift_charger
   - draconicascension:draconic_rift_charger
   - draconicascension:chaotic_rift_charger
@@ -16,7 +16,7 @@ item_ids:
 
 The **Rift Charger** charges players' armour, tools and Curios. Four tiers; each one keeps what the tiers below it do.
 
-**Basic**: charges a player standing on the pad. **Wyvern**: also everyone allowed inside its **area**, a box you set like the Rift Magnet's (up to 8 blocks out; Draconic 16, Chaotic 32). **Draconic**: also players carrying a paired **Link Card**, anywhere in the same dimension. **Chaotic**: also from any dimension.
+**Drake**: charges a player standing on the pad. **Wyvern**: also everyone allowed inside its **area**, a box you set like the Rift Magnet's (up to 8 blocks out; Draconic 16, Chaotic 32). **Draconic**: also players carrying a paired **Link Card**, anywhere in the same dimension. **Chaotic**: also from any dimension.
 
 Power comes from a Draconic relay, wireless or I/O crystal linked to it with the **Crystal Binder** (up to 4 links), cables next to it, a battery in its discharge slot, or a Rift channel you pick in its screen. Its charge slot charges any item put in it. A 10% fee applies to power from its own buffer; power drawn live from a channel pays the channel's own fee instead. Charging another dimension adds 15%.
 
@@ -28,6 +28,6 @@ The charger's screen lists every paired card with its owner, its state and a **R
 
 Press **K** for your charging page: which groups charge (armour, Curios, held items, inventory), pinned slots, the order, only below X%, skip batteries, pause, and the chargers your cards are paired with.
 
-<Recipe id="draconicascension:rift_charging/basic_rift_charger" />
+<Recipe id="draconicascension:rift_charging/drake_rift_charger" />
 
 <Recipe id="draconicascension:rift_charging/rift_link_card" />

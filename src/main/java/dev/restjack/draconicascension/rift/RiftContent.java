@@ -43,7 +43,7 @@ public final class RiftContent {
     private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
 
-    /** Index = Rift tier: basic, wyvern, draconic, chaotic, creative. */
+    /** Index = Rift tier: drake, wyvern, draconic, chaotic, creative. */
     public static final List<DeferredHolder<Block, RiftCrystalBlock>> CRYSTALS = new ArrayList<>();
     /** The Rift Meter (the only device left after the rework: Relay, Cell and Alarm were removed). */
     public static final DeferredHolder<Block, RiftDeviceBlock> METER;
@@ -103,14 +103,12 @@ public final class RiftContent {
 
     public static void register(ModContainer container, IEventBus modBus) {
         RiftConfig.register(container, modBus);
-        // DA 1.4.0 test builds: the Rift Gate became the Basic Rift Crystal; Relay and Alarm became the Meter (its alarm);
-        // the Cell became the Compact Energy Core's "Channel storage" (a placed Cell loads as an empty Wyvern core)
-        String[][] aliases = {{"rift_gate", "basic_rift_crystal"}, {"rift_relay", "rift_meter"}, {"rift_alarm", "rift_meter"},
-                {"rift_cell", "wyvern_compact_energy_core"}};
-        for (String[] a : aliases)
-            for (var r : List.of(BLOCKS, ITEMS))
-                r.addAlias(net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, a[0]), net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, a[1]));
+        // DA 1.4.0 test builds: the Rift Gate became the Basic (now Drake) Rift Crystal; Relay and Alarm became the Meter
+        // (its alarm); the Cell became the Compact Energy Core's "Channel storage". Those aliases come from the rename
+        // table (dev.restjack.draconicascension.Renames), added below and in Gadgets (the Cell's target lives there).
         // Keystone, Key and Rift Binder were dropped (Public + allow list; Draconic's own Crystal Binder): old stacks load as air
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(BLOCKS); // old ids from the rename table
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

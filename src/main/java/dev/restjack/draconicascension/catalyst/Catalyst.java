@@ -50,6 +50,8 @@ public final class Catalyst {
     public static void register(IEventBus modBus) {
         // Evo Tweaks registered these before the split (2026-11-27).
         for (var r : java.util.List.of(BLOCKS, ITEMS, TILES)) dev.restjack.draconicascension.DraconicAscension.aliasFrom("evotweaks", r, NAME);
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(BLOCKS); // old ids from the rename table
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

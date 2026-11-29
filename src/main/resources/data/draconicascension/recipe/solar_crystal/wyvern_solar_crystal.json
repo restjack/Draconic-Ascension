@@ -6,7 +6,7 @@
     }
   ],
   "type": "draconicevolution:fusion_crafting",
-  "catalyst": "draconicascension:basic_solar_crystal",
+  "catalyst": "draconicascension:drake_solar_crystal",
   "ingredients": [
     {
       "consume": true,

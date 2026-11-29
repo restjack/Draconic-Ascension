@@ -5,7 +5,7 @@ package dev.restjack.draconicascension.solar;
  * <ul>
  * <li>Output follows the sun: sin(pi * t / 12000) over the day (t = day time 0..12000), 0 at night. Read from the
  * world clock every second, never "time passed", so a Celestial Manipulator skip or sleeping gives no free energy.</li>
- * <li>Tiers: Basic Overworld only; Wyvern any skylit dimension; Draconic also works in dark dimensions (Nether, End) at a
+ * <li>Tiers: Drake Overworld only; Wyvern any skylit dimension; Draconic also works in dark dimensions (Nether, End) at a
  * flat rate and keeps a night floor; Chaotic works anywhere, sky or not.</li>
  * <li>Weather is the same for every tier (rain, thunder multiply); the Celestial Manipulator's "keep skies clear" is the fix.</li>
  * <li>A dimension with fixed time and skylight counts as noon (same rule as FTB Evolution Companion's solar patch).</li>
@@ -15,7 +15,7 @@ package dev.restjack.draconicascension.solar;
 public final class SolarLogic {
     private SolarLogic() {}
 
-    public static final String[] TIER_NAMES = {"basic", "wyvern", "draconic", "chaotic"};
+    public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
     public static final int DAY = 12000, FULL_DAY = 24000;
 
     /** Where the crystal is. */
@@ -86,7 +86,7 @@ public final class SolarLogic {
         return Math.max(1, u.peak()[tier] * 20L * u.bufferSeconds() * u.capMult()[Math.max(0, Math.min(3, capTier))]);
     }
 
-    /** Corner gems = links: Basic 1 up to Chaotic 4. */
+    /** Corner gems = links: Drake 1 up to Chaotic 4. */
     public static int links(int tier) {
         return Math.max(1, Math.min(4, tier + 1));
     }

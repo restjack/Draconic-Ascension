@@ -1,7 +1,7 @@
 """Solar Crystal assets (DA 1.5.0, owner's design 2026-11-29).
 
 Usage: python -I tools/make_solar_assets.py
-Writes, for each tier (basic, wyvern, draconic, chaotic):
+Writes, for each tier (drake, wyvern, draconic, chaotic):
   textures/block/solar_crystal_top_<tier>.png   the Field Crystal slab top with four photovoltaic cell quadrants in the
                                                 tier colour around a dark socket (posts and gimbal stand on it)
   models/block/<tier>_solar_crystal.json         Field Crystal slab, tier side strip, solar top
@@ -18,12 +18,12 @@ ASSETS = os.path.join(RES, "assets", "draconicascension")
 DATA = os.path.join(RES, "data", "draconicascension")
 
 # Same tier colours as make_slab_assets.py
-TIERS = {"basic": (0xC9, 0xCE, 0xD8), "wyvern": (0x88, 0x00, 0xFF), "draconic": (0xFF, 0x6A, 0x00), "chaotic": (0xE0, 0x14, 0x3C)}
+TIERS = {"drake": (0xC9, 0xCE, 0xD8), "wyvern": (0x88, 0x00, 0xFF), "draconic": (0xFF, 0x6A, 0x00), "chaotic": (0xE0, 0x14, 0x3C)}
 RIM, RECESS, SCREEN = (0x6C, 0x6C, 0x78), (0x26, 0x26, 0x2E), (0x0B, 0x07, 0x10)
 TECH = ["draconium", "wyvern", "draconic", "chaotic"]
 ENERGY = [1_000_000, 16_000_000, 128_000_000, 1_000_000_000]
 DE = "draconicevolution:"
-# Fusion: lower tier as catalyst (Basic from a Basic Relay Crystal), sunlight things around it.
+# Fusion: lower tier as catalyst (Drake from a Drake Relay Crystal), sunlight things around it.
 INGREDIENTS = [
     [DE + "draconium_core", "minecraft:daylight_detector", "minecraft:glowstone", DE + "draconium_core", "minecraft:daylight_detector", "minecraft:glowstone"],
     [DE + "wyvern_core", DE + "wyvern_energy_core", "minecraft:daylight_detector", DE + "wyvern_core", DE + "wyvern_energy_core", "minecraft:daylight_detector"],

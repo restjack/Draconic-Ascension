@@ -6,7 +6,6 @@ import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -37,7 +36,7 @@ import java.util.List;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Rift charging registration (DA 1.4.0): Rift Charger (Basic, Wyvern, Draconic, Chaotic), the Link Card, the player
+ * Rift charging registration (DA 1.4.0): Rift Charger (Drake, Wyvern, Draconic, Chaotic), the Link Card, the player
  * charging page data, packets, events, server config. One call from DraconicAscension. Only used with Draconic Evolution loaded.
  */
 public final class RiftCharge {
@@ -54,7 +53,7 @@ public final class RiftCharge {
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
 
     static {
-        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}}; // DE's Basic / Wyvern / Draconic / Chaotic crystals
+        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}}; // DE's Drake / Wyvern / Draconic / Chaotic crystals
         for (int tier = 0; tier < ChargeLogic.TIER_NAMES.length; tier++) {
             int t = tier;
             String name = ChargeLogic.TIER_NAMES[tier] + "_rift_charger";
@@ -105,9 +104,10 @@ public final class RiftCharge {
 
     public static void register(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, ChargeConfig.SPEC, MODID + "-rift-charging.toml");
-        // 1.4.0 test builds: both Binding Cards became the one Link Card (their bound data still reads)
-        for (String old : new String[]{"rift_binding_card", "dimensional_binding_card"})
-            ITEMS.addAlias(Identifier.fromNamespaceAndPath(MODID, old), Identifier.fromNamespaceAndPath(MODID, "rift_link_card"));
+        // 1.4.0 test builds: both Binding Cards became the one Link Card (their bound data still reads); the aliases come
+        // from the rename table (Renames), added below
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(BLOCKS); // old ids from the rename table
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

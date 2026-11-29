@@ -10,7 +10,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class GadgetConfig {
     private GadgetConfig() {}
 
-    /** Gadget tiers: 0 Wyvern, 1 Draconic, 2 Chaotic (no Basic, design #68). */
+    /** Gadget tiers: 0 Wyvern, 1 Draconic, 2 Chaotic (no Drake, design #68). */
     public static final String[] TIERS = {"wyvern", "draconic", "chaotic"};
 
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
@@ -68,9 +68,9 @@ public final class GadgetConfig {
                 .defineInRange("oxygenOpPerPlayerTick", 2_000L, 0L, 1_000_000_000L);
         FIELD_FOOD = B.comment("Allow the Food toggle.").define("allowFood", true);
         FIELD_FOOD_OP = B.comment("OP for every food point (half a drumstick) given to a player.").defineInRange("foodOpPerPoint", 20_000L, 0L, 1_000_000_000L);
-        FIELD_FOOD_BUFFER = B.comment("Food points a crystal stores, times the tier (Basic 1 .. Chaotic 4). 20 = a full hunger bar.")
+        FIELD_FOOD_BUFFER = B.comment("Food points a crystal stores, times the tier (Drake 1 .. Chaotic 4). 20 = a full hunger bar.")
                 .defineInRange("foodBufferPerTier", 640, 20, 1_000_000);
-        String[] fieldTiers = {"basic", "wyvern", "draconic", "chaotic"};
+        String[] fieldTiers = {"drake", "wyvern", "draconic", "chaotic"};
         for (int t = 0; t < 4; t++)
             FIELD_RADIUS[t] = B.comment("Largest box radius on each axis for the " + fieldTiers[t] + " Field Crystal (box width = 2 x radius + 1).")
                     .defineInRange(fieldTiers[t] + "MaxRadius", dev.restjack.draconicascension.fieldcrystal.FieldLogic.RADIUS_MAX[t], 1, 64);

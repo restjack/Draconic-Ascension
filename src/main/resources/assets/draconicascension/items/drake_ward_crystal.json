@@ -4,14 +4,13 @@
     "models": [
       {
         "type": "minecraft:model",
-        "model": "draconicascension:block/basic_solar_crystal"
+        "model": "draconicascension:block/drake_ward_crystal"
       },
       {
         "type": "minecraft:special",
-        "base": "draconicascension:block/basic_solar_crystal",
+        "base": "draconicascension:block/drake_ward_crystal",
         "model": {
-          "type": "draconicascension:solar_crystal",
-          "tier": 0
+          "type": "draconicascension:ward_crystal"
         }
       }
     ]

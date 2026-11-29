@@ -110,6 +110,8 @@ public final class Gadgets {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, GadgetConfig.SPEC, MODID + "-gadgets.toml");
         // Field Crystal box radius limit per tier from the config (fieldCrystal.*MaxRadius)
         dev.restjack.draconicascension.fieldcrystal.FieldLogic.radiusSource = t -> GadgetConfig.get(GadgetConfig.FIELD_RADIUS[t]);
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(BLOCKS); // old ids from the rename table
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

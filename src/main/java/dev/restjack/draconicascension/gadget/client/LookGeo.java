@@ -21,7 +21,7 @@ public final class LookGeo {
     public static final RenderType METAL = RenderTypes.entitySolid(WHITE);
     public static final int FULL_BRIGHT = 0xF000F0;
 
-    /** Per look index: 0 basic, 1 wyvern, 2 draconic, 3 chaotic. Main colour, light, dark. */
+    /** Per look index: 0 drake, 1 wyvern, 2 draconic, 3 chaotic. Main colour, light, dark. */
     public static final int[] C = {0x28AAFF, 0x9448FF, 0xFF8A20, 0xE21C3A};
     public static final int[] LITE = {0xAAE1FF, 0xD7B6FF, 0xFFD696, 0xFF8C96};
     public static final int[] DARK = {0x001E3C, 0x260C4E, 0x4E1E00, 0x180208};

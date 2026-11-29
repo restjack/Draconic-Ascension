@@ -15,7 +15,7 @@ import java.util.function.Consumer;
 
 /** Item layer of a Rift Crystal: the same core and portal ring as the placed block, in its tier's Draconic colour. */
 public record RiftItemRenderer(RiftModel model, int tier, boolean voidSink) implements SpecialModelRenderer<ExtractedModel> {
-    /** DE's own crystal colours per tier (CrystalFXBeam: basic cyan, wyvern violet, draconic orange, chaotic red), creative pink. */
+    /** DE's own crystal colours per tier (CrystalFXBeam: drake cyan, wyvern violet, draconic orange, chaotic red), creative pink. */
     static final int[] TIER_COLOUR = {0x00CCFF, 0xCC1AFF, 0xFFB333, 0xFF1F1F, 0xFF6FB0};
 
     public record Unbaked(int tier, boolean voidSink) implements SpecialModelRenderer.Unbaked<ExtractedModel> {

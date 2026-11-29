@@ -85,6 +85,8 @@ public final class WardCrystals {
     public static Consumer<BlockPos> openScreen = pos -> {};
 
     public static void register(IEventBus modBus) {
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(BLOCKS); // old ids from the rename table
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

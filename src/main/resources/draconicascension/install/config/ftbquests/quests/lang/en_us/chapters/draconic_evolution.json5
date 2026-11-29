@@ -277,13 +277,13 @@
   ],
   "quest.5856B433DA432842.title": "&3Wireless Energy Crystal",
   "quest.5856B433DA432842.quest_desc": [
-    "Powers up to 16 machines without touching them, 32,000 OP/t each at Basic. Save the crystal on a binder, then right-click a machine on the side the energy should enter.",
+    "Powers up to 16 machines without touching them, 32,000 OP/t each at Drake. Save the crystal on a binder, then right-click a machine on the side the energy should enter.",
     "",
     "Wyvern does 32 machines at 128k, Draconic 64 at 512k."
   ],
   "quest.2C5345ECEF57D02A.title": "&3Wyvern Crystals",
   "quest.2C5345ECEF57D02A.quest_desc": [
-    "Wyvern crystals: 16M OP buffer and 64 block range. Wyvern relays craft four at a time from Basic ones."
+    "Wyvern crystals: 16M OP buffer and 64 block range. Wyvern relays craft four at a time from Drake ones."
   ],
   "quest.5B95718D1E17A8AE.title": "&dDraconic Crystals",
   "quest.5B95718D1E17A8AE.quest_desc": [
@@ -401,7 +401,7 @@
   ],
   "quest.0737C98A645982B2.title": "&3Wyvern Tools",
   "quest.0737C98A645982B2.quest_desc": [
-    "Fusion craft a diamond tool with a Draconium Core, ingots, two Basic Relay Crystals and a Wyvern Energy Controller. 8M OP, Wyvern injectors.",
+    "Fusion craft a diamond tool with a Draconium Core, ingots, two Drake Relay Crystals and a Wyvern Energy Controller. 8M OP, Wyvern injectors.",
     "",
     "Pickaxe, shovel, axe, hoe, sword and bow all follow the same pattern. Grid size is 4 by 4."
   ],

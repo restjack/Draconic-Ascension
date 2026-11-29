@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "..", "src", "main", "resources")
 A = os.path.join(RES, "assets", "draconicascension")
 D = os.path.join(RES, "data", "draconicascension")
-TIERS = ["basic", "wyvern", "draconic", "chaotic"]
+TIERS = ["drake", "wyvern", "draconic", "chaotic"]
 COND = [{"type": "neoforge:mod_loaded", "modid": "draconicevolution"}]
 
 
@@ -37,11 +37,11 @@ for i, t in enumerate(TIERS):
                    "entries": [{"type": "minecraft:item", "name": f"draconicascension:{name}"}], "rolls": 1.0}],
         "random_sequence": f"draconicascension:blocks/{name}"})
 
-# Fusion recipes from the spec (every tier; the tier below is the catalyst, Basic starts from a Basic Relay Crystal)
+# Fusion recipes from the spec (every tier; the tier below is the catalyst, Drake starts from a Drake Relay Crystal)
 FUSION = [
-    ("basic", "draconicevolution:basic_relay_crystal", "draconium", 1_000_000,
+    ("drake", "draconicevolution:basic_relay_crystal", "draconium", 1_000_000,
      [("draconicevolution:draconium_core", 2), ("minecraft:ender_eye", 2), ("minecraft:crying_obsidian", 2)]),
-    ("wyvern", "draconicascension:basic_ward_crystal", "wyvern", 16_000_000,
+    ("wyvern", "draconicascension:drake_ward_crystal", "wyvern", 16_000_000,
      [("draconicevolution:wyvern_core", 2), ("draconicevolution:wyvern_energy_core", 2), ("minecraft:shulker_shell", 2)]),
     ("draconic", "draconicascension:wyvern_ward_crystal", "draconic", 128_000_000,
      [("draconicevolution:awakened_core", 2), ("draconicevolution:draconic_energy_core", 2), ("minecraft:nether_star", 2)]),
@@ -73,7 +73,7 @@ save(tag_path, tag)
 # ---------------------------------------------------------------------------------------------- lang (spec wording)
 S = "screen.draconicascension.ward_crystal."
 L = {
-    "block.draconicascension.basic_ward_crystal": "Basic Ward Crystal",
+    "block.draconicascension.drake_ward_crystal": "Drake Ward Crystal",
     "block.draconicascension.wyvern_ward_crystal": "Wyvern Ward Crystal",
     "block.draconicascension.draconic_ward_crystal": "Draconic Ward Crystal",
     "block.draconicascension.chaotic_ward_crystal": "Chaotic Ward Crystal",
@@ -85,7 +85,7 @@ L = {
     "hud.draconicascension.ward_crystal.off": "Off (redstone) · %s chunks",
     "msg.draconicascension.ward_crystal.low": "Ward Crystal at %s %s %s: low power, the ward drops in %s s",
     "screen.draconicascension.ward_crystal": "Ward Crystal",
-    S + "tier.0": "Basic", S + "tier.1": "Wyvern", S + "tier.2": "Draconic", S + "tier.3": "Chaotic",
+    S + "tier.0": "Drake", S + "tier.1": "Wyvern", S + "tier.2": "Draconic", S + "tier.3": "Chaotic",
     S + "on": "On", S + "off": "Off", S + "on_lower": "on", S + "off_lower": "off",
     S + "loading": "Reading the crystal...",
     S + "map_loading": "Reading the map...",

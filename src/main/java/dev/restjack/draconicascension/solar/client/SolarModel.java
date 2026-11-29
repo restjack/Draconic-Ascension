@@ -32,7 +32,7 @@ import java.util.function.Consumer;
  * when there is no sunlight. Corner gems: one per link the tier has, lit when bound.
  */
 public final class SolarModel {
-    /** Shell / core colour per tier: Basic silver-blue, Wyvern purple, Draconic orange, Chaotic red. */
+    /** Shell / core colour per tier: Drake silver-blue, Wyvern purple, Draconic orange, Chaotic red. */
     static final float[][] TIER = {{0.55F, 0.7F, 0.95F}, {0.55F, 0.15F, 0.95F}, {1.0F, 0.5F, 0.08F}, {0.9F, 0.06F, 0.12F}};
     /** CCL baseColour is RGBA, not ARGB. */
     static final int GEM_LIT = 0xC48CFFFF, GEM_DIM = 0x4A3560FF;

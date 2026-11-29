@@ -400,7 +400,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
 
     private static RiftLogic.End endOf(RiftApi.Access a) {
         // the caller's own tier for reach and fees (audit #18); the config can bring back the old "always Chaotic"
-        int tier = RiftConfig.drawAsChaotic() ? RiftLogic.CHAOTIC : RiftLogic.clamp(a.tier(), RiftLogic.BASIC, RiftLogic.CREATIVE);
+        int tier = RiftConfig.drawAsChaotic() ? RiftLogic.CHAOTIC : RiftLogic.clamp(a.tier(), RiftLogic.DRAKE, RiftLogic.CREATIVE);
         return new RiftLogic.End(a.dimension().identifier().toString(), a.pos().getX(), a.pos().getY(), a.pos().getZ(), tier, !RiftConfig.drawAsChaotic() && a.upgrade());
     }
 

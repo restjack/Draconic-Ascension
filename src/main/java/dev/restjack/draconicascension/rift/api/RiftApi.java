@@ -32,7 +32,7 @@ public final class RiftApi {
 
     /** Who is asking, from where, and why. Used for permissions, distance/dimension fees and the channel log. */
     public record Access(UUID actor, ResourceKey<Level> dimension, BlockPos pos, Purpose purpose, int tier, boolean upgrade) {
-        /** No tier given: counts as Chaotic (0 Basic, 1 Wyvern, 2 Draconic, 3 Chaotic, 4 Creative). */
+        /** No tier given: counts as Chaotic (0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic, 4 Creative). */
         public Access(UUID actor, ResourceKey<Level> dimension, BlockPos pos, Purpose purpose) {
             this(actor, dimension, pos, purpose, 3, false);
         }

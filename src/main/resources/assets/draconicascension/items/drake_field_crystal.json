@@ -4,13 +4,13 @@
     "models": [
       {
         "type": "minecraft:model",
-        "model": "draconicascension:block/basic_rift_crystal"
+        "model": "draconicascension:block/drake_field_crystal"
       },
       {
         "type": "minecraft:special",
-        "base": "draconicascension:block/basic_rift_crystal",
+        "base": "draconicascension:block/drake_field_crystal",
         "model": {
-          "type": "draconicascension:rift_crystal",
+          "type": "draconicascension:field_crystal",
           "tier": 0
         }
       }

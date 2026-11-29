@@ -7,20 +7,19 @@
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "key": {
-    "#": "#c:ingots/draconium",
-    "P": "minecraft:heavy_weighted_pressure_plate",
-    "E": "minecraft:ender_pearl",
-    "C": "draconicevolution:draconium_core",
-    "R": "minecraft:redstone_block"
-  },
   "pattern": [
-    "#P#",
-    "ECE",
-    "#R#"
+    " E ",
+    "DCD",
+    "III"
   ],
+  "key": {
+    "E": "minecraft:ender_eye",
+    "D": "draconicevolution:draconium_ingot",
+    "C": "draconicevolution:draconium_core",
+    "I": "minecraft:iron_ingot"
+  },
   "result": {
     "count": 1,
-    "id": "draconicascension:basic_rift_charger"
+    "id": "draconicascension:drake_rift_crystal"
   }
 }

@@ -39,7 +39,7 @@ More in [Pictures](#pictures). Every block in 3D, with its screens: **[the wiki]
 | **Crystal Catalyst** | Overview of a whole Draconic energy network: links, flow, alerts, a world overlay<br><br><img src=".github/readme/anim/crystal-catalyst.webp" width="300" alt="Crystal Catalyst"> <img src=".github/readme/crystal_catalyst_screen.webp" width="300" alt="Crystal Catalyst screen"> |
 | **Fusion Conductor** | Sits on a Fusion Crafting Core and automates it: auto-craft, push output, recipe lock (JEI "+"), batch count, capacitor speed tiers, redstone modes, CC: Tweaked peripheral, Jade lines<br><br><img src=".github/readme/anim/fusion-conductor.webp" width="300" alt="Fusion Conductor"> <img src=".github/readme/fusion_conductor_screen.webp" width="300" alt="Fusion Conductor screen"> |
 | **Core Monitor** | Wall screen (1x1 up to 4x4) for a Draconic energy core: live numbers, graphs, alerts, I/O limits, reserve, redstone output, CC: Tweaked peripheral<br><br><img src=".github/readme/anim/core-monitor.webp" width="300" alt="Core Monitor"> <img src=".github/readme/core_monitor_settings.webp" width="300" alt="Core Monitor screen"> |
-| **Rift** (Basic + 3 tiers + Creative) | Wireless OP over long distances on channels (private / team / public), across dimensions at Chaotic. Fee per transfer (lower for higher tiers), Owner / Manager / Member roles, a Meter with an alarm, load balancing, links into Draconic crystal networks. See [Rift](#rift-da-140-wireless-power-over-channels)<br><br><img src=".github/readme/anim/rift-crystal.webp" width="300" alt="Rift"> <img src=".github/readme/rift_screen_channel.webp" width="300" alt="Rift screen"> |
+| **Rift** (Drake + 3 tiers + Creative) | Wireless OP over long distances on channels (private / team / public), across dimensions at Chaotic. Fee per transfer (lower for higher tiers), Owner / Manager / Member roles, a Meter with an alarm, load balancing, links into Draconic crystal networks. See [Rift](#rift-da-140-wireless-power-over-channels)<br><br><img src=".github/readme/anim/rift-crystal.webp" width="300" alt="Rift"> <img src=".github/readme/rift_screen_channel.webp" width="300" alt="Rift screen"> |
 | **Rift Charger** (4 tiers) + Link Card | Charges players' armour, tools and Curios: on the pad, in an area, or anywhere with a paired Link Card; backup chargers and a per-player charging page<br><br><img src=".github/readme/anim/rift-charger.webp" width="300" alt="Rift Charger"> <img src=".github/readme/rift_charger_screen.webp" width="300" alt="Rift Charger screen"> |
 | **Rift Magnet** (3 tiers) | Pulls items and XP into its buffer, with filters, XP tank and side output; runs on channel or cable power<br><br><img src=".github/readme/anim/rift-magnet.webp" width="300" alt="Rift Magnet"> <img src=".github/readme/rift_magnet_screen.webp" width="300" alt="Rift Magnet screen"> |
 | **Compact Energy Core** (3 tiers) | One-block energy store for the mid game, looks like a mini Draconic core; can be a Rift channel's storage<br><br><img src=".github/readme/anim/compact-core.webp" width="300" alt="Compact Energy Core"> <img src=".github/readme/compact_core_screen.webp" width="300" alt="Compact Energy Core screen"> |
@@ -82,13 +82,13 @@ Rift moves OP over long distances on **channels**. A channel belongs to a player
 
 | Block / item | What it does |
 |---|---|
-| **Basic Rift Crystal** | The cheap way in: 4k OP/t, 500 blocks, same dimension. Crafted. (Called the Rift Gate in the first test builds; placed Gates turn into Basic crystals.) |
-| **Wyvern / Draconic / Chaotic Rift Crystal** | 256k / 8M / 128M OP/t. Reach: 2,000 blocks / the whole dimension / anywhere. Only Chaotic crosses dimensions by itself. Made by Fusion: Basic → Wyvern → Draconic → Chaotic. Settings carry over. |
+| **Drake Rift Crystal** | The cheap way in: 4k OP/t, 500 blocks, same dimension. Crafted. (Called the Rift Gate in the first test builds; placed Gates turn into Drake crystals.) |
+| **Wyvern / Draconic / Chaotic Rift Crystal** | 256k / 8M / 128M OP/t. Reach: 2,000 blocks / the whole dimension / anywhere. Only Chaotic crosses dimensions by itself. Made by Fusion: Drake → Wyvern → Draconic → Chaotic. Settings carry over. |
 | **Creative Rift Crystal** | Unlimited power, no fee. For pack makers and testing. |
 | **Creative Rift Void Crystal** | A creative energy trash can for testing: it destroys every OP it receives. It takes power as an output on its channel, from cables or blocks on its pull sides (all of them by default), and from Draconic crystals linked to it. It also works without a channel. Its intake limit is a preset (1k to 1G OP/t, or Unlimited) or a typed value (`2.5M`, `10k`). Its screen shows intake now, the 10 s average, the peak and the total destroyed (both can be reset). The comparator reads the intake. It has no recipe. |
 | **Rift Meter** | Shows the channel's flow, store and members; a comparator reads the value you pick. Its alarm gives redstone (and a bell if you want) when the store is low, a member is offline, no source is left or the flow drops below a set amount. |
 | **Compact Energy Core: Channel storage** | Switch it on in a core's screen and pick a channel: the core becomes that channel's store. Spare power fills it; outputs draw from it when the inputs stop. |
-| **Rift Dimensional Upgrade** | Right-click a Basic, Wyvern or Draconic crystal so it can cross dimensions, at a higher fee. |
+| **Rift Dimensional Upgrade** | Right-click a Drake, Wyvern or Draconic crystal so it can cross dimensions, at a higher fee. |
 
 ### Look
 
@@ -99,7 +99,7 @@ Each crystal has a **portal ring** floating about a block above it, tilted and s
 - **Mode.** Input sends into the channel, Output takes from it, and Send + Receive does both. Send + Receive sends what is above half its buffer and fills up to half, so two of them never ping-pong.
 - **Power in and out.** Link a crystal into a Draconic crystal network with the Crystal Binder, like a relay crystal (it takes as many links as a relay of its tier: 8 / 16 / 32 / 64). The Charger and Magnet also link straight to relay, wireless and I/O crystals (up to 4 links). Or set each side to Push, Pull or Off. Cables only connect on push and pull sides.
 - **Permission check.** An input crystal refuses a Draconic network that draws from blocks in another team's FTB claim.
-- **Fee.** 2% next door, plus 0.5% per 1000 blocks up to 6%, and 8% across dimensions (x1.5 with the upgrade), then scaled by tier: Basic x1, Wyvern x0.75, Draconic x0.5, Chaotic x0.25, Creative free; a transfer pays the average of its two crystals. Server config can switch to a flat OP per tick instead. Fees are spent, so a loop of crystals always loses power.
+- **Fee.** 2% next door, plus 0.5% per 1000 blocks up to 6%, and 8% across dimensions (x1.5 with the upgrade), then scaled by tier: Drake x1, Wyvern x0.75, Draconic x0.5, Chaotic x0.25, Creative free; a transfer pays the average of its two crystals. Server config can switch to a flat OP per tick instead. Fees are spent, so a loop of crystals always loses power.
 - **Balancing.** Each channel picks Priority, Round-robin, Fill evenly or Lowest % first. An Overflow output only gets what is left. Several inputs are drained evenly.
 - **Visibility and roles.** Visibility is Private (owner + allow list), Team or Public (anyone joins). Roles are Owner, Manager and Member; Blocked keeps one player off, even on a Team or Public channel.
 - **Teams.** Teams come from FTB Teams if installed, else your vanilla scoreboard team, else `/rift party`. If a player leaves a team, their crystals stop and keep their settings.
@@ -141,7 +141,7 @@ A pad in four tiers. Each tier keeps what the tiers below it can do.
 
 | Tier | Charges | Per player | Total | Link Cards |
 |---|---|---|---|---|
-| Basic | Players standing on the pad | 32k OP/t | 32k OP/t | - |
+| Drake | Players standing on the pad | 32k OP/t | 32k OP/t | - |
 | Wyvern | + everyone allowed inside its area (box up to 8 blocks out) | 64k OP/t | 128k OP/t | - |
 | Draconic | + players with a paired Link Card, whole dimension (area up to 16) | 1M OP/t | 4M OP/t | up to 8 |
 | Chaotic | + players with a paired Link Card, any dimension (area up to 32) | 16M OP/t | 64M OP/t | up to 32 |
@@ -154,7 +154,7 @@ A pad in four tiers. Each tier keeps what the tiers below it can do.
 - **Area** (Wyvern and up): radius and offset per axis like the Rift Magnet, copy / paste / reset. A new charger starts
   at 4 blocks out on every side. "Show area" draws it in the world.
 - **Who it charges:** the owner picks only me / my team / anyone. That applies to the pad, the area and pairing.
-- Crafted: Basic on a crafting table; Wyvern, Draconic and Chaotic by fusion, each upgrading the tier below. Breaking it
+- Crafted: Drake on a crafting table; Wyvern, Draconic and Chaotic by fusion, each upgrading the tier below. Breaking it
   keeps its settings on the item, and the fusion upgrade carries them over.
 
 ### Link Card
@@ -250,7 +250,7 @@ buffer.
   each player who is short of air.
 - **Food:** feeds hungry players once a second from food stored in the crystal. Fill it by right-clicking the crystal with
   food or by piping / hoppering food into it (food that leaves a bowl or bottle is refused). 20,000 OP per food point.
-  The store holds 640 points per tier (Basic 640 .. Chaotic 2,560).
+  The store holds 640 points per tier (Drake 640 .. Chaotic 2,560).
 
 ### ComputerCraft
 
@@ -267,11 +267,19 @@ With CC: Tweaked installed:
 
 All numbers above live in `config/draconicascension-gadgets.toml` (capacities and rates, magnet ranges, tanks, upkeep and
 per-item / per-XP costs, throw delay, pull interval, whether "respect claims" is allowed, Oxygen and Food costs and buffer,
-switches to turn Oxygen or Food off, and the Field Crystal's largest box radius per tier: `fieldCrystal.basicMaxRadius` ...
+switches to turn Oxygen or Food off, and the Field Crystal's largest box radius per tier: `fieldCrystal.drakeMaxRadius` ...
 `chaoticMaxRadius`, default 4 / 6 / 8 / 12).
 
 ## Changelog
 
+- **Next (branch `drake-rename-kit-soulbound`, 2026-11-29, not built yet)**
+  - **Basic is now Drake.** The lowest tier of every Draconic Ascension block is called Drake (ladder Drake → Wyvern →
+    Draconic → Chaotic): ids `drake_field_crystal`, `drake_ward_crystal`, `drake_rift_crystal`, `drake_rift_charger`,
+    `drake_solar_crystal`, lang keys, config keys (`fieldCrystal.drakeMaxRadius`, the `[drake]` sections: old `basic`
+    config values reset to the defaults) and textures. Old `basic_*` ids (and `rift_gate`, and `evotweaks:basic_field_crystal`)
+    still load as the new blocks and items through registry aliases; one rename table drives them all
+    (`Renames.java`). Our Draconic Evolution fork (branch `drake-lang`) shows DE's own Basic crystals and the Draconium
+    Fusion Crafting Injector as Drake too (display only, DE ids unchanged).
 - **1.5.0** Solar Crystal: 4 tiers, sun-tracking gimbal with a cored crystal, sends power to linked relays then its
   output faces, capacitor slot multiplies the buffer, sky dial with sunset countdown. Config: `draconicascension-solar.toml`.
 - **1.4.0** Rift: wireless power channels, Rift Charger (4 tiers) and Link Cards, Rift Meter with alarm, Rift Magnet, Compact Energy Core, Field Crystal Oxygen and Food toggles, ComputerCraft methods. Design: `docs/RIFT-DESIGN.md`.

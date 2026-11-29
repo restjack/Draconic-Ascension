@@ -1,7 +1,7 @@
 {
   "values": [
     {
-      "id": "draconicascension:basic_field_crystal",
+      "id": "draconicascension:drake_field_crystal",
       "required": false
     },
     {
@@ -29,7 +29,7 @@
       "required": false
     },
     {
-      "id": "draconicascension:basic_ward_crystal",
+      "id": "draconicascension:drake_ward_crystal",
       "required": false
     },
     {
@@ -45,7 +45,7 @@
       "required": false
     },
     {
-      "id": "draconicascension:basic_rift_charger",
+      "id": "draconicascension:drake_rift_charger",
       "required": false
     },
     {

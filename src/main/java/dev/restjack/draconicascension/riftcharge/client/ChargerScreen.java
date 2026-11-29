@@ -162,7 +162,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         nameField.setTextState(TextState.create(() -> nameText, v -> nameText = v));
         nameField.setEnterPressed(() -> nameField.setFocus(false));
 
-        // Area box grid (Wyvern up) or what a Basic pad does
+        // Area box grid (Wyvern up) or what a Drake pad does
         boolean area = tier() >= ChargeLogic.WYVERN;
         if (area) {
             for (int a = 0; a < 3; a++) {
@@ -178,11 +178,11 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             place(button(TOOLKIT, root, () -> "reset", this::resetBox, this::resetBox, () -> List.of(TOOLKIT.translate("box.reset"),
                     TOOLKIT.translate("box.reset.info", integer("rdef"), 2 * integer("rdef") + 1).withStyle(ChatFormatting.GRAY))), root, 252, 71, 16, 16);
         } else {
-            place(new GuiText(root, TOOLKIT.translate("basic.pad")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
-                    .setTooltip(() -> List.of(TOOLKIT.translate("basic.pad"), TOOLKIT.translate("basic.pad.info").withStyle(ChatFormatting.GRAY))),
+            place(new GuiText(root, TOOLKIT.translate("drake.pad")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
+                    .setTooltip(() -> List.of(TOOLKIT.translate("drake.pad"), TOOLKIT.translate("drake.pad.info").withStyle(ChatFormatting.GRAY))),
                     root, 24, 66, W - 29, 9);
-            place(new GuiText(root, TOOLKIT.translate("basic.upgrade")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
-                    .setTooltip(() -> List.of(TOOLKIT.translate("basic.upgrade"), TOOLKIT.translate("basic.upgrade.info").withStyle(ChatFormatting.GRAY))),
+            place(new GuiText(root, TOOLKIT.translate("drake.upgrade")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
+                    .setTooltip(() -> List.of(TOOLKIT.translate("drake.upgrade"), TOOLKIT.translate("drake.upgrade.info").withStyle(ChatFormatting.GRAY))),
                     root, 24, 80, W - 29, 9);
         }
 
@@ -323,7 +323,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private void flip(String key) {
         if (!editable()) return;
         if (key.equals("area") && tier() < ChargeLogic.WYVERN) {
-            say("area_basic");
+            say("area_drake");
             return;
         }
         boolean v = !bool(s, key);

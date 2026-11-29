@@ -20,7 +20,7 @@ DE_SIDE = r"E:\Modding\Draconic-Evolution\src\main\resources\assets\draconicevol
 
 PURPLE = (0x88, 0x00, 0xFF)
 # DE tier colours: Draconium silver, Wyvern purple, Draconic orange, Chaotic red
-TIERS = {"basic": (0xC9, 0xCE, 0xD8), "wyvern": PURPLE, "draconic": (0xFF, 0x6A, 0x00), "chaotic": (0xE0, 0x14, 0x3C)}
+TIERS = {"drake": (0xC9, 0xCE, 0xD8), "wyvern": PURPLE, "draconic": (0xFF, 0x6A, 0x00), "chaotic": (0xE0, 0x14, 0x3C)}
 STRIP_ROW = 12
 RIM, RECESS, SCREEN = (0x6C, 0x6C, 0x78), (0x26, 0x26, 0x2E), (0x0B, 0x07, 0x10)
 PIPS = [(2, 2), (13, 2), (13, 13), (2, 13)]
@@ -92,7 +92,7 @@ def main():
     base.save(os.path.join(tex, "crystal_catalyst_side.png"))
     top(base, 0, PURPLE).save(os.path.join(tex, "crystal_catalyst_top.png"))
     save_json(os.path.join(models, "field_crystal.json"), slab_model({
-        "side": "draconicascension:block/field_crystal_side_basic", "top": "draconicascension:block/field_crystal_top_basic",
+        "side": "draconicascension:block/field_crystal_side_drake", "top": "draconicascension:block/field_crystal_top_drake",
         "bottom": "draconicascension:block/field_crystal_bottom"}))
     save_json(os.path.join(models, "crystal_catalyst.json"), {
         "parent": "draconicascension:block/field_crystal",

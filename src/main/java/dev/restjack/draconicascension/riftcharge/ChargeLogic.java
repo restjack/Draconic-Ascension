@@ -16,12 +16,12 @@ public final class ChargeLogic {
     // ------------------------------------------------------------------ tiers (#41)
 
     /**
-     * Charger tier index; each tier keeps the lower tiers' abilities. Basic: charges a player standing on it. Wyvern:
+     * Charger tier index; each tier keeps the lower tiers' abilities. Drake: charges a player standing on it. Wyvern:
      * also everyone allowed inside its box area. Draconic: also players carrying a Link Card paired here, anywhere in
      * its dimension. Chaotic: those players in any dimension.
      */
-    public static final String[] TIER_NAMES = {"basic", "wyvern", "draconic", "chaotic"};
-    public static final int BASIC = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
+    public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
+    public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
 
     /** Range result for card charging: why a charger can or cannot reach a paired card's player. */
     public enum Reach { OK, NO_CARDS, OTHER_DIMENSION }

@@ -35,7 +35,7 @@ public final class RiftItems {
         }
     }
 
-    /** Right-click a Basic, Wyvern or Draconic crystal to let it cross dimensions (higher fee). */
+    /** Right-click a Drake, Wyvern or Draconic crystal to let it cross dimensions (higher fee). */
     public static final class Upgrade extends Item {
         public Upgrade(Properties p) {
             super(p);

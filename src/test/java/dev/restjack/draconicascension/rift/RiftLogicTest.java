@@ -32,21 +32,21 @@ class RiftLogicTest {
         assertFalse(reaches(T, at("o", 0, DRACONIC), at("n", 0, CHAOTIC)));
         assertTrue(reaches(T, at("o", 0, CHAOTIC), at("n", 0, CHAOTIC)));
         assertTrue(reaches(T, up("o", 0, WYVERN), at("n", 0, CHAOTIC)), "Dimensional upgrade crosses");
-        assertFalse(reaches(T, at("o", 0, BASIC), at("o", 501, BASIC)));
+        assertFalse(reaches(T, at("o", 0, DRAKE), at("o", 501, DRAKE)));
     }
 
     @Test
     void feeRisesWithDistanceAndDimension() {
-        // tier multipliers (default): Basic 1, Wyvern 0.75, Draconic 0.5, Chaotic 0.25; a pair pays the mean of both ends
-        assertEquals(2.0, feePct(T, at("o", 0, BASIC), at("o", 0, BASIC), 0, false), 1e-9);
+        // tier multipliers (default): Drake 1, Wyvern 0.75, Draconic 0.5, Chaotic 0.25; a pair pays the mean of both ends
+        assertEquals(2.0, feePct(T, at("o", 0, DRAKE), at("o", 0, DRAKE), 0, false), 1e-9);
         assertEquals(1.0, feePct(T, at("o", 0, DRACONIC), at("o", 0, DRACONIC), 0, false), 1e-9);
         assertEquals(2.0, feePct(T, at("o", 0, DRACONIC), at("o", 4000, DRACONIC), 0, false), 1e-9);
         assertEquals(3.0, feePct(T, at("o", 0, DRACONIC), at("o", 900_000, DRACONIC), 0, false), 1e-9, "capped");
         assertEquals(2.0, feePct(T, at("o", 0, CHAOTIC), at("n", 0, CHAOTIC), 0, false), 1e-9);
         assertEquals(6.0, feePct(T, up("o", 0, WYVERN), at("n", 0, CHAOTIC), 0, false), 1e-9, "upgrade costs more: 8 x 1.5 x mean(0.75, 0.25)");
         assertEquals(0.0, feePct(T, at("o", 0, CREATIVE), at("n", 0, WYVERN), 0, false), 1e-9);
-        assertEquals(1.5, feePct(T, at("o", 0, BASIC), at("o", 0, DRACONIC), 0, false), 1e-9, "mixed tiers: mean of 1 and 0.5");
-        double b = feePct(T, at("o", 0, BASIC), at("o", 0, BASIC), 0, false), w = feePct(T, at("o", 0, WYVERN), at("o", 0, WYVERN), 0, false),
+        assertEquals(1.5, feePct(T, at("o", 0, DRAKE), at("o", 0, DRACONIC), 0, false), 1e-9, "mixed tiers: mean of 1 and 0.5");
+        double b = feePct(T, at("o", 0, DRAKE), at("o", 0, DRAKE), 0, false), w = feePct(T, at("o", 0, WYVERN), at("o", 0, WYVERN), 0, false),
                 d = feePct(T, at("o", 0, DRACONIC), at("o", 0, DRACONIC), 0, false), c = feePct(T, at("o", 0, CHAOTIC), at("o", 0, CHAOTIC), 0, false);
         assertTrue(b > w && w > d && d > c && c > 0, "higher tier = lower fee");
         assertEquals(6.0, feePct(T, at("o", 0, CHAOTIC), at("n", 0, CHAOTIC), 0, true), 1e-9, "surge +4");

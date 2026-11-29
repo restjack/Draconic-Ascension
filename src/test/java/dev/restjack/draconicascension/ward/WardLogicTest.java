@@ -45,7 +45,7 @@ class WardLogicTest {
 
     @Test
     void patternShiftAndTrim() {
-        // 7x7 pattern (reach 3) put on a Basic crystal (reach 1, 9 chunks): only the 3x3 survives
+        // 7x7 pattern (reach 3) put on a Drake crystal (reach 1, 9 chunks): only the 3x3 survives
         long[] p = new long[49];
         int i = 0;
         for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) p[i++] = key(dx, dz);

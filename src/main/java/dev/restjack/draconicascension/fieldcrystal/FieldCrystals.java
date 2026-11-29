@@ -64,6 +64,8 @@ public final class FieldCrystals {
             dev.restjack.draconicascension.DraconicAscension.aliasFrom("evotweaks", ITEMS, tier + "_field_crystal");
         }
         dev.restjack.draconicascension.DraconicAscension.aliasFrom("evotweaks", TILES, "field_crystal");
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(BLOCKS); // old ids from the rename table
+        dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

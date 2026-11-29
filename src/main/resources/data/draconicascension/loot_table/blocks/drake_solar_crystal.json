@@ -17,20 +17,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
-            {
-              "function": "minecraft:copy_components",
-              "include": [
-                "draconicascension:rift_settings"
-              ],
-              "source": "block_entity"
-            }
-          ],
-          "name": "draconicascension:basic_rift_crystal"
+          "name": "draconicascension:drake_solar_crystal"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "draconicascension:blocks/basic_rift_crystal"
+  "random_sequence": "draconicascension:blocks/drake_solar_crystal"
 }

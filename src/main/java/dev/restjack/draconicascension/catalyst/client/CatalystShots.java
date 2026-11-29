@@ -17,7 +17,7 @@ import static dev.restjack.draconicascension.catalyst.CatalystLogic.*;
  * Dev screen export (see {@link ScreenExport}): the Crystal Catalyst screen on a sample network, one shot per tab.
  * The snapshot is built in CatalystWalk's format plus the keys CatalystTile.screenState and CatalystNet add.
  * Network: a core feeding an input I/O crystal, a Draconic relay hub, a Wyvern relay to an output I/O and a Field Crystal,
- * a Basic wireless crystal (32k OP/t per receiver) with three receivers, a Basic relay whose far link sits in an unloaded chunk.
+ * a Drake wireless crystal (32k OP/t per receiver) with three receivers, a Drake relay whose far link sits in an unloaded chunk.
  * Alerts that follow from it: Field Crystal over its machine limit, 2 of 3 wireless receivers capped, one unloaded node.
  */
 public final class CatalystShots {

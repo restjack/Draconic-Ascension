@@ -17,11 +17,20 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "draconicascension:basic_field_crystal"
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "draconicascension:rift_settings"
+              ],
+              "source": "block_entity"
+            }
+          ],
+          "name": "draconicascension:drake_rift_crystal"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "draconicascension:blocks/basic_field_crystal"
+  "random_sequence": "draconicascension:blocks/drake_rift_crystal"
 }

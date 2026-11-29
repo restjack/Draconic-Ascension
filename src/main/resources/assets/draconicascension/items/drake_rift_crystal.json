@@ -4,13 +4,14 @@
     "models": [
       {
         "type": "minecraft:model",
-        "model": "draconicascension:block/basic_ward_crystal"
+        "model": "draconicascension:block/drake_rift_crystal"
       },
       {
         "type": "minecraft:special",
-        "base": "draconicascension:block/basic_ward_crystal",
+        "base": "draconicascension:block/drake_rift_crystal",
         "model": {
-          "type": "draconicascension:ward_crystal"
+          "type": "draconicascension:rift_crystal",
+          "tier": 0
         }
       }
     ]

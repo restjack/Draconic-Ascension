@@ -33,7 +33,7 @@ class SolarLogicTest {
         // Draconic at night keeps 25 %; Wyvern makes nothing
         assertEquals(new Result(0.25, NIGHT), frac(T, 2, 0, DIM_OVERWORLD, true, CLEAR, false));
         assertEquals(new Result(0, IDLE), frac(T, 1, 0, DIM_OVERWORLD, true, CLEAR, false));
-        // Basic only in the Overworld; Wyvern in any skylit dimension
+        // Drake only in the Overworld; Wyvern in any skylit dimension
         assertEquals(WRONG_DIM, frac(T, 0, 1, DIM_SKYLIT, true, CLEAR, false).status());
         assertEquals(RUN, frac(T, 1, 1, DIM_SKYLIT, true, CLEAR, false).status());
         // Nether / End: Draconic and Chaotic at a flat 50 %

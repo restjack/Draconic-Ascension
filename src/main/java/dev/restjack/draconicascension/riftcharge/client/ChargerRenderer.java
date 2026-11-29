@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, ChargerRenderer.State> {
     private static final float PAD = 4F / 16F;
-    private static final String[] LOOKS = {"basic", "wyvern", "draconic", "chaotic"};
+    private static final String[] LOOKS = {"drake", "wyvern", "draconic", "chaotic"};
 
     public ChargerRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -49,7 +49,7 @@ public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, Charger
         areaOutline(tile, s);
     }
 
-    /** By id prefix (basic_/wyvern_/draconic_/chaotic_rift_charger), so a tier added or renumbered elsewhere still gets its colour. */
+    /** By id prefix (drake_/wyvern_/draconic_/chaotic_rift_charger), so a tier added or renumbered elsewhere still gets its colour. */
     static int look(net.minecraft.world.level.block.Block block) {
         String path = BuiltInRegistries.BLOCK.getKey(block).getPath();
         for (int i = 0; i < LOOKS.length; i++) if (path.startsWith(LOOKS[i] + "_")) return i;

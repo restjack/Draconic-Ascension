@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Tiers (OP/t at noon, links, night floor): $(thing)Basic$() 64, 1, none, Overworld only; $(thing)Wyvern$() 512, 2, none, any sky; $(thing)Draconic$() 4,096, 3, 25%, Nether and End at 50%; $(thing)Chaotic$() 16,384, 4, 50%, anywhere.$(br2)Rain halves the output and thunder quarters it. A $(item)Celestial Manipulator$() keeping skies clear fixes that."
+      "text": "Tiers (OP/t at noon, links, night floor): $(thing)Drake$() 64, 1, none, Overworld only; $(thing)Wyvern$() 512, 2, none, any sky; $(thing)Draconic$() 4,096, 3, 25%, Nether and End at 50%; $(thing)Chaotic$() 16,384, 4, 50%, anywhere.$(br2)Rain halves the output and thunder quarters it. A $(item)Celestial Manipulator$() keeping skies clear fixes that."
     },
     {
       "type": "patchouli:text",

@@ -101,8 +101,8 @@ class ChargeLogicTest {
 
     @Test
     void tiers() {
-        assertArrayEquals(new String[]{"basic", "wyvern", "draconic", "chaotic"}, ChargeLogic.TIER_NAMES);
-        assertEquals(Reach.NO_CARDS, ChargeLogic.cardReach(ChargeLogic.BASIC, true));
+        assertArrayEquals(new String[]{"drake", "wyvern", "draconic", "chaotic"}, ChargeLogic.TIER_NAMES);
+        assertEquals(Reach.NO_CARDS, ChargeLogic.cardReach(ChargeLogic.DRAKE, true));
         assertEquals(Reach.NO_CARDS, ChargeLogic.cardReach(ChargeLogic.WYVERN, true));
         assertEquals(Reach.OK, ChargeLogic.cardReach(ChargeLogic.DRACONIC, true), "Draconic: the whole dimension");
         assertEquals(Reach.OTHER_DIMENSION, ChargeLogic.cardReach(ChargeLogic.DRACONIC, false));
@@ -118,8 +118,8 @@ class ChargeLogicTest {
         assertTrue(ChargeLogic.onPad(0, 0, 0), "a low pad puts the feet in its own space");
         assertFalse(ChargeLogic.onPad(1, 1, 0));
         assertFalse(ChargeLogic.onPad(0, 2, 0));
-        assertTrue(ChargeLogic.local(ChargeLogic.BASIC, box, 0, 1, 0), "every tier is a pad");
-        assertFalse(ChargeLogic.local(ChargeLogic.BASIC, box, 1, 1, 1), "Basic has no area");
+        assertTrue(ChargeLogic.local(ChargeLogic.DRAKE, box, 0, 1, 0), "every tier is a pad");
+        assertFalse(ChargeLogic.local(ChargeLogic.DRAKE, box, 1, 1, 1), "Drake has no area");
         assertTrue(ChargeLogic.local(ChargeLogic.WYVERN, box, 2, 3, -2), "box edges are inside");
         assertFalse(ChargeLogic.local(ChargeLogic.WYVERN, box, 3, 0, 0));
         assertTrue(ChargeLogic.local(ChargeLogic.CHAOTIC, box, -1, -1, 1), "higher tiers keep the area");

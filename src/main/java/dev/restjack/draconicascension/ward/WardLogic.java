@@ -9,13 +9,13 @@ import java.util.function.LongPredicate;
 
 /**
  * Ward Crystal rules with no Minecraft or Draconic types, so the unit test can load them.
- * Tier index 0..3 = Basic, Wyvern, Draconic, Chaotic. Chunk offsets are relative to the crystal's chunk.
+ * Tier index 0..3 = Drake, Wyvern, Draconic, Chaotic. Chunk offsets are relative to the crystal's chunk.
  * Every number comes from {@link Tuning} (built from config/draconicascension-common.toml, section wardCrystal).
  */
 public final class WardLogic {
     private WardLogic() {}
 
-    public static final String[] TIER_NAMES = {"basic", "wyvern", "draconic", "chaotic"};
+    public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
 
     // ---------------------------------------------------------------------------------------------- options (bit flags)
     public static final int HOSTILE = 1, PASSIVE = 1 << 1, SPAWNERS = 1 << 2, TP_LEAVE = 1 << 3, TP_ENTER = 1 << 4, TP_PLAYER = 1 << 5,

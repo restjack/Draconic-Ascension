@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The $(item)Rift Charger$() charges players' armour, tools and Curios. Four tiers; each one keeps what the tiers below it do.$(br2)$(thing)Basic$(): charges a player standing on the pad. $(thing)Wyvern$(): also everyone allowed inside its $(thing)area$(), a box you set like the Rift Magnet's (up to 8 blocks out; Draconic 16, Chaotic 32). $(thing)Draconic$(): also players carrying a paired $(item)Link Card$(), anywhere in the same dimension. $(thing)Chaotic$(): also from any dimension."
+      "text": "The $(item)Rift Charger$() charges players' armour, tools and Curios. Four tiers; each one keeps what the tiers below it do.$(br2)$(thing)Drake$(): charges a player standing on the pad. $(thing)Wyvern$(): also everyone allowed inside its $(thing)area$(), a box you set like the Rift Magnet's (up to 8 blocks out; Draconic 16, Chaotic 32). $(thing)Draconic$(): also players carrying a paired $(item)Link Card$(), anywhere in the same dimension. $(thing)Chaotic$(): also from any dimension."
     },
     {
       "type": "patchouli:text",
@@ -26,7 +26,7 @@
     },
     {
       "type": "patchouli:crafting",
-      "recipe": "draconicascension:rift_charging/basic_rift_charger"
+      "recipe": "draconicascension:rift_charging/drake_rift_charger"
     },
     {
       "type": "patchouli:crafting",

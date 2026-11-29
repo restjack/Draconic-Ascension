@@ -10,7 +10,7 @@ item_ids:
 
 # Rift Crystal
 
-A **Rift Crystal** moves power wirelessly over a **channel**. Tiers: **Basic** (cheap, short reach), **Wyvern** (2,000 blocks), **Draconic** (whole dimension), **Chaotic** (anywhere, any dimension) and **Creative**.
+A **Rift Crystal** moves power wirelessly over a **channel**. Tiers: **Drake** (cheap, short reach), **Wyvern** (2,000 blocks), **Draconic** (whole dimension), **Chaotic** (anywhere, any dimension) and **Creative**.
 
 Right-click it. On **Link** pick or make a channel and choose **Input** (sends into the channel), **Output** (takes from it) or **Send + Receive**.
 
@@ -22,4 +22,4 @@ Settings stay with the crystal when it is broken or upgraded by Fusion; placed a
 
 **Extras**: copy / paste / reset, **Surge** (more rate for a while, extra fee), keep its chunk loaded for OP, the sky beam, and an **Energy Core** next door with **Reserve** and **Emergency** limits.
 
-<Recipe id="draconicascension:rift/basic_rift_crystal" />
+<Recipe id="draconicascension:rift/drake_rift_crystal" />

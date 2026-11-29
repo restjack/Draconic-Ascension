@@ -59,9 +59,22 @@ public final class DraconicAscension {
 
     /**
      * Worlds made before the split name these entries with their old mod id. An alias makes the old id load as ours,
-     * so placed blocks, their data and items in chests survive. Keep the aliases forever.
+     * so placed blocks, their data and items in chests survive. Keep the aliases forever. {@code name} is today's name;
+     * the old mod's names for it come from the rename table too (evotweaks:basic_field_crystal -> drake_field_crystal).
      */
     public static void aliasFrom(String oldModId, DeferredRegister<?> register, String name) {
-        register.addAlias(Identifier.fromNamespaceAndPath(oldModId, name), Identifier.fromNamespaceAndPath(MODID, name));
+        Identifier to = Identifier.fromNamespaceAndPath(MODID, name);
+        register.addAlias(Identifier.fromNamespaceAndPath(oldModId, name), to);
+        for (String old : Renames.oldNames(name)) register.addAlias(Identifier.fromNamespaceAndPath(oldModId, old), to);
+    }
+
+    /**
+     * Adds an alias (our namespace) from every old name in the rename table ({@link Renames}) to each entry of this
+     * register that has one. Called on every block and item register before it goes on the mod bus.
+     */
+    public static void aliasRenamed(DeferredRegister<?> register) {
+        for (var h : register.getEntries())
+            for (String old : Renames.oldNames(h.getId().getPath()))
+                register.addAlias(Identifier.fromNamespaceAndPath(MODID, old), h.getId());
     }
 }

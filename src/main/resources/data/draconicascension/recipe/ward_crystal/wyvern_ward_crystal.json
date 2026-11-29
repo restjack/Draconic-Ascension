@@ -6,7 +6,7 @@
     }
   ],
   "type": "draconicevolution:fusion_crafting",
-  "catalyst": "draconicascension:basic_ward_crystal",
+  "catalyst": "draconicascension:drake_ward_crystal",
   "ingredients": [
     {
       "consume": true,

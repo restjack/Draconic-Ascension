@@ -60,9 +60,9 @@ class RiftAuditTest {
 
     @Test
     void drawEndTierLimitsReach() {
-        // audit #18: a Basic draw end no longer reaches like a Chaotic one
+        // audit #18: a Drake draw end no longer reaches like a Chaotic one
         End src = new End("o", 0, 64, 0, CHAOTIC, false);
         assertTrue(reaches(Tuning.DEFAULT, src, new End("o", 5000, 64, 0, CHAOTIC, false)));
-        assertFalse(reaches(Tuning.DEFAULT, src, new End("o", 5000, 64, 0, BASIC, false)));
+        assertFalse(reaches(Tuning.DEFAULT, src, new End("o", 5000, 64, 0, DRAKE, false)));
     }
 }

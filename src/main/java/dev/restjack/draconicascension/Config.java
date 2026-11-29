@@ -26,7 +26,7 @@ public final class Config {
             .define("crusherOreRecipes", true);
 
     // ------------------------------------------------------------------ Ward Crystal (DA 1.2.0). Every number owner may tune.
-    private static final String[] TIERS = {"basic", "wyvern", "draconic", "chaotic"};
+    private static final String[] TIERS = {"drake", "wyvern", "draconic", "chaotic"};
     private static final int[] D_RANGE = {1, 3, 7, 12}, D_BUDGET = {9, 25, 100, 300}, D_LOADED = {0, 2, 6, 12};
     public static final ModConfigSpec.IntValue[] WARD_RANGE = new ModConfigSpec.IntValue[4], WARD_BUDGET = new ModConfigSpec.IntValue[4],
             WARD_LOADED = new ModConfigSpec.IntValue[4];

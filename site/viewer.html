@@ -232,7 +232,7 @@ const DEFAULT_UV = { // FaceBakery defaults, in 0..16 pixels
 const matCache = new Map();
 function faceMat(path, shade) {
   const k = path + "|" + shade;
-  if (!matCache.has(k)) matCache.set(k, new THREE.MeshBasicMaterial({ map: Kit.tex(path), color: new THREE.Color(shade, shade, shade), alphaTest: .1, side: THREE.DoubleSide }));
+  if (!matCache.has(k)) matCache.set(k, new THREE.MeshDrakeMaterial({ map: Kit.tex(path), color: new THREE.Color(shade, shade, shade), alphaTest: .1, side: THREE.DoubleSide }));
   return matCache.get(k);
 }
 Kit.model = async id => {
@@ -310,7 +310,7 @@ Kit.crystalMat = () => new THREE.ShaderMaterial({ // approximates Draconic's cry
         gl_FragColor = vec4(c, 1.);
       }`,
   });
-// LookGeo colours, per look index 0 basic, 1 wyvern, 2 draconic, 3 chaotic. METAL = lit solid, tinted.
+// LookGeo colours, per look index 0 drake, 1 wyvern, 2 draconic, 3 chaotic. METAL = lit solid, tinted.
 Kit.LOOK = { C: [0x28AAFF, 0x9448FF, 0xFF8A20, 0xE21C3A], LITE: [0xAAE1FF, 0xD7B6FF, 0xFFD696, 0xFF8C96], DARK: [0x001E3C, 0x260C4E, 0x4E1E00, 0x180208], SILVER: 0xBEBACD, RIFT: 0xFF5FAE };
 Kit.metal = rgb => once("m:" + rgb, () => new THREE.MeshLambertMaterial({ color: rgb, side: THREE.DoubleSide }));
 
@@ -351,7 +351,7 @@ Kit.beam = (from, to, rgb, width, power) => {
   const grp = new THREE.Group(), dir = new THREE.Vector3().subVectors(to, from), len = dir.length();
   const scale = width * power, br = Math.min(1, .35 + .65 * power), col = new THREE.Color(rgb).lerp(new THREE.Color(0xffffff), .45).multiplyScalar(br);
   const tx = STRIP.clone(); tx.needsUpdate = true; tx.repeat.set(1, .2 * len * 4);
-  const mat = new THREE.MeshBasicMaterial({ map: tx, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const mat = new THREE.MeshDrakeMaterial({ map: tx, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   for (let k = 0; k < 4; k++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(scale * 2, len), mat); q.rotation.y = k * Math.PI / 4; grp.add(q); }
   const holder = new THREE.Group(); holder.add(grp); grp.position.y = len / 2;
   holder.position.copy(from); holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
@@ -407,7 +407,7 @@ const BLOCKS = [];
 
 // ---------- Rift Crystal (RiftModel.emit + RiftRenderer.submit + RiftBeamFX.update)
 {
-  const TIERS = ["Basic", "Wyvern", "Draconic", "Chaotic", "Creative"], TEX = ["basic", "wyvern", "draconic", "chaotic", "creative"];
+  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic", "Creative"], TEX = ["drake", "wyvern", "draconic", "chaotic", "creative"];
   const COLOURS = [0xA850FF, 0x4FF0E0, 0xFF6FB0, 0xFFB020, 0x55E055, 0x4A8CFF, 0xFF4040, 0xF2F2F6, 0xC890FF, 0x00B0B0, 0xD03070, 0xC07020, 0x2E9E3E, 0x2050C0, 0x900020, 0x707080];
   const S = { tier: 2, state: 2, flow: 5, colour: COLOURS[0], beam: true, peer: false }; // state 0 offline, 1 online idle, 2 moving power
   const TINT_SEEN = .4; // in game the starfield is drawn after the tint and mostly covers it
@@ -433,7 +433,7 @@ const BLOCKS = [];
       const pos = [];
       for (let i = parity; i < 16; i += 2) { const a0 = i * Math.PI * 2 / 16, a1 = a0 + Math.PI * 2 / 16; pos.push(0, 0, 0, Math.cos(a1) * ri, 0, Math.sin(a1) * ri, Math.cos(a0) * ri, 0, Math.sin(a0) * ri); }
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: tcol, transparent: true, opacity: Math.min(255, base + d) / 255 * TINT_SEEN, side: THREE.DoubleSide, depthWrite: false }));
+      const m = new THREE.Mesh(g, new THREE.MeshDrakeMaterial({ color: tcol, transparent: true, opacity: Math.min(255, base + d) / 255 * TINT_SEEN, side: THREE.DoubleSide, depthWrite: false }));
       m.position.y = .004; tintSpin.add(m);
     });
     const p = { root, spinner, cm, uHold, fHold, portal, tintSpin, online, flow, active, beams: [] };
@@ -655,7 +655,7 @@ BLOCKS.push({
 
 // ---------- Field Crystal (FieldCrystalRenderer + FieldCrystalModel: slab, DE half crystal, steel ring, area box, power arcs)
 {
-  const TIERS = ["Basic", "Wyvern", "Draconic", "Chaotic"], TEX = ["basic", "wyvern", "draconic", "chaotic"], RMAX = [4, 6, 8, 12];
+  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic"], TEX = ["drake", "wyvern", "draconic", "chaotic"], RMAX = [4, 6, 8, 12];
   const CRYSTAL = [[0, .45, .42], [0, .55, .52], [0, .62, .58], [.04, .72, .66]];
   const SOCKET_Y = 5 / 16, SCALE = .55, CRYSTAL_Y = SOCKET_Y + .84 * SCALE / 2;
   const MACHINES = [[3, 0, 1], [-2, 0, 2], [1, 1, -3], [-3, 0, -1]]; // stand-in machines (plain boxes) for the arcs
@@ -692,14 +692,14 @@ BLOCKS.push({
       const inBox = MACHINES.filter(m => m.every(v => Math.abs(v) <= r));
       MACHINES.forEach(m => { const b = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), machineMat); b.position.set(m[0] + .5, m[1] + .5, m[2] + .5); root.add(b); });
       if (S.area) {
-        const o = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0x2FD6C8 }));
+        const o = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineDrakeMaterial({ color: 0x2FD6C8 }));
         const lo = -r + .01, hi = r + 1 - .01; o.position.setScalar((lo + hi) / 2); o.scale.setScalar(hi - lo); root.add(o);
       }
       let arcs = null;
       if (S.arcs && !S.blocked && inBox.length) {
         const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(inBox.length * 4 * 6), 3));
         g.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(inBox.length * 4 * 6), 3));
-        arcs = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); arcs.frustumCulled = false; root.add(arcs);
+        arcs = new THREE.LineSegments(g, new THREE.LineDrakeMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); arcs.frustumCulled = false; root.add(arcs);
       }
       if (S.fit && S.area) orbit.dist = Math.min(r * 2.6 + 2.4, 60); S.fit = false;
       ui.pills([`Box ${2 * r + 1} × ${2 * r + 1} × ${2 * r + 1} (tier max radius ${RMAX[S.tier]})`, S.blocked ? "Blocked: no arcs" : `${inBox.length} machine${inBox.length === 1 ? "" : "s"} in the box`, "Crystal spins one turn per ~2 min"]);
@@ -731,11 +731,11 @@ BLOCKS.push({
 
 // ---------- Rift Charger (ChargerRenderer: baked pad, glowing ring inlay, rings + sparkles rising round a player, area box)
 {
-  const TIERS = ["Basic", "Wyvern", "Draconic", "Chaotic"], TEX = ["basic", "wyvern", "draconic", "chaotic"], REACH = [0, 8, 16, 32];
+  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic"], TEX = ["drake", "wyvern", "draconic", "chaotic"], REACH = [0, 8, 16, 32];
   const PAD = 4 / 16, L = Kit.LOOK;
   const S = { tier: 1, player: true, area: true, rad: 4, fit: true };
   const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
-  const glow = (col, op) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+  const glow = (col, op) => new THREE.MeshDrakeMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
   function player() { // plain stand-in, 1.8 tall, standing on the pad
     const g = new THREE.Group(), part = (w, h, d, x, y, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), Kit.metal(c)); m.position.set(x, y, z); g.add(m); };
     part(.25, .75, .25, -.125, .375, 0, 0x3b3f8f); part(.25, .75, .25, .125, .375, 0, 0x3b3f8f);
@@ -748,7 +748,7 @@ BLOCKS.push({
     blurb: "Built from the mod's own Charge Pad models and textures, with the glowing inlay, rising rings, sparkles and area box ported from ChargerRenderer and LookGeo.",
     photos: [["img/rift_charger_player.webp", "Rift Charger with a player on it"], ["img/rift_charger_screen.webp", "Rift Charger screen"]],
     notes: [
-      "<b>Exact:</b> the pad (read from the mod's four <code>*_rift_charger</code> model files and their textures), the ring inlay (radius 0.38, width 0.07, tier colour, slow glow when idle, brighter and lighter while a player stands on it), the three rising rings (radius 0.55, 1.7 blocks climb, one cycle about every 1.8 s, fading), the sparkles (2 / 2 / 4 / 6 by tier, Rift pink and tier light, golden-angle spread), and the area box (tier colour; Basic outlines only the space above the pad).",
+      "<b>Exact:</b> the pad (read from the mod's four <code>*_rift_charger</code> model files and their textures), the ring inlay (radius 0.38, width 0.07, tier colour, slow glow when idle, brighter and lighter while a player stands on it), the three rising rings (radius 0.55, 1.7 blocks climb, one cycle about every 1.8 s, fading), the sparkles (2 / 2 / 4 / 6 by tier, Rift pink and tier light, golden-angle spread), and the area box (tier colour; Drake outlines only the space above the pad).",
       "<b>Approximate:</b> the player is a plain box figure; glow brightness and lighting; lines are 1 pixel wide in browsers (2.5 px in game).",
       "The viewer's box is a cube of one radius (a new charger starts at 4); in game each axis has its own radius and offset, up to the tier's reach 8 / 16 / 32.",
       "Change <code>ChargerRenderer</code> or <code>LookGeo</code> and this block needs the same change by hand; <code>python sync.py --check</code> says when.",
@@ -773,13 +773,13 @@ BLOCKS.push({
       }
       const r = look ? Math.min(S.rad, REACH[look]) : 0;
       if (S.area) {
-        const b = look ? [-r, -r, -r, r, r, r] : [0, 1, 0, 0, 1, 0]; // ChargerTile.box(): Basic is the space above the pad
+        const b = look ? [-r, -r, -r, r, r, r] : [0, 1, 0, 0, 1, 0]; // ChargerTile.box(): Drake is the space above the pad
         const lo = [b[0] + .01, b[1] + .01, b[2] + .01], hi = [b[3] + 1 - .01, b[4] + 1 - .01, b[5] + 1 - .01];
-        const o = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: c }));
+        const o = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineDrakeMaterial({ color: c }));
         o.position.set((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2); o.scale.set(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); root.add(o);
       }
       if (S.fit) { orbit.dist = S.area && look ? Math.min(r * 2.6 + 3.4, 60) : 3.4; S.fit = false; }
-      ui.pills([on ? "Player on the pad: rings rise" : "Idle: slow glow", look ? `Area ${2 * r + 1} wide, reach ${REACH[look]}` : "Basic: pad only", `${on ? Math.max(2, 2 * look) : 0} sparkles`]);
+      ui.pills([on ? "Player on the pad: rings rise" : "Idle: slow glow", look ? `Area ${2 * r + 1} wide, reach ${REACH[look]}` : "Drake: pad only", `${on ? Math.max(2, 2 * look) : 0} sparkles`]);
       return { root, inlayMat, rings, sparks, on };
     },
     tick(p, t) {
@@ -792,7 +792,7 @@ BLOCKS.push({
 
 // ---------- Ward Crystal (WardRenderer + WardModel: field slab, Rose half crystal, gyroscope rings, lattice dome)
 {
-  const TIERS = ["Basic", "Wyvern", "Draconic", "Chaotic"], TEX = ["basic", "wyvern", "draconic", "chaotic"];
+  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic"], TEX = ["drake", "wyvern", "draconic", "chaotic"];
   const ROSE = [.7, .05, .35], LOW = [.9, .08, .04], DOWN = [.12, .12, .14];
   const SOCKET_Y = 5 / 16, SCALE = .55, CRYSTAL_Y = SOCKET_Y + .84 * SCALE / 2, DOME_R = .47;
   const S = { tier: 1, state: 0 }; // WardLogic RUN 0, LOW 1, DOWN 2, OFF 3
@@ -829,7 +829,7 @@ BLOCKS.push({
       const r1 = new THREE.Group(), r1s = new THREE.Group(); r1.rotation.x = .3; r1.add(r1s); r1s.add(new THREE.Mesh(Kit.ring(.26, .018, .009), steel));
       const r2a = new THREE.Group(), r2b = new THREE.Group(), r2c = new THREE.Group(); r2a.add(r2b); r2b.add(r2c); r2c.rotation.x = Math.PI / 2; r2c.add(new THREE.Mesh(Kit.ring(.215, .016, .008), steel));
       hold.add(r1, r2a);
-      const domeMat = new THREE.LineBasicMaterial({ color: 0xFF6FB0, transparent: true, depthWrite: false });
+      const domeMat = new THREE.LineDrakeMaterial({ color: 0xFF6FB0, transparent: true, depthWrite: false });
       const dome = new THREE.LineSegments(DOME, domeMat), domeHold = new THREE.Group(); domeHold.position.set(.5, 0, .5); domeHold.add(dome); root.add(domeHold);
       ui.pills([["Running: rose dome", "Low power: red flicker", "Down: grey, no dome", "Off: grey, no dome"][S.state], "Two gyroscope rings"]);
       return { root, crystal, cm, hold, r1s, r2a, r2b, domeHold, domeMat };
@@ -858,8 +858,8 @@ BLOCKS.push({
     links: [[1, 2, 120000], [1, 3, 40000], [2, 5, 0], [0, 1, 0]], fl: [[3, 4]],
     machines: [[5, 0, 6, "ok"], [3, 0, 7, "capped"], [5, 0, 4, "unpowered"], [-2, 0, 5, "ok"]] };
   const S = { overlay: true };
-  const line = (pts, col, op = 1) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: col, transparent: op < 1, opacity: op, depthWrite: op >= 1 })); };
-  const flatMat = (op) => new THREE.MeshBasicMaterial({ color: LIGHT, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false });
+  const line = (pts, col, op = 1) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); return new THREE.LineSegments(g, new THREE.LineDrakeMaterial({ color: col, transparent: op < 1, opacity: op, depthWrite: op >= 1 })); };
+  const flatMat = (op) => new THREE.MeshDrakeMaterial({ color: LIGHT, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false });
   BLOCKS.push({
     name: "Crystal Catalyst", hash: "crystal-catalyst",
     blurb: "Built from the mod's own plinth model and Draconic's crystal model, with the floating crystal, network map and radar sweep ported from CatalystModel, and the world overlay from CatalystRenderer drawn on a sample network.",
@@ -905,7 +905,7 @@ BLOCKS.push({
           root.add(line(pts, col));
           const stand = new THREE.Mesh(k === "core" ? new THREE.SphereGeometry(.45, 16, 12) : new THREE.OctahedronGeometry(.22), Kit.metal(k === "core" ? 0x30C8FF : 0x8a5cff)); stand.position.set(...c[i]); root.add(stand); });
         NET.machines.forEach(([x, y, z, st]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), Kit.metal(0x6a6a74)); m.position.set(x + .5, y + .5, z + .5); root.add(m);
-          const o = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.96, .96, .96)), new THREE.LineBasicMaterial({ color: st === "capped" ? LOW : st === "unpowered" ? BAD : GOOD, transparent: st === "ok", opacity: st === "ok" ? .56 : 1 }));
+          const o = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.96, .96, .96)), new THREE.LineDrakeMaterial({ color: st === "capped" ? LOW : st === "unpowered" ? BAD : GOOD, transparent: st === "ok", opacity: st === "ok" ? .56 : 1 }));
           o.position.copy(m.position); root.add(o); });
       }
       ui.pills(S.overlay ? ["Overlay on: SAMPLE network", "Rings: charge", "Boxes: machine status"] : ["Overlay off", "Map turns, radar sweeps"]);
@@ -937,7 +937,7 @@ BLOCKS.push({
       pos.push(...a1.toArray(), ...a2.toArray(), ...b2.toArray(), ...a1.toArray(), ...b2.toArray(), ...b1.toArray()); uv.push(0, 0, .53, 0, .53, len * .2, 0, 0, .53, len * .2, 0, len * .2); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     const t = Kit.tex(BEAM_TEX); t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(rgba[0] / 255, rgba[1] / 255, rgba[2] / 255), transparent: true, opacity: rgba[3] / 255, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    return new THREE.Mesh(g, new THREE.MeshDrakeMaterial({ map: t, color: new THREE.Color(rgba[0] / 255, rgba[1] / 255, rgba[2] / 255), transparent: true, opacity: rgba[3] / 255, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   }
   BLOCKS.push({
     name: "Fusion Conductor", hash: "fusion-conductor",
@@ -1135,7 +1135,7 @@ BLOCKS.push({
       for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { const b = await Kit.model("draconicascension:block/core_monitor"), hold = new THREE.Group(); b.position.set(-.5, -.5, -.5); b.rotation.set(0, 0, 0); hold.add(b); hold.rotation.y = Math.PI; hold.position.set(x + .5, y + .5, .5); root.add(hold); }
       const res = 2, canvas = document.createElement("canvas"); canvas.width = w * px * res; canvas.height = h * px * res; const ctx = canvas.getContext("2d"); ctxM = ctx;
       const tex = new THREE.CanvasTexture(canvas); tex.anisotropy = 4;
-      const screen = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex })); screen.position.set(w / 2, h / 2, 1.0015); root.add(screen);
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshDrakeMaterial({ map: tex })); screen.position.set(w / 2, h / 2, 1.0015); root.add(screen);
       orbit.target.set(w / 2, h / 2, 1); orbit.dist = Math.max(2.4, Math.max(w, h) * 1.6);
       ui.pills([`${w}x${h}`, "SAMPLE numbers", px === 135 ? "4x4: 3x3 design, 135 px a block" : "180 px a block"]);
       return { root, ctx, tex, w, h, px, res, bucket: -1, ops: null };
@@ -1169,7 +1169,7 @@ BLOCKS.push({
       const root = new THREE.Group(), spins = [];
       for (let i = 0; i < ITEMS.length; i++) {
         const tex = Kit.tex(Kit.texPath(await layer0(ITEMS[i][0]))), hold = new THREE.Group(); hold.position.set(.5 + i * 2, .6, .5); root.add(hold);
-        hold.add(new THREE.Mesh(new THREE.PlaneGeometry(.75, .75), new THREE.MeshBasicMaterial({ map: tex, alphaTest: .1, side: THREE.DoubleSide }))); spins.push(hold);
+        hold.add(new THREE.Mesh(new THREE.PlaneGeometry(.75, .75), new THREE.MeshDrakeMaterial({ map: tex, alphaTest: .1, side: THREE.DoubleSide }))); spins.push(hold);
       }
       ui.pills(ITEMS.map(i => i[1]));
       return { root, spins };
@@ -1208,13 +1208,13 @@ BLOCKS.push({
     async build() {
       const root = new THREE.Group(), lite = Kit.LOOK.LITE[S.tier + 1], b = box();
       root.add(await Kit.model(`draconicascension:block/${TEX[S.tier]}_rift_magnet`));
-      const glowMat = new THREE.MeshBasicMaterial({ color: lite, transparent: true, depthWrite: false });
+      const glowMat = new THREE.MeshDrakeMaterial({ color: lite, transparent: true, depthWrite: false });
       const tip = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), glowMat); tip.position.set(.5, TIP_Y, .5); tip.scale.setScalar(2 * (S.on ? 1.9 : 1.6) / 16); root.add(tip);
       const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
       const lineBox = mat => new THREE.LineSegments(edges, mat);
       let pulse = null;
-      if (S.on && S.show) { pulse = lineBox(new THREE.LineBasicMaterial({ color: lite, transparent: true, depthWrite: false })); root.add(pulse); }
-      if (S.show && S.tool) { const o = lineBox(new THREE.LineBasicMaterial({ color: 0xB060FF })); o.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); o.scale.set(b[3] - b[0], b[4] - b[1], b[5] - b[2]); root.add(o); }
+      if (S.on && S.show) { pulse = lineBox(new THREE.LineDrakeMaterial({ color: lite, transparent: true, depthWrite: false })); root.add(pulse); }
+      if (S.show && S.tool) { const o = lineBox(new THREE.LineDrakeMaterial({ color: 0xB060FF })); o.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); o.scale.set(b[3] - b[0], b[4] - b[1], b[5] - b[2]); root.add(o); }
       const far = Math.max(S.rad, Math.abs(S.up)) * 2.6 + 3.2;
       if (S.fit && S.show) orbit.dist = Math.min(far, 60); S.fit = false;
       const r = Math.min(S.rad, REACH[S.tier]);
@@ -1247,14 +1247,14 @@ BLOCKS.push({
   const layout = () => { const h = HALF[S.tier - 1], d = STAB_D[S.tier - 1], c = new THREE.Vector3(.5, h + .5, .5), pr = Math.max(4, SCALES[S.tier - 1] * .7 + 3);
     return { h, d, c, stabs: [[d, 0], [-d, 0], [0, d], [0, -d]], pylons: [[pr, pr], [-pr, pr], [pr, -pr], [-pr, -pr]].map(([x, z]) => [Math.round(x), Math.round(z)]) }; };
   function stabBeam(tex, len, adv) { // RenderTileEnergyCore.renderStabilizerBeam: two twisted 4-quad inner beams + a translucent outer cone strip, scrolling
-    const g = new THREE.Group(), innerMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, alphaTest: .05 });
+    const g = new THREE.Group(), innerMat = new THREE.MeshDrakeMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, alphaTest: .05 });
     const inner = []; for (let k = 0; k < 2; k++) { const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(24 * 3), 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(24 * 2), 2)); const m = new THREE.Mesh(geo, innerMat); m.frustumCulled = false; g.add(m); inner.push(m); }
     const sides = adv ? 12 : 4, enlarge = adv ? .5 + (S.tier - 5) * .1 : .35, op = [], ouv = [];
     for (let i = 0; i <= sides; i++) { const vx = Math.sin(i % sides * Math.PI * 2 / sides), vy = Math.cos(i % sides * Math.PI * 2 / sides); op.push(vx * .35, vy * .35, 0, vx * enlarge, vy * enlarge, len); ouv.push(i, 0, i, len); }
     const idx = []; for (let i = 0; i < sides; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     const og = new THREE.BufferGeometry(); og.setAttribute("position", new THREE.Float32BufferAttribute(op, 3)); og.setAttribute("uv", new THREE.Float32BufferAttribute(ouv, 2)); og.setIndex(idx);
     const ot = tex.clone(); ot.needsUpdate = true; ot.wrapS = ot.wrapT = THREE.RepeatWrapping;
-    const outer = new THREE.Mesh(og, new THREE.MeshBasicMaterial({ map: ot, transparent: true, opacity: 32 / 255 * 4, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    const outer = new THREE.Mesh(og, new THREE.MeshDrakeMaterial({ map: ot, transparent: true, opacity: 32 / 255 * 4, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
     const outerHold = new THREE.Group(); outerHold.add(outer); outerHold.rotation.x = -Math.PI / 2; outerHold.rotation.z = Math.PI / 4; outerHold.position.y = 0; if (adv) outer.scale.set(3.5, 3.5, 1); outer.position.z = .4; g.add(outerHold);
     return { g, inner, outer, ot, len, adv };
   }
@@ -1294,7 +1294,7 @@ BLOCKS.push({
       const coreGeo = await Kit.obj(P + "models/block/energy_core/energy_core_model.obj");
       const coreHold = new THREE.Group(); coreHold.position.copy(L.c); root.add(coreHold);
       const fillC = 1 - S.fill, inCol = t8 ? new THREE.Color(1, .28, .05) : new THREE.Color(1, fillC * .3, fillC * .7);
-      const innerMat = new THREE.MeshBasicMaterial({ map: Kit.tex(P + "textures/block/energy_core/energy_core_base.png"), side: THREE.BackSide });
+      const innerMat = new THREE.MeshDrakeMaterial({ map: Kit.tex(P + "textures/block/energy_core/energy_core_base.png"), side: THREE.BackSide });
       const inner = new THREE.Mesh(coreGeo, innerMat); inner.scale.setScalar(-sc * .65); coreHold.add(inner);
       const sm = Kit.coreShellMat(t8), shell = new THREE.Mesh(coreGeo, sm); shell.scale.setScalar(-sc * .7); coreHold.add(shell);
       // stabilizers + beams
@@ -1303,14 +1303,14 @@ BLOCKS.push({
         const sGeo = await Kit.obj(P + "models/block/energy_core/stabilizer_sphere.obj"), sTex = Kit.tex(P + "textures/block/energy_core/stabilizer_sphere.png"), bTex = Kit.tex(P + "textures/block/energy_core/stabilizer_beam.png");
         bTex.wrapS = bTex.wrapT = THREE.RepeatWrapping; bTex.magFilter = THREE.LinearFilter;
         const adv = S.tier >= 5;
-        const largeMat = new THREE.MeshBasicMaterial({ map: Kit.tex(P + "textures/block/energy_core/stabilizer_large.png"), side: THREE.DoubleSide }); // backfacedCopy, full bright
+        const largeMat = new THREE.MeshDrakeMaterial({ map: Kit.tex(P + "textures/block/energy_core/stabilizer_large.png"), side: THREE.DoubleSide }); // backfacedCopy, full bright
         for (const [x, z] of L.stabs) {
           const hold = new THREE.Group(); hold.position.set(L.c.x + x, L.c.y, L.c.z + z); root.add(hold);
           hold.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-x, 0, -z).normalize()); // local +y points at the core
           const b = stabBeam(bTex, L.d - .5, adv); hold.add(b.g); beams.push(b);
           const sph = new THREE.Group(); if (adv) sph.scale.set(1.2, .5, 1.2); else sph.scale.setScalar(.45); hold.add(sph);
-          const in1 = new THREE.Mesh(sGeo, new THREE.MeshBasicMaterial({ map: sTex, color: 0x00FFFF, side: THREE.BackSide })); in1.scale.setScalar(-.9); sph.add(in1);
-          const out1 = new THREE.Mesh(sGeo, new THREE.MeshBasicMaterial({ map: sTex, color: 0x00FFFF, transparent: true, opacity: .5, depthWrite: false, side: THREE.BackSide })); out1.scale.setScalar(-1.1); sph.add(out1);
+          const in1 = new THREE.Mesh(sGeo, new THREE.MeshDrakeMaterial({ map: sTex, color: 0x00FFFF, side: THREE.BackSide })); in1.scale.setScalar(-.9); sph.add(in1);
+          const out1 = new THREE.Mesh(sGeo, new THREE.MeshDrakeMaterial({ map: sTex, color: 0x00FFFF, transparent: true, opacity: .5, depthWrite: false, side: THREE.BackSide })); out1.scale.setScalar(-1.1); sph.add(out1);
           // the stabilizer blocks: tier 1-4 one energy_core_stabilizer block (its model); tier 5+ nine of them as a flat 3x3 facing the core,
           // which turn invisible once formed and the controller draws stabilizer_large.obj instead (RenderEnergyCoreStabilizer), spinning 1° a tick
           let ring = null;
@@ -1326,10 +1326,10 @@ BLOCKS.push({
         const [x, z] = L.pylons[i], inp = S.modes[i] === 0, hold = new THREE.Group(); hold.position.set(x, 0, z); root.add(hold);
         hold.add(await Kit.model(`draconicevolution:block/energy_pylon_${inp ? "input" : "output"}`));
         const glass = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xcfe8ff, transparent: true, opacity: .18, depthWrite: false })); glass.position.set(.5, 1.5, .5); hold.add(glass);
-        const ge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: .5 })); ge.position.copy(glass.position); hold.add(ge);
+        const ge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineDrakeMaterial({ color: 0xe8f4ff, transparent: true, opacity: .5 })); ge.position.copy(glass.position); hold.add(ge);
         const spin = new THREE.Group(); spin.position.set(.5, 1.5, .5); hold.add(spin);
-        const sphere = new THREE.Mesh(pGeo, new THREE.MeshBasicMaterial({ map: pTex, color: 0x005EFA, side: THREE.BackSide })); sphere.scale.setScalar(-.35); spin.add(sphere);
-        const shellMat = new THREE.MeshBasicMaterial({ map: pTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), pshell = new THREE.Mesh(pGeo, shellMat); spin.add(pshell);
+        const sphere = new THREE.Mesh(pGeo, new THREE.MeshDrakeMaterial({ map: pTex, color: 0x005EFA, side: THREE.BackSide })); sphere.scale.setScalar(-.35); spin.add(sphere);
+        const shellMat = new THREE.MeshDrakeMaterial({ map: pTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), pshell = new THREE.Mesh(pGeo, shellMat); spin.add(pshell);
         const pm = new THREE.SpriteMaterial({ map: sprite(), color: inp ? INPUT_RGB : OUTPUT_RGB, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
         const parts = Array.from({ length: 60 }, () => { const s = new THREE.Sprite(pm); s.scale.setScalar(.6); s.visible = false; root.add(s); return { s, on: false, tgt: new THREE.Vector3() }; });
         pylons.push({ inp, spin, pshell, shellMat, parts, sphereAt: new THREE.Vector3(x + .5, 1.5, z + .5) });
@@ -1366,7 +1366,7 @@ BLOCKS.push({
 
 // ---------- [DE fork] Energy Crystals: linked network with flow beams (CrystalFXBeam, CrystalFXWireless, TileCrystalBase.calculateFlow), or all crystals side by side
 {
-  const TIERS = ["Basic", "Wyvern", "Draconic", "Chaotic"], TYPES = ["Relay", "I/O", "Wireless"], TEXN = ["basic", "wyvern", "draconic", "chaotic"];
+  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic"], TYPES = ["Relay", "I/O", "Wireless"], TEXN = ["drake", "wyvern", "draconic", "chaotic"];
   const COLOURS = [[0, .2, .3], [.47, 0, .58], [1, .4, .1], [.62, .03, .05]]; // RenderTileEnergyCrystal.COLOURS; Chaotic is the fork's
   const CAP = [4e6, 16e6, 64e6, 256e6]; // TileCrystalBase.getCapacityForTier
   const P = "assets/draconicevolution/";
@@ -1411,7 +1411,7 @@ BLOCKS.push({
   const linkPos = (type, at, to) => { const c = new THREE.Vector3(at[0] + .5, .5, at[1] + .5); if (type === 1) return c; const t = new THREE.Vector3(to[0] + .5, .5, to[1] + .5), d = Math.hypot(c.x - t.x, c.z - t.z); return d ? c.sub(new THREE.Vector3((c.x - t.x) / d * .4, 0, (c.z - t.z) / d * .4)) : c; };
   function beam(tier, src, tgt, termS, termT) { // CrystalFXBeam: 4 quads (planes A, B, B±45°) of half width 0.1 × power; uv u 0.5..1, v anim..anim+0.2×length; end sprites 2× wider
     const load = () => { const x = new THREE.TextureLoader().load(P + `textures/particle/energy_beam_${TEXN[tier]}.png`); x.wrapS = x.wrapT = THREE.RepeatWrapping; return x; }; // own copy per beam (offset / repeat differ); linear filter = .mcmeta blur
-    const green = tier === 1 ? .3 : 1, m = new THREE.MeshBasicMaterial({ map: load(), color: new THREE.Color(1, green, 1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const green = tier === 1 ? .3 : 1, m = new THREE.MeshDrakeMaterial({ map: load(), color: new THREE.Color(1, green, 1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     const dir = src.clone().sub(tgt).normalize(), A = new THREE.Vector3().crossVectors(dir, Math.abs(dir.y) < .9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize(), B = new THREE.Vector3().crossVectors(dir, A);
     const C = B.clone().applyAxisAngle(dir, Math.PI / 4), D = B.clone().applyAxisAngle(dir, -Math.PI / 4), len = src.distanceTo(tgt), dist = .2 * len;
     const geo = new THREE.BufferGeometry(), pos = new Float32Array(4 * 6 * 3), uv = new Float32Array(4 * 6 * 2);
@@ -1455,7 +1455,7 @@ BLOCKS.push({
         const rows = S.type === 3 ? [0, 1, 2] : [S.type];
         for (let ri = 0; ri < rows.length; ri++) for (let tier = 0; tier < 4; tier++) add(await crystal(rows[ri], tier, tier * 1.4 + .5, ri * 1.4 + .5, S.out));
         if (S.framed !== 1) { S.framed = 1; orbit.target.set(2.6, .3, 1.6); orbit.dist = 5.6; orbit.theta = 0; orbit.phi = 1.1; }
-        ui.pills([rows.map(r => TYPES[r]).join(", "), "Basic · Wyvern · Draconic · Chaotic (left to right)", S.out ? "I/O: Output, gold flow into the block" : "I/O: Input, aqua flow away from the block"]);
+        ui.pills([rows.map(r => TYPES[r]).join(", "), "Drake · Wyvern · Draconic · Chaotic (left to right)", S.out ? "I/O: Output, gold flow into the block" : "I/O: Input, aqua flow away from the block"]);
         return { root, mats, spins, beams, parts };
       }
       const t = S.tier, IO = [0, 0], RELAY = [4, 1], WL = [8, 0], MACH = [[10, 2], [10, -2]];
@@ -1499,7 +1499,7 @@ BLOCKS.push({
   const BASE = 300, ROT0 = 30, BEAM0 = 60, DIE0 = 100, R = 2, CYCLE = BASE + 40; // FusionTileFXHandler timings (craft anim length 300)
   const SPEED = 16 / 1200 * Math.PI * 2; // 16 rpm in radians per tick
   const dot = (() => { const c = document.createElement("canvas"); c.width = c.height = 16; const g = c.getContext("2d"), gr = g.createRadialGradient(8, 8, 0, 8, 8, 8); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 16, 16); return new THREE.CanvasTexture(c); })();
-  const itemMesh = n => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: Kit.tex(ITEM(n)), alphaTest: .1, side: THREE.DoubleSide }));
+  const itemMesh = n => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshDrakeMaterial({ map: Kit.tex(ITEM(n)), alphaTest: .1, side: THREE.DoubleSide }));
   BLOCKS.push({
     group: "Draconic Evolution (our fork)",
     name: "Fusion Crafting", hash: "fusion-crafting",

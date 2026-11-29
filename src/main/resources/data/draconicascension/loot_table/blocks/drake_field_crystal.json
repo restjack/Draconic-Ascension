@@ -17,18 +17,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
-            {
-              "function": "minecraft:copy_components",
-              "include": ["draconicascension:ward_settings"],
-              "source": "block_entity"
-            }
-          ],
-          "name": "draconicascension:basic_ward_crystal"
+          "name": "draconicascension:drake_field_crystal"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "draconicascension:blocks/basic_ward_crystal"
+  "random_sequence": "draconicascension:blocks/drake_field_crystal"
 }

@@ -2,12 +2,12 @@ package dev.restjack.draconicascension.fieldcrystal;
 
 /**
  * Field Crystal rules with no Minecraft or Draconic types, so the unit test can load them.
- * Tier index 0..3 = Basic, Wyvern, Draconic, Chaotic.
+ * Tier index 0..3 = Drake, Wyvern, Draconic, Chaotic.
  */
 public final class FieldLogic {
     private FieldLogic() {}
 
-    public static final String[] TIER_NAMES = {"basic", "wyvern", "draconic", "chaotic"};
+    public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
     /** Default box radius limit per tier; the game reads the config value instead (see {@link #radiusSource}). */
     public static final int[] RADIUS_MAX = {4, 6, 8, 12};
     /** Where the radius limit comes from: the defaults here, or the gadgets config once DA wires it up (Gadgets.register). */
@@ -117,7 +117,7 @@ public final class FieldLogic {
 
     // ------------------------------------------------------------------ Oxygen and Food toggles (DA 1.4.0, design #64)
 
-    /** Food points a crystal can store: the per-tier config value times the tier (Basic 1 .. Chaotic 4). */
+    /** Food points a crystal can store: the per-tier config value times the tier (Drake 1 .. Chaotic 4). */
     public static int foodCapacity(int tier, int perTier) {
         return perTier * (tier + 1);
     }

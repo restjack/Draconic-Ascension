@@ -5,7 +5,7 @@ navigation:
   icon: draconicascension:wyvern_ward_crystal
   position: 17
 item_ids:
-  - draconicascension:basic_ward_crystal
+  - draconicascension:drake_ward_crystal
   - draconicascension:wyvern_ward_crystal
   - draconicascension:draconic_ward_crystal
   - draconicascension:chaotic_ward_crystal
@@ -17,7 +17,7 @@ A **Ward Crystal** protects the chunks you pick. Link it to a relay crystal with
 
 In warded chunks it can stop hostile, passive or chosen mobs from spawning, keep endermen and shulkers from teleporting in or out, and stop mob griefing and creeper, ghast and wither block damage. Bosses, spawners, eggs, breeding, commands, tamed and named mobs are left alone.
 
-Tiers (reach, most chunks, extra chunks it may keep loaded): **Basic** 3x3, 9, 0; **Wyvern** 7x7, 25, 2; **Draconic** 15x15, 100, 6; **Chaotic** 25x25, 300, 12. It pays about 1,000 OP/t per warded chunk from the network, with a 30 second grace buffer. Chunk loading is off unless the server turns it on.
+Tiers (reach, most chunks, extra chunks it may keep loaded): **Drake** 3x3, 9, 0; **Wyvern** 7x7, 25, 2; **Draconic** 15x15, 100, 6; **Chaotic** 25x25, 300, 12. It pays about 1,000 OP/t per warded chunk from the network, with a 30 second grace buffer. Chunk loading is off unless the server turns it on.
 
 The map zooms with the mouse wheel and pans with middle-drag. A chunk another crystal already wards can't be painted. **Locate** outlines a crystal in the world for 30 seconds. The **Wards** page lists your team's crystals with copy, paste and reset.
 

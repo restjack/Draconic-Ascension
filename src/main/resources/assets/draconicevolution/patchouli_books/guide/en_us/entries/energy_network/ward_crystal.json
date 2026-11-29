@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Tiers (reach, most chunks, extra chunks it may keep loaded): $(thing)Basic$() 3x3, 9, 0; $(thing)Wyvern$() 7x7, 25, 2; $(thing)Draconic$() 15x15, 100, 6; $(thing)Chaotic$() 25x25, 300, 12. It pays about 1,000 OP/t per warded chunk from the network, with a 30 second grace buffer. Chunk loading is off unless the server turns it on."
+      "text": "Tiers (reach, most chunks, extra chunks it may keep loaded): $(thing)Drake$() 3x3, 9, 0; $(thing)Wyvern$() 7x7, 25, 2; $(thing)Draconic$() 15x15, 100, 6; $(thing)Chaotic$() 25x25, 300, 12. It pays about 1,000 OP/t per warded chunk from the network, with a 30 second grace buffer. Chunk loading is off unless the server turns it on."
     },
     {
       "type": "patchouli:text",

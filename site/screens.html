@@ -512,7 +512,7 @@ const UI = (() => {
 })();
 if (typeof module !== "undefined") module.exports = UI;
 
-UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_catalyst_machines.png", "field_crystal_all.png", "field_crystal_allow.png", "field_crystal_deny.png", "field_crystal_oxygen_food.png", "field_crystal_sort_empty.png", "fusion_conductor_main.png", "fusion_conductor_no_core.png", "rift_charger_basic.png", "rift_charger_draconic.png", "rift_charger_wyvern.png", "rift_crystal_extras.png", "rift_crystal_link.png", "rift_crystal_sides.png", "rift_magnet_main.png", "rift_meter_device.png", "rift_meter_link.png", "rift_slots_active.png", "rift_slots_empty.png", "rift_void_link.png", "rift_void_sides.png", "rift_void_void.png", "ward_crystal_power.png", "ward_crystal_rules.png", "ward_crystal_spawns.png"]; // screenshots present at build time (no 404 for the rest)
+UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_catalyst_machines.png", "field_crystal_all.png", "field_crystal_allow.png", "field_crystal_deny.png", "field_crystal_oxygen_food.png", "field_crystal_sort_empty.png", "fusion_conductor_main.png", "fusion_conductor_no_core.png", "rift_charger_drake.png", "rift_charger_draconic.png", "rift_charger_wyvern.png", "rift_crystal_extras.png", "rift_crystal_link.png", "rift_crystal_sides.png", "rift_magnet_main.png", "rift_meter_device.png", "rift_meter_link.png", "rift_slots_active.png", "rift_slots_empty.png", "rift_void_link.png", "rift_void_sides.png", "rift_void_void.png", "ward_crystal_power.png", "ward_crystal_rules.png", "ward_crystal_spawns.png"]; // screenshots present at build time (no 404 for the rest)
 
 </script>
 <script>
@@ -1144,7 +1144,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
   const TAB_ICONS = ["tab_link", "tab_sides", "tab_network", "tab_channel", "tab_extras", "tab_device", "tab_void"];
   const TAB_KEYS = ["link", "sides", "network", "channel", "extras", "device", "void"];
   const KIND_CRYSTAL = 0, KIND_STORE = 2, KIND_METER = 4, KIND_NAMES = ["crystal", "meter", "core", "meter", "meter"];
-  const TIER_NAMES = ["basic", "wyvern", "draconic", "chaotic", "creative"];
+  const TIER_NAMES = ["drake", "wyvern", "draconic", "chaotic", "creative"];
   const AL_NAMES = ["dry", "offline", "source", "join"];
   const COLOURS = [0xA850FF, 0x4FF0E0, 0xFF6FB0, 0xFFB020, 0x55E055, 0x4A8CFF, 0xFF4040, 0xF2F2F6, 0xC890FF, 0x00B0B0, 0xD03070, 0xC07020, 0x2E9E3E, 0x2050C0, 0x900020, 0x707080];
   const ICONS = 8, VOID_PRESETS = [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 0], VOID_LABEL = ["1k", "10k", "100k", "1M", "10M", "100M", "1G", "∞"], VOID_UNLIMITED = Number.MAX_SAFE_INTEGER;
@@ -2116,11 +2116,11 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
   const PAGES = ["Link", "Sides", "Network", "Channel", "Extras"];
   UI.screen(R.bind(V, {
     id: "rift_crystal", name: "Rift Crystal", w: W, h: H, pages: PAGES,
-    blurb: "Right-click a Rift Crystal (Basic to Creative). Redrawn from <code>rift/client/RiftScreen.java</code>, with the server half from <code>RiftUi.java</code>: Link (channel list, join, leave, create, mode), Sides (faces, rate, priority, overflow, redstone, comparator, wireless), Network (members, locate, switch on/off, copy/paste, 60 s graph), Channel (rename, colour, sigil, visibility, balancing, roles, log) and Extras (copy/paste/reset, surge, chunk loading, beam, Energy Core reserve, alerts, charge slots).",
+    blurb: "Right-click a Rift Crystal (Drake to Creative). Redrawn from <code>rift/client/RiftScreen.java</code>, with the server half from <code>RiftUi.java</code>: Link (channel list, join, leave, create, mode), Sides (faces, rate, priority, overflow, redstone, comparator, wireless), Network (members, locate, switch on/off, copy/paste, 60 s graph), Channel (rename, colour, sigil, visibility, balancing, roles, log) and Extras (copy/paste/reset, surge, chunk loading, beam, Energy Core reserve, alerts, charge slots).",
   }, p => [0, 1, 2, 3, 4][p] ?? 0, tb => [0, 1, 2, 3, 4].indexOf(tb)));
   const scr = UI.screens[UI.screens.length - 1];
   scr.knobs = (k, h) => {
-    h.seg(k, "Tier", ["Basic", "Wyvern", "Draconic", "Chaotic", "Creative"], () => V.sv.tier, x => { V.sv.tier = x; V.refresh(); });
+    h.seg(k, "Tier", ["Drake", "Wyvern", "Draconic", "Chaotic", "Creative"], () => V.sv.tier, x => { V.sv.tier = x; V.refresh(); });
     h.check(k, "You own this block (or its team does)", () => V.sv.ownedByMe, x => { V.sv.ownedByMe = x; V.refresh(); });
     h.check(k, "You are in a team (Dragonforge)", () => V.sv.inTeam, x => { V.sv.inTeam = x; V.refresh(); });
     h.check(k, "Redstone signal on the block", () => V.sv.sigIn > 0, x => { V.sv.sigIn = x ? 15 : 0; V.refresh(); });
@@ -2618,7 +2618,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
   const W = 316, H = 236, ROW = 11;
   const SW = 220, SH = 190, OX = (W - SW) / 2, OY = (H - SH) / 2;   // slots window inside the canvas
   let slotsAt = [OX, OY];                                           // the screenshot comparisons draw it top-left
-  const AXES = ["X", "Y", "Z"], TIERS = ["basic", "wyvern", "draconic", "chaotic"];
+  const AXES = ["X", "Y", "Z"], TIERS = ["drake", "wyvern", "draconic", "chaotic"];
   // ChargeConfig defaults per tier
   const BUFFER = [1e6, 4e6, 64e6, 1e9], THROUGH = [32000, 128000, 4e6, 64e6], PLAYER = [32000, 64000, 1e6, 16e6], SLOT_RATE = [32000, 64000, 1e6, 16e6],
     UPKEEP = [0, 0, 1000, 4000], REACH = [0, 8, 16, 32], CAP = [0, 0, 8, 32], FEE = 10, DIM_FEE = 15, MAX_PRIORITY = 9;
@@ -2705,7 +2705,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
   };
   const flip = key => {
     if (!editable()) return;
-    if (key === "area" && tier() < 1) { say("area_basic"); return; }
+    if (key === "area" && tier() < 1) { say("area_drake"); return; }
     S[key] = !S[key]; say(key + (S[key] ? "_on" : "_off"));
   };
   const cycleAccept = steps => { if (!editable()) return; S.accept = ((S.accept + steps) % 3 + 3) % 3; say("accept_" + S.accept); };
@@ -2895,7 +2895,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
     UI.textField(182, y + 2, W - 187, 12, nameF, { tip: nameTip });
     if (wasFocused && UI.focus !== nameF) applyName(); // setOnEditComplete: Enter or click away
     wasFocused = UI.focus === nameF;
-    // area grid (Wyvern up) or what a Basic pad does
+    // area grid (Wyvern up) or what a Drake pad does
     if (S.t >= 1) {
       for (let a = 0; a < 3; a++) { const s = AXES[a] + "  " + (2 * S.rad[a] + 1); UI.label(s, 46 + a * 56, 62, 52, 8, UI.P.BG.text(), { align: "center" }); UI.tipIf(46 + a * 56, 62, 52, 8, () => [t("box.width", AXES[a], 2 * S.rad[a] + 1)]); }
       areaRow("rad", 71); areaRow("off", 85);
@@ -2903,8 +2903,8 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
       v.icon(234, 71, UI.da("ward_crystal/paste"), pasteBox, () => [t("box.paste"), clipRad == null ? "§c" + t("box.paste.none") : "§b" + t("box.paste.has", size(clipRad), clipOff[0], clipOff[1], clipOff[2]), G + t("box.paste.info")]);
       v.icon(252, 71, UI.da("rift_charge/reset"), resetBox, () => [t("box.reset"), G + t("box.reset.info", rdef(), 2 * rdef() + 1)]);
     } else {
-      UI.label(t("basic.pad"), 24, 66, W - 29, 9, UI.P.BG.text()); UI.tipIf(24, 66, W - 29, 9, [t("basic.pad"), G + t("basic.pad.info")]);
-      UI.label(t("basic.upgrade"), 24, 80, W - 29, 9, UI.P.BG.text()); UI.tipIf(24, 80, W - 29, 9, [t("basic.upgrade"), G + t("basic.upgrade.info")]);
+      UI.label(t("drake.pad"), 24, 66, W - 29, 9, UI.P.BG.text()); UI.tipIf(24, 66, W - 29, 9, [t("drake.pad"), G + t("drake.pad.info")]);
+      UI.label(t("drake.upgrade"), 24, 80, W - 29, 9, UI.P.BG.text()); UI.tipIf(24, 80, W - 29, 9, [t("drake.upgrade"), G + t("drake.upgrade.info")]);
     }
     // paired Link Cards
     const fx = 24, fy = 100, fw = W - 16 - 24, fh = 40, rows = cardsShown();
@@ -2994,7 +2994,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
     tick() { tickCharger(); tickSlots(); },
     knobs(k, h) {
       h.note(k, "Charger page");
-      h.seg(k, "Tier", ["Basic", "Wyvern", "Draconic", "Chaotic"], () => S.t, i => { S.t = i; S.e = Math.min(S.e, m()); const r = S.rad.slice(), o = S.off.slice(); clampBox(r, o, rmax()); if (i >= 1 && r.every(x => x === 0)) r.fill(rdef()); S.rad = r; S.off = o; title = blockName(); list.scroll = 0; });
+      h.seg(k, "Tier", ["Drake", "Wyvern", "Draconic", "Chaotic"], () => S.t, i => { S.t = i; S.e = Math.min(S.e, m()); const r = S.rad.slice(), o = S.off.slice(); clampBox(r, o, rmax()); if (i >= 1 && r.every(x => x === 0)) r.fill(rdef()); S.rad = r; S.off = o; title = blockName(); list.scroll = 0; });
       h.range(k, "Buffer", 0, 100, 1, () => Math.round(S.e * 100 / m()), x => S.e = Math.round(m() * x / 100), x => x + "%");
       h.check(k, "Upkeep power available (paid)", () => S.paid, x => S.paid = x);
       h.check(k, "A player stands on the pad", () => S.pad > 0, x => S.pad = x ? PLAYER[S.t] * 20 : 0);
@@ -3007,7 +3007,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
       h.check(k, "Crystal online", () => R.on, x => R.on = x);
     },
     shots: [ // window + 4 GUI px each side; sample data as in ChargeShots.java
-      { file: "rift_charger_basic.png", label: "Basic Rift Charger", setup: () => shot(0, { t: 0, ch: "", name: "", area: false, pad: 0 }), teardown: () => restore(),
+      { file: "rift_charger_drake.png", label: "Drake Rift Charger", setup: () => shot(0, { t: 0, ch: "", name: "", area: false, pad: 0 }), teardown: () => restore(),
         verdict: "Matches the new layout: \"Wyvern+: area. Draconic+: Link Cards\" fits on one line (tooltip added), centred \"can't pair\" text; the energy bar is a gradient, not the shader bar." },
       { file: "rift_charger_wyvern.png", label: "Wyvern Rift Charger", setup: () => shot(0, { t: 1, name: "", pad: 640000 }), teardown: () => restore(),
         verdict: "Matches (layout unchanged by the restyle): area grid 9 / 5 / 9 with offset Y 1, Main Grid in purple, Charging 32k OP/t; font and bar texture differ." },
@@ -3021,9 +3021,9 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
     notes: {
       exact: [
         "Charger window 316×236 and slots window 220×190 (169 px text lines): every position and size from the Java (energy bar, both slots with their empty icons, info box, the 16 px toggle row, name field, area grid with copy / paste / reset, Link Card list with its scroll bar, player inventory).",
-        "Restyle pass: theme button says Light / Dark theme and the info icon says \"Help is in this button's tooltip\" on the screen's own status line; clicks before the first data say \"Still loading\"; tooltips on the Basic upgrade line, the info box (both lines in full + rates), the slots window's item lines and status box; a slot change shows its message at once.",
+        "Restyle pass: theme button says Light / Dark theme and the info icon says \"Help is in this button's tooltip\" on the screen's own status line; clicks before the first data say \"Still loading\"; tooltips on the Drake upgrade line, the info box (both lines in full + rates), the slots window's item lines and status box; a slot change shows its message at once.",
         "Every string through the mod's lang keys: tooltips (line order and colours), the 2-second status messages, summary lines, the card rows (state word, player, code, OP/t, P/B, priority, x) and their zone tooltips.",
-        "Behaviour as in <code>ChargerScreen</code> + <code>ChargerTile.action</code>: channel cycle through \"none\" (no channels / no engine messages), who may charge (click next, right-click back), show location, highlight (30 s), show area (refused on Basic), reset and revoke need a second click within 3 s, area steps (Shift = 10) clamped to the tier's reach with the limit / shifted messages, copy / paste (clamped to the tier) / reset area, Primary / Backup, priority 0-9, the locked message when you may not edit, Enter or click-away applies the name, Esc cancels.",
+        "Behaviour as in <code>ChargerScreen</code> + <code>ChargerTile.action</code>: channel cycle through \"none\" (no channels / no engine messages), who may charge (click next, right-click back), show location, highlight (30 s), show area (refused on Drake), reset and revoke need a second click within 3 s, area steps (Shift = 10) clamped to the tier's reach with the limit / shifted messages, copy / paste (clamped to the tier) / reset area, Primary / Backup, priority 0-9, the locked message when you may not edit, Enter or click-away applies the name, Esc cancels.",
         "Card state rules (refused by who may charge, offline, away, charging, ready; only a long player name is trimmed, full in the row tooltip) and the upkeep (online, allowed cards × the tier's per-card upkeep); status line order: no upkeep, no power, charging, ready per tier.",
         "Slots window: what each slot does (idle reasons: no channel, offline, Input / Output only, full, empty), status line, summary, and the \"taken out / charging / draining\" message when an item goes in or out.",
       ],
@@ -3050,7 +3050,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
   const W = 316, H = 236, ROW = 11, HL_TICKS = 20 * 30;
   const GROUPS = ["armor", "curios", "offhand", "hotbar", "main"], GROUP_ICONS = ["g_armor", "g_curios", "g_offhand", "g_hotbar", "g_main"];
   const ARMOR = 0, CURIOS = 1, OFFHAND = 2, HOTBAR = 3, MAIN = 4, ALL_GROUPS = 31, ORDER_KEYS = ["armor", "curios", "held", "main"];
-  const TIER_NAMES = ["basic", "wyvern", "draconic", "chaotic"], MAX_PRIORITY = 9, MAX_PINS = 128;
+  const TIER_NAMES = ["drake", "wyvern", "draconic", "chaotic"], MAX_PRIORITY = 9, MAX_PINS = 128;
   // RiftUi colours
   const LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, MARK = 0xFFFFD77A,
     VALUE = 0xFF7FE8DE, GOOD = 0xFF55E055, BAD = 0xFFE05555, WARN = 0xFFFFB040, LOCATE_ON = 0xFF6A2FA8;
@@ -3330,7 +3330,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
     MARK = 0xFFFFD77A, VALUE = 0xFF7FE8DE, FULL = 0xFF55E055, BAR_BG = 0xFF333333, LOCATE_ON = 0xFF6A2FA8;
   const K = "screen.draconicascension.field_crystal.";
   const t = (k, ...a) => UI.L(K + k, ...a); // TOOLKIT.translate
-  const TIERS = ["basic", "wyvern", "draconic", "chaotic"];
+  const TIERS = ["drake", "wyvern", "draconic", "chaotic"];
 
   // ---------------------------------------------------------------- FieldLogic
   const perMachineMax = tier => 8000 << (2 * tier), machineMax = tier => 16 << tier;
@@ -3761,7 +3761,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
       if (++poll >= 10) { poll = 0; send("get"); }
     },
     knobs(k, h) {
-      h.seg(k, "Tier", ["Basic", "Wyvern", "Draconic", "Chaotic"], () => T.t, i => {
+      h.seg(k, "Tier", ["Drake", "Wyvern", "Draconic", "Chaotic"], () => T.t, i => {
         T.t = i; T.e = Math.min(T.e, capacity(i)); T.def = perMachineMax(i); T.links = Math.min(T.links, links(i));
         for (let a = 0; a < 3; a++) { T.rad[a] = clamp(T.rad[a], 0, radiusMax(i)); T.off[a] = clamp(T.off[a], -offsetMax(i), offsetMax(i)); }
         rescan(false); receive(screenState());
@@ -4287,7 +4287,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
     VALUE = 0xFF7FD8FF, ROSE = 0xFFFF6FB0, LOADC = 0xFFFFB020, TEAM = 0xFF3FBF5A, OTHER = 0xFF4A8CFF, HEAT = 0xFFFF3A2A, AMBER_D = 0xFFFFC040;
   const OTHER_CRYSTAL = 0xFFC890FF, LOCATE_TICKS = 20 * 30;
   const TABS = ["map", "spawns", "rules", "stats", "power", "wards"], TAB_ICONS = TABS.map(t => "tab_" + t);
-  const TOOLS = ["ward", "load", "erase"], PRESETS = ["base", "farm", "peace"], TIER_NAMES = ["basic", "wyvern", "draconic", "chaotic"];
+  const TOOLS = ["ward", "load", "erase"], PRESETS = ["base", "farm", "peace"], TIER_NAMES = ["drake", "wyvern", "draconic", "chaotic"];
   const P = "screen.draconicascension.ward_crystal.";
   const v = UI.view("screen.draconicascension.ward_crystal");
 
@@ -5144,7 +5144,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
       if (!d) return false; pan(d[0], d[1]); return true;
     },
     knobs(k, h) {
-      h.seg(k, "Tier", ["Basic", "Wyvern", "Draconic", "Chaotic"], () => S.t, i => {
+      h.seg(k, "Tier", ["Drake", "Wyvern", "Draconic", "Chaotic"], () => S.t, i => {
         S.t = i; genMap();
         for (const c of [...warded]) if (!inRange(kdx(c), kdz(c), range())) warded.delete(c);
         while (warded.size > budget()) warded.delete([...warded].pop());
@@ -5572,7 +5572,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
     knobs(k, h) {
       h.seg(k, "Network", ["Sample network", "Not linked", "Over 256 crystals"], () => net, i => { net = i; S = i === 1 ? unlinked() : sample(); if (i === 2) S.trunc = true; selected = -1; serverRefresh(); });
       h.range(k, "Core charge", 0, 100, 1, () => { const c = S.n.find(n => kind(n) === CORE); return c ? Math.round(c.e * 100 / c.m) : 0; }, x => { const c = S.n.find(n => kind(n) === CORE); if (c) c.e = Math.round(c.m * x / 100); serverRefresh(); }, x => x + "%");
-      h.range(k, "Basic relay charge", 0, 100, 1, () => { const c = S.n[7]; return c && c.m ? Math.round(c.e * 100 / c.m) : 0; }, x => { const c = S.n[7]; if (c && c.m) c.e = Math.round(c.m * x / 100); serverRefresh(); }, x => x + "%");
+      h.range(k, "Drake relay charge", 0, 100, 1, () => { const c = S.n[7]; return c && c.m ? Math.round(c.e * 100 / c.m) : 0; }, x => { const c = S.n[7]; if (c && c.m) c.e = Math.round(c.m * x / 100); serverRefresh(); }, x => x + "%");
       h.check(k, "Server reply arrived (off = \"Reading the network...\")", () => loaded, x => { loaded = x; loadIn = x ? 0 : 1e9; });
       h.check(k, "You may change it (owner's team)", () => S.edit !== false, x => { S.edit = x; });
       h.check(k, "Sneak + right-click the block (world overlay)", () => overlay, x => { overlay = x; UI.out.overlay(UI.L(x ? "msg.draconicascension.crystal_catalyst.overlay_on" : "msg.draconicascension.crystal_catalyst.overlay_off")); });

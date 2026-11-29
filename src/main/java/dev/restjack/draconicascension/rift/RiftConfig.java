@@ -37,7 +37,7 @@ public final class RiftConfig {
     static {
         var d = RiftLogic.Tuning.DEFAULT;
         B.comment("Rift: wireless OP over channels (DA 1.4.0). Every number is a starting value; changes apply when the file is saved.").push("rift");
-        String[] tiers = {"basic", "wyvern", "draconic", "chaotic", "creative"};
+        String[] tiers = {"drake", "wyvern", "draconic", "chaotic", "creative"};
         for (int i = 0; i < 5; i++) {
             B.push(tiers[i]);
             RATE[i] = B.comment("Rate cap, OP per tick.").defineInRange("rate", d.rate()[i], 1L, 1L << 50);
