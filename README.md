@@ -8,6 +8,27 @@ It needs our Draconic Evolution 26.1.2 port with the hooks this add-on uses:
 **[restjack/Draconic-Evolution](https://github.com/restjack/Draconic-Evolution)** (branch `eli/upstream-fixes`,
 `unofficial-1.38` or newer), plus Brandon's Core and CodeChicken Lib builds that match it.
 
+<table>
+  <tr>
+    <td><img src=".github/readme/rift_crystals_flow.webp" alt="Rift Crystals moving power into their portal rings"></td>
+    <td><img src=".github/readme/rift_charger_player.webp" alt="Rift Charger charging a player"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Rift Crystals</b>: wireless power over channels</td>
+    <td align="center"><b>Rift Charger</b>: charges you on the pad, in an area, or anywhere</td>
+  </tr>
+  <tr>
+    <td><img src=".github/readme/compact_core_charged.webp" alt="Compact Energy Core charging"></td>
+    <td><img src=".github/readme/ward_map.webp" alt="Ward Crystal map"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Compact Energy Core</b>: a mini Draconic core in one block</td>
+    <td align="center"><b>Ward Crystal</b>: protect the chunks you paint</td>
+  </tr>
+</table>
+
+More in [Pictures](#pictures).
+
 ## What it adds
 
 | Feature | What it does |
