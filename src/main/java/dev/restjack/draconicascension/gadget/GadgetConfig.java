@@ -28,6 +28,7 @@ public final class GadgetConfig {
     // ------------------------------------------------------------------ Field Crystal Oxygen / Food (#64)
     public static final ModConfigSpec.LongValue FIELD_OXYGEN_OP, FIELD_FOOD_OP;
     public static final ModConfigSpec.IntValue FIELD_FOOD_BUFFER;
+    public static final ModConfigSpec.IntValue[] FIELD_RADIUS = new ModConfigSpec.IntValue[4];
     public static final ModConfigSpec.BooleanValue FIELD_OXYGEN, FIELD_FOOD;
 
     static {
@@ -61,7 +62,7 @@ public final class GadgetConfig {
         MAGNET_CLAIMS = B.comment("Allow the 'respect claims and wards' option (each magnet still has its own switch).").define("allowRespectClaims", true);
         B.pop();
 
-        B.comment("Field Crystal toggles: Oxygen keeps players' air full, Food feeds hungry players from food put into the crystal.").push("fieldCrystal");
+        B.comment("Field Crystal: box size limits, and the toggles (Oxygen keeps players' air full, Food feeds hungry players from food put into the crystal).").push("fieldCrystal");
         FIELD_OXYGEN = B.comment("Allow the Oxygen toggle.").define("allowOxygen", true);
         FIELD_OXYGEN_OP = B.comment("OP per tick for each player in the field who is out of air (under water, in a space dimension).")
                 .defineInRange("oxygenOpPerPlayerTick", 2_000L, 0L, 1_000_000_000L);
@@ -69,6 +70,10 @@ public final class GadgetConfig {
         FIELD_FOOD_OP = B.comment("OP for every food point (half a drumstick) given to a player.").defineInRange("foodOpPerPoint", 20_000L, 0L, 1_000_000_000L);
         FIELD_FOOD_BUFFER = B.comment("Food points a crystal stores, times the tier (Basic 1 .. Chaotic 4). 20 = a full hunger bar.")
                 .defineInRange("foodBufferPerTier", 640, 20, 1_000_000);
+        String[] fieldTiers = {"basic", "wyvern", "draconic", "chaotic"};
+        for (int t = 0; t < 4; t++)
+            FIELD_RADIUS[t] = B.comment("Largest box radius on each axis for the " + fieldTiers[t] + " Field Crystal (box width = 2 x radius + 1).")
+                    .defineInRange(fieldTiers[t] + "MaxRadius", dev.restjack.draconicascension.fieldcrystal.FieldLogic.RADIUS_MAX[t], 1, 64);
         B.pop();
     }
 

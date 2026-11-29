@@ -8,7 +8,10 @@ public final class FieldLogic {
     private FieldLogic() {}
 
     public static final String[] TIER_NAMES = {"basic", "wyvern", "draconic", "chaotic"};
-    private static final int[] RADIUS_MAX = {4, 6, 8, 12};
+    /** Default box radius limit per tier; the game reads the config value instead (see {@link #radiusSource}). */
+    public static final int[] RADIUS_MAX = {4, 6, 8, 12};
+    /** Where the radius limit comes from: the defaults here, or the gadgets config once DA wires it up (Gadgets.register). */
+    public static java.util.function.IntUnaryOperator radiusSource = t -> RADIUS_MAX[t];
     private static final int[] OFFSET_MAX = {8, 12, 16, 24};
     private static final int[] LINKS = {1, 2, 2, 3};
 
@@ -26,7 +29,7 @@ public final class FieldLogic {
     }
 
     public static int radiusMax(int tier) {
-        return RADIUS_MAX[tier];
+        return Math.max(1, radiusSource.applyAsInt(tier));
     }
 
     public static int offsetMax(int tier) {
