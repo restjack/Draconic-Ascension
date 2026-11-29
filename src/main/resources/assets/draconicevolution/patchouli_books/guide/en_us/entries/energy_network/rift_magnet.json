@@ -1,0 +1,20 @@
+{
+  "name": "Rift Magnet",
+  "icon": "draconicascension:wyvern_rift_magnet",
+  "category": "draconicevolution:energy_network",
+  "sortnum": 15,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The $(item)Rift Magnet$() pulls dropped items and XP orbs from a box around it into an 18-slot buffer and an XP tank.$(br2)Tiers: $(thing)Wyvern$() reach 8 blocks (50,000 XP), $(thing)Draconic$() 16 (250,000 XP), $(thing)Chaotic$() 32 (1,500,000 XP). Set the box with $(thing)Rad$() and $(thing)Off$() for X, Y and Z; copy, paste and reset it."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(thing)Show area$() sends pulses from the antenna out to the edge of the box. Hold a $(item)Crystal Binder$() or a wrench to see the box outlined.$(br2)Power: a small upkeep while it is on (smaller box, smaller upkeep) plus OP for every item and XP point, from a cable on any face or a Rift channel picked in its screen."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(thing)Filter$(): off, allow list or deny list, by item id, a whole mod (@create) or a tag (#c:ores). $(thing)Push$() faces send the buffer into a chest or pipe. Take XP from the screen, all of it or one level.$(br2)It ignores items a player threw in the last 3 seconds, and can respect claims and Ward Crystals. Made by Fusion; see JEI."
+    }
+  ]
+}
