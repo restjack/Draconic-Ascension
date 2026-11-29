@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
 <title>Draconic Ascension Wiki</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
@@ -168,9 +169,35 @@ ol.qs li b { color: var(--fg); }
 .da-site a { color: #bdb6cc; text-decoration: none; padding: 3px 0; border-bottom: 2px solid transparent; }
 .da-site a:hover, .da-site a:focus-visible { color: #ece8f4; outline: none; border-bottom-color: #2f2a3b; }
 .da-site a[aria-current="page"] { color: #ff6fb4; border-bottom-color: #ff6fb4; }
-.da-site .fork { color: #8a8398; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-left: 8px; }
+/* block rail: every block as a thumbnail + name; fixed on the left on wide screens, a scrolling strip under the top bar on phones */
+.da-rail { position: fixed; left: 0; top: 0; bottom: 0; width: 148px; box-sizing: border-box; overflow-y: auto; z-index: 6; background: #0c0a10; border-right: 1px solid #2f2a3b;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 8px 10px max(8px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; font: 13px/1.25 "Inter", system-ui, sans-serif; }
+.da-rail a { display: grid; gap: 3px; color: #bdb6cc; text-decoration: none; padding: 4px; border: 1px solid transparent; }
+.da-rail a:hover, .da-rail a:focus-visible { color: #ece8f4; border-color: #2f2a3b; outline: none; }
+.da-rail a[aria-current="page"] { color: #ff6fb4; border-color: #ff6fb4; background: #1b1824; }
+.da-rail img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #121019; }
+.da-rail .home { font-family: "Pixelify Sans", "Courier New", monospace; font-size: 16px; color: #ece8f4; padding: 6px 4px; }
+.da-rail .grp { color: #8a8398; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 8px 4px 2px; }
+.da-rail .fork-group { display: contents; }
+@media (min-width: 900px) { body { padding-left: 148px !important; } }
+@media (max-width: 899px) {
+  .da-rail { position: static; width: auto; flex-direction: row; align-items: stretch; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid #2f2a3b;
+    padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+  .da-rail a { flex: 0 0 96px; font-size: 12px; }
+  .da-rail .grp { flex: 0 0 auto; align-self: center; }
+  .da-rail .home { display: none; } /* the top bar has Home */
+}
+html.embed .da-rail { display: none !important; }
+html.embed body { padding-left: 0 !important; }
 </style>
-<div class="da-site" role="navigation" aria-label="Site"><b>Draconic Ascension</b><a href="index.html" aria-current="page">Home</a><a href="block.html#rift-crystal">Rift Crystal</a><a href="block.html#void-crystal">Void Crystal</a><a href="block.html#rift-meter">Rift Meter</a><a href="block.html#compact-core">Compact Core</a><a href="block.html#field-crystal">Field Crystal</a><a href="block.html#rift-charger">Rift Charger</a><a href="block.html#ward-crystal">Ward Crystal</a><a href="block.html#crystal-catalyst">Crystal Catalyst</a><a href="block.html#fusion-conductor">Fusion Conductor</a><a href="block.html#core-monitor">Core Monitor</a><a href="block.html#rift-magnet">Rift Magnet</a><a href="block.html#items">Items</a><span class="fork">All:</span><a href="viewer.html">3D</a><a href="screens.html">Screens</a></div>
+<div class="da-site" role="navigation" aria-label="Site"><b>Draconic Ascension</b><a href="index.html" aria-current="page">Home</a><a href="viewer.html">All blocks in 3D</a><a href="screens.html">All screens</a></div>
+<nav class="da-rail" aria-label="Blocks"><a class="home" href="index.html">Draconic Ascension</a><a href="block.html#rift-crystal"><img src="thumbs/rift-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Crystal</span></a><a href="block.html#void-crystal"><img src="thumbs/void-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Void Crystal</span></a><a href="block.html#rift-meter"><img src="thumbs/rift-meter.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Meter</span></a><a href="block.html#compact-core"><img src="thumbs/compact-core.webp" alt="" width="160" height="120" loading="lazy"><span>Compact Core</span></a><a href="block.html#field-crystal"><img src="thumbs/field-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Field Crystal</span></a><a href="block.html#rift-charger"><img src="thumbs/rift-charger.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Charger</span></a><a href="block.html#ward-crystal"><img src="thumbs/ward-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Ward Crystal</span></a><a href="block.html#crystal-catalyst"><img src="thumbs/crystal-catalyst.webp" alt="" width="160" height="120" loading="lazy"><span>Crystal Catalyst</span></a><a href="block.html#fusion-conductor"><img src="thumbs/fusion-conductor.webp" alt="" width="160" height="120" loading="lazy"><span>Fusion Conductor</span></a><a href="block.html#core-monitor"><img src="thumbs/core-monitor.webp" alt="" width="160" height="120" loading="lazy"><span>Core Monitor</span></a><a href="block.html#rift-magnet"><img src="thumbs/rift-magnet.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Magnet</span></a><a href="block.html#items"><img src="thumbs/items.webp" alt="" width="160" height="120" loading="lazy"><span>Items</span></a></nav>
+<script>(function () { // highlight the current page in the rail and scroll it into the rail's view
+  var r = document.currentScript.previousElementSibling, f = location.pathname.split("/").pop() || "index.html";
+  var cur = f === "block.html" ? "block.html#" + (location.hash.slice(1) || "rift-crystal") : f;
+  [].forEach.call(r.querySelectorAll("a"), function (a) { if (a.getAttribute("href") !== cur) return; a.setAttribute("aria-current", "page");
+    if (r.scrollHeight > r.clientHeight) r.scrollTop = a.offsetTop - 60; else r.scrollLeft = a.offsetLeft - 40; });
+})();</script>
 <div class="wrap">
   <header style="display:grid;gap:10px">
     <span class="lbl">Draconic Ascension 1.4.0 · Minecraft 26.1.2 · 2026-11-28</span>
@@ -621,3 +648,5 @@ cards();
   if (g.children.length) section("b-pics", "Photos and in-game screenshots", g);
 })();
 </script>
+
+</body></html>
