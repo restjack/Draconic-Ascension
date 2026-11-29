@@ -272,7 +272,7 @@ switches to turn Oxygen or Food off, and the Field Crystal's largest box radius 
 
 ## Changelog
 
-- **1.5.0** (in testing) Solar Crystal: 4 tiers, sun-tracking gimbal with a cored crystal, sends power to linked relays then its
+- **1.5.0** Solar Crystal: 4 tiers, sun-tracking gimbal with a cored crystal, sends power to linked relays then its
   output faces, capacitor slot multiplies the buffer, sky dial with sunset countdown. Config: `draconicascension-solar.toml`.
 - **1.4.0** Rift: wireless power channels, Rift Charger (4 tiers) and Link Cards, Rift Meter with alarm, Rift Magnet, Compact Energy Core, Field Crystal Oxygen and Food toggles, ComputerCraft methods. Design: `docs/RIFT-DESIGN.md`.
 - **1.3.0** Ward Crystal: map zoom / pan, no double warding (`allowOverlap`), other crystals on the map and in the hover

@@ -125,6 +125,13 @@ public final class SolarLogic {
         return s / 60 + ":" + String.format("%02d", s % 60);
     }
 
+    /** Short time for a number of seconds: "24s", "64m", "5.3h". */
+    public static String duration(long seconds) {
+        if (seconds < 120) return seconds + "s";
+        if (seconds < 7200) return seconds / 60 + "m";
+        return String.format("%.1fh", seconds / 3600.0);
+    }
+
     public static String num(long v) {
         if (Math.abs(v) >= 1_000_000_000L) return String.format("%.2fB", v / 1e9);
         if (Math.abs(v) >= 1_000_000L) return String.format("%.1fM", v / 1e6);

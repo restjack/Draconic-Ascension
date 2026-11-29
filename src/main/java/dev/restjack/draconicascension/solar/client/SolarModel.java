@@ -34,7 +34,8 @@ import java.util.function.Consumer;
 public final class SolarModel {
     /** Shell / core colour per tier: Basic silver-blue, Wyvern purple, Draconic orange, Chaotic red. */
     static final float[][] TIER = {{0.55F, 0.7F, 0.95F}, {0.55F, 0.15F, 0.95F}, {1.0F, 0.5F, 0.08F}, {0.9F, 0.06F, 0.12F}};
-    static final int GEM_LIT = 0xFFC48CFF, GEM_DIM = 0xFF4A3560;
+    /** CCL baseColour is RGBA, not ARGB. */
+    static final int GEM_LIT = 0xC48CFFFF, GEM_DIM = 0x4A3560FF;
 
     private static final RenderType GLASS = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/models/crystal_no_shader.png"));
     private static final RenderType STEEL = RenderTypes.entitySolid(Identifier.withDefaultNamespace("textures/block/iron_block.png"));
