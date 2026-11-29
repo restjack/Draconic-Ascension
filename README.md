@@ -32,23 +32,23 @@ More in [Pictures](#pictures).
 
 ## What it adds
 
-| Feature | Picture | What it does |
-|---|---|---|
-| **Field Crystals** (4 tiers) | <img src=".github/readme/field_crystal.webp" width="220" alt="Field Crystals"> | One crystal powers every energy machine in a box around it, fed from Draconic's energy crystal network. Screen to set the box, mode, redstone, which machines get power |
-| **Ward Crystals** (4 tiers) | <img src=".github/readme/ward_crystal.webp" width="220" alt="Ward Crystals"> | Protect chunks you pick on a map (FTB Chunks style): block hostile / passive / chosen mobs from spawning, keep endermen and shulkers from teleporting out or in, stop mob griefing and creeper / ghast / wither block damage, optional paid chunk loading (off by default). Paid per chunk from the crystal network, 30 s grace buffer. Bosses, spawners, eggs, breeding, commands, tamed and named mobs untouched. Every number in `config/draconicascension-common.toml`, section `wardCrystal` |
-| **Crystal Catalyst** |  | Overview of a whole Draconic energy network: links, flow, alerts, a world overlay |
-| **Fusion Conductor** |  | Sits on a Fusion Crafting Core and automates it: auto-craft, push output, recipe lock (JEI "+"), batch count, capacitor speed tiers, redstone modes, CC: Tweaked peripheral, Jade lines |
-| **Core Monitor** | <img src=".github/readme/core_monitor_2x2.webp" width="220" alt="Core Monitor"> | Wall screen (1x1 up to 4x4) for a Draconic energy core: live numbers, graphs, alerts, I/O limits, reserve, redstone output, CC: Tweaked peripheral |
-| **Rift** (Basic + 3 tiers + Creative) | <img src=".github/readme/rift_crystals_flow.webp" width="220" alt="Rift"> | Wireless OP over long distances on channels (private / team / public), across dimensions at Chaotic. Fee per transfer (lower for higher tiers), Owner / Manager / Member roles, a Meter with an alarm, load balancing, links into Draconic crystal networks. See [Rift](#rift-da-140-wireless-power-over-channels) |
-| **Rift Charger** (4 tiers) + Link Card | <img src=".github/readme/rift_charger_player.webp" width="220" alt="Rift Charger"> | Charges players' armour, tools and Curios: on the pad, in an area, or anywhere with a paired Link Card; backup chargers and a per-player charging page |
-| **Rift Magnet** (3 tiers) | <img src=".github/readme/rift_magnet.webp" width="220" alt="Rift Magnet"> | Pulls items and XP into its buffer, with filters, XP tank and side output; runs on channel or cable power |
-| **Compact Energy Core** (3 tiers) | <img src=".github/readme/compact_core_charged.webp" width="220" alt="Compact Energy Core"> | One-block energy store for the mid game, looks like a mini Draconic core; can be a Rift channel's storage |
-| **Wrench pick-up** |  | Sneak + right-click any Draconic Ascension block with a wrench (any item in `#c:tools/wrench`: Pipez, Powah, AE2, RFTools, Refined Storage... wrenches) to put it straight into your inventory, settings and stored energy kept |
-| Draconic quest chapter | <img src="src/main/resources/assets/draconicascension/textures/quests/draconic_evolution_title.png" width="220" alt="Draconic quest chapter"> | FTB Quests chapter for Draconic Evolution, copied into `config/ftbquests/` at start |
-| Draconium retrogen |  | Adds Draconium ore to chunks generated before Draconic Evolution was installed (once per chunk) |
-| Recipe fixes |  | Mystical Agriculture Draconium ore infusion; Draconium ore in other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech; switch `crusherOreRecipes` in `config/draconicascension-common.toml`) |
-| Enchantments |  | Lets Draconic tools and armour take a chosen set of vanilla enchantments |
-| Chaos Island spacing |  | Sets Draconic's `chaosIslandSeparation` to 2000 (fits our End world border) |
+| Feature | What it does |
+|---|---|
+| **Field Crystals** (4 tiers) | One crystal powers every energy machine in a box around it, fed from Draconic's energy crystal network. Screen to set the box, mode, redstone, which machines get power<br><br><img src=".github/readme/field_crystal_thumb.webp" width="400" alt="Field Crystals"> |
+| **Ward Crystals** (4 tiers) | Protect chunks you pick on a map (FTB Chunks style): block hostile / passive / chosen mobs from spawning, keep endermen and shulkers from teleporting out or in, stop mob griefing and creeper / ghast / wither block damage, optional paid chunk loading (off by default). Paid per chunk from the crystal network, 30 s grace buffer. Bosses, spawners, eggs, breeding, commands, tamed and named mobs untouched. Every number in `config/draconicascension-common.toml`, section `wardCrystal`<br><br><img src=".github/readme/ward_crystal_thumb.webp" width="400" alt="Ward Crystals"> |
+| **Crystal Catalyst** | Overview of a whole Draconic energy network: links, flow, alerts, a world overlay |
+| **Fusion Conductor** | Sits on a Fusion Crafting Core and automates it: auto-craft, push output, recipe lock (JEI "+"), batch count, capacitor speed tiers, redstone modes, CC: Tweaked peripheral, Jade lines |
+| **Core Monitor** | Wall screen (1x1 up to 4x4) for a Draconic energy core: live numbers, graphs, alerts, I/O limits, reserve, redstone output, CC: Tweaked peripheral<br><br><img src=".github/readme/core_monitor_2x2.webp" width="400" alt="Core Monitor"> |
+| **Rift** (Basic + 3 tiers + Creative) | Wireless OP over long distances on channels (private / team / public), across dimensions at Chaotic. Fee per transfer (lower for higher tiers), Owner / Manager / Member roles, a Meter with an alarm, load balancing, links into Draconic crystal networks. See [Rift](#rift-da-140-wireless-power-over-channels)<br><br><img src=".github/readme/rift_crystals_flow_thumb.webp" width="400" alt="Rift"> |
+| **Rift Charger** (4 tiers) + Link Card | Charges players' armour, tools and Curios: on the pad, in an area, or anywhere with a paired Link Card; backup chargers and a per-player charging page<br><br><img src=".github/readme/rift_charger_player_thumb.webp" width="400" alt="Rift Charger"> |
+| **Rift Magnet** (3 tiers) | Pulls items and XP into its buffer, with filters, XP tank and side output; runs on channel or cable power<br><br><img src=".github/readme/rift_magnet_thumb.webp" width="400" alt="Rift Magnet"> |
+| **Compact Energy Core** (3 tiers) | One-block energy store for the mid game, looks like a mini Draconic core; can be a Rift channel's storage<br><br><img src=".github/readme/compact_core_charged_thumb.webp" width="400" alt="Compact Energy Core"> |
+| **Wrench pick-up** | Sneak + right-click any Draconic Ascension block with a wrench (any item in `#c:tools/wrench`: Pipez, Powah, AE2, RFTools, Refined Storage... wrenches) to put it straight into your inventory, settings and stored energy kept |
+| Draconic quest chapter | FTB Quests chapter for Draconic Evolution, copied into `config/ftbquests/` at start<br><br><img src="src/main/resources/assets/draconicascension/textures/quests/draconic_evolution_title.png" width="320" alt="Draconic quest chapter"> |
+| Draconium retrogen | Adds Draconium ore to chunks generated before Draconic Evolution was installed (once per chunk) |
+| Recipe fixes | Mystical Agriculture Draconium ore infusion; Draconium ore in other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech; switch `crusherOreRecipes` in `config/draconicascension-common.toml`) |
+| Enchantments | Lets Draconic tools and armour take a chosen set of vanilla enchantments |
+| Chaos Island spacing | Sets Draconic's `chaosIslandSeparation` to 2000 (fits our End world border) |
 
 ### Ward Crystal
 
