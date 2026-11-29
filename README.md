@@ -262,6 +262,39 @@ ones, so placed blocks, their settings and items keep working.
 
 ## Pictures
 
+**Rift Crystals** moving power: a Draconic-style beam runs from each crystal into its floating portal ring, and links run
+to crystals on the same channel:
+
+![Rift Crystals moving power](.github/readme/rift_crystals_flow.webp)
+
+![Rift Crystal tiers](.github/readme/rift_crystal_tiers.webp)
+
+The crystal screen (Link page) and the Creative Rift Void Crystal for testing:
+
+![Rift Crystal, Link page](.github/readme/rift_screen_link.webp)
+
+![Creative Rift Void Crystal screen](.github/readme/rift_void_screen.webp)
+
+**Rift Charger** (Charge Pad) and **Rift Magnet** (Pulse Antenna) with its pull box:
+
+![Rift Charger](.github/readme/rift_charger.webp)
+
+![Rift Magnet with its box](.github/readme/rift_magnet.webp)
+
+![Rift Magnet screen](.github/readme/rift_magnet_screen.webp)
+
+**Compact Energy Core**: a small Draconic energy core on a slab, one to three rings by tier:
+
+![Wyvern Compact Energy Core](.github/readme/compact_core_wyvern.webp)
+
+![Chaotic Compact Energy Core](.github/readme/compact_core_chaotic.webp)
+
+![Compact Energy Core screen](.github/readme/compact_core_screen.webp)
+
+**Field Crystal** with its box shown:
+
+![Field Crystal](.github/readme/field_crystal.webp)
+
 **Core Monitor** on a 4x4 wall, watching a charging Tier 2 energy core:
 
 ![Core Monitor, 4x4 screen](.github/readme/core_monitor_4x4.webp)
