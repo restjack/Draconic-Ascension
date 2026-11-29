@@ -38,8 +38,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Rift charging registration (DA 1.4.0): Rift Charger (Basic, Wyvern, Draconic, Chaotic), the Link Card, the player
- * charging page data, the retired Rift Link module (kept registered so chestpieces holding one still load), packets,
- * events, server config. One call from DraconicAscension. Only used with Draconic Evolution loaded.
+ * charging page data, packets, events, server config. One call from DraconicAscension. Only used with Draconic Evolution loaded.
  */
 public final class RiftCharge {
     private RiftCharge() {}
@@ -115,7 +114,6 @@ public final class RiftCharge {
         MENUS.register(modBus);
         DATA.register(modBus);
         ATTACHMENTS.register(modBus);
-        RiftLink.register(modBus);
         modBus.addListener(ChargeNet::register);
         modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> ChargerTile.register(e));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {

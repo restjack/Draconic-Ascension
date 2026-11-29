@@ -165,8 +165,7 @@ sends power pays the fee. You get a chat message when charging switches to a bac
 
 Optional. With Curios installed, Curios slots can be charged and pinned, and a Link Card in a Curios slot counts.
 
-The old Binding Cards became Link Cards. The Rift Link chestpiece module was retired: it no longer works, so take it
-out of your chestpiece.
+The old Binding Cards became Link Cards. The Rift Link chestpiece module was removed.
 
 ## Gadgets (DA 1.4.0)
 

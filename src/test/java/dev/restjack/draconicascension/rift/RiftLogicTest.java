@@ -300,12 +300,10 @@ class RiftLogicTest {
         assertEquals(Role.NONE, roleOf(false, false, true, null, VIS_PRIVATE, false));
         assertTrue(Role.MANAGER.manage && !Role.MEMBER.manage && Role.MEMBER.send && Role.MEMBER.receive && !Role.NONE.view);
         assertEquals(4, Role.values().length, "Owner, Manager, Member (+ None)");
-        // saves from before the rework kept ordinals: Send / Receive / Viewer became Member, None stays None
-        assertEquals(Role.MEMBER, Role.saved("", 3));
-        assertEquals(Role.MEMBER, Role.saved("", 5));
-        assertEquals(Role.NONE, Role.saved("", 6));
-        assertEquals(Role.MANAGER, Role.saved("", 1));
-        assertEquals(Role.NONE, Role.saved("none", 2), "new saves go by name");
+        // roles are saved by name
+        assertEquals(Role.NONE, Role.saved("none"), "saved by name");
+        assertEquals(Role.MANAGER, Role.saved("manager"));
+        assertEquals(Role.MEMBER, Role.saved("?"), "unknown reads as Member");
     }
 
     @Test

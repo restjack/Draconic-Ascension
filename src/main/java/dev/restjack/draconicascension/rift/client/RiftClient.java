@@ -25,23 +25,19 @@ public final class RiftClient {
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(RiftNet.Down.TYPE, (payload, context) -> {
             JsonObject msg = JsonParser.parseString(payload.json()).getAsJsonObject();
             var mc = Minecraft.getInstance();
-            if (msg.has("open")) mc.setScreen(new RiftScreen(BlockPos.ZERO, msg.get("open").getAsString()));
-            else if (mc.screen instanceof RiftScreen screen) screen.receive(msg);
+            if (mc.screen instanceof RiftScreen screen) screen.receive(msg);
         }));
         dev.restjack.draconicascension.rift.RiftCrystalTile.clientTick = t -> RiftBeamFX.update(t); // lambda, not RiftBeamFX::update: a method ref loads the class (and DE's CrystalFXBase) during mod loading, which made DE read its equipment config too early and crash
         dev.restjack.draconicascension.rift.RiftCrystalTile.clientGone = t -> RiftBeamFX.forget(t);
-        RiftContent.openScreen = pos -> Minecraft.getInstance().setScreen(new RiftScreen(pos, null));
+        RiftContent.openScreen = pos -> Minecraft.getInstance().setScreen(new RiftScreen(pos));
     }
 
-    static void send(BlockPos pos, String remote, JsonObject msg) {
+    static void send(BlockPos pos, JsonObject msg) {
         var connection = Minecraft.getInstance().getConnection();
         if (connection == null || !connection.hasChannel(RiftNet.Up.TYPE)) return;
-        if (remote != null) msg.addProperty("rc", remote);
-        else {
-            msg.addProperty("x", pos.getX());
-            msg.addProperty("y", pos.getY());
-            msg.addProperty("z", pos.getZ());
-        }
+        msg.addProperty("x", pos.getX());
+        msg.addProperty("y", pos.getY());
+        msg.addProperty("z", pos.getZ());
         ClientPacketDistributor.sendToServer(new RiftNet.Up(msg.toString()));
     }
 }

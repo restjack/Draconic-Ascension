@@ -46,7 +46,7 @@ public final class RiftContent {
     /** Index = Rift tier: basic, wyvern, draconic, chaotic, creative. */
     public static final List<DeferredHolder<Block, RiftCrystalBlock>> CRYSTALS = new ArrayList<>();
     /** The Rift Meter (the only device left after the rework: Relay, Cell and Alarm were removed). */
-    public static final List<DeferredHolder<Block, RiftDeviceBlock>> DEVICES = new ArrayList<>();
+    public static final DeferredHolder<Block, RiftDeviceBlock> METER;
     public static final List<DeferredHolder<Item, ? extends Item>> TAB = new ArrayList<>();
     public static final DeferredHolder<Block, RiftCrystalBlock> VOID;
 
@@ -68,10 +68,9 @@ public final class RiftContent {
         VOID = BLOCKS.register("creative_rift_void_crystal", id -> new RiftCrystalBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
                 .mapColor(MapColor.COLOR_BLACK).strength(12F, 64F).noOcclusion().lightLevel(s -> 9), RiftLogic.CREATIVE, true));
         TAB.add(ITEMS.register("creative_rift_void_crystal", id -> new RiftItems.BlockItem(VOID.get(), props(id).rarity(Rarity.EPIC))));
-        var meter = BLOCKS.register("rift_meter", id -> new RiftDeviceBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                .mapColor(MapColor.COLOR_PURPLE).strength(5F, 16F).lightLevel(s -> 4), RiftLogic.KIND_METER));
-        DEVICES.add(meter);
-        TAB.add(ITEMS.register("rift_meter", id -> new RiftItems.BlockItem(meter.get(), props(id))));
+        METER = BLOCKS.register("rift_meter", id -> new RiftDeviceBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
+                .mapColor(MapColor.COLOR_PURPLE).strength(5F, 16F).lightLevel(s -> 4)));
+        TAB.add(ITEMS.register("rift_meter", id -> new RiftItems.BlockItem(METER.get(), props(id))));
     }
 
     private static Item.Properties props(net.minecraft.resources.Identifier id) {
@@ -93,7 +92,7 @@ public final class RiftContent {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RiftCrystalTile>> CRYSTAL_TILE = TILES.register("rift_crystal",
             () -> new BlockEntityType<>(RiftCrystalTile::new, java.util.stream.Stream.concat(CRYSTALS.stream(), java.util.stream.Stream.of(VOID)).map(DeferredHolder::get).toArray(Block[]::new)));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RiftDeviceTile>> DEVICE_TILE = TILES.register("rift_device",
-            () -> new BlockEntityType<>(RiftDeviceTile::new, DEVICES.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(RiftDeviceTile::new, METER.get()));
 
     /** A broken crystal's / device's settings and channel (and a cell's energy), like a shulker box's contents (#20, #33). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> SETTINGS = DATA.register("rift_settings",

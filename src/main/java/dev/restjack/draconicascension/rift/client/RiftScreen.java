@@ -53,15 +53,14 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * Every Rift screen (rule 5): Fusion Conductor style like the Ward Crystal screen (Brandon's Core modular GUI, theme +
  * info + help top right, DE energy bar, 16 px icon toggles green = on / grey + red corner = off, a status line for every
  * click, tooltips everywhere). 312 x 236, fits 320 x 240. One screen, pages by what it is for: a crystal (Link,
- * Sides, Network, Channel, Extras), a device (Link, Device, Network, Channel), or a remote channel from the Rift Binder
- * (Network, Channel). State comes from RiftNet as JSON; controls change the local copy at once and the server answers.
+ * Sides, Network, Channel, Extras) or the Meter (Link, Device, Network, Channel). State comes from RiftNet as JSON; controls change the local copy at once and the server answers.
  */
 final class RiftScreen extends ModularGuiScreen {
     private final View view;
     private int poll;
 
-    RiftScreen(BlockPos pos, String remote) {
-        this(new View(pos, remote));
+    RiftScreen(BlockPos pos) {
+        this(new View(pos));
     }
 
     private RiftScreen(View view) {
@@ -74,7 +73,7 @@ final class RiftScreen extends ModularGuiScreen {
     public void tick() {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || view.closed
-                || view.remote == null && (!(mc.level.getBlockEntity(view.pos) instanceof RiftNode) || mc.player.distanceToSqr(view.pos.getCenter()) > 15 * 15)) {
+                || (!(mc.level.getBlockEntity(view.pos) instanceof RiftNode) || mc.player.distanceToSqr(view.pos.getCenter()) > 15 * 15)) {
             onClose();
             return;
         }
@@ -103,7 +102,6 @@ final class RiftScreen extends ModularGuiScreen {
         private static int lastTab;
 
         final BlockPos pos;
-        final String remote;
         private JsonObject s = new JsonObject();
         private boolean loaded, closed;
         private int tab;
@@ -113,23 +111,21 @@ final class RiftScreen extends ModularGuiScreen {
         private GuiList<Integer> chanRows, netRows, roleRows, logRows;
         private boolean deleteArmed;
 
-        View(BlockPos pos, String remote) {
+        View(BlockPos pos) {
             this.pos = pos;
-            this.remote = remote;
-            tab = remote != null ? NETWORK : lastTab;
+            tab = lastTab;
             if (!tabs().contains(tab)) tab = tabs().get(0);
         }
 
         Component title() {
             var level = Minecraft.getInstance().level;
-            if (remote != null || level == null) return Component.translatable("screen.draconicascension.rift.remote");
+            if (level == null) return Component.translatable("screen.draconicascension.rift.remote");
             return level.getBlockState(pos).getBlock().getName();
         }
 
-        /** -1 remote, 0 crystal, 1..4 device kinds; from the block before the first state arrives. */
+        /** 0 crystal, 4 Meter; from the block before the first state arrives. */
         private int kind() {
             if (s.has("kind")) return s.get("kind").getAsInt();
-            if (remote != null) return -1;
             var level = Minecraft.getInstance().level;
             return level != null && level.getBlockEntity(pos) instanceof RiftNode n ? n.riftKind() : 0;
         }
@@ -137,14 +133,13 @@ final class RiftScreen extends ModularGuiScreen {
         /** The Rift Void Crystal (from the state, or the block before the first state arrives). */
         private boolean isVoid() {
             if (s.has("void")) return true;
-            if (remote != null || loaded) return false;
+            if (loaded) return false;
             var level = Minecraft.getInstance().level;
             return level != null && level.getBlockState(pos).getBlock() instanceof dev.restjack.draconicascension.rift.RiftCrystalBlock b && b.voidSink;
         }
 
         private List<Integer> tabs() {
             int k = kind();
-            if (k < 0) return List.of(NETWORK, CHANNEL);
             if (k == RiftLogic.KIND_CRYSTAL) return isVoid() ? List.of(LINK, SIDES, NETWORK, CHANNEL, VOID) : List.of(LINK, SIDES, NETWORK, CHANNEL, EXTRAS);
             return List.of(LINK, DEVICE, NETWORK, CHANNEL);
         }
@@ -296,7 +291,7 @@ final class RiftScreen extends ModularGuiScreen {
                 GuiButton btn = toggle(root, 0, 16, () -> tabIcons[tb], () -> tab == tb, () -> {
                     tab = tb;
                     fields.forEach(f -> f.setFocus(false));
-                    if (remote == null) lastTab = tb;
+                    lastTab = tb;
                     deleteArmed = false;
                     say("good", "msg.page", str("tab." + tabKeys[tb]));
                     send(pageName());
@@ -796,8 +791,7 @@ final class RiftScreen extends ModularGuiScreen {
                 say("amber", "msg.other_dim", where(m));
                 return;
             }
-            BlockPos from = remote == null ? pos : Minecraft.getInstance().player.blockPosition();
-            boolean on = FieldHighlight.toggle(from, posOf(m), 20 * 30, 0xA850FF);
+            boolean on = FieldHighlight.toggle(pos, posOf(m), 20 * 30, 0xA850FF);
             say(on ? "good" : "amber", on ? "msg.locate_on" : "msg.locate_off", where(m));
         }
 
@@ -1603,7 +1597,6 @@ final class RiftScreen extends ModularGuiScreen {
         private Component statusLine() {
             if (!loaded) return tr("loading");
             if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
-            if (kind() < 0) return tr("remote.line", t("chn")).withColor(th("good") & 0xFFFFFF);
             String st = t("st");
             boolean on = b("on");
             if (st.equals("no_channel") && tab == LINK) return tr("pick_here").withColor(th("amber") & 0xFFFFFF);
@@ -1657,7 +1650,7 @@ final class RiftScreen extends ModularGuiScreen {
         private void send(String action, JsonObject msg) {
             msg.addProperty("a", action);
             if (!msg.has("page")) msg.addProperty("page", pageName());
-            RiftClient.send(pos, remote, msg);
+            RiftClient.send(pos, msg);
         }
 
         void receive(JsonObject msg) {
@@ -1666,8 +1659,7 @@ final class RiftScreen extends ModularGuiScreen {
                 closed = true;
                 return;
             }
-            if (remote != null ? !remote.equals(msg.has("rc") ? msg.get("rc").getAsString() : "")
-                    : !msg.has("x") || msg.get("x").getAsInt() != pos.getX() || msg.get("y").getAsInt() != pos.getY() || msg.get("z").getAsInt() != pos.getZ()) return;
+            if (!msg.has("x") || msg.get("x").getAsInt() != pos.getX() || msg.get("y").getAsInt() != pos.getY() || msg.get("z").getAsInt() != pos.getZ()) return;
             // keep lists a page did not ask for
             for (String k : new String[]{"net", "hin", "hout", "roles", "log"}) if (!msg.has(k) && s.has(k)) msg.add(k, s.get(k));
             s = msg;

@@ -298,13 +298,6 @@ public final class ChargeLogic {
         };
     }
 
-    /**
-     * Per-card rate: the slot's own limit if set (&gt; 0), never above the tier's per-card cap. 0 = tier cap.
-     */
-    public static long cardRate(long slotLimit, long tierCap) {
-        return slotLimit > 0 ? Math.min(slotLimit, tierCap) : tierCap;
-    }
-
     /** Failover priority of a paired card (0 = tried first). */
     public static final int MAX_PRIORITY = 9;
 

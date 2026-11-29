@@ -17,11 +17,8 @@ import java.util.List;
 
 /** Rift Meter: a plain machine block around {@link RiftDeviceTile}; a redstone source while its alarm rings. */
 public class RiftDeviceBlock extends EntityBlockBCore implements IHudBlock {
-    public final int kind;
-
-    public RiftDeviceBlock(Properties properties, int kind) {
+    public RiftDeviceBlock(Properties properties) {
         super(properties);
-        this.kind = kind;
         setBlockEntity(() -> RiftContent.DEVICE_TILE.get(), true);
     }
 
@@ -53,7 +50,7 @@ public class RiftDeviceBlock extends EntityBlockBCore implements IHudBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift." + RiftLogic.KIND_NAMES[kind]).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.draconicascension.rift.meter").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.rift.meter2").withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, tooltip);
     }

@@ -189,9 +189,6 @@ class ChargeLogicTest {
         assertTrue(ChargeLogic.accepts(ChargeLogic.ACCEPT_TEAM, false, true));
         assertFalse(ChargeLogic.accepts(ChargeLogic.ACCEPT_TEAM, false, false));
         assertTrue(ChargeLogic.accepts(ChargeLogic.ACCEPT_ANYONE, false, false));
-        assertEquals(500, ChargeLogic.cardRate(0, 500));
-        assertEquals(100, ChargeLogic.cardRate(100, 500));
-        assertEquals(500, ChargeLogic.cardRate(900, 500));
         assertEquals(9, ChargeLogic.clampPriority(40));
         assertEquals(0, ChargeLogic.clampPriority(-3));
     }

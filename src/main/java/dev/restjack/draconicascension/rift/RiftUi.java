@@ -16,7 +16,7 @@ import java.util.UUID;
 
 /**
  * Server half of every Rift screen: the state sent down (JSON) and every action sent up, validated here (the client
- * is never trusted). A screen is either for a block (x, y, z) or remote for a channel ("rc").
+ * is never trusted). A screen is for a block (x, y, z).
  */
 public final class RiftUi {
     private RiftUi() {}
@@ -48,10 +48,10 @@ public final class RiftUi {
 
     // ------------------------------------------------------------------ state
 
-    public static JsonObject state(ServerPlayer viewer, RiftNode n, RiftChannel remote, String page) {
+    public static JsonObject state(ServerPlayer viewer, RiftNode n, String page) {
         JsonObject o = new JsonObject();
-        RiftChannel ch = n != null ? eng().channel(n.riftChannel()) : remote;
-        if (n != null) {
+        RiftChannel ch = eng().channel(n.riftChannel());
+        {
             BlockEntity t = n.riftTile();
             o.addProperty("x", t.getBlockPos().getX());
             o.addProperty("y", t.getBlockPos().getY());
@@ -61,15 +61,11 @@ public final class RiftUi {
             o.addProperty("edit", canEdit(n, viewer));
             if (n instanceof RiftCrystalTile c) crystal(o, c);
             if (n instanceof RiftDeviceTile d) device(o, d);
-        } else {
-            o.addProperty("rc", remote.id.toString());
-            o.addProperty("kind", -1);
-            o.addProperty("edit", false);
         }
         o.add("tu", tuning());
         if (ch != null) channel(o, ch, viewer);
         else o.addProperty("ch", "");
-        if (n != null) o.addProperty("chId", n.riftChannel() == null ? "" : n.riftChannel().toString());
+        o.addProperty("chId", n.riftChannel() == null ? "" : n.riftChannel().toString());
         JsonArray list = new JsonArray();
         RiftData d = eng().data();
         for (RiftChannel c : d.channels.values()) {
@@ -97,7 +93,7 @@ public final class RiftUi {
             c.addProperty("k", clip.getIntOr("kind", 0));
             o.add("clip", c);
         }
-        if (ch != null && ("net".equals(page) || remote != null)) network(o, ch, viewer);
+        if (ch != null && "net".equals(page)) network(o, ch, viewer);
         if (ch != null && "chan".equals(page)) channelDetail(o, ch, viewer);
         return o;
     }
@@ -315,12 +311,12 @@ public final class RiftUi {
     public record Reply(String key, String... args) {}
 
     /**
-     * One action. {@code n} is the block (null for a remote page), {@code remote} the channel of a remote page.
+     * One action on the block {@code n}.
      * Returns a reply (status box), or null when the action needs none.
      */
-    public static Reply action(ServerPlayer p, RiftNode n, RiftChannel remote, JsonObject msg) {
+    public static Reply action(ServerPlayer p, RiftNode n, JsonObject msg) {
         String a = msg.get("a").getAsString();
-        RiftChannel ch = n != null ? eng().channel(n.riftChannel()) : remote;
+        RiftChannel ch = eng().channel(n.riftChannel());
         switch (a) {
             case "get", "net", "chan" -> {
                 return null;
@@ -338,7 +334,6 @@ public final class RiftUi {
                 return new Reply((m & bit) != 0 ? "muted" : "unmuted", "alert." + RiftLogic.AL_NAMES[Integer.numberOfTrailingZeros(bit)]);
             }
             case "create" -> {
-                if (n == null) return null;
                 if (!canEdit(n, p)) return new Reply("no_edit");
                 String[] why = new String[1];
                 RiftChannel c = eng().create(p, str(msg, "name"), msg.has("team") && msg.get("team").getAsBoolean(), why);
@@ -347,7 +342,6 @@ public final class RiftUi {
                 return new Reply("created", c.name);
             }
             case "join" -> {
-                if (n == null) return null;
                 if (!canEdit(n, p)) return new Reply("no_edit");
                 RiftChannel c = eng().channel(RiftChannel.uuid(str(msg, "id")));
                 if (c == null) return new Reply("channel_gone");
@@ -356,7 +350,6 @@ public final class RiftUi {
                 return new Reply("joined", c.name);
             }
             case "leave" -> {
-                if (n == null) return null;
                 if (!canEdit(n, p)) return new Reply("no_edit");
                 join(n, null, p);
                 return new Reply("left");

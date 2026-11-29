@@ -63,7 +63,6 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         long code;
         boolean primary = true;
         int priority;
-        long rate;
 
         Paired(UUID owner, String name, long code) {
             this.owner = owner;
@@ -252,7 +251,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     long supply(UUID player, @Nullable Paired card, boolean crossDim) {
         if (card != null && !upkeepPaid) return 0;
         long tierRate = ChargeConfig.get(ChargeConfig.PLAYER_RATE[tier]);
-        long cap = Math.min((card == null ? tierRate : ChargeLogic.cardRate(card.rate, tierRate)) - sentTo.getOrDefault(player, 0L),
+        long cap = Math.min(tierRate - sentTo.getOrDefault(player, 0L),
                 ChargeConfig.get(ChargeConfig.THROUGHPUT[tier]) - sentThisTick);
         if (cap <= 0) return 0;
         long have = ChargeLogic.affordable(opStorage.getOPStored(), fee(crossDim));
@@ -601,7 +600,6 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
                 for (Paired c : cards) {
                     c.primary = true;
                     c.priority = 0;
-                    c.rate = 0;
                 }
             }
             default -> {
@@ -678,7 +676,6 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
             t.putLong("code", c.code);
             t.putBoolean("pri", c.primary);
             t.putInt("p", c.priority);
-            t.putLong("r", c.rate);
             l.add(t);
         }
         return l;
@@ -698,7 +695,6 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
             Paired c = new Paired(u, t.getStringOr("n", "?"), t.getLongOr("code", 0L));
             c.primary = t.getBooleanOr("pri", true);
             c.priority = ChargeLogic.clampPriority(t.getIntOr("p", 0));
-            c.rate = Math.max(0, t.getLongOr("r", 0L));
             cards.add(c);
         }
     }

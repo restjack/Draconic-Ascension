@@ -60,7 +60,7 @@ final class RiftChannelNbt {
             if (!(e instanceof CompoundTag ct)) continue;
             UUID u = RiftChannel.uuid(ct.getStringOr("u", ""));
             if (u == null) continue;
-            c.roles.put(u, RiftLogic.Role.saved(ct.getStringOr("rk", ""), ct.getIntOr("r", RiftLogic.Role.MEMBER.ordinal())));
+            c.roles.put(u, RiftLogic.Role.saved(ct.getStringOr("rk", "")));
             c.names.put(u, ct.getStringOr("n", ""));
         }
         for (Tag e : t.getListOrEmpty("log")) e.asString().ifPresent(c.log::addLast);

@@ -482,10 +482,10 @@ public final class RiftLogic {
             return v[clamp(i, 0, v.length - 1)];
         }
 
-        /** Saved by name; saves before the rework kept the old ordinal (3 Send, 4 Receive, 5 Viewer became Member, 6 None). */
-        public static Role saved(String name, int oldOrdinal) {
+        /** Saved by name ("owner", "manager", "member", "none"); anything else reads as Member. */
+        public static Role saved(String name) {
             for (Role r : values()) if (r.key().equals(name)) return r;
-            return oldOrdinal >= 6 ? NONE : oldOrdinal >= 3 ? MEMBER : of(oldOrdinal);
+            return MEMBER;
         }
     }
 

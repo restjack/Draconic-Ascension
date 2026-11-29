@@ -5,7 +5,6 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.restjack.draconicascension.riftcharge.ChargeNet;
 import dev.restjack.draconicascension.riftcharge.RiftCharge;
-import dev.restjack.draconicascension.riftcharge.RiftLink;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.KeyMapping;
@@ -54,10 +53,6 @@ public final class ChargeClient {
             }
         }));
         RiftCharge.openPage = ChargeClient::openPage;
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> {
-            if (RiftLink.is(e.getItemStack().getItem()))
-                e.getToolTip().add(1, Component.translatable("tooltip.draconicascension.rift_link.retired").withStyle(ChatFormatting.RED));
-        });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
             while (PAGE_KEY.consumeClick()) if (Minecraft.getInstance().screen == null) openPage();
         });
