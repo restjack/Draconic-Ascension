@@ -1,0 +1,262 @@
+package dev.restjack.draconicascension.celestial;
+
+import java.util.Locale;
+
+/**
+ * Celestial Manipulator tiers: the pure rules (no Minecraft classes, unit-tested). Tier index 1 = Wyvern, 2 = Draconic,
+ * 3 = Chaotic; index 0 holds Draconic Evolution's own (Drake) numbers for reference only, DA never builds a Drake.
+ */
+public final class CelestialLogic {
+    private CelestialLogic() {}
+
+    public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
+    public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
+
+    /** Actions in screen order (same as DE). Lang / icon key per action. */
+    public static final int CLEAR = 0, RAIN = 1, STORM = 2, SUNRISE = 3, NOON = 4, SUNSET = 5, MOONRISE = 6, MIDNIGHT = 7, MOONSET = 8, SKIP_DAYS = 9;
+    public static final int ACTIONS = 10;
+    public static final String[] KEYS = {"clear", "rain", "storm", "sunrise", "noon", "sunset", "moonrise", "midnight", "moonset", "skip24"};
+    /** Time of day each skip action goes to, as DE (-1 = weather or skip days). */
+    public static final int[] TARGETS = {-1, -1, -1, 0, 5900, 12000, 13000, 17900, 22500, -1};
+    public static final int DAY = 24_000;
+
+    /** Redstone modes. */
+    public static final int RS_OFF = 0, RS_PULSE = 1, RS_STRENGTH = 2, RS_NIGHT = 3;
+    public static final String[] RS_KEYS = {"off", "pulse", "strength", "night"};
+
+    /** Weather lock targets. */
+    public static final int LOCK_OFF = 0, LOCK_CLEAR = 1, LOCK_RAIN = 2, LOCK_STORM = 3;
+    public static final String[] LOCK_KEYS = {"off", "clear", "rain", "storm"};
+
+    /** Time speed choices (clock rate) and their labels; index 3 = normal. */
+    public static final float[] RATES = {0F, 0.25F, 0.5F, 1F, 2F, 4F, 8F};
+    public static final String[] RATE_LABELS = {"0", "1/4", "1/2", "1", "2", "4", "8"};
+    public static final int NORMAL_RATE = 3;
+
+    /** Permission rules. */
+    public static final int RULE_ANYONE = 0, RULE_TEAM = 1, RULE_OP = 2;
+    public static final String[] RULE_NAMES = {"ANYONE", "TEAM", "OP"};
+
+    /** Ticks the weather lock pushes the next natural change out to, set again every second. */
+    public static final int LOCK_HOLD = 6_000;
+    /** Night trigger window (moonrise to just before moonset): skip to sunrise. */
+    public static final int NIGHT_START = 13_000, NIGHT_END = 23_000;
+
+    /** Every tier number, from the config. Arrays are indexed by tier (0 = DE's own, reference only). */
+    public record Tuning(long[] buffer, long[] weatherCost, long[] stormCost, int[] opPerSkippedTick, int[] maxDays, int[] warpRate,
+                         int[] cooldownSeconds, int[] rule, long[] lockPerTick, long speedPerStep) {
+        public static final Tuning DEFAULT = new Tuning(
+                new long[]{8_000_000L, 16_000_000L, 64_000_000L, 256_000_000L},
+                new long[]{256_000, 128_000, 64_000, 32_000},
+                new long[]{384_000, 192_000, 96_000, 48_000},
+                new int[]{320, 160, 80, 40},
+                new int[]{1, 1, 7, 30},
+                new int[]{50, 100, 200, 400},
+                new int[]{60, 30, 10, 0},
+                new int[]{RULE_ANYONE, RULE_ANYONE, RULE_TEAM, RULE_TEAM},
+                new long[]{0, 0, 256, 128},
+                4_096);
+    }
+
+    public static int clamp(int v, int lo, int hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
+    public static int tierOf(int tier) {
+        return clamp(tier, WYVERN, CHAOTIC);
+    }
+
+    // ------------------------------------------------------------------ features per tier
+
+    public static boolean hasLock(int tier) {
+        return tier >= DRACONIC;
+    }
+
+    public static boolean hasSpeed(int tier) {
+        return tier >= CHAOTIC;
+    }
+
+    public static boolean isWeather(int action) {
+        return action >= CLEAR && action <= STORM;
+    }
+
+    public static boolean validAction(int action) {
+        return action >= 0 && action < ACTIONS;
+    }
+
+    // ------------------------------------------------------------------ costs and skips
+
+    /** Game ticks from {@code now} (any clock value) to the given time of day; 0..23,999. */
+    public static long ticksTill(long now, int timeOfDay) {
+        int current = (int) Math.floorMod(now, (long) DAY);
+        return current > timeOfDay ? DAY - (current - timeOfDay) : timeOfDay - current;
+    }
+
+    /** Days the skip button skips, clamped to the tier's longest skip. */
+    public static int days(Tuning u, int tier, int picked) {
+        return clamp(picked, 1, Math.max(1, u.maxDays()[tier]));
+    }
+
+    /** Game ticks an action skips (0 for weather). */
+    public static long skipLength(Tuning u, int tier, int action, long now, int pickedDays) {
+        if (action == SKIP_DAYS) return (long) days(u, tier, pickedDays) * DAY;
+        if (!validAction(action) || TARGETS[action] < 0) return 0;
+        return ticksTill(now, TARGETS[action]);
+    }
+
+    /** OP an action costs right now. */
+    public static long costOf(Tuning u, int tier, int action, long now, int pickedDays) {
+        if (action == STORM) return u.stormCost()[tier];
+        if (isWeather(action)) return u.weatherCost()[tier];
+        return skipLength(u, tier, action, now, pickedDays) * u.opPerSkippedTick()[tier];
+    }
+
+    /**
+     * Ticks to wind on this tick of a skip: the tier's rate, slowing over the last 1,000 ticks (never below 2), never
+     * past the end, never more than the stored OP pays for. 0 = out of power (or already there).
+     */
+    public static long warpStep(Tuning u, int tier, long left, long stored) {
+        if (left <= 0) return 0;
+        int rate = Math.max(1, u.warpRate()[tier]);
+        double tail = Math.min(1D, left / 1000D);
+        long ticks = Math.min(left, Math.max(2, Math.round(rate * tail)));
+        long per = Math.max(1, u.opPerSkippedTick()[tier]);
+        return Math.min(ticks, stored / per);
+    }
+
+    /** Real seconds a skip of {@code length} game ticks takes (about). */
+    public static long skipSeconds(Tuning u, int tier, long length) {
+        return (length / Math.max(1, u.warpRate()[tier]) + 19) / 20 + 1;
+    }
+
+    /** Why an action can't start because of the weather now ("already_clear" ...), or null. */
+    public static String already(int action, boolean raining, boolean thundering) {
+        return switch (action) {
+            case CLEAR -> raining ? null : "already_clear";
+            case RAIN -> raining && !thundering ? "already_raining" : null;
+            case STORM -> raining && thundering ? "already_storming" : null;
+            default -> null;
+        };
+    }
+
+    // ------------------------------------------------------------------ time speed
+
+    public static int rateIndex(int i) {
+        return clamp(i, 0, RATES.length - 1);
+    }
+
+    /** Steps away from normal: 1/2 and 2 = 1, 1/4 and 4 = 2, 0 and 8 = 3. */
+    public static int rateSteps(int i) {
+        return Math.abs(rateIndex(i) - NORMAL_RATE);
+    }
+
+    /** OP per tick to hold a time speed (0 at normal speed). */
+    public static long speedCost(Tuning u, int i) {
+        return rateSteps(i) * u.speedPerStep();
+    }
+
+    /** Index of the rate closest to a clock's rate (to show what the world runs at now). */
+    public static int nearestRate(float rate) {
+        int best = NORMAL_RATE;
+        for (int i = 0; i < RATES.length; i++) if (Math.abs(RATES[i] - rate) < Math.abs(RATES[best] - rate)) best = i;
+        return best;
+    }
+
+    /**
+     * Should DA put a clock's rate back to 1 at server start? Only when DA set it (applied != 1) and nobody changed it
+     * since (it still equals what DA set).
+     */
+    public static boolean resetRate(float applied, float now) {
+        return applied != 1F && Math.abs(applied - now) < 1e-4F;
+    }
+
+    /** A holder that has not checked in for this many game ticks (unloaded, removed) loses its claim. */
+    public static final long CLAIM_STALE = 100;
+
+    /** May {@code me} take or keep a claim (weather lock, time speed) held by {@code holder}, last seen at {@code seen}? */
+    public static boolean mayClaim(String holder, String me, long seen, long now) {
+        return holder == null || holder.isEmpty() || holder.equals(me) || now - seen > CLAIM_STALE || now < seen;
+    }
+
+    // ------------------------------------------------------------------ weather lock
+
+    /** What the lock sets: rain, thunder and the three weather timers. */
+    public record WeatherSet(boolean rain, boolean thunder, int clearTime, int rainTime, int thunderTime) {}
+
+    /** The weather a lock holds, or null for Off. Timers push the next natural change {@link #LOCK_HOLD} ticks out. */
+    public static WeatherSet lockPlan(int lock) {
+        return switch (lock) {
+            case LOCK_CLEAR -> new WeatherSet(false, false, LOCK_HOLD, 0, 0);
+            case LOCK_RAIN -> new WeatherSet(true, false, 0, LOCK_HOLD, LOCK_HOLD);
+            case LOCK_STORM -> new WeatherSet(true, true, 0, LOCK_HOLD, LOCK_HOLD);
+            default -> null;
+        };
+    }
+
+    /** Does the weather now already match the lock? */
+    public static boolean lockMatches(int lock, boolean raining, boolean thundering) {
+        return switch (lock) {
+            case LOCK_CLEAR -> !raining;
+            case LOCK_RAIN -> raining && !thundering;
+            case LOCK_STORM -> raining && thundering;
+            default -> true;
+        };
+    }
+
+    // ------------------------------------------------------------------ redstone
+
+    /** Strength mode: signal 1-10 = action 0-9 in screen order, 11-15 = Stop (-2), 0 = nothing (-1). */
+    public static int actionForStrength(int strength) {
+        if (strength <= 0) return -1;
+        if (strength <= ACTIONS) return strength - 1;
+        return -2;
+    }
+
+    /** Night mode: is it night now (moonrise up to moonset), so a skip to sunrise should start? */
+    public static boolean isNight(long now) {
+        int t = (int) Math.floorMod(now, (long) DAY);
+        return t >= NIGHT_START && t < NIGHT_END;
+    }
+
+    // ------------------------------------------------------------------ permissions
+
+    /**
+     * May this player use the block? {@code op} = permission level 2 or the single-player host.
+     * ANYONE: everyone, unless the owner lock is on (then as TEAM). TEAM: no owner yet, the owner, the owner's team, or
+     * an operator. OP: operators only.
+     */
+    public static boolean mayUse(int rule, boolean lockOn, boolean op, boolean hasOwner, boolean isOwner, boolean sameTeam) {
+        if (op) return true;
+        if (rule == RULE_OP) return false;
+        if (rule == RULE_ANYONE && !lockOn) return true;
+        return !hasOwner || isOwner || sameTeam;
+    }
+
+    public static int ruleOf(String name) {
+        for (int i = 0; i < RULE_NAMES.length; i++) if (RULE_NAMES[i].equalsIgnoreCase(name == null ? "" : name.trim())) return i;
+        return RULE_TEAM;
+    }
+
+    // ------------------------------------------------------------------ display
+
+    /** Comparator: 15 while running, else stored charge 0-14 (as DE's). */
+    public static int comparator(boolean running, long stored, long max) {
+        if (running) return 15;
+        if (max <= 0 || stored <= 0) return 0;
+        return (int) Math.min(14, stored * 14 / max);
+    }
+
+    /** "06:30" from a clock value (tick 0 = 06:00). */
+    public static String clock(long time) {
+        long t = Math.floorMod(time, (long) DAY);
+        long h = (t / 1000 + 6) % 24, m = (t % 1000) * 60 / 1000;
+        return String.format(Locale.ROOT, "%02d:%02d", h, m);
+    }
+
+    public static String num(long v) {
+        if (v < 10_000) return String.format(Locale.ROOT, "%,d", v);
+        if (v < 1_000_000) return String.format(Locale.ROOT, "%.1fk", v / 1e3);
+        if (v < 1_000_000_000) return String.format(Locale.ROOT, "%.1fM", v / 1e6);
+        return String.format(Locale.ROOT, "%.1fB", v / 1e9);
+    }
+}

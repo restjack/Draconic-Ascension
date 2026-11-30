@@ -1,0 +1,14 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "draconicevolution:block/celestial_manipulator"
+      }
+    },
+    {
+      "apply": {
+        "model": "draconicascension:block/celestial/draconic_plinth"
+      }
+    }
+  ]
+}

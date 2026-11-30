@@ -56,9 +56,11 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.drakegear.DrakeGear.register(modBus, container); // Drake gear from Netherite (job 04)
         dev.restjack.draconicascension.scythe.Scythes.register(modBus, container); // Draconic Scythe + Looting modules (job 10)
         dev.restjack.draconicascension.sensor.Sensors.register(modBus, container); // Draconic Sensor (job 09)
+        dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
             dev.restjack.draconicascension.generator.client.GeneratorClient.register(modBus);
+            dev.restjack.draconicascension.celestial.client.CelestialClient.register(modBus);
             dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.register(modBus);
             dev.restjack.draconicascension.catalyst.client.CatalystClient.register(modBus);
             dev.restjack.draconicascension.ward.client.WardClient.register(modBus);

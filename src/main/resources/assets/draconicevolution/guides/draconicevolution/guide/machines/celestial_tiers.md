@@ -1,0 +1,64 @@
+---
+navigation:
+  title: "Celestial Manipulator Tiers"
+  parent: machines/index.md
+  icon: draconicascension:chaotic_celestial_manipulator
+  position: 7
+item_ids:
+  - draconicascension:wyvern_celestial_manipulator
+  - draconicascension:draconic_celestial_manipulator
+  - draconicascension:chaotic_celestial_manipulator
+---
+
+# Celestial Manipulator Tiers
+
+Draconic's own [Celestial Manipulator](celestial_manipulator.md) is the Drake tier. Fusion turns it into a Wyvern,
+then a Draconic, then a Chaotic one. Each tier does everything the one below does, cheaper, and adds something.
+
+Time and weather are shared by every dimension on the server, so every tier changes them for everyone.
+
+| Tier | Buffer | Clear / rain | Storm | Per tick of time skipped (a day) | Longest skip |
+|---|---|---|---|---|---|
+| Drake (Draconic's) | 8M | 256k | 384k | 320 OP (7.7M) | 1 day |
+| Wyvern | 16M | 128k | 192k | 160 OP (3.8M) | 1 day |
+| Draconic | 64M | 64k | 96k | 80 OP (1.9M) | 7 days |
+| Chaotic | 256M | 32k | 48k | 40 OP (0.96M) | 30 days |
+
+Weather changes at once. A skip needs its whole cost stored before it starts, then winds the clock forward (faster on
+higher tiers); Stop ends it early. After each run there is a short cooldown (30 / 10 / 0 seconds; operators skip it).
+
+## Wyvern: redstone
+
+The redstone button picks what a signal does:
+- **Pulse**: a signal turning on runs the action shown next to it (click it to pick another).
+- **Strength**: signal 1 to 10 runs the action in the order of the buttons (1 = clear ... 10 = skip days); 11 to 15 = Stop.
+- **Night**: while powered, it skips to sunrise every time night falls.
+
+## Draconic: weather lock and longer skips
+
+**Weather lock** holds clear skies, rain or a storm for as long as it has power (256 OP per tick). The weather never
+changes on its own while it holds. Without power the lock pauses and the weather goes back to normal. Only one lock
+works at a time on a server; another one says who holds it. The **Skip days** button skips 1 to 7 days (pick with - and +).
+
+## Chaotic: time speed
+
+**Time speed** makes the day run at 0 (stopped), 1/4, 1/2, 1, 2, 4 or 8 times its normal speed: 4,096 OP per tick for each
+step away from normal (1/2 and 2 = 4,096; 1/4 and 4 = 8,192; 0 and 8 = 12,288). Weather lock costs 128 OP per tick here,
+and skips go up to 30 days.
+
+Only the day length changes: machines, crops and mobs get no extra ticks, so crops do not grow faster. Shorter nights
+and longer days do help anything that runs on daylight. The day goes back to normal when you pick 1, when the power runs
+out, when the block is broken or unloaded, or when the server stops. One block holds time speed at a time.
+
+## Who may use it
+
+Set per tier in `config/draconicascension-celestial.toml`. By default anyone may use a Wyvern (its owner can lock it),
+while a Draconic or Chaotic can only be used by its owner (whoever placed it), their team (FTB Teams, a scoreboard team
+or a `/rift party`) and operators. A server can make a tier operators only. In single player you can always use it.
+
+The **Chat** toggle tells everyone who changed the time or weather. A comparator reads 15 while a skip runs, otherwise
+how full it is. Breaking it keeps its OP and settings, and so does each upgrade.
+
+<Recipe id="draconicascension:celestial/wyvern_celestial_manipulator" />
+<Recipe id="draconicascension:celestial/draconic_celestial_manipulator" />
+<Recipe id="draconicascension:celestial/chaotic_celestial_manipulator" />

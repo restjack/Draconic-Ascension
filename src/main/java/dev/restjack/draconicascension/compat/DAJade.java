@@ -34,6 +34,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeGadgets.register(registration); // Compact Energy Core + Rift Magnet (1.4.0)
         DAJadeGenerator.register(registration); // Compact Generator
         DAJadeCrop.register(registration); // Chaos Crux, Chaos Feeder, planters growing Chaos Seeds
+        DAJadeCelestial.register(registration); // Celestial Manipulator tiers
     }
 
     @Override
@@ -42,6 +43,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeGadgets.registerClient(registration);
         DAJadeGenerator.registerClient(registration);
         DAJadeCrop.registerClient(registration);
+        DAJadeCelestial.registerClient(registration);
     }
 
     enum Data implements IServerDataProvider<BlockAccessor> {
