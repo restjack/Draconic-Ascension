@@ -8,6 +8,7 @@ import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.restjack.draconicascension.DAContent;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.export.ExportFilter;
 import dev.restjack.draconicascension.monitor.CoreMonitorGui;
 import dev.restjack.draconicascension.monitor.CoreMonitorMenu;
 import dev.restjack.draconicascension.monitor.TileCoreMonitor;
@@ -39,7 +40,8 @@ import java.util.function.Supplier;
  * first title screen, it sets a 1280x720 window at GUI scale 2 and, shot by shot, draws each screen in place of the
  * title screen on sample data (no world, no player, no server; packets to the server are dropped). Each shot is cropped
  * to the screen's window plus a 4 GUI pixel margin and saved as {@code screen-export/<name>.png}; then it deletes the
- * request and quits. A non-empty request file lists name prefixes, one per line, to export only those shots.
+ * request and quits. A non-empty request file lists name prefixes, one per line, to export only those shots
+ * ({@link ExportFilter}). With {@code shape-export.request} there too, the shape export runs first, then this one.
  * <p>
  * Screens are drawn, not opened with setScreen: their tick needs a world and a player (container screens) or closes the
  * screen when the block is missing. Shots come from {@link #SOURCES}: classes with {@code public static List<Shot>
@@ -60,6 +62,10 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.ward.client.WardShots",
             "dev.restjack.draconicascension.fusion.FusionShots",
             "dev.restjack.draconicascension.solar.client.SolarShots",
+            "dev.restjack.draconicascension.generator.client.GeneratorShots",
+            "dev.restjack.draconicascension.grinder.client.GrinderShots",
+            "dev.restjack.draconicascension.celestial.client.CelestialShots",
+            "dev.restjack.draconicascension.gadget.client.SensorShots",
     };
     private static final int WARMUP = 30, PER_SHOT = 10, TAIL = 30, MARGIN = 4;
     private static boolean active, done;
@@ -90,10 +96,10 @@ public final class ScreenExport {
         if (!Files.exists(request)) return;
         active = true;
         try {
-            List<String> only = Files.readAllLines(request).stream().map(String::trim).filter(s -> !s.isEmpty()).toList();
+            List<String> only = ExportFilter.prefixes(Files.readAllLines(request));
             Files.createDirectories(dir.resolve("screen-export"));
             bindItemComponents();
-            for (Shot s : allShots()) if (only.isEmpty() || only.stream().anyMatch(s.name()::startsWith)) shots.add(s);
+            shots.addAll(ExportFilter.pick(allShots(), Shot::name, only));
             DraconicAscension.LOG.info("Screen export: {} shots", shots.size());
             mc.getWindow().setWindowed(1280, 720);
             mc.options.guiScale().set(2);

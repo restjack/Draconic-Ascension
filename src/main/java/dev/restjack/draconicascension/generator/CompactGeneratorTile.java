@@ -82,7 +82,7 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
     private double burnBuffer, makeBuffer;
     private int lastComparator = -1;
     /** Client: fan angle and speed for the renderer (DE's speeds per mode). */
-    private static final float[] FAN_SPEED = {0.3F, 0.4F, 0.6F, 0.8F, 1.0F};
+    public static final float[] FAN_SPEED = {0.3F, 0.4F, 0.6F, 0.8F, 1.0F};
     public float fanAngle, fanSpeed;
 
     public CompactGeneratorTile(BlockPos pos, BlockState state) {

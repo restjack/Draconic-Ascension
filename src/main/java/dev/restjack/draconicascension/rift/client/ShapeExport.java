@@ -1,35 +1,72 @@
 package dev.restjack.draconicascension.rift.client;
 
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
-import com.google.gson.Gson;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.DraconicAscension;
-import dev.restjack.draconicascension.rift.RiftLogic;
+import dev.restjack.draconicascension.export.ExportFilter;
+import dev.restjack.draconicascension.export.ShapeWriter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Dev tool (owner 2026-11-28): records the Rift Crystal's renderer geometry frame by frame for the wiki's 3D viewer, so
- * the viewer plays back exactly what {@link RiftModel} draws instead of a hand-made copy. Does nothing unless the file
- * {@code shape-export.request} sits in the game folder (in dev: {@code run/client}); then on the first title screen it
- * writes {@code shape-export/} next to it, deletes the request and closes the game.
+ * Dev tool (owner 2026-11-28, generic since job 13): records block renderers' geometry frame by frame for the wiki's
+ * 3D viewer, so the viewer plays back exactly what the game draws instead of a hand-made copy. Does nothing unless the
+ * file {@code shape-export.request} sits in the game folder (in dev: {@code run/client}); then on the first title
+ * screen it writes {@code shape-export/} next to it and deletes the request. An empty request exports every model; a
+ * non-empty one lists name prefixes, one per line ({@link ExportFilter}). It then closes the game, unless
+ * {@code screen-export.request} is there too: then the screen export runs next and closes it.
  * <p>
- * Output: {@code rift_crystal.json} (batches with render type, vertex count, uv and colour per vertex, the portal plane
- * matrix per frame, beam ends) and {@code rift_crystal.bin} (float32 little-endian xyz per vertex, frame after frame).
+ * Models come from {@link #SOURCES}: classes with {@code public static List<ShapeExport.Source> sources()}, looked up by
+ * name so a missing one is skipped. Per model: {@code <name>.json} (batches with render type, vertex count, uv and
+ * colour per vertex, plus the source's own fields) and {@code <name>.bin} (float32 little-endian xyz per vertex, frame
+ * after frame); see {@link ShapeWriter}.
  */
 public final class ShapeExport {
-    private static final int FRAMES = 200; // 10 s at 20 ticks per second
+    /** One exported model. */
+    public interface Source {
+        /** File name, no extension. */
+        String name();
+
+        default int frames() {
+            return 200; // 10 s at 20 ticks per second
+        }
+
+        default int ticksPerFrame() {
+            return 1;
+        }
+
+        /** Fields written first (block, tier, ...). */
+        void head(JsonObject meta);
+
+        /** Draws one frame into the capture. */
+        void emit(MultiBufferSource buffers, int frame);
+
+        /** Fields recorded once per frame (each becomes an array, one entry per frame); null for none. */
+        default JsonObject perFrame(int frame) {
+            return null;
+        }
+
+        /** Fields written last. */
+        default void tail(JsonObject meta) {}
+    }
+
+    private static final String[] SOURCES = {
+            "dev.restjack.draconicascension.rift.client.RiftShapes",
+            "dev.restjack.draconicascension.generator.client.GeneratorShapes",
+            "dev.restjack.draconicascension.grinder.client.GrinderShapes",
+            "dev.restjack.draconicascension.pedestal.client.PedestalShapes",
+    };
     private static boolean done;
 
     private ShapeExport() {}
@@ -45,79 +82,81 @@ public final class ShapeExport {
         if (!Files.exists(request)) return;
         done = true;
         try {
-            export(dir.resolve("shape-export"));
+            List<String> only = ExportFilter.prefixes(Files.readAllLines(request));
+            export(dir.resolve("shape-export"), only);
             Files.delete(request);
         } catch (Exception e) {
             DraconicAscension.LOG.error("Shape export failed", e);
         }
-        mc.stop();
+        // both requests: the screen export runs next and quits when it is done
+        if (!Files.exists(dir.resolve("screen-export.request"))) mc.stop();
     }
 
-    private static void export(Path out) throws IOException {
-        Files.createDirectories(out);
-        int tier = RiftLogic.DRACONIC, colour = RiftLogic.COLOURS[0], flow = 5;
-        RiftModel model = new RiftModel(false);
-        JsonObject meta = new JsonObject();
-        meta.addProperty("block", "draconic_rift_crystal");
-        meta.addProperty("tier", tier);
-        meta.addProperty("colour", colour);
-        meta.addProperty("flow", flow);
-        meta.addProperty("frames", FRAMES);
-        meta.addProperty("ticksPerFrame", 1);
-        JsonArray portal = new JsonArray();
-        int[] counts = null;
-        try (FileChannel ch = FileChannel.open(out.resolve("rift_crystal.bin"), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-            for (int f = 0; f < FRAMES; f++) {
-                ExtractedModel.Capture capture = new ExtractedModel.Capture();
-                model.emit(capture, tier, colour, true, f, 0F, flow);
-                ExtractedModel m = capture.finish();
-                if (counts == null) {
-                    counts = new int[m.batches().size()];
-                    JsonArray batches = new JsonArray();
-                    for (int b = 0; b < counts.length; b++) {
-                        ExtractedModel.Batch batch = m.batches().get(b);
-                        counts[b] = batch.vertices().size();
-                        JsonObject o = new JsonObject();
-                        o.addProperty("type", String.valueOf(batch.type()));
-                        o.addProperty("vertices", counts[b]);
-                        JsonArray uv = new JsonArray(), col = new JsonArray();
-                        for (ExtractedModel.Vertex v : batch.vertices()) {
-                            uv.add(v.u());
-                            uv.add(v.v());
-                            col.add(v.color());
-                        }
-                        o.add("uv", uv);
-                        o.add("colour", col);
-                        batches.add(o);
-                    }
-                    meta.add("batches", batches);
-                }
-                int total = 0;
-                for (ExtractedModel.Batch b : m.batches()) total += b.vertices().size();
-                ByteBuffer buf = ByteBuffer.allocate(total * 12).order(ByteOrder.LITTLE_ENDIAN);
-                for (int b = 0; b < m.batches().size(); b++) {
-                    var verts = m.batches().get(b).vertices();
-                    if (b >= counts.length || verts.size() != counts[b]) throw new IllegalStateException("vertex count changed at frame " + f);
-                    for (ExtractedModel.Vertex v : verts) buf.putFloat(v.x()).putFloat(v.y()).putFloat(v.z());
-                }
-                buf.flip();
-                ch.write(buf);
-                float[] mat = RiftModel.portalMatrix(tier, f).get(new float[16]);
-                JsonArray a = new JsonArray();
-                for (float x : mat) a.add(x);
-                portal.add(a);
+    private static List<Source> allSources() {
+        List<Source> all = new ArrayList<>();
+        for (String name : SOURCES) {
+            try {
+                @SuppressWarnings("unchecked")
+                List<Source> list = (List<Source>) Class.forName(name).getMethod("sources").invoke(null);
+                all.addAll(list);
+            } catch (ClassNotFoundException e) {
+                DraconicAscension.LOG.info("Shape export: no {}", name);
+            } catch (Throwable e) {
+                DraconicAscension.LOG.error("Shape export: {} failed", name, e);
             }
         }
-        meta.add("portalMatrix", portal);
-        meta.addProperty("portalRadius", RiftModel.portalR(tier) * 0.9F);
-        // the beam crystal -> portal (RiftBeamFX.update): a Draconic particle, not part of the model capture
-        JsonObject beam = new JsonObject();
-        beam.addProperty("y0", RiftModel.centre(tier) + 0.2);
-        beam.addProperty("y1", RiftModel.portalY(tier));
-        beam.addProperty("width", 0.06);
-        beam.addProperty("power", 0.35 + flow * 0.08);
-        meta.add("beam", beam);
-        Files.writeString(out.resolve("rift_crystal.json"), new Gson().toJson(meta));
-        DraconicAscension.LOG.info("Shape export: {} frames written to {}", FRAMES, out);
+        return all;
+    }
+
+    private static void export(Path out, List<String> only) throws IOException {
+        Files.createDirectories(out);
+        List<Source> sources = ExportFilter.pick(allSources(), Source::name, only);
+        DraconicAscension.LOG.info("Shape export: {} models", sources.size());
+        for (Source s : sources) {
+            try {
+                write(out, s);
+                DraconicAscension.LOG.info("Shape export: {} frames of {} written to {}", s.frames(), s.name(), out);
+            } catch (Throwable e) {
+                DraconicAscension.LOG.error("Shape export: {} failed", s.name(), e);
+            }
+        }
+    }
+
+    private static void write(Path out, Source s) throws IOException {
+        JsonObject head = new JsonObject();
+        s.head(head);
+        ShapeWriter writer;
+        try (FileChannel ch = FileChannel.open(out.resolve(s.name() + ".bin"), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+            writer = new ShapeWriter(ch, head, s.frames(), s.ticksPerFrame());
+            for (int f = 0; f < s.frames(); f++) {
+                ExtractedModel.Capture capture = new ExtractedModel.Capture();
+                s.emit(capture, f);
+                writer.frame(batches(capture.finish()), s.perFrame(f));
+            }
+        }
+        JsonObject tail = new JsonObject();
+        s.tail(tail);
+        Files.writeString(out.resolve(s.name() + ".json"), writer.finish(tail));
+    }
+
+    /** The capture on plain arrays for the writer. */
+    private static List<ShapeWriter.Batch> batches(ExtractedModel m) {
+        List<ShapeWriter.Batch> out = new ArrayList<>(m.batches().size());
+        for (ExtractedModel.Batch b : m.batches()) {
+            int n = b.vertices().size();
+            float[] xyz = new float[n * 3], uv = new float[n * 2];
+            int[] col = new int[n];
+            for (int i = 0; i < n; i++) {
+                ExtractedModel.Vertex v = b.vertices().get(i);
+                xyz[i * 3] = v.x();
+                xyz[i * 3 + 1] = v.y();
+                xyz[i * 3 + 2] = v.z();
+                uv[i * 2] = v.u();
+                uv[i * 2 + 1] = v.v();
+                col[i] = v.color();
+            }
+            out.add(new ShapeWriter.Batch(String.valueOf(b.type()), xyz, uv, col));
+        }
+        return out;
     }
 }

@@ -487,6 +487,8 @@ The build compiles against other mods' jars that are not in this repo. Put these
 - CC: Tweaked forge-api, core-api and common-api (maven.squiddev.cc)
 - FTB Teams and FTB Chunks (NeoForge, maven.ftb.dev)
 
+Dev tools for the wiki (3D viewer shapes and screen shots): see [docs/EXPORTS.md](docs/EXPORTS.md).
+
 ## Credits
 
 - **Draconic Evolution** and **Brandon's Core**: brandon3055 and the Draconic-Inc team. This add-on builds on their mod
