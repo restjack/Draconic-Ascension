@@ -1,0 +1,103 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#top"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        3,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#foot",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#foot",
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#foot",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#foot",
+          "cullface": "west"
+        },
+        "down": {
+          "texture": "#foot",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#foot"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        3,
+        2.5
+      ],
+      "to": [
+        13.5,
+        13,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#column"
+        },
+        "south": {
+          "texture": "#column"
+        },
+        "west": {
+          "texture": "#column"
+        },
+        "east": {
+          "texture": "#gauge"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        13,
+        0
+      ],
+      "to": [
+        16,
+        15,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#plate_side"
+        },
+        "south": {
+          "texture": "#plate_side"
+        },
+        "east": {
+          "texture": "#plate_side"
+        },
+        "west": {
+          "texture": "#plate_side"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#foot"
+        }
+      }
+    }
+  ]
+}

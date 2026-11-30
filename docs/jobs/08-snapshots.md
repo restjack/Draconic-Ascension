@@ -10,6 +10,12 @@
 - Snapshot code may be copied from Evo Tweaks (public repo `restjack/Evo-Tweaks`, same author, its portal snapshots);
   DA must not depend on Evo Tweaks.
 
+### Decided in step 1 (Eli, recommendations taken)
+
+Everything in `docs/jobs/08-plan.md` (pictures 192x128 PNG per server and point, 400 per server / 64 MB / 32 loaded;
+a textured quad on the portal; day/night tint and the stale badge yes). The 6-face cubemap costs real FPS and is left
+for Eli.
+
 ## Not decided yet
 
 1. Image size/format, where on disk (per server, per point), and a cap on disk use.

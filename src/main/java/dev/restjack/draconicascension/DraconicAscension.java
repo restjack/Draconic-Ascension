@@ -58,6 +58,8 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.sensor.Sensors.register(modBus, container); // Draconic Sensor (job 09)
         dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
         dev.restjack.draconicascension.grinder.MobGrinders.register(modBus, container); // Mob Grinder tiers (job 12)
+        dev.restjack.draconicascension.pedestal.Pedestals.register(modBus, container); // Advanced Dislocator Pedestal
+        dev.restjack.draconicascension.tablet.Tablets.register(modBus); // Draconic Tablet (job 07)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
             dev.restjack.draconicascension.generator.client.GeneratorClient.register(modBus);
@@ -71,6 +73,9 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.riftcharge.client.ChargeClient.register(modBus);
             dev.restjack.draconicascension.gadget.client.GadgetClient.register(modBus); // gadget screens + magnet area
             dev.restjack.draconicascension.drakegear.client.DrakeGearClient.register(modBus); // Drake gear models
+            dev.restjack.draconicascension.pedestal.client.PedestalClient.register(modBus); // pedestal renderer + screen
+            dev.restjack.draconicascension.tablet.client.TabletClient.register(modBus); // tablet keys, screens, wheel
+            dev.restjack.draconicascension.picture.client.PictureClient.register(modBus); // point pictures (job 08)
         }
     }
 

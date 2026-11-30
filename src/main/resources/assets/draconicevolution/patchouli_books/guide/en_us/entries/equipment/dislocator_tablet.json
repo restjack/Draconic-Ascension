@@ -1,0 +1,51 @@
+{
+  "name": "Draconic Tablet",
+  "icon": "draconicascension:draconic_dislocator_tablet",
+  "category": "draconicevolution:equipment",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A handheld Dislocator Pedestal: opens a walk-through portal $(l)in front of you$() to a saved point.$(br2)Active points: Drake $(l)1$(), Wyvern $(l)4$(), Draconic $(l)16$(), Chaotic $(l)all$(). Portals at once: 1 / 1 / 2 / 3. Draconic and up cross dimensions. Storage has no limit."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Keys",
+      "text": "$(l)Right-click$() or $(l)Alt+T$(): the screen.$(br)Hold $(l)`$(): the quick wheel. Point, let go to open; the middle cancels; scroll for pages. Inner ring: Back, Recall home.$(br)$(l)Alt+B$(): Back. $(l)Alt+H$(): Recall home.$(br2)They work held, or worn in a charm slot (Curios). Change them in Controls."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Screen",
+      "text": "$(l)Points$(): search, sort, ★ favourite, ⌂ home, ✔ active, icon (other hand), remove.$(br)$(l)Capture$(): save where you stand.$(br)$(l)Portal$(): Open, Back, Recall home, Party portal, open portals, cooldown.$(br)$(l)Settings$(): home pedestal, Auto-sync, Ask before crossing, Pets, hotkeys."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Portals",
+      "text": "1x2, 2 blocks in front, facing you; else 3 in front, then to the side. Air only, nothing replaced. Loads the far side first, needs a safe landing and no other team's claim or ward. Open 10 s; only you go through (pets too). Sets your Back point.$(br2)Charge is taken when it opens: a failed one is free. 15 s cooldown."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Home and party",
+      "text": "$(l)Recall home$() (Draconic+): to the ⌂ point, else the home pedestal's front.$(br2)$(l)Party portal$() (Chaotic): 2x3, 20 s, x2 cost; your team can follow.$(br2)Cost: 50,000 OP + 25 per block, x4 to another dimension."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pictures",
+      "text": "$(l)Capture$() takes the point's picture at once; $(l)Retake picture$() takes a new one of the point you stand at (4 blocks). Others get theirs on your first arrival.$(br2)Shown on the portals, the wheel and the Points page; click the picture to $(l)Refresh$() it next visit. $(l)Show pictures$() (Settings) hides them. Kept on your computer."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Sync",
+      "text": "$(l)Shift + right-click$() a pedestal with the tablet: it becomes the home pedestal and both lists sync. Or the pedestal's $(l)Sync tablet$() button. Removals and renames spread; the newest edit wins. Auto-sync runs when the screen or wheel opens.$(br2)Charge: Rift Charger, Draconic chargers, Link Cards. It never gives OP out."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "draconicascension:tablet/drake_dislocator_tablet"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Upgrades",
+      "text": "Each tier is made by fusion from the one below (see JEI); points, settings and charge are kept.$(br2)Charge: Drake 2M, Wyvern 8M, Draconic 32M, Chaotic 128M OP.$(br2)Server config: the $(l)[tablet]$() section of $(l)draconicascension-pedestal.toml$()."
+    }
+  ]
+}

@@ -77,6 +77,52 @@ abstract class GadgetView implements GuiProvider {
         return false;
     }
 
+    /** Adds this view's state (page, sort, search...) to every message sent up, including "get". */
+    void decorate(JsonObject msg) {}
+
+    /** A key pressed while no text field has focus (number keys, Tab). True = used. */
+    boolean keyPressed(int key) {
+        return false;
+    }
+
+    /** A text field has focus: keys go to it, not to {@link #keyPressed}. */
+    boolean typing() {
+        return false;
+    }
+
+    /** No window background, heading or theme / info buttons (the pedestal's wheel): the darkened world shows behind. */
+    boolean frameless() {
+        return false;
+    }
+
+    /** Does the game pause behind this screen in single player (the tablet's wheel: no, so you can walk). */
+    boolean pauses() {
+        return true;
+    }
+
+    /** The screen closed (the tablet's wheel gives the movement keys back). */
+    void closed() {}
+
+    /** A key came up (the tablet's hold-to-pick wheel). True = used. */
+    boolean keyReleased(net.minecraft.client.input.KeyEvent event) {
+        return false;
+    }
+
+    /** Is the screen still about something that exists: by default the block is there and within 15 blocks (job 07 hook). */
+    boolean stillValid(Minecraft mc) {
+        return mc.level != null && mc.player != null && stillThere(mc.level.getBlockEntity(pos)) && mc.player.distanceToSqr(pos.getCenter()) <= 15 * 15;
+    }
+
+    /** Sends a message up: by default the gadget screen packet with this block's position (job 07 hook: the tablet's own packet). */
+    void transmit(JsonObject msg) {
+        GadgetClient.send(pos, msg);
+    }
+
+    /** Is this state for this screen: by default the same block position (job 07 hook). */
+    boolean accepts(JsonObject msg) {
+        return msg.has("x") && msg.get("x").getAsInt() == pos.getX() && msg.get("y").getAsInt() == pos.getY() && msg.get("z").getAsInt() == pos.getZ();
+    }
+
     Component title() {
         var level = Minecraft.getInstance().level;
         return level == null ? Component.empty() : level.getBlockState(pos).getBlock().getName();
@@ -84,6 +130,7 @@ abstract class GadgetView implements GuiProvider {
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
+        if (frameless()) return new GuiElement<>(gui);
         GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
         GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
         Constraints.bind(bg, root.getContentElement());
@@ -93,7 +140,14 @@ abstract class GadgetView implements GuiProvider {
     @Override
     public void buildGui(ModularGui gui) {
         gui.initStandardGui(width(), height());
+        if (!pauses()) gui.setPauseScreen(false);
         GuiElement<?> root = gui.getRoot();
+        if (frameless()) {
+            build(root);
+            gui.onTick(this::tick);
+            send("get");
+            return;
+        }
         tk.createHeading(root, gui.getGuiTitle(), true);
         ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
         buttons.addButton(e -> ScreenKit.themeButton(tk, e, this::say));
@@ -241,12 +295,13 @@ abstract class GadgetView implements GuiProvider {
     }
 
     void send(String action, JsonObject msg) {
+        decorate(msg);
         msg.addProperty("a", action);
-        GadgetClient.send(pos, msg);
+        transmit(msg);
     }
 
     void receive(JsonObject msg) {
-        if (msg.get("x").getAsInt() != pos.getX() || msg.get("y").getAsInt() != pos.getY() || msg.get("z").getAsInt() != pos.getZ()) return;
+        if (!accepts(msg)) return;
         s = msg;
         loaded = true;
         onReceive();

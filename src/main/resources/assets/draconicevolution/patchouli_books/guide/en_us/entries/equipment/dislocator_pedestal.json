@@ -1,0 +1,56 @@
+{
+  "name": "Advanced Dislocator Pedestal",
+  "icon": "draconicascension:draconic_dislocator_pedestal",
+  "category": "draconicevolution:equipment",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Opens walk-through portals to your saved points, in a ring 3 blocks around it. They rise from the floor and sink back when closed.$(br2)Spots: Drake $(l)1$() (3 wide, in front), Wyvern $(l)4$() (3 wide), Draconic $(l)8$() (2 wide), Chaotic $(l)10$() (1 wide). All 3 tall. Draconic and Chaotic reach other dimensions."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wheel",
+      "text": "$(l)Right-click$() the pedestal: the wheel. Outer ring: the spots; click to open (or close), right-click to $(l)Locate$(). Inner ring: $(l)Back$(), $(l)Manage$(), $(l)Close all$(). The middle shows the cost or the wait; click it to cancel.$(br2)$(l)Sneak + right-click$() with an empty hand: the full screen. Keys $(l)1-0$() open spots 1-10."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Screen",
+      "text": "$(l)Portals$(): the ring and the spots; drag a row onto the ring to move it.$(br)$(l)Points$(): all points, search, sort, favourites, icons (hold an item, click Icon), Spot, Remove.$(br)$(l)Add points$(): tick a Dislocator's locations.$(br)$(l)Power$(), $(l)Settings$() (incl. Pets + leashed)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Points",
+      "text": "Add points page: click the slot to pick a Dislocator you carry, tick, press Add. Or right-click the pedestal with a $(l)Dislocator$() / $(l)Advanced Dislocator$(). It stays with you.$(br2)$(l)Back$(): where you last left through a pedestal portal; one per player.$(br2)$(l)Listed for my team$() + $(l)Add team pedestals$(): two-way portals."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Tablet sync",
+      "text": "A $(l)Draconic Tablet$() syncs with a pedestal: $(l)shift + right-click$() the pedestal with it, or press $(l)Sync tablet$() on the Add points page. The pedestal becomes the tablet's home pedestal; new points go both ways, removals and renames spread (the newest edit wins). Only someone who may change the pedestal can sync."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pictures",
+      "text": "Each point gets a $(l)picture$() of its far side, taken on your computer the first time you arrive there; only you see it. It shows on the open portal, the wheel and the Points page, darker at night.$(br2)$(l)Refresh$(): a new one next visit. Badges: $(l)old$() (14+ days), $(l)moved$(). $(l)Show pictures$() (Settings) hides them, for you only."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Opening",
+      "text": "Each block of a spot must be air. The far side loads first: nobody goes through until it has. It needs a safe landing and no other team's claim or locked Ward there (a ward counts only while its crystal is loaded). A failed check refunds all the OP.$(br2)Open for 10 s, or longer with $(l)Hold open$(). Mounts come along; leashed animals and pets too (Pets + leashed on)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Power",
+      "text": "Opening: 50,000 OP + 25 per block, x4 to another dimension. Hold open: 20,000 OP/t.$(br2)10M OP buffer: cables, a Crystal Binder link, a Rift channel, or a charged capacitor (right-click it on, or the Power page's slot: click to put in or take out).$(br2)Redstone 15 while loading or open; comparator 8 / 15. CC: Tweaked peripheral $(l)dislocator_pedestal$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "draconicascension:pedestal/drake_dislocator_pedestal"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Upgrades",
+      "text": "Each tier is made by fusion from the tier below (see JEI), which keeps its points, settings and stored OP.$(br2)Who can use it: Private, Team (default) or Public. Only the owner, their team or an op changes settings.$(br2)Server config: $(l)draconicascension-pedestal.toml$()."
+    }
+  ]
+}

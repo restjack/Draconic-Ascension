@@ -1,0 +1,42 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:drake_dislocator_pedestal",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:dislocator_receptacle"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:dislocator_receptacle"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:ender_eye"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:ender_eye"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:wyvern_dislocator_pedestal"
+  },
+  "techLevel": "wyvern",
+  "totalEnergy": 16000000
+}

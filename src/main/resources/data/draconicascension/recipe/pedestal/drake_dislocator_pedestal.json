@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OAO",
+    "CPC",
+    "OBO"
+  ],
+  "key": {
+    "O": "draconicevolution:infused_obsidian",
+    "A": "draconicevolution:advanced_dislocator",
+    "C": "draconicevolution:draconium_core",
+    "P": "draconicevolution:dislocator_pedestal",
+    "B": "draconicevolution:draconium_block"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_dislocator_pedestal"
+  }
+}

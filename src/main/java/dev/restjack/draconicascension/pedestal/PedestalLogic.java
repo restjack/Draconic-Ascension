@@ -1,0 +1,292 @@
+package dev.restjack.draconicascension.pedestal;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Advanced Dislocator Pedestal maths, with no Minecraft classes so the unit tests can run it: tiers, the portal spots
+ * around the pedestal, opening costs, access, the blocked rule, the landing search, redstone and comparator values.
+ * <p>
+ * Spots sit on a square ring at {@code ringRadius} (3) around the pedestal: the middle 5 cells of each side, corners
+ * open, the 5x5 inside free. Offsets use the pedestal's own frame: {@code r} to its right, {@code f} out of its front.
+ */
+public final class PedestalLogic {
+    private PedestalLogic() {}
+
+    public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
+    public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
+    /** Use access: owner only, owner's team (default), anyone. */
+    public static final int PRIVATE = 0, TEAM = 1, PUBLIC = 2;
+    public static final String[] ACCESS_KEYS = {"private", "team", "public"};
+    /** Cells on each side of the ring that may hold a portal (the middle 5, -2..2). */
+    public static final int SIDE_CELLS = 5;
+    /** Most spots any config may ask for: 4 sides x 5 one-wide cells. */
+    public static final int MAX_SPOTS = 4 * SIDE_CELLS;
+    /** A point added with "Add this pedestal" lands this many blocks in front of that pedestal, facing it. */
+    public static final int PEDESTAL_POINT_DISTANCE = 2;
+
+    /** Every number the config sets. Arrays are per tier (4). */
+    public record Tuning(int[] spots, int[] width, int height, int ringRadius, boolean[] crossDimension, int[] openTicks,
+                         long holdOpenPerTick, long openingCost, long perBlock, double crossDimMultiplier,
+                         long buffer, long capacitorFeed, long riftFeed,
+                         int loadTimeout, int landingSearchRadius, int maxSafeFall, int ticketRadius, int ticketLinger,
+                         boolean bringPets, int petRadius, int leashRadius, boolean allowMobs, int arrivalCooldown,
+                         boolean respectWards, boolean respectFtbClaims, int defaultAccess, int maxPoints) {
+        public static final Tuning DEFAULT = new Tuning(
+                new int[]{1, 4, 8, 10}, new int[]{3, 3, 2, 1}, 3, 3, new boolean[]{false, false, true, true}, new int[]{200, 200, 200, 200},
+                20_000, 50_000, 25, 4.0,
+                10_000_000, 256_000, 256_000,
+                200, 4, 3, 1, 100,
+                true, 16, 10, false, 60,
+                true, true, TEAM, 0);
+    }
+
+    public static int clamp(int v, int lo, int hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
+    public static int tier(int t) {
+        return clamp(t, DRAKE, CHAOTIC);
+    }
+
+    // ------------------------------------------------------------------ spots
+
+    /** One portal spot: its cells as (r, f) offsets from the pedestal, and whether the portal plane runs along r. */
+    public record Spot(int index, int[][] cells, boolean alongRight) {
+        /** The cell in the middle of the spot (for messages and the two-way landing). */
+        public int[] middle() {
+            return cells[cells.length / 2];
+        }
+    }
+
+    /** How many spots each ring side gets, front first and then clockwise (front, right, back, left). */
+    public static int[] perSide(int spots) {
+        int n = clamp(spots, 1, MAX_SPOTS);
+        int[] out = new int[4];
+        for (int s = 0; s < 4; s++) out[s] = n / 4;
+        // leftovers go to front and back first, then right: 1 = front; 2 = front + back; 3 = front + back + right
+        int[] order = {0, 2, 1, 3};
+        for (int k = 0; k < n % 4; k++) out[order[k]]++;
+        return out;
+    }
+
+    /**
+     * Where k spots of width w sit on one side, as the first cell (-2..2) of each. Gaps of one cell between them when
+     * they fit, centred; else packed together, centred; the width shrinks when even that does not fit.
+     */
+    public static int[] sideStarts(int k, int w) {
+        if (k <= 0) return new int[0];
+        int width = Math.max(1, Math.min(w, SIDE_CELLS / k));
+        int gap = k * width + (k - 1) <= SIDE_CELLS ? 1 : 0;
+        int total = k * width + (k - 1) * gap;
+        int start = -2 + (SIDE_CELLS - total) / 2;
+        int[] out = new int[k];
+        for (int i = 0; i < k; i++) out[i] = start + i * (width + gap);
+        return out;
+    }
+
+    /** Width each spot really gets on a side with k spots (the config width, shrunk to fit). */
+    public static int sideWidth(int k, int w) {
+        return k <= 0 ? 0 : Math.max(1, Math.min(w, SIDE_CELLS / k));
+    }
+
+    /**
+     * The ring layout: {@code spots} portals {@code width} wide at distance {@code radius}. Spot 0 is in the middle of the
+     * front side; numbering goes clockwise seen from above. Cells are (r, f).
+     */
+    public static List<Spot> layout(int spots, int width, int radius) {
+        int[] side = perSide(spots);
+        List<Spot> out = new ArrayList<>();
+        for (int s = 0; s < 4; s++) {
+            int k = side[s], w = sideWidth(k, width);
+            for (int start : sideStarts(k, w)) {
+                int[][] cells = new int[w][];
+                for (int i = 0; i < w; i++) cells[i] = sideCell(s, start + i, radius);
+                out.add(new Spot(out.size(), cells, s == 0 || s == 2));
+            }
+        }
+        return out;
+    }
+
+    /** Cell {@code along} (-2..2, left to right as seen from the pedestal looking out) on ring side {@code side}. */
+    static int[] sideCell(int side, int along, int radius) {
+        return switch (side) {
+            case 0 -> new int[]{along, radius};    // front: f = +R, r runs left to right
+            case 1 -> new int[]{radius, -along};   // right: r = +R, looking out its right is backwards
+            case 2 -> new int[]{-along, -radius};  // back
+            default -> new int[]{-radius, along};  // left
+        };
+    }
+
+    /** The "One portal" spot: one cell right in front of the pedestal, plane parallel to the front face. */
+    public static Spot onePortal() {
+        return new Spot(0, new int[][]{{0, 1}}, true);
+    }
+
+    /** Layout for a tier with the config's numbers (or the single portal). */
+    public static List<Spot> spots(Tuning t, int tier, boolean one) {
+        if (one) return List.of(onePortal());
+        int ti = tier(tier);
+        return layout(t.spots()[ti], t.width()[ti], t.ringRadius());
+    }
+
+    /**
+     * (r, f) to world (dx, dz) for a pedestal facing (fx, fz) (a unit horizontal vector). Right is the front turned
+     * clockwise seen from above: north -> east.
+     */
+    public static int[] toWorld(int r, int f, int fx, int fz) {
+        int rx = -fz, rz = fx;
+        return new int[]{r * rx + f * fx, r * rz + f * fz};
+    }
+
+    // ------------------------------------------------------------------ power
+
+    /** Whole blocks between two points, rounded up (coordinates as they are, also across dimensions). */
+    public static long distance(double x0, double y0, double z0, double x1, double y1, double z1) {
+        double dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+        return (long) Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz));
+    }
+
+    /** OP to open one portal: base + per block, times the multiplier to another dimension. Never negative. */
+    public static long openCost(Tuning t, long distance, boolean crossDim) {
+        double c = t.openingCost() + (double) t.perBlock() * Math.max(0, distance);
+        if (crossDim) c *= t.crossDimMultiplier();
+        return (long) Math.min(Long.MAX_VALUE / 2, Math.max(0, Math.ceil(c)));
+    }
+
+    /** May this tier open a portal to another dimension? */
+    public static boolean crossDimAllowed(Tuning t, int tier) {
+        return t.crossDimension()[tier(tier)];
+    }
+
+    /**
+     * Seconds until {@code cost} is affordable from {@code stored} with {@code avgInPerTick} coming in. 0 = now;
+     * -1 = never at the current input (nothing coming in, or more than the buffer can hold).
+     */
+    public static long secondsUntil(long cost, long stored, double avgInPerTick, long capacity) {
+        if (stored >= cost) return 0;
+        if (cost > capacity || avgInPerTick <= 0) return -1;
+        return (long) Math.ceil((cost - stored) / avgInPerTick / 20.0);
+    }
+
+    /** The hold-open warning: ticks of no power before the portal closes. */
+    public static final int HOLD_WARNING_TICKS = 60;
+
+    /**
+     * One tick of a held-open portal. Returns the new count of unpaid ticks: 0 when paid, +1 when the buffer could not
+     * pay; the portal closes once it reaches {@link #HOLD_WARNING_TICKS}.
+     */
+    public static int holdStep(int unpaidTicks, boolean paid) {
+        return paid ? 0 : unpaidTicks + 1;
+    }
+
+    public static boolean holdExpired(int unpaidTicks) {
+        return unpaidTicks >= HOLD_WARNING_TICKS;
+    }
+
+    // ------------------------------------------------------------------ access and rules
+
+    /** May a player walk through / open this pedestal's portals? */
+    public static boolean mayUse(int access, boolean isOwner, boolean sameTeam) {
+        if (isOwner) return true;
+        return switch (clamp(access, PRIVATE, PUBLIC)) {
+            case PUBLIC -> true;
+            case TEAM -> sameTeam;
+            default -> false;
+        };
+    }
+
+    /**
+     * The blocked rule: no portal into a chunk claimed by another team, or into a ward with the player-teleport lock
+     * whose owner is not on the opener's team. Each half can be switched off in the config.
+     */
+    public static boolean blocked(boolean respectClaims, boolean claimedByOtherTeam, boolean respectWards, boolean foreignWardLock) {
+        return respectClaims && claimedByOtherTeam || respectWards && foreignWardLock;
+    }
+
+    /** Redstone out of the pedestal: 15 while any portal is loading or open. */
+    public static int redstone(boolean anyLoading, boolean anyOpen) {
+        return anyLoading || anyOpen ? 15 : 0;
+    }
+
+    /** Comparator: 15 with a portal open, 8 while one is loading, else 0. */
+    public static int comparator(boolean anyLoading, boolean anyOpen) {
+        return anyOpen ? 15 : anyLoading ? 8 : 0;
+    }
+
+    // ------------------------------------------------------------------ Back point (job 06)
+
+    /**
+     * Where a Back portal opens: in One portal mode the single portal (0) when it is free; otherwise the first free spot.
+     * {@code busy[i]}: spot i already shows a portal. Returns -1 when every spot is busy.
+     */
+    public static int backSpot(boolean one, boolean[] busy) {
+        if (one) return busy.length > 0 && !busy[0] ? 0 : -1;
+        for (int i = 0; i < busy.length; i++) if (!busy[i]) return i;
+        return -1;
+    }
+
+    /** Pets and leashed mobs go along only when the server allows it and this pedestal's toggle is on. */
+    public static boolean petsGo(boolean serverAllows, boolean pedestalAllows) {
+        return serverAllows && pedestalAllows;
+    }
+
+    /** Is a Back point worth saving: set, and not where the player is standing right now (same block). */
+    public static boolean backUseful(boolean has, String backDim, int bx, int by, int bz, String hereDim, int x, int y, int z) {
+        return has && !(backDim.equals(hereDim) && bx == x && by == y && bz == z);
+    }
+
+    /** Can one more point be stored? {@code max} 0 = unlimited. */
+    public static boolean roomForPoint(int count, int max) {
+        return max <= 0 || count < max;
+    }
+
+    // ------------------------------------------------------------------ landing
+
+    /** What the landing search may ask about the world, at offsets from the point's block. */
+    public interface Cells {
+        /** A player can stand in this cell: no collision, no fluid, nothing that hurts. */
+        boolean open(int dx, int dy, int dz);
+
+        /** This cell is something safe to stand on (sturdy top, not magma, not a campfire...). */
+        boolean floor(int dx, int dy, int dz);
+    }
+
+    /**
+     * The nearest safe place to arrive near a point: feet and head cells open, and a floor at most {@code maxFall}
+     * blocks below the feet (the player drops onto it). Columns are tried nearest first (within {@code radius}), and in
+     * each column the point's height first, then 1 up, 1 down, 2 up... Returns the feet cell offset, or null.
+     */
+    public static int[] findLanding(Cells c, int radius, int maxFall) {
+        int r = Math.max(0, radius);
+        List<int[]> columns = new ArrayList<>();
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) columns.add(new int[]{dx, dz});
+        columns.sort((a, b) -> Integer.compare(a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1]));
+        for (int[] col : columns) {
+            for (int step = 0; step <= 2 * r; step++) {
+                int dy = step % 2 == 1 ? (step + 1) / 2 : -step / 2;
+                int[] hit = landAt(c, col[0], dy, col[1], maxFall);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    /** Standing (or dropping at most maxFall) from feet cell (dx, dy, dz). */
+    static int[] landAt(Cells c, int dx, int dy, int dz, int maxFall) {
+        if (!c.open(dx, dy, dz) || !c.open(dx, dy + 1, dz)) return null;
+        for (int k = 1; k <= Math.max(0, maxFall) + 1; k++) {
+            int y = dy - k;
+            if (c.floor(dx, y, dz)) return new int[]{dx, y + 1, dz};
+            if (!c.open(dx, y, dz)) return null;
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ text
+
+    public static String num(long v) {
+        return String.format(Locale.ROOT, "%,d", v);
+    }
+}

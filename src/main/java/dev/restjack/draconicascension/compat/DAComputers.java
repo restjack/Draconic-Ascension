@@ -17,6 +17,8 @@ public final class DAComputers {
                 (be, side) -> new dev.restjack.draconicascension.riftmagnet.PeripheralMagnet(be));
         event.registerBlockEntity(PeripheralCapability.get(), dev.restjack.draconicascension.gadget.Gadgets.TILE_CORE.get(),
                 (be, side) -> new dev.restjack.draconicascension.compactcore.PeripheralCompactCore(be));
+        event.registerBlockEntity(PeripheralCapability.get(), dev.restjack.draconicascension.pedestal.Pedestals.TILE.get(), // Dislocator Pedestal
+                (be, side) -> new dev.restjack.draconicascension.pedestal.PeripheralPedestal(be));
     }
 
     /** Draconic Sensor (job 09): read-only peripheral "draconic_sensor". */

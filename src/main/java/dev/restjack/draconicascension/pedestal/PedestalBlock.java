@@ -1,0 +1,91 @@
+package dev.restjack.draconicascension.pedestal;
+
+import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.List;
+
+/**
+ * Advanced Dislocator Pedestal, four tiers, one block entity type. Faces the player who placed it: the front is where
+ * the Drake's portal and the "One portal" open. Gives redstone 15 while a portal loads or is open; comparator 8 / 15.
+ */
+public class PedestalBlock extends EntityBlockBCore {
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public final int tier;
+
+    /** Foot slab, column, top plate (the mockup's block). */
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 3, 16), Block.box(2.5, 3, 2.5, 13.5, 13, 13.5),
+            Block.box(0, 13, 0, 16, 15, 16));
+
+    public PedestalBlock(Properties properties, int tier) {
+        super(properties);
+        this.tier = tier;
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        setBlockEntity(() -> Pedestals.TILE.get(), true);
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
+    }
+
+    @Override
+    public boolean isSignalSource(BlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return level.getBlockEntity(pos) instanceof PedestalTile t ? t.redstone() : 0;
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+        return level.getBlockEntity(pos) instanceof PedestalTile t ? t.comparator() : 0;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        PedestalLogic.Tuning u = PedestalConfig.tuning();
+        tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.what").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.stats", u.spots()[tier], u.width()[tier], u.height())
+                .withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable(PedestalLogic.crossDimAllowed(u, tier) ? "tooltip.draconicascension.dislocator_pedestal.dim_yes"
+                : "tooltip.draconicascension.dislocator_pedestal.dim_no").withStyle(ChatFormatting.DARK_PURPLE));
+        var saved = stack.get(Pedestals.DATA.get());
+        if (saved != null && !saved.copyTag().getStringOr("id", "").isEmpty())
+            tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.keeps").withStyle(ChatFormatting.AQUA));
+        if (tier < 3) tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        super.appendHoverText(stack, tooltip);
+    }
+}
