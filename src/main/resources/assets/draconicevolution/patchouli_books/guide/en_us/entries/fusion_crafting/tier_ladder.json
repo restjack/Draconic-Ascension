@@ -1,0 +1,37 @@
+{
+  "name": "The Tier Ladder",
+  "icon": "draconicevolution:wyvern_core",
+  "category": "draconicevolution:fusion_crafting",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Draconic Evolution and Draconic Ascension share one ladder:$(br2)$(l)Drake → Wyvern → Draconic → Chaotic$()$(br2)Each tier has a core, fusion injectors and an energy controller. A recipe needs injectors of its tier or higher. Most Draconic Ascension blocks start at Drake and climb by fusion, the block as the catalyst, settings kept.$(br2)The $(l)Draconic Ascension$() quest chapter follows this page, one column per tier."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Drake",
+      "text": "$(l)Core:$() Draconium Core.$(br)$(l)Injectors:$() Drake, about 15 s per stage.$(br2)$(l)Ascension:$() Drake Rift Crystal (4,096 OP/t, 500 blocks), Field Crystal (8k OP/t per machine, 16 machines) and Rift Charger (32k OP/t, pad) on a crafting table. Ward Crystal (3x3, 9 chunks) and Solar Crystal (64 OP/t) by fusion, 1M OP. Rift Meter."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wyvern",
+      "text": "$(l)Step up:$() Wyvern Core (four Draconium Cores and a Nether Star). Wyvern injectors 32k OP each, or a Wyvern Injector Upgrade Kit. About 11 s per stage.$(br2)$(l)Ascension:$() Rift 256k OP/t over 2,000 blocks; Field 32k x 32; Ward 7x7, 25 chunks; Solar 512; Charger 64k, area 8; Rift Magnet 8 blocks; Compact Core 64M OP. Crystal Catalyst, Fusion Conductor, Core Monitor, Soulbound Module."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Draconic",
+      "text": "$(l)Step up:$() Awakened Draconium (a Dragon Heart, 50M OP), then the Draconic Core (1M OP). Draconic injectors 256k OP each, or the Draconic kit. About 7 s per stage.$(br2)$(l)Ascension:$() Rift 8M OP/t, whole dimension; Field 128k x 64; Ward 15x15, 100 chunks; Solar 4,096; Charger 1M, area 16, Link Cards; Magnet 16 blocks; Compact Core 1G OP. Rift Dimensional Upgrade."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Chaotic",
+      "text": "$(l)Step up:$() Chaos Shards from the Chaos Guardian, then the Chaotic Core (100M OP). Chaotic injectors and the Chaotic kit each need a Dragon Egg and 8M OP. About 3 s per stage.$(br2)$(l)Ascension:$() Rift 128M OP/t, any dimension; Field 512k x 128; Ward 25x25, 300 chunks; Solar 16,384; Charger 16M, area 32; Magnet 32 blocks; Compact Core 16G OP."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Defaults",
+      "text": "Every number here is a default; server owners can change them in the Draconic Ascension config files.$(br2)Creative Rift Crystal and Creative Rift Void Crystal have no recipe."
+    }
+  ]
+}

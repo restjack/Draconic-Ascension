@@ -1,0 +1,276 @@
+{
+  "chapter.145651DB331EDD7B.title": "Draconic Ascension",
+  "quest.3EE93A304A223806.title": "&eDraconic Ascension",
+  "quest.3EE93A304A223806.quest_subtitle": "Drake, Wyvern, Draconic, Chaotic",
+  "quest.3EE93A304A223806.quest_desc": [
+    "&eDraconic Ascension&r adds blocks on top of &eDraconic Evolution&r. Each one comes in the same tiers as Draconic's own gear:",
+    "",
+    "&aDrake&r → &3Wyvern&r → &dDraconic&r → &5Chaotic&r",
+    "",
+    "Each column here is one tier. A column opens when you reach that tier's core in the &eDraconic Evolution&r chapter: Draconium Core, Wyvern Core, Draconic Core, Chaotic Core.",
+    "",
+    "Most blocks start as a cheap Drake version and climb the ladder by &6Fusion Crafting&r: the block is the catalyst and its settings carry over.",
+    "",
+    "The guide book has a page for every block, and &3The Tier Ladder&r page lists them all side by side."
+  ],
+  "quest.37727E493B759EC9.title": "&aDrake Rift Crystal",
+  "quest.37727E493B759EC9.quest_subtitle": "The first rung",
+  "quest.37727E493B759EC9.quest_desc": [
+    "Wireless power on a &3channel&r. Crafted on a crafting table from a Draconium Core, Draconium Ingots, iron and an Eye of Ender.",
+    "",
+    "The Drake crystal moves up to &a4,096 OP/t&r within &a500 blocks&r, same dimension only.",
+    "",
+    "Right-click it, make a channel on the &3Link&r page and pick &3Input&r, &3Output&r or &3Send + Receive&r. Feed it with the Crystal Binder from a Draconic crystal network (up to 8 links) or set its sides to pull and push.",
+    "",
+    "Every higher tier is a fusion upgrade of this one."
+  ],
+  "quest.6C28E55C3438D76E.title": "&aDrake Field Crystal",
+  "quest.6C28E55C3438D76E.quest_desc": [
+    "Powers every energy machine in a box around it, fed from a Draconic crystal network. Link it to a relay crystal with the &aCrystal Binder&r.",
+    "",
+    "Drake: up to &a8,000 OP/t&r per machine, &a16&r machines, box radius up to &a4&r, &a1&r link.",
+    "",
+    "Crafted from a Drake Energy Relay Crystal, Draconium Ingots, diamonds and an Ender Pearl. It also keeps players fed and breathing inside its box if you switch Oxygen or Food on."
+  ],
+  "quest.5EC5DED014FCE1A2.title": "&aDrake Ward Crystal",
+  "quest.5EC5DED014FCE1A2.quest_desc": [
+    "Protects the chunks you paint on its map: stop mobs spawning, stop endermen teleporting, stop creeper and wither block damage.",
+    "",
+    "Drake: &a3x3&r reach, up to &a9&r chunks. It pays about &a1,000 OP/t&r per warded chunk from the network.",
+    "",
+    "Your first DA fusion craft: a Drake Energy Relay Crystal as the catalyst, two Draconium Cores, Eyes of Ender and Crying Obsidian. Drake injectors, &a1M OP&r."
+  ],
+  "quest.1500C0B3A45C0F33.title": "&aDrake Rift Charger",
+  "quest.1500C0B3A45C0F33.quest_desc": [
+    "A pad that charges your armour, tools and Curios while you stand on it: &a32,000 OP/t&r per player.",
+    "",
+    "Power it with cables, a battery in its discharge slot or a Rift channel. Crafted from a Draconium Core, a Heavy Weighted Pressure Plate, Ender Pearls and a Redstone Block.",
+    "",
+    "Press &3K&r for your charging page: pick which slots charge first."
+  ],
+  "quest.65D8023FF347A50F.title": "&aDrake Solar Crystal",
+  "quest.65D8023FF347A50F.quest_desc": [
+    "Makes power from sunlight and sends it into crystals linked with the Binder, then into blocks on its output faces.",
+    "",
+    "Drake: &a64 OP/t&r at noon, &a1&r link, nothing at night, Overworld only. Rain halves it.",
+    "",
+    "Fusion: a Drake Energy Relay Crystal as the catalyst, two Draconium Cores, Daylight Detectors and Glowstone. Drake injectors, &a1M OP&r."
+  ],
+  "quest.3AD2DB1499359CCA.title": "&aChannels",
+  "quest.3AD2DB1499359CCA.quest_desc": [
+    "A channel belongs to you or your team and lives on the server, not in a block. Every crystal on it shows on its &3Network&r page.",
+    "",
+    "- &3Private&r: you plus an allow list. &3Team&r: your team. &3Public&r: anyone may join.",
+    "- Every transfer pays a fee: &a2%&r next door, plus &a0.5%&r per 1,000 blocks, up to &a6%&r. Higher tiers pay less.",
+    "- An unloaded crystal is offline and keeps its power.",
+    "",
+    "Make two crystals, one &3Input&r and one &3Output&r, on the same channel, then tick this off."
+  ],
+  "quest.6D41930C7DDB1411.title": "&aRift Meter",
+  "quest.6D41930C7DDB1411.quest_desc": [
+    "Shows a channel's flow, store and members. A comparator reads the value you pick.",
+    "",
+    "Its alarm gives a redstone signal when the store is low, a member goes offline, no source is left or the flow drops too far.",
+    "",
+    "Crafted from Tinted Glass, Draconium Ingots and a Comparator."
+  ],
+  "quest.58B51C985A9AF4DC.title": "&aPick It Up",
+  "quest.58B51C985A9AF4DC.quest_desc": [
+    "Sneak + Right-click any Draconic Ascension block with a wrench to put it straight into your inventory. Its settings and stored energy stay on the item.",
+    "",
+    "Any wrench in the &3c:tools/wrench&r tag works: Pipez, Powah, AE2, RFTools, Refined Storage and more."
+  ],
+  "quest.494EBDC380E5A70C.title": "&3Wyvern Rift Crystal",
+  "quest.494EBDC380E5A70C.quest_subtitle": "Costs a Nether Star",
+  "quest.494EBDC380E5A70C.quest_desc": [
+    "Fusion upgrade a Drake Rift Crystal with two &3Wyvern Cores&r, two Wyvern Energy Controllers and two Eyes of Ender. Wyvern injectors, &332M OP&r.",
+    "",
+    "&3256,000 OP/t&r over &32,000 blocks&r, and its fee is &3x0.75&r. It takes 16 crystal links. Settings and channel carry over."
+  ],
+  "quest.559C3B39594C6827.title": "&3Wyvern Field Crystal",
+  "quest.559C3B39594C6827.quest_desc": [
+    "Fusion upgrade of the Drake one with four Wyvern Energy Controllers and two Draconium Cores. Wyvern injectors, &332,000 OP&r.",
+    "",
+    "Up to &332,000 OP/t&r per machine, &332&r machines, radius &36&r, &32&r links."
+  ],
+  "quest.7EC0AFA97247C0FB.title": "&3Wyvern Ward Crystal",
+  "quest.7EC0AFA97247C0FB.quest_desc": [
+    "Fusion upgrade with two Wyvern Cores, two Wyvern Energy Controllers and two Shulker Shells. Wyvern injectors, &316M OP&r.",
+    "",
+    "&37x7&r reach, up to &325&r chunks, and it may keep &32&r extra chunks loaded if the server allows it. Its chunk pattern carries over."
+  ],
+  "quest.191A4DE213D4C1B0.title": "&3Wyvern Rift Charger",
+  "quest.191A4DE213D4C1B0.quest_desc": [
+    "Fusion upgrade with two Wyvern Cores, two Wyvern Energy Controllers, a Wyvern Wireless Crystal and an Eye of Ender. Wyvern injectors, &332M OP&r.",
+    "",
+    "Also charges everyone allowed inside its area, a box up to &38&r blocks out: &364,000 OP/t&r per player, &3128,000 OP/t&r in total."
+  ],
+  "quest.2AC7BED7DD2C962E.title": "&3Wyvern Solar Crystal",
+  "quest.2AC7BED7DD2C962E.quest_desc": [
+    "Fusion upgrade with two Wyvern Cores, two Wyvern Energy Controllers and two Daylight Detectors. Wyvern injectors, &316M OP&r.",
+    "",
+    "&3512 OP/t&r at noon, &32&r links, and it works in any dimension with a sky. A Wyvern Capacitor in its slot makes the buffer &34x&r bigger."
+  ],
+  "quest.572CF094894B35B1.title": "&3Wyvern Rift Magnet",
+  "quest.572CF094894B35B1.quest_desc": [
+    "Pulls dropped items and XP orbs into an 18-slot buffer and an XP tank. Filters, side output, and it runs on cable or channel power.",
+    "",
+    "Wyvern: &38&r blocks range, &350,000&r XP points.",
+    "",
+    "Fusion: an Advanced Item Dislocator as the catalyst, two Wyvern Cores, a Wyvern Energy Controller, an Eye of Ender and two Hoppers. Wyvern injectors, &316M OP&r."
+  ],
+  "quest.15C8A20CC9CEA956.title": "&3Wyvern Compact Energy Core",
+  "quest.15C8A20CC9CEA956.quest_desc": [
+    "A one-block energy store: no stabilizers, no multiblock. &364M OP&r, &3512,000 OP/t&r in and out.",
+    "",
+    "Each face is Input, Output or Off. Switch on &3Channel storage&r and it becomes a Rift channel's store.",
+    "",
+    "Fusion: a Draconic &6Energy Core&r block as the catalyst, two Wyvern Cores, two Wyvern Energy Controllers and two Draconium Blocks. Wyvern injectors, &316M OP&r."
+  ],
+  "quest.30D4E69254A3FF27.title": "&3Wyvern Injector Upgrade Kit",
+  "quest.30D4E69254A3FF27.quest_desc": [
+    "Right-click a placed Drake injector to make it Wyvern, without breaking it. It keeps its facing, its item and its mode.",
+    "",
+    "Fusion: a Draconium Core as the catalyst, a Wyvern Core, two Draconium Cores, a Draconium Block and four diamonds. Drake injectors, &332,000 OP&r."
+  ],
+  "quest.5DEFC4E9AD776625.title": "&3Soulbound Module",
+  "quest.5DEFC4E9AD776625.quest_desc": [
+    "Install it in a piece of Wyvern, Draconic or Chaotic gear. When you die, that piece stays with you and comes back in its slot when you respawn.",
+    "",
+    "Each save costs &34M OP&r from the piece. A piece with less drops as usual. One per piece, one grid cell.",
+    "",
+    "Crafted from a Module Core, two Draconium Cores, Draconium Ingots, an Echo Shard and a Totem of Undying."
+  ],
+  "quest.55B1014A1213E1AE.title": "&3Crystal Catalyst",
+  "quest.55B1014A1213E1AE.quest_desc": [
+    "Shows where a Draconic energy network's power goes: a graph of every crystal, charge and flow per crystal, what Field and wireless crystals feed, and alerts.",
+    "",
+    "Link it to any crystal with the Binder. Sneak + Right-click shows the flows in the world. It moves no power itself.",
+    "",
+    "Crafted from two Wyvern Cores, a Wyvern Energy Relay Crystal, Tinted Glass, Draconium Ingots and a Comparator."
+  ],
+  "quest.76AFA3436AA2DDBD.title": "&dDraconic Rift Crystal",
+  "quest.76AFA3436AA2DDBD.quest_subtitle": "The whole dimension",
+  "quest.76AFA3436AA2DDBD.quest_desc": [
+    "Fusion upgrade a Wyvern Rift Crystal with two &dDraconic Cores&r, two Draconic Energy Controllers and two Eyes of Ender. Draconic injectors, &d256M OP&r.",
+    "",
+    "&d8M OP/t&r anywhere in its dimension, fee &dx0.5&r, 32 crystal links."
+  ],
+  "quest.4BEFFCA45CFE3EB0.title": "&dDraconic Field Crystal",
+  "quest.4BEFFCA45CFE3EB0.quest_desc": [
+    "Fusion upgrade with four Wyvern Energy Controllers, a Wyvern Core and four diamonds. Draconic injectors, &d128,000 OP&r.",
+    "",
+    "Up to &d128,000 OP/t&r per machine, &d64&r machines, radius &d8&r, &d2&r links."
+  ],
+  "quest.4D63169C4CE5F7C9.title": "&dDraconic Ward Crystal",
+  "quest.4D63169C4CE5F7C9.quest_desc": [
+    "Fusion upgrade with two Draconic Cores, two Draconic Energy Controllers and two Nether Stars. Draconic injectors, &d128M OP&r.",
+    "",
+    "&d15x15&r reach, up to &d100&r chunks, &d6&r extra loaded chunks."
+  ],
+  "quest.2E504FBB409E9A2F.title": "&dDraconic Rift Charger",
+  "quest.2E504FBB409E9A2F.quest_desc": [
+    "Fusion upgrade with two Draconic Cores, two Draconic Energy Controllers and two Awakened Draconium Ingots. Draconic injectors, &d256M OP&r.",
+    "",
+    "&d1M OP/t&r per player, &d4M OP/t&r in total, area up to &d16&r blocks. It also charges players carrying a paired &aLink Card&r anywhere in the dimension."
+  ],
+  "quest.79C6F783DA540011.title": "&dDraconic Solar Crystal",
+  "quest.79C6F783DA540011.quest_desc": [
+    "Fusion upgrade with two Draconic Cores, two Draconic Energy Controllers and two Sunflowers. Draconic injectors, &d128M OP&r.",
+    "",
+    "&d4,096 OP/t&r at noon, &d3&r links, and &d25%&r at night. Works in the Nether and End at half output."
+  ],
+  "quest.1A27A35FA5F33FAB.title": "&dDraconic Rift Magnet",
+  "quest.1A27A35FA5F33FAB.quest_desc": [
+    "Fusion upgrade with two Draconic Cores, two Draconic Energy Controllers and two Nether Stars. Draconic injectors, &d128M OP&r.",
+    "",
+    "&d16&r blocks range, &d250,000&r XP points."
+  ],
+  "quest.6695CC6F1C036895.title": "&dDraconic Compact Energy Core",
+  "quest.6695CC6F1C036895.quest_desc": [
+    "Fusion upgrade with two Draconic Cores, two Draconic Energy Controllers and two Awakened Draconium Blocks. Draconic injectors, &d128M OP&r.",
+    "",
+    "&d1G OP&r stored, &d4M OP/t&r in and out. Energy and face settings carry over."
+  ],
+  "quest.3567DFD8C741B066.title": "&dDraconic Injector Upgrade Kit",
+  "quest.3567DFD8C741B066.quest_desc": [
+    "Turns a placed Wyvern injector into a Draconic one.",
+    "",
+    "Fusion: a Wyvern Core as the catalyst, two more Wyvern Cores, an Awakened Draconium Block and four diamonds. Wyvern injectors, &d256,000 OP&r."
+  ],
+  "quest.1E419D9FC3E446D3.title": "&dLink Card",
+  "quest.1E419D9FC3E446D3.quest_desc": [
+    "Right-click the air to bind a blank card to yourself, then right-click a Draconic or Chaotic Rift Charger to pair it. While you carry it, that charger charges you anywhere in its dimension.",
+    "",
+    "Each paired card costs &d1,000 OP/t&r upkeep while you are online. A Draconic charger takes up to &d8&r cards.",
+    "",
+    "Crafted four at a time from a Draconium Core, Draconium Ingots, Ender Pearls and Paper."
+  ],
+  "quest.69067C2D387A1EEE.title": "&dRift Dimensional Upgrade",
+  "quest.69067C2D387A1EEE.quest_desc": [
+    "Right-click a Drake, Wyvern or Draconic Rift Crystal with it so the crystal can send across dimensions.",
+    "",
+    "Crossing costs &d8%&r, x1.5 with the upgrade, then scaled by tier.",
+    "",
+    "Crafted from a Draconic Core, Awakened Draconium Ingots, Eyes of Ender and Crying Obsidian."
+  ],
+  "quest.1745DDD4D7F93F83.title": "&5Chaotic Rift Crystal",
+  "quest.1745DDD4D7F93F83.quest_subtitle": "Top of the ladder",
+  "quest.1745DDD4D7F93F83.quest_desc": [
+    "Fusion upgrade a Draconic Rift Crystal with two &5Chaotic Cores&r, two Chaos Shards, two Awakened Draconium Blocks and a Dragon Heart. Chaotic injectors, &52,000M OP&r.",
+    "",
+    "&5128M OP/t&r, any distance, any dimension, fee &5x0.25&r, 64 crystal links."
+  ],
+  "quest.7566445DE5406D6E.title": "&5Chaotic Field Crystal",
+  "quest.7566445DE5406D6E.quest_desc": [
+    "Fusion upgrade with a Chaotic Core, two Chaos Shards, four Draconic Energy Controllers and a Dragon Heart. Chaotic injectors, &532M OP&r.",
+    "",
+    "Up to &5512,000 OP/t&r per machine, &5128&r machines, radius &512&r, &53&r links."
+  ],
+  "quest.30A72A1822292712.title": "&5Chaotic Ward Crystal",
+  "quest.30A72A1822292712.quest_desc": [
+    "Fusion upgrade with two Chaotic Cores, two Chaos Shards, two Draconic Energy Controllers and a Dragon Heart. Chaotic injectors, &51G OP&r.",
+    "",
+    "&525x25&r reach, up to &5300&r chunks, &512&r extra loaded chunks."
+  ],
+  "quest.206950A025BC53C9.title": "&5Chaotic Rift Charger",
+  "quest.206950A025BC53C9.quest_desc": [
+    "Fusion upgrade with two Chaotic Cores, two Chaotic Energy Controllers and two Large Chaos Fragments. Chaotic injectors, &52,000M OP&r.",
+    "",
+    "&516M OP/t&r per player, &564M OP/t&r in total, area up to &532&r blocks, up to &532&r Link Cards in any dimension (&54,000 OP/t&r upkeep each)."
+  ],
+  "quest.491D543B16944462.title": "&5Chaotic Solar Crystal",
+  "quest.491D543B16944462.quest_desc": [
+    "Fusion upgrade with two Chaotic Cores, two Chaos Shards, two Draconic Energy Controllers and a Nether Star. Chaotic injectors, &51G OP&r.",
+    "",
+    "&516,384 OP/t&r at noon, &54&r links, &550%&r at night, and it works anywhere, sky or not."
+  ],
+  "quest.1C8A110EB4E46B0B.title": "&5Chaotic Rift Magnet",
+  "quest.1C8A110EB4E46B0B.quest_desc": [
+    "Fusion upgrade with two Chaotic Cores, two Chaotic Energy Controllers and two Large Chaos Fragments. Chaotic injectors, &51,024M OP&r.",
+    "",
+    "&532&r blocks range, &51,500,000&r XP points."
+  ],
+  "quest.6C5A17944E14D467.title": "&5Chaotic Compact Energy Core",
+  "quest.6C5A17944E14D467.quest_desc": [
+    "Fusion upgrade with two Chaotic Cores, two Chaotic Energy Controllers and two Large Chaos Fragments. Chaotic injectors, &51,024M OP&r.",
+    "",
+    "&516G OP&r stored, &532M OP/t&r in and out."
+  ],
+  "quest.7F13C7B43C9FE121.title": "&5Chaotic Injector Upgrade Kit",
+  "quest.7F13C7B43C9FE121.quest_desc": [
+    "Turns a placed Draconic injector into a Chaotic one.",
+    "",
+    "Fusion: a Draconic Core as the catalyst, four Large Chaos Fragments, a &5Dragon Egg&r and four diamonds. Draconic injectors, &58M OP&r.",
+    "",
+    "It costs a Dragon Egg, just like the normal Chaotic injector recipe."
+  ],
+  "quest.1863503B775D6992.title": "&5Across Dimensions",
+  "quest.1863503B775D6992.quest_desc": [
+    "A Chaotic Rift Crystal crosses dimensions by itself, no upgrade needed.",
+    "",
+    "The cross-dimension fee is &58%&r, scaled by the average tier of both ends. Two Chaotic crystals pay &52%&r.",
+    "",
+    "Put one Chaotic crystal in another dimension on the same channel as your base and tick this off."
+  ]
+}

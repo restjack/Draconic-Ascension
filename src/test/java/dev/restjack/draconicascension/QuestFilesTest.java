@@ -5,17 +5,26 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 /**
  * FTB Quests parses ids as signed longs: an id starting 8-F is thrown away and replaced on load,
  * which orphans its lang keys and dependency links (happened in 1.0.0: "Unnamed" chapter, lost locks).
+ * Both chapters are checked together: the Draconic Ascension chapter depends on Draconic Evolution quests by id,
+ * so ids must be unique across both and every dependency or quest link must resolve in either one.
  */
 class QuestFilesTest {
     private static final String ROOT = "draconicascension/install/config/ftbquests/quests/";
+    private static final List<String> CHAPTERS = List.of("draconic_evolution", "draconic_ascension");
+    private static final Pattern ID = Pattern.compile("\"id\": \"([0-9A-F]{16})\"");
+    private static final Pattern HEX = Pattern.compile("\"([0-9A-F]{16})\"");
 
     private static String read(String path) throws Exception {
         try (InputStream in = QuestFilesTest.class.getClassLoader().getResourceAsStream(ROOT + path)) {
@@ -24,22 +33,67 @@ class QuestFilesTest {
         }
     }
 
+    private static String chapter(String name) throws Exception {
+        return read("chapters/" + name + ".json5");
+    }
+
+    private static String lang(String name) throws Exception {
+        return read("lang/en_us/chapters/" + name + ".json5");
+    }
+
+    /** Every 16-hex id in every chapter: in FTB's range and unique across all chapters. */
+    private static Set<String> allIds() throws Exception {
+        Set<String> ids = new HashSet<>();
+        for (String name : CHAPTERS) {
+            Matcher m = ID.matcher(chapter(name));
+            while (m.find()) {
+                assertTrue(m.group(1).charAt(0) <= '7', name + ": id out of FTB's range: " + m.group(1));
+                assertTrue(ids.add(m.group(1)), name + ": duplicate id " + m.group(1));
+            }
+        }
+        return ids;
+    }
+
     @Test
     void idsValidAndLinked() throws Exception {
-        String chapter = read("chapters/draconic_evolution.json5");
-        String lang = read("lang/en_us/chapters/draconic_evolution.json5");
-        Set<String> ids = new HashSet<>();
-        Matcher m = Pattern.compile("\"id\": \"([0-9A-F]{16})\"").matcher(chapter);
-        while (m.find()) {
-            assertTrue(m.group(1).charAt(0) <= '7', "id out of FTB's range: " + m.group(1));
-            assertTrue(ids.add(m.group(1)), "duplicate id " + m.group(1));
+        Set<String> ids = allIds();
+        for (String name : CHAPTERS) {
+            String chapter = chapter(name);
+            Matcher deps = Pattern.compile("\"dependencies\": \\[([^\\]]*)\\]").matcher(chapter);
+            while (deps.find()) {
+                Matcher d = HEX.matcher(deps.group(1));
+                while (d.find()) assertTrue(ids.contains(d.group(1)), name + ": dependency on unknown quest " + d.group(1));
+            }
+            Matcher links = Pattern.compile("\"linked_quest\": \"([0-9A-F]{16})\"").matcher(chapter);
+            while (links.find()) assertTrue(ids.contains(links.group(1)), name + ": link to unknown quest " + links.group(1));
+            Matcher keys = Pattern.compile("\"(?:chapter|quest|task)\\.([0-9A-F]{16})\\.").matcher(lang(name));
+            while (keys.find()) assertTrue(ids.contains(keys.group(1)), name + ": lang key for unknown object " + keys.group(1));
         }
-        Matcher deps = Pattern.compile("\"dependencies\": \\[([^\\]]*)\\]").matcher(chapter);
-        while (deps.find()) {
-            Matcher d = Pattern.compile("\"([0-9A-F]{16})\"").matcher(deps.group(1));
-            while (d.find()) assertTrue(ids.contains(d.group(1)), "dependency on unknown quest " + d.group(1));
+    }
+
+    @Test
+    void ascensionLinksIntoEvolution() throws Exception {
+        Set<String> evolution = new HashSet<>();
+        Matcher m = ID.matcher(chapter("draconic_evolution"));
+        while (m.find()) evolution.add(m.group(1));
+        // Draconium Core, Wyvern Core, Draconic Core, Chaotic Core: each opens one tier of the Ascension chapter.
+        String ascension = chapter("draconic_ascension");
+        for (String core : List.of("218404B4364562E6", "5F88B5161BE2C7DB", "5ABDB85614F525C6", "234C0BC014B93374")) {
+            assertTrue(evolution.contains(core), "Evolution chapter lost core quest " + core);
+            assertTrue(ascension.contains("\"" + core + "\""), "Ascension chapter does not depend on core quest " + core);
         }
-        Matcher keys = Pattern.compile("\"(?:chapter|quest|task)\\.([0-9A-F]{16})\\.").matcher(lang);
-        while (keys.find()) assertTrue(ids.contains(keys.group(1)), "lang key for unknown object " + keys.group(1));
+    }
+
+    @Test
+    void everyQuestHasText() throws Exception {
+        for (String name : CHAPTERS) {
+            JsonObject lang = JsonParser.parseString(lang(name)).getAsJsonObject();
+            JsonArray quests = JsonParser.parseString(chapter(name)).getAsJsonObject().getAsJsonArray("quests");
+            assertFalse(quests.isEmpty(), name + ": no quests");
+            for (var q : quests) {
+                String id = q.getAsJsonObject().get("id").getAsString();
+                assertTrue(lang.has("quest." + id + ".title"), name + ": quest without a title " + id);
+            }
+        }
     }
 }

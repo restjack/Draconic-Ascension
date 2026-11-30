@@ -518,7 +518,7 @@
     },
     {
       "icon": {
-        "id": "draconicevolution:fusion_conductor",
+        "id": "draconicascension:fusion_conductor",
         "count": 1
       },
       "x": 5.0,
@@ -534,7 +534,7 @@
           "id": "661739E9480671C8",
           "type": "item",
           "item": {
-            "id": "draconicevolution:fusion_conductor",
+            "id": "draconicascension:fusion_conductor",
             "count": 1
           }
         }
@@ -1837,7 +1837,7 @@
     },
     {
       "icon": {
-        "id": "draconicevolution:core_monitor",
+        "id": "draconicascension:core_monitor",
         "count": 1
       },
       "x": 6.5,
@@ -1853,7 +1853,7 @@
           "id": "6CA1F287F8A3775F",
           "type": "item",
           "item": {
-            "id": "draconicevolution:core_monitor",
+            "id": "draconicascension:core_monitor",
             "count": 1
           },
           "count": 4
