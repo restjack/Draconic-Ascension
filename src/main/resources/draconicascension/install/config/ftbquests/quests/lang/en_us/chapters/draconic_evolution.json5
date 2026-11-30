@@ -46,7 +46,7 @@
   "quest.218404B4364562E6.quest_desc": [
     "The &aDraconium Core&r is Draconium, gold and a diamond. Almost every block in the mod asks for one, so craft them in batches.",
     "",
-    "Cores set the tier of nearly everything: &aDraconium&r, &3Wyvern&r, &dDraconic&r, then &5Chaotic&r."
+    "Cores set the tier of nearly everything: &aDrake&r (the Draconium Core), &3Wyvern&r, &dDraconic&r, then &5Chaotic&r."
   ],
   "quest.34C1D891F4B6B304.title": "&aDislocator",
   "quest.34C1D891F4B6B304.quest_desc": [
@@ -120,13 +120,13 @@
   "quest.189AB69CA105C29C.quest_desc": [
     "Every filled injector must be at least the recipe's tier. JEI shows the tier and energy for each recipe.",
     "",
-    "Charging and crafting take about 15 s per stage on &aDraconium&r injectors, 11 s on &3Wyvern&r, 7 s on &dDraconic&r and 3 s on &5Chaotic&r. More power does not make it faster.",
+    "Charging and crafting take about 15 s per stage on &aDrake&r injectors, 11 s on &3Wyvern&r, 7 s on &dDraconic&r and 3 s on &5Chaotic&r. More power does not make it faster.",
     "",
     "Sneak + Right-click an injector to switch it to single item mode for automation."
   ],
   "quest.09BDF6C90704A018.title": "&aDraconium Chest",
   "quest.09BDF6C90704A018.quest_desc": [
-    "Your first fusion craft: 260 slots, a crafting grid and a five-slot electric furnace in one block. 2M OP on Draconium injectors.",
+    "Your first fusion craft: 260 slots, a crafting grid and a five-slot electric furnace in one block. 2M OP on Drake injectors.",
     "",
     "The furnace has a speed slider. Faster smelting costs much more power, so turn it down when power is short."
   ],
@@ -143,9 +143,11 @@
   ],
   "quest.6FC03151FC5BF769.title": "&3Wyvern Injectors",
   "quest.6FC03151FC5BF769.quest_desc": [
-    "Fusion craft a Draconium injector into a &3Wyvern&r one. 32k OP each, so the Generator handles it.",
+    "Fusion craft a Drake injector into a &3Wyvern&r one. 32k OP each, so the Generator handles it.",
     "",
-    "Most Wyvern recipes use 6 to 8 ingredients. Upgrade injectors one at a time; lower-tier injectors can stay in the ring as long as they are empty."
+    "Most Wyvern recipes use 6 to 8 ingredients. Upgrade injectors one at a time; lower-tier injectors can stay in the ring as long as they are empty.",
+    "",
+    "A &3Wyvern Injector Upgrade Kit&r (Draconic Ascension chapter) upgrades an injector where it stands, without breaking it."
   ],
   "quest.1CA215611F050EB3.title": "&5Dragon Heart",
   "quest.1CA215611F050EB3.quest_desc": [
@@ -359,7 +361,7 @@
   ],
   "quest.492B88AAA49B5030.title": "&aEntity Detector",
   "quest.492B88AAA49B5030.quest_desc": [
-    "Scans around itself and outputs redstone based on how many matching entities it finds. Basic reaches 16 blocks; the Advanced one reaches 64 with a full filter.",
+    "Scans around itself and outputs redstone based on how many matching entities it finds. The plain one reaches 16 blocks; the Advanced one reaches 64 with a full filter.",
     "",
     "Each scan costs energy and it climbs steeply with range: about 4,000 OP at range 10, 64,000 at 64."
   ],
