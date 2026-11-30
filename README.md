@@ -320,7 +320,11 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
-- **Next (branch `drake-rename-kit-soulbound`, 2026-11-29, not built yet)**
+- **1.6.0** (not released yet)
+  - Drake rename, Injector Upgrade Kits and Soulbound module (details below).
+  - Draconic Ascension quest chapter and a tier ladder guide page (Drake → Wyvern → Draconic → Chaotic).
+  - Chaos Guardian respawn: four Chaos Summoning Crystals around a beaten Chaos Island bring its Guardian back. Needs the
+    matching Draconic Evolution fork build (per-Guardian shield cap).
   - **Basic is now Drake.** The lowest tier of every Draconic Ascension block is called Drake (ladder Drake → Wyvern →
     Draconic → Chaotic): ids `drake_field_crystal`, `drake_ward_crystal`, `drake_rift_crystal`, `drake_rift_charger`,
     `drake_solar_crystal`, lang keys, config keys (`fieldCrystal.drakeMaxRadius`, the `[drake]` sections: old `basic`
@@ -446,8 +450,13 @@ Or build it yourself:
 gradlew build
 ```
 
-The build compiles against other mods' jars that are not in this repo: put the Draconic Evolution fork, Brandon's
-Core, CodeChicken Lib, Quack, JEI, Jade and CC: Tweaked jars in `libs/` first (Java 25).
+The build compiles against other mods' jars that are not in this repo. Put these in `libs/` first (Java 25):
+
+- the Draconic Evolution fork, Brandon's Core and CodeChicken Lib (built from the fork, see above)
+- Quack (maven.covers1624.net)
+- JEI and Jade (NeoForge builds for 26.1)
+- CC: Tweaked forge-api, core-api and common-api (maven.squiddev.cc)
+- FTB Teams and FTB Chunks (NeoForge, maven.ftb.dev)
 
 ## Credits
 
