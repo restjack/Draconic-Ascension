@@ -48,8 +48,10 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.injector.InjectorKits.register(modBus); // Fusion Injector Upgrade Kits (1.6.0)
         dev.restjack.draconicascension.soulbound.Soulbound.register(modBus, container); // Soulbound module (1.6.0)
         dev.restjack.draconicascension.respawn.GuardianRespawn.register(modBus, container); // Chaos Guardian respawn (1.6.0)
+        dev.restjack.draconicascension.generator.CompactGenerators.register(modBus, container); // Compact Generator
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
+            dev.restjack.draconicascension.generator.client.GeneratorClient.register(modBus);
             dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.register(modBus);
             dev.restjack.draconicascension.catalyst.client.CatalystClient.register(modBus);
             dev.restjack.draconicascension.ward.client.WardClient.register(modBus);

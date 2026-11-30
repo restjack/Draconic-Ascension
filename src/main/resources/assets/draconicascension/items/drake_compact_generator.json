@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "draconicevolution:item/generator"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "draconicascension:block/generator/drake_band"
+      }
+    ]
+  }
+}

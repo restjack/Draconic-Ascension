@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IRI",
+    "CGC",
+    "IRI"
+  ],
+  "key": {
+    "I": "#c:ingots/draconium",
+    "R": "minecraft:redstone_block",
+    "C": "draconicevolution:draconium_core",
+    "G": "draconicevolution:generator"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_compact_generator"
+  }
+}
