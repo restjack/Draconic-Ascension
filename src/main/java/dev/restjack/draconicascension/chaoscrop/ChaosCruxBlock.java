@@ -49,6 +49,8 @@ public class ChaosCruxBlock extends EntityBlockBCore {
         tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crux.what").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crop.stats", CropLogic.num(u.opPerTick()),
                 CropLogic.hours(u.hoursPerShard())).withStyle(ChatFormatting.GOLD));
+        long e = ChaosCrop.savedOp(stack);
+        if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crop.stored", CropLogic.num(e)).withStyle(ChatFormatting.AQUA));
         super.appendHoverText(stack, tooltip);
     }
 }

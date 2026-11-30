@@ -3,6 +3,8 @@ package dev.restjack.draconicascension.chaoscrop;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -123,11 +125,24 @@ public class ChaosFeederTile extends TileBCore {
 
     @Override
     public boolean saveToItem() {
-        return false;
+        return false; // the loot table copies our own component instead (collectImplicitComponents)
     }
 
     @Override
     public void writeToItemStack(CompoundTag nbt, boolean willHarvest) {}
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        ChaosCrop.saveOp(components, opStorage.getOPStored());
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        long e = ChaosCrop.savedOp(components);
+        if (e > 0) ChaosCrop.setOp(opStorage, e);
+    }
 
     @Override
     public void writeExtraNBT(CompoundTag tag) {
@@ -139,9 +154,7 @@ public class ChaosFeederTile extends TileBCore {
     @Override
     public void readExtraNBT(CompoundTag tag) {
         super.readExtraNBT(tag);
-        long e = Math.max(0, tag.getLongOr("da_op", 0L));
-        if (e > opStorage.getMaxOPStored()) opStorage.setCapacity(e);
-        opStorage.modifyEnergyStored(e - opStorage.getOPStored());
+        ChaosCrop.setOp(opStorage, tag.getLongOr("da_op", 0L));
         int c = tag.getIntOr("da_claim", -1);
         claim = c >= 0 && c < 6 ? c : -1;
     }

@@ -1,16 +1,22 @@
 package dev.restjack.draconicascension.chaoscrop;
 
+import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
 import dev.restjack.draconicascension.DraconicAscension;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -56,6 +62,11 @@ public final class ChaosCrop {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
     private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MODID);
+    private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+
+    /** OP stored in a broken Chaos Crux or Chaos Feeder ({@code {op: <long>}}); the loot tables copy it onto the item. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> OP_DATA = DATA.register("chaos_crop_data",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
     public static final DeferredHolder<Block, ChaosCruxBlock> CRUX = BLOCKS.register("chaos_crux", id -> new ChaosCruxBlock(props(id)));
     public static final DeferredHolder<Block, ChaosFeederBlock> FEEDER = BLOCKS.register("chaos_feeder", id -> new ChaosFeederBlock(props(id)));
@@ -98,9 +109,34 @@ public final class ChaosCrop {
         ITEMS.register(modBus);
         TILES.register(modBus);
         ATTACHMENTS.register(modBus);
+        DATA.register(modBus);
         modBus.addListener(ChaosCrop::capabilities);
         if (ModList.get().isLoaded(AGRITECH)) dev.restjack.draconicascension.chaoscrop.agritech.PlanterHooks.register();
         DraconicAscension.LOG.info("Chaos crop on (Mystical Agriculture found{})", ModList.get().isLoaded(AGRITECH) ? ", AgriTech planters too" : "");
+    }
+
+    // ------------------------------------------------------------------ stored OP on the item
+
+    /** Puts the tile's OP on the dropped item (none when empty, so an empty block stacks with new ones). */
+    static void saveOp(DataComponentMap.Builder components, long op) {
+        if (op > 0) {
+            CompoundTag tag = new CompoundTag();
+            tag.putLong("op", op);
+            components.set(OP_DATA.get(), CustomData.of(tag));
+        }
+    }
+
+    /** OP saved on an item (0 if none). */
+    public static long savedOp(DataComponentGetter components) {
+        CustomData d = components.get(OP_DATA.get());
+        return d == null ? 0 : Math.max(0, d.copyTag().getLongOr("op", 0L));
+    }
+
+    /** Sets the buffer to {@code op}, growing the capacity if the saved OP is more than it holds. */
+    static void setOp(OPStorage storage, long op) {
+        long e = Math.max(0, op);
+        if (e > storage.getMaxOPStored()) storage.setCapacity(e);
+        storage.modifyEnergyStored(e - storage.getOPStored());
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {

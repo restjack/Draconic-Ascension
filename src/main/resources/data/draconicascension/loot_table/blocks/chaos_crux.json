@@ -17,6 +17,15 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "draconicascension:chaos_crop_data"
+              ],
+              "source": "block_entity"
+            }
+          ],
           "name": "draconicascension:chaos_crux"
         }
       ],

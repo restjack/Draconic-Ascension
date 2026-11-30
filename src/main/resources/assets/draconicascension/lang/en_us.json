@@ -2267,6 +2267,7 @@
   "tooltip.draconicascension.chaos_crux.what": "Goes two blocks under a Chaos crop (crux, farmland, crop). Grows it on its own timer while it has power; nothing else can speed it up.",
   "tooltip.draconicascension.chaos_feeder.what": "Place next to an AgriTech planter: its Chaos Seeds grow only while this has power. Other crops don't need it.",
   "tooltip.draconicascension.chaos_crop.stats": "Takes %s OP/t while the crop grows; one Chaos Shard every %s h per plant",
+  "tooltip.draconicascension.chaos_crop.stored": "Stored: %s OP",
   "jade.draconicascension.chaos_crop.progress": "Harvest %s%% grown, %s of growing left",
   "jade.draconicascension.chaos_crop.ready": "Ready to harvest",
   "jade.draconicascension.chaos_crop.no_power": "No power: needs %s OP/t",
