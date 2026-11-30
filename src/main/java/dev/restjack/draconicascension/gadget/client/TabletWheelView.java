@@ -324,7 +324,14 @@ public final class TabletWheelView extends TabletBase {
                     colour = 0xFFFFD040;
                 }
             } else if (hover.ring() == dev.restjack.draconicascension.pedestal.WheelGeo.CENTRE) line = tr("wheel.cancel").getString();
-            if (!icon.isEmpty() && (p == null || PointPicture.get(tid, js(p, "id")) == null)) r.renderItem(icon, cx - 8, cy - 13);
+            PointPicture.Pic pic = p == null || hover.ring() != dev.restjack.draconicascension.pedestal.WheelGeo.OUTER_RING ? null : PointPicture.get(tid, js(p, "id"));
+            if (pic != null) {
+                // job 08: the far side in the middle, the cost or reason under it
+                PointPicture.draw(r, pic, cx - PedestalWheelView.PIC_W / 2.0, cy - 17, PedestalWheelView.PIC_W, PedestalWheelView.PIC_H);
+                if (!line.isEmpty()) r.drawCenteredString(PointText.trim(r.font(), line, PedestalWheelView.PIC_W - 4), cx, cy + 10, colour, true);
+                return;
+            }
+            if (!icon.isEmpty()) r.renderItem(icon, cx - 8, cy - 13);
             if (!line.isEmpty()) {
                 String t = PointText.trim(r.font(), line, 2 * dev.restjack.draconicascension.pedestal.WheelGeo.HUB - 4);
                 r.drawCenteredString(t, cx, icon.isEmpty() ? cy - 4 : cy + 5, colour, true);

@@ -30,6 +30,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Pictures",
+      "text": "Each point gets a $(l)picture$() of its far side, taken on your computer the first time you arrive there; only you see it. It shows on the open portal, the wheel and the Points page, darker at night.$(br2)$(l)Refresh$(): a new one next visit. Badges: $(l)old$() (14+ days), $(l)moved$(). $(l)Show pictures$() (Settings) hides them, for you only."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Opening",
       "text": "Each block of a spot must be air. The far side loads first: nobody goes through until it has. It needs a safe landing and no other team's claim or locked Ward there (a ward counts only while its crystal is loaded). A failed check refunds all the OP.$(br2)Open for 10 s, or longer with $(l)Hold open$(). Mounts come along; leashed animals and pets too (Pets + leashed on)."
     },

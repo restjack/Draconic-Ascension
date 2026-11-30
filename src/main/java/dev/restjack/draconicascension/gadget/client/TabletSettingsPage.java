@@ -21,7 +21,7 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
 
 /**
  * Tablet Settings page (job 07): the home pedestal (sync now, unlink, when it last synced), the toggles (Auto-sync, Ask
- * before other dimension, Pets and leashed mobs; one cell kept for job 08's "Show pictures"), the four hotkeys as bound
+ * before other dimension, Pets and leashed mobs, job 08's "Show pictures" kept on this computer), the four hotkeys as bound
  * now with a button to Controls, where the tablet is (worn / held), and the tier's limits.
  */
 final class TabletSettingsPage {
@@ -41,7 +41,10 @@ final class TabletSettingsPage {
         toggle(page, 0, TOGGLE_Y, "autosync", "autosync");
         toggle(page, COL2, TOGGLE_Y, "confirm", "confirm");
         toggle(page, 0, TOGGLE_Y + 22, "pets", "pets");
-        // job 08: "Show pictures" goes in the empty cell at COL2, TOGGLE_Y + 22
+        GadgetView.place(v.toggle(page, () -> "capture", this::pictures, this::picturesOn, v.toggleTip("pictures", this::picturesOn)),
+                page, COL2, TOGGLE_Y + 22, 16, 16);
+        GadgetView.place(v.label(page, () -> v.tr("toggle.pictures"), Align.LEFT).setTooltip(v.toggleTip("pictures", this::picturesOn)),
+                page, COL2 + 20, TOGGLE_Y + 26, 128, 9);
 
         v.box(page, 0, KEYS_Y, 306, 46).setTooltip(v.tip("keys"));
         KeyMapping[] keys = {TabletClient.WHEEL, TabletClient.OPEN, TabletClient.BACK, TabletClient.HOME};
@@ -78,6 +81,21 @@ final class TabletSettingsPage {
         v.s.addProperty(key, on); // shows at once; the server's reply replaces it
         v.send(action);
         v.say("toggle." + key + (on ? ".on" : ".off"));
+    }
+
+    /** Job 08: "Show pictures" for this tablet, this player's own choice kept on their computer. */
+    private boolean picturesOn() {
+        return PointPicture.shown(v.tid);
+    }
+
+    private void pictures() {
+        if (!PointPicture.available()) {
+            v.say(PictureBox.tr("msg.off.config").withStyle(GadgetView.good(false)));
+            return;
+        }
+        boolean on = !picturesOn();
+        PointPicture.setShown(v.tid, on);
+        v.say(on ? "toggle.pictures.on" : "toggle.pictures.off");
     }
 
     private void sync() {

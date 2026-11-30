@@ -14,6 +14,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.gadget.CrystalPort;
 import dev.restjack.draconicascension.gadget.GadgetNet;
+import dev.restjack.draconicascension.picture.PictureNet;
 import dev.restjack.draconicascension.rift.RiftEngine;
 import dev.restjack.draconicascension.rift.RiftTeams;
 import dev.restjack.draconicascension.rift.api.RiftApi;
@@ -679,9 +680,36 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             BlockPos p = o.cells.get(row * o.width + i);
             if (!level.isLoaded(p) || !level.getBlockState(p).isAir()) continue;
             level.setBlock(p, portalState(o, p, all), 3);
-            if (level.getBlockEntity(p) instanceof PedestalPortalTile pt) pt.link(worldPosition, o.id);
+            if (level.getBlockEntity(p) instanceof PedestalPortalTile pt) {
+                pt.link(worldPosition, o.id);
+                int[] face = face(o.cells, o.axis, worldPosition.getX() + 0.5, worldPosition.getZ() + 0.5, p);
+                pt.picture(id, o.point, java.util.Arrays.copyOf(face, 4), face[4]);
+            }
             o.placed.add(p);
         }
+    }
+
+    /**
+     * Job 08: where cell {@code p} sits in a portal made of {@code cells}, looked at from {@code fromX fromZ}:
+     * {column, row, width, height, look} (see {@link PortalFace}). Shared with the tablet's portals.
+     */
+    public static int[] face(List<BlockPos> cells, Direction.Axis axis, double fromX, double fromZ, BlockPos p) {
+        boolean spansX = axis == Direction.Axis.Z;
+        int minA = Integer.MAX_VALUE, maxA = Integer.MIN_VALUE, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        double cx = 0, cz = 0;
+        for (BlockPos c : cells) {
+            int a = spansX ? c.getX() : c.getZ();
+            minA = Math.min(minA, a);
+            maxA = Math.max(maxA, a);
+            minY = Math.min(minY, c.getY());
+            maxY = Math.max(maxY, c.getY());
+            cx += c.getX() + 0.5;
+            cz += c.getZ() + 0.5;
+        }
+        int n = Math.max(1, cells.size());
+        int look = PortalFace.look(spansX, fromX, fromZ, cx / n, cz / n);
+        int[] cell = PortalFace.cell(spansX ? p.getX() : p.getZ(), p.getY(), minA, maxA, minY, maxY, look);
+        return new int[]{cell[0], cell[1], cell[2], cell[3], look};
     }
 
     private BlockState portalState(Open o, BlockPos p, Set<BlockPos> all) {
@@ -766,11 +794,12 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             if (!PedestalTravel.loaded(o.dest, o.landing)) continue;
             PedestalData.Entry e = entry();
             if (en instanceof ServerPlayer sp) PedestalTravel.saveBack(sp);
-            PedestalTravel.send(en, o.dest, o.landing, o.yaw, o.pitch, t, e == null || e.pets);
+            Entity moved = PedestalTravel.send(en, o.dest, o.landing, o.yaw, o.pitch, t, e == null || e.pets);
             PedestalPoint p = e == null ? null : e.point(o.point);
             if (p != null) {
                 p.lastUsed = System.currentTimeMillis();
                 dataChanged();
+                if (moved instanceof ServerPlayer arrived) PictureNet.arrived(arrived, id, p.id, p.dim, p.x, p.y, p.z);
             }
         }
     }

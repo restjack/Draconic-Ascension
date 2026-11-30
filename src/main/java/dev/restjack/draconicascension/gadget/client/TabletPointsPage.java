@@ -25,9 +25,10 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
 
 /**
  * Tablet Points page (job 07): every saved point on the left (50 rows a page, sorted and searched on the server, a
- * header row, flags ★ favourite, ⌂ home, ✔ active); the picked point's details on the right: a picture box (the 32 px
- * icon until job 08), where it is, last used, the cost, a name field and the button row Open, ★, ✔ active, ⌂ home,
- * Icon (the item in your other hand; right-click: automatic) and ✕ (click twice). Double-click a row opens it,
+ * header row, flags ★ favourite, ⌂ home, ✔ active); the picked point's details on the right: the picture box (job 08:
+ * the far side's picture, or the 32 px icon; a click turns Refresh on), where it is, last used, the cost, a name field
+ * and the button row Open, ★, ✔ active, ⌂ home, Icon (the item in your other hand; right-click: automatic) and ✕
+ * (click twice). Double-click a row opens it,
  * right-click a row ticks or unticks it.
  */
 final class TabletPointsPage {
@@ -58,8 +59,8 @@ final class TabletPointsPage {
         GadgetView.place(v.textButton(page, () -> Component.literal("▶"), () -> turn(1), null, v.tip("page.next")), page, 154, 156, 16, 12);
 
         // details
-        v.box(page, DX, 0, 72, 48).setTooltip(() -> List.of(v.tr("picture"), v.tr("picture.info").withStyle(ChatFormatting.GRAY)));
-        GadgetView.place(new Picture(page), page, DX, 0, 72, 48);
+        v.box(page, DX, 0, 72, 48);
+        GadgetView.place(new PictureBox(page, () -> v.tid, this::sel, PointText::icon, () -> PictureBox.refresh(v, v.tid, sel())), page, DX, 0, 72, 48);
         GadgetView.place(v.label(page, this::activeCount, Align.LEFT).setTooltip(this::activeTip), page, DX + 76, 2, DW - 76, 9);
         GadgetView.place(v.label(page, () -> v.tr("count", v.i("np"), v.i("nf")), Align.LEFT)
                 .setTooltip(() -> List.of(v.tr("count.tip"), v.tr("count.info").withStyle(ChatFormatting.GRAY))), page, DX + 76, 13, DW - 76, 9);
@@ -339,21 +340,6 @@ final class TabletPointsPage {
     }
 
     // ------------------------------------------------------------------ elements
-
-    /** The picture box: the point's 32 px icon (job 08 draws the snapshot here; PointPicture.get returns null until then). */
-    private final class Picture extends GuiElement<Picture> implements BackgroundRender {
-        Picture(GuiElement<?> parent) {
-            super(parent);
-        }
-
-        @Override
-        public void renderBackground(GuiRender r, double mx, double my, float pt) {
-            JsonObject p = sel();
-            if (p == null) return;
-            if (PointPicture.get(v.tid, v.selId) != null) return; // job 08 draws the snapshot
-            r.renderItem(PointText.icon(p), xMin() + 20, yMin() + 8, 32);
-        }
-    }
 
     private final class Rows extends GuiElement<Rows> implements BackgroundRender {
         Rows(GuiElement<?> parent) {

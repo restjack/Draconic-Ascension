@@ -16,8 +16,8 @@ import java.util.function.Supplier;
 
 /**
  * Settings page: two columns of 22 px rows. One portal, Hold open, Who can use, Listed, Pets and leashed mobs; Redstone
- * out and Computer are info buttons (what the pedestal does, no setting); one cell is kept free for job 08's "Show
- * pictures". The pedestal's name at the bottom (Enter saves).
+ * out and Computer are info buttons (what the pedestal does, no setting); "Show pictures" (job 08, this player's own
+ * choice, kept on their computer). The pedestal's name at the bottom (Enter saves).
  */
 final class PedestalSettingsPage {
     private static final int COL_B = 156, CELL_W = 150;
@@ -41,7 +41,8 @@ final class PedestalSettingsPage {
                 () -> state("toggle.listed", v.b("listed")), v.toggleTip("listed", () -> v.b("listed")));
         cell(page, 0, 46, v.toggle(page, () -> "pets", () -> edit("pets"), () -> v.b("pets"), this::petsTip),
                 () -> state("toggle.pets", v.b("pets")), this::petsTip);
-        // job 08: "Show pictures" goes in the free cell at COL_B, 46
+        cell(page, COL_B, 46, v.toggle(page, () -> "capture", this::pictures, this::picturesOn, v.toggleTip("pictures", this::picturesOn)),
+                () -> state("toggle.pictures", picturesOn()), v.toggleTip("pictures", this::picturesOn));
         cell(page, 0, 68, v.iconButton(page, "redstone", () -> v.say("redstone_click"), v.tip("redstone")),
                 () -> v.tr("redstone"), v.tip("redstone"));
         cell(page, COL_B, 68, v.iconButton(page, "computer", () -> v.say("computer_click"), v.tip("computer")),
@@ -76,6 +77,21 @@ final class PedestalSettingsPage {
         if (!v.editable()) return;
         v.send(action);
         v.say(action + (v.b(action) ? ".off" : ".on")); // the local copy still has the old value
+    }
+
+    /** Job 08: "Show pictures" is this player's own choice, kept on their computer (anyone may switch it). */
+    private boolean picturesOn() {
+        return PointPicture.shown(v.str("pid"));
+    }
+
+    private void pictures() {
+        if (!PointPicture.available()) {
+            v.say(PictureBox.tr("msg.off.config").withStyle(GadgetView.good(false)));
+            return;
+        }
+        boolean on = !picturesOn();
+        PointPicture.setShown(v.str("pid"), on);
+        v.say(on ? "pictures.on" : "pictures.off");
     }
 
     private String accessKey() {

@@ -19,9 +19,10 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
 
 /**
  * Tablet Capture page (job 07): saves where you stand (x y z, facing, dimension) as a new point. Left: the view box
- * (the dimension's icon until job 08's pictures) and where you are. Right: the name (prefilled with the biome, made
- * unique on the server), the icon (the item in your other hand, or automatic), Active and Make home, the big Capture
- * button and what it will do. "Retake picture" waits for job 08.
+ * (job 08: the picture of the point just captured or retaken; else the dimension's icon) and where you are. Right:
+ * the name (prefilled with the biome, made unique on the server), the icon (the item in your other hand, or
+ * automatic), Active and Make home, the big Capture button and what it will do, and "Retake picture" (the tablet point
+ * you stand at, within 4 blocks).
  */
 final class TabletCapturePage {
     private static final int RX = 150, RW = 156;
@@ -34,8 +35,8 @@ final class TabletCapturePage {
     }
 
     void build(GuiElement<?> page) {
-        v.box(page, 0, 0, 140, 96).setTooltip(() -> List.of(v.tr("view"), v.tr("view.info").withStyle(ChatFormatting.GRAY)));
-        GadgetView.place(new View(page), page, 0, 0, 140, 96);
+        v.box(page, 0, 0, 140, 96).setTooltip(this::viewTip);
+        GadgetView.place(new View(page).setTooltip(this::viewTip), page, 0, 0, 140, 96);
         GadgetView.place(v.label(page, this::hereLine, Align.LEFT).setTooltip(this::hereTip), page, 0, 100, 140, 9);
         GadgetView.place(v.label(page, this::biomeLine, Align.LEFT).setTooltip(this::hereTip), page, 0, 111, 140, 9);
         GadgetView.place(v.label(page, () -> v.tr("capture.saves").withStyle(ChatFormatting.GRAY), Align.LEFT)
@@ -52,8 +53,7 @@ final class TabletCapturePage {
                 .setTooltip(v.toggleTip("capture.home", () -> makeHome)), page, RX + 20, 62, RW - 20, 9);
         GadgetView.place(v.textButton(page, () -> v.tr("capture.go"), this::capture, null, v.tip("capture.go")), page, RX, 78, RW, 24);
         GadgetView.place(v.label(page, this::resultLine, Align.LEFT).setTooltip(v.tip("capture.result")), page, RX, 106, RW, 9);
-        GadgetView.place(v.textButton(page, () -> v.tr("retake").withStyle(ChatFormatting.DARK_GRAY), () -> v.say("later"), null, v.tip("retake")),
-                page, RX, 122, RW, 20);
+        GadgetView.place(v.textButton(page, () -> v.tr("retake"), this::retake, null, v.tip("retake")), page, RX, 122, RW, 20);
     }
 
     // ------------------------------------------------------------------ data
@@ -147,7 +147,35 @@ final class TabletCapturePage {
         activeTouched = false;
     }
 
+    /** Job 08: the server finds the tablet point within 4 blocks and answers info:retake; the picture is taken then. */
+    private void retake() {
+        if (!v.ready()) return;
+        if (!PointPicture.available()) {
+            v.say(PictureBox.tr("msg.off.config").withStyle(GadgetView.good(false)));
+            return;
+        }
+        if (!PointPicture.shown(v.tid)) {
+            v.say(PictureBox.tr("msg.off.here").withStyle(GadgetView.good(false)));
+            return;
+        }
+        v.send("retake");
+        v.say("retake.asking");
+    }
+
     // ------------------------------------------------------------------ text
+
+    private List<Component> viewTip() {
+        List<Component> tip = new ArrayList<>(List.of(v.tr("view")));
+        PointPicture.Pic pic = picture();
+        if (pic != null) tip.add(PictureBox.tr("taken", PointPicture.age(pic)).withStyle(GadgetView.value()));
+        tip.add(v.tr("view.info").withStyle(ChatFormatting.GRAY));
+        return tip;
+    }
+
+    /** The picture of the point last captured or retaken from this screen. */
+    private PointPicture.Pic picture() {
+        return v.lastPicture.isEmpty() ? null : PointPicture.get(v.tid, v.lastPicture);
+    }
 
     private Component hereLine() {
         JsonObject h = here();
@@ -189,7 +217,7 @@ final class TabletCapturePage {
         return v.tr("capture.will_saved").withStyle(ChatFormatting.GRAY);
     }
 
-    /** The view box: the dimension's icon and "Pictures come later" (job 08 draws the live picture here). */
+    /** The view box: the picture of the point last captured or retaken here; else the dimension's icon and a hint. */
     private final class View extends GuiElement<View> implements BackgroundRender {
         View(GuiElement<?> parent) {
             super(parent);
@@ -197,10 +225,17 @@ final class TabletCapturePage {
 
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
+            PointPicture.Pic pic = picture();
+            if (pic != null) {
+                PointPicture.draw(r, pic, xMin() + 1, yMin() + 1, xSize() - 2, ySize() - 2);
+                r.drawString(PointPicture.age(pic), xMin() + 3, yMax() - 10, 0xFFE0E0E0, true);
+                return;
+            }
             String d = js(here(), "d");
             if (d.isEmpty()) return;
             r.renderItem(PointText.stack(PedestalList.defaultIcon(d, -1)), xMin() + 54, yMin() + 22, 32);
-            r.drawCenteredString(v.tr("view.later").getString(), xMin() + 70, yMin() + 72, 0xFF909090, false);
+            String hint = !v.lastPicture.isEmpty() && PointPicture.taking(v.lastPicture) ? "view.taking" : "view.hint";
+            r.drawCenteredString(v.tr(hint).getString(), xMin() + 70, yMin() + 72, 0xFF909090, false);
         }
     }
 }

@@ -107,6 +107,9 @@ public final class Pedestals {
         container.registerConfig(ModConfig.Type.COMMON, PedestalConfig.SPEC, MODID + "-pedestal.toml");
         modBus.addListener(ModConfigEvent.Loading.class, PedestalConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, PedestalConfig::onConfig);
+        // job 08: point pictures (the client's own settings, and the "arrived at a point" packet)
+        container.registerConfig(ModConfig.Type.CLIENT, dev.restjack.draconicascension.picture.PictureConfig.SPEC, MODID + "-pictures-client.toml");
+        modBus.addListener(dev.restjack.draconicascension.picture.PictureNet::register);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

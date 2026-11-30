@@ -60,6 +60,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.gadget.client.GadgetClient.register(modBus); // gadget screens + magnet area
             dev.restjack.draconicascension.pedestal.client.PedestalClient.register(modBus); // pedestal renderer + screen
             dev.restjack.draconicascension.tablet.client.TabletClient.register(modBus); // tablet keys, screens, wheel
+            dev.restjack.draconicascension.picture.client.PictureClient.register(modBus); // point pictures (job 08)
         }
     }
 

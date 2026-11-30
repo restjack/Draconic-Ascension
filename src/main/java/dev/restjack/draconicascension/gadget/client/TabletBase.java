@@ -191,7 +191,7 @@ abstract class TabletBase extends GadgetView {
             case "captured" -> captured(parts.length > 1 ? parts[1] : "", parts.length > 2 && parts[2].equals("1"));
             case "synced" -> say("synced", part(parts, 1), part(parts, 2), part(parts, 3));
             case "unlinked" -> say("unlinked");
-            case "later" -> say("later");
+            case "retake" -> retake(part(parts, 1), parts);
             default -> say(tk.translate("msg." + parts[0]));
         }
     }
@@ -200,10 +200,33 @@ abstract class TabletBase extends GadgetView {
         return parts.length > i ? parts[i] : "0";
     }
 
-    /** The server saved a new point (Capture). */
+    /** The point whose picture the Capture page shows (the last one captured or retaken here). */
+    String lastPicture = "";
+
+    /** The server saved a new point (Capture): job 08 takes its first picture where the player stands. */
     void captured(String id, boolean active) {
         say(active ? "captured.active" : "captured");
         PointPicture.captured(tid, id);
+        lastPicture = id;
+    }
+
+    /** "Retake picture": the server found the point the player stands at ({@code info:retake:<id>:<x>:<y>:<z>}). */
+    private void retake(String id, String[] parts) {
+        if (!PointPicture.available()) {
+            say(PictureBox.tr("msg.off.config").withStyle(good(false)));
+            return;
+        }
+        if (!PointPicture.shown(tid)) {
+            say(PictureBox.tr("msg.off.here").withStyle(good(false)));
+            return;
+        }
+        try {
+            PointPicture.retake(tid, id, Integer.parseInt(part(parts, 2)), Integer.parseInt(part(parts, 3)), Integer.parseInt(part(parts, 4)));
+        } catch (NumberFormatException e) {
+            return;
+        }
+        lastPicture = id;
+        say("retaking");
     }
 
     // ------------------------------------------------------------------ text

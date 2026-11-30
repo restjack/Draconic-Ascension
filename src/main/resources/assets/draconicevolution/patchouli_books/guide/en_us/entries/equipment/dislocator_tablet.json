@@ -30,6 +30,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Pictures",
+      "text": "$(l)Capture$() takes the point's picture at once; $(l)Retake picture$() takes a new one of the point you stand at (4 blocks). Others get theirs on your first arrival.$(br2)Shown on the portals, the wheel and the Points page; click the picture to $(l)Refresh$() it next visit. $(l)Show pictures$() (Settings) hides them. Kept on your computer."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Sync",
       "text": "$(l)Shift + right-click$() a pedestal with the tablet: it becomes the home pedestal and both lists sync. Or the pedestal's $(l)Sync tablet$() button. Removals and renames spread; the newest edit wins. Auto-sync runs when the screen or wheel opens.$(br2)Charge: Rift Charger, Draconic chargers, Link Cards. It never gives OP out."
     },

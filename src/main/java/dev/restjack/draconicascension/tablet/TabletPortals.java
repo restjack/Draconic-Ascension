@@ -5,6 +5,7 @@ import dev.restjack.draconicascension.pedestal.PedestalLogic;
 import dev.restjack.draconicascension.pedestal.PedestalPoint;
 import dev.restjack.draconicascension.pedestal.PedestalPortalBlock;
 import dev.restjack.draconicascension.pedestal.PedestalPortalTile;
+import dev.restjack.draconicascension.pedestal.PedestalTile;
 import dev.restjack.draconicascension.pedestal.PedestalTickets;
 import dev.restjack.draconicascension.pedestal.PedestalTravel;
 import dev.restjack.draconicascension.rift.RiftTeams;
@@ -66,6 +67,8 @@ public final class TabletPortals {
         final float yaw, pitch;
         final long cost;
         final boolean pets;
+        /** Job 08: where the opener stood, so the picture on the portal faces them. */
+        final double fromX, fromZ;
         BlockPos landing;
         int state = LOADING, age, left, risen, sinkTimer;
         UUID ticket;
@@ -92,6 +95,8 @@ public final class TabletPortals {
             this.pitch = p.pitch;
             this.cost = cost;
             this.pets = pets;
+            this.fromX = feet.getX() + 0.5;
+            this.fromZ = feet.getZ() + 0.5;
         }
 
         public int left() {
@@ -343,7 +348,11 @@ public final class TabletPortals {
             BlockPos p = o.cells.get(row * o.width + i);
             if (!o.origin.isLoaded(p) || !o.origin.getBlockState(p).isAir()) continue;
             o.origin.setBlock(p, PedestalPortalBlock.state(o.axis, o.state == OPEN, all, p), 3);
-            if (o.origin.getBlockEntity(p) instanceof PedestalPortalTile pt) pt.linkTablet(o.id);
+            if (o.origin.getBlockEntity(p) instanceof PedestalPortalTile pt) {
+                pt.linkTablet(o.id);
+                int[] face = PedestalTile.face(o.cells, o.axis, o.fromX, o.fromZ, p);
+                pt.picture(o.tablet, o.pointId, java.util.Arrays.copyOf(face, 4), face[4]);
+            }
             o.placed.add(p);
         }
     }
@@ -399,8 +408,12 @@ public final class TabletPortals {
             if (o == null || o.state != OPEN || !en.isAlive() || en.level() != o.origin || !(en instanceof ServerPlayer sp)) continue;
             if (!PedestalTravel.loaded(o.dest, o.landing)) continue;
             PedestalTravel.saveBack(sp);
-            PedestalTravel.send(sp, o.dest, o.landing, o.yaw, o.pitch, pt, o.pets);
-            if (o.pointId != null) TabletService.used(sp.level().getServer(), o.tablet, o.pointId);
+            Entity moved = PedestalTravel.send(sp, o.dest, o.landing, o.yaw, o.pitch, pt, o.pets);
+            if (o.pointId != null) {
+                TabletService.used(sp.level().getServer(), o.tablet, o.pointId);
+                if (moved instanceof ServerPlayer arrived)
+                    dev.restjack.draconicascension.picture.PictureNet.arrived(arrived, o.tablet, o.pointId, o.dest.dimension().identifier().toString(), o.x, o.y, o.z);
+            }
         }
     }
 

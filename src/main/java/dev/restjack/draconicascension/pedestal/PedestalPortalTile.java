@@ -20,6 +20,9 @@ public class PedestalPortalTile extends TileBCore {
     /** 0 = a pedestal's portal, 1 = a tablet portal (job 07). */
     private byte kind;
     public static final byte PEDESTAL = 0, TABLET = 1;
+    /** Job 08 (synced): the point this cell leads to, its owner (pedestal or tablet), and the cell's slice of the picture. */
+    private String pic = "", owner = "";
+    private byte col, row, w = 1, h = 1, look;
 
     public PedestalPortalTile(BlockPos pos, BlockState state) {
         super(Pedestals.PORTAL_TILE.get(), pos, state);
@@ -39,6 +42,30 @@ public class PedestalPortalTile extends TileBCore {
         this.kind = TABLET;
         setChanged();
     }
+
+    /**
+     * Job 08: which point's picture this cell shows and which slice of it. {@code point} null (Back, a return portal):
+     * no picture. Sent to clients at once.
+     */
+    public void picture(java.util.UUID owner, java.util.UUID point, int[] cell, int look) {
+        this.pic = point == null ? "" : point.toString();
+        this.owner = owner == null ? "" : owner.toString();
+        this.col = (byte) cell[0];
+        this.row = (byte) cell[1];
+        this.w = (byte) cell[2];
+        this.h = (byte) cell[3];
+        this.look = (byte) look;
+        setChanged();
+        if (level != null && !level.isClientSide()) updateBlock();
+    }
+
+    public String pictureId() { return pic; }
+    public String pictureOwner() { return owner; }
+    public int pictureCol() { return col; }
+    public int pictureRow() { return row; }
+    public int pictureW() { return w; }
+    public int pictureH() { return h; }
+    public int pictureLook() { return look; }
 
     public BlockPos controller() {
         return controller;
@@ -77,6 +104,9 @@ public class PedestalPortalTile extends TileBCore {
         tag.putLong("ctrl", controller.asLong());
         tag.putInt("portal", portal);
         tag.putByte("kind", kind);
+        tag.putString("pic", pic);
+        tag.putString("powner", owner);
+        tag.putByteArray("pcell", new byte[]{col, row, w, h, look});
     }
 
     @Override
@@ -85,5 +115,15 @@ public class PedestalPortalTile extends TileBCore {
         controller = BlockPos.of(tag.getLongOr("ctrl", 0L));
         portal = tag.getIntOr("portal", 0);
         kind = tag.getByteOr("kind", PEDESTAL);
+        pic = tag.getStringOr("pic", "");
+        owner = tag.getStringOr("powner", "");
+        byte[] c = tag.getByteArray("pcell").orElse(new byte[0]);
+        if (c.length == 5) {
+            col = c[0];
+            row = c[1];
+            w = c[2];
+            h = c[3];
+            look = c[4];
+        }
     }
 }

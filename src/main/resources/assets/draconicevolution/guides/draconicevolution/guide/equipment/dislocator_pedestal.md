@@ -53,6 +53,15 @@ The pedestal stores as many points as you like; its tier sets how many sit on a 
 
 A [Draconic Tablet](dislocator_tablet.md) syncs its points with a pedestal. **Shift + right-click** the pedestal with the tablet, or press **Sync tablet** (bottom right of the Add points page) with a tablet in your inventory: the pedestal becomes the tablet's home pedestal and both lists are synced. New points go both ways (onto empty spots here), a point removed on one side is removed on the other at the next sync, and the newest rename wins. Only someone who may change the pedestal can sync. A plain right-click with the tablet still opens the wheel.
 
+## Pictures
+
+Each point gets a **picture** of its far side: taken on your computer the first time you arrive there through a pedestal or tablet portal, and only you see it. It shows on the open portal (instead of the swirl), in the middle of the wheel and in the Points page's picture box, darker at night.
+
+- **Refresh** (Points page) takes a new one on your next visit; click again to cancel. A point that moved more than 2 blocks gets a new picture on its own.
+- An **old** badge marks a picture more than 14 days old, **moved** one whose point has moved.
+- **Show pictures** (Settings) hides them for this pedestal, for you only.
+- Pictures are taken in first person, standing still a moment after you arrive. Size, caps and the "old" age are in `config/draconicascension-pictures-client.toml`; the files are in `draconicascension/pictures` in your game folder.
+
 ## Opening a portal
 
 Pick a spot on the wheel (or press **Open** on the Portals page). The far side is loaded first: until it is, the portal is a dark pane and nobody can go through. Then it checks for a safe place to land (up to 4 blocks around the point, at most a 3-block drop) and that you may go there: no portal opens into a chunk claimed by another team, or into a Ward Crystal's area with the player teleport lock whose owner is not on your team. A ward only counts while its crystal's chunk is loaded.

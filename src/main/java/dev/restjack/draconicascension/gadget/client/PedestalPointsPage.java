@@ -24,9 +24,9 @@ import static dev.restjack.draconicascension.gadget.client.PedestalBase.js;
 
 /**
  * Points page: the whole library (the server sends 50 rows a page, sorted and searched there) on the left; the picked
- * point's details on the right: a picture box (an item icon until job 08's snapshots), where it is, the cost, a name
- * field, Spot (click: next spot, right-click: back, shift-click: off its spot), favourite, icon, Remove (click twice),
- * Open and Locate.
+ * point's details on the right: the picture box (job 08: the far side's picture, or the icon while there is none),
+ * where it is, the cost, a name field, Spot (click: next spot, right-click: back, shift-click: off its spot),
+ * favourite, icon, Remove (click twice), Open, Locate and Refresh (a new picture on the next visit).
  */
 final class PedestalPointsPage {
     private static final int ROW_H = 13, ROWS = 10, DX = 125, DW = 181;
@@ -58,8 +58,8 @@ final class PedestalPointsPage {
         GadgetView.place(v.textButton(page, () -> Component.literal("▶"), () -> turn(1), null, v.tip("page.next")), page, 104, 152, 16, 14);
 
         // details
-        v.box(page, DX, 0, 72, 48).setTooltip(() -> List.of(v.tr("picture"), v.tr("picture.info").withStyle(ChatFormatting.GRAY)));
-        GadgetView.place(new Picture(page), page, DX, 0, 72, 48);
+        v.box(page, DX, 0, 72, 48);
+        GadgetView.place(new PictureBox(page, () -> v.str("pid"), () -> sel, v::icon, null), page, DX, 0, 72, 48);
         for (int k = 0; k < 5; k++) {
             int line = k;
             GadgetView.place(v.label(page, () -> info(line), Align.LEFT).setTooltip(this::detailTip), page, DX + 76, 1 + k * 10, DW - 76, 9);
@@ -74,7 +74,8 @@ final class PedestalPointsPage {
                 this::remove, null, v.tip("remove")), page, DX + 133, 68, 48, 14);
         GadgetView.place(v.textButton(page, () -> v.tr("open"), this::open, null, v.tip("open.point")), page, DX, 86, 62, 14);
         GadgetView.place(v.textButton(page, () -> v.tr("locate"), () -> v.locate(sel), null, v.tip("locate")), page, DX + 65, 86, 62, 14);
-        // job 08: a Refresh button (retake the picture) goes at DX + 130, 86
+        GadgetView.place(v.textButton(page, this::refreshText, () -> PictureBox.refresh(v, v.str("pid"), sel), null, this::refreshTip),
+                page, DX + 130, 86, 51, 14);
         for (int k = 0; k < 3; k++) {
             int line = k;
             GadgetView.place(v.label(page, () -> state(line), Align.LEFT).setTooltip(this::detailTip), page, DX, 106 + k * 11, DW, 9);
@@ -322,25 +323,21 @@ final class PedestalPointsPage {
         };
     }
 
+    private Component refreshText() {
+        boolean on = sel != null && PointPicture.refreshing(js(sel, "id"));
+        return PictureBox.tr("refresh").withStyle(on ? ChatFormatting.YELLOW : ChatFormatting.RESET);
+    }
+
+    private List<Component> refreshTip() {
+        boolean on = sel != null && PointPicture.refreshing(js(sel, "id"));
+        return List.of(PictureBox.tr("refresh"), GadgetView.onOff(on), PictureBox.tr("refresh.info").withStyle(ChatFormatting.GRAY));
+    }
+
     private List<Component> detailTip() {
         return sel == null ? List.of(v.tr("details"), v.tr("pick_point.hint").withStyle(ChatFormatting.GRAY)) : v.pointTip(sel, v.tr("details").getString());
     }
 
     // ------------------------------------------------------------------ elements
-
-    /** The picture box: a big item icon (job 08 draws the snapshot here; PointPicture.get returns null until then). */
-    private final class Picture extends GuiElement<Picture> implements BackgroundRender {
-        Picture(GuiElement<?> parent) {
-            super(parent);
-        }
-
-        @Override
-        public void renderBackground(GuiRender r, double mx, double my, float pt) {
-            if (sel == null) return;
-            if (PointPicture.get(v.str("pid"), selId) != null) return; // job 08 draws the snapshot
-            r.renderItem(v.icon(sel), xMin() + 20, yMin() + 8, 32);
-        }
-    }
 
     private final class Rows extends GuiElement<Rows> implements BackgroundRender {
         Rows(GuiElement<?> parent) {

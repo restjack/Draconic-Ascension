@@ -25,6 +25,8 @@ import java.util.List;
  */
 public final class PedestalWheelView extends PedestalBase {
     private static final int W = 220, H = 236, CX = 110, CY = 104;
+    /** Job 08: the picture in the centre disc (radius 26), with the cost line under it. */
+    static final int PIC_W = 40, PIC_H = 26;
     private RadialWheel wheel;
 
     PedestalWheelView(BlockPos pos) {
@@ -86,15 +88,17 @@ public final class PedestalWheelView extends PedestalBase {
         return Component.empty().append(who).append(" · ").append(powerLine());
     }
 
-    /** Centre disc: the hovered point's icon and its cost or wait; else the pedestal's tier icon and a hint. */
+    /** Centre disc: the hovered point's picture (or icon) and its cost or wait; else the pedestal's tier icon and a hint. */
     private void drawCentre(GuiRender r, double cx, double cy, WheelGeo.Hit hover) {
         ItemStack icon = ItemStack.EMPTY;
+        PointPicture.Pic pic = null;
         String line = "";
         int colour = 0xFFFFFFFF;
         if (hover.ring() == WheelGeo.OUTER_RING) {
             JsonObject p = slotPoint(hover.index());
             if (p != null) {
                 icon = icon(p);
+                pic = PointPicture.get(str("pid"), js(p, "id"));
                 int st = slotState(hover.index());
                 long eta = jl(p, "eta");
                 if (st >= 0) line = slotStateText(hover.index()).getString();
@@ -114,6 +118,11 @@ public final class PedestalWheelView extends PedestalBase {
             line = eta == 0 ? FieldLogic.shortNumber(jl(b, "c")) + " OP" : eta < 0 ? tr("state.no_power").getString() : tr("wheel.ready_in", eta).getString();
         } else if (hover.ring() == WheelGeo.CENTRE) {
             line = tr("wheel.cancel").getString();
+        }
+        if (pic != null) {
+            PointPicture.draw(r, pic, cx - PIC_W / 2.0, cy - 17, PIC_W, PIC_H); // job 08: the far side in the middle
+            if (!line.isEmpty()) r.drawCenteredString(trim(r.font(), line, PIC_W - 4), cx, cy + 10, colour, true);
+            return;
         }
         if (!icon.isEmpty()) r.renderItem(icon, cx - 8, cy - 13);
         if (!line.isEmpty()) {

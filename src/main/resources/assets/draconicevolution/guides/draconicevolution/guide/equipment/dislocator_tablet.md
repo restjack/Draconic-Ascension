@@ -56,6 +56,10 @@ The charge is taken when the far side is ready, so a portal that can't open cost
 - **Recall home** (Draconic and up) opens a portal to the point marked ⌂ home. With none marked it goes to your home pedestal's front.
 - The **party portal** (Chaotic) is 2 wide and 3 tall, stays open 20 s and costs twice as much: you and anyone on your team can walk through it. It counts as one of your 3 portals.
 
+## Pictures
+
+**Capture** takes the new point's picture at once, looking where you look. **Retake picture** (Capture page) takes a new one of the tablet point you stand at (within 4 blocks). Other points get theirs the first time you arrive there. The picture shows on the tablet's portals, in the middle of the quick wheel and on the Points page; click the picture box to **Refresh** it on your next visit. **Show pictures** (Settings) hides them for this tablet. A synced point shares its picture with the pedestal. Pictures stay on your computer.
+
 ## Syncing with a pedestal
 
 **Shift + right-click** a pedestal with the tablet: it becomes the tablet's **home pedestal** and both point lists are synced. The pedestal's Add points page has a **Sync tablet** button too. A point removed on one side is removed on the other at the next sync, and the newest rename wins. With **Auto-sync** on, the tablet syncs whenever its screen or wheel opens and after each change. You need to be allowed to change the pedestal (owner, team or op). Check marks and home stay the tablet's own.

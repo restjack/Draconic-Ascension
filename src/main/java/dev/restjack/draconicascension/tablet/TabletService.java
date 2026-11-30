@@ -247,6 +247,9 @@ public final class TabletService {
 
     // ------------------------------------------------------------------ the packet
 
+    /** Job 08: "Retake picture" works within this many blocks of one of the tablet's points. */
+    public static final double RETAKE_RADIUS = 4;
+
     /** One message from the client: does the action, returns the state to send back. */
     @Nullable
     static JsonObject handle(ServerPlayer sp, JsonObject msg) {
@@ -376,7 +379,19 @@ public final class TabletService {
                 return "info:captured:" + p.id + ":" + (active ? 1 : 0);
             }
             case "retake" -> {
-                return "info:later"; // job 08: pictures
+                // job 08: the picture itself is taken on the client; the server only says which point you stand at
+                PedestalPoint near = null;
+                double best = RETAKE_RADIUS * RETAKE_RADIUS;
+                String here = sp.level().dimension().identifier().toString();
+                for (PedestalPoint p : e.points) {
+                    if (!p.dim.equals(here)) continue;
+                    double d = sp.distanceToSqr(p.x, p.y, p.z);
+                    if (d <= best) {
+                        best = d;
+                        near = p;
+                    }
+                }
+                return near == null ? "retake_none" : "info:retake:" + near.id + ":" + near.bx() + ":" + near.by() + ":" + near.bz();
             }
             case "rename" -> {
                 PedestalPoint p = e.point(PedestalData.uuid(str(msg, "p")));
