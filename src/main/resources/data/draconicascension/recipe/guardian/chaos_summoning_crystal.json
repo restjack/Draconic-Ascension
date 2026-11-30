@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "F F",
+    " E ",
+    " A "
+  ],
+  "key": {
+    "F": "draconicevolution:large_chaos_frag",
+    "E": "minecraft:end_crystal",
+    "A": "draconicevolution:awakened_draconium_ingot"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:chaos_summoning_crystal"
+  }
+}

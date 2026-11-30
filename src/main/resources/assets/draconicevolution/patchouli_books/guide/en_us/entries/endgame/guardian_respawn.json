@@ -1,0 +1,31 @@
+{
+  "name": "Respawn the Chaos Guardian",
+  "icon": "draconicascension:chaos_summoning_crystal",
+  "category": "draconicevolution:endgame",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A beaten Chaos Island can be fought again, like summoning the Ender Dragon again with End Crystals. You need four $(item)Chaos Summoning Crystals$().$(br2)Beat the Guardian and break the Chaos Crystal for its shards as usual, then place one crystal due $(l)north, east, south and west$() of where it stood."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "draconicascension:guardian/chaos_summoning_crystal"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Placing them",
+      "text": "3 to 12 blocks out, on the line through the centre (1 block either side is fine), within 16 blocks of its height. They don't need the same distance.$(br2)When the fourth is down, beams run to the centre; after 5 seconds the crystals are used up and the Chaos Crystal grows back. Walk to the centre to start the fight. Same reward: 5 shards, a Dragon Heart, XP."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cooldown",
+      "text": "An island can be summoned again $(l)24 hours$() (real time) after its Chaos Crystal was broken. Before then the action bar shows the time left and nothing is used up. Place or right-click a crystal after that.$(br2)A crystal anywhere else is just a block: break it to get it back."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Harder repeat fights",
+      "text": "Off by default: every fight is the same, like the vanilla Ender Dragon. With $(l)scaleRepeatFights$() on, each repeat fight on the same island has $(l)+25%$() health and shield, up to $(l)+100%$().$(br2)Server config: $(l)draconicascension-guardian.toml$()."
+    }
+  ]
+}
