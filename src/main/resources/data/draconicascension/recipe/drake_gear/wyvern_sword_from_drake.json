@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:drake_sword",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "#c:ingots/draconium"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:basic_relay_crystal"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_energy_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:basic_relay_crystal"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:ingots/draconium"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicevolution:wyvern_sword"
+  },
+  "techLevel": "wyvern",
+  "totalEnergy": 8000000
+}

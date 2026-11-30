@@ -2259,5 +2259,10 @@
   "tooltip.draconicascension.soulbound": "The piece it is installed in stays with you when you die: it comes back in its slot when you respawn, and never drops or lands in a grave.",
   "tooltip.draconicascension.soulbound.cost": "Costs %s OP from that piece each time it keeps it. Fits Wyvern, Draconic and Chaotic gear, one per piece.",
   "msg.draconicascension.soulbound.kept": "Soulbound kept %s piece(s) for you",
-  "msg.draconicascension.soulbound.no_power": "%s soulbound piece(s) had less than %s OP and dropped"
+  "msg.draconicascension.soulbound.no_power": "%s soulbound piece(s) had less than %s OP and dropped",
+  "item.draconicascension.drake_pickaxe": "Drake Pickaxe",
+  "item.draconicascension.drake_sword": "Drake Sword",
+  "item.draconicascension.drake_bow": "Drake Bow",
+  "item.draconicascension.drake_chestpiece": "Drake Chestpiece",
+  "tooltip.draconicascension.drake_gear": "Drake tier: keeps its enchantments, 2x2 module grid for Draconium modules. Fuse it on to Wyvern later."
 }

@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "minecraft:bow",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "#c:ingots/netherite"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:ingots/draconium"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:ingots/draconium"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:ingots/netherite"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_bow"
+  },
+  "techLevel": "draconium",
+  "totalEnergy": 2000000
+}

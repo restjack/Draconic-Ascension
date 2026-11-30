@@ -20,6 +20,7 @@ import org.slf4j.LoggerFactory;
  * - Installer: Draconic quest chapter into config/, Chaos Island spacing in Draconic's config, retires old KubeJS scripts.
  * - Retrogen: Draconium ore in chunks generated before Draconic Evolution was installed.
  * - DAContent / fusion / monitor: Fusion Conductor and Core Monitor (from our fork, 1.1.0). compat: Jade, JEI, CC.
+ * - drakegear: Drake tier of Draconic's pickaxe, sword, bow and chestpiece, fused from Netherite.
  * - Config: switches (crusher recipes). resources/data: Mystical Agriculture ore infusion fix, crusher recipes for other
  *   mods' machines, enchantment allow-list tags for Draconic gear.
  * Moved here from Evo Tweaks and our Draconic fork on 2026-11-27. Old ids keep working through registry aliases.
@@ -47,6 +48,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.solar.SolarCrystals.register(modBus, container); // Solar Crystal (1.5.0)
         dev.restjack.draconicascension.injector.InjectorKits.register(modBus); // Fusion Injector Upgrade Kits (1.6.0)
         dev.restjack.draconicascension.soulbound.Soulbound.register(modBus, container); // Soulbound module (1.6.0)
+        dev.restjack.draconicascension.drakegear.DrakeGear.register(modBus, container); // Drake gear from Netherite (job 04)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
             dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.register(modBus);
@@ -56,6 +58,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.rift.client.RiftClient.register(modBus); // Rift (1.4.0)
             dev.restjack.draconicascension.riftcharge.client.ChargeClient.register(modBus);
             dev.restjack.draconicascension.gadget.client.GadgetClient.register(modBus); // gadget screens + magnet area
+            dev.restjack.draconicascension.drakegear.client.DrakeGearClient.register(modBus); // Drake gear models
         }
     }
 
