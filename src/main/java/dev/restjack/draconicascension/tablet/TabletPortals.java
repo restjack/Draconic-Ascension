@@ -5,7 +5,7 @@ import dev.restjack.draconicascension.pedestal.PedestalLogic;
 import dev.restjack.draconicascension.pedestal.PedestalPoint;
 import dev.restjack.draconicascension.pedestal.PedestalPortalBlock;
 import dev.restjack.draconicascension.pedestal.PedestalPortalTile;
-import dev.restjack.draconicascension.pedestal.PedestalTile;
+import dev.restjack.draconicascension.pedestal.PortalPane;
 import dev.restjack.draconicascension.pedestal.PedestalTickets;
 import dev.restjack.draconicascension.pedestal.PedestalTravel;
 import dev.restjack.draconicascension.rift.RiftTeams;
@@ -60,22 +60,23 @@ public final class TabletPortals {
         final ServerLevel origin;
         final List<BlockPos> cells = new ArrayList<>();
         final Set<BlockPos> placed = new HashSet<>();
-        final Direction.Axis axis;
         final int width;
+        /** Job 14: the pane (world coordinates, facing the opener), the lead cell that draws it, and the tablet's tier colour. */
+        final PortalPane pane;
+        final BlockPos lead;
+        final int tier;
         final ServerLevel dest;
         final double x, y, z;
         final float yaw, pitch;
         final long cost;
         final boolean pets;
-        /** Job 08: where the opener stood, so the picture on the portal faces them. */
-        final double fromX, fromZ;
         BlockPos landing;
         int state = LOADING, age, left, risen, sinkTimer;
         UUID ticket;
         int chunkX, chunkZ;
 
         TPortal(int id, UUID opener, UUID tablet, int kind, PedestalPoint p, String name, ServerLevel origin, TabletLogic.Placement at,
-                BlockPos feet, ServerLevel dest, long cost, boolean pets) {
+                BlockPos feet, Direction facing, int tier, ServerLevel dest, long cost, boolean pets) {
             this.id = id;
             this.opener = opener;
             this.tablet = tablet;
@@ -86,7 +87,12 @@ public final class TabletPortals {
             this.origin = origin;
             for (int[] c : at.cells()) cells.add(feet.offset(c[0], c[1], c[2]));
             this.width = at.width();
-            this.axis = at.spansX() ? Direction.Axis.Z : Direction.Axis.X;
+            int[][] bottom = new int[width][];
+            for (int i = 0; i < width; i++) bottom[i] = new int[]{at.cells()[i][0], at.cells()[i][2]};
+            PortalPane local = PortalPane.tablet(facing.getStepX(), facing.getStepZ(), bottom, Math.max(1, at.cells().length / Math.max(1, width)));
+            this.pane = new PortalPane(feet.getX() + local.cx(), feet.getZ() + local.cz(), local.yaw(), local.widthPx(), local.rows());
+            this.lead = cells.get(PortalPane.leadIndex(width));
+            this.tier = Math.clamp(tier, 0, 3);
             this.dest = dest;
             this.x = p.x;
             this.y = p.y;
@@ -95,8 +101,6 @@ public final class TabletPortals {
             this.pitch = p.pitch;
             this.cost = cost;
             this.pets = pets;
-            this.fromX = feet.getX() + 0.5;
-            this.fromZ = feet.getZ() + 0.5;
         }
 
         public int left() {
@@ -188,7 +192,7 @@ public final class TabletPortals {
             }
         }
         if (at == null) return party ? "no_room_party" : "no_room";
-        TPortal o = new TPortal(++nextId == 0 ? ++nextId : nextId, sp.getUUID(), tablet.id(), kind, target, name, here, at, feet, dest, cost,
+        TPortal o = new TPortal(++nextId == 0 ? ++nextId : nextId, sp.getUUID(), tablet.id(), kind, target, name, here, at, feet, f, tablet.tier(), dest, cost,
                 tablet.pets());
         o.ticket = UUID.randomUUID();
         o.chunkX = dst.getX() >> 4;
@@ -243,6 +247,7 @@ public final class TabletPortals {
         if (o.state == CLOSING) return;
         o.state = CLOSING;
         o.sinkTimer = 0;
+        if (o.origin.isLoaded(o.lead) && o.origin.getBlockEntity(o.lead) instanceof PedestalPortalTile lt) lt.closing(o.origin.getGameTime());
         release(o, pedestal().ticketLinger());
         if (why != null) tell(o.dest.getServer(), o.opener, why, true);
     }
@@ -296,6 +301,10 @@ public final class TabletPortals {
             return !sinkRow(o);
         }
         rise(o);
+        if (o.risen > 0 && o.origin.isLoaded(o.lead) && !(o.origin.getBlockState(o.lead).getBlock() instanceof PedestalPortalBlock)) {
+            close(o, null); // job 14: only the lead draws, so a portal whose lead cell went closes
+            return false;
+        }
         if (o.state == LOADING) {
             if (o.age > pt.loadTimeout()) {
                 fail(o, "timeout");
@@ -331,6 +340,7 @@ public final class TabletPortals {
                 var s = o.origin.getBlockState(c);
                 if (s.getBlock() instanceof PedestalPortalBlock) o.origin.setBlock(c, s.setValue(PedestalPortalBlock.OPEN, true), 3);
             }
+            if (o.origin.getBlockEntity(o.lead) instanceof PedestalPortalTile lt) lt.opened(o.origin.getGameTime());
             tell(server, o.opener, o.party ? "opened_party" : "opened", false);
             return false;
         }
@@ -343,15 +353,13 @@ public final class TabletPortals {
         int rows = o.cells.size() / Math.max(1, o.width);
         if (o.risen >= rows || o.age < o.risen * RISE_TICKS) return;
         int row = o.risen++;
-        Set<BlockPos> all = new HashSet<>(o.cells);
         for (int i = 0; i < o.width; i++) {
             BlockPos p = o.cells.get(row * o.width + i);
             if (!o.origin.isLoaded(p) || !o.origin.getBlockState(p).isAir()) continue;
-            o.origin.setBlock(p, PedestalPortalBlock.state(o.axis, o.state == OPEN, all, p), 3);
+            o.origin.setBlock(p, PedestalPortalBlock.state(o.state == OPEN), 3);
             if (o.origin.getBlockEntity(p) instanceof PedestalPortalTile pt) {
                 pt.linkTablet(o.id);
-                int[] face = PedestalTile.face(o.cells, o.axis, o.fromX, o.fromZ, p);
-                pt.picture(o.tablet, o.pointId, java.util.Arrays.copyOf(face, 4), face[4]);
+                if (p.equals(o.lead)) pt.makeLead(o.pane, o.tier, o.tablet, o.pointId, o.origin.getGameTime());
             }
             o.placed.add(p);
         }
@@ -377,6 +385,7 @@ public final class TabletPortals {
         TPortal o = byId(id);
         if (o == null || o.state != OPEN || o.landing == null || !entity.isAlive()) return;
         if (!(entity instanceof ServerPlayer p)) return; // mobs never go on their own; pets go with their player
+        if (!o.pane.gate(p.getX(), p.getZ(), p.xo, p.zo, p.getBbWidth() / 2)) return; // job 14: the pane itself, not the cell
         if (p.isSpectator() || QUEUE.contains(p)) return;
         boolean ok = p.getUUID().equals(o.opener) || o.party && RiftTeams.same(p.level().getServer(), o.opener, p.getUUID());
         if (!ok) {

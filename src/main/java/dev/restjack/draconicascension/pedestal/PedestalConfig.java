@@ -38,20 +38,20 @@ public final class PedestalConfig {
 
     static {
         PedestalLogic.Tuning d = PedestalLogic.Tuning.DEFAULT;
-        B.comment("Advanced Dislocator Pedestal: opens walk-through portals to saved points, in a ring around it.").push("pedestal");
+        B.comment("Advanced Dislocator Pedestal: opens walk-through portals to saved points, on a circle around it.").push("pedestal");
         ENABLED = B.comment("Master switch: when false, no pedestal opens portals.").define("enabled", true);
 
         B.comment("Spots and portals, per tier.").push("portals");
         for (int t = 0; t < 4; t++) {
             B.push(TIER_NAMES[t]);
-            SPOTS[t] = B.comment("Portal spots on the ring (how many points can be on a spot at once).").defineInRange("spots", d.spots()[t], 1, PedestalLogic.MAX_SPOTS);
-            WIDTH[t] = B.comment("Portal width, blocks (shrunk to fit when a side gets more spots).").defineInRange("width", d.width()[t], 1, 5);
+            SPOTS[t] = B.comment("Portal spots on the circle (how many points can be on a spot at once). Spot i stands at 360*i/spots degrees, clockwise from the front.").defineInRange("spots", d.spots()[t], 1, PedestalLogic.MAX_SPOTS);
+            WIDTH[t] = B.comment("Portal width, blocks, before the 1-4 px trim at each end. When the portals would overlap on the circle, they get a bigger trim, then one block narrower, then the old square ring is used.").defineInRange("width", d.width()[t], 1, 5);
             CROSS_DIM[t] = B.comment("May open portals to another dimension.").define("crossDimension", d.crossDimension()[t]);
             OPEN_TICKS[t] = B.comment("How long a portal stays open, ticks (20 = 1 s), unless held open.").defineInRange("openTicks", d.openTicks()[t], 20, 72_000);
             B.pop();
         }
-        HEIGHT = B.comment("Portal height, blocks.").defineInRange("height", d.height(), 2, 5);
-        RING_RADIUS = B.comment("Distance from the pedestal to the ring of portals, blocks.").defineInRange("ringRadius", d.ringRadius(), 2, 8);
+        HEIGHT = B.comment("Portal height, blocks (rows of trigger cells).").defineInRange("height", d.height(), 2, 5);
+        RING_RADIUS = B.comment("Radius of the circle of portals, blocks.").defineInRange("ringRadius", d.ringRadius(), 2, 8);
         B.pop();
 
         B.comment("Costs, OP.").push("costs");

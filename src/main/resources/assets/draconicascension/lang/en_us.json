@@ -3154,6 +3154,7 @@
   "screen.draconicascension.dislocator_pedestal.err.no_dim": "That dimension does not exist",
   "screen.draconicascension.dislocator_pedestal.err.no_cross_dim": "Needs Draconic+ for other dimensions",
   "screen.draconicascension.dislocator_pedestal.err.spot_blocked": "Something is in the way of that spot",
+  "screen.draconicascension.dislocator_pedestal.err.spot_blocked_at": "Spot %s is blocked at %s",
   "screen.draconicascension.dislocator_pedestal.err.no_landing": "That point is outside the world",
   "screen.draconicascension.dislocator_pedestal.err.blocked": "Another team's claim protects it",
   "screen.draconicascension.dislocator_pedestal.err.no_power": "Not enough OP for this opening",

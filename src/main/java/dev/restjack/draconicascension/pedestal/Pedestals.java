@@ -78,7 +78,7 @@ public final class Pedestals {
     public static final DeferredHolder<Block, PedestalPortalBlock> PORTAL = BLOCKS.register("dislocator_pedestal_portal",
             id -> new PedestalPortalBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
                     .mapColor(MapColor.COLOR_PURPLE).noCollision().noLootTable().strength(-1F, 3_600_000F).noOcclusion()
-                    .pushReaction(PushReaction.BLOCK).lightLevel(s -> 11).sound(SoundType.GLASS)));
+                    .pushReaction(PushReaction.BLOCK).lightLevel(s -> s.getValue(PedestalPortalBlock.OPEN) ? 11 : 7).sound(SoundType.GLASS)));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PedestalTile>> TILE = TILES.register("dislocator_pedestal",
             () -> new BlockEntityType<>(PedestalTile::new, BLOCK_LIST.stream().map(DeferredHolder::get).toArray(Block[]::new)));

@@ -3,7 +3,8 @@ package dev.restjack.draconicascension.picture;
 /**
  * Job 08, the pure rules for point pictures (snapshots of a point's far side, kept on the player's computer): when a
  * picture is old or the point has moved, when an arrival takes a new one, the short wait before it is taken, the crop
- * that fills a box without stretching, the day/night tint and the slice of the picture each portal cell shows.
+ * that fills a box without stretching and the day/night tint. (Job 14: a portal draws its picture as one quad, so the
+ * per-cell slices are gone.)
  */
 public final class PictureRules {
     private PictureRules() {}
@@ -88,21 +89,5 @@ public final class PictureRules {
         if (!picSky || !nowSky) return 1F;
         float now = 1F - 0.6F * Math.clamp(darkNow, 0, 11) / 11F, then = 1F - 0.6F * Math.clamp(darkThen, 0, 11) / 11F;
         return Math.clamp(now / then, 0.4F, 1F);
-    }
-
-    /**
-     * Texture U at a point across one portal cell: {@code a} is 0-1 along the world's + direction inside the cell,
-     * {@code col} / {@code w} the cell's column from the viewer's left, {@code flipped} as {@code PortalFace.flipped},
-     * {@code u0} / {@code u1} the crop.
-     */
-    public static float u(float a, int col, int w, boolean flipped, float u0, float u1) {
-        float f = flipped ? (col + 1 - a) / Math.max(1, w) : (col + a) / Math.max(1, w);
-        return u0 + (u1 - u0) * f;
-    }
-
-    /** Texture V at height {@code b} (0 bottom - 1 top) of a cell in row {@code row} (from the bottom) of {@code h}. */
-    public static float v(float b, int row, int h, float v0, float v1) {
-        float up = (row + b) / Math.max(1, h);
-        return v1 - (v1 - v0) * up;
     }
 }

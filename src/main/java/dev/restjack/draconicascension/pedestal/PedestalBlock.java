@@ -28,9 +28,11 @@ public class PedestalBlock extends EntityBlockBCore {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public final int tier;
 
-    /** Foot slab, column, top plate (the mockup's block). */
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 3, 16), Block.box(2.5, 3, 2.5, 13.5, 13, 13.5),
-            Block.box(0, 13, 0, 16, 15, 16));
+    /** Job 14: the stepped body (plinth, trim band, collar, step, core, neck, cradle plate) and the four claws with their caps. */
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 2, 16), Block.box(1, 2, 1, 15, 3, 15),
+            Block.box(2, 3, 2, 14, 5, 14), Block.box(3, 5, 3, 13, 6, 13), Block.box(4, 6, 4, 12, 11, 12), Block.box(3, 11, 3, 13, 12, 13),
+            Block.box(1, 12, 1, 15, 13.5, 15), Block.box(1, 13.5, 1, 4, 17, 4), Block.box(12, 13.5, 1, 15, 17, 4),
+            Block.box(1, 13.5, 12, 4, 17, 15), Block.box(12, 13.5, 12, 15, 17, 15));
 
     public PedestalBlock(Properties properties, int tier) {
         super(properties);

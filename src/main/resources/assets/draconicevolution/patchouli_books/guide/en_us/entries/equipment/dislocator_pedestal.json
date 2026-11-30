@@ -6,7 +6,12 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Opens walk-through portals to your saved points, in a ring 3 blocks around it. They rise from the floor and sink back when closed.$(br2)Spots: Drake $(l)1$() (3 wide, in front), Wyvern $(l)4$() (3 wide), Draconic $(l)8$() (2 wide), Chaotic $(l)10$() (1 wide). All 3 tall. Draconic and Chaotic reach other dimensions."
+      "text": "Opens walk-through portals to your saved points, on a circle 3 blocks around it, each facing it. They rise from the floor and sink back when closed.$(br2)Spots: Drake $(l)1$() (3 wide, in front), Wyvern $(l)4$() (3 wide), Draconic $(l)8$() (2 wide), Chaotic $(l)10$() (1 wide). All 3 tall. Draconic and Chaotic reach other dimensions."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The look",
+      "text": "Each portal is a thin glowing pane in a dark frame, lit at night: its swirl while it loads, then the far side's picture. You go through only where you touch the pane.$(br2)The orb on top is the power crystal (a binder link's beam lands on it): tier colour while filling, red flicker below 50,000 OP, grey with no crystal link, Rift channel or capacitor. The front bar shows the buffer."
     },
     {
       "type": "patchouli:text",
@@ -36,7 +41,7 @@
     {
       "type": "patchouli:text",
       "title": "Opening",
-      "text": "Each block of a spot must be air. The far side loads first: nobody goes through until it has. It needs a safe landing and no other team's claim or locked Ward there (a ward counts only while its crystal is loaded). A failed check refunds all the OP.$(br2)Open for 10 s, or longer with $(l)Hold open$(). Mounts come along; leashed animals and pets too (Pets + leashed on)."
+      "text": "Each block of a spot must be air (the message names the one in the way). The far side loads first: until then it shows its swirl and nobody goes through. It needs a safe landing and no other team's claim or locked Ward there (a ward counts only while its crystal is loaded). A failed check refunds all the OP.$(br2)Open for 10 s, or longer with $(l)Hold open$(). Mounts come along; leashed animals and pets too (Pets + leashed on)."
     },
     {
       "type": "patchouli:text",

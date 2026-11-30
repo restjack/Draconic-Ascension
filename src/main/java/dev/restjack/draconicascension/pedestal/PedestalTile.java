@@ -93,6 +93,11 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     private int lastSignal = -1;
     /** Client copy (synced): loading / open, for the renderer. */
     private boolean clientLoading, clientOpen;
+    /** Job 14: the orb's power state (synced, see {@link PedestalLogic#powerState}) and the last one sent. */
+    private int powerState = PedestalLogic.NOT_LINKED, sentPower = -1, sentFill = -1;
+    /** Job 14, client copy (synced): {spots, width, ring radius, one portal 0/1} for the floor ring and markers. */
+    private int[] clientLay = {1, 3, 3, 0}, sentLay;
+    @Nullable private List<PedestalLogic.Spot> clientSpots;
 
     /** One portal this pedestal is showing now. */
     static final class Open {
@@ -111,7 +116,9 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         int chunkX, chunkZ;
         final List<BlockPos> cells = new ArrayList<>();
         final Set<BlockPos> placed = new HashSet<>();
-        Direction.Axis axis;
+        /** Job 14: the pane (world coordinates) and the lead cell that draws it. */
+        PortalPane pane;
+        BlockPos lead;
         int width;
         // two-way: the return portal we asked for, or (ret) when our origin last said it is still open
         ServerLevel remoteLevel;
@@ -131,7 +138,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         tier = state.getBlock() instanceof PedestalBlock b ? b.tier : 0;
         long buffer = tuning().buffer();
         opStorage = new OPStorage(this, buffer, buffer, 0);
-        port = new CrystalPort(this, opStorage, 1.1);
+        port = new CrystalPort(this, opStorage, 1.36); // job 14: DE's relay beam lands on the orb
         capManager.setInternalManaged("slots", net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, items).saveTile();
         items.setStackValidator((slot, stack) -> EnergyUtils.canExtractEnergy(stack));
         items.setContentsChangeListener(slot -> setChanged());
@@ -235,10 +242,19 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         return out;
     }
 
-    private Direction.Axis axis(PedestalLogic.Spot spot) {
+    /** Job 14: a spot's pane in the world (the facing turns the pedestal's frame; yaw = facing yaw + the spot's angle). */
+    private PortalPane pane(PedestalLogic.Spot spot) {
         Direction f = facing();
-        boolean spansX = spot.alongRight() ? f.getStepZ() != 0 : f.getStepX() != 0; // right = front turned clockwise
-        return spansX ? Direction.Axis.Z : Direction.Axis.X;
+        double[] c = PedestalLogic.toWorld(spot.centreR(), spot.centreF(), f.getStepX(), f.getStepZ());
+        double yaw = ((f.toYRot() + spot.yaw()) % 360 + 360) % 360;
+        return new PortalPane(worldPosition.getX() + 0.5 + c[0], worldPosition.getZ() + 0.5 + c[1], yaw, spot.paneWidthPx(), tuning().height());
+    }
+
+    /** The spot's lead cell (bottom row). */
+    private BlockPos lead(PedestalLogic.Spot spot) {
+        Direction f = facing();
+        int[] w = PedestalLogic.toWorld(spot.lead()[0], spot.lead()[1], f.getStepX(), f.getStepZ());
+        return worldPosition.offset(w[0], 0, w[1]);
     }
 
     @Nullable
@@ -260,8 +276,14 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     }
 
     private boolean spotFree(List<BlockPos> cells) {
-        for (BlockPos p : cells) if (!level.isLoaded(p) || !level.getBlockState(p).isAir()) return false;
-        return true;
+        return blockedCell(cells) == null;
+    }
+
+    /** The first cell that is not loaded air, or null when the spot is free. */
+    @Nullable
+    private BlockPos blockedCell(List<BlockPos> cells) {
+        for (BlockPos p : cells) if (!level.isLoaded(p) || !level.getBlockState(p).isAir()) return p;
+        return null;
     }
 
     // ------------------------------------------------------------------ opening
@@ -330,7 +352,8 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         if (cross && !PedestalLogic.crossDimAllowed(t, tier)) return "no_cross_dim";
         PedestalLogic.Spot spot = spots.get(spotIndex);
         List<BlockPos> cells = cells(spot);
-        if (!spotFree(cells)) return "spot_blocked";
+        BlockPos in = blockedCell(cells);
+        if (in != null) return "spot_blocked:" + (spotIndex + 1) + ":" + in.getX() + " " + in.getY() + " " + in.getZ();
         BlockPos target = PedestalTravel.block(p);
         if (dest.isOutsideBuildHeight(target)) return "no_landing";
         // claims are known while unloaded; wards are checked once the far side is loaded
@@ -351,7 +374,8 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         o.pitch = p.pitch;
         o.cells.addAll(cells);
         o.width = spot.cells().length;
-        o.axis = axis(spot);
+        o.pane = pane(spot);
+        o.lead = lead(spot);
         o.ticket = UUID.randomUUID();
         o.chunkX = target.getX() >> 4;
         o.chunkZ = target.getZ() >> 4;
@@ -412,6 +436,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         if (o.state == CLOSING) return;
         o.state = CLOSING;
         o.sinkTimer = 0;
+        if (o.lead != null && level.isLoaded(o.lead) && level.getBlockEntity(o.lead) instanceof PedestalPortalTile pt) pt.closing(level.getGameTime());
         if (o.ticket != null) PedestalTickets.release(o.dest, o.ticket, o.chunkX, o.chunkZ, tuning().ticketRadius(), tuning().ticketLinger());
         o.ticket = null;
         PedestalTile r = remote(o);
@@ -458,7 +483,8 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             o.yaw = yaw;
             o.cells.addAll(cells);
             o.width = spot.cells().length;
-            o.axis = axis(spot);
+            o.pane = pane(spot);
+            o.lead = lead(spot);
             o.keepAlive = sl.getGameTime();
             open.add(o);
             signalChanged();
@@ -508,6 +534,49 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             signalChanged();
         }
         if (onInterval(20)) refusedAt.values().removeIf(v -> sl.getGameTime() - v > 200);
+        if (onInterval(10)) syncPower(t);
+    }
+
+    /**
+     * Job 14: the orb's power state and the gauge's fill for the renderer. At most every 10 ticks, and only sent when
+     * the state or the fill (in 1/64 steps) changed.
+     */
+    private void syncPower(PedestalLogic.Tuning t) {
+        powerState = PedestalLogic.powerState(!port.links().isEmpty(), channel != null, !items.getStackInSlot(0).isEmpty(),
+                opStorage.getOPStored(), t.openingCost());
+        int fill = (int) Math.round(64.0 * opStorage.getOPStored() / Math.max(1, opStorage.getMaxOPStored()));
+        int[] lay = layoutNumbers();
+        if (powerState == sentPower && fill == sentFill && java.util.Arrays.equals(lay, sentLay)) return;
+        sentPower = powerState;
+        sentFill = fill;
+        sentLay = lay;
+        updateBlock();
+    }
+
+    /** {spots, width, ring radius, one portal 0/1}: what the client needs to draw the floor ring and markers. */
+    private int[] layoutNumbers() {
+        PedestalData.Entry e = entry();
+        PedestalLogic.Tuning t = tuning();
+        int ti = PedestalLogic.tier(tier);
+        return new int[]{t.spots()[ti], t.width()[ti], t.ringRadius(), e != null && e.one ? 1 : 0};
+    }
+
+    /** The orb's power state: {@link PedestalLogic#FILLING}, {@link PedestalLogic#LOW} or {@link PedestalLogic#NOT_LINKED}. */
+    public int powerState() {
+        return powerState;
+    }
+
+    /** Stored OP as 0-1 of the buffer (the gauge). */
+    public float storedFraction() {
+        return (float) Math.clamp(opStorage.getOPStored() / (double) Math.max(1, opStorage.getMaxOPStored()), 0, 1);
+    }
+
+    public boolean riftLinked() {
+        return channel != null;
+    }
+
+    public boolean crystalLinked() {
+        return !port.links().isEmpty();
     }
 
     private int signalKey() {
@@ -585,6 +654,10 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             return;
         }
         rise(o);
+        if (leadLost(o)) {
+            close(o, null);
+            return;
+        }
         if (o.ret) {
             if (sl.getGameTime() - o.keepAlive > RETURN_TIMEOUT) {
                 close(o, null);
@@ -667,7 +740,14 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             BlockState s = level.getBlockState(p);
             if (s.getBlock() instanceof PedestalPortalBlock) level.setBlock(p, s.setValue(PedestalPortalBlock.OPEN, true), 3);
         }
+        if (level.getBlockEntity(o.lead) instanceof PedestalPortalTile pt) pt.opened(level.getGameTime());
         signalChanged();
+    }
+
+    /** Job 14: only the lead draws, so a portal whose lead cell went (/setblock, an explosion) closes. */
+    private boolean leadLost(Open o) {
+        if (o.risen == 0 || o.lead == null || !level.isLoaded(o.lead)) return false;
+        return !(level.getBlockState(o.lead).getBlock() instanceof PedestalPortalBlock);
     }
 
     /** Places the next row of portal cells (bottom first) every few ticks. Never replaces anything that is not air. */
@@ -675,45 +755,16 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         int rows = o.cells.size() / Math.max(1, o.width);
         if (o.risen >= rows || o.age < o.risen * RISE_TICKS) return;
         int row = o.risen++;
-        Set<BlockPos> all = new HashSet<>(o.cells);
         for (int i = 0; i < o.width; i++) {
             BlockPos p = o.cells.get(row * o.width + i);
             if (!level.isLoaded(p) || !level.getBlockState(p).isAir()) continue;
-            level.setBlock(p, portalState(o, p, all), 3);
+            level.setBlock(p, PedestalPortalBlock.state(o.state == OPEN), 3);
             if (level.getBlockEntity(p) instanceof PedestalPortalTile pt) {
                 pt.link(worldPosition, o.id);
-                int[] face = face(o.cells, o.axis, worldPosition.getX() + 0.5, worldPosition.getZ() + 0.5, p);
-                pt.picture(id, o.point, java.util.Arrays.copyOf(face, 4), face[4]);
+                if (p.equals(o.lead)) pt.makeLead(o.pane, tier, id, o.point, level.getGameTime());
             }
             o.placed.add(p);
         }
-    }
-
-    /**
-     * Job 08: where cell {@code p} sits in a portal made of {@code cells}, looked at from {@code fromX fromZ}:
-     * {column, row, width, height, look} (see {@link PortalFace}). Shared with the tablet's portals.
-     */
-    public static int[] face(List<BlockPos> cells, Direction.Axis axis, double fromX, double fromZ, BlockPos p) {
-        boolean spansX = axis == Direction.Axis.Z;
-        int minA = Integer.MAX_VALUE, maxA = Integer.MIN_VALUE, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
-        double cx = 0, cz = 0;
-        for (BlockPos c : cells) {
-            int a = spansX ? c.getX() : c.getZ();
-            minA = Math.min(minA, a);
-            maxA = Math.max(maxA, a);
-            minY = Math.min(minY, c.getY());
-            maxY = Math.max(maxY, c.getY());
-            cx += c.getX() + 0.5;
-            cz += c.getZ() + 0.5;
-        }
-        int n = Math.max(1, cells.size());
-        int look = PortalFace.look(spansX, fromX, fromZ, cx / n, cz / n);
-        int[] cell = PortalFace.cell(spansX ? p.getX() : p.getZ(), p.getY(), minA, maxA, minY, maxY, look);
-        return new int[]{cell[0], cell[1], cell[2], cell[3], look};
-    }
-
-    private BlockState portalState(Open o, BlockPos p, Set<BlockPos> all) {
-        return PedestalPortalBlock.state(o.axis, o.state == OPEN, all, p);
     }
 
     /** Removes the top row that is still there. False when nothing is left. */
@@ -755,6 +806,8 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     void entered(Entity entity, int portal) {
         Open o = byId(portal);
         if (o == null || o.state != OPEN || o.landing == null || !entity.isAlive()) return;
+        // job 14: the cells reach past a turned pane at the corners; only touching the pane itself counts
+        if (!o.pane.gate(entity.getX(), entity.getZ(), entity.xo, entity.zo, entity.getBbWidth() / 2)) return;
         for (Entity[] q : queue) if (q[0] == entity) return;
         if (entity instanceof ServerPlayer p) {
             if (p.isSpectator()) return;
@@ -1434,12 +1487,17 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         if (e == null) return "error";
         PedestalPoint p = PedestalPoint.byName(e.points, pointName);
         if (p == null) return "no_point";
-        return openPoint(p.id, e.owner);
+        return plain(openPoint(p.id, e.owner));
     }
 
     public String computerOpenSpot(int spot) {
         PedestalData.Entry e = entry();
-        return e == null ? "error" : openSpot(spot, e.owner);
+        return plain(e == null ? "error" : openSpot(spot, e.owner));
+    }
+
+    /** A computer gets the bare error key ("spot_blocked" without the spot and cell). */
+    private static String plain(String err) {
+        return err == null ? null : err.split(":", 2)[0];
     }
 
     /** "open" when any portal is open, else "loading" when one is loading, else "idle". */
@@ -1544,6 +1602,8 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         port.save(tag);
         tag.putBoolean("c_load", anyState(LOADING));
         tag.putBoolean("c_open", anyState(OPEN));
+        tag.putByte("c_pow", (byte) powerState);
+        if (level instanceof ServerLevel && id != null) tag.putIntArray("c_lay", layoutNumbers());
     }
 
     @Override
@@ -1553,6 +1613,28 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         port.load(tag);
         clientLoading = tag.getBooleanOr("c_load", false);
         clientOpen = tag.getBooleanOr("c_open", false);
+        powerState = tag.getByteOr("c_pow", (byte) PedestalLogic.NOT_LINKED);
+        tag.getIntArray("c_lay").ifPresent(a -> {
+            if (a.length == 4 && !java.util.Arrays.equals(a, clientLay)) {
+                clientLay = a;
+                clientSpots = null;
+            }
+        });
+    }
+
+    /** Client: the spots the floor markers show (from the synced numbers, worked out once). */
+    public List<PedestalLogic.Spot> clientSpots() {
+        if (clientSpots == null) clientSpots = clientLay[3] == 1 ? List.of(PedestalLogic.onePortal())
+                : PedestalLogic.ringLayout(clientLay[0], clientLay[1], clientLay[2]);
+        return clientSpots;
+    }
+
+    public int clientRadius() {
+        return Math.max(1, clientLay[2]);
+    }
+
+    public boolean clientOne() {
+        return clientLay[3] == 1;
     }
 
     // ------------------------------------------------------------------ Jade

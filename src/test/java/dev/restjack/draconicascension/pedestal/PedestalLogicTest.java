@@ -69,7 +69,7 @@ class PedestalLogicTest {
         assertTrue(PedestalLogic.crossDimAllowed(T, PedestalLogic.CHAOTIC));
     }
 
-    // ------------------------------------------------------------------ spot layout
+    // ------------------------------------------------------------------ square ring (the fallback since job 14)
 
     private static List<Integer> widths(List<Spot> spots) {
         return spots.stream().map(s -> s.cells().length).toList();
@@ -88,34 +88,38 @@ class PedestalLogicTest {
     }
 
     @Test
-    void drakeIsOneThreeWideInFront() {
-        List<Spot> s = PedestalLogic.spots(T, PedestalLogic.DRAKE, false);
+    void squareDrakeIsOneThreeWideInFront() {
+        List<Spot> s = PedestalLogic.layout(1, 3, 3);
         assertEquals(1, s.size());
         assertArrayEquals(new int[][]{{-1, 3}, {0, 3}, {1, 3}}, s.get(0).cells());
-        assertTrue(s.get(0).alongRight());
+        assertEquals(0, s.get(0).yaw(), 1e-9);
+        assertEquals(46, s.get(0).paneWidthPx());
+        assertArrayEquals(new int[]{0, 3}, s.get(0).lead());
     }
 
     @Test
-    void wyvernIsOneThreeWidePerSide() {
-        List<Spot> s = PedestalLogic.spots(T, PedestalLogic.WYVERN, false);
+    void squareWyvernIsOneThreeWidePerSide() {
+        List<Spot> s = PedestalLogic.layout(4, 3, 3);
         assertEquals(List.of(3, 3, 3, 3), widths(s));
         assertArrayEquals(new int[]{1, 1, 1, 1}, perSideOf(s, 3));
         assertArrayEquals(new int[][]{{3, 1}, {3, 0}, {3, -1}}, s.get(1).cells(), "right side, clockwise");
-        assertFalse(s.get(1).alongRight());
+        assertEquals(90, s.get(1).yaw(), 1e-9, "the right side's pane faces the pedestal from the right");
     }
 
     @Test
-    void draconicIsTwoTwoWidePerSideWithAGap() {
-        List<Spot> s = PedestalLogic.spots(T, PedestalLogic.DRACONIC, false);
+    void squareDraconicIsTwoTwoWidePerSideWithAGap() {
+        List<Spot> s = PedestalLogic.layout(8, 2, 3);
         assertEquals(8, s.size());
         assertEquals(List.of(2, 2, 2, 2, 2, 2, 2, 2), widths(s));
         assertArrayEquals(new int[][]{{-2, 3}, {-1, 3}}, s.get(0).cells());
         assertArrayEquals(new int[][]{{1, 3}, {2, 3}}, s.get(1).cells());
+        assertArrayEquals(new int[]{-1, 3}, s.get(0).lead(), "even width: index w/2");
+        assertEquals(-1.5, s.get(0).centreR(), 1e-9);
     }
 
     @Test
-    void chaoticIsTenOneWideSpread3232() {
-        List<Spot> s = PedestalLogic.spots(T, PedestalLogic.CHAOTIC, false);
+    void squareChaoticIsTenOneWideSpread3232() {
+        List<Spot> s = PedestalLogic.layout(10, 1, 3);
         assertEquals(10, s.size());
         assertArrayEquals(new int[]{3, 2, 3, 2}, perSideOf(s, 3));
         assertArrayEquals(new int[]{-2, 3}, s.get(0).cells()[0]);
@@ -156,6 +160,178 @@ class PedestalLogicTest {
         // facing east (1, 0): front is +x, right is +z (south)
         assertArrayEquals(new int[]{3, 0}, PedestalLogic.toWorld(0, 3, 1, 0));
         assertArrayEquals(new int[]{0, 3}, PedestalLogic.toWorld(3, 0, 1, 0));
+    }
+
+    @Test
+    void pointsTurnWithTheFacingToo() {
+        // all four facings: a pane centre 1 right and 3 out
+        assertArrayEquals(new double[]{1, -3}, PedestalLogic.toWorld(1.0, 3.0, 0, -1), 1e-9); // north
+        assertArrayEquals(new double[]{3, 1}, PedestalLogic.toWorld(1.0, 3.0, 1, 0), 1e-9);   // east
+        assertArrayEquals(new double[]{-1, 3}, PedestalLogic.toWorld(1.0, 3.0, 0, 1), 1e-9);  // south
+        assertArrayEquals(new double[]{-3, -1}, PedestalLogic.toWorld(1.0, 3.0, -1, 0), 1e-9); // west
+        for (int[] f : new int[][]{{0, -1}, {1, 0}, {0, 1}, {-1, 0}}) {
+            int[] i = PedestalLogic.toWorld(2, -3, f[0], f[1]);
+            double[] d = PedestalLogic.toWorld(2.0, -3.0, f[0], f[1]);
+            assertEquals(i[0], d[0], 1e-9);
+            assertEquals(i[1], d[1], 1e-9);
+        }
+    }
+
+    // ------------------------------------------------------------------ circle layout (job 14)
+
+    /** One row of the design note's table: yaw, pane centre (r, f), pane px, trigger cells, lead. */
+    private static void spot(Spot s, double yaw, double r, double f, int px, int[][] cells, int[] lead) {
+        String at = "spot " + s.index();
+        assertEquals(yaw, s.yaw(), 1e-9, at);
+        assertEquals(r, s.centreR(), 0.006, at);
+        assertEquals(f, s.centreF(), 0.006, at);
+        assertEquals(px, s.paneWidthPx(), at);
+        assertArrayEquals(cells, s.cells(), at);
+        assertArrayEquals(lead, s.lead(), at);
+    }
+
+    @Test
+    void circleDrakeTable() {
+        List<Spot> s = PedestalLogic.spots(T, PedestalLogic.DRAKE, false);
+        assertEquals(1, s.size());
+        spot(s.get(0), 0, 0, 3, 46, new int[][]{{-1, 3}, {0, 3}, {1, 3}}, new int[]{0, 3});
+    }
+
+    @Test
+    void circleWyvernTable() {
+        List<Spot> s = PedestalLogic.spots(T, PedestalLogic.WYVERN, false);
+        assertEquals(4, s.size());
+        spot(s.get(0), 0, 0, 3, 46, new int[][]{{-1, 3}, {0, 3}, {1, 3}}, new int[]{0, 3});
+        spot(s.get(1), 90, 3, 0, 46, new int[][]{{3, 1}, {3, 0}, {3, -1}}, new int[]{3, 0});
+        spot(s.get(2), 180, 0, -3, 46, new int[][]{{1, -3}, {0, -3}, {-1, -3}}, new int[]{0, -3});
+        spot(s.get(3), 270, -3, 0, 46, new int[][]{{-3, -1}, {-3, 0}, {-3, 1}}, new int[]{-3, 0});
+    }
+
+    @Test
+    void circleDraconicTable() {
+        List<Spot> s = PedestalLogic.spots(T, PedestalLogic.DRACONIC, false);
+        assertEquals(8, s.size());
+        spot(s.get(0), 0, 0, 3, 28, new int[][]{{-1, 3}, {0, 3}, {1, 3}}, new int[]{0, 3});
+        spot(s.get(1), 45, 2.12, 2.12, 28, new int[][]{{2, 3}, {2, 2}, {3, 2}}, new int[]{2, 2});
+        spot(s.get(2), 90, 3, 0, 28, new int[][]{{3, 1}, {3, 0}, {3, -1}}, new int[]{3, 0});
+        spot(s.get(3), 135, 2.12, -2.12, 28, new int[][]{{3, -2}, {2, -2}, {2, -3}}, new int[]{2, -2});
+        spot(s.get(4), 180, 0, -3, 28, new int[][]{{1, -3}, {0, -3}, {-1, -3}}, new int[]{0, -3});
+        spot(s.get(5), 225, -2.12, -2.12, 28, new int[][]{{-2, -3}, {-2, -2}, {-3, -2}}, new int[]{-2, -2});
+        spot(s.get(6), 270, -3, 0, 28, new int[][]{{-3, -1}, {-3, 0}, {-3, 1}}, new int[]{-3, 0});
+        spot(s.get(7), 315, -2.12, 2.12, 28, new int[][]{{-3, 2}, {-2, 2}, {-2, 3}}, new int[]{-2, 2});
+    }
+
+    @Test
+    void circleChaoticTable() {
+        List<Spot> s = PedestalLogic.spots(T, PedestalLogic.CHAOTIC, false);
+        assertEquals(10, s.size());
+        spot(s.get(0), 0, 0, 3, 14, new int[][]{{0, 3}}, new int[]{0, 3});
+        spot(s.get(1), 36, 1.76, 2.43, 14, new int[][]{{1, 3}, {2, 3}, {2, 2}}, new int[]{2, 2});
+        spot(s.get(2), 72, 2.85, 0.93, 14, new int[][]{{3, 1}}, new int[]{3, 1});
+        spot(s.get(3), 108, 2.85, -0.93, 14, new int[][]{{3, -1}}, new int[]{3, -1});
+        spot(s.get(4), 144, 1.76, -2.43, 14, new int[][]{{2, -2}, {2, -3}, {1, -3}}, new int[]{2, -2});
+        spot(s.get(5), 180, 0, -3, 14, new int[][]{{0, -3}}, new int[]{0, -3});
+        spot(s.get(6), 216, -1.76, -2.43, 14, new int[][]{{-1, -3}, {-2, -3}, {-2, -2}}, new int[]{-2, -2});
+        spot(s.get(7), 252, -2.85, -0.93, 14, new int[][]{{-3, -1}}, new int[]{-3, -1});
+        spot(s.get(8), 288, -2.85, 0.93, 14, new int[][]{{-3, 1}}, new int[]{-3, 1});
+        spot(s.get(9), 324, -1.76, 2.43, 14, new int[][]{{-2, 2}, {-2, 3}, {-1, 3}}, new int[]{-2, 2});
+    }
+
+    @Test
+    void spotAnglesMatchTheWheel() {
+        for (int n = 1; n <= PedestalLogic.MAX_SPOTS; n++) {
+            if (PedestalLogic.fallsBackToSquare(n, 1, 3)) continue;
+            List<Spot> s = PedestalLogic.ringLayout(n, 1, 3);
+            for (Spot sp : s) assertEquals(WheelGeo.mid(sp.index(), n), sp.yaw(), 1e-9, n + " spots");
+        }
+    }
+
+    @Test
+    void everyConfigGivesSeparateSpotsOutsideThePedestal() {
+        int fellBack = 0, square = 0;
+        for (int radius = 2; radius <= 8; radius++)
+            for (int n = 1; n <= PedestalLogic.MAX_SPOTS; n++)
+                for (int w = 1; w <= 5; w++) {
+                    String at = "R " + radius + ", " + n + " spots, width " + w;
+                    List<Spot> s = PedestalLogic.ringLayout(n, w, radius);
+                    assertEquals(n, s.size(), at);
+                    if (s.getFirst().paneWidthPx() != w * 16 - 2) fellBack++;
+                    if (PedestalLogic.fallsBackToSquare(n, w, radius)) {
+                        square++;
+                        continue; // the square ring is checked on its own below
+                    }
+                    Set<String> seen = new HashSet<>();
+                    for (Spot sp : s) {
+                        assertTrue(sp.paneWidthPx() > 0, at);
+                        boolean leadIn = false;
+                        for (int[] c : sp.cells()) {
+                            assertFalse(Math.abs(c[0]) <= 1 && Math.abs(c[1]) <= 1, "inside the pedestal's 3x3: " + at);
+                            assertTrue(seen.add(c[0] + "," + c[1]), "shared cell " + Arrays.toString(c) + ": " + at);
+                            leadIn |= Arrays.equals(c, sp.lead());
+                        }
+                        assertTrue(leadIn, "the lead is one of the spot's bottom-row cells: " + at);
+                        // the pane stays within the trim's limits
+                        assertTrue(sp.paneWidthPx() >= (w - 1) * 16 - 2 * PedestalLogic.MAX_TRIM_PX, at);
+                    }
+                }
+        // the fallback chain is used, but most configs keep the circle
+        assertTrue(fellBack > 0 && fellBack < 700, "fell back: " + fellBack);
+        assertTrue(square < fellBack, "square: " + square);
+    }
+
+    @Test
+    void theDefaultTiersNeverFallBackToTheSquare() {
+        for (int t = 0; t < 4; t++) assertFalse(PedestalLogic.fallsBackToSquare(T.spots()[t], T.width()[t], T.ringRadius()));
+        // Draconic needs the 2 px trim, the others 1 px
+        assertEquals(28, PedestalLogic.spots(T, PedestalLogic.DRACONIC, false).getFirst().paneWidthPx());
+    }
+
+    @Test
+    void fallbackStaysValid() {
+        // something that can't make a circle at R 3: 20 spots 5 wide
+        assertTrue(PedestalLogic.fallsBackToSquare(20, 5, 3));
+        List<Spot> s = PedestalLogic.ringLayout(20, 5, 3);
+        assertEquals(20, s.size());
+        for (int r = 3; r <= 8; r++)
+            for (int n = 1; n <= PedestalLogic.MAX_SPOTS; n++) {
+                List<Spot> sq = PedestalLogic.layout(n, 3, r);
+                Set<String> seen = new HashSet<>();
+                for (Spot sp : sq) {
+                    assertTrue(Arrays.stream(sp.cells()).anyMatch(c -> Arrays.equals(c, sp.lead())), "lead in the row");
+                    assertEquals(sp.cells().length * 16 - 2, sp.paneWidthPx());
+                    for (int[] c : sp.cells()) assertTrue(seen.add(c[0] + "," + c[1]));
+                }
+            }
+    }
+
+    @Test
+    void onePortalSpot() {
+        Spot s = PedestalLogic.onePortal();
+        assertArrayEquals(new int[][]{{0, 1}}, s.cells());
+        assertArrayEquals(new int[]{0, 1}, s.lead());
+        assertEquals(0, s.yaw(), 1e-9);
+        assertEquals(14, s.paneWidthPx());
+        assertEquals(1, s.centreF(), 1e-9);
+    }
+
+    @Test
+    void cellsRoundLikeTheMockup() {
+        assertEquals(0, PedestalLogic.cellOf(0.49));
+        assertEquals(1, PedestalLogic.cellOf(0.5));
+        assertEquals(0, PedestalLogic.cellOf(-0.5));
+        assertEquals(-1, PedestalLogic.cellOf(-0.51));
+    }
+
+    // ------------------------------------------------------------------ power state (job 14)
+
+    @Test
+    void powerStateRule() {
+        assertEquals(PedestalLogic.NOT_LINKED, PedestalLogic.powerState(false, false, false, 9_000_000, 50_000), "no link, channel or capacitor");
+        assertEquals(PedestalLogic.LOW, PedestalLogic.powerState(true, false, false, 49_999, 50_000));
+        assertEquals(PedestalLogic.FILLING, PedestalLogic.powerState(true, false, false, 50_000, 50_000));
+        assertEquals(PedestalLogic.FILLING, PedestalLogic.powerState(false, true, false, 60_000, 50_000), "a Rift channel counts");
+        assertEquals(PedestalLogic.LOW, PedestalLogic.powerState(false, false, true, 0, 50_000), "a capacitor counts");
+        assertEquals(PedestalLogic.LOW, PedestalLogic.powerState(true, true, true, 0, T.openingCost()));
     }
 
     // ------------------------------------------------------------------ rules

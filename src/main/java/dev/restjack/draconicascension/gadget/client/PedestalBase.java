@@ -405,6 +405,11 @@ abstract class PedestalBase extends GadgetView {
             String err = s.get("err").getAsString();
             if (err.startsWith("added_team:")) say("added_team", err.substring(11));
             else if (err.startsWith("info:")) info(err.substring(5));
+            else if (err.startsWith("spot_blocked:")) {
+                // job 14: "spot_blocked:<spot>:<x y z>", the first cell in the way
+                String[] p = err.split(":", 3);
+                say(tk.translate("err.spot_blocked_at", p[1], p.length > 2 ? p[2] : "?").withStyle(good(false)));
+            }
             else say(tk.translate("err." + err).withStyle(good(false)));
             if (answered) waitFor = -1;
             return;

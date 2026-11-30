@@ -10,8 +10,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Shape export source (see {@link ShapeExport}): the Dislocator Pedestal's spires and shard (all DA, may go on the
- * public site). Every tier powered and idle, plus the Draconic one with a portal open. The pedestal's clock is the frame.
+ * Shape export source (see {@link ShapeExport}): the Dislocator Pedestal's moving parts (job 14: orb, claw tips and
+ * beams, gauge bar, floor ring and spot markers; all DA, may go on the public site; the decorative Dislocator item and
+ * the halo use Draconic's art and are left out). Every tier filling and idle with its default circle, plus the Draconic
+ * one with a portal open. Then one Riftglass portal pane per tier, loading (the swirl, no picture). The clock is the frame.
  */
 public final class PedestalShapes {
     private PedestalShapes() {}
@@ -22,6 +24,7 @@ public final class PedestalShapes {
         List<ShapeExport.Source> list = new ArrayList<>();
         for (int t = 0; t < TIERS.length; t++) list.add(new Pedestal("dislocator_pedestal_" + TIERS[t], t, false));
         list.add(new Pedestal("dislocator_pedestal_draconic_active", 2, true));
+        for (int t = 0; t < TIERS.length; t++) list.add(new Pane("dislocator_pedestal_portal_" + TIERS[t], t));
         return list;
     }
 
@@ -31,17 +34,56 @@ public final class PedestalShapes {
             meta.addProperty("block", TIERS[tier] + "_dislocator_pedestal");
             meta.addProperty("tier", tier);
             meta.addProperty("powered", true);
+            meta.addProperty("power", "filling");
             meta.addProperty("active", active);
         }
 
         @Override
         public void emit(MultiBufferSource buffers, int frame) {
+            PedestalLogic.Tuning t = PedestalLogic.Tuning.DEFAULT;
             PedestalRenderer.State s = new PedestalRenderer.State();
             s.tier = tier;
-            s.powered = true;
+            s.power = PedestalLogic.FILLING;
+            s.stored = 0.6F;
             s.active = active;
             s.time = frame;
+            s.radius = t.ringRadius();
+            s.spots = PedestalLogic.spots(t, tier, false);
             PedestalRenderer.parts(s, new PoseStack(), (pose, type, geometry) -> geometry.render(pose.last(), buffers.getBuffer(type)));
+        }
+    }
+
+    /** A tier's default pane, standing at the origin and facing +z, loading (swirl, band, edges). */
+    private record Pane(String name, int tier) implements ShapeExport.Source {
+        @Override
+        public int frames() {
+            return 48; // the swirl's whole cycle: 16 frames x 3 ticks
+        }
+
+        @Override
+        public void head(JsonObject meta) {
+            meta.addProperty("block", "dislocator_pedestal_portal");
+            meta.addProperty("tier", tier);
+            meta.addProperty("widthPx", widthPx());
+            meta.addProperty("rows", PedestalLogic.Tuning.DEFAULT.height());
+            meta.addProperty("open", false);
+        }
+
+        private int widthPx() {
+            return PedestalLogic.spots(PedestalLogic.Tuning.DEFAULT, tier, false).getFirst().paneWidthPx();
+        }
+
+        @Override
+        public void emit(MultiBufferSource buffers, int frame) {
+            PortalPaneRenderer.State s = new PortalPaneRenderer.State();
+            s.draw = true;
+            s.tier = tier;
+            s.widthPx = widthPx();
+            s.rows = PedestalLogic.Tuning.DEFAULT.height();
+            s.height = s.rows;
+            s.yaw = 180; // local +z (the front) stays +z
+            s.time = frame;
+            PortalPaneRenderer.parts(s, new PoseStack(), (pose, type, geometry) -> geometry.render(pose.last(), buffers.getBuffer(type)));
         }
     }
 }

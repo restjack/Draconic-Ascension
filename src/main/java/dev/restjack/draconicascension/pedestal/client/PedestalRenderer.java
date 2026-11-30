@@ -1,33 +1,62 @@
 package dev.restjack.draconicascension.pedestal.client;
 
-import com.brandon3055.brandonscore.api.TimeKeeper;
+import com.brandon3055.draconicevolution.init.DEContent;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.restjack.draconicascension.gadget.client.LookGeo;
+import dev.restjack.draconicascension.pedestal.PedestalLogic;
 import dev.restjack.draconicascension.pedestal.PedestalTile;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
+
 /**
- * The pedestal's "C Spires" look (mockup): four small crystals on the top plate's corners beaming into a floating
- * Dislocator shard in the middle. Tier colour; brighter and faster while a portal loads or is open, dim with no power.
+ * Job 14, "Riftglass" v3: the pedestal's moving parts over its stepped block model. The orb on top is the power
+ * crystal (DE's relay beam lands on it at y 1.36): a lite core in a faceted tier-coloured shell, two gyro rings and a
+ * halo. The four claw tips beam into it. A decorative Advanced Dislocator turns in the cradle under it. The gauge bar
+ * fills the core's front window; a pink ring circles the orb while a Rift channel is set. On the floor: the radius-3
+ * ring with rune dashes and one threshold strip per spot, turned with that spot's pane.
+ * <p>
+ * Power states ({@link PedestalLogic#powerState}): filling (tier colour, pulsing), low (flickers towards red, beams
+ * drop out, the gauge blinks red, the ring dims) and not linked (grey and dim, no beams).
  */
 public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, PedestalRenderer.State> {
-    private static final float TOP = 15F / 16F, CORNER = 0.4F, CRYSTAL_Y = TOP + 0.14F, CORE_Y = TOP + 0.38F;
+    static final float PX = 1F / 16F;
+    static final float ORB_Y = 1.36F, CLAW = 0.34F, CRYSTAL_Y = 18F / 16F, ITEM_Y = 1.05F, FLOOR_Y = 0.02F;
+    static final int RED = 0xFF3030;
+    private static final Identifier HALO = Identifier.fromNamespaceAndPath("draconicevolution", "textures/particle/portal.png");
+    private static final RenderType HALO_TYPE = RenderTypes.eyes(HALO);
+    private static ItemStack dislocator;
 
-    public PedestalRenderer(BlockEntityRendererProvider.Context context) {}
+    private final ItemModelResolver items;
+
+    public PedestalRenderer(BlockEntityRendererProvider.Context context) {
+        this.items = context.itemModelResolver();
+    }
 
     public static class State extends BlockEntityRenderState {
-        int tier;
-        boolean active, powered;
-        float time;
+        int tier, power = PedestalLogic.FILLING, radius = 3;
+        boolean active, rift, one;
+        /** Stored OP as 0-1 of the buffer. */
+        float stored, time, turn;
+        List<PedestalLogic.Spot> spots = List.of();
+        final ItemStackRenderState item = new ItemStackRenderState();
     }
 
     /** Where each piece goes: the game's collector, or the shape export's capture ({@link PedestalShapes}). */
@@ -45,55 +74,255 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
         s.tier = Math.clamp(tile.tier, 0, 3);
         s.active = tile.anyOpen() || tile.anyLoading();
-        s.powered = tile.opStorage.getOPStored() > 0;
-        s.time = TimeKeeper.getClientTick() + partialTicks;
+        s.power = tile.powerState();
+        s.stored = tile.storedFraction();
+        s.rift = tile.riftLinked();
+        s.time = (tile.getLevel() == null ? 0 : tile.getLevel().getGameTime() % 24000) + partialTicks;
+        s.turn = 180 - tile.facing().toYRot();
+        s.spots = tile.clientSpots();
+        s.radius = tile.clientRadius();
+        s.one = tile.clientOne();
+        if (dislocator == null) dislocator = new ItemStack(DEContent.DISLOCATOR_ADVANCED.get());
+        items.updateForTopItem(s.item, dislocator, ItemDisplayContext.FIXED, tile.getLevel(), null, (int) tile.getBlockPos().asLong());
     }
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         parts(s, pose, collector::submitCustomGeometry);
-    }
-
-    /** Every piece in draw order, each with its pose and geometry. */
-    static void parts(State s, PoseStack pose, Sink collector) {
-        int c = LookGeo.C[s.tier], lite = LookGeo.LITE[s.tier];
-        float t = s.time, speed = s.active ? 4F : 1.5F;
-        float glow = !s.powered ? 0.25F : s.active ? 0.85F + 0.15F * (float) Math.sin(t * 0.4) : 0.55F + 0.2F * (float) Math.sin(t * 0.1);
-        int crystal = LookGeo.argb(s.powered ? c : LookGeo.SILVER, glow);
-        float bob = (float) Math.sin(t * 0.08) * 0.03F;
-        float[][] corners = {{-CORNER, -CORNER}, {CORNER, -CORNER}, {-CORNER, CORNER}, {CORNER, CORNER}};
         pose.pushPose();
         pose.translate(0.5F, 0, 0.5F);
-        for (float[] k : corners) {
+        pose.mulPose(Axis.YP.rotationDegrees(s.turn));
+        // the decorative Advanced Dislocator, between the claws under the orb
+        if (!s.item.isEmpty()) {
+            pose.pushPose();
+            pose.translate(0, ITEM_Y + (float) Math.sin(s.time * 0.08) * 0.012F, 0);
+            pose.mulPose(Axis.YP.rotationDegrees(s.time * (s.active ? 5F : 2F)));
+            pose.scale(0.4F, 0.4F, 0.4F);
+            s.item.submit(pose, collector, LookGeo.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+            pose.popPose();
+        }
+        // the orb's halo (DE's portal particle texture), facing the camera
+        pose.popPose();
+        pose.pushPose();
+        pose.translate(0.5F, ORB_Y, 0.5F);
+        pose.mulPose(camera.orientation);
+        float r = 0.2F;
+        int halo = LookGeo.argb(orbColour(s), s.power == PedestalLogic.NOT_LINKED ? 0.2F : 0.55F);
+        collector.submitCustomGeometry(pose, HALO_TYPE, (p, vc) -> {
+            // both windings: the eyes pipeline culls back faces
+            vertex(vc, p, -r, -r, 0, halo, 0, 1);
+            vertex(vc, p, r, -r, 0, halo, 1, 1);
+            vertex(vc, p, r, r, 0, halo, 1, 0);
+            vertex(vc, p, -r, r, 0, halo, 0, 0);
+            vertex(vc, p, -r, -r, 0, halo, 0, 1);
+            vertex(vc, p, -r, r, 0, halo, 0, 0);
+            vertex(vc, p, r, r, 0, halo, 1, 0);
+            vertex(vc, p, r, -r, 0, halo, 1, 1);
+        });
+        pose.popPose();
+    }
+
+    private static int orbColour(State s) {
+        return switch (s.power) {
+            case PedestalLogic.NOT_LINKED -> LookGeo.SILVER;
+            case PedestalLogic.LOW -> LookGeo.mix(LookGeo.C[s.tier], RED, 0.6F);
+            default -> LookGeo.C[s.tier];
+        };
+    }
+
+    /** A steady random 0-1 per tick (for flicker), the same in every frame of that tick. */
+    static float noise(float time, int salt) {
+        double x = Math.sin(Math.floor(time) * 12.9898 + salt * 78.233) * 43758.5453;
+        return (float) (x - Math.floor(x));
+    }
+
+    /** Every DA piece in draw order, each with its pose and geometry (the item and the halo are added by {@link #submit}). */
+    static void parts(State s, PoseStack pose, Sink out) {
+        int c = LookGeo.C[s.tier], lite = LookGeo.LITE[s.tier];
+        float t = s.time, speed = s.active ? 4F : 1.5F;
+        float pulse = 0.5F + 0.5F * (float) Math.sin(t * Math.PI * 2 * 1.2 / 20);
+        boolean grey = s.power == PedestalLogic.NOT_LINKED, low = s.power == PedestalLogic.LOW;
+        float flicker = low ? 0.15F + 0.85F * noise(t, 1) : 1F;
+        int shellC = orbColour(s), coreC = grey ? LookGeo.SILVER : low ? LookGeo.mix(lite, RED, 0.4F) : lite;
+        float shellA = grey ? 0.3F : 0.55F * (low ? flicker : 0.8F + 0.2F * pulse);
+        float tipA = grey ? 0.35F : low ? 0.3F + 0.6F * flicker : 0.7F + 0.3F * pulse;
+
+        pose.pushPose();
+        pose.translate(0.5F, 0, 0.5F);
+        pose.mulPose(Axis.YP.rotationDegrees(s.turn));
+
+        // claw tips, each beaming up into the orb
+        float[][] claws = {{-CLAW, -CLAW}, {CLAW, -CLAW}, {-CLAW, CLAW}, {CLAW, CLAW}};
+        int tip = LookGeo.argb(grey ? LookGeo.SILVER : low ? LookGeo.mix(c, RED, 0.5F) : c, tipA);
+        for (int i = 0; i < 4; i++) {
+            float[] k = claws[i];
             pose.pushPose();
             pose.translate(k[0], CRYSTAL_Y, k[1]);
             pose.mulPose(Axis.YP.rotationDegrees(t * speed));
-            collector.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.box(vc, p, -0.035F, -0.06F, -0.035F, 0.035F, 0.06F, 0.035F, crystal, LookGeo.FULL_BRIGHT));
+            out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.box(vc, p, -0.03F, -0.05F, -0.03F, 0.03F, 0.05F, 0.03F, tip, LookGeo.FULL_BRIGHT));
             pose.popPose();
-            if (!s.powered) continue;
-            // beam from the crystal to the shard
-            float dx = -k[0], dy = CORE_Y + bob - CRYSTAL_Y, dz = -k[1];
+            if (grey || low && noise(t, 10 + i) < 0.5F) continue;
+            float dx = -k[0], dy = ORB_Y - CRYSTAL_Y, dz = -k[1];
             float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
             pose.pushPose();
             pose.translate(k[0], CRYSTAL_Y, k[1]);
             pose.mulPose(Axis.YP.rotation((float) Math.atan2(-dz, dx)));
             pose.mulPose(Axis.ZP.rotation((float) Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
-            int beam = LookGeo.argb(lite, s.active ? 0.8F : 0.45F);
-            collector.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.box(vc, p, 0, -0.008F, -0.008F, len, 0.008F, 0.008F, beam, LookGeo.FULL_BRIGHT));
+            int beam = LookGeo.argb(lite, (s.active ? 0.8F : 0.5F) * (low ? 0.6F : 1F));
+            out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.box(vc, p, 0, -0.006F, -0.006F, len, 0.006F, 0.006F, beam, LookGeo.FULL_BRIGHT));
             pose.popPose();
         }
-        // the floating shard (stands for the Dislocator)
+
+        // the orb: core, faceted shell, two gyro rings
         pose.pushPose();
-        pose.translate(0, CORE_Y + bob, 0);
+        pose.translate(0, ORB_Y, 0);
+        int core = LookGeo.argb(coreC, grey ? 0.45F : 0.95F);
+        out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.sphere(vc, p, 0.055F, core, LookGeo.FULL_BRIGHT));
+        pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(t * speed * 1.5F));
-        int shard = LookGeo.argb(s.powered ? LookGeo.mix(0x9448FF, lite, s.active ? 0.4F : 0.1F) : LookGeo.SILVER, s.powered ? 0.9F : 0.4F);
-        collector.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.box(vc, p, -0.08F, -0.1F, -0.02F, 0.08F, 0.1F, 0.02F, shard, LookGeo.FULL_BRIGHT));
+        pose.mulPose(Axis.XP.rotationDegrees(20));
+        int shell = LookGeo.argb(shellC, shellA);
+        out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> icosahedron(vc, p, 0.095F, shell));
         pose.popPose();
+        int ring = LookGeo.argb(grey ? LookGeo.SILVER : lite, grey ? 0.35F : low ? 0.5F * flicker : 0.9F);
+        pose.pushPose();
+        pose.mulPose(Axis.XP.rotationDegrees(t * speed * 2F));
+        pose.mulPose(Axis.ZP.rotationDegrees(30));
+        out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.band(vc, p, 0.135F, 0.012F, 0.003F, ring, LookGeo.FULL_BRIGHT));
         pose.popPose();
+        pose.pushPose();
+        pose.mulPose(Axis.ZP.rotationDegrees(t * speed * 1.4F));
+        pose.mulPose(Axis.XP.rotationDegrees(70));
+        out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.band(vc, p, 0.135F, 0.012F, 0.003F, ring, LookGeo.FULL_BRIGHT));
+        pose.popPose();
+        // Rift channel: a pink ring tilted round the orb and three motes
+        if (s.rift) {
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(t * 3F));
+            pose.mulPose(Axis.XP.rotationDegrees(25));
+            int pink = LookGeo.argb(LookGeo.RIFT, 0.8F);
+            out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> {
+                LookGeo.band(vc, p, 0.2F, 0.01F, 0.002F, pink, LookGeo.FULL_BRIGHT);
+                for (int m = 0; m < 3; m++) {
+                    double a = t * 0.12 + m * Math.PI * 2 / 3;
+                    float mx = (float) Math.cos(a) * 0.195F, mz = (float) Math.sin(a) * 0.195F, ms = 0.012F;
+                    LookGeo.box(vc, p, mx - ms, -ms, mz - ms, mx + ms, ms, mz + ms, pink, LookGeo.FULL_BRIGHT);
+                }
+            });
+            pose.popPose();
+        }
+        pose.popPose();
+
+        // the gauge bar in the core's front window (model north face at z 4 px)
+        float fill = Math.clamp(s.stored, 0, 1);
+        boolean blinkOff = low && ((int) (t / 10)) % 2 == 1;
+        if (fill > 0.005F && !blinkOff) {
+            int g = LookGeo.argb(grey ? LookGeo.SILVER : low ? RED : lite, grey ? 0.5F : 0.95F);
+            float y0 = 6 * PX, y1 = y0 + 4 * PX * Math.max(fill, low ? 0.25F : 0), z = 4 * PX - 0.5F - 0.002F;
+            out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.box(vc, p, -PX, y0, z - 0.001F, PX, y1, z, g, LookGeo.FULL_BRIGHT));
+        }
+
+        // the floor: ring, rune dashes, a threshold strip and a rune diamond per spot
+        float ringA = grey ? 0.22F : low ? 0.45F * (0.6F + 0.4F * flicker) : 0.85F + 0.15F * pulse;
+        int ringC = grey ? LookGeo.SILVER : c;
+        float rad = s.radius;
+        out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> {
+            if (!s.one) {
+                float line = 1.2F * PX;
+                annulus(vc, p, rad - line, rad + line, LookGeo.argb(ringC, ringA), LookGeo.argb(ringC, ringA));
+                annulus(vc, p, rad - 0.2F, rad - line, LookGeo.argb(ringC, 0), LookGeo.argb(ringC, ringA * 0.35F));
+                annulus(vc, p, rad + line, rad + 0.2F, LookGeo.argb(ringC, ringA * 0.35F), LookGeo.argb(ringC, 0));
+                int dash = LookGeo.argb(grey ? LookGeo.SILVER : lite, ringA * 0.7F);
+                float dr = rad - 0.57F;
+                for (int i = 0; i < 36; i++) {
+                    double a = Math.toRadians(i * 10 + t * 0.2);
+                    float cx = (float) Math.sin(a) * dr, cz = (float) Math.cos(a) * dr;
+                    float tx = (float) Math.cos(a), tz = (float) -Math.sin(a), nx = (float) Math.sin(a), nz = (float) Math.cos(a);
+                    flat(vc, p, cx, cz, tx * 0.06F, tz * 0.06F, nx * 0.012F, nz * 0.012F, dash);
+                }
+            }
+            int strip = LookGeo.argb(grey ? LookGeo.SILVER : lite, ringA * 0.8F);
+            int rune = LookGeo.argb(ringC, ringA);
+            for (PedestalLogic.Spot sp : s.spots) {
+                double a = Math.toRadians(sp.yaw());
+                // (r, f) -> local (x, z) = (r, -f): the model's front is north (-z)
+                float cx = (float) sp.centreR(), cz = (float) -sp.centreF();
+                float tx = (float) Math.cos(a), tz = (float) Math.sin(a), ox = (float) Math.sin(a), oz = (float) -Math.cos(a);
+                float hw = sp.paneWidthPx() / 32F;
+                flat(vc, p, cx, cz, tx * hw, tz * hw, ox * 2.5F * PX, oz * 2.5F * PX, strip);
+                float dx = cx - ox * 0.35F, dz = cz - oz * 0.35F, d = 0.07F;
+                diamond(vc, p, dx, dz, d, rune);
+            }
+        });
+        pose.popPose();
+    }
+
+    // ------------------------------------------------------------------ geometry
+
+    private static void vertex(VertexConsumer vc, PoseStack.Pose p, float x, float y, float z, int argb, float u, float v) {
+        vc.addVertex(p, x, y, z).setColor(argb).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LookGeo.FULL_BRIGHT).setNormal(p, 0, 1, 0);
+    }
+
+    /** A flat ring on the floor with its colour running from inner to outer edge (64 segments). */
+    private static void annulus(VertexConsumer vc, PoseStack.Pose p, float r0, float r1, int in, int outC) {
+        int seg = 64;
+        for (int i = 0; i < seg; i++) {
+            double a0 = i * Math.PI * 2 / seg, a1 = (i + 1) * Math.PI * 2 / seg;
+            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+            vertex(vc, p, c0 * r0, FLOOR_Y, s0 * r0, in, 0.5F, 0.5F);
+            vertex(vc, p, c0 * r1, FLOOR_Y, s0 * r1, outC, 0.5F, 0.5F);
+            vertex(vc, p, c1 * r1, FLOOR_Y, s1 * r1, outC, 0.5F, 0.5F);
+            vertex(vc, p, c1 * r0, FLOOR_Y, s1 * r0, in, 0.5F, 0.5F);
+        }
+    }
+
+    /** A flat strip on the floor: centre (cx, cz), half-length vector (tx, tz), half-width vector (nx, nz). */
+    private static void flat(VertexConsumer vc, PoseStack.Pose p, float cx, float cz, float tx, float tz, float nx, float nz, int argb) {
+        vertex(vc, p, cx - tx - nx, FLOOR_Y + 0.001F, cz - tz - nz, argb, 0.5F, 0.5F);
+        vertex(vc, p, cx - tx + nx, FLOOR_Y + 0.001F, cz - tz + nz, argb, 0.5F, 0.5F);
+        vertex(vc, p, cx + tx + nx, FLOOR_Y + 0.001F, cz + tz + nz, argb, 0.5F, 0.5F);
+        vertex(vc, p, cx + tx - nx, FLOOR_Y + 0.001F, cz + tz - nz, argb, 0.5F, 0.5F);
+    }
+
+    private static void diamond(VertexConsumer vc, PoseStack.Pose p, float cx, float cz, float d, int argb) {
+        vertex(vc, p, cx - d, FLOOR_Y + 0.001F, cz, argb, 0.5F, 0.5F);
+        vertex(vc, p, cx, FLOOR_Y + 0.001F, cz + d, argb, 0.5F, 0.5F);
+        vertex(vc, p, cx + d, FLOOR_Y + 0.001F, cz, argb, 0.5F, 0.5F);
+        vertex(vc, p, cx, FLOOR_Y + 0.001F, cz - d, argb, 0.5F, 0.5F);
+    }
+
+    private static final float[][] ICO_V;
+    private static final int[][] ICO_F = {
+            {0, 11, 5}, {0, 5, 1}, {0, 1, 7}, {0, 7, 10}, {0, 10, 11}, {1, 5, 9}, {5, 11, 4}, {11, 10, 2}, {10, 7, 6}, {7, 1, 8},
+            {3, 9, 4}, {3, 4, 2}, {3, 2, 6}, {3, 6, 8}, {3, 8, 9}, {4, 9, 5}, {2, 4, 11}, {6, 2, 10}, {8, 6, 7}, {9, 8, 1}};
+
+    static {
+        float g = (float) ((1 + Math.sqrt(5)) / 2);
+        float[][] v = {{-1, g, 0}, {1, g, 0}, {-1, -g, 0}, {1, -g, 0}, {0, -1, g}, {0, 1, g}, {0, -1, -g}, {0, 1, -g},
+                {g, 0, -1}, {g, 0, 1}, {-g, 0, -1}, {-g, 0, 1}};
+        for (float[] q : v) {
+            float l = (float) Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]);
+            q[0] /= l;
+            q[1] /= l;
+            q[2] /= l;
+        }
+        ICO_V = v;
+    }
+
+    /** The orb's 20-triangle shell (each triangle as a quad with its last corner doubled). */
+    private static void icosahedron(VertexConsumer vc, PoseStack.Pose p, float r, int argb) {
+        for (int[] f : ICO_F) {
+            float[] a = ICO_V[f[0]], b = ICO_V[f[1]], c = ICO_V[f[2]];
+            vertex(vc, p, a[0] * r, a[1] * r, a[2] * r, argb, 0.5F, 0.5F);
+            vertex(vc, p, b[0] * r, b[1] * r, b[2] * r, argb, 0.5F, 0.5F);
+            vertex(vc, p, c[0] * r, c[1] * r, c[2] * r, argb, 0.5F, 0.5F);
+            vertex(vc, p, c[0] * r, c[1] * r, c[2] * r, argb, 0.5F, 0.5F);
+        }
     }
 
     @Override
     public AABB getRenderBoundingBox(PedestalTile tile) {
-        return new AABB(tile.getBlockPos()).expandTowards(0, 1, 0);
+        double r = Math.max(3.5, tile.clientRadius() + 0.6);
+        return new AABB(tile.getBlockPos()).inflate(r, 0, r).expandTowards(0, 1, 0);
     }
 }
