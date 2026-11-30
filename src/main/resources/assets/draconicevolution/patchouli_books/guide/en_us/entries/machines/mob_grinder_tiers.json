@@ -1,0 +1,27 @@
+{
+  "name": "Mob Grinder Tiers",
+  "icon": "draconicascension:draconic_mob_grinder",
+  "category": "draconicevolution:machines",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Three stronger $(item)Mob Grinders$(). They work like Draconic's: zone in front of the face, a filter, drops into touching inventories, XP into a tank.$(br2)Largest zone: Wyvern $(l)11$(), Draconic $(l)15$(), Chaotic $(l)21$() blocks a side (Draconic's own: 7)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Looting and speed",
+      "text": "Every kill gets Looting $(l)II$() / $(l)III$() / $(l)V$(), even with no weapon. A weapon's own Looting counts if it is higher; they do not add up.$(br2)Wyvern strikes every 4 ticks (1 mob), Draconic every 3 (2 mobs), Chaotic every 2 (4 mobs): up to 5 / 13.3 / 40 kills a second."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Power and XP",
+      "text": "A kill costs 100 / 160 / 256 OP per health point (at least 5). Buffer 4M / 16M / 64M OP; a capacitor in the power slot works too.$(br2)XP tank: 50,000 / 250,000 / 1,500,000 points. Take or store levels in the screen, or pump it out as liquid XP (20 mB a point). A comparator reads the tank."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Upgrades",
+      "text": "Each tier is made by fusion from the tier below (see JEI); Wyvern starts from Draconic's Mob Grinder (take its XP out first). From Wyvern up, filter, settings, OP and XP carry over and stay on the item when broken.$(br2)Server config: $(l)draconicascension-grinder.toml$()."
+    }
+  ]
+}
