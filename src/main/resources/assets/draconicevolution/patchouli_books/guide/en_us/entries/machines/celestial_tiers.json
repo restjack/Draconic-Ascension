@@ -1,0 +1,32 @@
+{
+  "name": "Celestial Manipulator Tiers",
+  "icon": "draconicascension:chaotic_celestial_manipulator",
+  "category": "draconicevolution:machines",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Draconic's own Celestial Manipulator is the Drake tier. Fusion makes it Wyvern, then Draconic, then Chaotic; each does everything below, cheaper.$(br2)Clear or rain: Wyvern $(l)128k$(), Draconic $(l)64k$(), Chaotic $(l)32k$() OP (storm 1.5x). Time: 160 / 80 / 40 OP per tick skipped. Longest skip 1 / 7 / 30 days."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wyvern: redstone",
+      "text": "$(l)Pulse$(): a signal turning on runs the picked action.$(br)$(l)Strength$(): signal 1-10 runs the action in button order, 11-15 = Stop.$(br)$(l)Night$(): while powered, skips to sunrise when night falls.$(br2)Time and weather are shared by every dimension, so every tier changes them for the whole server."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Draconic: weather lock",
+      "text": "Holds clear, rain or storm while it has power (256 OP/t; Chaotic 128). Without power it pauses. One lock per server.$(br2)The Skip days button skips 1 to 7 days."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Chaotic: time speed",
+      "text": "The day runs at 0, 1/4, 1/2, 1, 2, 4 or 8x: 4,096 OP/t per step from normal. Only day length changes: machines and crops get no extra ticks. Back to normal when set to 1, out of power, broken, unloaded or the server stops."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who may use it",
+      "text": "Config $(l)draconicascension-celestial.toml$(), per tier. Default: anyone may use a Wyvern (the owner can lock it); Draconic and Chaotic: the owner, their team and operators. Single player always works.$(br2)Upgrades are fusion recipes (see JEI); they keep OP and settings."
+    }
+  ]
+}

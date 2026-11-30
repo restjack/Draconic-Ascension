@@ -33,7 +33,7 @@ New (all under `src/main/...`):
 | `java/.../celestial/CelestialTile.java` | Block entity: OP buffer, actions, warp, weather lock, time speed, redstone, permissions, status, save + item data |
 | `java/.../celestial/CelestialData.java` | Server `SavedData`: who holds the weather lock / time speed and the rate DA set (so a crash or a removed block never leaves the day fast) |
 | `java/.../celestial/CelestialMenu.java` | Menu, no slots |
-| `java/.../celestial/client/CelestialClient.java`, `CelestialScreen.java` | Screen (ScreenKit, 300 x 204) |
+| `java/.../celestial/client/CelestialClient.java`, `CelestialScreen.java` | Screen (ScreenKit, 300 x 206) |
 | `java/.../compat/DAJadeCelestial.java` | Jade lines |
 | `resources/assets/draconicascension/blockstates|items/<tier>_celestial_manipulator.json` | DE's model + a tier plinth (composite item model) |
 | `resources/assets/draconicascension/models/block/celestial/<tier>_plinth.json`, `textures/block/celestial/<tier>_plinth.png` | Plinth model; textures drawn by a script (no DE pixels) |

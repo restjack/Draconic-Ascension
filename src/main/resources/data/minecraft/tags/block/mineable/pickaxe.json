@@ -83,6 +83,18 @@
     {
       "id": "draconicascension:chaotic_rift_magnet",
       "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_celestial_manipulator",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_celestial_manipulator",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_celestial_manipulator",
+      "required": false
     }
   ]
 }
