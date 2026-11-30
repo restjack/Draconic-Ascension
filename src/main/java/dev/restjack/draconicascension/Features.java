@@ -1,0 +1,62 @@
+package dev.restjack.draconicascension;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The feature switches (job 15): one key per feature, read by the recipe condition
+ * {"type": "draconicascension:config", "key": "..."}. A switch that is off means that feature's recipes don't load.
+ * Items, blocks and anything already placed keep working. Plain Java, so the table can be unit-tested.
+ *
+ * To switch a feature on for everyone: change its default here and its row in docs/FEATURES.md in the same commit.
+ */
+public final class Features {
+    private Features() {}
+
+    /** One switch: its config key, its default, and the items it gates (the toml comment). */
+    public record Feature(String key, boolean defaultOn, String items) {}
+
+    /** The existing ore-recipe switch. It stays at the top level of the toml, so old configs keep their value. */
+    public static final String CRUSHER_ORE_RECIPES = "crusherOreRecipes";
+
+    /** Every switch, in toml order. Default on only for features at 80% or more (docs/FEATURES.md). */
+    public static final List<Feature> ALL = List.of(
+            new Feature("rift", true, "Rift Crystals (Drake to Chaotic), Rift Meter, Dimensional Upgrade."),
+            new Feature("riftCharging", true, "Rift Chargers (Drake to Chaotic), Rift Link Card."),
+            new Feature("gadgets", true, "Compact Energy Cores and Rift Magnets (Wyvern to Chaotic)."),
+            new Feature("fieldCrystal", true, "Field Crystals (Drake to Chaotic)."),
+            new Feature("wardCrystal", true, "Ward Crystals (Drake to Chaotic). Only the recipes: the [wardCrystal] section holds its numbers."),
+            new Feature("machines", true, "Crystal Catalyst, Fusion Conductor, Core Monitor."),
+            new Feature("solarCrystal", true, "Solar Crystals (Drake to Chaotic)."),
+            new Feature(CRUSHER_ORE_RECIPES, true, "Draconium ore recipes for other mods' crushers."),
+            new Feature("injectorKits", false, "Injector Upgrade Kits (Wyvern to Chaotic)."),
+            new Feature("soulbound", false, "Wyvern Soulbound Module."),
+            new Feature("looting", false, "Looting Modules (Drake to Chaotic). Also needs scythe."),
+            new Feature("compactGenerator", false, "Compact Generators (Drake to Chaotic)."),
+            new Feature("chaosCrop", false, "Chaos Seeds, Chaos Crux, Chaos Feeder, chaos fragments from essence, the AgriTech planter recipe."),
+            new Feature("guardianRespawn", false, "Chaos Summoning Crystal."),
+            new Feature("celestial", false, "Celestial Manipulators (Wyvern to Chaotic)."),
+            new Feature("mobGrinder", false, "Mob Grinders (Wyvern to Chaotic)."),
+            new Feature("sensor", false, "Draconic Sensors (Drake to Chaotic). The Chaotic one also needs rift."),
+            new Feature("pedestal", false, "Advanced Dislocator Pedestals (Drake to Chaotic)."),
+            new Feature("tablet", false, "Draconic Tablets (Drake to Chaotic)."),
+            new Feature("drakeGear", false, "Drake bow, chestpiece, pickaxe and sword, and their upgrades to Wyvern."),
+            new Feature("scythe", false, "Draconic Scythes (Drake to Chaotic)."));
+
+    private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
+
+    static {
+        for (Feature f : ALL)
+            if (BY_KEY.put(f.key(), f) != null) throw new IllegalStateException("Duplicate feature key " + f.key());
+    }
+
+    /** The switch with this key, or null. */
+    public static Feature get(String key) {
+        return BY_KEY.get(key);
+    }
+
+    public static boolean isKnown(String key) {
+        return BY_KEY.containsKey(key);
+    }
+}

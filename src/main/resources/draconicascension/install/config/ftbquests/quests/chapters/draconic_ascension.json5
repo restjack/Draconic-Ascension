@@ -600,6 +600,7 @@
         "494EBDC380E5A70C"
       ],
       "size": 1.0,
+      "invisible": true,
       "id": "30D4E69254A3FF27",
       "tasks": [
         {
@@ -638,6 +639,7 @@
         "68EA149FD6376063"
       ],
       "size": 1.0,
+      "invisible": true,
       "id": "5DEFC4E9AD776625",
       "tasks": [
         {
@@ -982,6 +984,7 @@
         "3629AAAD1DF637F2"
       ],
       "size": 1.0,
+      "invisible": true,
       "id": "3567DFD8C741B066",
       "tasks": [
         {
@@ -1362,6 +1365,7 @@
         "5A0F110CE5843E9A"
       ],
       "size": 1.0,
+      "invisible": true,
       "id": "7F13C7B43C9FE121",
       "tasks": [
         {

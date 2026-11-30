@@ -10,6 +10,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Not craftable yet",
+      "text": "This feature is still being tested, so on most servers its recipe is switched off and it can't be crafted yet.$(br2)Server owners: set $(l)scythe = true$() (and $(l)looting = true$() for the Looting modules) in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Tiers",
       "text": "Arc, sweep reach, damage, attack speed:$(br)$(l)Drake$(): 90°, 3 blocks, 9, 1.13$(br)$(l)Wyvern$(): 120°, 4 blocks, 10, 1.25$(br)$(l)Draconic$(): 160°, 5.3 blocks, 14, 1.5$(br)$(l)Chaotic$(): 213°, 7.1 blocks, 20, 2.0$(br2)Each mob hit costs OP like a sword hit; the sweep stops when the OP runs out. Drake holds 1M OP; Wyvern and up need energy modules."
     },

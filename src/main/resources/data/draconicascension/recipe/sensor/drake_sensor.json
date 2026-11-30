@@ -3,6 +3,10 @@
     {
       "type": "neoforge:mod_loaded",
       "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "sensor"
     }
   ],
   "type": "minecraft:crafting_shaped",

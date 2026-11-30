@@ -12,6 +12,8 @@ item_ids:
 
 # Celestial Manipulator Tiers
 
+**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `celestial = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
+
 Draconic's own [Celestial Manipulator](celestial_manipulator.md) is the Drake tier. Fusion turns it into a Wyvern,
 then a Draconic, then a Chaotic one. Each tier does everything the one below does, cheaper, and adds something.
 
@@ -59,6 +61,6 @@ or a `/rift party`) and operators. A server can make a tier operators only. In s
 The **Chat** toggle tells everyone who changed the time or weather. A comparator reads 15 while a skip runs, otherwise
 how full it is. Breaking it keeps its OP and settings, and so does each upgrade.
 
-<Recipe id="draconicascension:celestial/wyvern_celestial_manipulator" />
-<Recipe id="draconicascension:celestial/draconic_celestial_manipulator" />
-<Recipe id="draconicascension:celestial/chaotic_celestial_manipulator" />
+<Recipe id="draconicascension:celestial/wyvern_celestial_manipulator" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:celestial/draconic_celestial_manipulator" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:celestial/chaotic_celestial_manipulator" fallbackText="This recipe is switched off on this server." />

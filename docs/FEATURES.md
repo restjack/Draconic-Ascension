@@ -1,0 +1,85 @@
+# Feature switches
+
+Every Draconic Ascension feature has a switch that decides whether its recipes load. A switch that is off means the feature can't be crafted and JEI doesn't show its recipes. The items and blocks stay registered: ops can `/give` them for testing, and anything already placed keeps working (a feature's own `enabled` setting, where it has one, still decides whether it works).
+
+Features still being tested are **off by default**. A feature may go on at **80%** (see the definition of done below).
+
+## Switching a feature on
+
+- **For everyone (a release):** change its default in `src/main/java/dev/restjack/draconicascension/Features.java` and its row below in the same commit. Remove any `"invisible": true` flag from its quests in `src/main/resources/draconicascension/install/config/ftbquests/quests/chapters/draconic_ascension.json5`, and the "Not craftable yet" note from its guide pages (GuideME `.md` and Patchouli `.json`). `FeatureSwitchesTest` checks this table against `Features.java`.
+- **On one server:** set the key in the `[features]` section of `config/draconicascension-common.toml` (`crusherOreRecipes` is at the top of that file), save, then run `/reload`. No restart is needed. Players need nothing on their side.
+- `features.wardCrystal` only gates the Ward Crystal recipes; the `[wardCrystal]` section holds its numbers.
+- Recipes in more than one feature need every key: the Looting modules need `looting` and `scythe`, the Chaotic Sensor needs `sensor` and `rift`. A key the mod doesn't know counts as on.
+
+## Definition of done (Eli, 2026-11-30): when a switch may go on
+
+A feature is **100%** when all of this holds. It may be switched on at **80%** (works, may still wait for art):
+1. **Item / block:** looks right held, placed in the world and in GUIs, with no missing textures.
+2. **Functions** all work as designed.
+3. **Art** is final (not placeholder).
+4. **Guides and links:** guide page, quest entry, JEI recipe, wiki page, and links between them work.
+5. **Dedicated server:** tested on a server, client and server stay in sync, no client-only crash, server config wins.
+6. **Old worlds:** load cleanly, with renamed or older blocks migrating without loss.
+7. **Balance** checked against the pack (recipe cost, OP use and output).
+8. **Polish:** names, tooltips and Jade lines are complete.
+9. **No crash without the optional mods** (Mystical Agriculture, AgriTech, CC: Tweaked, FTB, Jade).
+10. **Performance** OK (many renderers or particles, many placed).
+11. **Its switch is on.**
+
+## The switches
+
+Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can't be judged from the repo (needs an in-game check), **-** doesn't apply. Point 4 is split out in the next table. Point 8 shows the Jade part only. Nothing has been tested in game yet, except the Solar Crystal (Eli, 2026-11-30).
+
+| Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `rift` | `rift/`: Rift Crystals (Drake to Chaotic), Rift Meter, Dimensional Upgrade | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `riftCharging` | `rift_charging/`: Rift Chargers (Drake to Chaotic), Rift Link Card | on | 85 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `gadgets` | `gadgets/`: Compact Energy Cores, Rift Magnets (Wyvern to Chaotic) | on | 85 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `fieldCrystal` | `field_crystal/`: Field Crystals | on | 90 | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | Y |
+| `wardCrystal` | `ward_crystal/`: Ward Crystals | on | 90 | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | Y |
+| `machines` | `machines/`, `crystal_catalyst.json`: Crystal Catalyst, Fusion Conductor, Core Monitor | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `solarCrystal` | `solar_crystal/`: Solar Crystals | on | 90 | ? | Y | ? | ? | ? | ? | ? | ? | ? | ? | Y |
+| `crusherOreRecipes` | `compat/`: Draconium ore in other mods' crushers (top level of the toml, not in `[features]`) | on | 90 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
+| `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
+| `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
+| `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | off | 60 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
+| `compactGenerator` | `generator/`: Compact Generators | off | 65 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
+| `chaosCrop` | `chaos_crop/`: Chaos Seeds, Chaos Crux, Chaos Feeder, fragments from essence, AgriTech planter | off | 60 | ? | ? | ? | ? | ? | ? | ? | Y | Y | ? | N |
+| `guardianRespawn` | `guardian/`: Chaos Summoning Crystal | off | 60 | ? | ? | ? | ? | ? | ? | ? | N | ? | ? | N |
+| `celestial` | `celestial/`: Celestial Manipulator tiers | off | 60 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
+| `mobGrinder` | `grinder/`: Mob Grinder tiers | off | 55 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
+| `sensor` | `sensor/`: Draconic Sensors (the Chaotic one also needs `rift`) | off | 50 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
+| `pedestal` | `pedestal/`: Advanced Dislocator Pedestals | off | 50 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
+| `tablet` | `tablet/`: Draconic Tablets | off | 50 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
+| `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | off | 40 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
+| `scythe` | `scythe/`: Draconic Scythes | off | 40 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
+
+`mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
+
+### Point 4: guides and links
+
+| Key | Guide page (both formats) | Quest | JEI recipe | Wiki |
+|---|---|---|---|---|
+| `rift` | Y | Y | Y | ? |
+| `riftCharging` | Y | Y | Y | ? |
+| `gadgets` | Y | Y | Y | ? |
+| `fieldCrystal` | Y | Y | Y | ? |
+| `wardCrystal` | Y | Y | Y | ? |
+| `machines` | Y | Y | Y | ? |
+| `solarCrystal` | Y | Y | Y | ? |
+| `crusherOreRecipes` | - | - | Y | ? |
+| `injectorKits` | Y | Y | Y | ? |
+| `soulbound` | Y | Y | Y | ? |
+| `looting` | Y | N | Y | ? |
+| `compactGenerator` | Y | N | Y | ? |
+| `chaosCrop` | Y | N | Y | ? |
+| `guardianRespawn` | Y | N | Y | ? |
+| `celestial` | Y | N | Y | ? |
+| `mobGrinder` | Y | N | Y | ? |
+| `sensor` | Y | N | Y | ? |
+| `pedestal` | Y | N | Y | ? |
+| `tablet` | Y | N | Y | ? |
+| `drakeGear` | Y | N | Y | ? |
+| `scythe` | Y | N | Y | ? |
+
+The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests (Wyvern, Draconic and Chaotic injector kits, Wyvern Soulbound) are invisible until the feature goes on.

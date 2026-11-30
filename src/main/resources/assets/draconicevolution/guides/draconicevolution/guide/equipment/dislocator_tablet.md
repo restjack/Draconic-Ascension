@@ -13,6 +13,8 @@ item_ids:
 
 # Draconic Tablet
 
+**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `tablet = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
+
 A handheld [Advanced Dislocator Pedestal](dislocator_pedestal.md). It keeps a list of points and opens a walk-through portal **in front of you** to one of them. It comes in four tiers: Drake, Wyvern, Draconic and Chaotic Dislocator Tablet.
 
 | Tier | Active points | Portals at once | Other dimensions | Extras | Charge |
@@ -68,10 +70,10 @@ The charge is taken when the far side is ready, so a portal that can't open cost
 
 Charge it in a Rift Charger, any Draconic charger, or with a Link Card while you carry or wear it. The tablet only takes OP in: it never powers anything else.
 
-<Recipe id="draconicascension:tablet/drake_dislocator_tablet" />
-<Recipe id="draconicascension:tablet/wyvern_dislocator_tablet" />
-<Recipe id="draconicascension:tablet/draconic_dislocator_tablet" />
-<Recipe id="draconicascension:tablet/chaotic_dislocator_tablet" />
+<Recipe id="draconicascension:tablet/drake_dislocator_tablet" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:tablet/wyvern_dislocator_tablet" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:tablet/draconic_dislocator_tablet" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:tablet/chaotic_dislocator_tablet" fallbackText="This recipe is switched off on this server." />
 
 Each tier is made by fusion from the one below; the points, settings and charge are kept.
 

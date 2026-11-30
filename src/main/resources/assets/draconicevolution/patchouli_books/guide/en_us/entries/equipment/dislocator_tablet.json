@@ -10,6 +10,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Not craftable yet",
+      "text": "This feature is still being tested, so on most servers its recipe is switched off and it can't be crafted yet.$(br2)Server owners: set $(l)tablet = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Keys",
       "text": "$(l)Right-click$() or $(l)Alt+T$(): the screen.$(br)Hold $(l)`$(): the quick wheel. Point, let go to open; the middle cancels; scroll for pages. Inner ring: Back, Recall home.$(br)$(l)Alt+B$(): Back. $(l)Alt+H$(): Recall home.$(br2)They work held, or worn in a charm slot (Curios). Change them in Controls."
     },

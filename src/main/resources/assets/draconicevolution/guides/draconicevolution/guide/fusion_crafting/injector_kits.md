@@ -12,6 +12,8 @@ item_ids:
 
 # Injector Upgrade Kits
 
+**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `injectorKits = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
+
 An **Injector Upgrade Kit** raises a placed Fusion Crafting Injector one tier without breaking it: right-click the injector with the kit. The injector keeps the way it faces, the item in it and its single item / stack mode, and the kit is used up.
 
 There is one kit per step, named by the tier it makes:

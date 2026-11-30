@@ -18,4 +18,4 @@ Its **alarm** gives redstone (and a bell if you want) when the store is low, a m
 
 Every Rift block has redstone control (ignore / with signal / without) and a comparator output. Crystals can also send or receive a **wireless redstone** signal over their channel.
 
-<Recipe id="draconicascension:rift/rift_meter" />
+<Recipe id="draconicascension:rift/rift_meter" fallbackText="This recipe is switched off on this server." />

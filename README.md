@@ -63,6 +63,7 @@ More in [Pictures](#pictures). Every block in 3D, with its screens: **[the wiki]
 | Draconic Ascension quest chapter | FTB Quests chapter that teaches the tier ladder (Drake → Wyvern → Draconic → Chaotic), one column per tier, each opened by that tier's core quest in the Draconic chapter; matching "The Tier Ladder" guide page under Fusion Crafting |
 | Draconium retrogen | Adds Draconium ore to chunks generated before Draconic Evolution was installed (once per chunk) |
 | Recipe fixes | Mystical Agriculture Draconium ore infusion; Draconium ore in other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech; switch `crusherOreRecipes` in `config/draconicascension-common.toml`) |
+| **Feature switches** | Each feature's recipes have an on/off switch in the `[features]` section of `config/draconicascension-common.toml`. Features still being tested are off by default: their items stay registered and placed blocks keep working, but they can't be crafted and JEI doesn't show their recipes. Change a value and run `/reload`. Which features are on, and when one may go on: [`docs/FEATURES.md`](docs/FEATURES.md) |
 | Enchantments | Lets Draconic tools and armour take a chosen set of vanilla enchantments |
 | Chaos Island spacing | Sets Draconic's `chaosIslandSeparation` to 2000 (fits our End world border) |
 

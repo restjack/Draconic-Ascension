@@ -13,6 +13,8 @@ item_ids:
 
 # Drake Gear
 
+**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `drakeGear = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
+
 Drake gear is a step between Netherite and Wyvern: a **Drake Pickaxe, Sword, Bow and Chestpiece**. You make each one by fusing the Netherite piece (a plain bow for the Drake Bow) with a Draconium Core. You don't need it to reach Wyvern, but it lets you start on modules early.
 
 - It **keeps the enchantments** of the piece you fuse, and you can still enchant it.

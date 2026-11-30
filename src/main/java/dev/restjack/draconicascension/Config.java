@@ -13,6 +13,8 @@ import dev.restjack.draconicascension.ward.WardLogic;
 import net.neoforged.fml.event.config.ModConfigEvent;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
@@ -69,6 +71,23 @@ public final class Config {
         B.pop();
     }
 
+    // ------------------------------------------------------------------ Feature switches (job 15), built from Features.
+    /** The [features] values by key (crusherOreRecipes is not here: it stays at the top level). */
+    private static final Map<String, ModConfigSpec.BooleanValue> FEATURE_VALUES = new LinkedHashMap<>();
+
+    static {
+        B.comment("Feature switches. Off: that feature's recipes don't load, so it can't be crafted and JEI doesn't show its recipes.",
+                "Items and placed blocks keep working, and ops can still /give them. Change a value, save, then run /reload.",
+                "Features still being tested are off by default; see docs/FEATURES.md in the mod's repository.",
+                "crusherOreRecipes is at the top of this file. features.wardCrystal only gates the Ward Crystal recipes;",
+                "the [wardCrystal] section holds its numbers.").push("features");
+        for (Features.Feature f : Features.ALL) {
+            if (f.key().equals(Features.CRUSHER_ORE_RECIPES)) continue;
+            FEATURE_VALUES.put(f.key(), B.comment(f.items()).define(f.key(), f.defaultOn()));
+        }
+        B.pop();
+    }
+
     public static final ModConfigSpec SPEC = B.build();
 
     /** The current Ward Crystal numbers; rebuilt when the config loads or reloads. */
@@ -103,7 +122,15 @@ public final class Config {
                 DraconicAscension.LOG.warn("Ward Crystal {}: maxChunks {} is more than its reach holds; using {}", TIERS[i], WARD_BUDGET[i].get(), b[i]);
     }
 
-    private static final Map<String, BooleanSupplier> SWITCHES = Map.of("crusherOreRecipes", CRUSHER_ORE_RECIPES::getAsBoolean);
+    /** Every switch the recipe condition knows, built from {@link Features#ALL}. */
+    private static final Map<String, BooleanSupplier> SWITCHES = switches();
+
+    private static Map<String, BooleanSupplier> switches() {
+        Map<String, BooleanSupplier> m = new HashMap<>();
+        for (Features.Feature f : Features.ALL)
+            m.put(f.key(), f.key().equals(Features.CRUSHER_ORE_RECIPES) ? CRUSHER_ORE_RECIPES::getAsBoolean : FEATURE_VALUES.get(f.key())::getAsBoolean);
+        return Map.copyOf(m);
+    }
 
     public record Condition(String key) implements ICondition {
         public static final MapCodec<Condition> CODEC = RecordCodecBuilder.mapCodec(b ->
@@ -111,6 +138,7 @@ public final class Config {
 
         @Override
         public boolean test(IContext context) {
+            // an unknown key counts as on (FeatureSwitchesTest catches typo keys in our own recipes)
             BooleanSupplier s = SWITCHES.get(key);
             return s == null || s.getAsBoolean();
         }

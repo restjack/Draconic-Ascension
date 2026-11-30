@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:crafting",
-      "recipe": "draconicevolution:machines/core_monitor"
+      "recipe": "draconicascension:machines/core_monitor"
     },
     {
       "type": "patchouli:text",

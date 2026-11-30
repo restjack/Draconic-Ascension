@@ -16,4 +16,4 @@ The **Crystal Catalyst** shows where a Draconic energy network's power goes. It 
 
 Sneak + right-click shows the flows in the world (only you see them). A comparator reads the whole network's charge, 0 empty to 15 full. It never loads chunks and stops at 256 crystals.
 
-<Recipe id="draconicascension:crystal_catalyst" />
+<Recipe id="draconicascension:crystal_catalyst" fallbackText="This recipe is switched off on this server." />

@@ -10,6 +10,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Not craftable yet",
+      "text": "This feature is still being tested, so on most servers its recipe is switched off and it can't be crafted yet.$(br2)Server owners: set $(l)pedestal = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
+    },
+    {
+      "type": "patchouli:text",
       "title": "The look",
       "text": "Each portal is a thin glowing pane in a dark frame, lit at night: its swirl while it loads, then the far side's picture. You go through only where you touch the pane.$(br2)The orb on top is the power crystal (a binder link's beam lands on it): tier colour while filling, red flicker below 50,000 OP, grey with no crystal link, Rift channel or capacitor. The front bar shows the buffer."
     },

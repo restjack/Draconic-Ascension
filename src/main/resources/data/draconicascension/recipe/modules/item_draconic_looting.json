@@ -3,6 +3,14 @@
     {
       "type": "neoforge:mod_loaded",
       "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "looting"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "scythe"
     }
   ],
   "type": "minecraft:crafting_shaped",

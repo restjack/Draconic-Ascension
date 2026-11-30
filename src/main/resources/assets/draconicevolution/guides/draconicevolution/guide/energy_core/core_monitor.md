@@ -14,7 +14,7 @@ The **Core Monitor** shows an energy core's numbers from anywhere, even another 
 
 Panels facing the same way join into one screen, up to 4 by 4. Bigger screens show more: a graph from 3 by 2, stat cards and a live picture of the core on 3 by 3 and 4 by 4.
 
-<Recipe id="draconicevolution:machines/core_monitor" />
+<Recipe id="draconicascension:machines/core_monitor" fallbackText="This recipe is switched off on this server." />
 
 ## Linking
 

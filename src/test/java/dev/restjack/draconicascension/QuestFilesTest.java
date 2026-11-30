@@ -84,6 +84,37 @@ class QuestFilesTest {
         }
     }
 
+    /**
+     * Job 15: a quest for a feature whose switch is off by default is "invisible" (FTB Quests' quest flag), and the
+     * flag goes in the commit that switches the feature on. No other quest is invisible.
+     */
+    @Test
+    void offFeatureQuestsAreInvisible() throws Exception {
+        java.util.Map<String, String> feature = java.util.Map.of(
+                "draconicascension:wyvern_injector_kit", "injectorKits",
+                "draconicascension:draconic_injector_kit", "injectorKits",
+                "draconicascension:chaotic_injector_kit", "injectorKits",
+                "draconicascension:item_wyvern_soulbound", "soulbound");
+        int checked = 0;
+        for (String name : CHAPTERS) {
+            for (var q : JsonParser.parseString(chapter(name)).getAsJsonObject().getAsJsonArray("quests")) {
+                JsonObject quest = q.getAsJsonObject();
+                String icon = quest.has("icon") && quest.get("icon").isJsonObject() ? quest.getAsJsonObject("icon").get("id").getAsString() : "";
+                boolean invisible = quest.has("invisible") && quest.get("invisible").getAsBoolean();
+                String key = feature.get(icon);
+                if (key == null) {
+                    assertFalse(invisible, name + ": quest " + quest.get("id").getAsString() + " is invisible but its feature isn't listed here");
+                    continue;
+                }
+                Features.Feature f = Features.get(key);
+                assertNotNull(f, key);
+                assertEquals(!f.defaultOn(), invisible, name + ": quest for " + icon + " (" + key + ")");
+                checked++;
+            }
+        }
+        assertEquals(4, checked, "the four off-feature quests");
+    }
+
     @Test
     void everyQuestHasText() throws Exception {
         for (String name : CHAPTERS) {
