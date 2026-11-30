@@ -27,8 +27,8 @@ public final class RiftLogic {
      * What a channel member is: a crystal, a Compact Energy Core with "Channel storage" on (the channel's store), or the
      * Rift Meter. 1 and 3 were the Rift Relay and Rift Alarm (removed in the rework; old blocks load as Meters).
      */
-    public static final int KIND_CRYSTAL = 0, KIND_STORE = 2, KIND_METER = 4;
-    public static final String[] KIND_NAMES = {"crystal", "meter", "core", "meter", "meter"};
+    public static final int KIND_CRYSTAL = 0, KIND_STORE = 2, KIND_METER = 4, KIND_SENSOR = 5;
+    public static final String[] KIND_NAMES = {"crystal", "meter", "core", "meter", "meter", "sensor"};
 
     /** Crystal mode (#10). */
     public static final int MODE_IN = 0, MODE_OUT = 1, MODE_BOTH = 2;

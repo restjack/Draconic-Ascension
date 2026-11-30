@@ -18,4 +18,10 @@ public final class DAComputers {
         event.registerBlockEntity(PeripheralCapability.get(), dev.restjack.draconicascension.gadget.Gadgets.TILE_CORE.get(),
                 (be, side) -> new dev.restjack.draconicascension.compactcore.PeripheralCompactCore(be));
     }
+
+    /** Draconic Sensor (job 09): read-only peripheral "draconic_sensor". */
+    public static void registerSensor(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(PeripheralCapability.get(), dev.restjack.draconicascension.sensor.Sensors.TILE.get(),
+                (be, side) -> new dev.restjack.draconicascension.sensor.PeripheralSensor(be));
+    }
 }

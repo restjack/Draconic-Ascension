@@ -66,6 +66,12 @@ public final class WardIndex {
         return out;
     }
 
+    /** The absolute chunks ({@link ChunkPos#pack}) this crystal registered; empty when it is not indexed. Draconic Sensor (job 09). */
+    public static long[] chunks(WardCrystalTile tile) {
+        long[] c = REGISTERED.get(tile);
+        return c == null ? new long[0] : c.clone();
+    }
+
     public static boolean any(Level level) {
         return LEVELS.containsKey(level);
     }
