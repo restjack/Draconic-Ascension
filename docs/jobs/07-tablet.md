@@ -17,6 +17,21 @@ keys B/V/N/H: the locked keys win).
   middle = cancel); **Open tablet = Alt+T, Back = Alt+B, Recall home = Alt+H**. All rebindable in Controls.
 - DA must not depend on Evo Tweaks.
 
+### Decided in step 1 (Eli 2026-11-30: "get job 6 done then 7", every recommendation of the step 1 plan taken)
+
+The full approved plan is in `docs/jobs/07-plan.md`. Build exactly that. Headlines:
+- **Package:** `tablet/`.
+- **Storage:** a per-tablet saved record keyed by a UUID on the item; the charge is on the item and is never given out.
+- **Portals:** tablet portals reuse the pedestal portal block, through a new manager.
+- **Screens:** `TabletNet` (not tied to a block).
+- **Curios:** soft, through a `curios:charm` tag and DE's wrapper. No Curios jar needed.
+- **Sync:** merges by UUID, and deletions spread.
+- **Payment:** OP is paid when the far side is ready.
+- **Names:** ids `<tier>_dislocator_tablet` ("Drake Dislocator Tablet").
+- **Recall home:** a portal in front of you, Draconic and up.
+- **Party portal:** Chaotic only.
+- **Recipes:** as in the plan.
+
 ## Not decided yet
 
 1. Where a tablet's portal(s) open (in front of the player? space checks).
