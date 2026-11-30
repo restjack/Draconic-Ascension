@@ -15,17 +15,18 @@ One file per builder job, written by the hub. Builder rules: `docs/BUILDER.md`.
 | # | File | Job | Section | State |
 |---|---|---|---|---|
 | 01 | `01-section-a-release-chores.md` | Version 1.6.0 + README `libs/` list | A | done 2026-11-29, `93aca03` |
-| 02 | `02-compact-generator.md` | Compact Generator | B | built 2026-11-29, `212fe59` on `feat/compact-generator`, hub-reviewed; needs in-game test |
-| 03 | `03-chaos-crop.md` | Chaos crop: seeds, crux, feeder, AgriTech planters | C | queued |
-| 04 | `04-drake-gear.md` | Drake gear from Netherite | C | queued |
-| 05 | `05-pedestal-core.md` | Pedestal part 1: block, power, portals | C | queued |
-| 06 | `06-pedestal-ui.md` | Pedestal part 2: screens + radial wheel | C | queued, after 05 reviewed |
-| 07 | `07-tablet.md` | Draconic Tablet (Curio, hotkeys, quick wheel) | C | queued, after 06 reviewed |
-| 08 | `08-snapshots.md` | Portal snapshots | C | queued, after 07 reviewed |
-| 09 | `09-draconic-sensor.md` | Draconic Sensor | B | queued |
-| 10 | `10-draconic-scythe.md` | Draconic Scythe | B | queued |
-| 11 | `11-celestial-manipulator.md` | Celestial Manipulator tiers | B | queued |
-| 12 | `12-mob-grinder.md` | Mob Grinder upgrades | B | queued |
+| 02 | `02-compact-generator.md` | Compact Generator | B | built, `ab2f6bc` on `feat/compact-generator`; in `release/1.7.0` |
+| 03 | `03-chaos-crop.md` | Chaos crop: seeds, crux, feeder, AgriTech planters | C | built, `f9f5b33` on `feat/chaos-crop`; in `release/1.7.0` |
+| 04 | `04-drake-gear.md` | Drake gear from Netherite | C | built, `3e12cf5` on `feat/drake-gear`; in `release/1.7.0` |
+| 05 | `05-pedestal-core.md` | Pedestal part 1: block, power, portals | C | built, `122bd43` on `feat/pedestal`; in `release/1.7.0` |
+| 06 | `06-pedestal-ui.md` | Pedestal part 2: screens + radial wheel | C | built, `f4eee8b` on `feat/pedestal-ui`; in `release/1.7.0` |
+| 07 | `07-tablet.md` | Draconic Tablet (Curio, hotkeys, quick wheel) | C | built, `5b8dc73` on `feat/tablet`; in `release/1.7.0` |
+| 08 | `08-snapshots.md` | Portal snapshots | C | built, `60186aa` on `feat/portal-snapshots`; in `release/1.7.0` |
+| 09 | `09-draconic-sensor.md` | Draconic Sensor | B | built, `53539d4` on `feat/draconic-sensor`; in `release/1.7.0` |
+| 10 | `10-draconic-scythe.md` | Draconic Scythe | B | built, `05a8c10` on `feat/scythe`; in `release/1.7.0` |
+| 11 | `11-celestial-manipulator.md` | Celestial Manipulator tiers | B | built, `71bbc96` on `feat/celestial-tiers`; in `release/1.7.0` |
+| 12 | `12-mob-grinder.md` | Mob Grinder upgrades | B | built, `0163c9b` on `feat/grinder-upgrades`; in `release/1.7.0` |
+| 13 | `13-render-export.md` | Render export (ShapeExport generic + new screen shots) | dev | queued 2026-11-30, from `release/1.7.0` |
 
 Section D (Crystal Network Map, progression guide pages) has no brief yet.
 

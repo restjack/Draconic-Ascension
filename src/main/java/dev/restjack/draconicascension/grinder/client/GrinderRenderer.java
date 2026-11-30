@@ -17,6 +17,7 @@ import codechicken.lib.vec.Vector3;
 import com.brandon3055.draconicevolution.DraconicEvolution;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.grinder.MobGrinderBlock;
 import dev.restjack.draconicascension.grinder.MobGrinderTile;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -41,22 +42,28 @@ import java.util.Map;
  * resource path) that fly to each target, and the kill zone outline while "Show area" is on.
  */
 public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, GrinderRenderer.State> {
-    private static final RenderType SWORD = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/block/grinder.png"));
-    private static final RenderType FAN = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/block/parts/machine_fan.png"));
+    static final RenderType SWORD = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/block/grinder.png"));
+    static final RenderType FAN = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/block/parts/machine_fan.png"));
     private static final RenderType LINES = RenderTypes.linesTranslucent();
     private static final RenderType FILL = RenderTypes.debugQuads();
 
-    private final CCModel sword, fan;
+    public GrinderRenderer(BlockEntityRendererProvider.Context context) {}
 
-    public GrinderRenderer(BlockEntityRendererProvider.Context context) {
-        Map<String, CCModel> map = new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/grinder/grinder_fan.obj")).quads().ignoreMtl().parse();
-        fan = CCModel.combine(map.values());
-        map = new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/grinder/grinder_sword.obj")).quads().ignoreMtl().parse();
-        sword = CCModel.combine(map.values());
-        sword.computeNormals();
-        sword.apply(new Scale(-1 / 16F));
-        sword.apply(new Rotation(Math.PI, 0, 0, 1));
-        sword.apply(new Rotation(Math.PI / 2, 0, 1, 0));
+    /** The OBJs, loaded once on first use (the renderer and the shape export share them). */
+    private static final class Models {
+        static final CCModel SWORD, FAN;
+
+        static {
+            Map<String, CCModel> map = new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/grinder/grinder_fan.obj")).quads().ignoreMtl().parse();
+            FAN = CCModel.combine(map.values());
+            map = new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/grinder/grinder_sword.obj")).quads().ignoreMtl().parse();
+            CCModel sword = CCModel.combine(map.values());
+            sword.computeNormals();
+            sword.apply(new Scale(-1 / 16F));
+            sword.apply(new Rotation(Math.PI, 0, 0, 1));
+            sword.apply(new Rotation(Math.PI / 2, 0, 1, 0));
+            SWORD = sword;
+        }
     }
 
     public static class State extends BlockEntityRenderState {
@@ -105,28 +112,8 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
         Vector3 centre = state.centre.copy();
         Vector3 a = state.targetA == null ? null : state.targetA.copy(), b = state.targetB == null ? null : state.targetB.copy();
         double animA = state.animA, animB = state.animB, fanAngle = state.fanAngle;
-        collector.submitCustomGeometry(poseStack, SWORD, (pose, vertices) -> {
-            CCRenderState ccrs = CCRenderState.instance();
-            ccrs.reset();
-            ccrs.bind(new TransformingVertexConsumer(vertices, new Matrix4(pose)), SWORD);
-            ccrs.brightness = light;
-            ccrs.overlay = OverlayTexture.NO_OVERLAY;
-            sword(ccrs, facing, 0.34, centre, a, animA);
-            sword(ccrs, facing, -0.34, centre, b, animB);
-        });
-        collector.submitCustomGeometry(poseStack, FAN, (pose, vertices) -> {
-            CCRenderState ccrs = CCRenderState.instance();
-            ccrs.reset();
-            ccrs.bind(vertices, FAN);
-            ccrs.brightness = light;
-            ccrs.overlay = OverlayTexture.NO_OVERLAY;
-            Matrix4 mat = new Matrix4(pose);
-            mat.translate(Vector3.CENTER);
-            mat.apply(new Rotation(facing.toYRot() * -MathHelper.torad, 0, 1, 0));
-            mat.apply(new Scale(-0.0625));
-            mat.apply(new Rotation(fanAngle, 0, 0, 1));
-            DEModelEmission.render(fan, ccrs, mat);
-        });
+        collector.submitCustomGeometry(poseStack, SWORD, (pose, vertices) -> swords(pose, vertices, light, facing, centre, a, animA, b, animB));
+        collector.submitCustomGeometry(poseStack, FAN, (pose, vertices) -> fan(pose, vertices, light, facing, fanAngle));
         AABB box = state.area;
         if (box != null) {
             collector.submitCustomGeometry(poseStack, LINES, (pose, vertices) ->
@@ -140,8 +127,34 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
         }
     }
 
+    /** Both swords (also drawn by the shape export, {@link GrinderShapes}); a and b are their targets, null = resting. */
+    static void swords(PoseStack.Pose pose, VertexConsumer vertices, int light, Direction facing, Vector3 centre, Vector3 a, double animA, Vector3 b, double animB) {
+        CCRenderState ccrs = CCRenderState.instance();
+        ccrs.reset();
+        ccrs.bind(new TransformingVertexConsumer(vertices, new Matrix4(pose)), SWORD);
+        ccrs.brightness = light;
+        ccrs.overlay = OverlayTexture.NO_OVERLAY;
+        sword(ccrs, facing, 0.34, centre, a, animA);
+        sword(ccrs, facing, -0.34, centre, b, animB);
+    }
+
+    /** The fan (also drawn by the shape export). */
+    static void fan(PoseStack.Pose pose, VertexConsumer vertices, int light, Direction facing, double fanAngle) {
+        CCRenderState ccrs = CCRenderState.instance();
+        ccrs.reset();
+        ccrs.bind(vertices, FAN);
+        ccrs.brightness = light;
+        ccrs.overlay = OverlayTexture.NO_OVERLAY;
+        Matrix4 mat = new Matrix4(pose);
+        mat.translate(Vector3.CENTER);
+        mat.apply(new Rotation(facing.toYRot() * -MathHelper.torad, 0, 1, 0));
+        mat.apply(new Scale(-0.0625));
+        mat.apply(new Rotation(fanAngle, 0, 0, 1));
+        DEModelEmission.render(Models.FAN, ccrs, mat);
+    }
+
     /** One sword: rests at the grinder's side, flies out to the target and back over one animation (0..1). */
-    private void sword(CCRenderState ccrs, Direction facing, double side, Vector3 centre, Vector3 target, double anim) {
+    private static void sword(CCRenderState ccrs, Direction facing, double side, Vector3 centre, Vector3 target, double anim) {
         double t = anim * 2;
         double out = t > 1 ? 2 - t : t;
         side *= 1 - out;
@@ -162,7 +175,7 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
             list = list.with(new Rotation(Math.atan2(to.x, to.z) + Math.PI, 0, 1, 0).at(hand));
             list = list.with(new Translation(to.multiply(out)));
         }
-        DEModelEmission.render(sword, ccrs, list);
+        DEModelEmission.render(Models.SWORD, ccrs, list);
     }
 
     @Override

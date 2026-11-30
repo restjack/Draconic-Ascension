@@ -1,0 +1,64 @@
+# Render exports (dev tools)
+
+Two tools in the mod record what the game draws, for the wiki: the **shape export** (block renderers' geometry, frame
+by frame, for the 3D viewer) and the **screen export** (pictures of the mod's screens on sample data). Both do nothing
+in normal play. Nothing here changes gameplay.
+
+## How to run them
+
+1. Put a request file in the game folder:
+   - dev client (`gradlew runClient`): `run/client/`
+   - a normal game: the instance folder (the one with `mods/` and `config/` in it)
+
+   | File | Export |
+   |---|---|
+   | `shape-export.request` | shapes |
+   | `screen-export.request` | screens |
+
+2. Start the game. At the title screen the export runs, deletes its request file, and the game quits by itself.
+3. The files are in the same folder:
+   - `shape-export/<name>.json` + `<name>.bin` for each model
+   - `screen-export/<name>.png` for each screen shot
+
+**Which ones.** An empty request file exports everything. Otherwise write name prefixes, one per line: only names that
+start with one of them are exported. For example a `shape-export.request` with
+
+```
+dislocator_pedestal
+rift
+```
+
+exports the five pedestal files and `rift_crystal`. Prefixes are case-sensitive; blank lines are ignored.
+
+**Both at once.** With both request files there, the shapes are written first (the game stays open), then the screen
+shots, then the game quits.
+
+The screen export sets a 1280x720 window at GUI scale 2 while it runs. If it stops halfway, the log (`logs/latest.log`,
+lines starting `Screen export` or `Shape export`) says which shot or model failed.
+
+## Shape export files
+
+| Name | What |
+|---|---|
+| `rift_crystal` | Draconic Rift Crystal, online, flow 5, with the portal plane per frame and the beam |
+| `compact_generator` | Compact Generator fan at Normal speed (the block itself is a plain model) |
+| `mob_grinder` | Draconic Mob Grinder: fan at full speed, swords striking a sample mob 2 blocks out; kill zone in `area` |
+| `dislocator_pedestal_drake`, `_wyvern`, `_draconic`, `_chaotic` | Dislocator Pedestal, powered, idle |
+| `dislocator_pedestal_draconic_active` | Draconic Dislocator Pedestal with a portal open |
+
+Every model is 200 frames at 1 tick each (10 s); the loop may jump a little at the end.
+
+- `.bin`: float32 little-endian x, y, z per vertex, every batch in order, frame after frame (block space, 0..1 is the block).
+- `.json`: the model's own fields first (block, tier, ...), then `frames`, `ticksPerFrame`, `batches` (render type,
+  vertex count, uv and colour per vertex), any per-frame arrays (`portalMatrix` for the Rift Crystal), then the rest
+  (`portalRadius` and `beam` for the Rift Crystal).
+- The Rift Crystal files keep the exact format the viewer page already reads.
+- The generator's UVs are 0..1 on `generator_2.png`; the file names that texture (`texture`) and gives the fan speed of
+  every mode (`fanSpeed`, radians a tick).
+
+## Licence: what may go on the public site
+
+- **Not public:** `compact_generator`, `mob_grinder` and `rift_crystal` contain Draconic Evolution's models (and the
+  generator's uses its texture). Draconic Evolution's licence does not allow publishing them: use these files in the
+  private viewer only. The public viewer keeps its stand-ins.
+- **Public is fine:** the `dislocator_pedestal_*` files are all Draconic Ascension's own geometry.

@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -29,6 +30,11 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         float time;
     }
 
+    /** Where each piece goes: the game's collector, or the shape export's capture ({@link PedestalShapes}). */
+    interface Sink {
+        void submitCustomGeometry(PoseStack pose, RenderType type, SubmitNodeCollector.CustomGeometryRenderer geometry);
+    }
+
     @Override
     public State createRenderState() {
         return new State();
@@ -45,6 +51,11 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        parts(s, pose, collector::submitCustomGeometry);
+    }
+
+    /** Every piece in draw order, each with its pose and geometry. */
+    static void parts(State s, PoseStack pose, Sink collector) {
         int c = LookGeo.C[s.tier], lite = LookGeo.LITE[s.tier];
         float t = s.time, speed = s.active ? 4F : 1.5F;
         float glow = !s.powered ? 0.25F : s.active ? 0.85F + 0.15F * (float) Math.sin(t * 0.4) : 0.55F + 0.2F * (float) Math.sin(t * 0.1);
