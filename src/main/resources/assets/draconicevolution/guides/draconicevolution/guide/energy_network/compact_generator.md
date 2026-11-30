@@ -52,4 +52,4 @@ Each tier is made by fusion from the tier below, which keeps its mode, redstone 
 <Recipe id="draconicascension:generator/draconic_compact_generator" />
 <Recipe id="draconicascension:generator/chaotic_compact_generator" />
 
-Server owners: every number is in `config/draconicascension-generator.toml`. Pack makers: fluid fuel values (burn ticks per mB) go in the data map `draconicascension:fluid_fuels`; without one, a fluid is worth its bucket's burn time / 1000.
+Server owners: every number is in `serverconfig/draconicascension-generator.toml` in the world folder. Pack makers: fluid fuel values (burn ticks per mB) go in the data map `draconicascension:fluid_fuels`; without one, a fluid is worth its bucket's burn time / 1000.

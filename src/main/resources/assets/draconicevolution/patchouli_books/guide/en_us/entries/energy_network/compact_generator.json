@@ -25,7 +25,7 @@
     {
       "type": "patchouli:text",
       "title": "Upgrades",
-      "text": "Each tier is made by fusion from the tier below (see JEI), which keeps its mode, redstone setting, stored OP and tank.$(br2)Server config: $(l)draconicascension-generator.toml$(). Pack makers: fluid fuel values go in the data map $(l)draconicascension:fluid_fuels$()."
+      "text": "Each tier is made by fusion from the tier below (see JEI), which keeps its mode, redstone setting, stored OP and tank.$(br2)Server config: $(l)serverconfig/draconicascension-generator.toml$() in the world folder. Pack makers: fluid fuel values go in the data map $(l)draconicascension:fluid_fuels$()."
     }
   ]
 }

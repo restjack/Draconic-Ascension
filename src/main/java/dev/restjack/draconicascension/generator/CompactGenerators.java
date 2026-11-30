@@ -105,9 +105,12 @@ public final class CompactGenerators {
     }
 
     public static void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, GeneratorConfig.SPEC, MODID + "-generator.toml");
+        // SERVER: lives in the world's serverconfig folder and NeoForge syncs it to every client on login and reload,
+        // so screens, tooltips and Jade show the server's numbers, not each player's own copy.
+        container.registerConfig(ModConfig.Type.SERVER, GeneratorConfig.SPEC, MODID + "-generator.toml");
         modBus.addListener(ModConfigEvent.Loading.class, GeneratorConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, GeneratorConfig::onConfig);
+        modBus.addListener(ModConfigEvent.Unloading.class, GeneratorConfig::onUnload);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

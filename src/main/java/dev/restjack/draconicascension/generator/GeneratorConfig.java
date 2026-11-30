@@ -9,7 +9,11 @@ import java.util.Arrays;
 import static dev.restjack.draconicascension.generator.GeneratorLogic.MODE_KEYS;
 import static dev.restjack.draconicascension.generator.GeneratorLogic.TIER_NAMES;
 
-/** config/draconicascension-generator.toml. Changes apply when the file is saved (also while running). */
+/**
+ * serverconfig/draconicascension-generator.toml in the world folder (a SERVER config, so NeoForge sends the server's
+ * numbers to each player on login and on every reload). Changes apply when the file is saved (also while running).
+ * Outside a world (main menu, JEI before joining) nothing is loaded and {@link #tuning()} returns the defaults.
+ */
 public final class GeneratorConfig {
     private GeneratorConfig() {}
 
@@ -57,8 +61,13 @@ public final class GeneratorConfig {
         return !SPEC.isLoaded() || ENABLED.get();
     }
 
+    /** Leaving a world unloads the SERVER config: go back to the defaults until the next world sends its numbers. */
+    static void onUnload(ModConfigEvent.Unloading e) {
+        if (e.getConfig().getSpec() == SPEC) tuning = GeneratorLogic.Tuning.DEFAULT;
+    }
+
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() != SPEC) return;
+        if (e.getConfig().getSpec() != SPEC || !SPEC.isLoaded()) return;
         long[] out = new long[4], buf = new long[4];
         int[] op = new int[4], tank = new int[4];
         double[] mo = new double[5], mf = new double[5];
