@@ -33,6 +33,7 @@ public class DAJade implements IWailaPlugin {
         registration.registerBlockDataProvider(Data.INSTANCE, TileFusionConductor.class);
         DAJadeGadgets.register(registration); // Compact Energy Core + Rift Magnet (1.4.0)
         DAJadeGenerator.register(registration); // Compact Generator
+        DAJadeCrop.register(registration); // Chaos Crux, Chaos Feeder, planters growing Chaos Seeds
     }
 
     @Override
@@ -40,6 +41,7 @@ public class DAJade implements IWailaPlugin {
         registration.registerBlockComponent(Tip.INSTANCE, FusionConductor.class);
         DAJadeGadgets.registerClient(registration);
         DAJadeGenerator.registerClient(registration);
+        DAJadeCrop.registerClient(registration);
     }
 
     enum Data implements IServerDataProvider<BlockAccessor> {

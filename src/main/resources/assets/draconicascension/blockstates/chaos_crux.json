@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "draconicascension:block/chaos_crux"
+    },
+    "powered=true": {
+      "model": "draconicascension:block/chaos_crux"
+    }
+  }
+}

@@ -49,6 +49,9 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.soulbound.Soulbound.register(modBus, container); // Soulbound module (1.6.0)
         dev.restjack.draconicascension.respawn.GuardianRespawn.register(modBus, container); // Chaos Guardian respawn (1.6.0)
         dev.restjack.draconicascension.generator.CompactGenerators.register(modBus, container); // Compact Generator
+        // Chaos crop: Mystical Agriculture types stay in chaoscrop.ma / chaoscrop.agritech, so only call it with MA there
+        if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
+            dev.restjack.draconicascension.chaoscrop.ChaosCrop.register(modBus, container);
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
             dev.restjack.draconicascension.generator.client.GeneratorClient.register(modBus);

@@ -34,6 +34,50 @@ Then stop and wait for the hub's answers.
 - Recipes use MA's `crop_enabled` condition so the pack can turn the crop off.
 - Guide pages: seed, crux, feeder, planter use, power, 6 h / 729 essence per shard (GuideME + Patchouli).
 
+### Decided in step 1 (Eli 2026-11-29, plan approved as written)
+
+**Jars** (Eli copies them into `libs/`): `MysticalAgriculture-26.1.2-9.0.11.jar`, `Cucumber-26.1.2-9.0.8.jar`,
+`agritechevolved-2.2.0.7-neoforge-mc26.1.2.jar`. Don't download anything.
+
+**Files:** package `chaoscrop/` (`ChaosCrop` registration, only called with MA loaded; `CropConfig`; `CropLogic` pure
+maths; `ChaosCruxBlock` / `ChaosCruxTile` with the OP buffer and growth timer; `ChaosFeederBlock` / `ChaosFeederTile`),
+`chaoscrop/ma/` (`DAMysticalPlugin`, MA's annotated plugin class; `ChaosCropBlock`, our crop block that ignores random
+ticks and bonemeal), `chaoscrop/agritech/PlanterHooks` (the two event listeners, registered only with AgriTech loaded),
+`compat/DAJadeCrop`. Resources: chaos_crux, chaos_feeder, chaos_essence models / items; recipes (MA infusion for the seeds,
+shaped crux and feeder, 9 essence → 1 Medium Chaos Fragment, `agritechevolved:crop` for Chaos Seeds on a Chaos Crux), all
+with `mod_loaded` + `mysticalagriculture:crop_enabled` conditions; loot tables; lang; GuideME + Patchouli pages. Tests:
+`CropLogicTest` plus a source-scan test (only `chaoscrop/ma` and `chaoscrop/agritech` may import MA, Cucumber or AgriTech
+packages). README row, backlog "Decided" note.
+
+**Soft dependencies:** MA classes only in `chaoscrop/ma` (MA loads the plugin itself); `DraconicAscension` calls
+`ChaosCrop.register` only inside `ModList.isLoaded("mysticalagriculture")`; AgriTech listeners only with AgriTech loaded.
+Crux, feeder and essence register only with MA; the feeder recipe also needs AgriTech. No MA types in any signature of an
+always-loaded class.
+
+1. **Feeder:** shaped `ADA / DCD / ADA` (A = Awakened Draconium Ingot, D = Draconic (Awakened) Core, C = Large Chaos
+   Fragment). Buffer 10M OP. Feeds one adjacent planter (any face) and claims it; with two planters next to it, the first in
+   the order down, up, N, S, W, E; Jade on both says which is fed. A planter with two feeders uses the one that claimed it.
+   Draws only while its planter holds Chaos Seeds on a crux and is growing.
+2. **Looks:** DE textures by reference, nothing copied. Crux: full block, `awakened_draconium_block` sides, `chaos_crystal`
+   top. Feeder: `infused_obsidian` body, `chaos_crystal` side panels. Both light 7 while powered.
+3. **Essence maths (from config):** 729 essence per `hoursPerShard` (6 h = 432,000 ticks). Harvest = 9 essence (1 Medium
+   fragment) → 81 harvests per shard, one every 432,000 / 81 = 5,333.3 ticks. The timer keeps the remainder (long tick
+   count; harvest when it passes the next 1/81 point), so a shard is exactly 6 h. Crux: 7 growth stages, one every ~762
+   ticks; fully grown = ready; harvest drops exactly 9 essence and no extra seed. Planter: `PlanterProcessingTimeEvent`
+   sets the cycle to 5,333 ticks with any modules; `PlanterPostHarvestEvent` caps drops at 9 essence and removes extra
+   seeds. Power: 256,000 OP/t × 432,000 = 110.6 billion OP per shard.
+4. **Starved of power:** the timer pauses, progress kept; crop stays at its stage; planter stops. Jade "No power: needs
+   256,000 OP/t" + buffer. Dull red particle on the crux / feeder every 2 s. Comparator on both = buffer fill.
+5. **Config** `draconicascension-chaoscrop.toml` (COMMON): `enabled` true, `hoursPerShard` 6 (0.25-720), `opPerTick`
+   256000 (0-100M), `cruxBufferOP` 10,000,000, `feederBufferOP` 10,000,000, `essencePerHarvest` 9 (1-729; the interval
+   follows: 729 / essencePerHarvest harvests per shard).
+
+**Spec issues (accepted):** (a) needs our own crop block that ignores `randomTick` and bonemeal; if MA's registration
+can't take a custom crop block, use a mixin (or a crux that undoes growth it didn't make) and say so in the report.
+(b) if AgriTech has no pre-processing cancel, an unpowered feeder stretches the processing time each check; say so.
+(c) crux harvest and the planter cap remove MA's bonus seed; hand harvest on a crux gives back only the one seed.
+(d) the crux needs a Dragon Heart + 2 Chaotic Cores per plant, so a Guardian fight comes first (intended).
+
 ## Not decided yet (propose in step 1)
 
 1. Feeder recipe, buffer size, and how it finds "its" planter (adjacent, which faces, two planters next to one feeder?).

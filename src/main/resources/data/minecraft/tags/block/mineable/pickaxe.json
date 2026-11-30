@@ -103,6 +103,14 @@
     {
       "id": "draconicascension:chaotic_compact_generator",
       "required": false
+    },
+    {
+      "id": "draconicascension:chaos_crux",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaos_feeder",
+      "required": false
     }
   ]
 }
