@@ -40,6 +40,19 @@ Draconic Evolution for 26.1.2".
 - Match the house style: screens follow `docs/ui/STYLE-CHECK.md` and use `ScreenKit` (320x240, a tooltip and a status line on every control),
   plain short English in lang files and guide pages, guide pages in both formats (GuideME `.md` + Patchouli `.json`).
 
+## One subagent per job (Eli, 2026-11-29)
+
+The main DA builder chat is a thin coordinator, so it never has to be cleared:
+
+- For each job step (a step-1 plan or a step-2 build), start **one fresh subagent** (Agent tool) and hand it the
+  brief's path, this file, and the step to do. The subagent does all the reading, coding, building, testing and pushing.
+- Before a step-2 build, write the hub's answers into the brief's "Decided" section (on the job branch) so the
+  subagent starts from the files alone, not from this chat.
+- The subagent returns only its report (the format below). The main chat relays it to the hub, then starts the next
+  step's subagent (the queue rules are in `docs/jobs/README.md`).
+- Subagents can't message the hub: questions go back to the main chat, which asks the hub.
+- Permission prompts from a subagent show in this chat as usual; never work around one.
+
 ## Report back (reply to the hub's message)
 
 1. Branch and commit(s)

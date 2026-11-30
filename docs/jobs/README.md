@@ -15,7 +15,7 @@ One file per builder job, written by the hub. Builder rules: `docs/BUILDER.md`.
 | # | File | Job | Section | State |
 |---|---|---|---|---|
 | 01 | `01-section-a-release-chores.md` | Version 1.6.0 + README `libs/` list | A | done 2026-11-29, `93aca03` |
-| 02 | `02-compact-generator.md` | Compact Generator | B | plan approved 2026-11-29; build running |
+| 02 | `02-compact-generator.md` | Compact Generator | B | built 2026-11-29, `212fe59` on `feat/compact-generator`, hub-reviewed; needs in-game test |
 | 03 | `03-chaos-crop.md` | Chaos crop: seeds, crux, feeder, AgriTech planters | C | queued |
 | 04 | `04-drake-gear.md` | Drake gear from Netherite | C | queued |
 | 05 | `05-pedestal-core.md` | Pedestal part 1: block, power, portals | C | queued |
