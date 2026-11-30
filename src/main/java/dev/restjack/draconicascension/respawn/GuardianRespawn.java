@@ -55,7 +55,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 import static dev.restjack.draconicascension.respawn.RespawnLogic.*;
 
 /**
- * Chaos Guardian respawn (DA 1.6.0). Four Chaos Summoning Crystals at the compass points around a beaten Chaos
+ * Chaos Guardian respawn (DA 1.7.0). Four Chaos Summoning Crystals at the compass points around a beaten Chaos
  * Island's centre regrow its Chaos Crystal and reset Draconic's fight, the same two steps as Draconic's op command
  * {@code /respawn_draconic_guardian}. The player then walks to the centre to start Draconic's own spawn sequence.
  * <p>

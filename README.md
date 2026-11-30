@@ -331,11 +331,29 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
-- **1.6.0** (not released yet)
+- **1.7.0** (not released yet; 1.6.0 was never tagged, so everything since 1.5.0 is in this release)
   - Drake rename, Injector Upgrade Kits and Soulbound module (details below).
   - Draconic Ascension quest chapter and a tier ladder guide page (Drake → Wyvern → Draconic → Chaotic).
   - Chaos Guardian respawn: four Chaos Summoning Crystals around a beaten Chaos Island bring its Guardian back. Needs the
     matching Draconic Evolution fork build (per-Guardian shield cap).
+  - Compact Generator (Drake, Wyvern, Draconic, Chaotic): a fuel generator stronger than Draconic's own; the lower two
+    burn items, the upper two burn lava or other fluid fuels.
+  - Chaos crop (needs Mystical Agriculture): grow Chaos Shards from Chaos Seeds on a powered Chaos Crux instead of
+    fighting the Chaos Guardian.
+  - Drake gear: a pickaxe, sword, bow and chestpiece between Netherite and Wyvern, fused from Netherite gear, with a
+    small module grid.
+  - Draconic Scythe (Drake to Chaotic): a modular weapon that hits every mob in an arc in front of you, plus scythe-only
+    Looting modules.
+  - Draconic Sensor (Drake to Chaotic): gives a redstone signal from weather, time, nearby mobs and players, items,
+    Wards and stored energy; the Chaotic one can send it over a Rift channel.
+  - Celestial Manipulator tiers (Wyvern, Draconic, Chaotic): redstone modes, weather lock, multi-day skips and day speed.
+  - Mob Grinder tiers (Wyvern, Draconic, Chaotic): bigger kill zone, more Looting, faster kills and an XP tank.
+  - Advanced Dislocator Pedestal (Drake to Chaotic): walk-through portals to saved points in a ring around it, with a
+    full screen and a quick radial wheel.
+  - Draconic Tablet (Drake to Chaotic): a handheld pedestal that opens a portal in front of you, with hotkeys and sync
+    with a pedestal.
+  - Portal snapshots: each saved point gets a picture of its far side, shown on the open portal, in the wheel and on the
+    Points page.
   - **Basic is now Drake.** The lowest tier of every Draconic Ascension block is called Drake (ladder Drake → Wyvern →
     Draconic → Chaotic): ids `drake_field_crystal`, `drake_ward_crystal`, `drake_rift_crystal`, `drake_rift_charger`,
     `drake_solar_crystal`, lang keys, config keys (`fieldCrystal.drakeMaxRadius`, the `[drake]` sections: old `basic`
