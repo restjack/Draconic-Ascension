@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<meta charset="utf-8">
 <title>Draconic Ascension Wiki</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
@@ -49,6 +50,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; backgr
 .badge { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 1px 7px; border: 1px solid currentColor; white-space: nowrap; }
 .badge.built { color: var(--good); }
 .badge.changing { color: var(--warn); }
+.badge.wip { color: #8ab4ff; }
 .badge.removed { color: var(--bad); }
 .legend { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 13.5px; color: var(--dim); }
 .legend span { display: inline-flex; gap: 7px; align-items: center; }
@@ -200,7 +202,7 @@ html.embed body { padding-left: 0 !important; }
 })();</script>
 <div class="wrap">
   <header style="display:grid;gap:10px">
-    <span class="lbl">Draconic Ascension 1.4.0 · Minecraft 26.1.2 · 2026-11-28</span>
+    <span class="lbl">Draconic Ascension 1.7.0 (in testing) · Minecraft 26.1.2 · 2026-11-30</span>
     <h1>Every Draconic Ascension block, in one place</h1>
     <p>In testing, not released; updated after the 2026-11-28 rework. What each block and item does, its tiers, how to use it, and where it stands: in the 1.4.0 test build, or removed in the rework. This page is the single source of truth. Numbers are the default config and come from the source code. Every picture is a real in-game screenshot from a test world; click one to see it full size.</p>
     <div class="legend" id="legend" aria-label="Status counts"></div>
@@ -534,20 +536,40 @@ const B = [
   { cat: "General", st: "built", name: "Draconic quest chapter", chips: ["FTB Quests"], what: "A quest chapter for Draconic Evolution, copied into config/ftbquests/ at start.", use: "Open the quest book." },
   { cat: "General", st: "built", name: "Enchantments and Chaos Island spacing", chips: [], what: "Draconic tools and armour accept a chosen set of vanilla enchantments. Chaos Island separation set to 2,000 to fit the End world border.", use: "Put a Draconic sword in an anvil with a book." },
   { cat: "General", st: "built", name: "ComputerCraft peripherals", chips: ["CC: Tweaked"], what: "rift_magnet and compact_energy_core peripherals; Fusion Conductor and Core Monitor have their own.", use: "Wrap the block with peripheral.wrap and call getState or getEnergy." },
+
+  // 1.5.0 - 1.7.0 stubs (2026-11-30): placeholders to keep track; art, screenshots and full text come later.
+  // chips: tiers, then the job-15 recipe switch key and the readiness estimate. WIP = built, not tested in game, not craftable until its switch is on.
+  { cat: "Draconic", st: "built", name: "Solar Crystal", chips: ["4 tiers", "switch: solarCrystal", "85%"], what: "Sun-powered crystal (1.5.0). Screen fixed after the first in-game test; a final pass is still due.", use: "Details to come." },
+  { cat: "Machines", st: "wip", name: "Compact Generator", chips: ["4 tiers", "switch: compactGenerator", "65%"], what: "Fuel generator above DE's basic Generator: Drake 512, Wyvern 2,048, Draconic 8,192, Chaotic 32,768 OP/t. Burns items and fluids (fluid_fuels data map), 5 modes. Settings are a server config.", use: "Details to come." },
+  { cat: "Machines", st: "wip", name: "Mob Grinder tiers", chips: ["Wyvern / Draconic / Chaotic", "switch: mobGrinder", "55%"], what: "Tiers for DE's Grinder: range, Looting, speed, XP collected into a tank. Settings are a server config. Known bug: renders huge when held.", use: "Details to come." },
+  { cat: "Machines", st: "wip", name: "Celestial Manipulator tiers", chips: ["Wyvern / Draconic / Chaotic", "switch: celestial", "60%"], what: "Drake is DE's one-shot time / weather change; higher tiers add a weather lock and faster time.", use: "Details to come." },
+  { cat: "Machines", st: "wip", name: "Draconic Sensor", chips: ["4 tiers", "switch: sensor", "50%"], what: "One tiered block replacing DE's Rain Sensor and entity detectors; can send a Rift signal. Needs a new look.", use: "Details to come." },
+  { cat: "Travel", st: "wip", name: "Advanced Dislocator Pedestal", chips: ["4 tiers", "switch: pedestal", "50%"], what: "Opens walk-through portals to saved points on a ring around it: Drake 1, Wyvern 4, Draconic 8, Chaotic 10. Screens and a radial wheel. Being redesigned (job 14, Riftglass): portals along a radius-3 circle, never black, stepped pedestal with an orb.", use: "Details to come." },
+  { cat: "Travel", st: "wip", name: "Draconic Tablet", chips: ["4 tiers", "Curio", "switch: tablet", "50%"], what: "Hand-held portals to saved points. Fits a Curio slot; hotkeys and a quick wheel; syncs points with pedestals.", use: "Details to come." },
+  { cat: "Travel", st: "wip", name: "Portal snapshots", chips: ["pedestal + tablet"], what: "Each saved point keeps a picture of the place, shown on the open portal and in the lists.", use: "Details to come." },
+  { cat: "Gear", st: "wip", name: "Drake gear", chips: ["pickaxe / sword / bow / chestpiece", "switch: drakeGear", "40%"], what: "A tier between Netherite and Wyvern: fuse a Netherite tool or chestplate with a Draconium Core, enchantments kept; fuse on to Wyvern later. Full redesign pending (today flat icons; DE's tiers are 3D).", use: "Details to come." },
+  { cat: "Gear", st: "wip", name: "Draconic Scythe", chips: ["4 tiers", "switch: scythe", "40%"], what: "Wide arc sweep that hits everything in front, for swarms and mob farms; each tier 1/3 bigger; Looting via modules. Full redesign pending.", use: "Details to come." },
+  { cat: "Gear", st: "wip", name: "Injector Upgrade Kits", chips: ["Wyvern / Draconic / Chaotic", "switch: injectorKits", "65%"], what: "Upgrade a Fusion Injector one tier in place.", use: "Details to come." },
+  { cat: "Gear", st: "wip", name: "Soulbound module", chips: ["Wyvern", "switch: soulbound", "65%"], what: "Keeps the gear it is in through death (Wyvern, Draconic or Chaotic gear), at an OP cost per trigger.", use: "Details to come." },
+  { cat: "Gear", st: "wip", name: "Looting modules", chips: ["4 tiers", "switch: looting", "60%"], what: "Looting for the Scythe and other DA gear.", use: "Details to come." },
+  { cat: "Endgame", st: "wip", name: "Chaos Guardian respawn", chips: ["4 summoning crystals", "switch: guardianRespawn", "60%"], what: "Place a Chaos Summoning Crystal at each of the 4 compass points of a beaten Chaos Island to fight the Guardian again; cooldown, optional scaling. Needs fork build unofficial-1.41.", use: "Details to come." },
+  { cat: "Endgame", st: "wip", name: "Chaos crop", chips: ["Mystical Agriculture", "switch: chaosCrop", "60%"], what: "Grow Chaos Shards instead of farming the Guardian: Chaos Seeds on a Chaos Crux (256,000 OP/t), 1 shard every 6 h per plant. AgriTech planters with a Chaos Feeder.", use: "Details to come." },
+  { cat: "General", st: "wip", name: "Drake tier (was Basic)", chips: ["old ids aliased"], what: "The Basic tier is renamed Drake everywhere; old basic_* blocks and items load as their Drake versions with their settings.", use: "Details to come." },
+  { cat: "General", st: "wip", name: "Feature switches", chips: ["job 15"], what: "Each feature's recipes can be switched off in draconicascension-common.toml; WIP features are off until they pass testing (80% bar).", use: "Details to come." },
 ];
-const ST = { built: "Built", changing: "Changing", removed: "Removed" };
-const CATS = ["All", "Draconic", "Rift", "Charging", "Gadgets", "General"];
+const ST = { built: "Built", changing: "Changing", wip: "WIP", removed: "Removed" };
+const CATS = ["All", "Draconic", "Rift", "Charging", "Gadgets", "Machines", "Travel", "Gear", "Endgame", "General"];
 let cat = "All", stf = "All";
 
 // legend with counts
-const counts = { built: 0, changing: 0, removed: 0 }; B.forEach(b => counts[b.st]++);
-[["built", "in the 1.4.0 test build"], ["removed", "removed in the rework (old ids still load)"]].forEach(([k, d]) => { const s = el("span"); s.append(el("span", "badge " + k, ST[k]), document.createTextNode(counts[k] + " " + d)); $("legend").appendChild(s); });
+const counts = { built: 0, changing: 0, wip: 0, removed: 0 }; B.forEach(b => counts[b.st]++);
+[["built", "built and tested"], ["wip", "in 1.7.0, not tested yet (not craftable until switched on)"], ["removed", "removed in the rework (old ids still load)"]].forEach(([k, d]) => { const s = el("span"); s.append(el("span", "badge " + k, ST[k]), document.createTextNode(counts[k] + " " + d)); $("legend").appendChild(s); });
 
 function seg(box, list, cur, set, idp) {
   list.forEach(c => { const b = el("button", null, c === "All" ? "All" : (ST[c] || c)); b.id = idp + c; b.setAttribute("aria-pressed", c === cur); b.onclick = () => { set(c); [...box.children].forEach(x => x.setAttribute("aria-pressed", x === b)); cards(); }; box.appendChild(b); });
 }
 seg($("catSeg"), CATS, cat, v => cat = v, "cat-");
-seg($("stSeg"), ["All", "built", "removed"], stf, v => stf = v, "st-");
+seg($("stSeg"), ["All", "built", "wip", "removed"], stf, v => stf = v, "st-");
 $("q").addEventListener("input", cards);
 function table(t) {
   const w = el("div", "tw"), tb = el("table"), hr = el("tr");
