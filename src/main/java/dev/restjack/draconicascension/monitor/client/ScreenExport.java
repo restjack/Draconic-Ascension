@@ -53,6 +53,7 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.rift.client.RiftShots",
             "dev.restjack.draconicascension.gadget.client.GadgetShots",
             "dev.restjack.draconicascension.gadget.client.PedestalShots",
+            "dev.restjack.draconicascension.gadget.client.TabletShots",
             "dev.restjack.draconicascension.riftcharge.client.ChargeShots",
             "dev.restjack.draconicascension.fieldcrystal.client.FieldShots",
             "dev.restjack.draconicascension.catalyst.client.CatalystShots",

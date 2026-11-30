@@ -1,0 +1,286 @@
+package dev.restjack.draconicascension.gadget.client;
+
+import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
+import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.pedestal.PedestalLogic;
+import dev.restjack.draconicascension.tablet.TabletLogic;
+import dev.restjack.draconicascension.tablet.TabletPortals;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static dev.restjack.draconicascension.gadget.client.PointText.ji;
+import static dev.restjack.draconicascension.gadget.client.PointText.jl;
+import static dev.restjack.draconicascension.gadget.client.PointText.js;
+
+/**
+ * Tablet Portal page (job 07): four cards, Open (the point picked on the Points page, or the first active one;
+ * right-click picks the next active point), Back, Recall home and Party portal, each with its cost or why it can't
+ * open; under them the portals open now (click a row to close it) with Close all, and the cooldown line. Portals open
+ * in front of you, facing you.
+ */
+final class TabletPortalPage {
+    private static final int OPEN = 0, BACK = 1, HOME = 2, PARTY = 3, CW = 150, CH = 40, WELL_Y = 88, ROW_H = 14;
+    private static final String[] ICONS = {"portals", "back", "home", "party"};
+    private final TabletView v;
+    private long crossArmed;
+
+    TabletPortalPage(TabletView v) {
+        this.v = v;
+    }
+
+    void build(GuiElement<?> page) {
+        for (int k = 0; k < 4; k++) {
+            int x = (k % 2) * (CW + 6), y = (k / 2) * (CH + 4);
+            v.box(page, x, y, CW, CH);
+            GadgetView.place(new Card(page, k), page, x, y, CW, CH);
+        }
+        v.box(page, 0, WELL_Y, 306, 3 * ROW_H + 4);
+        GadgetView.place(new Well(page), page, 0, WELL_Y, 306, 3 * ROW_H + 4);
+        GadgetView.place(v.label(page, this::cooldownLine, Align.LEFT).setTooltip(() -> List.of(v.tr("cd"),
+                v.tr("cd.info", TabletBase.trimNum(v.i("cdmax") / 20.0)).withStyle(ChatFormatting.GRAY))), page, 0, 146, 220, 9);
+        GadgetView.place(v.textButton(page, () -> v.tr("closeall"), v::closeAll, null, v.tip("closeall")), page, 226, 142, 80, 14);
+        GadgetView.place(v.label(page, this::rulesLine, Align.LEFT).setTooltip(v.tip("rules")), page, 0, 158, 306, 9);
+    }
+
+    // ------------------------------------------------------------------ data
+
+    /** The Open card's point: the one picked on the Points page if it is still known, else the first active one. */
+    private JsonObject target() {
+        JsonObject p = v.selected();
+        if (p != null) return p;
+        List<JsonObject> w = v.wheelPoints();
+        return w.isEmpty() ? null : w.get(0);
+    }
+
+    private void next() {
+        if (!v.ready()) return;
+        List<JsonObject> w = v.wheelPoints();
+        if (w.isEmpty()) {
+            v.say("no_active");
+            return;
+        }
+        int at = -1;
+        for (int k = 0; k < w.size(); k++) if (js(w.get(k), "id").equals(v.selId)) at = k;
+        JsonObject n = w.get((at + 1) % w.size());
+        v.selId = js(n, "id");
+        v.say("picked", js(n, "n"));
+        v.send("get");
+    }
+
+    private void click(int card) {
+        switch (card) {
+            case OPEN -> {
+                JsonObject p = target();
+                if (p == null) {
+                    if (v.ready()) v.say("no_active");
+                    return;
+                }
+                var mc = net.minecraft.client.Minecraft.getInstance();
+                String here = mc.level == null ? "" : mc.level.dimension().identifier().toString();
+                if (!js(p, "d").equals(here) && v.b("confirm") && js(p, "why").isEmpty() && System.currentTimeMillis() - crossArmed > 3000) {
+                    crossArmed = System.currentTimeMillis();
+                    v.say(v.tr("msg.confirm_cross", js(p, "n")).withStyle(ChatFormatting.GOLD));
+                    return;
+                }
+                crossArmed = 0;
+                v.openPoint(p, false);
+            }
+            case BACK -> v.openBack();
+            case HOME -> v.openHome();
+            default -> {
+                JsonObject p = target();
+                if (!v.b("party")) {
+                    if (v.ready()) v.say(v.whyText("no_party").copy().withStyle(GadgetView.good(false)));
+                    return;
+                }
+                if (p == null) {
+                    if (v.ready()) v.say("no_active");
+                    return;
+                }
+                v.openPoint(p, true);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ text
+
+    private Component title(int card) {
+        return switch (card) {
+            case OPEN -> {
+                JsonObject p = target();
+                yield p == null ? v.tr("card.open.none") : v.tr("card.open", js(p, "n"));
+            }
+            case BACK -> v.tr("card.back");
+            case HOME -> v.tr("card.home");
+            default -> v.tr("card.party");
+        };
+    }
+
+    /** The second line: the cost, or "" when it can't open. */
+    private Component costLine(int card) {
+        JsonObject p = card == BACK ? v.obj("back") : card == HOME ? v.obj("rec") : target();
+        if (p == null) return Component.empty();
+        long c = jl(p, "c");
+        if (card == PARTY) c = (long) Math.ceil(c * (v.s.has("pmult") ? v.s.get("pmult").getAsDouble() : 2.0));
+        return v.tr("cost", PedestalLogic.num(c)).withStyle(ChatFormatting.GRAY);
+    }
+
+    /** The third line: ready, or why not (in grey). */
+    private Component whyLine(int card) {
+        switch (card) {
+            case OPEN -> {
+                JsonObject p = target();
+                return p == null ? v.tr("card.open.hint").withStyle(ChatFormatting.DARK_GRAY) : v.readyText(p);
+            }
+            case BACK -> {
+                JsonObject b = v.obj("back");
+                return b == null ? v.tr("err.no_back").withStyle(ChatFormatting.DARK_GRAY) : v.readyText(b);
+            }
+            case HOME -> {
+                if (!v.b("recall")) return v.tr("err.no_recall").withStyle(ChatFormatting.DARK_GRAY);
+                JsonObject r = v.obj("rec");
+                return r == null ? v.tr("err.no_home").withStyle(ChatFormatting.DARK_GRAY) : v.readyText(r);
+            }
+            default -> {
+                if (!v.b("party")) return v.tr("err.no_party").withStyle(ChatFormatting.DARK_GRAY);
+                JsonObject p = target();
+                return p == null ? v.tr("card.open.hint").withStyle(ChatFormatting.DARK_GRAY) : v.readyText(p);
+            }
+        }
+    }
+
+    private boolean can(int card) {
+        if (card == PARTY && !v.b("party") || card == HOME && !v.b("recall")) return false;
+        JsonObject p = card == BACK ? v.obj("back") : card == HOME ? v.obj("rec") : target();
+        return p != null && js(p, "why").isEmpty();
+    }
+
+    private List<Component> cardTip(int card) {
+        List<Component> tip = new ArrayList<>();
+        tip.add(title(card).copy().withStyle(ChatFormatting.GOLD));
+        JsonObject p = card == BACK ? v.obj("back") : card == HOME ? v.obj("rec") : target();
+        if (p != null) {
+            tip.add(PointText.where(p).withStyle(GadgetView.value()));
+            tip.add(PointText.tr("far", js(p, "far")).withStyle(ChatFormatting.GRAY));
+            tip.add(costLine(card));
+        }
+        tip.add(whyLine(card));
+        String key = switch (card) {
+            case OPEN -> "card.open.info";
+            case BACK -> "card.back.info";
+            case HOME -> v.str("homeVia").equals("pedestal") ? "card.home.info.pedestal" : "card.home.info";
+            default -> "card.party.info";
+        };
+        tip.add(v.tr(key, v.i("secs"), v.i("psecs")).withStyle(ChatFormatting.GRAY));
+        return tip;
+    }
+
+    private Component cooldownLine() {
+        return v.tr("cd.line").append(v.cooldownText()).append(v.tr("cd.after", TabletBase.trimNum(v.i("cdmax") / 20.0)).withStyle(ChatFormatting.GRAY));
+    }
+
+    private Component rulesLine() {
+        return v.tr("rules.line", v.open().size(), v.i("max"), v.i("secs")).withStyle(ChatFormatting.GRAY);
+    }
+
+    // ------------------------------------------------------------------ elements
+
+    private final class Card extends GuiElement<Card> implements BackgroundRender {
+        private final int card;
+
+        Card(GuiElement<?> parent, int card) {
+            super(parent);
+            this.card = card;
+            setTooltip(() -> cardTip(card));
+        }
+
+        @Override
+        public boolean mouseClicked(double mx, double my, int button) {
+            if (!isMouseOver()) return false;
+            if (button == 1 && (card == OPEN || card == PARTY)) next();
+            else if (button <= 1) click(card);
+            else return false;
+            return true;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mx, double my, float pt) {
+            double x = xMin(), y = yMin();
+            boolean can = can(card);
+            if (isMouseOver()) r.rect(x + 1, y + 1, xSize() - 2, ySize() - 2, 0x25FFFFFF);
+            r.texRect(FieldCrystalClient.TEX.get("gadget/" + ICONS[card]), x + 4, y + 4, 16, 16);
+            if (!can) r.rect(x + 4, y + 4, 16, 16, 0x90202020);
+            int text = Palette.Slot.text();
+            PointText.drawTrim(r, title(card), x + 24, y + 4, CW - 28, can ? text : 0xFF909090);
+            PointText.drawTrim(r, costLine(card), x + 24, y + 15, CW - 28, 0xFFB0B0B0);
+            PointText.drawTrim(r, whyLine(card), x + 24, y + 26, CW - 28, 0xFFB0B0B0);
+        }
+    }
+
+    private final class Well extends GuiElement<Well> implements BackgroundRender {
+        Well(GuiElement<?> parent) {
+            super(parent);
+            setTooltip(this::tip);
+            setTooltipDelay(5);
+        }
+
+        private JsonObject rowAt(double my) {
+            int k = (int) Math.floor((my - yMin() - 2) / ROW_H);
+            List<JsonObject> open = v.open();
+            return k < 0 || k >= Math.min(3, open.size()) ? null : open.get(k);
+        }
+
+        private List<Component> tip() {
+            JsonObject o = rowAt(getModularGui().computeMouseY());
+            if (o == null) return List.of(v.tr("well"), v.tr("well.info", v.i("max")).withStyle(ChatFormatting.GRAY));
+            return List.of(Component.literal(js(o, "n")).withStyle(ChatFormatting.GOLD), state(o),
+                    v.tr(PointText.jb(o, "party") ? "well.party" : "well.normal").withStyle(ChatFormatting.GRAY),
+                    v.tr("well.row.info").withStyle(ChatFormatting.DARK_GRAY));
+        }
+
+        private Component state(JsonObject o) {
+            return switch (ji(o, "st")) {
+                case TabletPortals.LOADING -> v.tr("state.loading").withStyle(ChatFormatting.YELLOW);
+                case TabletPortals.OPEN -> v.tr("state.open", ji(o, "left")).withStyle(GadgetView.good(true));
+                default -> v.tr("state.closing").withStyle(ChatFormatting.GRAY);
+            };
+        }
+
+        @Override
+        public boolean mouseClicked(double mx, double my, int button) {
+            if (!isMouseOver() || button != 0) return false;
+            JsonObject o = rowAt(my);
+            if (o == null) v.say(v.open().isEmpty() ? "none_open" : "no_row");
+            else v.closePortal(o);
+            return true;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mx, double my, float pt) {
+            double x = xMin(), y = yMin();
+            List<JsonObject> open = v.open();
+            if (open.isEmpty()) {
+                r.drawString(v.tr("well.empty").getString(), x + 4, y + 5, 0xFF909090, false);
+                return;
+            }
+            JsonObject hover = isMouseOver() ? rowAt(my) : null;
+            for (int k = 0; k < Math.min(3, open.size()); k++) {
+                JsonObject o = open.get(k);
+                double ry = y + 2 + k * ROW_H;
+                if (o == hover) r.rect(x + 1, ry, xSize() - 2, ROW_H, 0x25FFFFFF);
+                if (PointText.jb(o, "party")) r.texRect(FieldCrystalClient.TEX.get("gadget/party"), x + 3, ry + 1, 12, 12);
+                PointText.drawTrim(r, js(o, "n"), x + 18, ry + 3, 180, Palette.Slot.text());
+                PointText.drawTrim(r, state(o), x + 204, ry + 3, 80, 0xFFFFFFFF);
+                r.drawString("✕", x + 292, ry + 3, o == hover ? 0xFFFF6060 : 0xFFB04040, false);
+            }
+        }
+    }
+}

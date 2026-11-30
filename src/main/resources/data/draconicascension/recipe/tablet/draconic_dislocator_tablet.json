@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:wyvern_dislocator_tablet",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:awakened_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:awakened_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconic_energy_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconic_energy_core"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:draconic_dislocator_tablet"
+  },
+  "techLevel": "draconic",
+  "totalEnergy": 32000000
+}

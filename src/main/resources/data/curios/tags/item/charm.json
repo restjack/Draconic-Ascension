@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "draconicascension:drake_dislocator_tablet",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_dislocator_tablet",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_dislocator_tablet",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_dislocator_tablet",
+      "required": false
+    }
+  ]
+}

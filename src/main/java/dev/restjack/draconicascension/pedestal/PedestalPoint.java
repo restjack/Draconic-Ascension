@@ -17,6 +17,8 @@ public final class PedestalPoint {
     public String icon = "";
     public boolean fav;
     public long lastUsed, created;
+    /** When the name, icon, favourite or place last changed (ms; 0 = never, read as {@link #created}). The tablet sync's "newest wins" (job 07). */
+    public long edited;
     public UUID pedestal;
 
     public PedestalPoint(UUID id, String name, double x, double y, double z, String dim, float yaw, float pitch) {
@@ -36,8 +38,34 @@ public final class PedestalPoint {
         p.fav = fav;
         p.lastUsed = lastUsed;
         p.created = created;
+        p.edited = edited;
         p.pedestal = pedestal;
         return p;
+    }
+
+    /** The last edit time, or the creation time when it was never edited. */
+    public long editedAt() {
+        return edited > 0 ? edited : created;
+    }
+
+    /** Same name, icon, favourite, dimension, place and facing (the fields a tablet sync copies). */
+    public boolean sameFields(PedestalPoint o) {
+        return name.equals(o.name) && icon.equals(o.icon) && fav == o.fav && dim.equals(o.dim)
+                && x == o.x && y == o.y && z == o.z && yaw == o.yaw && pitch == o.pitch;
+    }
+
+    /** Copies the fields a tablet sync copies from {@code o} (not the id, last used or the pedestal link). */
+    public void copyFields(PedestalPoint o) {
+        name = o.name;
+        icon = o.icon;
+        fav = o.fav;
+        dim = o.dim;
+        x = o.x;
+        y = o.y;
+        z = o.z;
+        yaw = o.yaw;
+        pitch = o.pitch;
+        edited = o.editedAt();
     }
 
     public int bx() {

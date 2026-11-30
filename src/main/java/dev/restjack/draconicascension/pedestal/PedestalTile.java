@@ -17,6 +17,8 @@ import dev.restjack.draconicascension.gadget.GadgetNet;
 import dev.restjack.draconicascension.rift.RiftEngine;
 import dev.restjack.draconicascension.rift.RiftTeams;
 import dev.restjack.draconicascension.rift.api.RiftApi;
+import dev.restjack.draconicascension.tablet.TabletItem;
+import dev.restjack.draconicascension.tablet.TabletService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -683,16 +685,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     }
 
     private BlockState portalState(Open o, BlockPos p, Set<BlockPos> all) {
-        boolean spansX = o.axis == Direction.Axis.Z;
-        // DE's edge flags: X-axis portals use south/north for "east/west"
-        BlockPos east = spansX ? p.east() : p.south(), west = spansX ? p.west() : p.north();
-        return Pedestals.PORTAL.get().defaultBlockState()
-                .setValue(PedestalPortalBlock.AXIS, o.axis)
-                .setValue(PedestalPortalBlock.OPEN, o.state == OPEN)
-                .setValue(PedestalPortalBlock.DRAW_UP, !all.contains(p.above()))
-                .setValue(PedestalPortalBlock.DRAW_DOWN, !all.contains(p.below()))
-                .setValue(PedestalPortalBlock.DRAW_EAST, !all.contains(east))
-                .setValue(PedestalPortalBlock.DRAW_WEST, !all.contains(west));
+        return PedestalPortalBlock.state(o.axis, o.state == OPEN, all, p);
     }
 
     /** Removes the top row that is still there. False when nothing is left. */
@@ -772,7 +765,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             if (o == null || o.state != OPEN || !en.isAlive() || en.level() != level) continue;
             if (!PedestalTravel.loaded(o.dest, o.landing)) continue;
             PedestalData.Entry e = entry();
-            if (en instanceof ServerPlayer sp) saveBack(sp);
+            if (en instanceof ServerPlayer sp) PedestalTravel.saveBack(sp);
             PedestalTravel.send(en, o.dest, o.landing, o.yaw, o.pitch, t, e == null || e.pets);
             PedestalPoint p = e == null ? null : e.point(o.point);
             if (p != null) {
@@ -782,15 +775,15 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         }
     }
 
-    /** Where the player leaves from becomes their Back point (facing away from the portal they walk into). */
-    private void saveBack(ServerPlayer sp) {
-        PedestalPoint b = new PedestalPoint(UUID.nameUUIDFromBytes(("back:" + sp.getUUID()).getBytes(java.nio.charset.StandardCharsets.UTF_8)),
-                "Back", sp.getX(), sp.getY(), sp.getZ(), dim(), net.minecraft.util.Mth.wrapDegrees(sp.getYRot() + 180F), 0F);
-        b.created = System.currentTimeMillis();
-        PedestalData.get(level.getServer()).setBack(sp.getUUID(), b);
-    }
-
     // ------------------------------------------------------------------ points
+
+    /** Placed by a machine: the first editor claims it. */
+    private void claimIfUnowned(PedestalData.Entry e, ServerPlayer player) {
+        if (e.owner != null) return;
+        e.owner = player.getUUID();
+        e.ownerName = player.getGameProfile().name();
+        dataChanged();
+    }
 
     /** Imports a Dislocator's location(s). Returns how many points were added, or -1 (refused, message sent). */
     int importDislocator(ServerPlayer sp, ItemStack held) {
@@ -923,7 +916,26 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     @Override
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
-        // job 07: the tablet must be checked here, before the capacitor path (it holds OP too)
+        // job 07: the tablet first, before the capacitor path (it holds OP too, though it never gives any out)
+        boolean tablet = held.getItem() instanceof TabletItem;
+        if (tablet) {
+            if (!(player instanceof ServerPlayer sp)) {
+                // sneak + right-click: the server links and syncs; a plain right-click opens the pedestal's wheel as before
+                if (hand == InteractionHand.MAIN_HAND && !player.isShiftKeyDown()) Pedestals.openWheel.accept(worldPosition);
+                return InteractionResult.SUCCESS;
+            }
+            PedestalData.Entry e = entry();
+            if (player.isShiftKeyDown() && e != null) {
+                if (!mayEdit(sp)) {
+                    sp.sendOverlayMessage(Component.translatable("msg.draconicascension.dislocator_tablet.sync_no_edit", ownerName()).withStyle(ChatFormatting.RED));
+                    return InteractionResult.CONSUME;
+                }
+                claimIfUnowned(e, sp);
+                TabletService.SyncResult r = TabletService.linkAndSync(sp, held, e);
+                sp.sendOverlayMessage(r.message().withStyle(r.ok() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
+            }
+            return InteractionResult.CONSUME;
+        }
         boolean dislocator = held.getItem() instanceof Dislocator;
         boolean capacitor = !dislocator && !held.isEmpty() && EnergyUtils.canExtractEnergy(held);
         if (!(player instanceof ServerPlayer sp)) {
@@ -1158,6 +1170,13 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 }
             }
             o.add("dis", dis);
+            // job 07: does the viewer carry a tablet, and is it linked to this pedestal
+            ItemStack carried = TabletService.firstCarried(viewer);
+            JsonObject tb = new JsonObject();
+            tb.addProperty("has", !carried.isEmpty());
+            tb.addProperty("linked", !carried.isEmpty() && TabletService.linkedTo(viewer, carried, e.id));
+            if (!carried.isEmpty()) tb.addProperty("n", carried.getHoverName().getString());
+            o.add("tablet", tb);
         }
         // the Power page's graph
         if (tab == TAB_POWER) {
@@ -1225,10 +1244,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             default -> {}
         }
         if (!mayEdit(player)) return "no_edit";
-        if (e.owner == null) { // placed by a machine: the first editor claims it
-            e.owner = player.getUUID();
-            e.ownerName = player.getGameProfile().name();
-        }
+        claimIfUnowned(e, player);
         switch (a) {
             case "spot" -> {
                 int s = msg.get("s").getAsInt();
@@ -1268,6 +1284,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 List<PedestalPoint> others = new ArrayList<>(e.points);
                 others.remove(p);
                 p.name = PedestalPoint.uniqueName(others, msg.get("v").getAsString());
+                p.edited = System.currentTimeMillis();
             }
             case "delete" -> {
                 UUID p = PedestalData.uuid(msg.get("p").getAsString());
@@ -1279,6 +1296,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 PedestalPoint p = e.point(PedestalData.uuid(msg.get("p").getAsString()));
                 if (p == null) return "no_point";
                 p.fav = !p.fav;
+                p.edited = System.currentTimeMillis();
             }
             case "icon" -> {
                 // the server reads the main hand itself: a client can't set any string it likes
@@ -1292,12 +1310,20 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                     if (!net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(key)) return "error";
                     p.icon = key.toString();
                 }
+                p.edited = System.currentTimeMillis();
             }
             case "import" -> {
                 return importPicked(player, msg);
             }
             case "capin" -> {
                 return capacitorIn(player);
+            }
+            case "tsync" -> {
+                // job 07: the Add page's Tablet sync button: the first tablet the viewer carries
+                ItemStack t = TabletService.firstCarried(player);
+                if (t.isEmpty()) return "no_tablet";
+                TabletService.SyncResult r = TabletService.linkAndSync(player, t, e);
+                return r.ok() ? "info:tsync:" + r.toPedestal() + ":" + r.toTablet() + ":" + r.removed() : r.error();
             }
             case "capout" -> {
                 ItemStack out = items.getStackInSlot(0);
@@ -1356,7 +1382,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         // the main inventory only (not armour or the off hand), and nothing worn or wielded: no tools, weapons or armour
         for (int k = 0; k < net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE; k++) {
             ItemStack st = inv.getItem(k);
-            if (st.isEmpty() || st.getItem() instanceof Dislocator || !EnergyUtils.canExtractEnergy(st)) continue; // job 07: skip the tablet too
+            if (st.isEmpty() || st.getItem() instanceof Dislocator || st.getItem() instanceof TabletItem || !EnergyUtils.canExtractEnergy(st)) continue;
             if (st.has(net.minecraft.core.component.DataComponents.TOOL) || st.has(net.minecraft.core.component.DataComponents.WEAPON)
                     || st.has(net.minecraft.core.component.DataComponents.EQUIPPABLE)) continue;
             long op = EnergyUtils.getEnergyStored(st);

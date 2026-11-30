@@ -26,6 +26,16 @@ public final class PedestalConfig {
 
     public enum Access { PRIVATE, TEAM, PUBLIC }
 
+    // [tablet] (job 07): the Draconic Tablet, per tier and shared
+    private static final ModConfigSpec.IntValue[] T_ACTIVE = new ModConfigSpec.IntValue[4], T_PORTALS = new ModConfigSpec.IntValue[4];
+    private static final ModConfigSpec.LongValue[] T_CAPACITY = new ModConfigSpec.LongValue[4];
+    private static final ModConfigSpec.BooleanValue[] T_CROSS = new ModConfigSpec.BooleanValue[4], T_RECALL = new ModConfigSpec.BooleanValue[4],
+            T_PARTY = new ModConfigSpec.BooleanValue[4];
+    private static final ModConfigSpec.BooleanValue T_ENABLED;
+    private static final ModConfigSpec.IntValue T_COOLDOWN, T_OPEN, T_PARTY_OPEN, T_WIDTH, T_HEIGHT, T_PARTY_WIDTH, T_PARTY_HEIGHT, T_DISTANCE,
+            T_RECEIVE_DIV, T_MAX_POINTS, T_AUTOSYNC;
+    private static final ModConfigSpec.DoubleValue T_PARTY_COST;
+
     static {
         PedestalLogic.Tuning d = PedestalLogic.Tuning.DEFAULT;
         B.comment("Advanced Dislocator Pedestal: opens walk-through portals to saved points, in a ring around it.").push("pedestal");
@@ -81,9 +91,43 @@ public final class PedestalConfig {
         B.pop();
 
         B.pop();
+
+        dev.restjack.draconicascension.tablet.TabletLogic.Tuning td = dev.restjack.draconicascension.tablet.TabletLogic.Tuning.DEFAULT;
+        B.comment("Draconic Tablet: a handheld pedestal. Opens a portal in front of you; costs as the pedestal's [costs].").push("tablet");
+        T_ENABLED = B.comment("Master switch for tablet portals.").define("enabled", td.enabled());
+        for (int t = 0; t < 4; t++) {
+            B.push(TIER_NAMES[t]);
+            T_ACTIVE[t] = B.comment("Points that can be active (opened) at once; 0 = unlimited. Storage is always unlimited.").defineInRange("activePoints", td.activePoints()[t], 0, 100_000);
+            T_PORTALS[t] = B.comment("Portals open at once.").defineInRange("portalsAtOnce", td.portalsAtOnce()[t], 1, 10);
+            T_CAPACITY[t] = B.comment("Charge, OP.").defineInRange("capacity", td.capacity()[t], 1L, Long.MAX_VALUE / 4);
+            T_CROSS[t] = B.comment("May open portals to another dimension.").define("crossDimension", td.crossDimension()[t]);
+            T_RECALL[t] = B.comment("Has Recall home.").define("recallHome", td.recallHome()[t]);
+            T_PARTY[t] = B.comment("Has the party portal (your team may follow).").define("partyPortal", td.partyPortal()[t]);
+            B.pop();
+        }
+        T_COOLDOWN = B.comment("Ticks after asking for a portal before the next one (300 = 15 s).").defineInRange("cooldownTicks", td.cooldownTicks(), 0, 72_000);
+        T_OPEN = B.comment("How long a portal stays open, ticks.").defineInRange("openTicks", td.openTicks(), 20, 72_000);
+        T_PARTY_OPEN = B.comment("How long a party portal stays open, ticks.").defineInRange("partyOpenTicks", td.partyOpenTicks(), 20, 72_000);
+        T_PARTY_COST = B.comment("Party portal cost multiplier.").defineInRange("partyCostMultiplier", td.partyCostMultiplier(), 1.0, 100.0);
+        T_WIDTH = B.comment("Portal width, blocks.").defineInRange("portalWidth", td.portalWidth(), 1, 3);
+        T_HEIGHT = B.comment("Portal height, blocks.").defineInRange("portalHeight", td.portalHeight(), 2, 4);
+        T_PARTY_WIDTH = B.comment("Party portal width, blocks.").defineInRange("partyWidth", td.partyWidth(), 1, 3);
+        T_PARTY_HEIGHT = B.comment("Party portal height, blocks.").defineInRange("partyHeight", td.partyHeight(), 2, 4);
+        T_DISTANCE = B.comment("Blocks in front of you for the first place tried.").defineInRange("portalDistance", td.portalDistance(), 1, 4);
+        T_RECEIVE_DIV = B.comment("Charging rate: capacity / this, per tick.").defineInRange("receivePerTickDivisor", td.receivePerTickDivisor(), 1, 72_000);
+        T_MAX_POINTS = B.comment("Most points per tablet, 0 = unlimited.").defineInRange("maxPoints", td.maxPoints(), 0, 100_000);
+        T_AUTOSYNC = B.comment("Shortest gap between automatic syncs of one tablet, ticks.").defineInRange("autoSyncMinTicks", td.autoSyncMinTicks(), 0, 72_000);
+        B.pop();
     }
 
     public static final ModConfigSpec SPEC = B.build();
+
+    private static volatile dev.restjack.draconicascension.tablet.TabletLogic.Tuning tabletTuning = dev.restjack.draconicascension.tablet.TabletLogic.Tuning.DEFAULT;
+
+    /** The tablet's numbers (job 07). */
+    public static dev.restjack.draconicascension.tablet.TabletLogic.Tuning tablet() {
+        return tabletTuning;
+    }
 
     private static volatile PedestalLogic.Tuning tuning = PedestalLogic.Tuning.DEFAULT;
 
@@ -111,6 +155,20 @@ public final class PedestalConfig {
                 LOAD_TIMEOUT.get(), LANDING_RADIUS.get(), MAX_FALL.get(), TICKET_RADIUS.get(), TICKET_LINGER.get(),
                 BRING_PETS.get(), PET_RADIUS.get(), LEASH_RADIUS.get(), ALLOW_MOBS.get(), ARRIVAL_COOLDOWN.get(),
                 RESPECT_WARDS.get(), RESPECT_CLAIMS.get(), DEFAULT_ACCESS.get().ordinal(), MAX_POINTS.get());
+        int[] act = new int[4], prt = new int[4];
+        long[] cap = new long[4];
+        boolean[] tc = new boolean[4], rec = new boolean[4], par = new boolean[4];
+        for (int t = 0; t < 4; t++) {
+            act[t] = T_ACTIVE[t].get();
+            prt[t] = T_PORTALS[t].get();
+            cap[t] = T_CAPACITY[t].get();
+            tc[t] = T_CROSS[t].get();
+            rec[t] = T_RECALL[t].get();
+            par[t] = T_PARTY[t].get();
+        }
+        tabletTuning = new dev.restjack.draconicascension.tablet.TabletLogic.Tuning(act, prt, cap, tc, rec, par, T_ENABLED.get(),
+                T_COOLDOWN.get(), T_OPEN.get(), T_PARTY_OPEN.get(), T_PARTY_COST.get(), T_WIDTH.get(), T_HEIGHT.get(),
+                T_PARTY_WIDTH.get(), T_PARTY_HEIGHT.get(), T_DISTANCE.get(), T_RECEIVE_DIV.get(), T_MAX_POINTS.get(), T_AUTOSYNC.get());
         DraconicAscension.LOG.info("Pedestal config: spots {}, width {}, open {} ticks, opening {} + {}/block (x{} other dimension), buffer {}",
                 Arrays.toString(spots), Arrays.toString(width), Arrays.toString(open), OPENING.get(), PER_BLOCK.get(), CROSS_DIM_MULT.get(), BUFFER.get());
     }

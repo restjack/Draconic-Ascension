@@ -49,6 +49,10 @@ The pedestal stores as many points as you like; its tier sets how many sit on a 
 - **Listed for my team** puts the pedestal in your team's list; **Add team pedestals** on another pedestal adds every listed one as a point 2 blocks in front of it. A portal to such a point opens a **return portal** on that pedestal while yours is open.
 - Break the pedestal and the item keeps its points: place it again and they are back. The fusion upgrade to the next tier keeps them too.
 
+## Tablet sync
+
+A [Draconic Tablet](dislocator_tablet.md) syncs its points with a pedestal. **Shift + right-click** the pedestal with the tablet, or press **Sync tablet** (bottom right of the Add points page) with a tablet in your inventory: the pedestal becomes the tablet's home pedestal and both lists are synced. New points go both ways (onto empty spots here), a point removed on one side is removed on the other at the next sync, and the newest rename wins. Only someone who may change the pedestal can sync. A plain right-click with the tablet still opens the wheel.
+
 ## Opening a portal
 
 Pick a spot on the wheel (or press **Open** on the Portals page). The far side is loaded first: until it is, the portal is a dark pane and nobody can go through. Then it checks for a safe place to land (up to 4 blocks around the point, at most a 3-block drop) and that you may go there: no portal opens into a chunk claimed by another team, or into a Ward Crystal's area with the player teleport lock whose owner is not on your team. A ward only counts while its crystal's chunk is loaded.

@@ -137,7 +137,8 @@ public final class PedestalData extends SavedData {
         }
     }
 
-    static CompoundTag savePoint(PedestalPoint p) {
+    /** One point as NBT (also the tablet's saved data, job 07). */
+    public static CompoundTag savePoint(PedestalPoint p) {
         CompoundTag t = new CompoundTag();
         t.putString("id", p.id.toString());
         t.putString("name", p.name);
@@ -151,11 +152,12 @@ public final class PedestalData extends SavedData {
         t.putBoolean("fav", p.fav);
         t.putLong("used", p.lastUsed);
         t.putLong("created", p.created);
+        if (p.edited > 0) t.putLong("edited", p.edited);
         if (p.pedestal != null) t.putString("pedestal", p.pedestal.toString());
         return t;
     }
 
-    static PedestalPoint loadPoint(CompoundTag t) {
+    public static PedestalPoint loadPoint(CompoundTag t) {
         UUID id = uuid(t.getStringOr("id", ""));
         if (id == null) return null;
         PedestalPoint p = new PedestalPoint(id, t.getStringOr("name", ""), t.getDoubleOr("x", 0), t.getDoubleOr("y", 0), t.getDoubleOr("z", 0),
@@ -164,6 +166,7 @@ public final class PedestalData extends SavedData {
         p.fav = t.getBooleanOr("fav", false);
         p.lastUsed = t.getLongOr("used", 0L);
         p.created = t.getLongOr("created", 0L);
+        p.edited = t.getLongOr("edited", 0L); // missing (before job 07): read as created
         p.pedestal = uuid(t.getStringOr("pedestal", ""));
         return p;
     }

@@ -20,8 +20,7 @@ final class GadgetScreen extends ModularGuiScreen {
     @Override
     public void tick() {
         var mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || !view.stillThere(mc.level.getBlockEntity(view.pos))
-                || mc.player.distanceToSqr(view.pos.getCenter()) > 15 * 15) {
+        if (!view.stillValid(mc)) {
             onClose();
             return;
         }
@@ -37,6 +36,18 @@ final class GadgetScreen extends ModularGuiScreen {
         if (event.key() == GLFW.GLFW_KEY_ESCAPE && view.escape()) return true;
         if (event.key() != GLFW.GLFW_KEY_ESCAPE && !view.typing() && view.keyPressed(event.key())) return true;
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean keyReleased(KeyEvent event) {
+        if (view.keyReleased(event)) return true;
+        return super.keyReleased(event);
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        view.closed();
     }
 
     GadgetView view() {

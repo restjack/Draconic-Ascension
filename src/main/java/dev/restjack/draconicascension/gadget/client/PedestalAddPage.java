@@ -25,7 +25,7 @@ import static dev.restjack.draconicascension.gadget.client.PedestalBase.js;
 /**
  * Add points page: click the Dislocator slot to pick a Dislocator you carry (it never leaves your inventory; right-click
  * clears), tick which of its locations to add (new ones start ticked), press Add. Bottom row: Listed for my team and
- * Add team pedestals (job 07 puts Tablet sync at the right end).
+ * Add team pedestals, and Tablet sync at the right end (job 07).
  */
 final class PedestalAddPage {
     private static final int LIST_Y = 21, HEAD = 11, ROW_H = 13, ROWS = 9;
@@ -49,7 +49,35 @@ final class PedestalAddPage {
         GadgetView.place(v.label(page, () -> v.tr("toggle.listed").append(": ").append(GadgetView.onOff(v.b("listed"))), Align.LEFT)
                 .setTooltip(v.toggleTip("listed", () -> v.b("listed"))), page, 20, 156, 136, 9);
         GadgetView.place(v.textButton(page, () -> v.tr("addteam"), this::addTeam, null, v.tip("addteam")), page, 160, 153, 120, 14);
-        // job 07: Tablet sync goes at 284, 152
+        // job 07: Tablet sync (the tablet you carry: both ways, and this becomes its home pedestal)
+        var sync = v.tk.createFlat3DButton(page, null).setTooltip(this::syncTip).onPress(this::sync);
+        GadgetView.place(sync, page, 284, 152, 22, 14);
+        GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture(sync, GadgetView.icon(() -> "sync")), sync, 5, 1, 12, 12);
+    }
+
+    private JsonObject tablet() {
+        return v.s.has("tablet") ? v.s.getAsJsonObject("tablet") : new JsonObject();
+    }
+
+    private void sync() {
+        if (!v.editable()) return;
+        if (!jb(tablet(), "has")) {
+            v.say("tsync.none");
+            return;
+        }
+        v.send("tsync");
+        v.say("tsync.start", js(tablet(), "n"));
+    }
+
+    private List<Component> syncTip() {
+        List<Component> tip = new ArrayList<>();
+        tip.add(v.tr("tsync"));
+        JsonObject t = tablet();
+        if (!jb(t, "has")) tip.add(v.tr("tsync.none").withStyle(ChatFormatting.GRAY));
+        else tip.add(Component.literal(js(t, "n")).append(" · ").append(v.tr(jb(t, "linked") ? "tsync.linked" : "tsync.unlinked"))
+                .withStyle(GadgetView.value()));
+        tip.add(v.tr("tsync.info").withStyle(ChatFormatting.GRAY));
+        return tip;
     }
 
     // ------------------------------------------------------------------ data

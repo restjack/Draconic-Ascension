@@ -25,6 +25,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Tablet sync",
+      "text": "A $(l)Draconic Tablet$() syncs with a pedestal: $(l)shift + right-click$() the pedestal with it, or press $(l)Sync tablet$() on the Add points page. The pedestal becomes the tablet's home pedestal; new points go both ways, removals and renames spread (the newest edit wins). Only someone who may change the pedestal can sync."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Opening",
       "text": "Each block of a spot must be air. The far side loads first: nobody goes through until it has. It needs a safe landing and no other team's claim or locked Ward there (a ward counts only while its crystal is loaded). A failed check refunds all the OP.$(br2)Open for 10 s, or longer with $(l)Hold open$(). Mounts come along; leashed animals and pets too (Pets + leashed on)."
     },

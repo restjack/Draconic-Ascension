@@ -33,6 +33,19 @@ public final class WheelGeo {
         return n <= 0 ? 0 : i * 360.0 / n;
     }
 
+    /** {@link #mid(int, int)} turned clockwise by {@code rotation} degrees (job 07: the tablet's inner ring, 270 = Back on the left). */
+    public static double mid(int i, int n, double rotation) {
+        return mid(i, n) + rotation;
+    }
+
+    public static double start(int i, int n, double rotation) {
+        return start(i, n) + rotation;
+    }
+
+    public static double end(int i, int n, double rotation) {
+        return end(i, n) + rotation;
+    }
+
     /** Start angle of segment i of n (may be negative for segment 0). */
     public static double start(int i, int n) {
         if (n <= 1) return 0;
@@ -64,11 +77,16 @@ public final class WheelGeo {
      * ring reaches out forever (the tablet's hold-and-release wheel, so a flick past the edge still picks).
      */
     public static Hit hit(double dx, double dy, int outer, int inner, boolean beyond) {
+        return hit(dx, dy, outer, inner, beyond, 0);
+    }
+
+    /** As above, with the inner ring turned clockwise by {@code innerRotation} degrees (0 = segment 0 at the top). */
+    public static Hit hit(double dx, double dy, int outer, int inner, boolean beyond, double innerRotation) {
         double r = Math.hypot(dx, dy);
         if (r < HUB) return Hit.MIDDLE;
         double a = angle(dx, dy);
         if (r < INNER) {
-            int s = segment(a, inner);
+            int s = segment(a - innerRotation, inner);
             return s < 0 ? Hit.MISS : new Hit(INNER_RING, s);
         }
         if (r > OUTER && !beyond) return Hit.MISS;

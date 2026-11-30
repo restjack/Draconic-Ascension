@@ -86,4 +86,34 @@ class WheelGeoTest {
         assertEquals(1, WheelGeo.labelMode(10));
         assertEquals(0, WheelGeo.labelMode(20));
     }
+
+    /** The inner segment at angle a, mid inner ring, with the inner ring turned by {@code rot}. */
+    private static int innerAt(double a, int n, double rot) {
+        double r = (WheelGeo.HUB + WheelGeo.INNER) / 2;
+        WheelGeo.Hit h = WheelGeo.hit(WheelGeo.x(a, r), WheelGeo.y(a, r), 8, n, true, rot);
+        return h.ring() == WheelGeo.INNER_RING ? h.index() : -1;
+    }
+
+    @Test
+    void innerRotationPutsBackLeftAndHomeRight() {
+        // job 07's tablet wheel: 2 inner segments turned 270 degrees, segment 0 (Back) on the left, 1 (Home) on the right
+        assertEquals(0, innerAt(270, 2, 270));
+        assertEquals(1, innerAt(90, 2, 270));
+        assertEquals(0, innerAt(200, 2, 270));
+        assertEquals(1, innerAt(20, 2, 270));
+        assertEquals(270, WheelGeo.mid(0, 2, 270), 1e-9);
+        assertEquals(450, WheelGeo.mid(1, 2, 270), 1e-9);
+        assertEquals(WheelGeo.start(0, 2) + 270, WheelGeo.start(0, 2, 270), 1e-9);
+    }
+
+    @Test
+    void noRotationIsUnchanged() {
+        assertEquals(0, innerAt(0, 2, 0));
+        assertEquals(1, innerAt(180, 2, 0));
+        for (int a = 0; a < 360; a += 7) {
+            double r = (WheelGeo.HUB + WheelGeo.INNER) / 2;
+            assertEquals(WheelGeo.hit(WheelGeo.x(a, r), WheelGeo.y(a, r), 8, 3, false),
+                    WheelGeo.hit(WheelGeo.x(a, r), WheelGeo.y(a, r), 8, 3, false, 0), "angle " + a);
+        }
+    }
 }

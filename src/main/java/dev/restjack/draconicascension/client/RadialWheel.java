@@ -71,11 +71,28 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
 
         /** Draws the centre disc's content (icon, cost, "ready in"); {@code hover} is what the mouse is on. */
         default void centre(GuiRender r, double cx, double cy, double radius, WheelGeo.Hit hover) {}
+
+        /** The mouse wheel turned over the wheel: 1 = next page, -1 = previous (job 07's tablet wheel). */
+        default void scroll(int dir) {}
+
+        /** How many pages there are (page dots are drawn under the wheel when more than 1). */
+        default int pages() {
+            return 1;
+        }
+
+        /** The page shown now (0-based). */
+        default int page() {
+            return 0;
+        }
     }
 
     private final Model model;
     private double scale = 1;
     private boolean hold, numbersOnly;
+    /** The inner ring turned clockwise, degrees (the tablet: 270, Back on the left and Home on the right). */
+    private double innerRotation;
+    /** Page dots: radius of their centre line below the wheel's centre (GUI px at scale 1). */
+    private double dotRadius = 106;
     /** Set by the caller while something is dragged over the wheel: segments light up as drop targets. */
     private boolean dropTarget;
 
@@ -99,6 +116,16 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
     /** The tablet's hold-then-release mode: clicks are ignored, {@link #release()} picks. */
     public RadialWheel setHoldMode(boolean hold) {
         this.hold = hold;
+        return this;
+    }
+
+    public RadialWheel setInnerRotation(double degrees) {
+        this.innerRotation = degrees;
+        return this;
+    }
+
+    public RadialWheel setPageDotRadius(double radius) {
+        this.dotRadius = radius;
         return this;
     }
 
@@ -128,7 +155,7 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
 
     /** What the screen point (x, y) is on. */
     public WheelGeo.Hit hitAt(double x, double y) {
-        return WheelGeo.hit((x - centreX()) / scale, (y - centreY()) / scale, model.outer(), model.inner(), hold);
+        return WheelGeo.hit((x - centreX()) / scale, (y - centreY()) / scale, model.outer(), model.inner(), hold, innerRotation);
     }
 
     /** Hold mode: the key came up. Picks what the mouse is on; returns true if something was picked. */
@@ -136,6 +163,13 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
         WheelGeo.Hit h = hover();
         if (h.ring() == WheelGeo.NONE) return false;
         model.click(h.ring(), h.index(), 0);
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (scrollY == 0 || (!hold && !isMouseOver())) return false;
+        model.scroll(scrollY < 0 ? 1 : -1);
         return true;
     }
 
@@ -166,7 +200,8 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
         }
         for (int i = 0; i < inner; i++) {
             boolean hov = over && h.ring() == WheelGeo.INNER_RING && h.index() == i;
-            ring(r, cx, cy, WheelGeo.HUB + 1, WheelGeo.INNER - 1, WheelGeo.start(i, inner), WheelGeo.end(i, inner), fill(WheelGeo.INNER_RING, i, hov));
+            ring(r, cx, cy, WheelGeo.HUB + 1, WheelGeo.INNER - 1, WheelGeo.start(i, inner, innerRotation), WheelGeo.end(i, inner, innerRotation),
+                    fill(WheelGeo.INNER_RING, i, hov));
         }
         boolean hubHov = over && h.ring() == WheelGeo.CENTRE;
         ring(r, cx, cy, 0, WheelGeo.HUB - 1, 0, 360, hubHov ? 0xE0503070 : 0xD0201828);
@@ -174,6 +209,14 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
         for (int i = 0; i < outer; i++) label(r, font, cx, cy, WheelGeo.OUTER_RING, i, outer, (WheelGeo.INNER + WheelGeo.OUTER) / 2);
         for (int i = 0; i < inner; i++) label(r, font, cx, cy, WheelGeo.INNER_RING, i, inner, (WheelGeo.HUB + WheelGeo.INNER) / 2);
         model.centre(r, cx, cy, WheelGeo.HUB * scale, over ? h : WheelGeo.Hit.MISS);
+        int pages = model.pages();
+        if (pages > 1) {
+            double y = cy + dotRadius * scale, x0 = cx - (pages - 1) * 8.0;
+            for (int p = 0; p < pages; p++) {
+                double x = x0 + p * 16;
+                r.rect(x - 2.5, y - 2.5, 5, 5, p == model.page() ? 0xFFFFE080 : 0x90FFFFFF);
+            }
+        }
     }
 
     private int fill(int ring, int i, boolean hover) {
@@ -211,7 +254,7 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
     }
 
     private void label(GuiRender r, Font font, double cx, double cy, int ring, int i, int n, double radius) {
-        double a = WheelGeo.mid(i, n), x = cx + WheelGeo.x(a, radius * scale), y = cy + WheelGeo.y(a, radius * scale);
+        double a = ring == WheelGeo.INNER_RING ? WheelGeo.mid(i, n, innerRotation) : WheelGeo.mid(i, n), x = cx + WheelGeo.x(a, radius * scale), y = cy + WheelGeo.y(a, radius * scale);
         String num = model.number(ring, i);
         if (numbersOnly) {
             if (!num.isEmpty()) r.drawCenteredString(num, x, y - 4, 0xFFFFFFFF, true);

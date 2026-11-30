@@ -2,7 +2,6 @@ package dev.restjack.draconicascension.gadget.client;
 
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.client.RadialWheel;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
@@ -15,19 +14,14 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * What the pedestal's full screen ({@link PedestalView}) and its wheel ({@link PedestalWheelView}) share (job 06): the
@@ -40,7 +34,6 @@ import java.util.Map;
  */
 abstract class PedestalBase extends GadgetView {
     static final int LOCATE_TICKS = 20 * 30, LOCATE_RGB = 0xC070FF;
-    private final Map<String, ItemStack> stacks = new HashMap<>();
     /** Counts actions; the server echoes the last one it saw ("ack"), so a view can wait for the answer to its own click. */
     int seq;
     private int waitFor = -1;
@@ -97,25 +90,23 @@ abstract class PedestalBase extends GadgetView {
     }
 
     static List<JsonObject> objects(JsonArray a) {
-        List<JsonObject> out = new ArrayList<>();
-        for (JsonElement e : a) out.add(e.getAsJsonObject());
-        return out;
+        return PointText.objects(a);
     }
 
     static String js(JsonObject o, String k) {
-        return o != null && o.has(k) ? o.get(k).getAsString() : "";
+        return PointText.js(o, k);
     }
 
     static long jl(JsonObject o, String k) {
-        return o != null && o.has(k) ? o.get(k).getAsLong() : 0;
+        return PointText.jl(o, k);
     }
 
     static int ji(JsonObject o, String k) {
-        return o != null && o.has(k) ? o.get(k).getAsInt() : 0;
+        return PointText.ji(o, k);
     }
 
     static boolean jb(JsonObject o, String k) {
-        return o != null && o.has(k) && o.get(k).getAsBoolean();
+        return PointText.jb(o, k);
     }
 
     /** The tier's spots (also in One portal mode). */
@@ -166,15 +157,11 @@ abstract class PedestalBase extends GadgetView {
     }
 
     ItemStack stack(String id) {
-        return stacks.computeIfAbsent(id, k -> {
-            Identifier rl = Identifier.tryParse(k);
-            var item = rl == null ? null : BuiltInRegistries.ITEM.getValue(rl);
-            return new ItemStack(item == null || item == Items.AIR ? Items.ENDER_PEARL : item);
-        });
+        return PointText.stack(id);
     }
 
     ItemStack icon(JsonObject p) {
-        return p == null ? ItemStack.EMPTY : stack(js(p, "ic"));
+        return PointText.icon(p);
     }
 
     // ------------------------------------------------------------------ text
@@ -214,17 +201,12 @@ abstract class PedestalBase extends GadgetView {
     }
 
     MutableComponent where(JsonObject p) {
-        return tk.translate("where", ji(p, "px"), ji(p, "py"), ji(p, "pz"), dimName(js(p, "d")));
+        return PointText.where(p);
     }
 
     /** "Overworld", "Nether", "End", else the dimension id. */
     Component dimName(String dim) {
-        return switch (dim) {
-            case "minecraft:overworld" -> tk.translate("dim.overworld");
-            case "minecraft:the_nether" -> tk.translate("dim.nether");
-            case "minecraft:the_end" -> tk.translate("dim.end");
-            default -> Component.literal(dim);
-        };
+        return PointText.dimName(dim);
     }
 
     /** The tooltip of a point (rows, wheel segments, the details box). */
@@ -278,18 +260,15 @@ abstract class PedestalBase extends GadgetView {
     }
 
     static String trim(Font font, String text, double w) {
-        if (font.width(text) <= w) return text;
-        return font.plainSubstrByWidth(text, Math.max(0, (int) w - font.width("…"))) + "…";
+        return PointText.trim(font, text, w);
     }
 
     static void drawTrim(GuiRender r, String text, double x, double y, double w, int colour) {
-        r.drawString(trim(r.font(), text, w), x, y, colour, false);
+        PointText.drawTrim(r, text, x, y, w, colour);
     }
 
     static void drawTrim(GuiRender r, Component text, double x, double y, double w, int colour) {
-        Font font = r.font();
-        if (font.width(text) <= w) r.drawString(text, x, y, colour, false);
-        else drawTrim(r, text.getString(), x, y, w, colour);
+        PointText.drawTrim(r, text, x, y, w, colour);
     }
 
     // ------------------------------------------------------------------ actions
@@ -443,6 +422,7 @@ abstract class PedestalBase extends GadgetView {
             case "imported" -> say("imported", parts.length > 1 ? parts[1] : "0", parts.length > 2 ? parts[2] : "0");
             case "cap_in" -> say("cap_in", what.length() > 7 ? what.substring(7) : "");
             case "cap_out" -> say("cap_out");
+            case "tsync" -> say("tsync", parts.length > 1 ? parts[1] : "0", parts.length > 2 ? parts[2] : "0", parts.length > 3 ? parts[3] : "0");
             default -> say(tk.translate("msg." + parts[0]));
         }
     }

@@ -134,6 +134,20 @@ public final class PedestalTravel {
         ARRIVED.clear();
     }
 
+    // ------------------------------------------------------------------ Back point
+
+    /**
+     * Where the player leaves from becomes their Back point (facing away from the portal they walk into). Pedestal and
+     * tablet trips both set it (job 07).
+     */
+    public static void saveBack(ServerPlayer sp) {
+        PedestalPoint b = new PedestalPoint(UUID.nameUUIDFromBytes(("back:" + sp.getUUID()).getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                "Back", sp.getX(), sp.getY(), sp.getZ(), sp.level().dimension().identifier().toString(),
+                net.minecraft.util.Mth.wrapDegrees(sp.getYRot() + 180F), 0F);
+        b.created = System.currentTimeMillis();
+        PedestalData.get(sp.level().getServer()).setBack(sp.getUUID(), b);
+    }
+
     // ------------------------------------------------------------------ teleport
 
     /**

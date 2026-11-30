@@ -48,6 +48,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.injector.InjectorKits.register(modBus); // Fusion Injector Upgrade Kits (1.6.0)
         dev.restjack.draconicascension.soulbound.Soulbound.register(modBus, container); // Soulbound module (1.6.0)
         dev.restjack.draconicascension.pedestal.Pedestals.register(modBus, container); // Advanced Dislocator Pedestal
+        dev.restjack.draconicascension.tablet.Tablets.register(modBus); // Draconic Tablet (job 07)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
             dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.register(modBus);
@@ -58,6 +59,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.riftcharge.client.ChargeClient.register(modBus);
             dev.restjack.draconicascension.gadget.client.GadgetClient.register(modBus); // gadget screens + magnet area
             dev.restjack.draconicascension.pedestal.client.PedestalClient.register(modBus); // pedestal renderer + screen
+            dev.restjack.draconicascension.tablet.client.TabletClient.register(modBus); // tablet keys, screens, wheel
         }
     }
 
