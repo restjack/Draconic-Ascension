@@ -8,8 +8,11 @@ import java.util.Locale;
  * Advanced Dislocator Pedestal maths, with no Minecraft classes so the unit tests can run it: tiers, the portal spots
  * around the pedestal, opening costs, access, the blocked rule, the landing search, redstone and comparator values.
  * <p>
- * Spots sit on a square ring at {@code ringRadius} (3) around the pedestal: the middle 5 cells of each side, corners
- * open, the 5x5 inside free. Offsets use the pedestal's own frame: {@code r} to its right, {@code f} out of its front.
+ * Spots stand on a circle of {@code ringRadius} (3) around the pedestal (job 14, "Riftglass"): spot i at 360·i/n degrees,
+ * clockwise from the front, its pane along the circle and facing the pedestal. The trigger cells under a pane are every
+ * grid cell its centre line crosses. When panes would share a cell, the fallback chain trims them, then makes them one
+ * cell narrower, then uses the old square ring (the middle 5 cells of each side). Offsets use the pedestal's own frame:
+ * {@code r} to its right, {@code f} out of its front.
  */
 public final class PedestalLogic {
     private PedestalLogic() {}
@@ -52,12 +55,90 @@ public final class PedestalLogic {
 
     // ------------------------------------------------------------------ spots
 
-    /** One portal spot: its cells as (r, f) offsets from the pedestal, and whether the portal plane runs along r. */
-    public record Spot(int index, int[][] cells, boolean alongRight) {
-        /** The cell in the middle of the spot (for messages and the two-way landing). */
+    /**
+     * One portal spot. {@code cells}: the bottom row of trigger cells as (r, f) offsets from the pedestal, from the
+     * viewer's left to right as seen from the pedestal. {@code yaw}: degrees clockwise from the pedestal's front to the
+     * pane's centre (the pane faces back along it). {@code centreR}, {@code centreF}: the pane's centre line.
+     * {@code paneWidthPx}: the pane's width after the end trim. {@code lead}: the bottom-row cell that draws the pane.
+     */
+    public record Spot(int index, int[][] cells, double yaw, double centreR, double centreF, int paneWidthPx, int[] lead) {
+        /** The cell that holds the pane's centre (for messages and the two-way landing). */
         public int[] middle() {
-            return cells[cells.length / 2];
+            return lead;
         }
+    }
+
+    /** The end trim tries 1 px first, then up to this many. */
+    public static final int MAX_TRIM_PX = 4;
+
+    /**
+     * The circle layout (job 14): {@code spots} panes {@code width} blocks wide on a circle of {@code radius}. Falls
+     * back as decided: trim 1 to 4 px, then one cell narrower (trim 1 to 4 again), then the square ring.
+     */
+    public static List<Spot> ringLayout(int spots, int width, int radius) {
+        int n = clamp(spots, 1, MAX_SPOTS), w = Math.max(1, width);
+        for (int ww = w; ww >= Math.max(1, w - 1); ww--)
+            for (int trim = 1; trim <= MAX_TRIM_PX; trim++) {
+                List<Spot> s = circle(n, ww, radius, trim);
+                if (s != null) return s;
+            }
+        return layout(n, w, radius);
+    }
+
+    /** True when {@link #ringLayout} had to use the square ring for these numbers. */
+    public static boolean fallsBackToSquare(int spots, int width, int radius) {
+        int n = clamp(spots, 1, MAX_SPOTS), w = Math.max(1, width);
+        for (int ww = w; ww >= Math.max(1, w - 1); ww--)
+            for (int trim = 1; trim <= MAX_TRIM_PX; trim++) if (circle(n, ww, radius, trim) != null) return false;
+        return true;
+    }
+
+    /**
+     * The circle with one trim, or null when two spots share a cell or a cell lands in the pedestal's 3x3. Spot i sits
+     * at a = 360·i/n clockwise from the front: centre R·(sin a, cos a), tangent (cos a, -sin a).
+     */
+    static List<Spot> circle(int n, int w, int radius, int trimPx) {
+        int widthPx = w * 16 - 2 * trimPx;
+        if (widthPx <= 0) return null;
+        double half = widthPx / 32.0;
+        List<Spot> out = new ArrayList<>();
+        java.util.Set<Long> taken = new java.util.HashSet<>();
+        for (int i = 0; i < n; i++) {
+            double a = 360.0 * i / n, rad = Math.toRadians(a);
+            double sin = Math.sin(rad), cos = Math.cos(rad);
+            double cr = radius * sin, cf = radius * cos;
+            int[][] cells = supercover(cr, cf, cos, -sin, half);
+            for (int[] c : cells) {
+                if (Math.abs(c[0]) <= 1 && Math.abs(c[1]) <= 1) return null;
+                if (!taken.add(key(c[0], c[1]))) return null;
+            }
+            out.add(new Spot(i, cells, a, cr, cf, widthPx, new int[]{cellOf(cr), cellOf(cf)}));
+        }
+        return out;
+    }
+
+    /** The grid cell (cells are centred on whole numbers) that holds a coordinate: floor(x + 0.5), as JS's Math.round. */
+    public static int cellOf(double x) {
+        return (int) Math.floor(x + 0.5);
+    }
+
+    private static long key(int r, int f) {
+        return (long) r << 32 | (f & 0xFFFFFFFFL);
+    }
+
+    /**
+     * Every cell the segment centre ± tangent·half passes over, in order from -half to +half: sampled every 1/64 block,
+     * both ends and the centre included.
+     */
+    static int[][] supercover(double cr, double cf, double tr, double tf, double half) {
+        int steps = 2 * (int) Math.ceil(half * 64);
+        java.util.LinkedHashMap<Long, int[]> cells = new java.util.LinkedHashMap<>();
+        for (int k = 0; k <= steps; k++) {
+            double t = -half + 2 * half * k / steps;
+            int r = cellOf(cr + t * tr), f = cellOf(cf + t * tf);
+            cells.putIfAbsent(key(r, f), new int[]{r, f});
+        }
+        return cells.values().toArray(new int[0][]);
     }
 
     /** How many spots each ring side gets, front first and then clockwise (front, right, back, left). */
@@ -92,8 +173,9 @@ public final class PedestalLogic {
     }
 
     /**
-     * The ring layout: {@code spots} portals {@code width} wide at distance {@code radius}. Spot 0 is in the middle of the
-     * front side; numbering goes clockwise seen from above. Cells are (r, f).
+     * The square ring (the fallback since job 14): {@code spots} portals {@code width} wide at distance {@code radius}.
+     * Spot 0 is in the middle of the front side; numbering goes clockwise seen from above. Cells are (r, f). Panes stand
+     * on the cells' centre line, 1 px in from each end.
      */
     public static List<Spot> layout(int spots, int width, int radius) {
         int[] side = perSide(spots);
@@ -102,8 +184,13 @@ public final class PedestalLogic {
             int k = side[s], w = sideWidth(k, width);
             for (int start : sideStarts(k, w)) {
                 int[][] cells = new int[w][];
-                for (int i = 0; i < w; i++) cells[i] = sideCell(s, start + i, radius);
-                out.add(new Spot(out.size(), cells, s == 0 || s == 2));
+                double cr = 0, cf = 0;
+                for (int i = 0; i < w; i++) {
+                    cells[i] = sideCell(s, start + i, radius);
+                    cr += cells[i][0];
+                    cf += cells[i][1];
+                }
+                out.add(new Spot(out.size(), cells, 90.0 * s, cr / w, cf / w, w * 16 - 2, cells[w / 2]));
             }
         }
         return out;
@@ -119,16 +206,16 @@ public final class PedestalLogic {
         };
     }
 
-    /** The "One portal" spot: one cell right in front of the pedestal, plane parallel to the front face. */
+    /** The "One portal" spot: one cell right in front of the pedestal, a 14 px pane parallel to the front face. */
     public static Spot onePortal() {
-        return new Spot(0, new int[][]{{0, 1}}, true);
+        return new Spot(0, new int[][]{{0, 1}}, 0, 0, 1, 14, new int[]{0, 1});
     }
 
     /** Layout for a tier with the config's numbers (or the single portal). */
     public static List<Spot> spots(Tuning t, int tier, boolean one) {
         if (one) return List.of(onePortal());
         int ti = tier(tier);
-        return layout(t.spots()[ti], t.width()[ti], t.ringRadius());
+        return ringLayout(t.spots()[ti], t.width()[ti], t.ringRadius());
     }
 
     /**
@@ -140,7 +227,26 @@ public final class PedestalLogic {
         return new int[]{r * rx + f * fx, r * rz + f * fz};
     }
 
+    /** {@link #toWorld(int, int, int, int)} for points (a pane's centre). */
+    public static double[] toWorld(double r, double f, int fx, int fz) {
+        int rx = -fz, rz = fx;
+        return new double[]{r * rx + f * fx, r * rz + f * fz};
+    }
+
     // ------------------------------------------------------------------ power
+
+    /** The orb's power states (job 14): filling, low, not linked. */
+    public static final int FILLING = 0, LOW = 1, NOT_LINKED = 2;
+
+    /**
+     * Not linked: no crystal link, no Rift channel and no capacitor. Low: less stored than the base opening cost.
+     * Otherwise filling.
+     */
+    public static int powerState(boolean crystalLinked, boolean riftChannel, boolean capacitor, long stored, long openingCost) {
+        if (!crystalLinked && !riftChannel && !capacitor) return NOT_LINKED;
+        return stored < openingCost ? LOW : FILLING;
+    }
+
 
     /** Whole blocks between two points, rounded up (coordinates as they are, also across dimensions). */
     public static long distance(double x0, double y0, double z0, double x1, double y1, double z1) {

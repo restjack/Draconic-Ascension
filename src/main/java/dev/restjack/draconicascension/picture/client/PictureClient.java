@@ -2,7 +2,6 @@ package dev.restjack.draconicascension.picture.client;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.restjack.draconicascension.pedestal.Pedestals;
 import dev.restjack.draconicascension.picture.PictureIndex;
 import dev.restjack.draconicascension.picture.PictureNet;
 import dev.restjack.draconicascension.picture.PictureRules;
@@ -10,7 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -35,7 +33,6 @@ public final class PictureClient {
                 // a broken packet only means no picture this time
             }
         }));
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerBlockEntityRenderer(Pedestals.PORTAL_TILE.get(), PortalPictureRenderer::new));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> PictureStore.join());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             PictureCapture.reset();

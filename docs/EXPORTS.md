@@ -43,10 +43,11 @@ lines starting `Screen export` or `Shape export`) says which shot or model faile
 | `rift_crystal` | Draconic Rift Crystal, online, flow 5, with the portal plane per frame and the beam |
 | `compact_generator` | Compact Generator fan at Normal speed (the block itself is a plain model) |
 | `mob_grinder` | Draconic Mob Grinder: fan at full speed, swords striking a sample mob 2 blocks out; kill zone in `area` |
-| `dislocator_pedestal_drake`, `_wyvern`, `_draconic`, `_chaotic` | Dislocator Pedestal, powered, idle |
+| `dislocator_pedestal_drake`, `_wyvern`, `_draconic`, `_chaotic` | Dislocator Pedestal (job 14): the orb, claw tips and beams, gauge bar, floor ring and spot markers, filling, idle, default circle (the stepped body is a plain model; the decorative Dislocator and the halo are Draconic's art and left out) |
 | `dislocator_pedestal_draconic_active` | Draconic Dislocator Pedestal with a portal open |
+| `dislocator_pedestal_portal_drake`, `_wyvern`, `_draconic`, `_chaotic` | A Riftglass portal pane at the tier's default width, loading (swirl, no picture), facing +z; 48 frames (the swirl's cycle) |
 
-Every model is 200 frames at 1 tick each (10 s); the loop may jump a little at the end.
+Every model is 200 frames at 1 tick each (10 s) unless it says otherwise; the loop may jump a little at the end.
 
 - `.bin`: float32 little-endian x, y, z per vertex, every batch in order, frame after frame (block space, 0..1 is the block).
 - `.json`: the model's own fields first (block, tier, ...), then `frames`, `ticksPerFrame`, `batches` (render type,

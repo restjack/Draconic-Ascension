@@ -13,16 +13,22 @@ item_ids:
 
 # Advanced Dislocator Pedestal
 
-A pedestal that opens walk-through portals to your saved points. The portals stand in a ring 3 blocks around it, rise out of the floor when they open and sink back when they close, so the pedestal stays easy to reach.
+A pedestal that opens walk-through portals to your saved points. The portals stand on a circle 3 blocks around it, each one facing the pedestal. They rise out of the floor when they open and sink back when they close, so the pedestal stays easy to reach.
 
 | Tier | Portal spots | Portal size | Other dimensions |
 |---|---|---|---|
 | Drake | 1 (in front) | 3 wide | no |
-| Wyvern | 4 (one per side) | 3 wide | no |
-| Draconic | 8 (two per side) | 2 wide | yes |
-| Chaotic | 10 | 1 wide | yes |
+| Wyvern | 4 (front, right, back, left) | 3 wide | no |
+| Draconic | 8 (every 45°) | 2 wide | yes |
+| Chaotic | 10 (every 36°) | 1 wide | yes |
 
-Every portal is 3 blocks tall. The pedestal faces you when you place it: spot 1 is in front, the others follow clockwise. Each block of a spot must be air, or that spot won't open; nothing you built is ever replaced. In a small room, switch on **One portal**: a single portal right in front of the pedestal shows whichever point you pick.
+Every portal is 3 blocks tall. The pedestal faces you when you place it: spot 1 is in front, the others follow clockwise. Each block of a spot must be air, or that spot won't open (the message says which block is in the way); nothing you built is ever replaced. A portal on a diagonal stands over a few more blocks than its width, so it needs a little more room. You go through only where you touch the portal itself, not the blocks around it. In a small room, switch on **One portal**: a single portal right in front of the pedestal shows whichever point you pick.
+
+## The look
+
+Each portal is a thin pane of glowing energy in a dark frame, lit at night too. While it loads you see its swirl in the tier's colour; once it opens, the far side's picture fades in (or the swirl stays, when there is no picture yet). A glowing ring on the floor joins the portals, with a mark under each spot.
+
+The orb on top is the pedestal's power crystal, and a Crystal Binder link's beam lands on it. It glows and pulses in the tier's colour while the buffer fills, flickers towards red when the buffer holds less than one opening (50,000 OP), and turns grey when nothing feeds it (no crystal link, Rift channel or capacitor; cables alone count as nothing here). The bar in the front window shows how full the buffer is. A pink ring circles the orb while a Rift channel is set.
 
 ## The wheel and the screen
 
@@ -64,7 +70,7 @@ Each point gets a **picture** of its far side: taken on your computer the first 
 
 ## Opening a portal
 
-Pick a spot on the wheel (or press **Open** on the Portals page). The far side is loaded first: until it is, the portal is a dark pane and nobody can go through. Then it checks for a safe place to land (up to 4 blocks around the point, at most a 3-block drop) and that you may go there: no portal opens into a chunk claimed by another team, or into a Ward Crystal's area with the player teleport lock whose owner is not on your team. A ward only counts while its crystal's chunk is loaded.
+Pick a spot on the wheel (or press **Open** on the Portals page). The far side is loaded first: until it is, the portal shows only its swirl and nobody can go through. Then it checks for a safe place to land (up to 4 blocks around the point, at most a 3-block drop) and that you may go there: no portal opens into a chunk claimed by another team, or into a Ward Crystal's area with the player teleport lock whose owner is not on your team. A ward only counts while its crystal's chunk is loaded.
 
 If any check fails, or the far side does not load within 10 s, the portal closes and you get every OP back. An open portal stays 10 s; **Hold open** keeps it open while the buffer pays for it. Walk through to travel: your mount comes with you, and so do your leashed animals and your own pets that are not sitting (unless **Pets + leashed** is off).
 

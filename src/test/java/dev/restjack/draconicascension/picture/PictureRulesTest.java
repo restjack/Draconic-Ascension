@@ -77,20 +77,4 @@ class PictureRulesTest {
         assertEquals(1F, tint(false, 0, true, 11), 1e-6F, "no sky in the picture");
         assertEquals(1F, tint(true, 0, false, 11), 1e-6F, "viewer has no sky");
     }
-
-    @Test
-    void cellSlices() {
-        // 3 wide, not flipped: column 0 gets the left third
-        assertEquals(0F, u(0, 0, 3, false, 0, 1), 1e-6F);
-        assertEquals(1F / 3, u(1, 0, 3, false, 0, 1), 1e-6F);
-        // flipped: the world's + edge of column 0 is its left edge
-        assertEquals(1F / 3, u(0, 0, 3, true, 0, 1), 1e-6F);
-        assertEquals(0F, u(1, 0, 3, true, 0, 1), 1e-6F);
-        // crop is applied
-        assertEquals(0.25F, u(0, 0, 1, false, 0.25F, 0.75F), 1e-6F);
-        // V: top of the picture (0) at the top of the top row
-        assertEquals(0F, v(1, 2, 3, 0, 1), 1e-6F);
-        assertEquals(1F, v(0, 0, 3, 0, 1), 1e-6F);
-        assertEquals(2F / 3, v(1, 0, 3, 0, 1), 1e-6F);
-    }
 }

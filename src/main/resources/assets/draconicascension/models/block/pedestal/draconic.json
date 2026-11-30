@@ -5,6 +5,7 @@
     "column": "draconicascension:block/pedestal/column_draconic",
     "gauge": "draconicascension:block/pedestal/column_gauge_draconic",
     "plate_side": "draconicascension:block/pedestal/plate_side_draconic",
-    "top": "draconicascension:block/pedestal/top_draconic"
+    "top": "draconicascension:block/pedestal/top_draconic",
+    "trim": "draconicascension:block/pedestal/column_draconic"
   }
 }

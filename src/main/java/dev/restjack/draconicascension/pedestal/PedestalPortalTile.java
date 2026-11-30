@@ -6,12 +6,17 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import dev.restjack.draconicascension.tablet.TabletPortals;
+import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Which pedestal and which open portal a portal cell belongs to. Once a second (server) the cell checks that its
  * pedestal is loaded and still has that portal open; if not (restart, pedestal broken or unloaded) it removes itself.
  * Job 07: a cell can also belong to a tablet portal ({@code kind} 1), which {@link TabletPortals} keeps instead of a
  * pedestal. Cells saved before job 07 load as kind 0.
+ * <p>
+ * Job 14: the cell has an empty model. One lead cell per portal (bottom row, under the pane's centre) carries the
+ * pane's geometry and picture and {@code PortalPaneRenderer} draws the whole pane from it; the other cells only trigger.
  */
 public class PedestalPortalTile extends TileBCore {
     private BlockPos controller = BlockPos.ZERO;
@@ -20,9 +25,19 @@ public class PedestalPortalTile extends TileBCore {
     /** 0 = a pedestal's portal, 1 = a tablet portal (job 07). */
     private byte kind;
     public static final byte PEDESTAL = 0, TABLET = 1;
-    /** Job 08 (synced): the point this cell leads to, its owner (pedestal or tablet), and the cell's slice of the picture. */
+    /** Job 08 (synced, lead cell only): the point the portal leads to and its owner (pedestal or tablet). */
     private String pic = "", owner = "";
-    private byte col, row, w = 1, h = 1, look;
+    /**
+     * Job 14 (synced): the lead cell draws the whole pane. Yaw (see {@link PortalPane}), the pane centre's offset from
+     * this cell's centre, its width in px, its rows, the tier colour, and the server game time it rose, opened and
+     * started to close (0 = not yet).
+     */
+    private boolean lead;
+    private float yaw, dx, dz;
+    private int widthPx, rows, tier;
+    private long born, opened, closing;
+    /** Client: the render box, cached from the synced geometry. */
+    @Nullable private AABB box;
 
     public PedestalPortalTile(BlockPos pos, BlockState state) {
         super(Pedestals.PORTAL_TILE.get(), pos, state);
@@ -44,28 +59,72 @@ public class PedestalPortalTile extends TileBCore {
     }
 
     /**
-     * Job 08: which point's picture this cell shows and which slice of it. {@code point} null (Back, a return portal):
-     * no picture. Sent to clients at once.
+     * Makes this cell the portal's lead (job 14): it draws {@code pane} (world coordinates) and shows {@code point}'s
+     * picture ({@code point} null: Back or a return portal, no picture). Sent to clients at once.
      */
-    public void picture(java.util.UUID owner, java.util.UUID point, int[] cell, int look) {
+    public void makeLead(PortalPane pane, int tier, @Nullable java.util.UUID owner, @Nullable java.util.UUID point, long now) {
+        this.lead = true;
+        this.yaw = (float) pane.yaw();
+        this.dx = (float) (pane.cx() - (worldPosition.getX() + 0.5));
+        this.dz = (float) (pane.cz() - (worldPosition.getZ() + 0.5));
+        this.widthPx = pane.widthPx();
+        this.rows = pane.rows();
+        this.tier = tier;
+        this.born = now;
+        this.opened = 0;
+        this.closing = 0;
         this.pic = point == null ? "" : point.toString();
         this.owner = owner == null ? "" : owner.toString();
-        this.col = (byte) cell[0];
-        this.row = (byte) cell[1];
-        this.w = (byte) cell[2];
-        this.h = (byte) cell[3];
-        this.look = (byte) look;
+        sync();
+    }
+
+    /** The lead's portal opened (server game time). */
+    public void opened(long now) {
+        if (!lead) return;
+        opened = now;
+        sync();
+    }
+
+    /** The lead's portal started to sink (server game time). */
+    public void closing(long now) {
+        if (!lead || closing != 0) return;
+        closing = now;
+        sync();
+    }
+
+    private void sync() {
+        box = null;
         setChanged();
         if (level != null && !level.isClientSide()) updateBlock();
     }
 
     public String pictureId() { return pic; }
     public String pictureOwner() { return owner; }
-    public int pictureCol() { return col; }
-    public int pictureRow() { return row; }
-    public int pictureW() { return w; }
-    public int pictureH() { return h; }
-    public int pictureLook() { return look; }
+    public boolean lead() { return lead; }
+    public float yaw() { return yaw; }
+    public float dx() { return dx; }
+    public float dz() { return dz; }
+    public int widthPx() { return widthPx; }
+    public int rows() { return Math.max(1, rows); }
+    public int tier() { return tier; }
+    public long born() { return born; }
+    public long openedAt() { return opened; }
+    public long closingAt() { return closing; }
+
+    /** The lead's pane in world coordinates. */
+    public PortalPane pane() {
+        return new PortalPane(worldPosition.getX() + 0.5 + dx, worldPosition.getZ() + 0.5 + dz, yaw, widthPx, rows());
+    }
+
+    /** The whole turned pane with its rim, from the floor to the top of the rim (cached). */
+    public AABB renderBox() {
+        if (box == null) {
+            double[] b = pane().box(PortalPane.RIM_DEPTH);
+            int y = worldPosition.getY();
+            box = new AABB(b[0], y, b[1], b[2], y + rows() + 2 / 16.0, b[3]);
+        }
+        return box;
+    }
 
     public BlockPos controller() {
         return controller;
@@ -76,6 +135,7 @@ public class PedestalPortalTile extends TileBCore {
         return level.getBlockEntity(controller) instanceof PedestalTile t ? t : null;
     }
 
+    /** Through the gate (job 14): the pedestal or tablet checks the entity against the pane first. */
     void entered(Entity entity) {
         if (kind == TABLET) {
             TabletPortals.entered(entity, portal);
@@ -104,9 +164,20 @@ public class PedestalPortalTile extends TileBCore {
         tag.putLong("ctrl", controller.asLong());
         tag.putInt("portal", portal);
         tag.putByte("kind", kind);
+        if (!lead) return;
         tag.putString("pic", pic);
         tag.putString("powner", owner);
-        tag.putByteArray("pcell", new byte[]{col, row, w, h, look});
+        CompoundTag l = new CompoundTag();
+        l.putFloat("yaw", yaw);
+        l.putFloat("dx", dx);
+        l.putFloat("dz", dz);
+        l.putInt("w", widthPx);
+        l.putInt("rows", rows);
+        l.putInt("tier", tier);
+        l.putLong("born", born);
+        l.putLong("opened", opened);
+        l.putLong("closing", closing);
+        tag.put("lead", l);
     }
 
     @Override
@@ -117,13 +188,19 @@ public class PedestalPortalTile extends TileBCore {
         kind = tag.getByteOr("kind", PEDESTAL);
         pic = tag.getStringOr("pic", "");
         owner = tag.getStringOr("powner", "");
-        byte[] c = tag.getByteArray("pcell").orElse(new byte[0]);
-        if (c.length == 5) {
-            col = c[0];
-            row = c[1];
-            w = c[2];
-            h = c[3];
-            look = c[4];
+        CompoundTag l = tag.getCompound("lead").orElse(null);
+        lead = l != null;
+        if (l != null) {
+            yaw = l.getFloatOr("yaw", 0F);
+            dx = l.getFloatOr("dx", 0F);
+            dz = l.getFloatOr("dz", 0F);
+            widthPx = l.getIntOr("w", 14);
+            rows = l.getIntOr("rows", 3);
+            tier = l.getIntOr("tier", 0);
+            born = l.getLongOr("born", 0L);
+            opened = l.getLongOr("opened", 0L);
+            closing = l.getLongOr("closing", 0L);
         }
+        box = null;
     }
 }
