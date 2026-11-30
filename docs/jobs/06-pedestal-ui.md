@@ -12,6 +12,20 @@
 - Improvements in: (1) Back point; (2) sort by name / distance / last used / cost + search; (3) an item icon per point;
   (4) number keys 1-0 open spots 1-10; (5) favourites pinned to the top; (12) low-power "next opening in ~N s".
 
+### Decided in step 1 (Eli 2026-11-30: "get job 6 done", every recommendation of the step 1 plan taken)
+
+The full approved plan is in `docs/jobs/06-plan.md` (files, layout numbers, clashes and fixes, answers, room for 07/08).
+Build exactly that. The headline choices:
+- click-to-fill slots in the JSON screen;
+- right-click opens the wheel, sneak + right-click the full screen;
+- Back point per player, server-wide;
+- 50-row server-side library pages with sort and search;
+- a pets toggle per pedestal;
+- 32-character names;
+- Locate included;
+- drag onto the ring;
+- One portal mode opens through `openp`.
+
 ## Not decided yet
 
 1. Which mockup parts don't fit 320x240 and what you'd cut or move.
