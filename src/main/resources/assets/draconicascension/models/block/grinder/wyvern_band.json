@@ -1,0 +1,58 @@
+{
+  "textures": {
+    "band": "draconicascension:block/grinder/wyvern_band",
+    "particle": "draconicascension:block/grinder/wyvern_band"
+  },
+  "elements": [
+    {
+      "from": [
+        -0.02,
+        13,
+        -0.02
+      ],
+      "to": [
+        16.02,
+        14.5,
+        16.02
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            6,
+            16,
+            10
+          ],
+          "texture": "#band"
+        },
+        "south": {
+          "uv": [
+            0,
+            6,
+            16,
+            10
+          ],
+          "texture": "#band"
+        },
+        "east": {
+          "uv": [
+            0,
+            6,
+            16,
+            10
+          ],
+          "texture": "#band"
+        },
+        "west": {
+          "uv": [
+            0,
+            6,
+            16,
+            10
+          ],
+          "texture": "#band"
+        }
+      }
+    }
+  ]
+}

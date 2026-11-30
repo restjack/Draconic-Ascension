@@ -139,6 +139,18 @@
     {
       "id": "draconicascension:chaotic_celestial_manipulator",
       "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_mob_grinder",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_mob_grinder",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_mob_grinder",
+      "required": false
     }
   ]
 }
