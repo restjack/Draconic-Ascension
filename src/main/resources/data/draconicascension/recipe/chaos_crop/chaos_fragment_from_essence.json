@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "mysticalagriculture" },
+    { "type": "neoforge:mod_loaded", "modid": "draconicevolution" },
+    { "type": "mysticalagriculture:crop_enabled", "crop": "draconicascension:chaos" }
+  ],
+  "category": "misc",
+  "ingredients": [
+    "mysticalagriculture:chaos_essence",
+    "mysticalagriculture:chaos_essence",
+    "mysticalagriculture:chaos_essence",
+    "mysticalagriculture:chaos_essence",
+    "mysticalagriculture:chaos_essence",
+    "mysticalagriculture:chaos_essence",
+    "mysticalagriculture:chaos_essence",
+    "mysticalagriculture:chaos_essence",
+    "mysticalagriculture:chaos_essence"
+  ],
+  "result": { "id": "draconicevolution:medium_chaos_frag", "count": 1 }
+}

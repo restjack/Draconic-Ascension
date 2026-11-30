@@ -47,6 +47,9 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.solar.SolarCrystals.register(modBus, container); // Solar Crystal (1.5.0)
         dev.restjack.draconicascension.injector.InjectorKits.register(modBus); // Fusion Injector Upgrade Kits (1.6.0)
         dev.restjack.draconicascension.soulbound.Soulbound.register(modBus, container); // Soulbound module (1.6.0)
+        // Chaos crop: Mystical Agriculture types stay in chaoscrop.ma / chaoscrop.agritech, so only call it with MA there
+        if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
+            dev.restjack.draconicascension.chaoscrop.ChaosCrop.register(modBus, container);
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
             dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.register(modBus);

@@ -1,0 +1,21 @@
+{
+  "type": "agritechevolved:crop",
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "mysticalagriculture" },
+    { "type": "neoforge:mod_loaded", "modid": "draconicevolution" },
+    { "type": "neoforge:mod_loaded", "modid": "agritechevolved" },
+    { "type": "mysticalagriculture:crop_enabled", "crop": "draconicascension:chaos" }
+  ],
+  "seed": "mysticalagriculture:chaos_seeds",
+  "soils": [
+    "draconicascension:chaos_crux"
+  ],
+  "drops": [
+    {
+      "item": "mysticalagriculture:chaos_essence",
+      "min": 9,
+      "max": 9,
+      "chance": 1.0
+    }
+  ]
+}

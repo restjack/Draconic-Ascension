@@ -1,0 +1,8 @@
+{
+  "values": {
+    "draconicascension:chaos_crux": {
+      "neoforge:conditions": [ { "type": "neoforge:mod_loaded", "modid": "mysticalagriculture" } ],
+      "value": { "growth_modifier": 1.0 }
+    }
+  }
+}

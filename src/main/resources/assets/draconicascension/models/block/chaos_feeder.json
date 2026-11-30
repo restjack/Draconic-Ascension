@@ -1,0 +1,66 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "body": "draconicevolution:block/infused_obsidian",
+    "panel": "draconicevolution:block/chaos_crystal",
+    "particle": "draconicevolution:block/infused_obsidian"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "down": { "uv": [0, 0, 16, 16], "texture": "#body", "cullface": "down" },
+        "up": { "uv": [0, 0, 16, 16], "texture": "#body", "cullface": "up" },
+        "north": { "uv": [0, 0, 16, 16], "texture": "#body", "cullface": "north" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#body", "cullface": "south" },
+        "west": { "uv": [0, 0, 16, 16], "texture": "#body", "cullface": "west" },
+        "east": { "uv": [0, 0, 16, 16], "texture": "#body", "cullface": "east" }
+      }
+    },
+    {
+      "from": [3, 3, -0.5],
+      "to": [13, 13, 0],
+      "faces": {
+        "north": { "uv": [3, 3, 13, 13], "texture": "#panel" },
+        "up": { "uv": [3, 0, 13, 0.5], "texture": "#panel" },
+        "down": { "uv": [3, 0, 13, 0.5], "texture": "#panel" },
+        "west": { "uv": [0, 3, 0.5, 13], "texture": "#panel" },
+        "east": { "uv": [0, 3, 0.5, 13], "texture": "#panel" }
+      }
+    },
+    {
+      "from": [3, 3, 16],
+      "to": [13, 13, 16.5],
+      "faces": {
+        "south": { "uv": [3, 3, 13, 13], "texture": "#panel" },
+        "up": { "uv": [3, 0, 13, 0.5], "texture": "#panel" },
+        "down": { "uv": [3, 0, 13, 0.5], "texture": "#panel" },
+        "west": { "uv": [0, 3, 0.5, 13], "texture": "#panel" },
+        "east": { "uv": [0, 3, 0.5, 13], "texture": "#panel" }
+      }
+    },
+    {
+      "from": [-0.5, 3, 3],
+      "to": [0, 13, 13],
+      "faces": {
+        "west": { "uv": [3, 3, 13, 13], "texture": "#panel" },
+        "up": { "uv": [0, 3, 0.5, 13], "texture": "#panel" },
+        "down": { "uv": [0, 3, 0.5, 13], "texture": "#panel" },
+        "north": { "uv": [0, 3, 0.5, 13], "texture": "#panel" },
+        "south": { "uv": [0, 3, 0.5, 13], "texture": "#panel" }
+      }
+    },
+    {
+      "from": [16, 3, 3],
+      "to": [16.5, 13, 13],
+      "faces": {
+        "east": { "uv": [3, 3, 13, 13], "texture": "#panel" },
+        "up": { "uv": [0, 3, 0.5, 13], "texture": "#panel" },
+        "down": { "uv": [0, 3, 0.5, 13], "texture": "#panel" },
+        "north": { "uv": [0, 3, 0.5, 13], "texture": "#panel" },
+        "south": { "uv": [0, 3, 0.5, 13], "texture": "#panel" }
+      }
+    }
+  ]
+}

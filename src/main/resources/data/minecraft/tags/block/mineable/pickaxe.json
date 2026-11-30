@@ -83,6 +83,14 @@
     {
       "id": "draconicascension:chaotic_rift_magnet",
       "required": false
+    },
+    {
+      "id": "draconicascension:chaos_crux",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaos_feeder",
+      "required": false
     }
   ]
 }
