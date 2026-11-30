@@ -1,0 +1,31 @@
+{
+  "name": "Compact Generator",
+  "icon": "draconicascension:draconic_compact_generator",
+  "category": "draconicevolution:energy_network",
+  "sortnum": 21,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A fuel generator in four tiers. It burns fuel into OP and pushes it into every block next to it that takes power.$(br2)Normal output: Drake $(l)512$(), Wyvern $(l)2,048$(), Draconic $(l)8,192$(), Chaotic $(l)32,768$() OP/t. Fuel value: 50 / 60 / 70 / 80 OP per burn tick (coal is 1,600 burn ticks, lava 20 per mB)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Fuel",
+      "text": "$(l)Drake and Wyvern$() burn anything a furnace burns, from 4 fuel slots; hoppers and pipes fill them from any side.$(br2)$(l)Draconic and Chaotic$() burn fluid from a tank (16,000 / 32,000 mB): pipes, a bucket in the top slot of its screen, or right-click with a bucket. Lava works out of the box."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Modes",
+      "text": "Eco Plus 0.25x output / 2x fuel value, Eco 0.5x / 1.5x, Normal 1x / 1x, Performance 1.5x / 0.75x, Performance Plus 2x / 0.5x. More output burns fuel faster for less OP each.$(br2)Full rate until the buffer is 75% full, then slower; nothing burns once it is full. Redstone control, a charge slot, comparator output."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "draconicascension:generator/drake_compact_generator"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Upgrades",
+      "text": "Each tier is made by fusion from the tier below (see JEI), which keeps its mode, redstone setting, stored OP and tank.$(br2)Server config: $(l)draconicascension-generator.toml$(). Pack makers: fluid fuel values go in the data map $(l)draconicascension:fluid_fuels$()."
+    }
+  ]
+}

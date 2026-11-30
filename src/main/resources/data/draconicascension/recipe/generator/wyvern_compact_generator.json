@@ -1,0 +1,42 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:drake_compact_generator",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_block"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_block"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_block"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_block"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:wyvern_compact_generator"
+  },
+  "techLevel": "wyvern",
+  "totalEnergy": 16000000
+}

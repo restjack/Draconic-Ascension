@@ -1,0 +1,251 @@
+package dev.restjack.draconicascension.generator.client;
+
+import com.brandon3055.brandonscore.client.BCGuiTextures;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit;
+import com.brandon3055.brandonscore.client.gui.InfoPanel;
+import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
+import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiFluidTank;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
+import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
+import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
+import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
+import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.generator.CompactGeneratorTile;
+import dev.restjack.draconicascension.generator.GeneratorLogic;
+import dev.restjack.draconicascension.generator.GeneratorMenu;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
+import static dev.restjack.draconicascension.generator.GeneratorLogic.*;
+
+/**
+ * Compact Generator screen, 236 x 206 (style rule: fits 320 x 240, a tooltip on every control, a status message on
+ * every click): energy bar and charge slot on the left; fuel slots (Drake, Wyvern) or the tank with bucket slots
+ * (Draconic, Chaotic); five mode buttons (picked = green, others grey with a red corner); a stats box; theme, info and
+ * redstone buttons in the corner; the player inventory; a status line above it.
+ */
+public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
+    private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.compact_generator");
+    private static final int W = 236, H = 206;
+    private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE;
+    private static final String[] MODE_SHORT = {"E+", "E", "N", "P", "P+"};
+    private static final String[] RS_KEYS = {"always", "high", "low", "never"};
+
+    private CompactGeneratorTile tile;
+    private Supplier<Component> flash;
+    private long flashUntil;
+
+    @Override
+    public GuiElement<?> createRootElement(ModularGui gui) {
+        GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
+        GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
+        Constraints.bind(bg, root.getContentElement());
+        return root;
+    }
+
+    private void show(Component c) {
+        show(() -> c);
+    }
+
+    private void show(Supplier<Component> c) {
+        flash = c;
+        flashUntil = System.currentTimeMillis() + 2500;
+    }
+
+    private static String key(String k) {
+        return "screen.draconicascension.compact_generator." + k;
+    }
+
+    @Override
+    public void buildGui(ModularGui gui, ContainerScreenAccess<GeneratorMenu> screenAccess) {
+        gui.initStandardGui(W, H);
+        GeneratorMenu menu = screenAccess.getMenu();
+        tile = menu.tile;
+        GuiElement<?> root = gui.getRoot();
+        TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
+        int t = tile.tier();
+
+        InfoPanel info = InfoPanel.create(root);
+        info.labeledValue(TOOLKIT.translate("info.normal").withStyle(ChatFormatting.GOLD),
+                () -> Component.literal(num(modeOutput(tile.tuning(), t, NORMAL)) + " OP/t").withStyle(ChatFormatting.GRAY));
+        info.labeledValue(TOOLKIT.translate("info.fuel").withStyle(ChatFormatting.GOLD),
+                () -> Component.literal(tile.tuning().opPerBurnTick()[t] + " OP").withStyle(ChatFormatting.GRAY));
+        info.labeledValue(TOOLKIT.translate("info.kind").withStyle(ChatFormatting.GOLD),
+                () -> TOOLKIT.translate(burnsFluid(t) ? "info.kind.fluid" : "info.kind.solid").withStyle(ChatFormatting.GRAY));
+
+        ButtonRow corner = ButtonRow.topRightInside(root, Direction.LEFT, 3, 3).setSpacing(1);
+        corner.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::show));
+        corner.addButton(e -> ScreenKit.infoButton(TOOLKIT, e, info, this::show));
+        corner.addButton(e -> {
+            GuiButton b = TOOLKIT.createRSSwitch(e, tile);
+            b.setTooltip(() -> List.of(TOOLKIT.translate("redstone"), TOOLKIT.translate("redstone." + RS_KEYS[tile.getRSMode().index]).withStyle(ChatFormatting.GOLD),
+                    TOOLKIT.translate("redstone.info").withStyle(ChatFormatting.GRAY)));
+            // the switch changes the mode itself; the line shows the mode once it has changed
+            b.onClick(() -> show(() -> TOOLKIT.translate("redstone").append(": ")
+                    .append(TOOLKIT.translate("redstone." + RS_KEYS[tile.getRSMode().index]).withStyle(ChatFormatting.GOLD))));
+            return b;
+        });
+
+        // Player inventory and the status line above it.
+        var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
+        playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
+        Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_CENTER, 0, -7);
+        TOOLKIT.playerInvTitle(playInv.container());
+        new StatusLine(root).constrain(LEFT, relative(root.get(LEFT), 5)).constrain(RIGHT, relative(root.get(RIGHT), -5))
+                .constrain(BOTTOM, relative(playInv.container().get(TOP), -12)).constrain(HEIGHT, literal(12));
+
+        // Energy bar down the left, charge slot under it.
+        GuiSlots charge = GuiSlots.singleSlot(root, screenAccess, menu.charge, 0)
+                .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
+                .setEmptyIcon(BCGuiTextures.get("slots/energy"))
+                .setTooltip(() -> List.of(TOOLKIT.translate("charge"), TOOLKIT.translate("charge.info").withStyle(ChatFormatting.GRAY)))
+                .constrain(LEFT, relative(root.get(LEFT), 5))
+                .constrain(TOP, relative(root.get(TOP), 78));
+        var energyBar = TOOLKIT.createEnergyBar(root, tile.opStorage);
+        energyBar.container()
+                .constrain(TOP, relative(root.get(TOP), 18))
+                .constrain(LEFT, relative(root.get(LEFT), 6))
+                .constrain(BOTTOM, relative(charge.get(TOP), -2))
+                .constrain(WIDTH, literal(14));
+
+        // Fuel.
+        if (burnsFluid(t)) {
+            GuiFluidTank.FluidTank tank = GuiFluidTank.simpleTank(root);
+            tank.tank().setCapacity(() -> (long) Math.max(1, tile.tuning().tankMb()[t])).setFluidStack(tile::clientTank);
+            tank.container().constrain(LEFT, relative(root.get(LEFT), 28)).constrain(TOP, relative(root.get(TOP), 18))
+                    .constrain(WIDTH, literal(18)).constrain(HEIGHT, literal(58));
+            GuiSlots buckets = new GuiSlots(root, screenAccess, menu.fuel, 1)
+                    .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
+                    .setTooltip(() -> List.of(TOOLKIT.translate("buckets"), TOOLKIT.translate("buckets.info").withStyle(ChatFormatting.GRAY)));
+            Constraints.placeInside(buckets, root, Constraints.LayoutPos.TOP_LEFT, 50, 18);
+        } else {
+            GuiSlots fuel = new GuiSlots(root, screenAccess, menu.fuel, 2)
+                    .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
+                    .setEmptyIcon(BCGuiTextures.get("slots/fuel"))
+                    .setTooltip(() -> List.of(TOOLKIT.translate("fuel"), TOOLKIT.translate("fuel.info").withStyle(ChatFormatting.GRAY)));
+            Constraints.placeInside(fuel, root, Constraints.LayoutPos.TOP_LEFT, 28, 18);
+        }
+
+        // Modes.
+        for (int m = 0; m < 5; m++) {
+            GuiButton b = modeButton(root, m);
+            b.constrain(LEFT, relative(root.get(LEFT), 28 + m * 20)).constrain(TOP, relative(root.get(TOP), 80));
+        }
+
+        // Stats.
+        new StatsBox(root).constrain(LEFT, relative(root.get(LEFT), 132)).constrain(RIGHT, relative(root.get(RIGHT), -5))
+                .constrain(TOP, relative(root.get(TOP), 18)).constrain(HEIGHT, literal(80));
+    }
+
+    private GuiButton modeButton(GuiElement<?> parent, int m) {
+        Supplier<Boolean> picked = () -> tile.modeIndex() == m;
+        GuiButton b = TOOLKIT.createFlat3DButton(parent, () -> Component.literal(MODE_SHORT[m]))
+                .setTooltip(() -> List.of(TOOLKIT.translate("mode." + MODE_KEYS[m]),
+                        TOOLKIT.translate("mode.output", num(modeOutput(tile.tuning(), tile.tier(), m))).withStyle(ChatFormatting.GOLD),
+                        TOOLKIT.translate("mode.fuel", String.format(java.util.Locale.ROOT, "%.1f", opPerBurnTick(tile.tuning(), tile.tier(), m)))
+                                .withStyle(ChatFormatting.AQUA),
+                        TOOLKIT.translate(picked.get() ? "mode.picked" : "mode.pick").withStyle(picked.get() ? ChatFormatting.GREEN : ChatFormatting.GRAY)))
+                .onPress(() -> {
+                    tile.sendPacketToServer(out -> out.writeByte(m), CompactGeneratorTile.PKT_MODE);
+                    show(TOOLKIT.translate("mode").append(": ").append(TOOLKIT.translate("mode." + MODE_KEYS[m]).withStyle(ChatFormatting.GOLD)));
+                })
+                .setToggleMode(picked);
+        Constraints.size(b, 18, 14);
+        new GuiRectangle(b).fill(0x7040C040).setEnabled(picked)
+                .constrain(LEFT, relative(b.get(LEFT), 1)).constrain(TOP, relative(b.get(TOP), 1))
+                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1));
+        new GuiRectangle(b).fill(0xFFD03030).setEnabled(() -> !picked.get())
+                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1))
+                .constrain(WIDTH, literal(3)).constrain(HEIGHT, literal(3));
+        return b;
+    }
+
+    // ------------------------------------------------------------------ panels
+
+    private abstract static class Panel extends GuiElement<Panel> implements BackgroundRender {
+        Panel(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        static String fit(Font font, String s, int w) {
+            if (font.width(s) <= w) return s;
+            while (s.length() > 1 && font.width(s + "...") > w) s = s.substring(0, s.length() - 1);
+            return s + "...";
+        }
+    }
+
+    /** What it makes, the mode's most, the fuel value, fuel left, the buffer and the comparator level. */
+    private class StatsBox extends Panel {
+        StatsBox(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            double x = xMin(), y = yMin(), w = xSize(), h = ySize();
+            r.borderRect(x, y, w, h, 1, BG, EDGE);
+            Font font = r.font();
+            int tw = (int) w - 6, t = tile.tier(), m = tile.modeIndex();
+            Tuning u = tile.tuning();
+            long made = tile.rate.get();
+            r.drawString(fit(font, TOOLKIT.translate(made > 0 ? "state.running" : tile.isTileEnabled() ? "state.idle" : "state.off").getString(), tw),
+                    x + 3, y + 3, made > 0 ? 0xFF55E055 : DIM, false);
+            r.drawString(fit(font, TOOLKIT.translate("making", num(made), num(modeOutput(u, t, m))).getString(), tw), x + 3, y + 13, GOLD, false);
+            r.drawString(fit(font, TOOLKIT.translate("per_fuel", String.format(java.util.Locale.ROOT, "%.1f", opPerBurnTick(u, t, m))).getString(), tw),
+                    x + 3, y + 23, AQUA, false);
+            long secs = secondsLeft(u, t, m, tile.fuelOnHand());
+            r.drawString(fit(font, TOOLKIT.translate("fuel_left", duration(secs)).getString(), tw), x + 3, y + 33, TEXT, false);
+            long stored = tile.opStorage.getOPStored(), cap = Math.max(1, tile.opStorage.getMaxOPStored());
+            r.drawString(fit(font, num(stored) + " / " + num(cap) + " OP", tw), x + 3, y + 45, TEXT, false);
+            r.rect(x + 3, y + 55, w - 6, 3, 0xFF111111);
+            r.rect(x + 3, y + 55, (w - 6) * Math.min(1, stored / (double) cap), 3, 0xFF4CCF4C);
+            if (burnsFluid(t)) {
+                var fs = tile.clientTank();
+                String fluid = fs.isEmpty() ? TOOLKIT.translate("tank.empty").getString() : fs.getHoverName().getString() + " " + num(fs.getAmount()) + " mB";
+                r.drawString(fit(font, fluid, tw), x + 3, y + 61, DIM, false);
+            }
+            r.drawString(fit(font, TOOLKIT.translate("comparator", tile.comparator()).getString(), tw), x + 3, Math.min(y + 71, y + h - 10), DIM, false);
+        }
+    }
+
+    /** A click's message for 2.5 s, else a hint. */
+    private class StatusLine extends Panel {
+        StatusLine(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            double x = xMin(), y = yMin(), w = xSize(), h = ySize();
+            r.borderRect(x, y, w, h, 1, BG, EDGE);
+            Component c = flash != null && System.currentTimeMillis() < flashUntil ? flash.get() : TOOLKIT.translate("hint");
+            r.drawString(fit(r.font(), c.getString(), (int) w - 6), x + 3, y + 2, flash != null && System.currentTimeMillis() < flashUntil ? TEXT : DIM, false);
+        }
+    }
+
+    public static class Screen extends ModularGuiContainer<GeneratorMenu> {
+        public Screen(GeneratorMenu menu, Inventory inv, Component title) {
+            super(menu, inv, new GeneratorScreen());
+            getModularGui().setGuiTitle(title);
+        }
+    }
+}

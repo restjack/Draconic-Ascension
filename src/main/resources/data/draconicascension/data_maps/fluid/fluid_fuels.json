@@ -1,0 +1,7 @@
+{
+  "values": {
+    "minecraft:lava": {
+      "burn_ticks_per_mb": 20
+    }
+  }
+}

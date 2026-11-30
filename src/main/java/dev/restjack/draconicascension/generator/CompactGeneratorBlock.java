@@ -1,0 +1,77 @@
+package dev.restjack.draconicascension.generator;
+
+import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+
+import java.util.List;
+
+/**
+ * Compact Generator: Draconic Evolution's generator body with a tier band, one block entity type for all four tiers.
+ * Same block states as DE's generator (facing, active), so DE's model and flame are reused as they are.
+ */
+public class CompactGeneratorBlock extends EntityBlockBCore {
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+    public final int tier;
+
+    public CompactGeneratorBlock(Properties properties, int tier) {
+        super(properties);
+        this.tier = tier;
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(ACTIVE, false));
+        setBlockEntity(() -> CompactGenerators.TILE.get(), true);
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING, ACTIVE);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getValue(ACTIVE) ? 13 : 0;
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+        return level.getBlockEntity(pos) instanceof CompactGeneratorTile t ? t.comparator() : 0;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        GeneratorLogic.Tuning u = GeneratorConfig.tuning();
+        tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.what").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.stats",
+                GeneratorLogic.num(GeneratorLogic.modeOutput(u, tier, GeneratorLogic.NORMAL)), u.opPerBurnTick()[tier]).withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable(GeneratorLogic.burnsFluid(tier) ? "tooltip.draconicascension.compact_generator.fluid"
+                : "tooltip.draconicascension.compact_generator.solid").withStyle(ChatFormatting.DARK_GRAY));
+        var saved = stack.get(CompactGenerators.GEN_DATA.get());
+        if (saved != null) {
+            long e = saved.copyTag().getLongOr("e", 0L);
+            if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.stored", GeneratorLogic.num(e)).withStyle(ChatFormatting.AQUA));
+        }
+        super.appendHoverText(stack, tooltip);
+    }
+}

@@ -1,0 +1,58 @@
+{
+  "textures": {
+    "band": "draconicascension:block/generator/draconic_band",
+    "particle": "draconicascension:block/generator/draconic_band"
+  },
+  "elements": [
+    {
+      "from": [
+        -0.02,
+        11,
+        -0.02
+      ],
+      "to": [
+        16.02,
+        12.5,
+        16.02
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            6,
+            16,
+            10
+          ],
+          "texture": "#band"
+        },
+        "south": {
+          "uv": [
+            0,
+            6,
+            16,
+            10
+          ],
+          "texture": "#band"
+        },
+        "east": {
+          "uv": [
+            0,
+            6,
+            16,
+            10
+          ],
+          "texture": "#band"
+        },
+        "west": {
+          "uv": [
+            0,
+            6,
+            16,
+            10
+          ],
+          "texture": "#band"
+        }
+      }
+    }
+  ]
+}
