@@ -54,6 +54,7 @@ public final class DraconicAscension {
         if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
             dev.restjack.draconicascension.chaoscrop.ChaosCrop.register(modBus, container);
         dev.restjack.draconicascension.drakegear.DrakeGear.register(modBus, container); // Drake gear from Netherite (job 04)
+        dev.restjack.draconicascension.scythe.Scythes.register(modBus, container); // Draconic Scythe + Looting modules (job 10)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
             dev.restjack.draconicascension.generator.client.GeneratorClient.register(modBus);

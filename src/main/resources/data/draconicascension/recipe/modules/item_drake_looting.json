@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IEI",
+    "RBR",
+    "IEI"
+  ],
+  "key": {
+    "I": "#c:ingots/iron",
+    "E": "#c:gems/emerald",
+    "R": "minecraft:rabbit_foot",
+    "B": "draconicevolution:module_core"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:item_drake_looting"
+  }
+}
