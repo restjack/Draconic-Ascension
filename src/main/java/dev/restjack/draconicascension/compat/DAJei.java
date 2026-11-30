@@ -14,14 +14,17 @@ import mezz.jei.api.recipe.types.IRecipeHolderType;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 import java.util.Optional;
 
-/** JEI: the "+" on a fusion recipe sets the Fusion Conductor's recipe lock (moves no items), plus its info page. */
+/** JEI: the "+" on a fusion recipe sets the Fusion Conductor's recipe lock (moves no items), plus an info page per item family. */
 @JeiPlugin
 public class DAJei implements IModPlugin {
     static final IRecipeHolderType<IFusionRecipe> FUSION = com.brandon3055.draconicevolution.integration.jei.DEJeiPlugin.FUSION;
@@ -53,5 +56,12 @@ public class DAJei implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addIngredientInfo(DAContent.FUSION_CONDUCTOR.get(), FusionConductor.JEI_INFO);
+        // one Information page per item family (all tiers share it), text from the lang file
+        for (Item item : BuiltInRegistries.ITEM) {
+            Identifier id = BuiltInRegistries.ITEM.getKey(item);
+            if (!id.getNamespace().equals(DraconicAscension.MODID)) continue;
+            String family = JeiInfo.family(id.getPath());
+            if (family != null) registration.addIngredientInfo(item, Component.translatable(JeiInfo.KEY + family));
+        }
     }
 }

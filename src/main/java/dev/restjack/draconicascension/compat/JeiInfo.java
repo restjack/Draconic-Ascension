@@ -1,0 +1,24 @@
+package dev.restjack.draconicascension.compat;
+
+import java.util.List;
+
+/**
+ * Which JEI Information page an item shows: one page per item family, shared by all its tiers. The family is the item
+ * id with "item_" and the tier prefix taken off; the text is lang key {@code jei.draconicascension.info.<family>}.
+ * No JEI or Minecraft types, so JeiInfoTest can check every item has a page.
+ */
+public final class JeiInfo {
+    public static final String KEY = "jei.draconicascension.info.";
+    private static final List<String> TIERS = List.of("drake_", "wyvern_", "draconic_", "chaotic_", "creative_");
+    private static final List<String> DRAKE_GEAR = List.of("bow", "chestpiece", "pickaxe", "sword");
+
+    private JeiInfo() {}
+
+    /** The family of item id path {@code path}, or null when it has its own info page (the Fusion Conductor). */
+    public static String family(String path) {
+        if (path.equals("fusion_conductor")) return null;
+        String p = path.startsWith("item_") ? path.substring(5) : path;
+        for (String t : TIERS) if (p.startsWith(t)) { p = p.substring(t.length()); break; }
+        return DRAKE_GEAR.contains(p) ? "drake_gear" : p;
+    }
+}

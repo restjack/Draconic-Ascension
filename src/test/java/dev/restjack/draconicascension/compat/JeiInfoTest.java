@@ -1,0 +1,52 @@
+package dev.restjack.draconicascension.compat;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+/** Every DA item (one item model per item) has a JEI Information page, and every page's text is used. */
+class JeiInfoTest {
+    private static Path res(String path) throws Exception {
+        return Path.of(JeiInfoTest.class.getClassLoader().getResource(path).toURI());
+    }
+
+    @Test
+    void everyItemHasInfoText() throws Exception {
+        JsonObject lang = JsonParser.parseString(Files.readString(res("assets/draconicascension/lang/en_us.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        List<String> items;
+        try (Stream<Path> s = Files.list(res("assets/draconicascension/items"))) {
+            items = s.map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".json")).map(n -> n.substring(0, n.length() - 5)).toList();
+        }
+        assertFalse(items.isEmpty());
+        Set<String> used = new HashSet<>();
+        for (String item : items) {
+            String family = JeiInfo.family(item);
+            if (family == null) continue;
+            assertTrue(lang.has(JeiInfo.KEY + family), item + " -> missing lang key " + JeiInfo.KEY + family);
+            assertFalse(lang.get(JeiInfo.KEY + family).getAsString().isBlank(), JeiInfo.KEY + family);
+            used.add(JeiInfo.KEY + family);
+        }
+        for (String key : lang.keySet())
+            if (key.startsWith(JeiInfo.KEY)) assertTrue(used.contains(key), key + " matches no item");
+    }
+
+    @Test
+    void familyStripsTierAndItemPrefix() {
+        assertEquals("solar_crystal", JeiInfo.family("chaotic_solar_crystal"));
+        assertEquals("rift_void_crystal", JeiInfo.family("creative_rift_void_crystal"));
+        assertEquals("looting", JeiInfo.family("item_drake_looting"));
+        assertEquals("soulbound", JeiInfo.family("item_wyvern_soulbound"));
+        assertEquals("drake_gear", JeiInfo.family("drake_chestpiece"));
+        assertEquals("rift_meter", JeiInfo.family("rift_meter"));
+        assertNull(JeiInfo.family("fusion_conductor"));
+    }
+}
