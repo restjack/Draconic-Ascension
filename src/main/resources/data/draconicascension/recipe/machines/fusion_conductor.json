@@ -3,6 +3,10 @@
     {
       "type": "draconicevolution:config",
       "key": "fusionConductor"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "machines"
     }
   ],
   "type": "draconicevolution:fusion_crafting",

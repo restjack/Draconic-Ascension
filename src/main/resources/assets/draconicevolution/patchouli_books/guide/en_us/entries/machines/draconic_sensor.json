@@ -10,6 +10,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Not craftable yet",
+      "text": "This feature is still being tested, so on most servers its recipe is switched off and it can't be crafted yet.$(br2)Server owners: set $(l)sensor = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
+    },
+    {
+      "type": "patchouli:text",
       "text": "$(thing)Drake$(): rain, thunder or a time window, under a roof too.$(br)$(thing)Wyvern$(): + mobs and players up to 8 blocks out, strength by count.$(br)$(thing)Draconic$(): + 32 blocks, items on the ground, a filter list, the Seen list, a comparator, Jade.$(br)$(thing)Chaotic$(): + 64 blocks, a whole Ward, energy levels (core, reactor, Rift store)."
     },
     {

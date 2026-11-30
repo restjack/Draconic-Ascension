@@ -12,6 +12,8 @@ item_ids:
 
 # Mob Grinder Tiers
 
+**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `mobGrinder = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
+
 Three stronger versions of the [Mob Grinder](grinder.md). They work the same way: the kill zone is in front of the face, the filter picks what to kill, drops go into touching inventories and XP goes into a tank. Each tier has a bigger zone, gives Looting, strikes faster and holds far more XP.
 
 | Tier | Largest zone | Looting | Kills a second | XP tank | OP per health point |
@@ -39,8 +41,8 @@ XP orbs near the zone go into the tank. Take or store levels in the screen (1 le
 
 Each tier is made by fusion from the tier below. Wyvern starts from Draconic's own Mob Grinder: its stored XP, filter, OP, weapon and power item go into the new grinder (its tooltip shows the XP). The Wyvern tank holds 50,000 points, so all of Draconic's 8,192 fits; if a server sets a smaller tank, XP above it is lost. From Wyvern up, the filter, settings, OP and XP go with it, and also stay on the item when it is broken.
 
-<Recipe id="draconicascension:grinder/wyvern_mob_grinder" />
-<Recipe id="draconicascension:grinder/draconic_mob_grinder" />
-<Recipe id="draconicascension:grinder/chaotic_mob_grinder" />
+<Recipe id="draconicascension:grinder/wyvern_mob_grinder" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:grinder/draconic_mob_grinder" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:grinder/chaotic_mob_grinder" fallbackText="This recipe is switched off on this server." />
 
 Server owners: every number is in `serverconfig/draconicascension-grinder.toml` inside the world folder; players see the server's numbers. Draconic's player switch and blacklist for the grinder apply to these too.

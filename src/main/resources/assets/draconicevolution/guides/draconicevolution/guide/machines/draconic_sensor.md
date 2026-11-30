@@ -13,6 +13,8 @@ item_ids:
 
 # Draconic Sensor
 
+**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `sensor = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
+
 A **Draconic Sensor** turns one thing it watches into redstone on every side. It takes the place of Draconic's Rain Sensor and Entity Detectors and uses no power. Pick what it watches with the button at the top of its screen; **Invert** flips the output.
 
 - **Drake:** rain, thunder, or a time window (From hour to To hour). It reads the weather of the whole dimension, so it works under a roof.

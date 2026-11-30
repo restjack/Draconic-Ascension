@@ -3,6 +3,10 @@
     {
       "type": "draconicevolution:config",
       "key": "coreMonitor"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "machines"
     }
   ],
   "type": "minecraft:crafting_shaped",

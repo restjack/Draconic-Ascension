@@ -3,7 +3,8 @@
   "neoforge:conditions": [
     { "type": "neoforge:mod_loaded", "modid": "mysticalagriculture" },
     { "type": "neoforge:mod_loaded", "modid": "draconicevolution" },
-    { "type": "mysticalagriculture:crop_enabled", "crop": "draconicascension:chaos" }
+    { "type": "mysticalagriculture:crop_enabled", "crop": "draconicascension:chaos" },
+    { "type": "draconicascension:config", "key": "chaosCrop" }
   ],
   "category": "misc",
   "ingredients": [

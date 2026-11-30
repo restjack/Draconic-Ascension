@@ -13,6 +13,8 @@ item_ids:
 
 # Advanced Dislocator Pedestal
 
+**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `pedestal = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
+
 A pedestal that opens walk-through portals to your saved points. The portals stand on a circle 3 blocks around it, each one facing the pedestal. They rise out of the floor when they open and sink back when they close, so the pedestal stays easy to reach.
 
 | Tier | Portal spots | Portal size | Other dimensions |
@@ -92,9 +94,9 @@ The 10,000,000 OP buffer fills from cables, a **Crystal Binder** link from any D
 
 It gives a redstone signal of 15 while a portal is loading or open. A comparator reads 8 while loading and 15 while open. With CC: Tweaked it is a `dislocator_pedestal` peripheral: `getPoints()`, `getSpots()`, `open(name)`, `openSpot(n)`, `close()`, `getEnergy()`, `getMaxEnergy()`, `status()`. A computer acts as the owner.
 
-<Recipe id="draconicascension:pedestal/drake_dislocator_pedestal" />
-<Recipe id="draconicascension:pedestal/wyvern_dislocator_pedestal" />
-<Recipe id="draconicascension:pedestal/draconic_dislocator_pedestal" />
-<Recipe id="draconicascension:pedestal/chaotic_dislocator_pedestal" />
+<Recipe id="draconicascension:pedestal/drake_dislocator_pedestal" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:pedestal/wyvern_dislocator_pedestal" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:pedestal/draconic_dislocator_pedestal" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:pedestal/chaotic_dislocator_pedestal" fallbackText="This recipe is switched off on this server." />
 
 Server owners: every number is in `config/draconicascension-pedestal.toml`.

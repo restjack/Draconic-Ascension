@@ -21,4 +21,4 @@ In its screen set the box (radius and offset per axis), the **mode** (all machin
 
 **Oxygen** keeps every player's air full inside the box (2,000 OP/t per player short of air). **Food** feeds hungry players once a second from food stored in the crystal (20,000 OP per food point); put food in by right-clicking the crystal with it or by hopper or pipe.
 
-<Recipe id="draconicascension:field_crystal/drake_field_crystal" />
+<Recipe id="draconicascension:field_crystal/drake_field_crystal" fallbackText="This recipe is switched off on this server." />

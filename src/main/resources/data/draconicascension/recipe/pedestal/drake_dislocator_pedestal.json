@@ -3,6 +3,10 @@
     {
       "type": "neoforge:mod_loaded",
       "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "pedestal"
     }
   ],
   "type": "minecraft:crafting_shaped",

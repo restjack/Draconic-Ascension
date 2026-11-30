@@ -13,6 +13,8 @@ item_ids:
 
 # Compact Generator
 
+**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `compactGenerator = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
+
 A fuel generator in four tiers, well above Draconic's own Generator. It burns fuel into OP and pushes it into every block next to it that takes power.
 
 | Tier | Output (Normal) | Fuel | OP per burn tick |
@@ -47,9 +49,9 @@ It runs at full rate until its buffer is 75% full, then slows down, and burns no
 
 Each tier is made by fusion from the tier below, which keeps its mode, redstone setting, stored OP and tank.
 
-<Recipe id="draconicascension:generator/drake_compact_generator" />
-<Recipe id="draconicascension:generator/wyvern_compact_generator" />
-<Recipe id="draconicascension:generator/draconic_compact_generator" />
-<Recipe id="draconicascension:generator/chaotic_compact_generator" />
+<Recipe id="draconicascension:generator/drake_compact_generator" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:generator/wyvern_compact_generator" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:generator/draconic_compact_generator" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:generator/chaotic_compact_generator" fallbackText="This recipe is switched off on this server." />
 
 Server owners: every number is in `serverconfig/draconicascension-generator.toml` in the world folder. Pack makers: fluid fuel values (burn ticks per mB) go in the data map `draconicascension:fluid_fuels`; without one, a fluid is worth its bucket's burn time / 1000.

@@ -28,6 +28,6 @@ The charger's screen lists every paired card with its owner, its state and a **R
 
 Press **K** for your charging page: which groups charge (armour, Curios, held items, inventory), pinned slots, the order, only below X%, skip batteries, pause, and the chargers your cards are paired with.
 
-<Recipe id="draconicascension:rift_charging/drake_rift_charger" />
+<Recipe id="draconicascension:rift_charging/drake_rift_charger" fallbackText="This recipe is switched off on this server." />
 
-<Recipe id="draconicascension:rift_charging/rift_link_card" />
+<Recipe id="draconicascension:rift_charging/rift_link_card" fallbackText="This recipe is switched off on this server." />
