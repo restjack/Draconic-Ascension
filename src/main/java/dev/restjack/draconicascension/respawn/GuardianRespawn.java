@@ -1,0 +1,277 @@
+package dev.restjack.draconicascension.respawn;
+
+import com.brandon3055.brandonscore.worldentity.WorldEntityHandler;
+import com.brandon3055.draconicevolution.DEConfig;
+import com.brandon3055.draconicevolution.blocks.tileentity.TileChaosCrystal;
+import com.brandon3055.draconicevolution.entity.guardian.DraconicGuardianEntity;
+import com.brandon3055.draconicevolution.entity.guardian.GuardianFightManager;
+import com.brandon3055.draconicevolution.init.DEContent;
+import com.brandon3055.draconicevolution.world.ChaosIslandFeature;
+import dev.restjack.draconicascension.DraconicAscension;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+import static dev.restjack.draconicascension.respawn.RespawnLogic.*;
+
+/**
+ * Chaos Guardian respawn. Four Chaos Summoning Crystals at the compass points around a beaten Chaos
+ * Island's centre regrow its Chaos Crystal and reset Draconic's fight, the same two steps as Draconic's op command
+ * {@code /respawn_draconic_guardian}. The player then walks to the centre to start Draconic's own spawn sequence.
+ * <p>
+ * Centres: recorded when a beaten island's Chaos Crystal is broken ({@link IslandData}, per dimension). Islands beaten
+ * before this feature are found from Draconic's island grid ({@link ChaosIslandFeature#getClosestSpawn}), which is
+ * where world generation put them, as long as {@code chaosIslandSeparation} hasn't changed since.
+ * <p>
+ * Repeat fights can be harder (config, off by default): health through a MAX_HEALTH modifier, shield through the
+ * fork's per-entity cap ({@link DraconicGuardianEntity#setMaxShield}).
+ */
+public final class GuardianRespawn {
+    private GuardianRespawn() {}
+
+    // ------------------------------------------------------------------ config (server, world/serverconfig)
+    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    public static final ModConfigSpec.BooleanValue ENABLED = B
+            .comment("Master switch: when false, Chaos Summoning Crystals do nothing.")
+            .define("enabled", true);
+    public static final ModConfigSpec.IntValue COOLDOWN_HOURS = B
+            .comment("Real-world hours after an island's Chaos Crystal is broken before that island can be summoned again.")
+            .defineInRange("cooldownHours", 24, 0, 720);
+    public static final ModConfigSpec.BooleanValue SCALE = B
+            .comment("Make repeat fights on the same island harder (more health and shield). Off: every fight is the same, like the vanilla Ender Dragon.")
+            .define("scaleRepeatFights", false);
+    public static final ModConfigSpec.IntValue SCALE_STEP = B
+            .comment("With scaleRepeatFights: extra health and shield, in percent, for each repeat fight on an island.")
+            .defineInRange("scaleStepPercent", 25, 0, 1000);
+    public static final ModConfigSpec.IntValue SCALE_CAP = B
+            .comment("With scaleRepeatFights: the most extra health and shield, in percent.")
+            .defineInRange("scaleCapPercent", 100, 0, 10_000);
+    public static final ModConfigSpec SPEC = B.build();
+
+    // ------------------------------------------------------------------ block + item
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, MODID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
+
+    public static final DeferredHolder<Block, SummoningCrystalBlock> CRYSTAL = BLOCKS.register("chaos_summoning_crystal",
+            id -> new SummoningCrystalBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
+                    .mapColor(MapColor.COLOR_RED).strength(3F, 1200F).noOcclusion().lightLevel(s -> 10).sound(SoundType.AMETHYST)));
+    public static final DeferredHolder<Item, BlockItem> ITEM = ITEMS.register("chaos_summoning_crystal",
+            id -> new BlockItem(CRYSTAL.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))
+                    .useBlockDescriptionPrefix().rarity(Rarity.EPIC)));
+
+    private static final Identifier HEALTH_ID = Identifier.fromNamespaceAndPath(MODID, "repeat_fight_health");
+
+    public static void register(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, SPEC, MODID + "-guardian.toml");
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, GuardianRespawn::onBreak);
+        NeoForge.EVENT_BUS.addListener(GuardianRespawn::onJoin);
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> tickRituals());
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> RITUALS.clear());
+    }
+
+    // ------------------------------------------------------------------ remembering centres
+
+    private static void onBreak(BreakBlockEvent event) {
+        if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)) return;
+        if (!(level.getBlockEntity(event.getPos()) instanceof TileChaosCrystal tile)) return;
+        if (tile.parentPos.notNull()) {
+            if (!(level.getBlockEntity(tile.parentPos.get()) instanceof TileChaosCrystal parent)) return;
+            tile = parent;
+        }
+        boolean creative = event.getPlayer() != null && event.getPlayer().getAbilities().instabuild;
+        if (!tile.guardianDefeated.get() && !creative) return; // Draconic refuses the break: the guardian still lives
+        BlockPos c = tile.getBlockPos();
+        IslandData data = IslandData.get(level);
+        data.store.recordBroken(c.getX(), c.getY(), c.getZ(), System.currentTimeMillis());
+        data.changed();
+        DraconicAscension.LOG.info("Chaos Island centre recorded in {} (crystal broken)", level.dimension().identifier());
+    }
+
+    /** The island centre a crystal at {@code pos} belongs to: a recorded one, else Draconic's grid point. Null if none fits. */
+    private static BlockPos findCentre(ServerLevel level, BlockPos pos) {
+        IslandData data = IslandData.get(level);
+        for (IslandStore.Island i : data.store.near(pos.getX(), pos.getZ(), MAX_DIST + AXIS_TOLERANCE))
+            if (compassPoint(pos.getX() - i.x, pos.getY() - i.y, pos.getZ() - i.z) != null) return new BlockPos(i.x, i.y, i.z);
+        if (level.dimension() != Level.END) return null;
+        ChunkPos spawn = ChaosIslandFeature.getClosestSpawn(new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4));
+        if (spawn.x() == 0 && spawn.z() == 0) return null; // the main End island has no Chaos Island
+        BlockPos grid = spawn.getBlockAt(0, DEConfig.chaosIslandYPosition, 0);
+        if (compassPoint(pos.getX() - grid.getX(), pos.getY() - grid.getY(), pos.getZ() - grid.getZ()) == null) return null;
+        return islandBelow(level, grid) ? grid : null;
+    }
+
+    /** True if there is island (any block) under a grid centre, so a changed separation doesn't summon over the void. */
+    private static boolean islandBelow(ServerLevel level, BlockPos centre) {
+        for (int dy = 0; dy <= 40; dy++) if (!level.getBlockState(centre.below(dy)).isAir()) return true;
+        return false;
+    }
+
+    private static boolean crystalOrFightAt(ServerLevel level, BlockPos c) {
+        for (int dy = -2; dy <= 2; dy++) {
+            BlockState s = level.getBlockState(c.above(dy));
+            if (s.is(DEContent.CHAOS_CRYSTAL.get()) || s.is(DEContent.CHAOS_CRYSTAL_PART.get())) return true;
+        }
+        return WorldEntityHandler.getWorldEntities().stream()
+                .anyMatch(e -> e instanceof GuardianFightManager f && c.equals(f.getArenaOrigin()) && e.getLevel() == level);
+    }
+
+    // ------------------------------------------------------------------ the ritual
+
+    private record Ritual(ServerLevel level, BlockPos centre, Map<Point, BlockPos> crystals, int[] ticks) {}
+
+    private static final Map<String, Ritual> RITUALS = new HashMap<>();
+
+    private static String key(ServerLevel level, BlockPos c) {
+        return level.dimension().identifier() + "|" + c.asLong();
+    }
+
+    private static void hint(Player player, String key, Object... args) {
+        if (player instanceof ServerPlayer sp)
+            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.guardian_respawn." + key, args).withStyle(ChatFormatting.LIGHT_PURPLE));
+    }
+
+    /** Called when a summoning crystal is placed or right-clicked. Starts the ritual if everything is in place. */
+    static void tryStart(ServerLevel level, BlockPos pos, Player player) {
+        if (!ENABLED.get()) { hint(player, "disabled"); return; }
+        BlockPos c = findCentre(level, pos);
+        if (c == null) { hint(player, "off_centre"); return; }
+        if (crystalOrFightAt(level, c)) { hint(player, "not_beaten"); return; }
+        if (RITUALS.containsKey(key(level, c))) { hint(player, "running"); return; }
+        IslandStore.Island island = IslandData.get(level).store.get(c.getX(), c.getY(), c.getZ());
+        long left = cooldownLeft(island == null ? 0 : island.brokenAt, System.currentTimeMillis(), COOLDOWN_HOURS.get());
+        if (left > 0) { hint(player, "cooldown", formatLeft(left)); return; }
+
+        Map<Point, BlockPos> found = new EnumMap<>(Point.class);
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-MAX_DIST, -MAX_DY, -MAX_DIST), c.offset(MAX_DIST, MAX_DY, MAX_DIST))) {
+            if (!level.getBlockState(p).is(CRYSTAL.get())) continue;
+            Point pt = compassPoint(p.getX() - c.getX(), p.getY() - c.getY(), p.getZ() - c.getZ());
+            if (pt != null) found.putIfAbsent(pt, p.immutable());
+        }
+        if (!allFour(found.keySet())) { hint(player, "count", covered(found.keySet())); return; }
+
+        RITUALS.put(key(level, c), new Ritual(level, c, found, new int[]{0}));
+        level.playSound(null, c, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 4F, 0.8F);
+        hint(player, "started");
+    }
+
+    private static void tickRituals() {
+        for (Iterator<Ritual> it = RITUALS.values().iterator(); it.hasNext(); ) {
+            Ritual r = it.next();
+            int t = ++r.ticks()[0];
+            boolean intact = r.crystals().values().stream().allMatch(p -> r.level().getBlockState(p).is(CRYSTAL.get()));
+            if (!intact) {
+                it.remove();
+                tell(r, "broken");
+                continue;
+            }
+            if (t % 2 == 0) beams(r, t);
+            if (t < RITUAL_TICKS) continue;
+            it.remove();
+            finish(r);
+        }
+    }
+
+    /** Particles from each crystal toward the centre; the front of each beam moves in as the ritual runs. */
+    private static void beams(Ritual r, int t) {
+        double cx = r.centre().getX() + 0.5, cy = r.centre().getY() + 0.5, cz = r.centre().getZ() + 0.5;
+        double reach = Math.min(1.0, t / (double) (RITUAL_TICKS - 20));
+        for (BlockPos p : r.crystals().values()) {
+            double sx = p.getX() + 0.5, sy = p.getY() + 0.7, sz = p.getZ() + 0.5;
+            for (int i = 0; i <= 12; i++) {
+                double f = reach * i / 12.0;
+                r.level().sendParticles(ParticleTypes.END_ROD, sx + (cx - sx) * f, sy + (cy - sy) * f, sz + (cz - sz) * f, 1, 0, 0, 0, 0);
+            }
+        }
+        if (t > RITUAL_TICKS - 20) r.level().sendParticles(ParticleTypes.REVERSE_PORTAL, cx, cy, cz, 20, 0.6, 0.6, 0.6, 0.05);
+    }
+
+    private static void finish(Ritual r) {
+        ServerLevel level = r.level();
+        BlockPos c = r.centre();
+        if (crystalOrFightAt(level, c)) { tell(r, "not_beaten"); return; }
+        for (BlockPos p : r.crystals().values()) level.removeBlock(p, false);
+        // the same steps as Draconic's world generation and TileChaosCrystal.detonate: place, validate, new fight
+        level.setBlock(c, DEContent.CHAOS_CRYSTAL.get().defaultBlockState(), 3);
+        if (level.getBlockEntity(c) instanceof TileChaosCrystal tile) {
+            tile.onValidPlacement();
+            tile.guardianDefeated.set(false);
+        }
+        WorldEntityHandler.addWorldEntity(level, new GuardianFightManager(c));
+        IslandData data = IslandData.get(level);
+        IslandStore.Island island = data.store.getOrAdd(c.getX(), c.getY(), c.getZ());
+        island.fights++;
+        data.changed();
+        level.playSound(null, c, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 4F, 0.6F);
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5, 1, 0, 0, 0, 0);
+        tell(r, "done");
+        DraconicAscension.LOG.info("Chaos Guardian respawn ritual done in {} (fight {} on that island)", level.dimension().identifier(), island.fights);
+    }
+
+    /** Chat line to every player within 128 blocks of the centre. */
+    private static void tell(Ritual r, String key) {
+        Component msg = Component.translatable("msg.draconicascension.guardian_respawn." + key).withStyle(ChatFormatting.LIGHT_PURPLE);
+        BlockPos c = r.centre();
+        for (ServerPlayer p : r.level().players())
+            if (p.distanceToSqr(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5) < 128 * 128) p.sendSystemMessage(msg);
+    }
+
+    // ------------------------------------------------------------------ repeat-fight scaling
+
+    private static void onJoin(EntityJoinLevelEvent event) {
+        if (event.loadedFromDisk() || !(event.getEntity() instanceof DraconicGuardianEntity g) || !(event.getLevel() instanceof ServerLevel level)) return;
+        BlockPos origin = g.getArenaOrigin();
+        if (origin == null) return;
+        IslandStore.Island island = IslandData.get(level).store.get(origin.getX(), origin.getY(), origin.getZ());
+        int bonus = bonusPercent(SCALE.get(), island == null ? 1 : island.fights, SCALE_STEP.get(), SCALE_CAP.get());
+        if (bonus <= 0) return;
+        AttributeInstance health = g.getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) {
+            health.addOrReplacePermanentModifier(new AttributeModifier(HEALTH_ID, bonus / 100.0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+            g.setHealth(g.getMaxHealth());
+        }
+        g.setMaxShield((float) (DEConfig.guardianShield * multiplier(bonus)));
+        DraconicAscension.LOG.info("Chaos Guardian repeat fight {}: +{}% health and shield", island.fights, bonus);
+    }
+}

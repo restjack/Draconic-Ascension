@@ -83,6 +83,10 @@
     {
       "id": "draconicascension:chaotic_rift_magnet",
       "required": false
+    },
+    {
+      "id": "draconicascension:chaos_summoning_crystal",
+      "required": false
     }
   ]
 }

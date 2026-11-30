@@ -2259,5 +2259,15 @@
   "tooltip.draconicascension.soulbound": "The piece it is installed in stays with you when you die: it comes back in its slot when you respawn, and never drops or lands in a grave.",
   "tooltip.draconicascension.soulbound.cost": "Costs %s OP from that piece each time it keeps it. Fits Wyvern, Draconic and Chaotic gear, one per piece.",
   "msg.draconicascension.soulbound.kept": "Soulbound kept %s piece(s) for you",
-  "msg.draconicascension.soulbound.no_power": "%s soulbound piece(s) had less than %s OP and dropped"
+  "msg.draconicascension.soulbound.no_power": "%s soulbound piece(s) had less than %s OP and dropped",
+  "block.draconicascension.chaos_summoning_crystal": "Chaos Summoning Crystal",
+  "msg.draconicascension.guardian_respawn.disabled": "Chaos Guardian respawning is turned off on this server",
+  "msg.draconicascension.guardian_respawn.off_centre": "Not at a compass point of a beaten Chaos Island: place it due north, east, south or west of the old crystal, 3 to 12 blocks out",
+  "msg.draconicascension.guardian_respawn.not_beaten": "This island's Chaos Crystal or Guardian fight is still here: beat it first",
+  "msg.draconicascension.guardian_respawn.running": "The ritual is already running",
+  "msg.draconicascension.guardian_respawn.cooldown": "This island can be summoned again in %s",
+  "msg.draconicascension.guardian_respawn.count": "%s of 4 compass points have a summoning crystal",
+  "msg.draconicascension.guardian_respawn.started": "The summoning crystals wake...",
+  "msg.draconicascension.guardian_respawn.broken": "A summoning crystal was removed: the ritual stopped",
+  "msg.draconicascension.guardian_respawn.done": "The Chaos Crystal regrows. Walk to the centre of the island to start the fight."
 }
