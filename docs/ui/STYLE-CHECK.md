@@ -24,6 +24,8 @@ Shared fix for every screen: `ScreenKit` (new, `dev.restjack.draconicascension.S
 | Ward Crystal | 312x236 | yes | yes | partly → **yes**, **except** a click on the map margin outside any chunk | yes | shrinking (about 15 places) → **fixed**; text is trimmed, not scaled. Wards list columns re-spaced. Coordinates of ±10,000 or more and stats of 10,000+/min are trimmed, full in the tooltip |
 | Crystal Catalyst | 312x236 | yes | yes | partly → **yes** (theme, info, empty graph click, loading) | yes | names cut at 80 px → **fixed** (wider columns, colour square for "fed by", kind tags on the graph); alerts **wrap to 2 lines**; very long modded names are trimmed, full in the row/node tooltip |
 | Fusion Conductor | 226x276 → **320x216** | no → **yes** | yes (+ batch -/+ wording) | partly → **yes** (lock set/clear, batch -/+, no-core cases, theme, info) | yes (`DEToggles`) | legend drops entries → **wraps to 2 rows**; status text area 4 lines |
+| Advanced Dislocator Pedestal (job 06, new) | **316x236**, 5 pages | yes | **every control** (rows, ring segments, slots, column headers by hover position) | **every click** (status box; server errors and "added N" come back in it) | tabs and toggles green / grey + red corner (`GadgetView.toggle`); tick boxes green / grey + red corner | names trimmed with "…" (full in the row tooltip); extreme coordinates trimmed in the Points details, full in the tooltip |
+| Pedestal radial wheel (job 06, new) | **220x236**, no window | yes | every segment, the middle, the status box | every click, also between segments ("Nothing there") | n/a | labels: full names up to 4 spots, 6 letters up to 10, icon only above 10 (full name in the tooltip); the 200 px status box trims a few long messages (full on hover) |
 
 ## Points not fully met
 
@@ -33,4 +35,5 @@ Shared fix for every screen: `ScreenKit` (new, `dev.restjack.draconicascension.S
   - extreme coordinates (±10,000 and up) in the Rift Network list and the Ward lists
   - Ward stats of 10,000+/min
   - 3+ line Catalyst alerts with very long modded names
+- **Pedestal screens (job 06):** not exported yet (the export can't run on Tower); `PedestalShots` adds 9 shots (5 pages at Wyvern, the wheel at Drake / Draconic / Chaotic, One portal mode). A click on the Portals page's small ring between segments says "Nothing there"; the bars of the 60 s graph give no click message (no click there).
 - **Text widths:** the agents checked these with Minecraft's font table, not in game. The screenshots show no cut or shrunk text at the sample values, but extreme values or long names need a look in game.

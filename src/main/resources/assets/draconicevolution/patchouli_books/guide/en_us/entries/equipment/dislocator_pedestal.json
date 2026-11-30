@@ -10,18 +10,28 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Wheel",
+      "text": "$(l)Right-click$() the pedestal: the wheel. Outer ring: the spots; click to open (or close), right-click to $(l)Locate$(). Inner ring: $(l)Back$(), $(l)Manage$(), $(l)Close all$(). The middle shows the cost or the wait; click it to cancel.$(br2)$(l)Sneak + right-click$() with an empty hand: the full screen. Keys $(l)1-0$() open spots 1-10."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Screen",
+      "text": "$(l)Portals$(): the ring and the spots; drag a row onto the ring to move it.$(br)$(l)Points$(): all points, search, sort, favourites, icons (hold an item, click Icon), Spot, Remove.$(br)$(l)Add points$(): tick a Dislocator's locations.$(br)$(l)Power$(), $(l)Settings$() (incl. Pets + leashed)."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Points",
-      "text": "Right-click it with a $(l)Dislocator$() (its location) or an $(l)Advanced Dislocator$() (its whole list). The Dislocator stays in your hand.$(br2)$(l)Listed for my team$() lets your team's other pedestals add this one with $(l)Add team pedestals$(); a portal to it opens a return portal there.$(br2)The item keeps the points when broken."
+      "text": "Add points page: click the slot to pick a Dislocator you carry, tick, press Add. Or right-click the pedestal with a $(l)Dislocator$() / $(l)Advanced Dislocator$(). It stays with you.$(br2)$(l)Back$(): where you last left through a pedestal portal; one per player.$(br2)$(l)Listed for my team$() + $(l)Add team pedestals$(): two-way portals."
     },
     {
       "type": "patchouli:text",
       "title": "Opening",
-      "text": "Each block of a spot must be air. The far side loads first: nobody goes through until it has. It needs a safe landing and no other team's claim or locked Ward there (a ward counts only while its crystal is loaded). A failed check refunds all the OP.$(br2)Open for 10 s, or longer with $(l)Hold open$(). Mounts, leashed animals and your pets come along."
+      "text": "Each block of a spot must be air. The far side loads first: nobody goes through until it has. It needs a safe landing and no other team's claim or locked Ward there (a ward counts only while its crystal is loaded). A failed check refunds all the OP.$(br2)Open for 10 s, or longer with $(l)Hold open$(). Mounts come along; leashed animals and pets too (Pets + leashed on)."
     },
     {
       "type": "patchouli:text",
       "title": "Power",
-      "text": "Opening: 50,000 OP + 25 per block, x4 to another dimension. Hold open: 20,000 OP/t.$(br2)10M OP buffer: cables, a Crystal Binder link, a Rift channel, or a charged capacitor right-clicked onto it (sneak + empty hand takes it out).$(br2)Redstone 15 while loading or open; comparator 8 / 15. CC: Tweaked peripheral $(l)dislocator_pedestal$()."
+      "text": "Opening: 50,000 OP + 25 per block, x4 to another dimension. Hold open: 20,000 OP/t.$(br2)10M OP buffer: cables, a Crystal Binder link, a Rift channel, or a charged capacitor (right-click it on, or the Power page's slot: click to put in or take out).$(br2)Redstone 15 while loading or open; comparator 8 / 15. CC: Tweaked peripheral $(l)dislocator_pedestal$()."
     },
     {
       "type": "patchouli:crafting",

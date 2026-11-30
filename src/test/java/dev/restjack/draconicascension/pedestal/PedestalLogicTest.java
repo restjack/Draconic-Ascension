@@ -333,4 +333,35 @@ class PedestalLogicTest {
         assertTrue(PedestalLogic.roomForPoint(9, 10));
         assertFalse(PedestalLogic.roomForPoint(10, 10));
     }
+
+    // ------------------------------------------------------------------ Back point (job 06)
+
+    @Test
+    void backOpensOnTheFirstFreeSpot() {
+        assertEquals(0, PedestalLogic.backSpot(false, new boolean[]{false, false, false, false}));
+        assertEquals(2, PedestalLogic.backSpot(false, new boolean[]{true, true, false, false}));
+        assertEquals(-1, PedestalLogic.backSpot(false, new boolean[]{true, true, true, true}));
+        assertEquals(-1, PedestalLogic.backSpot(false, new boolean[0]));
+    }
+
+    @Test
+    void backInOnePortalModeUsesTheSinglePortal() {
+        assertEquals(0, PedestalLogic.backSpot(true, new boolean[]{false}));
+        assertEquals(-1, PedestalLogic.backSpot(true, new boolean[]{true}));
+    }
+
+    @Test
+    void backIsNotWorthOpeningWhereYouStand() {
+        assertFalse(PedestalLogic.backUseful(false, "minecraft:overworld", 1, 2, 3, "minecraft:overworld", 9, 9, 9));
+        assertFalse(PedestalLogic.backUseful(true, "minecraft:overworld", 1, 2, 3, "minecraft:overworld", 1, 2, 3));
+        assertTrue(PedestalLogic.backUseful(true, "minecraft:overworld", 1, 2, 3, "minecraft:the_nether", 1, 2, 3));
+        assertTrue(PedestalLogic.backUseful(true, "minecraft:overworld", 1, 2, 3, "minecraft:overworld", 1, 2, 4));
+    }
+
+    @Test
+    void petsNeedTheServerAndThePedestal() {
+        assertTrue(PedestalLogic.petsGo(true, true));
+        assertFalse(PedestalLogic.petsGo(true, false));
+        assertFalse(PedestalLogic.petsGo(false, true));
+    }
 }

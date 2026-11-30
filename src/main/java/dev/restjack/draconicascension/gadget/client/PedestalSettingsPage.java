@@ -1,0 +1,130 @@
+package dev.restjack.draconicascension.gadget.client;
+
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
+import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.pedestal.PedestalLogic;
+import dev.restjack.draconicascension.pedestal.PedestalTile;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * Settings page: two columns of 22 px rows. One portal, Hold open, Who can use, Listed, Pets and leashed mobs; Redstone
+ * out and Computer are info buttons (what the pedestal does, no setting); one cell is kept free for job 08's "Show
+ * pictures". The pedestal's name at the bottom (Enter saves).
+ */
+final class PedestalSettingsPage {
+    private static final int COL_B = 156, CELL_W = 150;
+    private final PedestalView v;
+    private String nameEdit = "";
+    private boolean nameTouched;
+    private GuiTextField nameField;
+
+    PedestalSettingsPage(PedestalView v) {
+        this.v = v;
+    }
+
+    void build(GuiElement<?> page) {
+        cell(page, 0, 2, v.toggle(page, () -> "push", () -> edit("one"), () -> v.b("one"), v.toggleTip("one", () -> v.b("one"))),
+                () -> state("toggle.one", v.b("one")), v.toggleTip("one", () -> v.b("one")));
+        cell(page, COL_B, 2, v.toggle(page, () -> "power", () -> edit("hold"), () -> v.b("hold"), this::holdTip),
+                () -> state("toggle.hold", v.b("hold")), this::holdTip);
+        cell(page, 0, 24, v.cycleButton(page, () -> "claims", () -> access(1), () -> access(-1), this::accessTip),
+                () -> v.tr("toggle.access").append(": ").append(v.tr("access." + accessKey()).withStyle(ChatFormatting.GOLD)), this::accessTip);
+        cell(page, COL_B, 24, v.toggle(page, () -> "area", () -> edit("listed"), () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))),
+                () -> state("toggle.listed", v.b("listed")), v.toggleTip("listed", () -> v.b("listed")));
+        cell(page, 0, 46, v.toggle(page, () -> "pets", () -> edit("pets"), () -> v.b("pets"), this::petsTip),
+                () -> state("toggle.pets", v.b("pets")), this::petsTip);
+        // job 08: "Show pictures" goes in the free cell at COL_B, 46
+        cell(page, 0, 68, v.iconButton(page, "redstone", () -> v.say("redstone_click"), v.tip("redstone")),
+                () -> v.tr("redstone"), v.tip("redstone"));
+        cell(page, COL_B, 68, v.iconButton(page, "computer", () -> v.say("computer_click"), v.tip("computer")),
+                () -> v.tr("computer"), v.tip("computer"));
+
+        GadgetView.place(v.label(page, () -> v.tr("pname"), Align.LEFT).setTooltip(v.tip("pname")), page, 0, 99, 80, 9);
+        nameField = v.field(page, 84, 96, 222, PedestalTile.NAME_MAX, () -> nameEdit, t -> {
+            nameEdit = t;
+            nameTouched = true;
+        }, "pname.hint", v.tip("pname"));
+        nameField.setEnterPressed(this::saveName);
+        GadgetView.place(v.label(page, this::ownerLine, Align.LEFT).setTooltip(this::ownerTip), page, 0, 118, 306, 9);
+        GadgetView.place(v.label(page, () -> v.tr("settings.hint").withStyle(ChatFormatting.GRAY), Align.LEFT).setTooltip(this::ownerTip), page, 0, 130, 306, 9);
+    }
+
+    /** One cell: a 16 px button and its label (both with the same tooltip). */
+    private void cell(GuiElement<?> page, int x, int y, GuiButton button, Supplier<Component> text, Supplier<List<Component>> tip) {
+        GadgetView.place(button, page, x, y, 16, 16);
+        GadgetView.place(v.label(page, text, Align.LEFT).setTooltip(tip), page, x + 20, y + 4, CELL_W - 20, 9);
+    }
+
+    private Component state(String key, boolean on) {
+        return v.tr(key).append(": ").append(GadgetView.onOff(on));
+    }
+
+    /** Fill the name field from the server until the player types in it. */
+    void received() {
+        if (!nameTouched && (nameField == null || !nameField.isFocused())) nameEdit = v.str("name");
+    }
+
+    private void edit(String action) {
+        if (!v.editable()) return;
+        v.send(action);
+        v.say(action + (v.b(action) ? ".off" : ".on")); // the local copy still has the old value
+    }
+
+    private String accessKey() {
+        return PedestalLogic.ACCESS_KEYS[Math.floorMod(v.i("access"), 3)];
+    }
+
+    private void access(int d) {
+        if (!v.editable()) return;
+        JsonObject m = new JsonObject();
+        m.addProperty("d", d);
+        v.send("access", m);
+        v.say("access", v.tr("access." + PedestalLogic.ACCESS_KEYS[Math.floorMod(v.i("access") + d, 3)]));
+    }
+
+    private void saveName() {
+        if (!v.editable()) return;
+        String name = nameEdit.strip();
+        JsonObject m = new JsonObject();
+        m.addProperty("v", name);
+        v.send("name", m);
+        nameField.setFocus(false);
+        nameTouched = false;
+        v.say(name.isEmpty() ? "pname.cleared" : "pname.saved", name);
+    }
+
+    private List<Component> holdTip() {
+        return List.of(v.tr("toggle.hold"), GadgetView.onOff(v.b("hold")),
+                v.tr("toggle.hold.info", PedestalLogic.num(v.l("holdcost")), v.i("secs")).withStyle(ChatFormatting.GRAY));
+    }
+
+    private List<Component> accessTip() {
+        return List.of(v.tr("toggle.access"), v.tr("access." + accessKey()).withStyle(ChatFormatting.GOLD),
+                v.tr("toggle.access.info").withStyle(ChatFormatting.GRAY));
+    }
+
+    private List<Component> petsTip() {
+        List<Component> tip = new ArrayList<>(List.of(v.tr("toggle.pets"), GadgetView.onOff(v.b("pets")),
+                v.tr("toggle.pets.info").withStyle(ChatFormatting.GRAY)));
+        if (!v.b("petsok")) tip.add(v.tr("toggle.pets.server").withStyle(GadgetView.good(false)));
+        return tip;
+    }
+
+    private Component ownerLine() {
+        String owner = v.str("owner");
+        Component who = owner.isEmpty() ? v.tr("owner.none") : Component.literal(owner).withStyle(GadgetView.value());
+        return v.tr("owner", who).append(" · ").append(v.tr(v.b("edit") ? "owner.can" : "owner.cant").withStyle(GadgetView.good(v.b("edit"))));
+    }
+
+    private List<Component> ownerTip() {
+        return List.of(v.tr("owner.tip"), v.tr("owner.info").withStyle(ChatFormatting.GRAY));
+    }
+}

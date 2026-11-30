@@ -80,9 +80,13 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     private final List<Integer> queueIds = new ArrayList<>();
     private final Map<UUID, String> errors = new HashMap<>();
     private final Map<UUID, Long> refusedAt = new HashMap<>();
-    private final long[] inRing = new long[AVG_TICKS];
+    private final long[] inRing = new long[AVG_TICKS], riftRing = new long[AVG_TICKS], capRing = new long[AVG_TICKS];
     private int ringAt, nextId;
-    private long lastStored = -1, tickIn;
+    private long lastStored = -1, tickIn, tickRift, tickCap;
+    /** The Power page's last 60 s (job 06). */
+    private final PedestalHistory history = new PedestalHistory();
+    /** What each viewer's screen is showing ({tab, pg, sort, q, inv}), sent with every screen message. */
+    private final Map<UUID, JsonObject> views = new HashMap<>();
     private int lastSignal = -1;
     /** Client copy (synced): loading / open, for the renderer. */
     private boolean clientLoading, clientOpen;
@@ -92,6 +96,8 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         final int id, spot;
         final boolean ret;
         UUID point, opener;
+        /** A Back portal's destination (the opener's Back point): not a library point, so {@code point} stays null. */
+        @Nullable PedestalPoint transientPoint;
         ServerLevel dest;
         double x, y, z;
         float yaw, pitch;
@@ -264,7 +270,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         PedestalPoint p = e.one ? e.point(e.onePoint) : e.onSpot(spot);
         if (e.one && spot != 0) return "no_spot";
         if (p == null) return "empty_spot";
-        return open(spot, p, opener);
+        return open(spot, p, opener, false);
     }
 
     /** Opens a point by id: on its spot, or the single portal in One portal mode. */
@@ -278,14 +284,35 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 e.onePoint = p.id;
                 dataChanged();
             }
-            return open(0, p, opener);
+            return open(0, p, opener, false);
         }
         int spot = e.spotOf(p.id);
         if (spot < 0 || spot >= spotCount()) return "not_on_spot";
-        return open(spot, p, opener);
+        return open(spot, p, opener, false);
     }
 
-    private String open(int spotIndex, PedestalPoint p, UUID opener) {
+    /**
+     * Opens a portal to the player's Back point (where they last left through a pedestal portal): on the first free
+     * spot, or the single portal in One portal mode. Normal cost and dimension rules. Returns an error key or null.
+     */
+    public String openBack(UUID opener) {
+        PedestalData.Entry e = entry();
+        ServerLevel sl = server();
+        if (e == null || sl == null) return "error";
+        PedestalPoint b = PedestalData.get(sl.getServer()).back(opener);
+        if (b == null) return "no_back";
+        ServerPlayer who = sl.getServer().getPlayerList().getPlayer(opener);
+        if (who != null && !PedestalLogic.backUseful(true, b.dim, b.bx(), b.by(), b.bz(), who.level().dimension().identifier().toString(),
+                who.getBlockX(), who.getBlockY(), who.getBlockZ())) return "back_here";
+        List<PedestalLogic.Spot> spots = layout();
+        boolean[] busy = new boolean[spots.size()];
+        for (int i = 0; i < busy.length; i++) busy[i] = atSpot(i) != null || !spotFree(cells(spots.get(i)));
+        int spot = PedestalLogic.backSpot(e.one, busy);
+        if (spot < 0) return e.one ? "busy" : "no_free_spot";
+        return open(spot, b, opener, true);
+    }
+
+    private String open(int spotIndex, PedestalPoint p, UUID opener, boolean back) {
         PedestalLogic.Tuning t = tuning();
         ServerLevel sl = server();
         if (sl == null) return "error";
@@ -309,7 +336,8 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         if (opStorage.getOPStored() < cost) return "no_power";
         opStorage.modifyEnergyStored(-cost);
         Open o = new Open(++nextId == 0 ? ++nextId : nextId, spotIndex, false);
-        o.point = p.id;
+        o.point = back ? null : p.id;
+        o.transientPoint = back ? p : null;
         o.opener = opener;
         o.paid = cost;
         o.dest = dest;
@@ -339,8 +367,12 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
 
     /** Average OP coming in per tick over the last 5 s. */
     public double avgIn() {
+        return avg(inRing);
+    }
+
+    private static double avg(long[] ring) {
         long s = 0;
-        for (long v : inRing) s += v;
+        for (long v : ring) s += v;
         return s / (double) AVG_TICKS;
     }
 
@@ -455,12 +487,17 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         if (opStorage.getMaxOPStored() != t.buffer()) opStorage.setCapacity(Math.max(t.buffer(), opStorage.getOPStored()));
         long start = opStorage.getOPStored();
         tickIn = lastStored < 0 ? 0 : Math.max(0, start - lastStored);
+        tickRift = 0;
+        tickCap = 0;
         port.tick();
         feed(t);
         travel(t);
         for (Open o : new ArrayList<>(open)) step(sl, o, t);
         inRing[ringAt] = tickIn;
+        riftRing[ringAt] = tickRift;
+        capRing[ringAt] = tickCap;
         ringAt = (ringAt + 1) % AVG_TICKS;
+        history.tick(tickIn, opStorage.getOPStored(), opStorage.getMaxOPStored());
         lastStored = opStorage.getOPStored();
         int sig = signalKey();
         if (sig != lastSignal) {
@@ -514,6 +551,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 opStorage.modifyEnergyStored(got);
                 items.setStackInSlot(0, cap); // components changed in place: mark the slot dirty
                 tickIn += got;
+                tickCap += got;
                 room -= got;
             }
         }
@@ -522,6 +560,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             if (got > 0) {
                 opStorage.modifyEnergyStored(Math.min(got, opStorage.getMaxOPStored() - opStorage.getOPStored()));
                 tickIn += got;
+                tickRift += got;
             }
         }
     }
@@ -732,14 +771,23 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             Open o = byId(ids.get(i));
             if (o == null || o.state != OPEN || !en.isAlive() || en.level() != level) continue;
             if (!PedestalTravel.loaded(o.dest, o.landing)) continue;
-            PedestalTravel.send(en, o.dest, o.landing, o.yaw, o.pitch, t);
             PedestalData.Entry e = entry();
+            if (en instanceof ServerPlayer sp) saveBack(sp);
+            PedestalTravel.send(en, o.dest, o.landing, o.yaw, o.pitch, t, e == null || e.pets);
             PedestalPoint p = e == null ? null : e.point(o.point);
             if (p != null) {
                 p.lastUsed = System.currentTimeMillis();
                 dataChanged();
             }
         }
+    }
+
+    /** Where the player leaves from becomes their Back point (facing away from the portal they walk into). */
+    private void saveBack(ServerPlayer sp) {
+        PedestalPoint b = new PedestalPoint(UUID.nameUUIDFromBytes(("back:" + sp.getUUID()).getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                "Back", sp.getX(), sp.getY(), sp.getZ(), dim(), net.minecraft.util.Mth.wrapDegrees(sp.getYRot() + 180F), 0F);
+        b.created = System.currentTimeMillis();
+        PedestalData.get(level.getServer()).setBack(sp.getUUID(), b);
     }
 
     // ------------------------------------------------------------------ points
@@ -753,18 +801,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             sp.sendOverlayMessage(Component.translatable(k + "bound").withStyle(ChatFormatting.RED));
             return -1;
         }
-        List<PedestalPoint> add = new ArrayList<>();
-        long now = System.currentTimeMillis();
-        if (held.getItem() instanceof DislocatorAdvanced adv) {
-            for (DislocatorAdvanced.DislocatorTarget target : adv.getTargetList(held)) {
-                PedestalPoint p = fromTarget(target.getPos(), target.getName(), now);
-                if (p != null) add.add(p);
-            }
-        } else if (held.getItem() instanceof Dislocator d) {
-            PedestalPoint p = fromTarget(d.getTargetPos(held, level), held.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)
-                    ? held.getHoverName().getString() : Component.translatable(k + "dislocator_point").getString(), now);
-            if (p != null) add.add(p);
-        }
+        List<PedestalPoint> add = targets(held);
         if (add.isEmpty()) {
             sp.sendOverlayMessage(Component.translatable(k + "nothing_to_add").withStyle(ChatFormatting.RED));
             return -1;
@@ -772,6 +809,31 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         int n = addPoints(e, add);
         sp.sendOverlayMessage(Component.translatable(k + "added", n, add.size() - n).withStyle(ChatFormatting.LIGHT_PURPLE));
         return n;
+    }
+
+    /** A Dislocator's saved location(s) as new points, in the Dislocator's order (bound ones have none here). */
+    List<PedestalPoint> targets(ItemStack held) {
+        List<PedestalPoint> add = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        if (held.getItem() instanceof BoundDislocator) return add;
+        if (held.getItem() instanceof DislocatorAdvanced adv) {
+            for (DislocatorAdvanced.DislocatorTarget target : adv.getTargetList(held)) {
+                PedestalPoint p = fromTarget(target.getPos(), target.getName(), now);
+                if (p != null) add.add(p);
+            }
+        } else if (held.getItem() instanceof Dislocator d) {
+            PedestalPoint p = fromTarget(d.getTargetPos(held, level), held.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)
+                    ? held.getHoverName().getString() : Component.translatable("msg.draconicascension.dislocator_pedestal.dislocator_point").getString(), now);
+            if (p != null) add.add(p);
+        }
+        return add;
+    }
+
+    /** A short fingerprint of a Dislocator's list, so an import of ticked rows refuses a list that changed meanwhile. */
+    static String listHash(List<PedestalPoint> list) {
+        StringBuilder b = new StringBuilder();
+        for (PedestalPoint p : list) b.append(p.name).append('|').append(p.dim).append('|').append(p.bx()).append(',').append(p.by()).append(',').append(p.bz()).append(';');
+        return Integer.toHexString(b.toString().hashCode());
     }
 
     private static PedestalPoint fromTarget(@Nullable TargetPos tp, String name, long now) {
@@ -861,33 +923,28 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     @Override
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
+        // job 07: the tablet must be checked here, before the capacitor path (it holds OP too)
         boolean dislocator = held.getItem() instanceof Dislocator;
         boolean capacitor = !dislocator && !held.isEmpty() && EnergyUtils.canExtractEnergy(held);
-        boolean takeOut = held.isEmpty() && player.isShiftKeyDown();
         if (!(player instanceof ServerPlayer sp)) {
-            if (hand == InteractionHand.MAIN_HAND && !dislocator && !capacitor && !takeOut) Pedestals.openScreen.accept(worldPosition);
+            // right-click: the wheel; sneak + right-click with an empty hand: the full screen (the capacitor comes out on the Power page)
+            if (hand == InteractionHand.MAIN_HAND && !dislocator && !capacitor) {
+                if (held.isEmpty() && player.isShiftKeyDown()) Pedestals.openScreen.accept(worldPosition);
+                else Pedestals.openWheel.accept(worldPosition);
+            }
             return InteractionResult.SUCCESS;
         }
         String k = "msg.draconicascension.dislocator_pedestal.";
-        if (dislocator || capacitor || takeOut) {
+        if (dislocator || capacitor) {
             if (!mayEdit(sp)) {
                 sp.sendOverlayMessage(Component.translatable(k + "not_owner", ownerName()).withStyle(ChatFormatting.RED));
                 return InteractionResult.CONSUME;
             }
             if (dislocator) importDislocator(sp, held); // the Dislocator stays in the hand ("handed back")
-            else if (capacitor) {
-                if (!items.getStackInSlot(0).isEmpty()) sp.sendOverlayMessage(Component.translatable(k + "slot_full").withStyle(ChatFormatting.RED));
-                else {
-                    items.setStackInSlot(0, held.split(1));
-                    sp.sendOverlayMessage(Component.translatable(k + "capacitor_in").withStyle(ChatFormatting.LIGHT_PURPLE));
-                }
-            } else {
-                ItemStack out = items.getStackInSlot(0);
-                if (!out.isEmpty()) {
-                    items.setStackInSlot(0, ItemStack.EMPTY);
-                    if (!sp.getInventory().add(out)) sp.drop(out, false);
-                    sp.sendOverlayMessage(Component.translatable(k + "capacitor_out").withStyle(ChatFormatting.LIGHT_PURPLE));
-                }
+            else if (!items.getStackInSlot(0).isEmpty()) sp.sendOverlayMessage(Component.translatable(k + "slot_full").withStyle(ChatFormatting.RED));
+            else {
+                items.setStackInSlot(0, held.split(1));
+                sp.sendOverlayMessage(Component.translatable(k + "capacitor_in").withStyle(ChatFormatting.LIGHT_PURPLE));
             }
             return InteractionResult.CONSUME;
         }
@@ -902,7 +959,70 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
 
     // ------------------------------------------------------------------ screen (GadgetNet, JSON both ways)
 
-    private static final int SCREEN_POINTS = 100;
+    /** Screen tabs (the client sends its tab in {@code v}); only some parts of the state are sent for some tabs. */
+    public static final int TAB_PORTALS = 0, TAB_POINTS = 1, TAB_ADD = 2, TAB_POWER = 3, TAB_SETTINGS = 4, TAB_WHEEL = 5;
+    /** Longest point and pedestal name. */
+    public static final int NAME_MAX = 32;
+
+    private JsonObject view(ServerPlayer viewer) {
+        JsonObject v = views.get(viewer.getUUID());
+        return v == null ? new JsonObject() : v;
+    }
+
+    private static int vi(JsonObject v, String k, int def) {
+        try {
+            return v.has(k) ? v.get(k).getAsInt() : def;
+        } catch (RuntimeException e) {
+            return def;
+        }
+    }
+
+    private static String vs(JsonObject v, String k) {
+        try {
+            return v.has(k) ? v.get(k).getAsString() : "";
+        } catch (RuntimeException e) {
+            return "";
+        }
+    }
+
+    /** Blocks from here, or -1 in another dimension. */
+    private long distanceTo(PedestalPoint p) {
+        if (!p.dim.equals(dim())) return -1;
+        return PedestalLogic.distance(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5, p.x, p.y, p.z);
+    }
+
+    /** The tier of the pedestal a point was made from (-1 = not a pedestal point, or that pedestal is gone). */
+    private int linkedTier(PedestalPoint p) {
+        if (p.pedestal == null || level == null || level.getServer() == null) return -1;
+        PedestalData.Entry o = PedestalData.get(level.getServer()).get(p.pedestal);
+        return o == null ? -1 : o.tier;
+    }
+
+    /** One point for the screen: everything the rows, the wheel and the details box show. */
+    private JsonObject pointJson(PedestalData.Entry e, PedestalPoint p, long now) {
+        JsonObject j = new JsonObject();
+        j.addProperty("id", p.id.toString());
+        j.addProperty("n", p.name);
+        j.addProperty("d", p.dim);
+        j.addProperty("px", p.bx());
+        j.addProperty("py", p.by());
+        j.addProperty("pz", p.bz());
+        j.addProperty("c", cost(p));
+        j.addProperty("eta", secondsUntil(p));
+        j.addProperty("ped", p.pedestal != null);
+        j.addProperty("fav", p.fav);
+        int lt = linkedTier(p);
+        j.addProperty("ic", PedestalList.icon(p, lt));
+        j.addProperty("ica", p.icon.isEmpty());
+        j.addProperty("u", PedestalList.since(p.lastUsed, now));
+        long dist = distanceTo(p);
+        j.addProperty("dist", dist);
+        j.addProperty("far", PedestalList.far(dim(), worldPosition.getX(), worldPosition.getZ(), p.dim, p.x, p.z, Math.max(0, dist)));
+        j.addProperty("s", e.spotOf(p.id));
+        boolean cross = !p.dim.equals(dim());
+        if (cross && !PedestalLogic.crossDimAllowed(tuning(), tier)) j.addProperty("why", "no_cross_dim");
+        return j;
+    }
 
     @Override
     public JsonObject screenState(ServerPlayer viewer) {
@@ -914,9 +1034,16 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         o.addProperty("e", opStorage.getOPStored());
         o.addProperty("m", opStorage.getMaxOPStored());
         o.addProperty("in", Math.round(avgIn()));
+        o.addProperty("inr", Math.round(avg(riftRing)));
+        o.addProperty("inc", Math.round(avg(capRing)));
         PedestalData.Entry e = entry();
         if (e == null) return o;
         PedestalLogic.Tuning t = tuning();
+        JsonObject v = view(viewer);
+        int tab = vi(v, "tab", TAB_PORTALS);
+        o.addProperty("ack", vi(v, "n", 0)); // the last action this viewer sent, so its screen knows this is the answer
+        long now = System.currentTimeMillis();
+        o.addProperty("pid", e.id.toString());
         o.addProperty("name", e.name);
         o.addProperty("owner", e.ownerName);
         o.addProperty("edit", mayEdit(viewer));
@@ -925,50 +1052,131 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         o.addProperty("listed", e.listed);
         o.addProperty("hold", e.hold);
         o.addProperty("one", e.one);
+        o.addProperty("pets", e.pets);
+        o.addProperty("petsok", t.bringPets());
         o.addProperty("onep", e.onePoint == null ? "" : e.onePoint.toString());
         o.addProperty("holdcost", t.holdOpenPerTick());
+        o.addProperty("base", t.openingCost());
+        o.addProperty("pb", t.perBlock());
+        o.addProperty("xm", t.crossDimMultiplier());
+        o.addProperty("secs", t.openTicks()[PedestalLogic.tier(tier)] / 20);
         o.addProperty("cross", PedestalLogic.crossDimAllowed(t, tier));
-        o.addProperty("cap", !items.getStackInSlot(0).isEmpty());
         o.addProperty("np", e.points.size());
-        JsonArray pts = new JsonArray();
-        for (int i = 0; i < Math.min(SCREEN_POINTS, e.points.size()); i++) {
-            PedestalPoint p = e.points.get(i);
-            JsonObject j = new JsonObject();
-            j.addProperty("id", p.id.toString());
-            j.addProperty("n", p.name);
-            j.addProperty("d", p.dim);
-            j.addProperty("px", p.bx());
-            j.addProperty("py", p.by());
-            j.addProperty("pz", p.bz());
-            j.addProperty("c", cost(p));
-            j.addProperty("eta", secondsUntil(p));
-            j.addProperty("ped", p.pedestal != null);
-            pts.add(j);
+        o.addProperty("dim", dim());
+        // the capacitor slot
+        ItemStack capStack = items.getStackInSlot(0);
+        o.addProperty("cap", !capStack.isEmpty());
+        if (!capStack.isEmpty()) {
+            JsonObject c = new JsonObject();
+            c.addProperty("id", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(capStack.getItem()).toString());
+            c.addProperty("n", capStack.getHoverName().getString());
+            c.addProperty("e", EnergyUtils.getEnergyStored(capStack));
+            c.addProperty("m", EnergyUtils.getMaxEnergyStored(capStack));
+            o.add("capi", c);
         }
-        o.add("pts", pts);
+        // the tier's spots and the point on each (also in One portal mode: the wheel picks from these)
+        JsonArray slots = new JsonArray();
+        int tierSpots = PedestalLogic.spots(t, tier, false).size();
+        for (int i = 0; i < tierSpots; i++) {
+            PedestalPoint p = e.onSpot(i);
+            slots.add(p == null ? new JsonObject() : pointJson(e, p, now));
+        }
+        o.add("slots", slots);
+        // the physical spots (1 in One portal mode) and what each shows now
         JsonArray spots = new JsonArray();
         int n = spotCount();
         for (int i = 0; i < n; i++) {
             JsonObject s = new JsonObject();
-            PedestalPoint p = e.one ? e.point(e.onePoint) : e.onSpot(i);
-            s.addProperty("p", p == null ? "" : p.id.toString());
             Open op = atSpot(i);
+            PedestalPoint p = op != null && op.point != null ? e.point(op.point) : e.one ? e.point(e.onePoint) : e.onSpot(i);
+            s.addProperty("p", op != null && op.transientPoint != null ? "" : p == null ? "" : p.id.toString());
             s.addProperty("st", op == null ? -1 : op.state);
             s.addProperty("ret", op != null && op.ret);
+            s.addProperty("bk", op != null && op.transientPoint != null);
             s.addProperty("left", op == null ? 0 : (e.hold && !op.ret ? -1 : Math.max(0, op.left) / 20));
             s.addProperty("warn", op != null && op.unpaid > 0);
             spots.add(s);
         }
         o.add("spots", spots);
+        // the viewer's Back point
+        PedestalPoint back = PedestalData.get(level.getServer()).back(viewer.getUUID());
+        if (back != null) {
+            JsonObject b = new JsonObject();
+            b.addProperty("d", back.dim);
+            b.addProperty("px", back.bx());
+            b.addProperty("py", back.by());
+            b.addProperty("pz", back.bz());
+            b.addProperty("c", cost(back));
+            b.addProperty("eta", secondsUntil(back));
+            long dist = distanceTo(back);
+            b.addProperty("far", PedestalList.far(dim(), worldPosition.getX(), worldPosition.getZ(), back.dim, back.x, back.z, Math.max(0, dist)));
+            if (!back.dim.equals(dim()) && !PedestalLogic.crossDimAllowed(t, tier)) b.addProperty("why", "no_cross_dim");
+            o.add("back", b);
+        }
+        // the library: one page, sorted and searched here
+        if (tab == TAB_POINTS) {
+            List<PedestalPoint> rows = PedestalList.sorted(e.points, vi(v, "sort", PedestalList.NAME), vs(v, "q"), p -> e.spotOf(p.id),
+                    this::distanceTo, this::cost);
+            int pg = PedestalList.clampPage(vi(v, "pg", 0), rows.size(), PedestalList.PAGE);
+            JsonArray lib = new JsonArray();
+            for (PedestalPoint p : PedestalList.page(rows, pg, PedestalList.PAGE)) lib.add(pointJson(e, p, now));
+            o.add("lib", lib);
+            o.addProperty("nf", rows.size());
+            o.addProperty("pg", pg);
+        }
+        // the Dislocators the viewer carries, and the picked one's list
+        if (tab == TAB_ADD) {
+            JsonArray dis = new JsonArray();
+            var inv = viewer.getInventory();
+            int pick = vi(v, "inv", -1);
+            for (int k = 0; k < inv.getContainerSize(); k++) {
+                ItemStack st = inv.getItem(k);
+                if (!(st.getItem() instanceof Dislocator) || st.getItem() instanceof BoundDislocator) continue;
+                JsonObject d = new JsonObject();
+                d.addProperty("inv", k);
+                d.addProperty("id", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).toString());
+                d.addProperty("n", st.getHoverName().getString());
+                d.addProperty("adv", st.getItem() instanceof DislocatorAdvanced);
+                dis.add(d);
+                if (k == pick) {
+                    List<PedestalPoint> list = targets(st);
+                    JsonArray dl = new JsonArray();
+                    for (PedestalPoint p : list) {
+                        JsonObject j = new JsonObject();
+                        j.addProperty("n", p.name);
+                        j.addProperty("d", p.dim);
+                        j.addProperty("px", p.bx());
+                        j.addProperty("py", p.by());
+                        j.addProperty("pz", p.bz());
+                        j.addProperty("c", cost(p));
+                        j.addProperty("dup", PedestalPoint.contains(e.points, p));
+                        dl.add(j);
+                    }
+                    o.add("dl", dl);
+                    o.addProperty("dh", listHash(list));
+                    o.addProperty("dinv", k);
+                }
+            }
+            o.add("dis", dis);
+        }
+        // the Power page's graph
+        if (tab == TAB_POWER) {
+            JsonArray hi = new JsonArray(), hp = new JsonArray();
+            for (long x : history.inputs()) hi.add(x);
+            for (int x : history.percents()) hp.add(x);
+            o.add("hi", hi);
+            o.add("hp", hp);
+            o.addProperty("hn", history.filled());
+        }
         // Rift channel picker (like the Rift Charger): channels the owner may draw from
         JsonArray chans = new JsonArray();
         UUID drawer = e.owner == null ? viewer.getUUID() : e.owner;
-        for (RiftApi.ChannelView v : RiftApi.channels().visibleTo(viewer)) {
-            if (!RiftApi.channels().canDraw(v.id(), drawer)) continue;
+        for (RiftApi.ChannelView cv : RiftApi.channels().visibleTo(viewer)) {
+            if (!RiftApi.channels().canDraw(cv.id(), drawer)) continue;
             JsonObject c = new JsonObject();
-            c.addProperty("id", v.id().toString());
-            c.addProperty("n", v.name());
-            c.addProperty("c", v.color());
+            c.addProperty("id", cv.id().toString());
+            c.addProperty("n", cv.name());
+            c.addProperty("c", cv.color());
             chans.add(c);
         }
         o.add("chans", chans);
@@ -982,13 +1190,14 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
 
     @Override
     public void action(ServerPlayer player, JsonObject msg) {
+        if (msg.has("v") && msg.get("v").isJsonObject()) views.put(player.getUUID(), msg.getAsJsonObject("v"));
         String a = msg.get("a").getAsString();
         if (a.equals("get")) return;
         String err = act(player, a, msg);
         if (err != null) errors.put(player.getUUID(), err);
     }
 
-    /** One screen action, validated here (job 06's screen uses the same actions). Returns an error key or null. */
+    /** One screen action, validated here. Returns an error (or "info:" message) key, or null. */
     String act(ServerPlayer player, String a, JsonObject msg) {
         PedestalData.Entry e = entry();
         if (e == null) return "error";
@@ -999,6 +1208,9 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             case "openp" -> {
                 UUID p = PedestalData.uuid(msg.get("p").getAsString());
                 return p == null ? "no_point" : openPoint(p, player.getUUID());
+            }
+            case "back" -> {
+                return openBack(player.getUUID());
             }
             case "close" -> {
                 if (!mayUse(player.getUUID())) return "no_use";
@@ -1039,6 +1251,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 closeAll();
                 e.one = !e.one;
             }
+            case "pets" -> e.pets = !e.pets;
             case "access" -> e.access = Math.floorMod(e.access + (msg.has("d") && msg.get("d").getAsInt() < 0 ? -1 : 1), 3);
             case "listed" -> e.listed = !e.listed;
             case "addteam" -> {
@@ -1047,7 +1260,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             }
             case "name" -> {
                 String v = msg.get("v").getAsString().strip();
-                e.name = v.substring(0, Math.min(32, v.length()));
+                e.name = v.substring(0, Math.min(NAME_MAX, v.length()));
             }
             case "rename" -> {
                 PedestalPoint p = e.point(PedestalData.uuid(msg.get("p").getAsString()));
@@ -1068,10 +1281,30 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 p.fav = !p.fav;
             }
             case "icon" -> {
+                // the server reads the main hand itself: a client can't set any string it likes
                 PedestalPoint p = e.point(PedestalData.uuid(msg.get("p").getAsString()));
                 if (p == null) return "no_point";
-                String v = msg.get("v").getAsString();
-                p.icon = v.length() > 100 ? "" : v;
+                if (msg.has("clear") && msg.get("clear").getAsBoolean()) p.icon = "";
+                else {
+                    ItemStack hand = player.getMainHandItem();
+                    if (hand.isEmpty()) return "icon_empty";
+                    var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(hand.getItem());
+                    if (!net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(key)) return "error";
+                    p.icon = key.toString();
+                }
+            }
+            case "import" -> {
+                return importPicked(player, msg);
+            }
+            case "capin" -> {
+                return capacitorIn(player);
+            }
+            case "capout" -> {
+                ItemStack out = items.getStackInSlot(0);
+                if (out.isEmpty()) return "cap_empty";
+                items.setStackInSlot(0, ItemStack.EMPTY);
+                if (!player.getInventory().add(out)) player.drop(out, false);
+                return "info:cap_out";
             }
             case "ch" -> {
                 String v = msg.get("v").getAsString();
@@ -1090,6 +1323,53 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         }
         dataChanged();
         return null;
+    }
+
+    /** The Add page's import: re-reads the Dislocator in that inventory slot, checks the list is unchanged, adds the ticked rows. */
+    private String importPicked(ServerPlayer player, JsonObject msg) {
+        PedestalData.Entry e = entry();
+        if (e == null) return "error";
+        int slot = msg.get("inv").getAsInt();
+        var inv = player.getInventory();
+        if (slot < 0 || slot >= inv.getContainerSize()) return "no_dislocator";
+        ItemStack st = inv.getItem(slot);
+        if (!(st.getItem() instanceof Dislocator) || st.getItem() instanceof BoundDislocator) return "no_dislocator";
+        List<PedestalPoint> list = targets(st);
+        if (!listHash(list).equals(msg.get("h").getAsString())) return "list_changed";
+        List<PedestalPoint> add = new ArrayList<>();
+        Set<Integer> seen = new HashSet<>();
+        for (var pick : msg.getAsJsonArray("picks")) {
+            int k = pick.getAsInt();
+            if (k >= 0 && k < list.size() && seen.add(k)) add.add(list.get(k));
+        }
+        if (add.isEmpty()) return "nothing_ticked";
+        int n = addPoints(e, add);
+        return "info:imported:" + n + ":" + (add.size() - n);
+    }
+
+    /** Power page: the player's fullest OP item (not a Dislocator) goes into the empty capacitor slot. */
+    private String capacitorIn(ServerPlayer player) {
+        if (!items.getStackInSlot(0).isEmpty()) return "cap_full";
+        var inv = player.getInventory();
+        int best = -1;
+        long most = 0;
+        // the main inventory only (not armour or the off hand), and nothing worn or wielded: no tools, weapons or armour
+        for (int k = 0; k < net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE; k++) {
+            ItemStack st = inv.getItem(k);
+            if (st.isEmpty() || st.getItem() instanceof Dislocator || !EnergyUtils.canExtractEnergy(st)) continue; // job 07: skip the tablet too
+            if (st.has(net.minecraft.core.component.DataComponents.TOOL) || st.has(net.minecraft.core.component.DataComponents.WEAPON)
+                    || st.has(net.minecraft.core.component.DataComponents.EQUIPPABLE)) continue;
+            long op = EnergyUtils.getEnergyStored(st);
+            if (op > most) {
+                most = op;
+                best = k;
+            }
+        }
+        if (best < 0) return "no_capacitor";
+        ItemStack in = inv.getItem(best).split(1);
+        items.setStackInSlot(0, in);
+        inv.setChanged();
+        return "info:cap_in:" + in.getHoverName().getString();
     }
 
     // ------------------------------------------------------------------ computers (acts as the owner)
@@ -1144,6 +1424,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     @Override
     public void setRemoved() {
         super.setRemoved();
+        views.clear();
         if (level instanceof ServerLevel) dropAll(false);
     }
 

@@ -215,6 +215,28 @@ public final class PedestalLogic {
         return anyOpen ? 15 : anyLoading ? 8 : 0;
     }
 
+    // ------------------------------------------------------------------ Back point (job 06)
+
+    /**
+     * Where a Back portal opens: in One portal mode the single portal (0) when it is free; otherwise the first free spot.
+     * {@code busy[i]}: spot i already shows a portal. Returns -1 when every spot is busy.
+     */
+    public static int backSpot(boolean one, boolean[] busy) {
+        if (one) return busy.length > 0 && !busy[0] ? 0 : -1;
+        for (int i = 0; i < busy.length; i++) if (!busy[i]) return i;
+        return -1;
+    }
+
+    /** Pets and leashed mobs go along only when the server allows it and this pedestal's toggle is on. */
+    public static boolean petsGo(boolean serverAllows, boolean pedestalAllows) {
+        return serverAllows && pedestalAllows;
+    }
+
+    /** Is a Back point worth saving: set, and not where the player is standing right now (same block). */
+    public static boolean backUseful(boolean has, String backDim, int bx, int by, int bz, String hereDim, int x, int y, int z) {
+        return has && !(backDim.equals(hereDim) && bx == x && by == y && bz == z);
+    }
+
     /** Can one more point be stored? {@code max} 0 = unlimited. */
     public static boolean roomForPoint(int count, int max) {
         return max <= 0 || count < max;

@@ -52,6 +52,7 @@ public final class ScreenExport {
     private static final String[] SOURCES = {
             "dev.restjack.draconicascension.rift.client.RiftShots",
             "dev.restjack.draconicascension.gadget.client.GadgetShots",
+            "dev.restjack.draconicascension.gadget.client.PedestalShots",
             "dev.restjack.draconicascension.riftcharge.client.ChargeShots",
             "dev.restjack.draconicascension.fieldcrystal.client.FieldShots",
             "dev.restjack.draconicascension.catalyst.client.CatalystShots",

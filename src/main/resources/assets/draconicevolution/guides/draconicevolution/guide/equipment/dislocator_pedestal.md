@@ -24,19 +24,36 @@ A pedestal that opens walk-through portals to your saved points. The portals sta
 
 Every portal is 3 blocks tall. The pedestal faces you when you place it: spot 1 is in front, the others follow clockwise. Each block of a spot must be air, or that spot won't open; nothing you built is ever replaced. In a small room, switch on **One portal**: a single portal right in front of the pedestal shows whichever point you pick.
 
+## The wheel and the screen
+
+- **Right-click** the pedestal: the **wheel**. The outer ring is the portal spots with the point on each (number, icon, name); click one to open its portal, click an open one to close it, right-click to **Locate** it. The inner ring: **Back**, **Manage** (the full screen) and **Close all**. The middle shows the cost, or how long until there is power for it; click it (or press Esc) to cancel. The wheel closes once a portal starts opening.
+- **Sneak + right-click** with an empty hand (or Manage, or Tab on the wheel): the **full screen**, with five pages:
+  - **Portals**: the ring seen from above (open portals glow) and the spots as rows: how far (another dimension shows its letter: N 2.3k is the Nether, scaled 1:8), when last used and the state. Click to select, double-click to open, right-click to Locate. **Drag a row onto the ring** to put that point on that spot; the one there swaps places.
+  - **Points**: every point, 50 to a page, with search and sort (spot, name, distance, last used, cost). Pick one to rename it, make it a **favourite** (always on top), give it an **icon** (hold an item and click Icon; right-click Icon for the automatic one), put it on a spot (**Spot**: click next, right-click back, shift-click off its spot), open, Locate or **Remove** (click twice).
+  - **Add points**: see below.
+  - **Power**: the buffer, crystal and Rift input, the Rift channel, the capacitor slot, the costs and the last 60 s.
+  - **Settings**: One portal, Hold open, who can use it, Listed for my team, **Pets + leashed** (do your pets and leashed animals come along through this pedestal), the pedestal's name.
+- **Keys 1-0** open spots 1-10 on the wheel and the Portals page.
+- **Locate** outlines a point for 30 s with a line from the pedestal (in this dimension).
+
+## Back
+
+Every time you go through a pedestal portal, the place you left from becomes your **Back** point (one per player, for every pedestal). **Back** on the wheel or the Portals page opens a portal there on the first free spot, at the normal cost.
+
 ## Points
 
-The pedestal stores as many points as you like; its tier sets how many sit on a portal spot at once.
+The pedestal stores as many points as you like; its tier sets how many sit on a portal spot at once. The rest wait in the library (Points page) until you put them on a spot. In **One portal** mode any point can open through the single portal.
 
+- **Add points page**: click the Dislocator slot to pick a Dislocator you carry (it stays in your inventory), tick which of its locations to add (new ones start ticked) and press **Add**.
 - **Right-click the pedestal with a Dislocator** to add its location, or with an **Advanced Dislocator** to add its whole list, names kept. The Dislocator stays in your hand. Bound and player Dislocators can't be added.
 - **Listed for my team** puts the pedestal in your team's list; **Add team pedestals** on another pedestal adds every listed one as a point 2 blocks in front of it. A portal to such a point opens a **return portal** on that pedestal while yours is open.
 - Break the pedestal and the item keeps its points: place it again and they are back. The fusion upgrade to the next tier keeps them too.
 
 ## Opening a portal
 
-Pick a point for a spot in the pedestal's screen and press **Open**. The far side is loaded first: until it is, the portal is a dark pane and nobody can go through. Then it checks for a safe place to land (up to 4 blocks around the point, at most a 3-block drop) and that you may go there: no portal opens into a chunk claimed by another team, or into a Ward Crystal's area with the player teleport lock whose owner is not on your team. A ward only counts while its crystal's chunk is loaded.
+Pick a spot on the wheel (or press **Open** on the Portals page). The far side is loaded first: until it is, the portal is a dark pane and nobody can go through. Then it checks for a safe place to land (up to 4 blocks around the point, at most a 3-block drop) and that you may go there: no portal opens into a chunk claimed by another team, or into a Ward Crystal's area with the player teleport lock whose owner is not on your team. A ward only counts while its crystal's chunk is loaded.
 
-If any check fails, or the far side does not load within 10 s, the portal closes and you get every OP back. An open portal stays 10 s; **Hold open** keeps it open while the buffer pays for it. Walk through to travel: your mount, your leashed animals and your own pets that are not sitting come with you.
+If any check fails, or the far side does not load within 10 s, the portal closes and you get every OP back. An open portal stays 10 s; **Hold open** keeps it open while the buffer pays for it. Walk through to travel: your mount comes with you, and so do your leashed animals and your own pets that are not sitting (unless **Pets + leashed** is off).
 
 ## Power
 
@@ -46,7 +63,7 @@ If any check fails, or the far side does not load within 10 s, the portal closes
 | To another dimension | x4 |
 | Hold open | 20,000 OP/t per portal |
 
-The 10,000,000 OP buffer fills from cables, a **Crystal Binder** link from any Draconic relay, wireless or I/O crystal, a **Rift channel** (up to 256,000 OP/t), or a charged **capacitor**: right-click it onto the pedestal (up to 256,000 OP/t); sneak + right-click with an empty hand takes it out. When it can't pay yet, the screen tells you how long until the next opening is affordable.
+The 10,000,000 OP buffer fills from cables, a **Crystal Binder** link from any Draconic relay, wireless or I/O crystal, a **Rift channel** (up to 256,000 OP/t), or a charged **capacitor** (up to 256,000 OP/t): right-click it onto the pedestal, or click the empty slot on the Power page to put in your fullest OP item; click the full slot to take it out. Hoppers work too. When it can't pay yet, the screen tells you how long until the next opening is affordable.
 
 ## Who can use it
 

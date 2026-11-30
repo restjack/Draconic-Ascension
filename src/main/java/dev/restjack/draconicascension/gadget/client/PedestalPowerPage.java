@@ -1,0 +1,217 @@
+package dev.restjack.draconicascension.gadget.client;
+
+import com.brandon3055.brandonscore.client.BCGuiTextures;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.pedestal.PedestalHistory;
+import dev.restjack.draconicascension.pedestal.PedestalList;
+import dev.restjack.draconicascension.pedestal.PedestalLogic;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import static dev.restjack.draconicascension.gadget.client.PedestalBase.jl;
+import static dev.restjack.draconicascension.gadget.client.PedestalBase.js;
+
+/**
+ * Power page: the buffer, crystal / cable and Rift / capacitor input shown apart (both feed at once), the Rift channel
+ * picker, the capacitor slot (click an empty slot: your fullest OP item goes in; click a full one: it comes out; hoppers
+ * still work), what openings cost, and the last 60 s.
+ */
+final class PedestalPowerPage {
+    private final PedestalView v;
+
+    PedestalPowerPage(PedestalView v) {
+        this.v = v;
+    }
+
+    void build(GuiElement<?> page) {
+        var bar = v.tk.createEnergyBar(page, null);
+        bar.bar().setEnergy(() -> v.l("e")).setCapacity(() -> Math.max(1L, v.l("m")));
+        GadgetView.place(bar.container(), page, 0, 2, 14, 164);
+        String[] lines = {"pw.buffer", "pw.crystal", "pw.rift"};
+        for (int k = 0; k < 3; k++) {
+            int line = k;
+            GadgetView.place(v.label(page, () -> line(line), Align.LEFT).setTooltip(v.tip(lines[line])), page, 20, 2 + k * 10, 286, 9);
+        }
+        GuiButton ch = v.textButton(page, this::chanText, () -> cycleChannel(1), () -> cycleChannel(-1), this::chanTip);
+        GadgetView.place(ch, page, 20, 36, 150, 14);
+        GadgetView.place(new CapSlot(page), page, 176, 34, 18, 18);
+        GadgetView.place(v.label(page, this::capLine, Align.LEFT).setTooltip(this::capTip), page, 198, 35, 108, 9);
+        GadgetView.place(v.label(page, () -> v.tr(v.b("cap") ? "cap.click_out" : "cap.click_in").withStyle(ChatFormatting.GRAY), Align.LEFT)
+                .setTooltip(this::capTip), page, 198, 45, 108, 9);
+        v.box(page, 20, 56, 286, 44).setTooltip(v.tip("costs"));
+        for (int k = 0; k < 4; k++) {
+            int line = k;
+            GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiText(page, () -> cost(line)).setTextColour(Palette.Slot::text)
+                    .setShadow(false).setAlignment(Align.LEFT).setTrim(true).setTooltip(v.tip("costs")), page, 24, 59 + k * 10, 278, 9);
+        }
+        GadgetView.place(new Graph(page), page, 20, 104, 286, 62);
+    }
+
+    // ------------------------------------------------------------------ text
+
+    private Component line(int k) {
+        long in = v.l("in"), rift = v.l("inr"), cap = v.l("inc"), crystal = Math.max(0, in - rift - cap);
+        return switch (k) {
+            case 0 -> v.tr("pw.buffer.line", PedestalList.shortNumber(v.l("e")), PedestalList.shortNumber(v.l("m")),
+                    PedestalHistory.percent(v.l("e"), v.l("m"))).withStyle(GadgetView.value());
+            case 1 -> v.tr("pw.crystal.line", PedestalList.shortNumber(crystal), v.i("links"));
+            default -> v.tr("pw.rift.line", PedestalList.shortNumber(rift), PedestalList.shortNumber(cap));
+        };
+    }
+
+    private Component cost(int k) {
+        return switch (k) {
+            case 0 -> v.tr("costs.open", PedestalLogic.num(v.l("base")), PedestalLogic.num(v.l("pb")));
+            case 1 -> v.tr(v.b("cross") ? "costs.cross" : "costs.cross.no", trimDouble(v.s.has("xm") ? v.s.get("xm").getAsDouble() : 4));
+            case 2 -> v.tr("costs.hold", PedestalLogic.num(v.l("holdcost")));
+            default -> v.tr("costs.time", v.i("secs"));
+        };
+    }
+
+    private static String trimDouble(double d) {
+        return d == Math.rint(d) ? Long.toString((long) d) : String.format(Locale.ROOT, "%.1f", d);
+    }
+
+    private Component chanText() {
+        String n = v.str("chn");
+        return n.isEmpty() ? v.tr("channel.none") : Component.literal(n);
+    }
+
+    private List<Component> chanTip() {
+        return List.of(v.tr("channel.title"), chanText().copy().withStyle(GadgetView.value()), v.tr("channel.info").withStyle(ChatFormatting.GRAY));
+    }
+
+    private void cycleChannel(int d) {
+        if (!v.editable()) return;
+        List<String> ids = new ArrayList<>();
+        ids.add("");
+        List<String> names = new ArrayList<>();
+        names.add(v.tr("channel.none").getString());
+        for (JsonObject c : PedestalBase.objects(v.arr("chans"))) {
+            ids.add(js(c, "id"));
+            names.add(js(c, "n"));
+        }
+        int at = Math.max(0, ids.indexOf(v.str("ch")));
+        int next = Math.floorMod(at + d, ids.size());
+        if (ids.size() == 1) {
+            v.say("channel.no_channels");
+            return;
+        }
+        JsonObject m = new JsonObject();
+        m.addProperty("v", ids.get(next));
+        v.send("ch", m);
+        v.say("channel", names.get(next));
+    }
+
+    private JsonObject capItem() {
+        return v.s.has("capi") ? v.s.getAsJsonObject("capi") : null;
+    }
+
+    private Component capLine() {
+        JsonObject c = capItem();
+        if (c == null) return v.tr("cap.empty");
+        return v.tr("cap.charge", PedestalList.shortNumber(jl(c, "e")), PedestalList.shortNumber(jl(c, "m")));
+    }
+
+    private List<Component> capTip() {
+        List<Component> tip = new ArrayList<>();
+        tip.add(v.tr("cap"));
+        JsonObject c = capItem();
+        if (c != null) {
+            tip.add(Component.literal(js(c, "n")).withStyle(GadgetView.value()));
+            tip.add(Component.literal(PedestalLogic.num(jl(c, "e")) + " / " + PedestalLogic.num(jl(c, "m")) + " OP").withStyle(ChatFormatting.GOLD));
+        }
+        tip.add(v.tr("cap.info").withStyle(ChatFormatting.GRAY));
+        return tip;
+    }
+
+    private void capClick() {
+        if (!v.editable()) return;
+        if (v.b("cap")) {
+            v.send("capout");
+            v.say("cap_taking");
+        } else {
+            v.send("capin");
+            v.say("cap_looking");
+        }
+    }
+
+    // ------------------------------------------------------------------ elements
+
+    private final class CapSlot extends GuiElement<CapSlot> implements BackgroundRender {
+        CapSlot(GuiElement<?> parent) {
+            super(parent);
+            setTooltip(PedestalPowerPage.this::capTip);
+        }
+
+        @Override
+        public boolean mouseClicked(double mx, double my, int button) {
+            if (!isMouseOver() || button != 0) return false;
+            capClick();
+            return true;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mx, double my, float pt) {
+            r.texRect(BCGuiTextures.getThemed("slot"), xMin(), yMin(), 18, 18);
+            JsonObject c = capItem();
+            if (c != null) {
+                r.renderItem(v.stack(js(c, "id")), xMin() + 1, yMin() + 1);
+                long e = jl(c, "e"), m = jl(c, "m");
+                if (m > 0) {
+                    r.rect(xMin() + 2, yMin() + 15, 14, 1, 0xFF333333);
+                    r.rect(xMin() + 2, yMin() + 15, Math.max(1, 14 * Math.min(1, e / (double) m)), 1, 0xFF55E055);
+                }
+            }
+            if (isMouseOver()) r.rect(xMin() + 1, yMin() + 1, 16, 16, 0x40FFFFFF);
+        }
+    }
+
+    /** The last 60 s: input per second as violet bars, the buffer % as a cyan line; oldest left. */
+    private final class Graph extends GuiElement<Graph> implements BackgroundRender {
+        Graph(GuiElement<?> parent) {
+            super(parent);
+            setTooltip(() -> List.of(v.tr("graph"), v.tr("graph.info").withStyle(ChatFormatting.GRAY)));
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mx, double my, float pt) {
+            double x = xMin(), y = yMin(), w = xSize(), h = ySize();
+            r.borderRect(x, y, w, h, 1, Palette.Slot.fill(), 0xFF505050);
+            JsonArray hi = v.arr("hi"), hp = v.arr("hp");
+            int n = Math.min(hi.size(), hp.size());
+            int dim = 0xFF909090;
+            if (n == 0 || v.i("hn") == 0) {
+                r.drawString(v.tr(v.loaded ? "graph.wait" : "rows.loading").getString(), x + 4, y + 4, dim, false);
+                return;
+            }
+            long max = 1;
+            for (int k = 0; k < n; k++) max = Math.max(max, hi.get(k).getAsLong());
+            double colW = (w - 4) / n, base = y + h - 2, top = h - 14;
+            int first = n - Math.min(n, v.i("hn"));
+            for (int k = first; k < n; k++) {
+                double bh = top * hi.get(k).getAsLong() / max;
+                if (bh > 0) r.rect(x + 2 + k * colW, base - bh, Math.max(1, colW - 0.5), bh, 0xFF9050E0);
+            }
+            for (int k = Math.max(first, 1); k < n; k++) {
+                double y0 = base - top * hp.get(k - 1).getAsInt() / 100.0, y1 = base - top * hp.get(k).getAsInt() / 100.0;
+                double x0 = x + 2 + (k - 0.5) * colW;
+                r.rect(x0, Math.min(y0, y1), colW, Math.max(1, Math.abs(y1 - y0)), 0xFF40E0F0);
+            }
+            r.drawString(v.tr("graph.scale", PedestalList.shortNumber(max)).getString(), x + 3, y + 2, 0xFFB090F0, false);
+            String span = v.tr("graph.span").getString();
+            r.drawString(span, x + w - 3 - r.font().width(span), y + 2, 0xFF40E0F0, false);
+        }
+    }
+}

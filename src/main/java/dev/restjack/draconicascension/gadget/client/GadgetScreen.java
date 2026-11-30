@@ -35,7 +35,12 @@ final class GadgetScreen extends ModularGuiScreen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (event.key() == GLFW.GLFW_KEY_ESCAPE && view.escape()) return true;
+        if (event.key() != GLFW.GLFW_KEY_ESCAPE && !view.typing() && view.keyPressed(event.key())) return true;
         return super.keyPressed(event);
+    }
+
+    GadgetView view() {
+        return view;
     }
 
     void receive(JsonObject msg) {

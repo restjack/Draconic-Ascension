@@ -32,6 +32,8 @@ public final class PedestalData extends SavedData {
         public long pos;
         public int tier, facing = 2, access = PedestalLogic.TEAM;
         public boolean listed, hold, one, placed;
+        /** Pets and leashed mobs go through this pedestal's portals (job 06; the config is the server-wide maximum). */
+        public boolean pets = true;
         public final List<PedestalPoint> points = new ArrayList<>();
         public final UUID[] spots = new UUID[PedestalLogic.MAX_SPOTS];
         /** The point the single portal shows ("One portal" on). */
@@ -71,6 +73,7 @@ public final class PedestalData extends SavedData {
             e.access = access;
             e.hold = hold;
             e.one = one;
+            e.pets = pets;
             for (PedestalPoint p : points) e.points.add(p.copy(p.id));
             System.arraycopy(spots, 0, e.spots, 0, spots.length);
             e.onePoint = onePoint;
@@ -92,6 +95,7 @@ public final class PedestalData extends SavedData {
             t.putBoolean("hold", hold);
             t.putBoolean("one", one);
             t.putBoolean("placed", placed);
+            t.putBoolean("pets", pets);
             if (onePoint != null) t.putString("one_point", onePoint.toString());
             ListTag l = new ListTag();
             for (PedestalPoint p : points) l.add(savePoint(p));
@@ -118,6 +122,7 @@ public final class PedestalData extends SavedData {
             e.hold = t.getBooleanOr("hold", false);
             e.one = t.getBooleanOr("one", false);
             e.placed = t.getBooleanOr("placed", false);
+            e.pets = t.getBooleanOr("pets", true); // version 1 had no toggle: on
             e.onePoint = uuid(t.getStringOr("one_point", ""));
             t.getList("points").ifPresent(l -> {
                 for (int i = 0; i < l.size(); i++) {
@@ -177,6 +182,11 @@ public final class PedestalData extends SavedData {
             () -> new PedestalData(new CompoundTag()), CODEC);
 
     private final Map<UUID, Entry> entries = new LinkedHashMap<>();
+    /** Each player's Back point (job 06): where they last left through a pedestal portal. Server-wide, one per player. */
+    private final Map<UUID, PedestalPoint> backs = new LinkedHashMap<>();
+
+    /** Version 2 (job 06) adds the pets toggle and the Back points; version 1 files load as they are. */
+    static final int VERSION = 2;
 
     private PedestalData(CompoundTag tag) {
         tag.getList("pedestals").ifPresent(l -> {
@@ -185,15 +195,41 @@ public final class PedestalData extends SavedData {
                 if (e != null) entries.put(e.id, e);
             }
         });
+        tag.getList("backs").ifPresent(l -> {
+            for (int i = 0; i < l.size(); i++) {
+                CompoundTag b = l.getCompoundOrEmpty(i);
+                UUID player = uuid(b.getStringOr("player", ""));
+                PedestalPoint p = loadPoint(b);
+                if (player != null && p != null) backs.put(player, p);
+            }
+        });
     }
 
     private CompoundTag save() {
         CompoundTag t = new CompoundTag();
-        t.putInt("version", 1);
+        t.putInt("version", VERSION);
         ListTag l = new ListTag();
         for (Entry e : entries.values()) l.add(e.save());
         t.put("pedestals", l);
+        ListTag b = new ListTag();
+        for (Map.Entry<UUID, PedestalPoint> e : backs.entrySet()) {
+            CompoundTag p = savePoint(e.getValue());
+            p.putString("player", e.getKey().toString());
+            b.add(p);
+        }
+        t.put("backs", b);
         return t;
+    }
+
+    /** A player's Back point, or null. Not a library point: it is never listed, sorted or put on a spot. */
+    public PedestalPoint back(UUID player) {
+        return player == null ? null : backs.get(player);
+    }
+
+    public void setBack(UUID player, PedestalPoint p) {
+        if (player == null || p == null) return;
+        backs.put(player, p);
+        setDirty();
     }
 
     public static PedestalData get(MinecraftServer server) {

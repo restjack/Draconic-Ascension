@@ -85,8 +85,10 @@ public final class Pedestals {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PedestalPortalTile>> PORTAL_TILE = TILES.register("dislocator_pedestal_portal",
             () -> new BlockEntityType<>(PedestalPortalTile::new, PORTAL.get()));
 
-    /** Set by the client code: opens the pedestal screen. No-op on a dedicated server. */
+    /** Set by the client code: opens the pedestal's full screen (sneak + right-click). No-op on a dedicated server. */
     public static Consumer<BlockPos> openScreen = pos -> {};
+    /** Set by the client code: opens the pedestal's radial wheel (right-click). No-op on a dedicated server. */
+    public static Consumer<BlockPos> openWheel = pos -> {};
 
     /** The block item: the fusion upgrade (lower tier as catalyst) keeps the UUID, so the points and settings come along. */
     public static final class PedestalItem extends ItemBlockBCore implements IFusionDataTransfer {

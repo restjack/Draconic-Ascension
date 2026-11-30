@@ -138,13 +138,14 @@ public final class PedestalTravel {
 
     /**
      * Sends a player (with mount, leashed mobs and own pets) or a mob to {@code land} in {@code dest}. Returns the
-     * entity as it is after the trip (a new instance for a mob that changed dimension).
+     * entity as it is after the trip (a new instance for a mob that changed dimension). {@code pets}: this pedestal's
+     * "Pets and leashed mobs" toggle (the config's bringPets is the server-wide maximum).
      */
-    public static Entity send(Entity e, ServerLevel dest, BlockPos land, float yaw, float pitch, PedestalLogic.Tuning t) {
+    public static Entity send(Entity e, ServerLevel dest, BlockPos land, float yaw, float pitch, PedestalLogic.Tuning t, boolean pets) {
         double x = land.getX() + 0.5, y = land.getY(), z = land.getZ() + 0.5;
         List<Entity> along = new ArrayList<>();
         List<Boolean> leashed = new ArrayList<>();
-        if (e instanceof ServerPlayer player && t.bringPets()) {
+        if (e instanceof ServerPlayer player && PedestalLogic.petsGo(t.bringPets(), pets)) {
             Entity root = player.getRootVehicle();
             ServerLevel here = player.level();
             for (Entity m : here.getEntities((Entity) null, player.getBoundingBox().inflate(t.leashRadius()),
