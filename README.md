@@ -49,7 +49,7 @@ More in [Pictures](#pictures). Every block in 3D, with its screens: **[the wiki]
 | **Draconic Sensor** (Drake → Wyvern → Draconic → Chaotic) | Redstone from what it watches, no power: rain, thunder or a time window (Drake); mobs and players nearby, strength by count (Wyvern, up to 8 blocks); filters for players, mobs and items on the ground, a "Seen" list, comparator, Jade (Draconic, 32 blocks); a whole Ward, energy levels of a core, reactor or Rift channel store, and sending its signal over a Rift channel to Receive-mode Rift Crystals (Chaotic, 64 blocks). Crafted from DE's Rain Sensor, then Entity Detectors by fusion. Config `draconicascension-sensor.toml` |
 | **Injector Upgrade Kits** (Wyvern, Draconic, Chaotic) | Right-click a placed Draconic Fusion Crafting Injector to raise it one tier (Drake → Wyvern → Draconic → Chaotic) without breaking it: it keeps its facing, its item and its single item / stack mode. One kit per step, made by fusion from the same parts as Draconic's own injector upgrade plus a core |
 | **Soulbound module** (Wyvern) | A Draconic Evolution module for Wyvern, Draconic and Chaotic gear: the piece it is in stays with you when you die and comes back in its slot on respawn (never on the ground or in a grave). Costs 4M OP from the piece each time (config `draconicascension-soulbound.toml`) |
-| **Chaos Guardian respawn** | Fight a beaten Chaos Island again: place four Chaos Summoning Crystals (End Crystal + 2 Large Chaos Fragments + Awakened Draconium Ingot each) due north, east, south and west of where its Chaos Crystal stood. The crystal regrows and Draconic's fight resets; same reward as the first time. 24 h cooldown per island, optional harder repeat fights (+25% health and shield each, up to +100%, off by default). Config `draconicascension-guardian.toml`. Needs the fork's per-entity Guardian shield cap (branch `feat/guardian-shield-cap`) |
+| **Chaos Guardian respawn** | Fight a beaten Chaos Island again: place four Chaos Summoning Crystals (End Crystal + 2 Large Chaos Fragments + Awakened Draconium Ingot each) due north, east, south and west of where its Chaos Crystal stood. The crystal regrows and Draconic's fight resets; same reward as the first time. 24 h cooldown per island, optional harder repeat fights (+25% health and shield each, up to +100%, off by default). Config `draconicascension-guardian.toml`. Needs the fork's per-entity Guardian shield cap (branch `release/1.7.0`) |
 | **Compact Generator** (Drake, Wyvern, Draconic, Chaotic) | Fuel generator above Draconic's own: 512 / 2,048 / 8,192 / 32,768 OP/t in Normal mode, five modes (Eco Plus to Performance Plus), pushes into every neighbour. Drake and Wyvern burn items; Draconic and Chaotic burn fluids (lava, or pack fuels through the `draconicascension:fluid_fuels` data map). Fusion upgrade keeps settings and stored OP. Config `serverconfig/draconicascension-generator.toml` in the world folder (synced to players) |
 | **Chaos crop** (needs Mystical Agriculture) | Grow Chaos Shards instead of farming the Chaos Guardian. Chaos Seeds (infusion: Prosperity Seed Base, 4 Large Chaos Fragments, 4 Insanium Essence) on farmland over a **Chaos Crux**; the crux grows the crop on its own timer for 256,000 OP/t (no power, no growth; accelerators, bone meal and Time in a Bottle do nothing). 9 Chaos Essence per harvest, 9 essence = 1 Small Chaos Fragment, 729 = 1 shard every 6 h per plant. With AgriTech Evolved, a planter with a crux as soil grows them too while a powered **Chaos Feeder** sits next to it; modules and fertilizer can't speed it up or multiply it. Config `draconicascension-chaoscrop.toml` |
 | **Drake gear** (pickaxe, sword, bow, chestpiece) | A tier between Netherite and Wyvern: fuse a Netherite pickaxe, sword or chestplate (or a bow) with a Draconium Core. Keeps its enchantments and gets a 2x2 grid for Draconium modules, 1M OP built in (chestpiece 2M). Fuse it on to Wyvern later, keeping enchantments, modules and OP. Stats in `draconicascension-drake-gear.toml` (server config) |
@@ -335,7 +335,7 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
   - Drake rename, Injector Upgrade Kits and Soulbound module (details below).
   - Draconic Ascension quest chapter and a tier ladder guide page (Drake → Wyvern → Draconic → Chaotic).
   - Chaos Guardian respawn: four Chaos Summoning Crystals around a beaten Chaos Island bring its Guardian back. Needs the
-    matching Draconic Evolution fork build (per-Guardian shield cap).
+    matching Draconic Evolution fork build, `3.1.4-unofficial-1.41` (per-Guardian shield cap).
   - Compact Generator (Drake, Wyvern, Draconic, Chaotic): a fuel generator stronger than Draconic's own; the lower two
     burn items, the upper two burn lava or other fluid fuels.
   - Chaos crop (needs Mystical Agriculture): grow Chaos Shards from Chaos Seeds on a powered Chaos Crux instead of
@@ -462,9 +462,9 @@ allow anyone to upload its jars (or Brandon's Core's) publicly, so build them yo
 command and builds all three jars:
 
 1. Install Git, Python 3.8+ and a JDK 25.
-2. `git clone -b eli/upstream-fixes https://github.com/restjack/Draconic-Evolution.git`
+2. `git clone -b release/1.7.0 https://github.com/restjack/Draconic-Evolution.git`
 3. In that folder: `python gradle/build-port.py assemble`
-4. Take `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.40.jar` from `.gradle/port-work/Draconic-Evolution/build/libs`,
+4. Take `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.41.jar` from `.gradle/port-work/Draconic-Evolution/build/libs`,
    and `BrandonsCore-3.2.1+26.1.2-port.5.jar` and `codechickenlib-4.7.0+26.1.2-port.2.jar` from `.gradle/port-work/deps`.
 
 The fork's [README](https://github.com/restjack/Draconic-Evolution/tree/eli/upstream-fixes#building-incl-windows-traps)
