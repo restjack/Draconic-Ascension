@@ -37,7 +37,7 @@ Draconic Evolution for 26.1.2".
 - **Push only the job's branch**, and only when the job says to. No pull requests, no merges: Eli does those.
 - **Before reporting "done":** `bash ./gradlew build --no-daemon` passes. Add or update unit tests for logic you change.
   Nothing can be tested in game here; say what Eli should check in game.
-- Match the house style: screens follow `docs/ui/STYLE-CHECK.md` + `docs/ui/SCREENS-CONTRACT.md` and use `ScreenKit` (320x240, a tooltip and a status line on every control),
+- Match the house style: screens follow `docs/ui/STYLE-CHECK.md` and use `ScreenKit` (320x240, a tooltip and a status line on every control),
   plain short English in lang files and guide pages, guide pages in both formats (GuideME `.md` + Patchouli `.json`).
 
 ## Report back (reply to the hub's message)
