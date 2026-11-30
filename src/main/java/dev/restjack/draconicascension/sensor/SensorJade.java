@@ -1,0 +1,89 @@
+package dev.restjack.draconicascension.sensor;
+
+import dev.restjack.draconicascension.DraconicAscension;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.IServerDataProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.IWailaClientRegistration;
+import snownee.jade.api.IWailaCommonRegistration;
+import snownee.jade.api.IWailaPlugin;
+import snownee.jade.api.WailaPlugin;
+import snownee.jade.api.config.IPluginConfig;
+
+/**
+ * Jade lines for the Draconic Sensor (job 09), Draconic and Chaotic tiers only (the spec): what it watches and the value,
+ * the redstone out, the last name it saw; with details the Rift channel and the owner.
+ */
+@WailaPlugin(DraconicAscension.MODID)
+public class SensorJade implements IWailaPlugin {
+    static final Identifier UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "draconic_sensor");
+    private static final String KEY = "da_sensor";
+
+    @Override
+    public void register(IWailaCommonRegistration registration) {
+        registration.registerBlockDataProvider(Data.INSTANCE, SensorTile.class);
+    }
+
+    @Override
+    public void registerClient(IWailaClientRegistration registration) {
+        registration.registerBlockComponent(Tip.INSTANCE, SensorBlock.class);
+    }
+
+    enum Data implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            if (!(accessor.getBlockEntity() instanceof SensorTile t) || !SensorLogic.hasComparator(t.tier())) return;
+            CompoundTag tag = new CompoundTag();
+            tag.putInt("w", t.watch());
+            tag.putLong("v", t.value());
+            tag.putInt("out", t.output());
+            tag.putString("st", t.status());
+            if (!t.seen().isEmpty()) {
+                tag.putString("seen", t.seen().get(0).text());
+                tag.putBoolean("lit", t.seen().get(0).literal());
+            }
+            if (t.channel() != null) dev.restjack.draconicascension.rift.api.RiftApi.channels().view(t.channel())
+                    .ifPresent(v -> tag.putString("ch", v.name()));
+            tag.putString("owner", t.ownerName());
+            data.put(KEY, tag);
+        }
+
+        @Override
+        public Identifier getUid() { return UID; }
+    }
+
+    enum Tip implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            CompoundTag f = accessor.getServerData().getCompoundOrEmpty(KEY);
+            if (f.isEmpty()) return;
+            String k = "jade.draconicascension.sensor.";
+            int w = SensorLogic.clamp(f.getIntOr("w", 0), 0, SensorLogic.WATCH_KEYS.length - 1);
+            Component watch = Component.translatable("screen.draconicascension.sensor.watch." + SensorLogic.WATCH_KEYS[w]);
+            String st = f.getStringOr("st", "running");
+            if (!st.equals("running")) tooltip.add(Component.translatable(k + "watch_problem", watch,
+                    Component.translatable("screen.draconicascension.sensor.st." + st)).withStyle(ChatFormatting.RED));
+            else tooltip.add(Component.translatable(k + "watch." + (SensorLogic.isOnOff(w) ? "onoff" : w == SensorLogic.W_ENERGY ? "pct" : "count"),
+                    watch, f.getLongOr("v", 0), Component.translatable(k + (f.getLongOr("v", 0) > 0 ? "yes" : "no"))).withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.translatable(k + "signal", f.getIntOr("out", 0)).withStyle(f.getIntOr("out", 0) > 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
+            if (f.contains("seen")) tooltip.add(Component.translatable(k + "seen",
+                    SensorTile.seenName(f.getStringOr("seen", ""), f.getBooleanOr("lit", false))).withStyle(ChatFormatting.LIGHT_PURPLE));
+            if (accessor.showDetails()) {
+                if (f.contains("ch")) tooltip.add(Component.translatable(k + "channel", f.getStringOr("ch", "")).withStyle(ChatFormatting.DARK_AQUA));
+                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(Component.translatable(k + "owner", f.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
+
+        @Override
+        public Identifier getUid() { return UID; }
+    }
+}

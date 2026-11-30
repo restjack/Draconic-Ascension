@@ -1,0 +1,146 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "draconicascension:block/sensor_side_draconic",
+    "side": "draconicascension:block/sensor_side_draconic",
+    "top": "draconicascension:block/sensor_top_draconic",
+    "bottom": "draconicascension:block/sensor_bottom",
+    "eye": "draconicascension:block/sensor_eye"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        3,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side",
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#bottom"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        3,
+        5
+      ],
+      "to": [
+        11,
+        7,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#eye",
+          "uv": [
+            5,
+            6,
+            11,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#eye",
+          "uv": [
+            5,
+            6,
+            11,
+            10
+          ]
+        },
+        "east": {
+          "texture": "#eye",
+          "uv": [
+            5,
+            6,
+            11,
+            10
+          ]
+        },
+        "west": {
+          "texture": "#eye",
+          "uv": [
+            5,
+            6,
+            11,
+            10
+          ]
+        },
+        "up": {
+          "texture": "#eye",
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ]
+        }
+      }
+    }
+  ]
+}

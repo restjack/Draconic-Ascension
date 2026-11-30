@@ -12,6 +12,17 @@
   Jade. Chaotic: + whole ward or area, energy levels (core, reactor, channel store), and sends its signal over a
   **Rift channel** to any receiver.
 
+### Decided in step 1 (Eli 2026-11-30, recommendations taken)
+
+The full approved plan is in `docs/jobs/09-plan.md`. Build exactly that. Headlines:
+- **Package:** `sensor/`; blocks `drake/wyvern/draconic/chaotic_sensor`, one block entity, config `draconicascension-sensor.toml`.
+- **Recipes:** Drake shaped around DE's Rain Sensor; Wyvern / Draconic / Chaotic by fusion with the lower tier as catalyst
+  (Entity Detector, Advanced Entity Detector, Drake Rift Crystal), settings kept.
+- **Screen:** GadgetView pattern, 316 x 230, one watch picked per sensor, Draconic filter list and "Seen" list.
+- **Rift:** Chaotic sensor is a wireless sender on a channel; receivers are Rift Crystals in Receive mode; 1 tick delay.
+- **Scan rate:** 1 s for weather / time; entity scans at least 20 / 10 / 5 ticks (Wyvern / Draconic / Chaotic), wards 20.
+- **Power:** none.
+
 ## Not decided yet
 
 1. Recipes per tier and tier-up.

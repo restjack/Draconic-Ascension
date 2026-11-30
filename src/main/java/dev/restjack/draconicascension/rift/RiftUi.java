@@ -229,6 +229,11 @@ public final class RiftUi {
                 e.addProperty("out", 0);
                 e.addProperty("st", n.riftOnline() ? "running" : "disabled");
                 e.addProperty("e", s.storeStored());
+            } else if (n instanceof RiftSignalSender ss) { // Draconic Sensor (job 09): no power, only its signal
+                e.addProperty("in", 0);
+                e.addProperty("out", 0);
+                e.addProperty("st", n.riftOnline() ? "running" : "disabled");
+                e.addProperty("sig", ss.riftSignal());
             }
             e.addProperty("mine", viewer.getUUID().equals(m.ownerId));
             if (seeAll) rows.add(e);

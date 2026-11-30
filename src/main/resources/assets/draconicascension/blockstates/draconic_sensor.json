@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "draconicascension:block/draconic_sensor"
+    },
+    "active=true": {
+      "model": "draconicascension:block/draconic_sensor_on"
+    }
+  }
+}

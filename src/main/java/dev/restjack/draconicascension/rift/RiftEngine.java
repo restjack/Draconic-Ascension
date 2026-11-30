@@ -174,13 +174,18 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         }
     }
 
-    /** Wireless redstone (#60): the strongest sender sets the channel's signal; receivers follow the same tick. */
+    /** Wireless redstone (#60): the strongest sender (Send crystals, sensors) sets the channel's signal; receivers follow the same tick. */
     private void signal(RiftChannel ch, Set<RiftNode> set) {
         int s = 0;
         boolean any = false;
-        for (RiftNode n : set) if (n instanceof RiftCrystalTile c && c.wireless() == RiftLogic.WR_SEND) {
-            any = true;
-            s = Math.max(s, c.signalIn());
+        for (RiftNode n : set) {
+            if (n instanceof RiftCrystalTile c && c.wireless() == RiftLogic.WR_SEND) {
+                any = true;
+                s = Math.max(s, c.signalIn());
+            } else if (n instanceof RiftSignalSender ss && n.riftOnline()) { // Chaotic Draconic Sensor (job 09)
+                any = true;
+                s = Math.max(s, Math.max(0, Math.min(15, ss.riftSignal())));
+            }
         }
         if (!any) s = 0;
         if (s == ch.signal) return;

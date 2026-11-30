@@ -111,6 +111,22 @@
     {
       "id": "draconicascension:chaos_feeder",
       "required": false
+    },
+    {
+      "id": "draconicascension:drake_sensor",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_sensor",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_sensor",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_sensor",
+      "required": false
     }
   ]
 }

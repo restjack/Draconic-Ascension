@@ -1,0 +1,20 @@
+{
+  "name": "Draconic Sensor",
+  "icon": "draconicascension:draconic_sensor",
+  "category": "draconicevolution:machines",
+  "sortnum": 20,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A $(item)Draconic Sensor$() turns one thing it watches into redstone on every side. It takes the place of the Rain Sensor and the Entity Detectors and uses no power.$(br2)Pick what it watches at the top of its screen; $(thing)Invert$() flips the output."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(thing)Drake$(): rain, thunder or a time window, under a roof too.$(br)$(thing)Wyvern$(): + mobs and players up to 8 blocks out, strength by count.$(br)$(thing)Draconic$(): + 32 blocks, items on the ground, a filter list, the Seen list, a comparator, Jade.$(br)$(thing)Chaotic$(): + 64 blocks, a whole Ward, energy levels (core, reactor, Rift store)."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A Chaotic Sensor can send its output on a $(item)Rift$() channel: every Rift Crystal set to wireless Receive on it gives the same strength a tick later.$(br2)Link an energy core: shift-click the core with a $(item)Crystal Binder$(), then click the sensor. Each tier is made from the one below by Fusion and keeps its settings."
+    }
+  ]
+}
