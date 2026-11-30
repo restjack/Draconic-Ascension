@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "ABA",
+    "IPI"
+  ],
+  "key": {
+    "I": "#c:nuggets/draconium_awakened",
+    "P": "minecraft:dragon_breath",
+    "A": "draconicascension:item_wyvern_looting",
+    "B": "draconicevolution:wyvern_core"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:item_draconic_looting"
+  }
+}

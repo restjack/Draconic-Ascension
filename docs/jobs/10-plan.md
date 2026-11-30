@@ -99,7 +99,9 @@ Changed: `DraconicAscension.java` (one register line), `lang/en_us.json`, item t
 - DE's `draconicevolution:modular_tool` item model rejects tier 0 and draws DE's 3D sword; flat models are used for all four.
 - `ModularSword` already clears `ATTRIBUTE_MODIFIERS` (`ModularSword.java:36`), so DE's live attribute data works; no
   `DETier` subclass is needed (job 04's constructor-order trap doesn't apply: the scythe uses DE's own tier values).
-- Vanilla's sword sweep may still run after ours; targets are then in their hurt cooldown, so nothing is hit twice.
+- Vanilla's own sweep only runs for items in `#minecraft:swords` (NeoForge `canPerformAction(SWORD_SWEEP)`); the scythe
+  stays out of that tag, so vanilla never sweeps the mobs it spares. (Corrected while building: the plan first said vanilla's
+  sweep would still run.)
 - Looting goes through `GetEnchantmentLevelEvent`, so loot tables, Looting-aware mods and DE's ender collection all see
   it. The module doesn't show as an enchantment in the tooltip; the scythe's tooltip shows it.
 - Merge with job 04 later: both add a line to `DraconicAscension.java`, lang lines, enchantable tags, a README row and a

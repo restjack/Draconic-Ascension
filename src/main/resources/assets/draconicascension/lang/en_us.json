@@ -2259,5 +2259,20 @@
   "tooltip.draconicascension.soulbound": "The piece it is installed in stays with you when you die: it comes back in its slot when you respawn, and never drops or lands in a grave.",
   "tooltip.draconicascension.soulbound.cost": "Costs %s OP from that piece each time it keeps it. Fits Wyvern, Draconic and Chaotic gear, one per piece.",
   "msg.draconicascension.soulbound.kept": "Soulbound kept %s piece(s) for you",
-  "msg.draconicascension.soulbound.no_power": "%s soulbound piece(s) had less than %s OP and dropped"
+  "msg.draconicascension.soulbound.no_power": "%s soulbound piece(s) had less than %s OP and dropped",
+  "item.draconicascension.drake_scythe": "Drake Scythe",
+  "item.draconicascension.wyvern_scythe": "Wyvern Scythe",
+  "item.draconicascension.draconic_scythe": "Draconic Scythe",
+  "item.draconicascension.chaotic_scythe": "Chaotic Scythe",
+  "item.draconicascension.item_drake_looting": "Drake Looting Module",
+  "item.draconicascension.item_wyvern_looting": "Wyvern Looting Module",
+  "item.draconicascension.item_draconic_looting": "Draconic Looting Module",
+  "item.draconicascension.item_chaotic_looting": "Chaotic Looting Module",
+  "module_type.draconicevolution.looting.name": "Looting",
+  "item_prop.draconicevolution.scythe_radius": "Sweep Radius",
+  "item_prop.draconicevolution.scythe_radius.info": "How far out the scythe's sweep reaches, in blocks.\nSet it to 0 for plain single hits (handy near pets and villagers).",
+  "tooltip.draconicascension.scythe": "Sweep: a %s° arc, %s blocks out. A full-strength hit also hits every mob in it.",
+  "tooltip.draconicascension.scythe.looting": "Looting %s (module)",
+  "tooltip.draconicascension.scythe.spares": "Leaves players, pets, villagers and named mobs alone (server config).",
+  "tooltip.draconicascension.looting_module": "Gives a Draconic Scythe Looting. Scythes only, one per scythe; a Looting enchantment doesn't stack with it (the higher counts)."
 }
