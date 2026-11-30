@@ -20,6 +20,7 @@ import org.slf4j.LoggerFactory;
  * - Installer: Draconic quest chapter into config/, Chaos Island spacing in Draconic's config, retires old KubeJS scripts.
  * - Retrogen: Draconium ore in chunks generated before Draconic Evolution was installed.
  * - DAContent / fusion / monitor: Fusion Conductor and Core Monitor (from our fork, 1.1.0). compat: Jade, JEI, CC.
+ * - drakegear: Drake tier of Draconic's pickaxe, sword, bow and chestpiece, fused from Netherite.
  * - Config: switches (crusher recipes). resources/data: Mystical Agriculture ore infusion fix, crusher recipes for other
  *   mods' machines, enchantment allow-list tags for Draconic gear.
  * Moved here from Evo Tweaks and our Draconic fork on 2026-11-27. Old ids keep working through registry aliases.
@@ -52,6 +53,7 @@ public final class DraconicAscension {
         // Chaos crop: Mystical Agriculture types stay in chaoscrop.ma / chaoscrop.agritech, so only call it with MA there
         if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
             dev.restjack.draconicascension.chaoscrop.ChaosCrop.register(modBus, container);
+        dev.restjack.draconicascension.drakegear.DrakeGear.register(modBus, container); // Drake gear from Netherite (job 04)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
             dev.restjack.draconicascension.generator.client.GeneratorClient.register(modBus);
@@ -62,6 +64,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.rift.client.RiftClient.register(modBus); // Rift (1.4.0)
             dev.restjack.draconicascension.riftcharge.client.ChargeClient.register(modBus);
             dev.restjack.draconicascension.gadget.client.GadgetClient.register(modBus); // gadget screens + magnet area
+            dev.restjack.draconicascension.drakegear.client.DrakeGearClient.register(modBus); // Drake gear models
         }
     }
 

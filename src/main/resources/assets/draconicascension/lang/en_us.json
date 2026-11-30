@@ -2346,5 +2346,10 @@
   "jade.draconicascension.chaos_crop.side.east": "to the east",
   "config.jade.plugin_draconicascension.chaos_crux": "Chaos Crux",
   "config.jade.plugin_draconicascension.chaos_feeder": "Chaos Feeder",
-  "config.jade.plugin_draconicascension.chaos_planter": "Planters growing Chaos Seeds"
+  "config.jade.plugin_draconicascension.chaos_planter": "Planters growing Chaos Seeds",
+  "item.draconicascension.drake_pickaxe": "Drake Pickaxe",
+  "item.draconicascension.drake_sword": "Drake Sword",
+  "item.draconicascension.drake_bow": "Drake Bow",
+  "item.draconicascension.drake_chestpiece": "Drake Chestpiece",
+  "tooltip.draconicascension.drake_gear": "Drake tier: keeps its enchantments, 2x2 module grid for Draconium modules. Fuse it on to Wyvern later."
 }
