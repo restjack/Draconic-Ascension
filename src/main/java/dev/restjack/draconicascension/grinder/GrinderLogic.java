@@ -127,6 +127,15 @@ public final class GrinderLogic {
         return points <= 0 || points > (long) tank - stored ? 0 : (int) points;
     }
 
+    /**
+     * XP carried from Draconic Evolution's Grinder into a tier's tank by the fusion upgrade: {kept, lost}. The tank
+     * keeps up to its size; anything above that is lost.
+     */
+    public static long[] carriedXp(long stored, long tank) {
+        long s = Math.max(0, stored), keep = Math.min(s, Math.max(0, tank));
+        return new long[]{keep, s - keep};
+    }
+
     /** Comparator level 0..15 for the XP tank fill (1 as soon as there is anything). */
     public static int comparator(long xp, long tank) {
         if (xp <= 0 || tank <= 0) return 0;

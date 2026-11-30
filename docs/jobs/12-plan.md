@@ -67,7 +67,7 @@ New, `src/main/java/dev/restjack/draconicascension/grinder/`:
 - `MobGrinderBlock.java`: facing + active states (DE's grinder model and glowing eyes), comparator, tooltip.
 - `MobGrinderTile.java`: kill logic, Looting weapon copy, fake player, item push, XP orbs into the tank, liquid XP, take/store packets, entity filter, save + item data.
 - `GrinderLogic.java`: pure maths (no Minecraft): tiers, tuning, zone, kills a second, Looting floor, strike cost / damage, XP tank, vanilla level maths, zone cycling, formatting.
-- `GrinderConfig.java`: `config/draconicascension-grinder.toml` (COMMON), every number above per tier.
+- `GrinderConfig.java`: `draconicascension-grinder.toml` (SERVER since 2026-11-30, synced to players; was COMMON), every number above per tier.
 - `GrinderMenu.java`: player, weapon slot, charge slot.
 - `client/GrinderClient.java`, `client/GrinderScreen.java` (ScreenKit, fits 320x240), `client/GrinderRenderer.java` (DE's fan, two swords, zone outline).
 - `compat/DAJadeGrinder.java` + two lines in `compat/DAJade.java`.
@@ -105,6 +105,9 @@ Docs: README row, backlog "Decided / built" note, this plan, the brief's Decided
    screen button still steps it 1..max like DE's.
 4. Does DE's grinder's stored XP or filter carry into the Wyvern fusion? **No** (DE's item data is DE's format); the
    guide says to take the XP out first. DA tiers carry everything up.
+   **Changed (Eli, 2026-11-30):** DE's item does carry them (Brandon's Core `custom_data.bc_tile_data`: `bc_managed_data.stored_xp`,
+   `entity_filter`, `bc_caps.energy` / `inventory`), so the Wyvern fusion reads them: XP into the tank (above it is lost),
+   same filter NBT, OP, weapon and power item.
 5. Comparator output: **XP tank fill**.
 6. Push liquid XP out on its own? **No**, pumps and pipes pull it (like the Rift Magnet), so nothing is wasted into a
    tank that can't take it.

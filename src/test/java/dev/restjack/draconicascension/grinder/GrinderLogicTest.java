@@ -139,4 +139,15 @@ class GrinderLogicTest {
         assertEquals("1.5M", shortNum(1_500_000));
         assertEquals("1.0G", shortNum(1_000_000_000L));
     }
+
+    @Test
+    void deGrinderXpFillsTheTankAndTheRestIsLost() {
+        // DE's grinder holds at most 8,192, the Wyvern tank 50,000: all of it fits
+        assertArrayEquals(new long[]{8_192, 0}, carriedXp(8_192, 50_000));
+        assertArrayEquals(new long[]{0, 0}, carriedXp(0, 50_000));
+        // a smaller tank from the config keeps what fits, the rest is lost
+        assertArrayEquals(new long[]{1_000, 7_192}, carriedXp(8_192, 1_000));
+        assertArrayEquals(new long[]{0, 500}, carriedXp(500, 0));
+        assertArrayEquals(new long[]{0, 0}, carriedXp(-5, 50_000));
+    }
 }

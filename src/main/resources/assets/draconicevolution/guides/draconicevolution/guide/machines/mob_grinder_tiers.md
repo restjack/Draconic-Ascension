@@ -37,10 +37,10 @@ XP orbs near the zone go into the tank. Take or store levels in the screen (1 le
 
 ## Upgrades
 
-Each tier is made by fusion from the tier below. Wyvern starts from Draconic's own Mob Grinder: take its XP out first, its filter is not carried over. From Wyvern up, the filter, settings, OP and XP go with it, and also stay on the item when it is broken.
+Each tier is made by fusion from the tier below. Wyvern starts from Draconic's own Mob Grinder: its stored XP, filter, OP, weapon and power item go into the new grinder (its tooltip shows the XP). The Wyvern tank holds 50,000 points, so all of Draconic's 8,192 fits; if a server sets a smaller tank, XP above it is lost. From Wyvern up, the filter, settings, OP and XP go with it, and also stay on the item when it is broken.
 
 <Recipe id="draconicascension:grinder/wyvern_mob_grinder" />
 <Recipe id="draconicascension:grinder/draconic_mob_grinder" />
 <Recipe id="draconicascension:grinder/chaotic_mob_grinder" />
 
-Server owners: every number is in `config/draconicascension-grinder.toml`. Draconic's player switch and blacklist for the grinder apply to these too.
+Server owners: every number is in `serverconfig/draconicascension-grinder.toml` inside the world folder; players see the server's numbers. Draconic's player switch and blacklist for the grinder apply to these too.

@@ -22,13 +22,19 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modulargui.GuiEntityFilter;
 import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
+import com.brandon3055.brandonscore.lib.entityfilter.FilterBase;
 import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.grinder.FilterDiff;
 import dev.restjack.draconicascension.grinder.GrinderLogic;
 import dev.restjack.draconicascension.grinder.GrinderMenu;
 import dev.restjack.draconicascension.grinder.MobGrinderTile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.nbt.ByteTag;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -36,7 +42,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
@@ -44,9 +54,10 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 
 /**
  * Mob Grinder tier screen, 316 x 236 (style rule: fits 320 x 240, a tooltip on every control, a status message on
- * every click, toggles green when on and grey with a red corner when off). Energy bar and charge slot on the left; the
- * entity filter (Brandon's Core's, as on DE's grinder; a button makes it fill the window); weapon slot, zone size and
- * three toggles under it; the XP tank and the tier's stats bottom left; status line and player inventory bottom right.
+ * every click, the filter's too through {@link FilterWatch}, toggles green when on and grey with a red corner when
+ * off). Energy bar and charge slot on the left; the entity filter (Brandon's Core's, as on DE's grinder; a button makes
+ * it fill the window); weapon slot, zone size and three toggles under it; the XP tank and the tier's stats bottom left;
+ * status line and player inventory bottom right.
  */
 public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.mob_grinder");
@@ -206,6 +217,8 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
                 });
         resize.constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(12))
                 .constrain(RIGHT, relative(filterBG.get(RIGHT), -2)).constrain(BOTTOM, relative(filterBG.get(BOTTOM), -2));
+        // Brandon's Core's filter has no click hook: this sees clicks over it (and passes them on) and names each change.
+        Constraints.bind(new FilterWatch(filterBG, resize), filterBG);
         // In the large view the filter covers the normal status line, so a second one shows under it.
         new StatusLine(root).setEnabled(() -> largeView)
                 .constrain(LEFT, relative(root.get(LEFT), 4)).constrain(RIGHT, relative(root.get(RIGHT), -4))
@@ -315,6 +328,95 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
             r.drawString(fit(font, TOOLKIT.translate("stat.speed", GrinderLogic.rate(tile.killsPerSecond()), GrinderLogic.num(tile.opPerHealth())).getString(), tw),
                     x + 3, y + 33, GOLD, false);
             r.drawString(fit(font, TOOLKIT.translate("stat.kills", GrinderLogic.num(tile.kills.get())).getString(), tw), x + 3, y + 43, DIM, false);
+        }
+    }
+
+    /**
+     * Status messages for the entity filter. Invisible and never takes a click (the filter under it still gets every
+     * one). Each tick it compares the filter with its last look and names the change ("Filter: Hostile Mobs Only",
+     * "Filter: added Filter Tamed"); changes come back from the server a tick or two after the click. A click over the
+     * filter that changes nothing within half a second (opening the add menu, a text field) says so.
+     */
+    private class FilterWatch extends GuiElement<FilterWatch> {
+        private static final String BC = "mod_gui.brandonscore.entity_filter";
+        private final GuiElement<?> skip;
+        private Map<Integer, FilterDiff.Node> last;
+        private int age, clickWait = -1;
+
+        FilterWatch(@NotNull GuiParent<?> parent, GuiElement<?> skip) {
+            super(parent);
+            this.skip = skip;
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button, boolean consumed) {
+            if (GuiRender.isInRect(xMin(), yMin(), xSize(), ySize(), mouseX, mouseY) && !skip.isMouseOver()) clickWait = 10;
+            return super.mouseClicked(mouseX, mouseY, button, consumed);
+        }
+
+        @Override
+        public void tick(double mouseX, double mouseY) {
+            super.tick(mouseX, mouseY);
+            Map<Integer, FilterDiff.Node> now = snapshot();
+            if (now == null) return;
+            FilterDiff.Change c = last == null ? null : FilterDiff.diff(last, now);
+            last = now;
+            // The first second is the server's sync of the filter, not a change.
+            if (age++ < 20 || c == null) return;
+            if (c.kind() != FilterDiff.Kind.NONE) {
+                show(describe(c));
+                clickWait = -1;
+            } else if (clickWait > 0 && --clickWait == 0) {
+                show(TOOLKIT.translate("filter.no_change"));
+            }
+        }
+
+        private Map<Integer, FilterDiff.Node> snapshot() {
+            var level = Minecraft.getInstance().level;
+            if (level == null) return null;
+            Map<Integer, FilterDiff.Node> m = new HashMap<>();
+            for (FilterBase node : tile.entityFilter.nodeMap.values()) {
+                CompoundTag tag = node.serializeNBT(level.registryAccess());
+                tag.remove("node_id");
+                tag.remove("sub_nodes");
+                Map<String, String> fields = new TreeMap<>();
+                for (String k : tag.keySet()) {
+                    Tag t = tag.get(k);
+                    fields.put(k, t instanceof StringTag(String v) ? v : t instanceof ByteTag(byte b) ? String.valueOf(b != 0) : String.valueOf(t));
+                }
+                m.put(node.getNodeId(), new FilterDiff.Node(node.getType().name().toLowerCase(Locale.ROOT), fields));
+            }
+            return m;
+        }
+
+        private Component describe(FilterDiff.Change c) {
+            return switch (c.kind()) {
+                case ADDED -> TOOLKIT.translate("filter.added", type(c.type()));
+                case REMOVED -> TOOLKIT.translate("filter.removed", type(c.type()));
+                case CLEARED -> TOOLKIT.translate("filter.cleared");
+                case CHANGED -> TOOLKIT.translate("filter.set", setting(c));
+                default -> TOOLKIT.translate("filter.changed");
+            };
+        }
+
+        private Component type(String type) {
+            return Component.translatable(BC + "." + type).withStyle(ChatFormatting.GOLD);
+        }
+
+        /** "Hostile Mobs Only", "Match All", "Include Tamable", "Filter Entity Type: minecraft:zombie", ... */
+        private Component setting(FilterDiff.Change c) {
+            String f = c.field(), v = c.value();
+            if (f == null) return TOOLKIT.translate("filter.node_changed", type(c.type()));
+            String key = switch (f) {
+                case "include" -> BC + "." + c.type() + "." + v;
+                case "and_group" -> BC + ".and_group.button." + v;
+                case "tamable" -> BC + (c.type().equals("adults") ? ".non_ageable." : ".tamable.") + v;
+                default -> null;
+            };
+            if (key != null) return Component.translatable(key).withStyle(ChatFormatting.GOLD);
+            if (f.equals("name")) return type(c.type()).copy().append(": ")
+                    .append(v == null || v.isEmpty() ? TOOLKIT.translate("filter.any") : Component.literal(v).withStyle(ChatFormatting.WHITE));
+            return TOOLKIT.translate("filter.node_changed", type(c.type()));
         }
     }
 

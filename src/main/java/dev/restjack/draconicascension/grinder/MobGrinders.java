@@ -1,12 +1,15 @@
 package dev.restjack.draconicascension.grinder;
 
+import com.brandon3055.brandonscore.blocks.BlockBCore;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
 import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -29,6 +32,7 @@ import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -85,15 +89,57 @@ public final class MobGrinders {
 
         @Override
         public void transferIngredientData(ItemStack result, IFusionInventory inv, HolderLookup.Provider provider) {
-            CustomData d = inv.getCatalystStack().get(GRINDER_DATA.get());
-            if (d != null) result.set(GRINDER_DATA.get(), d);
+            ItemStack catalyst = inv.getCatalystStack();
+            CustomData d = catalyst.get(GRINDER_DATA.get());
+            if (d != null) {
+                result.set(GRINDER_DATA.get(), d);
+                return;
+            }
+            // Draconic Evolution's Grinder (the Wyvern catalyst): Brandon's Core saved its data on the item when broken.
+            CompoundTag de = fromDeGrinder(catalyst, GrinderConfig.tuning().xpTank()[((MobGrinderBlock) getBlock()).tier]);
+            if (de != null) result.set(GRINDER_DATA.get(), CustomData.of(de));
         }
     }
 
+    /** XP stored on a broken Draconic Evolution Grinder item (0 when none). */
+    public static int deGrinderXp(ItemStack stack) {
+        CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (custom == null) return 0;
+        return Math.max(0, custom.copyTag().getCompoundOrEmpty(BlockBCore.BC_TILE_DATA_TAG)
+                .getCompoundOrEmpty(BlockBCore.BC_MANAGED_DATA_FLAG).getIntOr("stored_xp", 0));
+    }
+
+    /**
+     * Our settings tag from a broken Draconic Evolution Grinder item, or null when it carries nothing. Brandon's Core
+     * writes a broken block's data into {@code custom_data.bc_tile_data}: managed fields saved to the item under
+     * {@code bc_managed_data} (DE's {@code stored_xp}), item-saved objects by name ({@code entity_filter}, the same
+     * Brandon's Core filter NBT our tiers use) and capabilities under {@code bc_caps} ({@code energy}, {@code inventory}:
+     * slot 0 power, slot 1 weapon, as ours). XP above our tank is lost.
+     */
+    static @Nullable CompoundTag fromDeGrinder(ItemStack stack, int tank) {
+        CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (custom == null) return null;
+        CompoundTag de = custom.copyTag().getCompoundOrEmpty(BlockBCore.BC_TILE_DATA_TAG);
+        if (de.isEmpty()) return null;
+        CompoundTag t = new CompoundTag();
+        int xp = deGrinderXp(stack);
+        long kept = GrinderLogic.carriedXp(xp, tank)[0];
+        if (kept > 0) t.putInt("xp", (int) kept);
+        de.getCompound("entity_filter").filter(f -> !f.isEmpty()).ifPresent(f -> t.put("filter", f.copy()));
+        CompoundTag caps = de.getCompoundOrEmpty("bc_caps");
+        long energy = caps.getCompoundOrEmpty("energy").getLongOr("energy", 0L);
+        if (energy > 0) t.putLong("e", energy);
+        caps.getCompound("inventory").filter(i -> !i.isEmpty()).ifPresent(i -> t.put("inv", i.copy()));
+        return t.isEmpty() ? null : t;
+    }
+
     public static void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, GrinderConfig.SPEC, MODID + "-grinder.toml");
+        // SERVER: per world (world/serverconfig), and NeoForge sends the server's copy to each player at login and on
+        // every change, so screens and tooltips show the server's numbers.
+        container.registerConfig(ModConfig.Type.SERVER, GrinderConfig.SPEC, MODID + "-grinder.toml");
         modBus.addListener(ModConfigEvent.Loading.class, GrinderConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, GrinderConfig::onConfig);
+        modBus.addListener(ModConfigEvent.Unloading.class, GrinderConfig::onUnload);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

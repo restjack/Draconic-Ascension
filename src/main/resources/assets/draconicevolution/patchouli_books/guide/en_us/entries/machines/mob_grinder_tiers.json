@@ -21,7 +21,7 @@
     {
       "type": "patchouli:text",
       "title": "Upgrades",
-      "text": "Each tier is made by fusion from the tier below (see JEI); Wyvern starts from Draconic's Mob Grinder (take its XP out first). From Wyvern up, filter, settings, OP and XP carry over and stay on the item when broken.$(br2)Server config: $(l)draconicascension-grinder.toml$()."
+      "text": "Each tier is made by fusion from the tier below (see JEI); Wyvern starts from Draconic's Mob Grinder: its XP, filter, OP, weapon and power item carry over (XP above the 50,000 tank would be lost). From Wyvern up, filter, settings, OP and XP carry over and stay on the item when broken.$(br2)Server config: world $(l)serverconfig/draconicascension-grinder.toml$()."
     }
   ]
 }

@@ -591,6 +591,12 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
             pendingFilter = f.isEmpty() ? null : f.copy();
             attachFilter();
         });
+        // Only from Draconic Evolution's Grinder by fusion (its weapon and power item stay on its item); our own
+        // settings never carry items, they drop when the block is broken.
+        t.getCompound("inv").ifPresent(inv -> {
+            items.deserializeNBT(inv);
+            items.loadPending();
+        });
     }
 
     private boolean isDefault() {

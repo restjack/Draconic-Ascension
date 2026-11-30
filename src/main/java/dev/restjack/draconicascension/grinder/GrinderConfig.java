@@ -10,8 +10,10 @@ import static dev.restjack.draconicascension.grinder.GrinderLogic.TIERS;
 import static dev.restjack.draconicascension.grinder.GrinderLogic.TIER_NAMES;
 
 /**
- * config/draconicascension-grinder.toml. Changes apply when the file is saved (also while running). Draconic Evolution's
- * own Grinder keeps its numbers in DE's config; its player switch and blacklist apply to these tiers too.
+ * {@code <world>/serverconfig/draconicascension-grinder.toml} (a SERVER config). Changes apply when the file is saved
+ * (also while running). NeoForge sends the server's file to each player at login and on every change, so screens and
+ * tooltips show the server's numbers; outside a world (main menu, JEI before joining) {@link #tuning()} is the defaults.
+ * Draconic Evolution's own Grinder keeps its numbers in DE's config; its player switch and blacklist apply to these too.
  */
 public final class GrinderConfig {
     private GrinderConfig() {}
@@ -56,6 +58,11 @@ public final class GrinderConfig {
 
     public static boolean enabled() {
         return !SPEC.isLoaded() || ENABLED.get();
+    }
+
+    /** Left the world (or the server stopped): back to the defaults until the next world's config loads. */
+    static void onUnload(ModConfigEvent e) {
+        if (e.getConfig().getSpec() == SPEC) tuning = GrinderLogic.Tuning.DEFAULT;
     }
 
     static void onConfig(ModConfigEvent e) {
