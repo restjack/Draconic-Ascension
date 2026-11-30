@@ -1,0 +1,497 @@
+<title>Advanced Dislocator Pedestal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one dark in-game stage (world view left, the block's screen right), shared controls above, design notes below. Single dark look on purpose: it is a game world, same as the other DA mockups. */
+:root {
+  --bg: #121019;
+  --panel: #1b1824;
+  --line: #2d2838;
+  --fg: #e9e5f2;
+  --dim: #b8b2c8;
+  --accent: #b46bff;      /* DE portal purple */
+  --gui: #c6c6c6;         /* Brandon's Core dark-theme window parts */
+  --gui-dark: #3b3b3b;
+  --gui-mid: #555;
+  --on: #3fbf5a;
+  --off: #8a8a8a;
+  --bad: #e0483e;
+  --display: "Pixelify Sans", "Courier New", monospace;
+  --body: "Inter", system-ui, sans-serif;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(28px, 5vw, 40px); margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 500; font-size: 20px; margin: 0; }
+p { margin: 0; max-width: 70ch; color: var(--dim); }
+.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 26px; align-items: center; background: var(--panel); border: 1px solid var(--line); padding: 12px 16px; }
+.grp { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 13px; cursor: pointer; background: transparent; color: var(--fg); border: 0; padding: 6px 12px; }
+.seg button[aria-pressed="true"] { background: var(--line); color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .stage { grid-template-columns: 1fr; } }
+.world { background: #07060b; border: 1px solid var(--line); min-width: 0; }
+.world canvas { width: 100%; max-width: 100%; height: auto; aspect-ratio: 320 / 190; image-rendering: pixelated; display: block; }
+.world .cap { padding: 8px 12px; font-size: 12.5px; color: var(--dim); border-top: 1px solid var(--line); }
+
+/* The block's screen, drawn like Brandon's Core's dark theme (grey window, bevelled parts). Fits 320x240 GUI px. */
+.gui { background: var(--gui-dark); border: 3px solid #1e1e1e; box-shadow: inset 2px 2px 0 #5a5a5a, inset -2px -2px 0 #222; padding: 10px; font-family: var(--display); color: #e8e8e8; min-width: 0; display: grid; gap: 8px; }
+.gui .title { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+.gui .title small { font-family: var(--body); font-size: 11px; color: #bdbdbd; }
+.wheelbox { display: grid; place-items: center; background: #2a2a2a; box-shadow: inset 1px 1px 0 #1a1a1a, inset -1px -1px 0 #4a4a4a; padding: 6px; }
+.wheelbox svg { width: 100%; max-width: 300px; height: auto; display: block; }
+.wheelbox svg .seg-p { cursor: pointer; }
+.wheelbox svg .seg-p:focus-visible path { stroke: #fff; stroke-width: 2; }
+.bar { height: 10px; background: #1c1c1c; box-shadow: inset 1px 1px 0 #111; position: relative; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #6a2bb8, #b46bff); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-family: var(--body); font-size: 12px; color: #d0d0d0; }
+.mcb { font-family: var(--display); font-size: 13px; color: #f0f0f0; background: var(--gui-mid); border: 2px solid #1e1e1e; box-shadow: inset 1px 1px 0 #7a7a7a, inset -1px -1px 0 #333; padding: 3px 9px; cursor: pointer; position: relative; }
+.mcb:hover { background: #6a6a6a; }
+.mcb[disabled] { color: #8d8d8d; cursor: not-allowed; background: #444; }
+.tog { padding-left: 22px; }
+.tog::before { content: ""; position: absolute; left: 6px; top: 50%; width: 10px; height: 10px; transform: translateY(-50%); background: var(--off); }
+.tog[aria-pressed="true"]::before { background: var(--on); }
+.tog[aria-pressed="false"]::after { content: ""; position: absolute; right: 0; top: 0; border-top: 7px solid var(--bad); border-left: 7px solid transparent; }
+.status { font-family: var(--body); font-size: 12.5px; background: #1f1f1f; box-shadow: inset 1px 1px 0 #111; padding: 6px 8px; min-height: 2.6em; color: #ffd75e; }
+.list { display: grid; gap: 4px; max-height: 210px; overflow-y: auto; background: #2a2a2a; box-shadow: inset 1px 1px 0 #1a1a1a; padding: 5px; }
+.pt { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; align-items: center; background: #3a3a3a; padding: 4px; cursor: pointer; border: 1px solid transparent; font-family: var(--body); font-size: 12px; }
+.pt:hover, .pt[aria-selected="true"] { border-color: var(--accent); }
+.pt canvas { width: 44px; height: 30px; image-rendering: pixelated; display: block; }
+.pt b { font-family: var(--display); font-weight: 500; font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt span { color: #bdbdbd; }
+.badge { font-size: 10.5px; padding: 1px 5px; background: #6b4a12; color: #ffd27a; }
+.badge.none { background: #4a2a5e; color: #e2c2ff; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.notes div { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+ul { margin: 0; padding-left: 18px; color: var(--dim); display: grid; gap: 4px; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: var(--fg); }
+table { border-collapse: collapse; font-size: 13px; color: var(--dim); }
+td, th { padding: 3px 10px 3px 0; text-align: left; font-variant-numeric: tabular-nums; }
+th { color: var(--fg); font-weight: 600; }
+.tbl { overflow-x: auto; }
+.blk { display: grid; gap: 14px; }
+.blkhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 24px; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.opt { background: var(--panel); border: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.opt canvas { width: 100%; max-width: 100%; height: auto; aspect-ratio: 120 / 150; image-rendering: pixelated; display: block; background: #0c0a10; }
+.opt .txt { padding: 10px 14px 14px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.opt .txt b { font-family: var(--display); font-weight: 500; font-size: 17px; }
+.tag { font-family: var(--display); color: var(--accent); font-size: 14px; }
+.blknotes { font-size: 13.5px; }
+.blknotes b { color: var(--fg); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:8px">
+    <h1>Advanced Dislocator Pedestal</h1>
+    <p>A pedestal in the middle of a circle of portal spots: the circle has the same radius at every tier, higher tiers fit more portals side by side around it. Pick a saved point on the wheel and its portal rises out of the ground, shows a picture of the other side, and stays open for a few seconds. Walk through it to travel. The Draconic Tablet does the same from your hand. Everything here runs on sample data; numbers marked "proposal" are not decided yet.</p>
+  </header>
+
+  <section class="controls" aria-label="Preview controls">
+    <div class="grp"><span class="lbl">Tier</span>
+      <div class="seg" role="group" aria-label="Tier" id="tiers"></div>
+    </div>
+    <div class="grp"><span class="lbl">Screen</span>
+      <div class="seg" role="group" aria-label="Screen">
+        <button id="v-ped" aria-pressed="true">Pedestal</button>
+        <button id="v-tab" aria-pressed="false">Draconic Tablet</button>
+      </div>
+    </div>
+    <div class="grp"><span class="lbl">Time at destinations</span>
+      <div class="seg" role="group" aria-label="Time">
+        <button id="t-day" aria-pressed="true">Day</button>
+        <button id="t-night" aria-pressed="false">Night</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="world">
+      <canvas id="scene" width="320" height="190" aria-label="World view: the pedestal and its ring of portal spots"></canvas>
+      <div class="cap" id="cap">Move the mouse over the view: an open portal's picture shifts as you look around it (6-face snapshot).</div>
+    </div>
+    <div class="gui" id="gui" aria-live="polite"></div>
+  </section>
+
+  <section class="blk" aria-label="Pedestal block">
+    <div class="blkhead">
+      <div style="display:grid;gap:4px"><h2>The pedestal block: where the power goes in</h2>
+        <p>The pedestal gets a built-in energy crystal, so it joins a Draconic crystal network like any relay: link it with the Crystal Binder from a relay or I/O crystal, or pick a Rift channel on its screen. The crystal shows the tier colour and how full the 10M OP buffer is. Pick one of three looks.</p></div>
+      <div class="grp"><span class="lbl">Power</span>
+        <div class="seg" role="group" aria-label="Power">
+          <button id="p-on" aria-pressed="true">Linked, filling</button>
+          <button id="p-low" aria-pressed="false">Low</button>
+          <button id="p-off" aria-pressed="false">Not linked</button>
+        </div></div>
+    </div>
+    <div class="opts">
+      <article class="opt"><canvas id="bA" width="120" height="150" aria-label="Option A: crystal crown above the pedestal"></canvas>
+        <div class="txt"><span class="tag">A · Crown</span><b>Crystal on top</b><p>A Draconic energy crystal floats over the top plate and slowly turns; the Dislocator circles around it. Most visible from across the room.</p></div></article>
+      <article class="opt"><canvas id="bB" width="120" height="150" aria-label="Option B: crystal set into the pedestal"></canvas>
+        <div class="txt"><span class="tag">B · Core</span><b>Crystal set into the body</b><p>The crystal sits in a window in the front of the pedestal, like a lantern; the Dislocator floats alone on top. Compact, reads as one block.</p></div></article>
+      <article class="opt"><canvas id="bC" width="120" height="150" aria-label="Option C: four small crystals on the corners"></canvas>
+        <div class="txt"><span class="tag">C · Spires</span><b>Four corner crystals</b><p>Four small crystal spires on the top plate's corners beam into the Dislocator in the middle. Busiest look; fits the ring of portals around it.</p></div></article>
+    </div>
+    <ul class="blknotes">
+      <li><b>Power in:</b> Crystal Binder link from any DE relay / I/O crystal (shows the incoming beam), or a Rift channel set on the pedestal's screen. Either fills the 10M OP buffer.</li>
+      <li><b>Crystal tells you the state:</b> bright and pulsing while filling; dim and flickering below 10% (too low for the next opening); grey with a red spark when nothing is linked.</li>
+      <li><b>Tier colour</b> on the trim and crystal: Drake blue, Wyvern purple, Draconic orange, Chaotic red. A fusion upgrade keeps the links and saved points.</li>
+    </ul>
+  </section>
+
+  <section class="notes">
+    <div><span class="lbl">Tiers</span>
+      <div class="tbl"><table>
+        <tr><th>Tier</th><th>Portals</th><th>Cross-dim</th><th>Open for</th><th>Tablet points</th></tr>
+        <tr><td>Drake</td><td>1</td><td>no</td><td>10 s</td><td>1</td></tr>
+        <tr><td>Wyvern</td><td>4</td><td>no</td><td>10 s</td><td>4</td></tr>
+        <tr><td>Draconic</td><td>8</td><td>yes</td><td>15 s</td><td>16</td></tr>
+        <tr><td>Chaotic</td><td>10</td><td>yes</td><td>20 s, or held</td><td>unlimited</td></tr>
+      </table></div>
+    </div>
+    <div><span class="lbl">Power (decided)</span>
+      <ul>
+        <li>Opening: 50,000 OP + 25 OP per block of distance.</li>
+        <li>Other dimension: ×4.</li>
+        <li>"Hold open" (every tier): 20,000 OP/t while held.</li>
+        <li>Pedestal buffer 10M OP, filled from a crystal or a Rift channel.</li>
+      </ul></div>
+    <div><span class="lbl">Snapshots</span>
+      <ul>
+        <li>Per player, kept on the player's own computer. The points themselves are saved on the server.</li>
+        <li>First picture is taken when the point is saved. "Refresh" retakes it the next time you stand there.</li>
+        <li>6 faces (a cube around the point), so the picture moves as you walk past the portal.</li>
+        <li>Tinted to the real time of day there. "Stale" after 7 days. No picture yet: DE's purple swirl.</li>
+      </ul></div>
+    <div><span class="lbl">Safety</span>
+      <ul>
+        <li>The far chunk loads while the portal rises, so you arrive into a loaded world.</li>
+        <li>Landing check: no lava, no suffocation, no long fall; otherwise the nearest safe block, or refuse.</li>
+        <li>No portal into another team's ward unless that ward allows it.</li>
+        <li>Walk-through, the same as DE's own portal. Pets and mounts go with their player.</li>
+        <li>Nobody passes until the far side is loaded: the portal stays dark with a red bar meanwhile.</li>
+      </ul></div>
+    <div><span class="lbl">Decide</span>
+      <ul>
+        <li>Decided: the power numbers, 15 s tablet cooldown, pets and mounts go through.</li>
+        <li>Decided: one fixed circle (same radius) around the pedestal at every tier; more portals stand narrower, side by side. Closed portals sink into the floor, so you can walk to the pedestal. "One portal" puts a single portal beside the pedestal instead.</li>
+        <li>Decided: nobody passes while the far side is still loading (dark portal, red bar).</li>
+        <li>Decided: radius 3 blocks (about 18.8 blocks around). Portal widths (proposal): Drake 3, Wyvern 3, Draconic 2, Chaotic 1 block; all 3 blocks tall.</li>
+      </ul></div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const TIERS = [
+    { name: "Drake",    col: "#5fb0ff", slots: 1,  cross: false, open: 10, tabPts: 1,  tabPortals: 1, cd: 15 },
+    { name: "Wyvern",   col: "#a64dff", slots: 4,  cross: false, open: 10, tabPts: 4,  tabPortals: 1, cd: 15 },
+    { name: "Draconic", col: "#ff8a1e", slots: 8,  cross: true,  open: 15, tabPts: 16, tabPortals: 2, cd: 15 },
+    { name: "Chaotic",  col: "#ff3355", slots: 10, cross: true,  open: 20, tabPts: Infinity, tabPortals: 3, cd: 15 },
+  ];
+  // Sample saved points (made up). kind picks the snapshot scene.
+  const POINTS = [
+    { name: "Home base",      dim: "Overworld", dist: 140,  kind: "base",   snap: true,  age: 1 },
+    { name: "Reactor room",   dim: "Overworld", dist: 60,   kind: "reactor",snap: true,  age: 2 },
+    { name: "Mining outpost", dim: "Overworld", dist: 2300, kind: "mine",   snap: true,  age: 12 },
+    { name: "Wheat farm",     dim: "Overworld", dist: 480,  kind: "farm",   snap: true,  age: 0 },
+    { name: "Nether hub",     dim: "Nether",    dist: 90,   kind: "nether", snap: true,  age: 3 },
+    { name: "Chaos Island",   dim: "The End",   dist: 9000, kind: "end",    snap: true,  age: 5 },
+    { name: "Ocean monument", dim: "Overworld", dist: 3100, kind: "ocean",  snap: false, age: 0 },
+    { name: "Village",        dim: "Overworld", dist: 820,  kind: "village",snap: true,  age: 9 },
+    { name: "End city",       dim: "The End",   dist: 4200, kind: "end",    snap: false, age: 0 },
+    { name: "Blaze farm",     dim: "Nether",    dist: 300,  kind: "nether", snap: true,  age: 1 },
+  ];
+  const S = { compact: false, tier: 2, view: "ped", night: false, sel: 0, portals: [], buffer: 10_000_000, max: 10_000_000, status: "§eRight-click the pedestal: the wheel opens.", cd: 0, hold: false, mx: 0.5, tick: 0 };
+
+  // ---------- snapshots: little painted scenes, wider than the portal so they can pan ----------
+  const W = 96, H = 64;
+  function scene(kind, seed) {
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    let r = seed * 9301 + 49297; const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    const sky = { nether: ["#5a0d0d", "#2a0505"], end: ["#05030a", "#120a1e"], mine: ["#141414", "#0b0b0b"], ocean: ["#4f8fe0", "#9fd0ff"] }[kind] || ["#6fa8ff", "#cfe6ff"];
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, sky[0]); gr.addColorStop(1, sky[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    if (kind === "end") { for (let i = 0; i < 40; i++) { g.fillStyle = "#fff"; g.fillRect(rnd() * W | 0, rnd() * H * 0.7 | 0, 1, 1); } g.fillStyle = "#d9d39a"; g.fillRect(10, 44, 76, 20); g.fillStyle = "#3a2350"; g.fillRect(44, 18, 8, 26); g.fillStyle = "#ff3355"; g.fillRect(45, 12, 6, 7); return c; }
+    if (kind === "mine") { g.fillStyle = "#3d3d3d"; g.fillRect(0, 40, W, 24); for (let i = 0; i < 14; i++) { g.fillStyle = ["#d8b26a", "#7fd6ff", "#3d3d3d"][i % 3]; g.fillRect(rnd() * W | 0, 42 + rnd() * 18 | 0, 2, 2); } g.fillStyle = "#ffcc55"; g.fillRect(20, 30, 2, 4); g.fillRect(70, 28, 2, 4); return c; }
+    if (kind === "nether") { g.fillStyle = "#6b1f1f"; for (let x = 0; x < W; x += 6) g.fillRect(x, 36 + (rnd() * 8 | 0), 6, 30); g.fillStyle = "#ff8a1e"; g.fillRect(0, 56, W, 8); g.fillStyle = "#ffd35e"; g.fillRect(0, 58, W, 2); return c; }
+    if (kind === "ocean") { g.fillStyle = "#2c6fc0"; g.fillRect(0, 36, W, 28); g.fillStyle = "#6fd0c0"; g.fillRect(36, 30, 24, 8); return c; }
+    g.fillStyle = "#5aa04a"; for (let x = 0; x < W; x += 8) g.fillRect(x, 38 + (rnd() * 6 | 0), 8, 30);
+    g.fillStyle = "#7a5a3a"; g.fillRect(0, 54, W, 10);
+    if (kind === "base" || kind === "village") { g.fillStyle = "#9a7a52"; g.fillRect(30, 24, 22, 18); g.fillStyle = "#5a3a2a"; g.fillRect(28, 20, 26, 5); g.fillStyle = "#2a1e14"; g.fillRect(38, 32, 6, 10); if (kind === "village") { g.fillStyle = "#b9a37a"; g.fillRect(62, 30, 14, 12); } }
+    if (kind === "reactor") { g.fillStyle = "#2a2a34"; g.fillRect(24, 16, 48, 30); g.fillStyle = "#ff7a1e"; g.beginPath(); g.arc(48, 31, 9, 0, 7); g.fill(); g.fillStyle = "#ffd35e"; g.beginPath(); g.arc(48, 31, 4, 0, 7); g.fill(); }
+    if (kind === "farm") { for (let x = 6; x < W - 6; x += 4) { g.fillStyle = x % 8 ? "#d8c35a" : "#b39a36"; g.fillRect(x, 44, 3, 8); } }
+    for (let i = 0; i < 5; i++) { const x = rnd() * W | 0; g.fillStyle = "#6a4a2a"; g.fillRect(x, 30, 2, 10); g.fillStyle = "#2f7a2a"; g.fillRect(x - 3, 24, 8, 7); }
+    return c;
+  }
+  POINTS.forEach((p, i) => p.img = scene(p.kind, i + 3));
+
+  const OP = n => n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 ? 1 : 0) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n);
+  const tier = () => TIERS[S.tier];
+  const cost = p => (50_000 + 25 * p.dist) * (p.dim === "Overworld" ? 1 : 4);
+  const mc = s => s.replace(/§([0-9a-fr])([^§]*)/g, (m, c, t) => `<span style="color:${({ "6": "#ffaa00", "7": "#aaa", "a": "#55ff55", "b": "#55ffff", "c": "#ff5555", "d": "#ff55ff", "e": "#ffff55", "8": "#555", "r": "#fff" })[c] || "#fff"}">${t}</span>`);
+  function say(s) { S.status = s; drawGui(); }
+
+  // ---------- opening ----------
+  function open(slot, p, where) {
+    const T = tier();
+    if (!p) return say("§cThis spot has no point linked. §7Link one with the Draconic Tablet (shift + right-click the pedestal).");
+    if (p.dim !== "Overworld" && !T.cross) return say(`§c${T.name} can't open a portal to ${p.dim}. §7Cross-dimension needs Draconic or Chaotic.`);
+    if (where === "ring" && S.compact) slot = -1;
+    if (S.portals.some(o => o.slot === slot && o.p === p)) return say(`§e${p.name} §7is already open.`);
+    const c = cost(p);
+    if (S.buffer < c) return say(`§cNot enough power: needs ${OP(c)} OP, has ${OP(S.buffer)} OP.`);
+    S.buffer -= c;
+    if (slot === -1) S.portals = S.portals.filter(o => o.slot !== -1);              // one-portal mode: the new point replaces the old
+    const load = 10 + Math.round(p.dist / 120);                                      // far chunk loading, in ticks (sample)
+    S.portals.push({ slot, p, t: 0, load, life: T.open * 20 + load, where });
+    say(`§aOpening §e${p.name}§a: ${OP(c)} OP. §7Loading the far side (nobody passes until it is loaded), then open for ${T.open} s.`);
+  }
+
+  // ---------- GUI (pedestal wheel or tablet) ----------
+  const gui = document.getElementById("gui");
+  function thumb(p) { const c = document.createElement("canvas"); c.width = 44; c.height = 30; const g = c.getContext("2d"); if (p.snap) { g.drawImage(p.img, 26, 17, 44, 30, 0, 0, 44, 30); if (S.night) { g.fillStyle = "rgba(10,10,40,.55)"; g.fillRect(0, 0, 44, 30); } } else swirl(g, 0, 0, 44, 30, S.tick); return c; }
+  function drawGui() {
+    const T = tier();
+    const pct = Math.round(S.buffer / S.max * 100);
+    if (S.view === "ped") {
+      const n = T.slots, cx = 150, cy = 150, R = 128, r = 52;
+      let segs = "";
+      for (let i = 0; i < n; i++) {
+        const a0 = (i / n) * Math.PI * 2 - Math.PI / 2, a1 = ((i + 1) / n) * Math.PI * 2 - Math.PI / 2, gap = n > 1 ? 0.025 : 0;
+        const P = (a, rr) => [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr];
+        const [x0, y0] = P(a0 + gap, R), [x1, y1] = P(a1 - gap, R), [x2, y2] = P(a1 - gap, r), [x3, y3] = P(a0 + gap, r);
+        const big = a1 - a0 > Math.PI ? 1 : 0;
+        const d = n === 1 ? `M ${cx} ${cy - R} A ${R} ${R} 0 1 1 ${cx - 0.01} ${cy - R} L ${cx - 0.01} ${cy - r} A ${r} ${r} 0 1 0 ${cx} ${cy - r} Z`
+          : `M ${x0} ${y0} A ${R} ${R} 0 ${big} 1 ${x1} ${y1} L ${x2} ${y2} A ${r} ${r} 0 ${big} 0 ${x3} ${y3} Z`;
+        const p = POINTS[i], am = (a0 + a1) / 2, [tx, ty] = P(am, (R + r) / 2);
+        const isOpen = S.portals.some(o => o.slot === i || (o.slot === -1 && o.p === p)), sel = S.sel === i;
+        const blocked = p && p.dim !== "Overworld" && !T.cross;
+        const fill = isOpen ? "#5a2e8a" : sel ? "#4a4a4a" : "#3a3a3a";
+        const tip = p ? `${p.name} · ${p.dim} · ${p.dist.toLocaleString()} blocks · ${OP(cost(p))} OP${blocked ? " · needs Draconic+" : ""}${p.snap ? (p.age >= 7 ? " · picture is stale" : "") : " · no picture yet"}` : "Empty spot";
+        segs += `<g class="seg-p" tabindex="0" role="button" data-i="${i}" aria-label="${tip}"><title>${tip}</title><path d="${d}" fill="${fill}" stroke="${sel ? T.col : "#1e1e1e"}" stroke-width="${sel ? 2 : 1}"/>` +
+          `<text x="${tx}" y="${ty - (n > 6 ? 2 : 6)}" fill="${blocked ? "#8d8d8d" : "#f0f0f0"}" font-family="Pixelify Sans, monospace" font-size="${n > 8 ? 9 : n > 4 ? 10.5 : 12}" text-anchor="middle">${p ? (n > 6 ? p.name.split(" ")[0] : p.name) : "Empty"}</text>` +
+          (p && n <= 8 ? `<text x="${tx}" y="${ty + 9}" fill="#bdbdbd" font-family="Inter, sans-serif" font-size="8.5" text-anchor="middle">${p.dim === "Overworld" ? p.dist.toLocaleString() + " b" : p.dim}</text>` : "") + `</g>`;
+      }
+      const sp = POINTS[S.sel];
+      gui.innerHTML = `
+        <div class="title"><span style="color:${T.col}">${T.name} Dislocator Pedestal</span><small>${S.compact ? `1 portal beside it · ${n} points` : `${n} portal${n > 1 ? "s" : ""} in the circle`}</small></div>
+        <div class="wheelbox"><svg viewBox="0 0 300 300" role="group" aria-label="Destination wheel">${segs}
+          <circle cx="150" cy="150" r="46" fill="#262626" stroke="#1e1e1e"/>
+          <text x="150" y="145" fill="${T.col}" font-family="Pixelify Sans, monospace" font-size="13" text-anchor="middle">${sp ? "Open" : "—"}</text>
+          <text x="150" y="161" fill="#bdbdbd" font-family="Inter, sans-serif" font-size="9" text-anchor="middle">${sp ? OP(cost(sp)) + " OP" : ""}</text></svg></div>
+        <div class="row" title="Pedestal power buffer: filled by a crystal or a Rift channel"><span>Power</span><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><span>${OP(S.buffer)} / ${OP(S.max)} OP</span></div>
+        <div class="row">
+          <button class="mcb" id="b-open" title="Open the selected point's portal">Open</button>
+          <button class="mcb" id="b-ref" title="Refresh this point's picture the next time you stand there">Refresh picture</button>
+          <button class="mcb tog" id="b-one" aria-pressed="${S.compact}" title="Show just one portal right next to the pedestal (for rooms that can't fit the arc)">One portal</button>
+          <button class="mcb tog" id="b-hold" aria-pressed="${S.hold}" title="Keep open portals open while powered (20k OP/t)">Hold open</button>
+        </div>
+        <div class="status">${mc(S.status)}</div>`;
+      gui.querySelectorAll(".seg-p").forEach(g => {
+        const i = +g.dataset.i;
+        const act = (dbl) => { if (S.sel === i || dbl) open(i, POINTS[i], "ring"); else { S.sel = i; const p = POINTS[i]; say(p ? `§7Selected §e${p.name}§7. Click again or press Open.` : "§7Empty spot selected."); } };
+        g.addEventListener("click", () => act(false));
+        g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(true); } });
+      });
+      gui.querySelector("#b-open").onclick = () => open(S.sel, POINTS[S.sel], "ring");
+      gui.querySelector("#b-ref").onclick = () => { const p = POINTS[S.sel]; if (!p) return say("§cNo point on this spot."); p.refresh = true; say(`§a${p.name}: §7picture will be retaken next time you stand there.`); };
+      gui.querySelector("#b-one").onclick = () => { S.compact = !S.compact; S.portals = S.portals.filter(o => o.where !== "ring"); say(S.compact ? "§aOne portal: on. §7A single portal beside the pedestal shows whichever point you pick." : "§7One portal: off. Portals stand in the circle around the pedestal."); };
+      gui.querySelector("#b-hold").onclick = () => { S.hold = !S.hold; say(S.hold ? "§aHold open: on. §7Open portals stay while powered (20k OP/t)." : "§7Hold open: off. Portals close when their time runs out."); };
+    } else {
+      const lim = Math.min(POINTS.length, T.tabPts);
+      const rows = POINTS.slice(0, lim).map((p, i) => {
+        const blocked = p.dim !== "Overworld" && !T.cross;
+        return `<div class="pt" role="option" tabindex="0" data-i="${i}" aria-selected="${S.sel === i}" title="${p.name} · ${p.dim} · ${p.dist.toLocaleString()} blocks · ${OP(cost(p))} OP${blocked ? " · needs Draconic+" : ""}">
+          <span class="th"></span><div style="min-width:0"><b style="color:${blocked ? "#8d8d8d" : "#f0f0f0"}">${p.name}</b><span>${p.dim} · ${p.dist.toLocaleString()} b</span></div>
+          ${p.snap ? (p.age >= 7 ? `<span class="badge">stale ${p.age}d</span>` : "") : `<span class="badge none">no picture</span>`}</div>`;
+      }).join("");
+      const more = POINTS.length > lim ? `<div class="row" style="padding:2px 4px">+${POINTS.length - lim} more need a higher tier (${T.name} holds ${T.tabPts}).</div>` : "";
+      const open1 = S.portals.filter(o => o.where === "front").length;
+      gui.innerHTML = `
+        <div class="title"><span style="color:${T.col}">${T.name} Draconic Tablet</span><small>${T.tabPts === Infinity ? "unlimited" : T.tabPts} point${T.tabPts === 1 ? "" : "s"} · ${T.tabPortals} open at once</small></div>
+        <div class="list" role="listbox" aria-label="Saved points">${rows}${more}</div>
+        <div class="row" title="Tablet charge"><span>Charge</span><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><span>${OP(S.buffer)} OP</span></div>
+        <div class="row">
+          <button class="mcb" id="t-open" ${S.cd > 0 ? "disabled" : ""} title="Open a portal in front of you">${S.cd > 0 ? `Cooldown ${Math.ceil(S.cd / 20)} s` : "Open portal"}</button>
+          <button class="mcb" id="t-cap" title="Save where you stand as a point, with a fresh picture">Capture view</button>
+          <button class="mcb" id="t-rec" ${S.tier >= 2 ? "" : "disabled"} title="${S.tier >= 2 ? "Portal straight back to your home pedestal" : "Recall needs Draconic"}">Recall home</button>
+          <button class="mcb" id="t-party" ${S.tier === 3 ? "" : "disabled"} title="${S.tier === 3 ? "A bigger portal that stays longer, for your team" : "Party portal needs Chaotic"}">Party portal</button>
+        </div>
+        <div class="status">${mc(S.status)}</div>`;
+      gui.querySelectorAll(".pt").forEach(el => { const i = +el.dataset.i; el.querySelector(".th").replaceWith(thumb(POINTS[i])); const pick = () => { S.sel = i; say(`§7Selected §e${POINTS[i].name}§7.`); }; el.onclick = pick; el.onkeydown = e => { if (e.key === "Enter") pick(); }; });
+      const front = (party) => {
+        if (S.cd > 0) return say(`§cTablet cooling down: ${Math.ceil(S.cd / 20)} s.`);
+        if (open1 >= T.tabPortals) return say(`§c${T.name} tablet holds ${T.tabPortals} portal${T.tabPortals > 1 ? "s" : ""} open at once.`);
+        const p = POINTS[S.sel]; if (!p) return say("§cPick a point first.");
+        const before = S.portals.length; open(100 + S.portals.length, p, "front");
+        if (S.portals.length > before) { S.cd = T.cd * 20; const o = S.portals[S.portals.length - 1]; if (party) { o.party = true; o.life *= 2; say(`§aParty portal to §e${p.name}§a: bigger, ${T.open * 2} s, team can follow.`); } }
+      };
+      gui.querySelector("#t-open").onclick = () => front(false);
+      gui.querySelector("#t-party").onclick = () => S.tier === 3 ? front(true) : say("§cParty portal needs a Chaotic tablet.");
+      gui.querySelector("#t-cap").onclick = () => { if (POINTS.length >= T.tabPts && T.tabPts !== Infinity) return say(`§cTablet full (${T.tabPts}). §7Remove a point or use a higher tier.`); const p = { name: "Here " + (POINTS.length + 1), dim: "Overworld", dist: 0, kind: "base", snap: true, age: 0 }; p.img = scene("farm", POINTS.length + 11); POINTS.push(p); say(`§aSaved §e${p.name}§a with a fresh picture.`); };
+      gui.querySelector("#t-rec").onclick = () => { if (S.tier < 2) return say("§cRecall needs a Draconic tablet."); const home = POINTS[0]; const before = S.portals.length; open(200, home, "front"); if (S.portals.length > before) say("§aRecall: §7portal to your home pedestal."); };
+    }
+  }
+
+  // ---------- world view ----------
+  const cv = document.getElementById("scene"), g = cv.getContext("2d");
+  cv.addEventListener("mousemove", e => { const b = cv.getBoundingClientRect(); S.mx = (e.clientX - b.left) / b.width; });
+  function swirl(gg, x, y, w, h, t) {
+    for (let j = 0; j < h; j += 2) for (let i = 0; i < w; i += 2) {
+      const v = Math.sin((i + t * 0.6) * 0.35) + Math.cos((j - t * 0.4) * 0.3) + Math.sin((i + j + t) * 0.18);
+      gg.fillStyle = v > 1 ? "#d9a6ff" : v > 0 ? "#9b4dff" : v > -1 ? "#6a24c8" : "#3c0f80"; gg.fillRect(x + i, y + j, 2, 2);
+    }
+  }
+  function spots() {
+    const T = tier(), n = T.slots, out = [];
+    if (S.compact) return [{ i: -1, x: 196, y: 120, w: 22 }];                        // one portal right beside the pedestal
+    // Fixed footprint: the same circle (same radius) around the pedestal at every tier; more portals stand narrower, side by side.
+    // Spots are turned so none stands straight in front of the pedestal (a single Drake portal stands behind it).
+    const off = n === 1 ? -Math.PI / 2 : -Math.PI / 2 + Math.PI / n;
+    const w = Math.max(14, Math.min(40, Math.floor(300 / n) - 4));
+    for (let i = 0; i < n; i++) { const a = off + (i / n) * Math.PI * 2; out.push({ i, x: 160 + Math.cos(a) * 124, y: 130 + Math.sin(a) * 34, w }); }
+    return out;
+  }
+  function portal(o, x, y, w, h) {
+    const rise = Math.min(1, o.t / 20), fall = o.life - o.t < 20 ? (o.life - o.t) / 20 : 1;
+    const hh = Math.max(0, Math.round(h * Math.min(rise, fall)));
+    if (hh < 2) return;
+    const top = y - hh;
+    g.fillStyle = "#1a0f2a"; g.fillRect(x - 2, top - 2, w + 4, hh + 2);              // obsidian frame
+    g.fillStyle = "#3a2350"; g.fillRect(x - 2, top - 2, w + 4, 2); g.fillRect(x - 2, top, 2, hh); g.fillRect(x + w, top, 2, hh);
+    if (o.t < o.load) {                                                               // far side not loaded yet: closed to walkers
+      swirl(g, x, top, w, hh, S.tick); g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x, top, w, hh);
+      g.fillStyle = "#e0483e"; g.fillRect(x, top + hh / 2 - 1, w, 2);
+    } else if (o.p.snap) {
+      const pan = Math.round((S.mx - 0.5) * 30 + (x - 160) * 0.08);                   // cubemap feel: view shifts with angle
+      const sx = Math.max(0, Math.min(W - w, (W - w) / 2 + pan)), sy = Math.max(0, H - hh);
+      g.drawImage(o.p.img, sx, sy, w, hh, x, top, w, hh);
+      if (S.night) { g.fillStyle = "rgba(8,8,40,.55)"; g.fillRect(x, top, w, hh); }
+      g.fillStyle = "rgba(180,107,255,.18)"; g.fillRect(x, top, w, hh);              // faint portal sheen
+    } else swirl(g, x, top, w, hh, S.tick);
+    // particles while rising
+    if (o.t < 24) for (let k = 0; k < 6; k++) { g.fillStyle = "#d9a6ff"; g.fillRect(x + Math.random() * w, y - Math.random() * 6, 1, 1); }
+    const left = Math.ceil((o.life - o.t) / 20);
+    g.fillStyle = "#e9e5f2"; g.font = "8px Pixelify Sans, monospace"; g.textAlign = "center";
+    const nm = w < 24 ? "" : o.p.name + " · ";
+    g.fillText(o.t < o.load ? (w < 24 ? "…" : "Loading…") : S.hold && o.where === "ring" ? `${nm}held` : `${nm}${left}s`, x + w / 2, top - 5);
+  }
+  function draw() {
+    const T = tier();
+    g.clearRect(0, 0, 320, 190);
+    const sky = g.createLinearGradient(0, 0, 0, 110); sky.addColorStop(0, "#0a0814"); sky.addColorStop(1, "#1c1430"); g.fillStyle = sky; g.fillRect(0, 0, 320, 110);
+    g.fillStyle = "#2b2236"; g.fillRect(0, 96, 320, 94);                               // floor
+    for (let y = 100; y < 190; y += 6) { g.fillStyle = "rgba(255,255,255,.03)"; g.fillRect(0, y, 320, 1); }
+    const sp = spots().sort((a, b) => a.y - b.y);
+    const front = S.portals.filter(o => o.where === "front");
+    const items = sp.map(s => ({ y: s.y, draw: () => {
+      const hw = s.w / 2;
+      g.fillStyle = "#14101c"; g.fillRect(s.x - hw - 1, s.y - 2, s.w + 2, 5);       // base plate
+      g.fillStyle = T.col; g.globalAlpha = .55; g.fillRect(s.x - hw, s.y - 2, s.w, 1); g.globalAlpha = 1;
+      const o = S.portals.find(o => o.slot === s.i && o.where === "ring");
+      if (o) portal(o, Math.round(s.x - hw), s.y - 2, s.w, 40);
+      else if (S.sel === s.i && S.view === "ped") { g.fillStyle = T.col; g.fillRect(s.x - 1, s.y - 8, 2, 4); }
+    }}));
+    items.push({ y: 118, draw: () => {                                              // the pedestal
+      g.fillStyle = "#1d1626"; g.fillRect(150, 100, 20, 18);
+      g.fillStyle = "#3a2350"; g.fillRect(148, 96, 24, 5);
+      g.fillStyle = T.col; g.fillRect(152, 102, 16, 2); g.fillRect(152, 112, 16, 2);
+      const bob = Math.sin(S.tick / 10) * 1.5, cw = Math.max(1, Math.round(4 * (Math.abs(Math.cos(S.tick / 30)) * 0.7 + 0.3)));
+      const cc = S.power === "off" ? "#8a8a8a" : T.col;                              // power crystal (option A: crown)
+      g.fillStyle = cc; g.beginPath(); g.moveTo(160, 78 + bob); g.lineTo(160 - cw, 86 + bob); g.lineTo(160, 92 + bob); g.lineTo(160 + cw, 86 + bob); g.closePath(); g.fill();
+      const a = S.tick / 14; g.fillStyle = "#8a2be2"; g.fillRect(158 + Math.cos(a) * 10, 84 + Math.sin(a) * 3 + bob, 4, 4);  // dislocator circling it
+    }});
+    items.sort((a, b) => a.y - b.y).forEach(it => it.draw());
+    front.forEach((o, k) => portal(o, 128 + k * 30 - (front.length - 1) * 15 + (o.party ? -8 : 0), 182, o.party ? 34 : 22, o.party ? 64 : 52));
+    if (S.view === "tab") { g.fillStyle = "rgba(233,229,242,.75)"; g.font = "8px Inter, sans-serif"; g.textAlign = "left"; g.fillText("Tablet portals open in front of you", 6, 186); }
+  }
+
+  // ---------- pedestal block close-ups (options A / B / C) ----------
+  S.power = "on";
+  const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); const c = k => Math.max(0, Math.min(255, Math.round(((n >> k) & 255) * f))); return `rgb(${c(16)},${c(8)},${c(0)})`; };
+  function crystal(cx, cy, s, t, col, state) {                     // DE-style energy crystal: an octahedron that turns
+    const turn = Math.abs(Math.cos(t / 30)) * 0.7 + 0.3, w = Math.max(1, Math.round(s * turn)), h = Math.round(s * 1.6);
+    const lit = state === "on" ? 1 + Math.sin(t / 6) * 0.15 : state === "low" ? (Math.random() < 0.25 ? 0.35 : 0.75) : 0.35;
+    const base = state === "off" ? "#8a8a8a" : col;
+    const tri = (x1, y1, x2, y2, x3, y3, f) => { b.fillStyle = shade(base, f * lit); b.beginPath(); b.moveTo(x1, y1); b.lineTo(x2, y2); b.lineTo(x3, y3); b.closePath(); b.fill(); };
+    tri(cx, cy - h, cx - w, cy, cx, cy, 1.15); tri(cx, cy - h, cx + w, cy, cx, cy, 0.8);
+    tri(cx, cy + h * 0.7, cx - w, cy, cx, cy, 0.7); tri(cx, cy + h * 0.7, cx + w, cy, cx, cy, 0.5);
+    if (state === "on") { b.fillStyle = "rgba(255,255,255,.75)"; b.fillRect(cx - 1, cy - h + 3, 1, 3); b.globalAlpha = 0.18; b.fillStyle = col; b.beginPath(); b.arc(cx, cy - h * 0.2, s * 2.2, 0, 7); b.fill(); b.globalAlpha = 1; }
+    if (state === "off" && (t >> 3) % 2) { b.fillStyle = "#e0483e"; b.fillRect(cx - 1, cy - 1, 2, 2); }
+  }
+  function dislocator(x, y) { b.fillStyle = "#5a1f9e"; b.fillRect(x - 3, y - 3, 6, 6); b.fillStyle = "#c78bff"; b.fillRect(x - 2, y - 2, 4, 4); b.fillStyle = "#fff"; b.fillRect(x - 1, y - 1, 1, 1); }
+  let b;
+  function drawBlock(id, opt) {
+    const cv2 = document.getElementById(id); if (!cv2) return; b = cv2.getContext("2d");
+    const T = tier(), t = S.tick, st = S.power, col = T.col;
+    b.clearRect(0, 0, 120, 150);
+    const bg = b.createLinearGradient(0, 0, 0, 150); bg.addColorStop(0, "#0c0a14"); bg.addColorStop(1, "#1a1426"); b.fillStyle = bg; b.fillRect(0, 0, 120, 150);
+    b.fillStyle = "#241c30"; b.fillRect(0, 128, 120, 22);
+    // incoming link from a relay crystal (top-left, off to the side)
+    const tgt = opt === "A" ? [60, 46] : opt === "B" ? [60, 98] : [60, 58];
+    if (st !== "off") {
+      b.fillStyle = "#3a2350"; b.fillRect(6, 10, 8, 3); crystal(10, 9, 3, t + 40, col, "on");
+      const steps = 40; for (let k = 0; k < steps; k++) { const f = k / steps, x = 10 + (tgt[0] - 10) * f, y = 9 + (tgt[1] - 9) * f; if ((k + (t >> 1)) % 6 < 3) { b.fillStyle = st === "on" ? col : shade(col, 0.5); b.fillRect(x | 0, y | 0, 1, 1); } }
+      b.fillStyle = "#bdbdbd"; b.font = "7px Inter, sans-serif"; b.textAlign = "left"; b.fillText("relay", 16, 12);
+    }
+    // body: foot, column, top plate (tier trim)
+    b.fillStyle = "#14101c"; b.fillRect(34, 120, 52, 10);
+    b.fillStyle = "#2a2036"; b.fillRect(40, 80, 40, 42);
+    b.fillStyle = "#3a2c4a"; b.fillRect(40, 80, 3, 42); b.fillStyle = "#1d1626"; b.fillRect(77, 80, 3, 42);
+    b.fillStyle = col; b.fillRect(40, 86, 40, 2); b.fillRect(40, 114, 40, 2);
+    b.fillStyle = "#3a2350"; b.fillRect(32, 72, 56, 9); b.fillStyle = "#4b3066"; b.fillRect(32, 72, 56, 2); b.fillStyle = col; b.fillRect(32, 80, 56, 1);
+    // buffer gauge on the column side
+    const fill = st === "on" ? 0.55 + Math.sin(t / 40) * 0.05 : st === "low" ? 0.07 : 0;
+    b.fillStyle = "#0c0a10"; b.fillRect(70, 90, 4, 22); b.fillStyle = st === "low" ? "#e0483e" : col; const gh = Math.round(22 * fill); b.fillRect(70, 112 - gh, 4, gh);
+    const bob = Math.sin(t / 10) * 1.5;
+    if (opt === "A") {
+      crystal(60, 54 + bob, 7, t, col, st);
+      const a = t / 14; dislocator(60 + Math.cos(a) * 16, 50 + Math.sin(a) * 5 + bob);
+    } else if (opt === "B") {
+      b.fillStyle = "#0c0a10"; b.fillRect(50, 90, 18, 22); b.fillStyle = "#4b3066"; b.fillRect(49, 89, 20, 1); b.fillRect(49, 112, 20, 1);
+      crystal(59, 102, 5, t, col, st);
+      dislocator(60, 60 + bob);
+    } else {
+      [[36, 70], [84, 70], [44, 66], [76, 66]].forEach(([x, y], k) => { crystal(x, y, 3, t + k * 9, col, st); if (st === "on" && (t + k * 5) % 16 < 10) { b.strokeStyle = col; b.globalAlpha = 0.6; b.beginPath(); b.moveTo(x, y - 4); b.lineTo(60, 52 + bob); b.stroke(); b.globalAlpha = 1; } });
+      dislocator(60, 52 + bob);
+    }
+    b.fillStyle = "#e9e5f2"; b.font = "8px Pixelify Sans, monospace"; b.textAlign = "center";
+    b.fillText(st === "on" ? `${T.name} · filling` : st === "low" ? "Low power" : "Not linked", 60, 144);
+  }
+  const powerBtns = { "p-on": "on", "p-low": "low", "p-off": "off" };
+  Object.entries(powerBtns).forEach(([id, v]) => document.getElementById(id).onclick = () => { S.power = v; Object.keys(powerBtns).forEach(k => document.getElementById(k).setAttribute("aria-pressed", k === id)); });
+
+  // ---------- loop ----------
+  setInterval(() => {
+    S.tick++;
+    if (S.cd > 0) { S.cd--; if (S.cd % 20 === 0 && S.view === "tab") drawGui(); }
+    S.buffer = Math.min(S.max, S.buffer + 64_000);                                   // refill from a channel (sample)
+    const T = tier();
+    S.portals.forEach(o => { if (S.hold && o.where === "ring" && o.t >= 20) { if (S.buffer >= 20_000) { S.buffer -= 20_000; return; } } o.t++; });
+    const before = S.portals.length;
+    S.portals = S.portals.filter(o => o.t < o.life);
+    if (S.portals.length !== before) say("§7A portal closed.");
+    draw(); drawBlock("bA", "A"); drawBlock("bB", "B"); drawBlock("bC", "C");
+    if (S.tick % 10 === 0) { const b = gui.querySelector(".bar i"); if (b) b.style.width = Math.round(S.buffer / S.max * 100) + "%"; }
+  }, 50);
+
+  // ---------- controls ----------
+  const tiers = document.getElementById("tiers");
+  TIERS.forEach((t, i) => { const b = document.createElement("button"); b.textContent = t.name; b.id = "tier-" + i; b.onclick = () => { S.tier = i; S.portals = []; S.hold = false; S.cd = 0; S.sel = Math.min(S.sel, t.slots - 1); [...tiers.children].forEach((c, j) => c.setAttribute("aria-pressed", j === i)); say(`§7${t.name}: ${t.slots} portal spot${t.slots > 1 ? "s" : ""}${t.cross ? ", other dimensions allowed" : ", same dimension only"}.`); }; tiers.appendChild(b); });
+  [...tiers.children].forEach((c, j) => c.setAttribute("aria-pressed", j === S.tier));
+  const setPair = (a, b, on) => { document.getElementById(a).setAttribute("aria-pressed", on); document.getElementById(b).setAttribute("aria-pressed", !on); };
+  document.getElementById("v-ped").onclick = () => { S.view = "ped"; setPair("v-ped", "v-tab", true); S.status = "§7Pedestal wheel."; drawGui(); };
+  document.getElementById("v-tab").onclick = () => { S.view = "tab"; setPair("v-tab", "v-ped", true); S.status = "§7Tablet in hand: pick a point, then Open portal."; drawGui(); };
+  document.getElementById("t-day").onclick = () => { S.night = false; setPair("t-day", "t-night", true); drawGui(); };
+  document.getElementById("t-night").onclick = () => { S.night = true; setPair("t-night", "t-day", true); drawGui(); };
+
+  // start in a working state: one portal already open
+  drawGui(); open(0, POINTS[0], "ring"); S.portals[0].t = 40; S.status = "§aHome base §7is open. Click another spot on the wheel to open it.";
+  drawGui(); draw();
+})();
+</script>

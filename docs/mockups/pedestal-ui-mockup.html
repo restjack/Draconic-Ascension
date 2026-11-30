@@ -1,0 +1,486 @@
+<title>Dislocator Pedestal Screen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: the in-game screen at 2x GUI scale (320x240 GUI px = 640x480), centred, with page controls above and design notes below. Single dark look: it copies Brandon's Core's dark theme like every DA screen. */
+:root {
+  --bg: #15121c;
+  --panel: #1f1b28;
+  --line: #322c3f;
+  --fg: #ece8f4;
+  --dim: #b4aec4;
+  --accent: #b46bff;
+  --mc: "Pixelify Sans", "Courier New", monospace;
+  --body: "Inter", system-ui, sans-serif;
+  /* Brandon's Core dark theme */
+  --win: #3c3c3c; --win-hi: #9a9a9a; --win-lo: #1c1c1c;
+  --well: #1e1e1e; --well-edge: #8b8b8b;
+  --btn: #555; --status: #4f4f4f;
+  /* Minecraft text colours */
+  --c-white: #ffffff; --c-gray: #aaaaaa; --c-dgray: #555555; --c-green: #55ff55; --c-aqua: #55ffff; --c-red: #ff5555; --c-gold: #ffaa00; --c-yellow: #ffff55; --c-purple: #aa55ff; --c-blue: #5555ff;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 24px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
+h1 { font-family: var(--mc); font-weight: 500; font-size: clamp(26px, 4.5vw, 38px); margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 72ch; color: var(--dim); }
+.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; background: var(--panel); border: 1px solid var(--line); padding: 10px 14px; }
+.grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 13px; cursor: pointer; background: transparent; color: var(--fg); border: 0; padding: 6px 11px; }
+.seg button[aria-pressed="true"] { background: var(--line); color: var(--accent); }
+button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- the screen ---------- */
+.fit { width: 100%; display: grid; justify-items: center; }
+.scaler { width: 640px; height: 480px; }
+.win { width: 640px; height: 480px; box-sizing: border-box; background: var(--win); border: 2px solid var(--win-lo); box-shadow: inset 2px 2px 0 var(--win-hi), inset -2px -2px 0 #262626; position: relative; font-family: var(--mc); font-size: 17px; color: var(--c-white); text-shadow: 2px 2px 0 #3f3f3f; image-rendering: pixelated; user-select: none; }
+.win * { box-sizing: border-box; }
+.title { position: absolute; top: 6px; left: 0; right: 0; text-align: center; color: #e0e0e0; }
+.corner { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; }
+.cb { width: 22px; height: 22px; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; font: 700 15px var(--body); text-shadow: none; }
+.cb.q { background: #7a4dd6; border-radius: 50%; color: #fff; }
+.cb.i { background: transparent; color: #3a8bff; font-family: Georgia, serif; font-size: 20px; }
+.cb.th { background: #ffe36a; border: 2px solid #c7a61e; width: 18px; height: 18px; margin-top: 2px; }
+.tabs { position: absolute; top: 36px; left: 10px; display: flex; gap: 6px; align-items: center; }
+.ib { width: 36px; height: 36px; background: var(--btn); border: 2px solid #1c1c1c; box-shadow: inset 2px 2px 0 #7d7d7d, inset -2px -2px 0 #333; cursor: pointer; padding: 0; position: relative; display: grid; place-items: center; }
+.ib:hover { background: #6a6a6a; }
+.ib[aria-pressed="true"] { background: #2f6d3a; box-shadow: inset 2px 2px 0 #55ff55, inset -2px -2px 0 #1a3a20; }
+.ib svg { width: 24px; height: 24px; image-rendering: pixelated; shape-rendering: crispEdges; }
+.ib.tg[aria-pressed="false"]::after { content: ""; position: absolute; right: 1px; bottom: 1px; width: 0; height: 0; border-left: 9px solid transparent; border-bottom: 9px solid #e0483e; }
+.ib.tg[aria-pressed="true"] { background: #2f6d3a; }
+.ib[disabled] { opacity: .45; cursor: not-allowed; }
+.tabname { margin-left: 8px; color: var(--c-aqua); }
+.page { position: absolute; top: 82px; left: 10px; right: 10px; bottom: 74px; }
+.well { background: var(--well); border: 2px solid #111; box-shadow: inset -2px -2px 0 var(--well-edge); }
+.status { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 56px; background: var(--status); border: 2px solid #1c1c1c; box-shadow: inset 2px 2px 0 #6e6e6e; padding: 4px 8px; line-height: 24px; overflow: hidden; }
+.mcbtn { font: inherit; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; background: var(--btn); border: 2px solid #1c1c1c; box-shadow: inset 2px 2px 0 #7d7d7d, inset -2px -2px 0 #333; padding: 1px 10px; cursor: pointer; height: 30px; }
+.mcbtn:hover { background: #6a6a6a; }
+.mcbtn[disabled] { color: #8d8d8d; cursor: not-allowed; }
+.field { font: inherit; color: #fff; background: #000; border: 2px solid #a0a0a0; height: 28px; padding: 0 6px; text-shadow: none; width: 100%; }
+.row { display: grid; align-items: center; height: 26px; padding: 0 6px; cursor: pointer; white-space: nowrap; }
+.row:hover { background: #2b2b2b; }
+.row.sel { background: #343434; box-shadow: inset 3px 0 0 var(--c-aqua); }
+.hdr { color: var(--c-gray); cursor: default; }
+.hdr:hover { background: transparent; }
+.trim { overflow: hidden; text-overflow: ellipsis; }
+.bar { background: #000; border: 2px solid #111; position: relative; }
+.bar i { position: absolute; left: 0; right: 0; bottom: 0; }
+.tip { position: fixed; z-index: 50; pointer-events: none; background: #100010; border: 2px solid; border-image: linear-gradient(#5000ff, #28007f) 1; padding: 4px 8px; font-family: var(--mc); font-size: 16px; line-height: 21px; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; max-width: 340px; }
+.hint { color: var(--c-dgray); text-shadow: none; font-size: 15px; }
+
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.notes div { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+ul { margin: 0; padding-left: 18px; color: var(--dim); display: grid; gap: 4px; font-size: 13.5px; }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:6px">
+    <h1>Dislocator Pedestal Screen</h1>
+    <p>The pedestal's screen, drawn in Brandon's Core's dark theme like the other Draconic Ascension screens (320 × 240 GUI pixels, shown at 2×). Four pages: Portals, Points, Power and Settings. Hover anything for its tooltip; every click answers in the status box. Sample data.</p>
+  </header>
+
+  <section class="controls" aria-label="Preview controls">
+    <div class="grp"><span class="lbl">Tier</span><div class="seg" id="tiers" role="group" aria-label="Tier"></div></div>
+    <div class="grp"><span class="lbl">Power</span><div class="seg" id="power" role="group" aria-label="Power"></div></div>
+  </section>
+
+  <div class="fit" id="fit"><div class="scaler" id="scaler"><div class="win" id="win"></div></div></div>
+
+  <section class="notes">
+    <div><span class="lbl">Portals page</span><ul>
+      <li>Left: the circle seen from above, one segment per portal spot; open portals glow.</li>
+      <li>Right: the saved points. Click to select, double-click or Open to open; right-click locates it in the world (outline for 30 s).</li>
+      <li>Columns: how far it is (N / E for Nether / End), when it was last used, cost, and state: Ready, Loading, Open 12 s, or why not (needs Draconic, blocked by a ward).</li></ul></div>
+    <div><span class="lbl">Points page</span><ul>
+      <li>Every saved point, no limit. The tier only sets how many portal spots there are; "Spot" puts a point on one (the one there goes back to saved only).</li>
+      <li>Rename, favourite, icon, remove (second click confirms) and refresh the picture.</li>
+      <li>Shows where it is, the cost from here, the picture's age and the landing check.</li>
+      <li>Add points page: a Dislocator (one location) or Advanced Dislocator (tick from its list) in the slot, "Add this pedestal", or the Tablet (Capture, then shift + right-click the pedestal).</li></ul></div>
+    <div><span class="lbl">Power and Settings</span><ul>
+      <li>Power: buffer, where it comes from (crystal link or Rift channel), the last 60 s, and what openings cost.</li>
+      <li>Capacitor slot, like DA's other powered blocks: a charged DE capacitor feeds the buffer when there is no link or the link is too slow.</li>
+      <li>Settings: One portal, Hold open, pets and mounts, pictures, who may use it, redstone in and out (signal or comparator), computer control (CC: Tweaked), sounds.</li>
+      <li>Also shown: search and sort, favourites (★) on top, an item icon per point, ↔ two-way points, ↩ Back, number keys 1–0, and "ready in 40s" instead of a flat refusal when power is short.</li>
+      <li>Toggles follow the DA rule: green when on, grey with a red corner when off.</li></ul></div>
+  </section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(() => {
+  const TIERS = [
+    { name: "Drake", col: "#5fb0ff", mc: "c-blue", n: 1, w: 3, cross: false, open: 10 },
+    { name: "Wyvern", col: "#a64dff", mc: "c-purple", n: 4, w: 3, cross: false, open: 10 },
+    { name: "Draconic", col: "#ff8a1e", mc: "c-gold", n: 8, w: 2, cross: true, open: 15 },
+    { name: "Chaotic", col: "#ff3355", mc: "c-red", n: 10, w: 1, cross: true, open: 20 },
+  ];
+  // Sample points (made up).
+  const LIB = [                                                             // every saved point (no limit)
+    { used: 0, name: "Home base", dim: "OW", where: "OW 120 -340", dist: 140, kind: "base", age: 1 },
+    { used: 45, name: "Reactor room", dim: "OW", where: "OW 64 -310", dist: 60, kind: "reactor", age: 2 },
+    { used: 4320, name: "Mining outpost", dim: "OW", where: "OW 2210 904", dist: 2300, kind: "mine", age: 12 },
+    { used: 1440, name: "Wheat farm", dim: "OW", where: "OW -380 -120", dist: 480, kind: "farm", age: 0 },
+    { used: 180, name: "Nether hub", dim: "N", where: "N 15 -42", dist: 90, kind: "nether", age: 3 },
+    { used: 20160, name: "Chaos Island", dim: "E", where: "E 9000 12", dist: 9000, kind: "end", age: 5 },
+    { used: 600, name: "Friend's shop", dim: "OW", where: "OW 610 220", dist: 750, kind: "village", age: 4, ward: true },
+    { used: null, name: "Ocean monument", dim: "OW", where: "OW 3100 -800", dist: 3100, kind: "ocean", age: null },
+    { used: null, name: "End city", dim: "E", where: "E 4200 -600", dist: 4200, kind: "end", age: null },
+    { used: 90, name: "Blaze farm", dim: "N", where: "N 300 60", dist: 300, kind: "nether", age: 1 },
+    { used: 8000, name: "Slime chunk", dim: "OW", where: "OW 960 -1440", dist: 1700, kind: "mine", age: 20 },
+    { used: null, name: "Witch hut", dim: "OW", where: "OW -2100 640", dist: 2400, kind: "farm", age: null },
+    { used: 30000, name: "Old base", dim: "OW", where: "OW -1200 300", dist: 1350, kind: "base", age: 40 },
+    { used: 2900, name: "Guardian farm", dim: "OW", where: "OW 3140 -760", dist: 3150, kind: "ocean", age: 6 },
+  ];
+  const ITEMS = [["Oak door", "#9a7a52"], ["Reactor core", "#ff7a1e"], ["Diamond pickaxe", "#7fd6ff"], ["Wheat", "#d8c35a"], ["Netherrack", "#b02a2a"], ["End stone", "#d9d39a"], ["Emerald", "#3fdc6a"], ["Prismarine", "#4fb8a8"]];
+  const KIND_ITEM = { base: 0, reactor: 1, mine: 2, farm: 3, nether: 4, end: 5, village: 6, ocean: 7 };
+  LIB.forEach((p, i) => { p.icon = KIND_ITEM[p.kind] ?? 0; p.fav = i === 1 || i === 4; p.twoWay = i === 0 || i === 4 || i === 5; });
+  const itemIcon = p => `<i data-tip="${esc("§fIcon: " + ITEMS[p.icon][0])}" style="flex:none;display:inline-block;width:12px;height:12px;background:${ITEMS[p.icon][1]};box-shadow:inset -2px -2px 0 rgba(0,0,0,.35), inset 2px 2px 0 rgba(255,255,255,.25)"></i>`;
+  const S = { q: "", sort: 0, back: { name: "Wheat farm (before your last trip)", dim: "OW", where: "OW -380 -120", dist: 480 }, redOut: 1, cap: null, tier: 2, power: "on", page: 0, sel: 0, open: [], buffer: 6_200_000, max: 10_000_000, hist: Array(60).fill(0).map((_, i) => 40 + Math.sin(i / 5) * 20 + Math.random() * 10),
+    set: { one: false, hold: false, pets: true, pics: true, access: 0, redstone: 0, sound: true }, removeArm: -1,
+    status: ["§aReady", "§7Linked by crystal · 3 links · 64k OP/t in"] };
+  const T = () => TIERS[S.tier];
+  S.spots = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; S.lib = 0; S.disl = 0; S.pick = [true, true, false, true, false];
+  let POINTS = [];                                                          // what sits on each portal spot (spot i -> a saved point)
+  const syncSpots = () => { POINTS = S.spots.map(k => k == null ? null : LIB[k]); };
+  syncSpots();
+  const ago = m => m === null ? "never" : m < 1 ? "now" : m < 60 ? m + "m ago" : m < 1440 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago";
+  const far = p => (p.dim === "OW" ? "" : p.dim + " ") + (p.dist < 1000 ? p.dist + "b" : (p.dist / 1000).toFixed(1) + "k");
+  const OP = n => n >= 1e9 ? (n / 1e9).toFixed(2) + "G" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(Math.round(n));
+  const cost = p => (50_000 + 25 * p.dist) * (p.dim === "OW" ? 1 : 4);
+  const MC = { "0": "#000", "7": "var(--c-gray)", "8": "var(--c-dgray)", "a": "var(--c-green)", "b": "var(--c-aqua)", "c": "var(--c-red)", "6": "var(--c-gold)", "e": "var(--c-yellow)", "5": "var(--c-purple)", "d": "#ff55ff", "f": "#fff", "9": "var(--c-blue)", "r": "#fff" };
+  const mc = s => s.replace(/§([0-9a-fr])([^§]*)/g, (m, c, t) => `<span style="color:${MC[c] || "#fff"}">${t}</span>`);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  function say(a, b = "") { S.status = [a, b]; const st = document.getElementById("st"); if (st) st.innerHTML = mc(a) + "<br>" + mc(b); }
+  function blocked(p) { if (p.dim !== "OW" && !T().cross) return "§cneeds Draconic"; if (p.ward) return "§cward"; if (S.power === "off" && !S.cap && S.buffer < cost(p)) return "§cno power"; if (S.buffer < cost(p)) { const r = inRate(); return r > 0 ? `§eready in ${Math.ceil((cost(p) - S.buffer) / r / 20)}s` : "§clow power"; } return ""; }
+  function inRate() { return (S.power === "on" ? 64_000 : S.power === "low" ? 2_000 : 0) + (S.cap && S.cap.charge > 0 && S.power !== "on" ? 128_000 : 0); }
+  function stateOf(i) { const o = S.open.find(o => o.i === i); if (o) return o.t < o.load ? "§eLoading" : `§aOpen ${Math.ceil((o.life - o.t) / 20)}s`; if (!POINTS[i]) return "§8empty"; const b = blocked(POINTS[i]); return b || "§7Ready"; }
+
+  // ---------- pixel icons (16x16 grids) ----------
+  const ICON = {
+    add: ["................", "................", "......####......", "......####......", "......####......", "......####......", ".##############.", ".##############.", ".##############.", ".##############.", "......####......", "......####......", "......####......", "......####......", "................", "................"],
+    portals: ["................", ".....######.....", "...##......##...", "..#..######..#..", ".#..#......#..#.", ".#.#..####..#.#.", "#..#.#....#.#..#", "#.#..#.##.#..#.#", "#.#..#.##.#..#.#", "#..#.#....#.#..#", ".#.#..####..#.#.", ".#..#......#..#.", "..#..######..#..", "...##......##...", ".....######.....", "................"],
+    points: ["................", ".##.##########..", ".##.##########..", "................", ".##.#########...", ".##.#########...", "................", ".##.###########.", ".##.###########.", "................", ".##.########....", ".##.########....", "................", ".##.##########..", ".##.##########..", "................"],
+    power: ["................", ".........###....", "........###.....", ".......###......", "......###.......", ".....#######....", "....#######.....", ".......###......", "......###.......", ".....###........", "....###.........", "...##...........", "..#.............", "................", "................", "................"],
+    settings: ["................", "......####......", "..##..#..#..##..", "..#.###..###.#..", "...#........#...", ".###..####..###.", ".#...#....#...#.", ".#...#....#...#.", ".###..####..###.", "...#........#...", "..#.###..###.#..", "..##..#..#..##..", "......####......", "................", "................", "................"],
+    one: ["................", "....########....", "....#......#....", "....#.####.#....", "....#.#..#.#....", "....#.#..#.#....", "....#.#..#.#....", "....#.#..#.#....", "....#.####.#....", "....#......#....", "....########....", "................", "..############..", "..############..", "................", "................"],
+    hold: ["................", "..############..", "..#..........#..", "..#.###..###.#..", "..#.###..###.#..", "..#.###..###.#..", "..#.###..###.#..", "..#.###..###.#..", "..#.###..###.#..", "..#..........#..", "..############..", "................", "................", "................", "................", "................"],
+    pets: ["................", "..##......##....", ".####....####...", ".####....####...", "..##......##....", "................", ".....######.....", "....########....", "...##########...", "...##########...", "....########....", ".....######.....", "................", "................", "................", "................"],
+    pics: ["................", ".##############.", ".#............#.", ".#..##........#.", ".#..##........#.", ".#.......##...#.", ".#......####..#.", ".#.....######.#.", ".#..#########.#.", ".#############..", ".##############.", "................", "................", "................", "................", "................"],
+    access: ["................", "......####......", ".....######.....", ".....######.....", "......####......", "................", "....########....", "...##########...", "...##########...", "...##########...", "................", "................", "................", "................", "................", "................"],
+    redstone: ["................", ".......##.......", "......####......", ".......##.......", ".......##.......", ".......##.......", ".......##.......", "....########....", "....########....", "................", "................", "................", "................", "................", "................", "................"],
+    sound: ["................", "......#.........", ".....##...#.....", "..####..#..#....", "..####...#..#...", "..####...#..#...", "..####..#..#....", ".....##...#.....", "......#.........", "................", "................", "................", "................", "................", "................", "................"],
+  };
+  function svg(name, col) { const g = ICON[name]; let r = ""; g.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; })); return `<svg viewBox="0 0 16 16" fill="${col}" aria-hidden="true">${r}</svg>`; }
+
+  // ---------- picture of a point (small painted scene) ----------
+  function paint(cv, p) {
+    const g = cv.getContext("2d"), W = cv.width, H = cv.height;
+    if (p.age === null) { for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const v = Math.sin(x * .3) + Math.cos(y * .35) + Math.sin((x + y) * .2); g.fillStyle = v > 1 ? "#d9a6ff" : v > 0 ? "#9b4dff" : v > -1 ? "#6a24c8" : "#3c0f80"; g.fillRect(x, y, 2, 2); } return; }
+    const sky = { nether: ["#5a0d0d", "#2a0505"], end: ["#05030a", "#120a1e"], mine: ["#141414", "#0b0b0b"], ocean: ["#4f8fe0", "#9fd0ff"] }[p.kind] || ["#6fa8ff", "#cfe6ff"];
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, sky[0]); gr.addColorStop(1, sky[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const gy = H * .62;
+    if (p.kind === "end") { g.fillStyle = "#fff"; for (let i = 0; i < 30; i++) g.fillRect((i * 37) % W, (i * 19) % (H * .6), 1, 1); g.fillStyle = "#d9d39a"; g.fillRect(W * .1, gy + 4, W * .8, H); g.fillStyle = "#3a2350"; g.fillRect(W * .46, H * .25, W * .08, H * .42); }
+    else if (p.kind === "nether") { g.fillStyle = "#6b1f1f"; g.fillRect(0, gy, W, H); g.fillStyle = "#ff8a1e"; g.fillRect(0, H * .88, W, H); }
+    else if (p.kind === "mine") { g.fillStyle = "#3d3d3d"; g.fillRect(0, gy, W, H); g.fillStyle = "#7fd6ff"; g.fillRect(W * .3, gy + 6, 3, 3); g.fillStyle = "#d8b26a"; g.fillRect(W * .7, gy + 10, 3, 3); }
+    else if (p.kind === "ocean") { g.fillStyle = "#2c6fc0"; g.fillRect(0, gy, W, H); }
+    else { g.fillStyle = "#5aa04a"; g.fillRect(0, gy, W, H); g.fillStyle = "#7a5a3a"; g.fillRect(0, H * .86, W, H);
+      if (p.kind === "reactor") { g.fillStyle = "#2a2a34"; g.fillRect(W * .3, H * .2, W * .4, H * .45); g.fillStyle = "#ff7a1e"; g.beginPath(); g.arc(W / 2, H * .42, H * .14, 0, 7); g.fill(); }
+      else if (p.kind === "farm") { for (let x = 4; x < W - 4; x += 4) { g.fillStyle = "#d8c35a"; g.fillRect(x, gy + 2, 2, 8); } }
+      else { g.fillStyle = "#9a7a52"; g.fillRect(W * .35, H * .38, W * .3, H * .26); g.fillStyle = "#5a3a2a"; g.fillRect(W * .32, H * .32, W * .36, H * .08); } }
+    if (p.age >= 7) { g.fillStyle = "rgba(60,40,0,.35)"; g.fillRect(0, 0, W, H); }
+  }
+
+  // ---------- window ----------
+  const win = document.getElementById("win");
+  const PAGES = [["portals", "Portals"], ["points", "Points"], ["add", "Add points"], ["power", "Power"], ["settings", "Settings"]];
+  function render() {
+    syncSpots();
+    const t = T();
+    win.innerHTML = `
+      <div class="title">${t.name} Dislocator Pedestal</div>
+      <div class="corner">
+        <button class="cb q" data-tip="§fInfo panel\n§7What this screen does, page by page" data-say="§7Info panel opened|">?</button>
+        <button class="cb i" data-tip="§fGuide\n§7Opens the pedestal's page in the Draconic guide" data-say="§7Opening the guide page|">i</button>
+        <button class="cb th" data-tip="§fTheme\n§7Switch light / dark" data-say="§7Light theme|§8(this mockup only shows dark)"></button>
+      </div>
+      <div class="tabs">${PAGES.map(([k, n], i) => `<button class="ib" aria-pressed="${S.page === i}" data-page="${i}" data-tip="§f${n}">${svg(k, S.page === i ? "#55ff55" : "#e0e0e0")}</button>`).join("")}<span class="tabname">${PAGES[S.page][1]}</span></div>
+      <div class="page" id="page"></div>
+      <div class="status" id="st"></div>`;
+    [renderPortals, renderPoints, renderAdd, renderPower, renderSettings][S.page]();
+    say(...S.status);
+    wire();
+  }
+
+  // ---------- page 1: portals ----------
+  function ringSvg() {
+    const t = T(), n = t.n, cx = 70, cy = 70, R = 60, r = 38, off = n === 1 ? -Math.PI / 2 : -Math.PI / 2 + Math.PI / n;
+    let s = `<svg viewBox="0 0 140 140" width="140" height="140" style="display:block">`;
+    s += `<circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="#2a2a2a" stroke-width="${R - r}"/>`;
+    for (let i = 0; i < n; i++) {
+      const span = Math.min(Math.PI * 2 / n * 0.8, t.w / (2 * Math.PI * 3) * Math.PI * 2), a = off + i / n * Math.PI * 2, a0 = a - span / 2, a1 = a + span / 2;
+      const P = (ang, rr) => `${(cx + Math.cos(ang) * rr).toFixed(1)} ${(cy + Math.sin(ang) * rr).toFixed(1)}`;
+      const open = S.open.some(o => o.i === i), sel = S.sel === i, p = POINTS[i];
+      const fill = open ? t.col : sel ? "#6a6a6a" : p && blocked(p) ? "#3a2a2a" : "#4a4a4a";
+      s += `<path class="seg" data-i="${i}" d="M ${P(a0, R)} A ${R} ${R} 0 0 1 ${P(a1, R)} L ${P(a1, r)} A ${r} ${r} 0 0 0 ${P(a0, r)} Z" fill="${fill}" stroke="${sel ? "#55ffff" : "#111"}" stroke-width="${sel ? 2 : 1}" style="cursor:pointer" data-tip="${esc(spotTip(i))}"/>`;
+      s += `<text x="${cx + Math.cos(a) * (R + 9)}" y="${cy + Math.sin(a) * (R + 9) + 4}" fill="#aaa" font-size="10" text-anchor="middle" font-family="Pixelify Sans, monospace">${i + 1}</text>`;
+    }
+    s += `<rect x="${cx - 7}" y="${cy - 7}" width="14" height="14" fill="#3a2350" stroke="${t.col}" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="3" fill="${S.power === "off" ? "#777" : t.col}"/></svg>`;
+    return s;
+  }
+  function spotTip(i) { const p = POINTS[i], t = T(); if (!p) return "§fEmpty spot\n§7Link a point with the Draconic Tablet"; return `§fSpot ${i + 1}: §b${p.name}\n§7${p.where} · ${p.dist.toLocaleString()} blocks\n§7Last used §f${ago(p.used)}\n§7Cost §e${OP(cost(p))} OP§7 · ${t.w} wide × 3 tall\n${stateOf(i)}`; }
+  function order(n) {                                                       // favourites first, then the chosen sort, filtered by search
+    const q = S.q.trim().toLowerCase();
+    let idx = POINTS.slice(0, n).map((p, i) => i).filter(i => POINTS[i] && (!q || POINTS[i].name.toLowerCase().includes(q)));
+    const key = [i => i, i => POINTS[i].name.toLowerCase(), i => POINTS[i].dist + (POINTS[i].dim === "OW" ? 0 : 1e6), i => POINTS[i].used === null ? 1e9 : POINTS[i].used, i => cost(POINTS[i])][S.sort];
+    idx.sort((x, y) => (POINTS[y].fav - POINTS[x].fav) || (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0));
+    return idx;
+  }
+  const SORTS = ["Spot", "Name", "Far", "Used", "Cost"];
+  function renderPortals() {
+    const t = T(), n = t.n, cols = "22px 134px 64px 50px 50px 1fr";
+    const ord = order(n);
+    const rows = ord.map(i => { const p = POINTS[i]; return `<div class="row ${S.sel === i ? "sel" : ""}" data-pt="${i}" tabindex="0" style="grid-template-columns: ${cols}" data-tip="${esc(spotTip(i) + "\n§8Click: select · double-click: open · right-click: locate · key " + ((i + 1) % 10) + ": open")}">
+      <span style="color:var(--c-gray)">${i + 1}</span><span class="trim" style="display:flex;gap:5px;align-items:center">${itemIcon(p)}${p.fav ? '<span style="color:var(--c-yellow)">★</span>' : ""}<span class="trim">${esc(p.name)}</span>${p.twoWay ? '<span style="color:var(--c-green)" data-tip="§fTwo-way\n§7The far side has its own pedestal: a return portal opens there too">↔</span>' : ""}</span><span class="trim" style="color:var(--c-aqua)">${far(p)}</span><span class="trim" style="color:${p.used === null ? "var(--c-dgray)" : "var(--c-gray)"}">${ago(p.used).replace(" ago", "")}</span><span style="color:var(--c-yellow)">${OP(cost(p))}</span><span class="trim">${mc(stateOf(i))}</span></div>`; }).join("") || `<div class="hint" style="padding:6px">No point matches "${esc(S.q)}"</div>`;
+    const p = POINTS[S.sel], isOpen = S.open.some(o => o.i === S.sel), backOpen = S.open.some(o => o.i === -2);
+    document.getElementById("page").innerHTML = `
+      <div style="display:grid;grid-template-columns:150px 1fr;gap:8px;height:100%">
+        <div class="well" style="display:grid;place-items:center;align-content:center;gap:2px">${ringSvg()}<span class="hint" style="font-size:14px">${S.set.one ? "One portal" : `${n} × ${t.w} wide`}</span><span class="hint" style="font-size:13px">keys 1-${n >= 10 ? "0" : n}: open</span></div>
+        <div style="display:grid;grid-template-rows:auto auto 1fr auto;gap:5px;min-height:0">
+          <div style="display:flex;gap:6px;align-items:center">
+            <input class="field" id="q" value="${esc(S.q)}" placeholder="Search" style="flex:1;height:26px" data-tip="§fSearch\n§7Type part of a point's name">
+            <button class="mcbtn" id="b-sort" style="height:26px;padding:0 8px" data-tip="§fSort\n§7Spot · Name · Far · Used · Cost\n§7Favourites (★) always stay on top\n§8Click to change">Sort: ${SORTS[S.sort]}</button>
+          </div>
+          <div class="row hdr" style="grid-template-columns: ${cols};height:20px"><span>#</span><span>Point</span><span data-tip="§fDistance from this pedestal\n§7N / E = in the Nether / End">Far</span><span data-tip="§fLast used\n§7When anyone last went through">Used</span><span>Cost</span><span>State</span></div>
+          <div class="well" style="overflow-y:auto">${rows}</div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button class="mcbtn" id="b-open" data-tip="§fOpen\n§7Open the selected point's portal" ${isOpen ? "disabled" : ""}>Open</button>
+            <button class="mcbtn" id="b-close" data-tip="§fClose\n§7Close the selected portal now (no refund)" ${isOpen ? "" : "disabled"}>Close</button>
+            <button class="mcbtn" id="b-back" ${backOpen ? "disabled" : ""} data-tip="${esc(`§fBack\n§7Portal to where you were before your last trip:\n§b${S.back.name}§7 · ${far(S.back)} · §e${OP(cost(S.back))} OP`)}">↩ Back</button>
+            <button class="mcbtn" id="b-loc" data-tip="§fLocate\n§7Outline the selected portal spot for 30 s">Locate</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // ---------- page 2: points ----------
+  function renderPoints() {
+    const t = T(), n = t.n, p = LIB[S.lib];
+    const spotOf = k => S.spots.slice(0, n).indexOf(k), sp = spotOf(S.lib);
+    const list = LIB.map((q, k) => { const o = spotOf(k); return `<div class="row ${S.lib === k ? "sel" : ""}" data-lib="${k}" tabindex="0" style="grid-template-columns: 1fr 34px" data-tip="${esc(`§f${q.name}\n§7${q.where}\n` + (o >= 0 ? `§aOn spot ${o + 1}` : "§8Saved only, not on a spot"))}"><span class="trim" style="display:flex;gap:5px;align-items:center">${itemIcon(q)}${q.fav ? '<span style="color:var(--c-yellow)">★</span>' : ""}<span class="trim" style="color:${o >= 0 ? "#fff" : "var(--c-gray)"}">${esc(q.name)}</span></span><span style="color:${o >= 0 ? "var(--c-green)" : "var(--c-dgray)"}">${o >= 0 ? "#" + (o + 1) : "–"}</span></div>`; }).join("");
+    const age = p.age === null ? "§dno picture yet" : p.age >= 7 ? `§6${p.age} days old (stale)` : `§a${p.age === 0 ? "today" : p.age + (p.age === 1 ? " day" : " days") + " old"}`;
+    const land = p.ward ? "§cBlocked: another team's ward" : p.kind === "nether" ? "§eSafe (moved 1 block up from lava)" : "§aSafe";
+    document.getElementById("page").innerHTML = `
+      <div style="display:grid;grid-template-columns:200px 1fr;gap:8px;height:100%">
+        <div style="display:grid;grid-template-rows:auto 1fr;gap:4px;min-height:0">
+          <span style="font-size:15px" data-tip="§fSaved points\n§7No limit. The tier only sets how many portal spots there are.">${mc(`§f${LIB.length} saved §7· ${n} spot${n > 1 ? "s" : ""}`)}</span>
+          <div class="well" style="overflow-y:auto">${list}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:150px 1fr;grid-template-rows:auto auto 1fr auto;gap:6px 10px;min-height:0">
+          <canvas id="pic" width="72" height="48" class="well" style="width:150px;height:100px;image-rendering:pixelated" data-tip="§fPicture of the far side\n§7Kept on your computer only. ${p.age === null ? "Taken the first time you stand there." : "Refresh retakes it next time you stand there."}"></canvas>
+          <div style="display:grid;gap:4px;align-content:start;font-size:15.5px;line-height:21px">
+            <span>${mc("§7Where: §b" + p.where)}</span>
+            <span>${mc("§7Distance: §f" + p.dist.toLocaleString() + " blocks" + (p.dim === "OW" ? "" : " §8(" + (p.dim === "N" ? "Nether" : "End") + ")"))}</span>
+            <span>${mc("§7Last used: §f" + ago(p.used) + (p.used === null ? "" : " §8by you"))}</span>
+            <span>${mc("§7Cost: §e" + OP(cost(p)) + " OP" + (p.dim !== "OW" ? " §8(×4)" : ""))}</span>
+            <span>${mc("§7Picture: " + age)}</span>
+          </div>
+          <div style="grid-column:1 / -1;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center">
+            <span style="color:var(--c-gray)">Name</span><input class="field" id="name" value="${esc(p.name)}" maxlength="24" data-tip="§fName\n§7Press Enter to save (24 letters max)">
+          </div>
+          <div style="grid-column:1 / -1;align-self:start;font-size:15.5px;line-height:21px">${mc("§7Landing: " + land)}<br>${mc("§7Far side: " + (p.twoWay ? "§aits own pedestal → two-way" : "§7no pedestal → one-way"))}</div>
+          <div style="grid-column:1 / -1;display:flex;gap:6px;flex-wrap:wrap">
+            <button class="mcbtn" id="b-spot" style="color:${sp >= 0 ? "var(--c-green)" : "#fff"}" data-tip="${esc(`§fPut on spot\n§7Which portal spot shows this point (1-${n}), or none\n§7A point already on that spot goes back to saved only\n§8Click: next spot`)}">Spot: ${sp >= 0 ? "#" + (sp + 1) : "none"}</button>
+            <button class="mcbtn" id="b-fav" data-tip="§fFavourite\n§7Favourites stay at the top of the list">${p.fav ? "★" : "☆"}</button>
+            <button class="mcbtn" id="b-icon" style="display:flex;gap:6px;align-items:center" data-tip="§fIcon\n§7Pick the item shown next to the name\n§8Click: next item (sample)">${itemIcon(p)}Icon</button>
+            <button class="mcbtn" id="b-ref" data-tip="§fRefresh picture\n§7Retaken the next time you stand there">Refresh</button>
+            <button class="mcbtn" id="b-rm" data-tip="§fRemove\n§7Click twice to delete this saved point" style="${S.removeArm === S.lib ? "color:var(--c-red)" : ""}">${S.removeArm === S.lib ? "Sure?" : "Remove"}</button>
+          </div>
+        </div>
+      </div>`;
+    paint(document.getElementById("pic"), p);
+  }
+
+  // ---------- page 3: add points ----------
+  const DISL = [null,
+    { name: "Dislocator", col: "#8a2be2", locs: [{ name: "Desert temple", dim: "OW", where: "OW 1820 -2210", dist: 2600, kind: "farm" }] },
+    { name: "Advanced Dislocator", col: "#ff8a1e", locs: [
+      { name: "Trial chamber", dim: "OW", where: "OW -640 1980", dist: 2150, kind: "mine" },
+      { name: "Ancient city", dim: "OW", where: "OW 2400 2400", dist: 3500, kind: "mine" },
+      { name: "Nether fortress", dim: "N", where: "N -210 380", dist: 440, kind: "nether" },
+      { name: "Mushroom island", dim: "OW", where: "OW -5200 -800", dist: 5300, kind: "farm" },
+      { name: "Bastion", dim: "N", where: "N 520 -90", dist: 530, kind: "nether" } ] }];
+  function addPoint(l) {
+    const k = LIB.length; LIB.push({ ...l, used: null, age: null, icon: KIND_ITEM[l.kind] ?? 0, fav: false, twoWay: false });
+    const free = S.spots.slice(0, T().n).indexOf(null);
+    if (free >= 0) S.spots[free] = k;
+    return free;
+  }
+  function renderAdd() {
+    const d = DISL[S.disl];
+    const slot = `<button id="dslot" style="width:44px;height:44px;padding:0;cursor:pointer;background:#8b8b8b;border:2px solid;border-color:#373737 #fff #fff #373737;position:relative" data-tip="${esc(d ? `§f${d.name}\n§7${d.locs.length} saved location${d.locs.length > 1 ? "s" : ""}\n§8Click: take it out (sample: switches item)` : "§fDislocator slot\n§7Put in a Dislocator or an Advanced Dislocator.\n§7Its saved locations can be added here; the item is handed back, not used up.\n§8Click: put one in (sample)")}">${d ? `<i style="position:absolute;inset:8px;background:radial-gradient(circle at 40% 35%, #fff, ${d.col} 45%, #1a0a2e 80%);border-radius:50%"></i>` : ""}</button>`;
+    let body;
+    if (!d) body = `<div class="hint" style="padding:8px;line-height:20px;font-size:15px">${mc("§7Put a §dDislocator§7 (one location) or an §6Advanced Dislocator§7 (a whole list) in the slot. You pick what to add; names come with them.")}</div>`;
+    else body = d.locs.map((l, i) => { const on = d.locs.length === 1 || S.pick[i]; const have = LIB.some(q => q.where === l.where); return `<div class="row" data-pick="${i}" style="grid-template-columns: 24px 1fr 90px 60px" data-tip="${esc(`§f${l.name}\n§7${l.where} · ${l.dist.toLocaleString()} blocks${have ? "\n§eAlready saved here" : ""}\n§8Click: tick / untick`)}"><span style="color:${have ? "var(--c-dgray)" : on ? "var(--c-green)" : "var(--c-dgray)"}">${have ? "=" : on ? "✔" : "·"}</span><span class="trim" style="color:${have ? "var(--c-gray)" : "#fff"}">${esc(l.name)}</span><span class="trim" style="color:var(--c-aqua)">${l.where.split(" ")[0]} ${l.dist < 1000 ? l.dist + "b" : (l.dist / 1000).toFixed(1) + "k"}</span><span style="color:var(--c-yellow)">${OP(cost(l))}</span></div>`; }).join("");
+    const nPick = d ? d.locs.filter((l, i) => (d.locs.length === 1 || S.pick[i]) && !LIB.some(q => q.where === l.where)).length : 0;
+    document.getElementById("page").innerHTML = `
+      <div style="display:grid;grid-template-rows:auto 1fr auto;gap:8px;height:100%">
+        <div style="display:flex;gap:10px;align-items:center">${slot}<span style="line-height:20px">${d ? mc(`§f${d.name}§7 · ${d.locs.length} location${d.locs.length > 1 ? "s" : ""}`) : mc("§7Dislocator slot: empty")}<br><span class="hint">${d ? "tick what to add, then Add" : "handed back after, not used up"}</span></span>
+          <button class="mcbtn" id="b-import" style="margin-left:auto" ${nPick ? "" : "disabled"} data-tip="§fAdd\n§7Add the ticked locations as saved points\n§7They take a free portal spot if there is one">Add ${nPick || ""}</button></div>
+        <div class="well" style="overflow-y:auto">${body}</div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <button class="mcbtn" id="b-self" data-tip="§fAdd this pedestal\n§7Save this pedestal as a point, so other pedestals can list it and trips here can be two-way">Add this pedestal</button>
+          <span class="hint" style="font-size:14.5px">${mc("§8Tablet: Capture a spot, then shift + right-click here (or auto-sync)")}</span>
+        </div>
+      </div>`;
+  }
+
+  // ---------- page 3: power ----------
+  function renderPower() {
+    const t = T(), pct = S.buffer / S.max, src = S.power === "off" ? (S.cap ? "§6Capacitor only" : "§cNot linked") : S.set.src === "rift" ? "§dRift channel: Main Grid" : "§bCrystal network · 3 links";
+    const inRate = (S.power === "on" ? 64_000 : S.power === "low" ? 2_000 : 0) + (S.cap && S.cap.charge > 0 && S.power !== "on" ? 128_000 : 0);
+    const next = POINTS[S.sel];
+    const bars = S.hist.map((v, i) => `<i style="position:absolute;bottom:0;left:${i * 100 / 60}%;width:${100 / 60 - .3}%;height:${S.power === "off" ? 0 : S.power === "low" ? v / 8 : v}%;background:${i % 2 ? t.col : "#ff55ff"};opacity:.85"></i>`).join("");
+    document.getElementById("page").innerHTML = `
+      <div style="display:grid;grid-template-columns:34px 1fr;gap:10px;height:100%">
+        <div class="bar" style="height:100%" data-tip="§fBuffer\n§7${OP(S.max * pct)} / ${OP(S.max)} OP"><i style="height:${pct * 100}%;background:linear-gradient(${t.col}, #3c0f80)"></i></div>
+        <div style="display:grid;grid-template-rows:auto auto auto 1fr;gap:6px;min-height:0">
+          <div style="line-height:22px">${mc(`§fBuffer §e${OP(S.max * pct)}§7 / ${OP(S.max)} OP`)}<br>${mc(`§7From: ${src} §7· in §a${OP(inRate)} OP/t`)}</div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span style="color:var(--c-gray)">Source</span>
+            <button class="ib tg" id="s-crystal" aria-pressed="${S.set.src !== "rift"}" data-tip="§fCrystal link\n§7Link with the Crystal Binder from a relay or I/O crystal" style="width:30px;height:30px">${svg("power", "#55ffff")}</button>
+            <button class="ib tg" id="s-rift" aria-pressed="${S.set.src === "rift"}" data-tip="§fRift channel\n§7Take power from a Rift channel instead" style="width:30px;height:30px">${svg("portals", "#ff55ff")}</button>
+            <input class="field" id="chan" value="Main Grid" style="width:150px" ${S.set.src === "rift" ? "" : "disabled"} data-tip="§fChannel\n§7Only used when the source is a Rift channel">
+            <span style="color:var(--c-gray);margin-left:6px">Cap</span>
+            <button id="capslot" style="width:34px;height:34px;padding:0;cursor:pointer;background:#8b8b8b;border:2px solid;border-color:#373737 #fff #fff #373737;position:relative" data-tip="${esc(S.cap ? `§f${S.cap.name}\n§7${OP(S.cap.charge)} / ${OP(S.cap.max)} OP\n§7Feeds the buffer at §e128k OP/t§7 when the link is down or short\n§8Click: take it out` : "§fCapacitor slot\n§7Put a charged DE capacitor (or other OP item) here.\n§7It feeds the buffer when there is no link, or the link is too slow.\n§8Click: put in a Wyvern Capacitor (sample)")}">${S.cap ? `<i style="position:absolute;left:6px;top:4px;width:18px;height:18px;background:linear-gradient(135deg,#c07bff,#5a1f9e);box-shadow:inset -2px -2px 0 #3c0f80"></i><i style="position:absolute;left:3px;right:3px;bottom:3px;height:4px;background:#000"></i><i style="position:absolute;left:3px;bottom:3px;height:4px;width:${Math.round(24 * S.cap.charge / S.cap.max)}px;background:#55ff55"></i>` : ""}</button>
+          </div>
+          <div class="well" style="padding:4px 8px;font-size:15.5px;line-height:21px">
+            ${mc("§7Opening §e50k OP§7 + §e25 OP§7 per block")}<br>
+            ${mc("§7Other dimension §e×4§7" + (t.cross ? "" : " §8(needs Draconic)"))} ${mc("§7 · Hold open §e20k OP/t")}<br>
+            ${mc(next ? `§7Selected: §b${next.name}§7 → §e${OP(cost(next))} OP` : "")}
+          </div>
+          <div class="well" style="position:relative;min-height:70px" data-tip="§fLast 60 s\n§7Pink: power in · tier colour: buffer"><span class="hint" style="position:absolute;left:6px;top:2px;z-index:1">last 60 s</span>${bars}</div>
+        </div>
+      </div>`;
+  }
+
+  // ---------- page 4: settings ----------
+  const ACCESS = ["§aOwner only", "§bTeam", "§eEveryone"], REDSTONE = ["§7Ignore redstone", "§aOnly with a signal", "§cOff with a signal"], REDOUT = ["§7Off", "§aSignal while open", "§bComparator: portals open", "§bComparator: buffer %"];
+  function renderSettings() {
+    const t = T(), s = S.set;
+    const tg = (id, icon, on, title, desc, dis) => `<div style="display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:center">
+      <button class="ib tg" id="${id}" aria-pressed="${on}" ${dis ? "disabled" : ""} data-tip="${esc(`§f${title}\n§7${desc}`)}">${svg(icon, "#e0e0e0")}</button>
+      <span style="line-height:20px">${title}<br><span class="hint" style="font-size:14px">${dis ? "needs Chaotic" : on ? "On" : "Off"}</span></span></div>`;
+    const cyc = (id, icon, title, val, desc) => `<div style="display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:center">
+      <button class="ib" id="${id}" data-tip="${esc(`§f${title}\n§7${desc}\n§8Click to change`)}">${svg(icon, "#e0e0e0")}</button>
+      <span style="line-height:20px">${title}<br><span style="font-size:14px">${mc(val)}</span></span></div>`;
+    document.getElementById("page").innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;align-content:start;padding:4px 6px">
+        ${tg("o-one", "one", s.one, "One portal", "One portal right next to the pedestal, showing whichever point you pick")}
+        ${tg("o-hold", "hold", s.hold, "Hold open", "Keep open portals open while powered (20k OP/t)")}
+        ${tg("o-pets", "pets", s.pets, "Pets and mounts", "Your pets and the mount you ride go through with you")}
+        ${tg("o-pics", "pics", s.pics, "Show pictures", "Show the picture of the far side on open portals")}
+        ${cyc("o-access", "access", "Who can use it", ACCESS[s.access], "Owner only, your FTB team, or everyone")}
+        ${cyc("o-red", "redstone", "Redstone in", REDSTONE[s.redstone], "How a redstone signal on the pedestal acts")}
+        ${cyc("o-redout", "redstone", "Redstone out", REDOUT[S.redOut], "What the pedestal sends out: a signal while a portal is open or loading, or a comparator level")}
+        ${cyc("o-cc", "settings", "Computer", "§bCC: Tweaked", "A computer next to it sees a \"pedestal\" peripheral:\n§bpedestal.list()§7 · §bpedestal.open(\"Home base\")\n§bpedestal.close(\"Home base\")§7 · §bpedestal.getEnergy()")}
+        ${tg("o-sound", "sound", s.sound, "Sounds", "Portal rise, hum and close sounds")}
+      </div>`;
+  }
+
+  // ---------- events ----------
+  function openPortal(i) {
+    const p = POINTS[i], t = T(); if (!p) return;
+    const b = blocked(p);
+    if (b.startsWith("§eready in")) return say("§eNot enough power yet", `§7Needs §e${OP(cost(p))}§7, has §e${OP(S.buffer)}§7 · ${b.slice(2)} at the current input`);
+    if (b) return say(`§cCan't open ${p.name}`, { "§cneeds Draconic": `§7${t.name} can't reach other dimensions.`, "§cward": "§7The landing spot is inside another team's ward.", "§cno power": "§7Link the pedestal's crystal first (Power page).", "§clow power": `§7Needs ${OP(cost(p))} OP, has ${OP(S.buffer)} OP.` }[b]);
+    if (S.set.one) S.open = [];
+    S.buffer -= cost(p); const load = 10 + Math.round(p.dist / 120);
+    S.open.push({ i, t: 0, load, life: t.open * 20 + load }); p.used = 0;
+    say(`§aOpening ${p.name}`, `§7${OP(cost(p))} OP · loading the far side, then open ${t.open} s`); render();
+  }
+  function wire() {
+    win.querySelectorAll("[data-page]").forEach(b => b.onclick = () => { S.page = +b.dataset.page; S.removeArm = -1; say("§7" + PAGES[S.page][1], ""); render(); });
+    win.querySelectorAll("[data-say]").forEach(b => b.onclick = () => { const [a, c] = b.dataset.say.split("|"); say(a, c); });
+    win.querySelectorAll("[data-pt]").forEach(r => {
+      const i = +r.dataset.pt;
+      r.onclick = () => { S.sel = i; S.removeArm = -1; say(`§7Selected §b${POINTS[i].name}`, `§7${POINTS[i].where} · ${OP(cost(POINTS[i]))} OP`); render(); };
+      r.ondblclick = () => openPortal(i);
+      r.oncontextmenu = e => { e.preventDefault(); S.sel = i; say(`§eLocating spot ${i + 1}`, "§7Outlined in the world for 30 s"); render(); };
+      r.onkeydown = e => { if (e.key === "Enter") openPortal(i); };
+    });
+    win.querySelectorAll(".seg").forEach(sg => { const i = +sg.dataset.i; sg.onclick = () => { S.sel = i; say(`§7Spot ${i + 1}: §b${POINTS[i].name}`, stateOf(i)); render(); }; sg.ondblclick = () => openPortal(i); });
+    const on = (id, f) => { const el = win.querySelector("#" + id); if (el) el.onclick = f; };
+    on("b-open", () => openPortal(S.sel));
+    on("b-close", () => { S.open = S.open.filter(o => o.i !== S.sel); say(`§7Closed ${POINTS[S.sel].name}`, "§8No refund for the opening"); render(); });
+    const qf = win.querySelector("#q"); if (qf) { qf.oninput = () => { S.q = qf.value; const pos = qf.selectionStart; render(); const nq = win.querySelector("#q"); nq.focus(); nq.setSelectionRange(pos, pos); }; qf.onkeydown = e => e.stopPropagation(); }
+    on("b-sort", () => { S.sort = (S.sort + 1) % SORTS.length; say("§7Sorted by " + SORTS[S.sort], "§7Favourites (★) stay on top"); render(); });
+    on("b-back", () => { const p = S.back, c = cost(p); if (S.buffer < c) return say("§eNot enough power yet", `§7Needs ${OP(c)}, has ${OP(S.buffer)}`); S.buffer -= c; S.open.push({ i: -2, t: 0, load: 14, life: T().open * 20 + 14 }); say(`§aOpening Back: ${p.name}`, `§7${OP(c)} OP · where you were before your last trip`); render(); });
+    on("b-fav", () => { const p = LIB[S.lib]; p.fav = !p.fav; say(p.fav ? `§e★ ${p.name} is a favourite` : `§7${p.name} is no longer a favourite`, p.fav ? "§7It stays at the top of the list" : ""); render(); });
+    on("b-icon", () => { const p = LIB[S.lib]; p.icon = (p.icon + 1) % ITEMS.length; say(`§7Icon: §f${ITEMS[p.icon][0]}`, "§8In game you pick any item"); render(); });
+    win.querySelectorAll("[data-lib]").forEach(r => { const k = +r.dataset.lib; r.onclick = () => { S.lib = k; S.removeArm = -1; const o = S.spots.slice(0, T().n).indexOf(k); say(`§7Selected §b${LIB[k].name}`, o >= 0 ? `§aOn spot ${o + 1}` : "§8Saved only: use Spot to put it on the circle"); render(); }; });
+    on("dslot", () => { S.disl = (S.disl + 1) % DISL.length; const d = DISL[S.disl]; say(d ? `§7${d.name} in the slot` : "§7Dislocator handed back", d ? `§7${d.locs.length} location${d.locs.length > 1 ? "s" : ""} to pick from` : ""); render(); });
+    win.querySelectorAll("[data-pick]").forEach(r => { const i = +r.dataset.pick; r.onclick = () => { if (DISL[S.disl].locs.length > 1) { S.pick[i] = !S.pick[i]; render(); } }; });
+    on("b-import", () => { const d = DISL[S.disl]; let added = 0, onSpot = 0; d.locs.forEach((l, i) => { if ((d.locs.length === 1 || S.pick[i]) && !LIB.some(q => q.where === l.where)) { added++; if (addPoint(l) >= 0) onSpot++; } }); say(`§aAdded ${added} point${added > 1 ? "s" : ""} from the ${d.name}`, onSpot ? `§7${onSpot} took a free spot; the rest are saved only` : "§7No free spot: they are saved only (Points page → Spot)"); render(); });
+    on("b-self", () => { if (LIB.some(q => q.where === "OW 120 -340 (pedestal)")) return say("§7This pedestal is already saved"); const f = addPoint({ name: "Base pedestal", dim: "OW", where: "OW 120 -340 (pedestal)", dist: 0, kind: "base" }); LIB[LIB.length - 1].twoWay = true; say("§aSaved this pedestal as a point", f >= 0 ? `§7On spot ${f + 1}` : "§7Saved only (no free spot)"); render(); });
+    on("b-loc", () => say(`§eLocating spot ${S.sel + 1}`, "§7Outlined in the world for 30 s"));
+    on("b-spot", () => { const n = T().n, cur = S.spots.slice(0, n).indexOf(S.lib), next = cur + 1 >= n ? -1 : cur + 1; if (cur >= 0) S.spots[cur] = null; if (next >= 0) { const was = S.spots[next]; S.spots[next] = S.lib; say(`§aSpot ${next + 1}: §b${LIB[S.lib].name}`, was != null && was !== S.lib ? `§7${LIB[was].name} went back to saved only` : ""); } else say(`§7${LIB[S.lib].name}: not on a spot`, "§7Still saved; put it back on a spot any time"); render(); });
+
+    on("b-ref", () => say(`§a${LIB[S.lib].name}: picture will be retaken`, "§7…the next time you stand there"));
+    on("b-rm", () => { if (S.removeArm !== S.lib) { S.removeArm = S.lib; say("§eClick Remove again to confirm", `§7${LIB[S.lib].name} will be deleted from this pedestal`); render(); return; } const k = S.lib, gone = LIB.splice(k, 1)[0]; S.spots = S.spots.map(v => v == null || v === k ? null : v > k ? v - 1 : v); S.removeArm = -1; S.lib = Math.max(0, k - 1); say(`§cRemoved ${gone.name}`, "§7Still on your Tablet if it was synced"); render(); });
+    const nm = win.querySelector("#name"); if (nm) nm.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") { LIB[S.lib].name = nm.value.trim() || LIB[S.lib].name; say(`§aRenamed to ${LIB[S.lib].name}`, ""); render(); } };
+    on("capslot", () => { if (S.cap) { S.cap = null; say("§7Capacitor taken out", ""); } else { S.cap = { name: "Wyvern Capacitor", charge: 48_000_000, max: 64_000_000 }; say("§6Capacitor in: Wyvern Capacitor", "§7Feeds the buffer at 128k OP/t while the link is down or short"); } render(); });
+    on("s-crystal", () => { S.set.src = "crystal"; say("§bSource: crystal link", "§7Link a relay or I/O crystal with the Crystal Binder"); render(); });
+    on("s-rift", () => { S.set.src = "rift"; say("§dSource: Rift channel", "§7Takes power from channel Main Grid"); render(); });
+    const flip = (id, key, label) => on(id, () => { S.set[key] = !S.set[key]; say(`${S.set[key] ? "§a" : "§7"}${label}: ${S.set[key] ? "on" : "off"}`, ""); if (key === "one") S.open = []; render(); });
+    flip("o-one", "one", "One portal"); flip("o-pets", "pets", "Pets and mounts"); flip("o-pics", "pics", "Show pictures"); flip("o-sound", "sound", "Sounds");
+    on("o-hold", () => { S.set.hold = !S.set.hold; say(`${S.set.hold ? "§a" : "§7"}Hold open: ${S.set.hold ? "on" : "off"}`, S.set.hold ? "§720k OP/t while a portal is held" : ""); render(); });
+    on("o-access", () => { S.set.access = (S.set.access + 1) % 3; say("§7Who can use it: " + ACCESS[S.set.access], ""); render(); });
+    on("o-redout", () => { S.redOut = (S.redOut + 1) % 4; say("§7Redstone out: " + REDOUT[S.redOut], ""); render(); });
+    on("o-cc", () => say("§bComputer control", "§7e.g. pedestal.open(\"Home base\") from a CC: Tweaked computer"));
+    on("o-red", () => { S.set.redstone = (S.set.redstone + 1) % 3; say("§7Redstone: " + REDSTONE[S.set.redstone], ""); render(); });
+    win.querySelectorAll("input[disabled]").forEach(i => i.parentElement.onclick = e => { if (e.target === i) say("§7Channel is only used with a Rift channel source", ""); });
+  }
+
+  // ---------- tooltips ----------
+  const tip = document.getElementById("tip");
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey || e.altKey || !/^[0-9]$/.test(e.key)) return;
+    const i = e.key === "0" ? 9 : +e.key - 1; if (i >= T().n || !POINTS[i]) return say(`§7No spot ${e.key} on a ${T().name} pedestal`, "");
+    S.sel = i; openPortal(i);
+  });
+  document.addEventListener("mousemove", e => {
+    const el = e.target.closest && e.target.closest("[data-tip]");
+    if (!el || !win.contains(el)) { tip.hidden = true; return; }
+    tip.innerHTML = el.dataset.tip.split("\n").map(mc).join("<br>"); tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + "px"; tip.style.top = Math.max(8, Math.min(innerHeight - h - 8, e.clientY - h - 6)) + "px";
+  });
+
+  // ---------- scale to fit ----------
+  const fit = document.getElementById("fit"), scaler = document.getElementById("scaler");
+  function rescale() { const s = Math.min(1.25, fit.clientWidth / 640); scaler.style.zoom = s; }
+  new ResizeObserver(rescale).observe(fit); rescale();
+
+  // ---------- outside controls ----------
+  function seg(id, items, get, set) { const el = document.getElementById(id); items.forEach(([v, l]) => { const b = document.createElement("button"); b.textContent = l; b.id = id + "-" + v; b.onclick = () => { set(v); [...el.children].forEach(c => c.setAttribute("aria-pressed", c === b)); render(); }; el.appendChild(b); }); [...el.children].forEach((c, i) => c.setAttribute("aria-pressed", items[i][0] === get())); }
+  seg("tiers", TIERS.map((t, i) => [i, t.name]), () => S.tier, v => { S.tier = v; S.sel = Math.min(S.sel, TIERS[v].n - 1); S.open = S.open.filter(o => o.i < TIERS[v].n); });
+  seg("power", [["on", "Linked"], ["low", "Low"], ["off", "Not linked"]], () => S.power, v => { S.power = v; if (v === "low") S.buffer = 300_000; if (v === "off") S.buffer = 0; if (v === "on") S.buffer = 6_200_000; say(v === "off" ? "§cNot linked" : v === "low" ? "§eLow power" : "§aReady", v === "off" ? "§7Link the crystal on the Power page" : ""); });
+
+  // ---------- tick ----------
+  setInterval(() => {
+    let changed = false;
+    S.open.forEach(o => { if (!(S.set.hold && o.t >= o.load)) o.t++; if (o.t % 20 === 0) changed = true; });
+    const n0 = S.open.length; S.open = S.open.filter(o => o.t < o.life); if (S.open.length !== n0) { say("§7A portal closed", ""); changed = true; }
+    if (S.power === "on") S.buffer = Math.min(S.max, S.buffer + 64_000);
+    if (S.cap && S.cap.charge > 0 && S.power !== "on" && S.buffer < S.max) { const m = Math.min(128_000, S.cap.charge, S.max - S.buffer); S.cap.charge -= m; S.buffer += m; }
+    if (S.power !== "off") { S.hist.push(40 + Math.sin(Date.now() / 900) * 20 + Math.random() * 12); S.hist.shift(); }
+    if (changed && (S.page === 0)) render();
+    if (S.page === 2 && Math.random() < 0.25) render();
+  }, 50);
+
+  S.open.push({ i: 0, t: 120, load: 11, life: 15 * 20 + 11 });                     // start with Home base open
+  render();
+})();
+</script>

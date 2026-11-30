@@ -1,0 +1,302 @@
+<title>Dislocator Pedestal 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a large 3D stage with the controls in a strip above it and short notes below. Single dark look on purpose (game world), matching the other DA mockups. */
+:root {
+  --bg: #0f0d15;
+  --panel: #1a1723;
+  --line: #2d2838;
+  --fg: #ece8f4;
+  --dim: #b4aec4;
+  --accent: #b46bff;
+  --display: "Pixelify Sans", "Courier New", monospace;
+  --body: "Inter", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 24px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 16px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(26px, 4.5vw, 38px); margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 72ch; color: var(--dim); }
+.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; background: var(--panel); border: 1px solid var(--line); padding: 10px 14px; }
+.grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); flex-wrap: wrap; }
+.seg button, .btn { font: inherit; font-size: 13px; cursor: pointer; background: transparent; color: var(--fg); border: 0; padding: 6px 11px; }
+.seg button[aria-pressed="true"] { background: var(--line); color: var(--accent); }
+.btn { border: 1px solid var(--accent); color: var(--accent); }
+.btn:hover { background: var(--line); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { position: relative; border: 1px solid var(--line); background: #07060b; aspect-ratio: 16 / 9; max-width: 100%; min-height: 320px; overflow: hidden; touch-action: none; cursor: grab; }
+.stage:active { cursor: grabbing; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+.hud { position: absolute; left: 12px; bottom: 10px; font-size: 12.5px; color: var(--dim); background: rgba(10, 8, 16, .7); padding: 6px 10px; pointer-events: none; max-width: calc(100% - 24px); }
+.hud b { color: var(--fg); font-family: var(--display); font-weight: 500; }
+.fallback { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--dim); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.notes div { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+ul { margin: 0; padding-left: 18px; color: var(--dim); display: grid; gap: 4px; font-size: 13.5px; }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:6px">
+    <h1>Dislocator Pedestal 3D</h1>
+    <p>A closer look at the pedestal block and its circle of portals (radius 3 blocks). Drag to turn the view, scroll or pinch to zoom. Pick the tier, the crystal look and the power state, then open a portal.</p>
+  </header>
+
+  <section class="controls" aria-label="Model controls">
+    <div class="grp"><span class="lbl">Tier</span><div class="seg" id="tiers" role="group" aria-label="Tier"></div></div>
+    <div class="grp"><span class="lbl">Crystal</span><div class="seg" id="looks" role="group" aria-label="Crystal look"></div></div>
+    <div class="grp"><span class="lbl">Power</span><div class="seg" id="powers" role="group" aria-label="Power"></div></div>
+    <div class="grp"><button class="btn" id="open">Open a portal</button><button class="btn" id="spin" aria-pressed="true">Turntable: on</button></div>
+  </section>
+
+  <div class="stage" id="stage">
+    <div class="fallback" id="fallback">Loading the 3D view…</div>
+    <div class="hud" id="hud"></div>
+  </div>
+
+  <section class="notes">
+    <div><span class="lbl">The block</span><ul>
+      <li>One block footprint: a foot slab, a column with tier-coloured trim and a buffer gauge, and a top plate.</li>
+      <li>The Dislocator you put in floats over the top plate.</li>
+      <li>The power crystal is built in and linked like any DE relay. Picked look: <b style="color:var(--fg)">Spires</b>, four small crystals on the top plate's corners beaming into the Dislocator.</li></ul></div>
+    <div><span class="lbl">Power</span><ul>
+      <li>Crystal Binder link from a relay or I/O crystal anywhere in your base (the beam coming in from off-screen), or a Rift channel (no beam, wireless).</li>
+      <li>Filling: crystal bright and pulsing, light on the floor. Low: flickers, gauge red. Not linked: grey, red spark.</li>
+      <li>10M OP buffer; an opening costs 50k OP + 25 OP per block, ×4 to another dimension.</li></ul></div>
+    <div><span class="lbl">Portals</span><ul>
+      <li>Circle of radius 3 around the pedestal, same size at every tier.</li>
+      <li>Drake 1 × 3 wide, Wyvern 4 × 3, Draconic 8 × 2, Chaotic 10 × 1; all 3 tall. Closed spots are floor plates.</li>
+      <li>An opening portal rises from the floor, stays dark while the far side loads, then shows the picture of the other side.</li></ul></div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  const stage = document.getElementById("stage"), hud = document.getElementById("hud"), fb = document.getElementById("fallback");
+  if (!window.THREE) { fb.textContent = "The 3D library did not load. Reload the page to try again."; return; }
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { fb.textContent = "This browser can't show 3D (WebGL is off)."; return; }
+  fb.remove();
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.shadowMap.enabled = true;
+  stage.prepend(renderer.domElement);
+
+  const TIERS = [
+    { name: "Drake", col: 0x5fb0ff, n: 1, w: 3 },
+    { name: "Wyvern", col: 0xa64dff, n: 4, w: 3 },
+    { name: "Draconic", col: 0xff8a1e, n: 8, w: 2 },
+    { name: "Chaotic", col: 0xff3355, n: 10, w: 1 },
+  ];
+  const S = { tier: 2, look: "C", power: "on", spin: true, open: [] };
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x07060b);
+  scene.fog = new THREE.Fog(0x07060b, 12, 26);
+  const cam = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0x8c7aa8, 0x120e18, 0.55));
+  const key = new THREE.DirectionalLight(0xffffff, 0.55); key.position.set(5, 9, 4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); scene.add(key);
+
+  // ---------- pixel textures (16x16, nearest filter: Minecraft look) ----------
+  function tex(draw, size = 16) {
+    const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"); draw(g, size);
+    const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.encoding = THREE.sRGBEncoding; return t;
+  }
+  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
+  const noise = (base, spread) => (g, n) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = (rnd() - .5) * spread; g.fillStyle = `rgb(${base.map(b => Math.max(0, Math.min(255, b + v))).join(",")})`; g.fillRect(x, y, 1, 1); } };
+  const T_floor = tex((g, n) => { noise([46, 38, 58], 18)(g, n); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, 0, n, 1); g.fillRect(0, 0, 1, n); });
+  T_floor.wrapS = T_floor.wrapT = THREE.RepeatWrapping; T_floor.repeat.set(15, 15);
+  const T_body = tex((g, n) => { noise([52, 40, 70], 14)(g, n); g.fillStyle = "rgba(255,255,255,.07)"; g.fillRect(1, 1, n - 2, 1); g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(0, n - 1, n, 1); });
+  const T_dark = tex(noise([24, 18, 32], 10));
+  const T_obsidian = tex((g, n) => { noise([22, 14, 34], 12)(g, n); for (let i = 0; i < 6; i++) { g.fillStyle = "#4a2a6e"; g.fillRect(rnd() * n | 0, rnd() * n | 0, 1, 1); } });
+  const T_disloc = tex((g, n) => { g.fillStyle = "#2a0f4e"; g.fillRect(0, 0, n, n); g.fillStyle = "#7a35d6"; g.fillRect(2, 2, n - 4, n - 4); g.fillStyle = "#c78bff"; g.fillRect(5, 5, n - 10, n - 10); g.fillStyle = "#fff"; g.fillRect(7, 6, 2, 2); });
+
+  // ---------- floor ----------
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(15, 15), new THREE.MeshStandardMaterial({ map: T_floor, roughness: 0.95 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xff8a1e, transparent: true, opacity: 0.35 });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.93, 3.07, 96), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.005; scene.add(ring);
+
+  // ---------- pedestal ----------
+  const ped = new THREE.Group(); scene.add(ped);
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xff8a1e, emissive: 0xff8a1e, emissiveIntensity: 0.6, roughness: 0.4 });
+  const box = (w, h, d, mat, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.y = y; m.castShadow = m.receiveShadow = true; ped.add(m); return m; };
+  const bodyMat = new THREE.MeshStandardMaterial({ map: T_body, roughness: 0.7, metalness: 0.15 });
+  box(1, 0.18, 1, new THREE.MeshStandardMaterial({ map: T_dark, roughness: 0.9 }), 0.09);              // foot
+  box(0.72, 0.64, 0.72, bodyMat, 0.5);                                                                  // column
+  box(0.74, 0.04, 0.74, trimMat, 0.26); box(0.74, 0.04, 0.74, trimMat, 0.76);                          // trim bands
+  box(1, 0.12, 1, new THREE.MeshStandardMaterial({ map: T_obsidian, roughness: 0.5, metalness: 0.2 }), 0.88); // top plate
+  box(1.01, 0.02, 1.01, trimMat, 0.95);
+  // buffer gauge (right face)
+  const gaugeBack = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.4), new THREE.MeshBasicMaterial({ color: 0x0b0910 }));
+  gaugeBack.position.set(0.361, 0.51, 0.18); gaugeBack.rotation.y = Math.PI / 2; ped.add(gaugeBack);
+  const gaugeMat = new THREE.MeshBasicMaterial({ color: 0xff8a1e });
+  const gauge = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.38), gaugeMat); gauge.position.set(0.362, 0.51, 0.18); gauge.rotation.y = Math.PI / 2; ped.add(gauge);
+  // core window (front face), used by look B
+  const windowMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.4), new THREE.MeshBasicMaterial({ color: 0x050308 }));
+  windowMesh.position.set(0, 0.51, 0.362); ped.add(windowMesh);
+
+  // ---------- crystals ----------
+  const crystalMat = new THREE.MeshStandardMaterial({ color: 0xff8a1e, emissive: 0xff8a1e, emissiveIntensity: 1, flatShading: true, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.95 });
+  const makeCrystal = s => { const g = new THREE.OctahedronGeometry(s, 0); g.scale(1, 1.6, 1); const m = new THREE.Mesh(g, crystalMat); m.castShadow = true; return m; };
+  const glowTex = tex((g, n) => { const r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, n, n); }, 64);
+  glowTex.magFilter = glowTex.minFilter = THREE.LinearFilter;
+  const glowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xff8a1e, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
+  const looks = {
+    A: (() => { const g = new THREE.Group(); const c = makeCrystal(0.2); c.position.y = 1.45; g.add(c); const s = new THREE.Sprite(glowMat); s.scale.set(1.3, 1.3, 1); s.position.y = 1.45; g.add(s); g.userData.spin = [c]; g.userData.target = new THREE.Vector3(0, 1.45, 0); return g; })(),
+    B: (() => { const g = new THREE.Group(); const c = makeCrystal(0.11); c.position.set(0, 0.51, 0.3); g.add(c); const s = new THREE.Sprite(glowMat); s.scale.set(0.9, 0.9, 1); s.position.set(0, 0.51, 0.42); g.add(s); g.userData.spin = [c]; g.userData.target = new THREE.Vector3(0, 0.51, 0.36); return g; })(),
+    C: (() => { const g = new THREE.Group(); g.userData.spin = []; g.userData.beams = [];
+      [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]].forEach(([x, z]) => {
+        const c = makeCrystal(0.07); c.position.set(x, 1.08, z); g.add(c); g.userData.spin.push(c);
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), new THREE.MeshBasicMaterial({ color: 0xff8a1e, transparent: true, opacity: 0.7 }));
+        g.add(beam); g.userData.beams.push([beam, c]);
+      });
+      const s = new THREE.Sprite(glowMat); s.scale.set(1.1, 1.1, 1); s.position.y = 1.3; g.add(s);
+      g.userData.target = new THREE.Vector3(-0.4, 1.1, -0.4); return g; })(),
+  };
+  Object.values(looks).forEach(l => ped.add(l));
+  const pLight = new THREE.PointLight(0xff8a1e, 2, 6, 2); pLight.position.set(0, 1.4, 0); scene.add(pLight);
+  const spark = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0xe0483e })); ped.add(spark);
+
+  // dislocator
+  const disloc = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.05), new THREE.MeshStandardMaterial({ map: T_disloc, emissive: 0x5a1f9e, emissiveIntensity: 0.4, roughness: 0.4 }));
+  disloc.castShadow = true; ped.add(disloc);
+
+  // ---------- incoming link beam (from a relay crystal somewhere off-screen) ----------
+  const LINK_FROM = new THREE.Vector3(-16, 7, -10);
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xff8a1e, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 8, 1, true), beamMat); scene.add(beam);
+  function stretch(mesh, a, b) { const d = new THREE.Vector3().subVectors(b, a); mesh.scale.set(1, d.length(), 1); mesh.position.copy(a).addScaledVector(d, 0.5); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); }
+
+  // ---------- portal spots ----------
+  const spots = new THREE.Group(); scene.add(spots);
+  const swirlCanvas = document.createElement("canvas"); swirlCanvas.width = 32; swirlCanvas.height = 48;
+  const swirlTex = new THREE.CanvasTexture(swirlCanvas); swirlTex.magFilter = swirlTex.minFilter = THREE.NearestFilter; swirlTex.encoding = THREE.sRGBEncoding;
+  function paintSwirl(t) { const g = swirlCanvas.getContext("2d"); for (let y = 0; y < 48; y++) for (let x = 0; x < 32; x++) { const v = Math.sin((x + t * .9) * .5) + Math.cos((y - t * .6) * .4) + Math.sin((x + y + t) * .25); g.fillStyle = v > 1 ? "#e2b8ff" : v > 0 ? "#a052ff" : v > -1 ? "#6a24c8" : "#33106e"; g.fillRect(x, y, 1, 1); } swirlTex.needsUpdate = true; }
+  const snapTex = tex((g, n) => {                                     // a picture of the far side (sample: a meadow with a house)
+    const sky = g.createLinearGradient(0, 0, 0, n); sky.addColorStop(0, "#5f9cff"); sky.addColorStop(.6, "#cfe6ff"); g.fillStyle = sky; g.fillRect(0, 0, n, n);
+    g.fillStyle = "#5aa04a"; g.fillRect(0, n * .62, n, n); g.fillStyle = "#7a5a3a"; g.fillRect(0, n * .86, n, n);
+    g.fillStyle = "#9a7a52"; g.fillRect(n * .55, n * .42, n * .26, n * .22); g.fillStyle = "#5a3a2a"; g.fillRect(n * .52, n * .36, n * .32, n * .07);
+    for (let i = 0; i < 4; i++) { const x = (i * 9 + 3) % n; g.fillStyle = "#6a4a2a"; g.fillRect(x, n * .5, 1, n * .14); g.fillStyle = "#2f7a2a"; g.fillRect(x - 2, n * .42, 5, 5); }
+  }, 48);
+  const obsMat = new THREE.MeshStandardMaterial({ map: T_obsidian, roughness: 0.5 });
+  const plateMat = new THREE.MeshStandardMaterial({ map: T_dark, roughness: 0.8 });
+  function buildSpots() {
+    spots.clear(); S.open = [];
+    const T = TIERS[S.tier], n = T.n, off = n === 1 ? -Math.PI / 2 : -Math.PI / 2 + Math.PI / n;
+    for (let i = 0; i < n; i++) {
+      const a = off + i / n * Math.PI * 2, sp = new THREE.Group();
+      sp.position.set(Math.cos(a) * 3, 0, Math.sin(a) * 3); sp.rotation.y = -a - Math.PI / 2;  // face the pedestal
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(T.w + 0.2, 0.06, 0.4), plateMat); plate.position.y = 0.03; plate.receiveShadow = true; sp.add(plate);
+      const inlay = new THREE.Mesh(new THREE.BoxGeometry(T.w, 0.01, 0.06), trimMat); inlay.position.y = 0.065; sp.add(inlay);
+      const frame = new THREE.Group(); sp.add(frame);
+      const fw = T.w, fh = 3;
+      [[-fw / 2 - 0.1, fh / 2, 0.2, fh + 0.2], [fw / 2 + 0.1, fh / 2, 0.2, fh + 0.2], [0, fh + 0.1, fw + 0.4, 0.2]].forEach(([x, y, w, h]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.3), obsMat); m.position.set(x, y, 0); m.castShadow = true; frame.add(m); });
+      const surf = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), new THREE.MeshBasicMaterial({ map: swirlTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95 }));
+      surf.position.y = fh / 2; frame.add(surf);
+      const bar = new THREE.Mesh(new THREE.PlaneGeometry(fw, 0.08), new THREE.MeshBasicMaterial({ color: 0xe0483e, side: THREE.DoubleSide })); bar.position.set(0, fh / 2, 0.01); frame.add(bar);
+      frame.scale.y = 0.001; frame.visible = false;
+      sp.userData = { frame, surf, bar, t: -1 }; spots.add(sp);
+    }
+  }
+
+  // ---------- apply settings ----------
+  function apply() {
+    const T = TIERS[S.tier], col = new THREE.Color(T.col);
+    const p = S.power, on = p !== "off";
+    [trimMat].forEach(m => { m.color.copy(col); m.emissive.copy(col); });
+    ringMat.color.copy(col);
+    crystalMat.color.copy(on ? col : new THREE.Color(0x777777)); crystalMat.emissive.copy(on ? col : new THREE.Color(0x111111));
+    glowMat.color.copy(col); glowMat.opacity = p === "on" ? 0.55 : p === "low" ? 0.2 : 0;
+    gaugeMat.color.copy(p === "low" ? new THREE.Color(0xe0483e) : col);
+    gauge.scale.y = p === "on" ? 0.6 : p === "low" ? 0.08 : 0.001; gauge.position.y = 0.32 + 0.38 * gauge.scale.y / 2;
+    pLight.color.copy(col); beamMat.color.copy(col);
+    Object.entries(looks).forEach(([k, g]) => g.visible = k === S.look);
+    windowMesh.visible = S.look === "B";
+    beam.visible = on;
+    looks.C.userData.beams.forEach(([b]) => b.material.color.copy(col));
+    const tgt = looks[S.look].userData.target;
+    pLight.position.copy(tgt).setY(Math.max(tgt.y, 0.8));
+    hud.innerHTML = `<b>${T.name}</b> · ${T.n} portal${T.n > 1 ? "s" : ""}, ${T.w} wide × 3 tall · crystal: <b>${{ A: "Crown", B: "Core", C: "Spires" }[S.look]}</b> · ${{ on: "linked, filling", low: "low power", off: "not linked" }[p]}`;
+  }
+
+  // ---------- camera: drag to orbit, wheel/pinch to zoom ----------
+  const orbit = { yaw: 0.6, pitch: 0.42, dist: 11 };
+  let drag = null; const pts = new Map();
+  renderer.domElement.addEventListener("pointerdown", e => { renderer.domElement.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); drag = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    if (pts.size === 2) { const prev = [...pts.values()]; const d0 = Math.hypot(prev[0][0] - prev[1][0], prev[0][1] - prev[1][1]); pts.set(e.pointerId, [e.clientX, e.clientY]); const now = [...pts.values()]; const d1 = Math.hypot(now[0][0] - now[1][0], now[0][1] - now[1][1]); orbit.dist = Math.max(4, Math.min(18, orbit.dist * d0 / d1)); return; }
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    orbit.yaw -= (e.clientX - drag[0]) * 0.008; orbit.pitch = Math.max(0.08, Math.min(1.35, orbit.pitch + (e.clientY - drag[1]) * 0.006)); drag = [e.clientX, e.clientY];
+  });
+  const up = e => { pts.delete(e.pointerId); };
+  renderer.domElement.addEventListener("pointerup", up); renderer.domElement.addEventListener("pointercancel", up);
+  renderer.domElement.addEventListener("wheel", e => { e.preventDefault(); orbit.dist = Math.max(4, Math.min(18, orbit.dist * (1 + Math.sign(e.deltaY) * 0.08))); }, { passive: false });
+
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(stage); resize();
+
+  // ---------- controls ----------
+  function seg(id, items, get, set) {
+    const el = document.getElementById(id);
+    items.forEach(([v, label]) => { const b = document.createElement("button"); b.textContent = label; b.id = id + "-" + v; b.onclick = () => { set(v); [...el.children].forEach(c => c.setAttribute("aria-pressed", c === b)); }; el.appendChild(b); });
+    [...el.children].forEach((c, i) => c.setAttribute("aria-pressed", items[i][0] === get()));
+  }
+  seg("tiers", TIERS.map((t, i) => [i, t.name]), () => S.tier, v => { S.tier = v; buildSpots(); apply(); });
+  seg("looks", [["C", "C · Spires (picked)"], ["A", "A · Crown"], ["B", "B · Core"]], () => S.look, v => { S.look = v; apply(); });
+  seg("powers", [["on", "Linked, filling"], ["low", "Low"], ["off", "Not linked"]], () => S.power, v => { S.power = v; apply(); });
+  let nextSpot = 0;
+  document.getElementById("open").onclick = () => {
+    if (S.power === "off") { hud.innerHTML = "<b>Not linked</b> · link the crystal to a relay or a Rift channel before opening a portal."; return; }
+    const n = spots.children.length, sp = spots.children[nextSpot % n]; nextSpot++;
+    sp.userData.t = 0;
+  };
+  const spinBtn = document.getElementById("spin");
+  spinBtn.onclick = () => { S.spin = !S.spin; spinBtn.setAttribute("aria-pressed", S.spin); spinBtn.textContent = "Turntable: " + (S.spin ? "on" : "off"); };
+
+  buildSpots(); apply();
+  spots.children[0].userData.t = 60;                                         // start with one portal already open
+
+  // ---------- loop ----------
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let last = performance.now(), tick = 0, acc = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; acc += dt;
+    if (S.spin && !reduce && pts.size === 0) orbit.yaw += dt * 0.15;
+    cam.position.set(Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist, 0.8 + Math.sin(orbit.pitch) * orbit.dist, Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist);
+    cam.lookAt(0, 0.9, 0);
+    while (acc > 0.05) { acc -= 0.05; tick++; if (tick % 2 === 0) paintSwirl(tick); spots.children.forEach(sp => { if (sp.userData.t >= 0) sp.userData.t++; }); }
+    const t = now / 1000, p = S.power;
+    // crystals
+    const pulse = p === "on" ? 1 + Math.sin(t * 3) * 0.25 : p === "low" ? (Math.random() < 0.2 ? 0.15 : 0.6) : 0.05;
+    crystalMat.emissiveIntensity = pulse;
+    pLight.intensity = p === "on" ? 2.2 * pulse : p === "low" ? 0.7 * pulse : 0;
+    looks[S.look].userData.spin.forEach((c, i) => { c.rotation.y = t * 0.9 + i; c.position.y += Math.sin(t * 2 + i) * 0.0008; });
+    if (S.look === "C") looks.C.userData.beams.forEach(([bm, c], i) => { stretch(bm, c.position, new THREE.Vector3(0, 1.3 + Math.sin(t * 2) * 0.04, 0)); bm.visible = p === "on" && Math.sin(t * 4 + i) > -0.3; });
+    // dislocator
+    const bob = Math.sin(t * 2) * 0.04;
+    if (S.look === "A") disloc.position.set(Math.cos(t * 1.2) * 0.42, 1.38 + bob, Math.sin(t * 1.2) * 0.42); else disloc.position.set(0, 1.3 + bob, 0);
+    disloc.rotation.y = t * 1.5;
+    // red spark when not linked
+    spark.visible = p === "off" && Math.floor(t * 3) % 2 === 0; spark.position.copy(looks[S.look].userData.target).add(new THREE.Vector3(0, 0.12, 0.05));
+    // link beam from the relay
+    if (beam.visible) { stretch(beam, LINK_FROM, looks[S.look].userData.target.clone().add(ped.position)); beamMat.opacity = p === "on" ? 0.55 + Math.sin(t * 6) * 0.2 : 0.2; }
+    // portals: rise 1 s, dark while loading 1.5 s, open 10 s, sink 1 s
+    spots.children.forEach(sp => {
+      const u = sp.userData, f = u.frame; if (u.t < 0) { f.visible = false; return; }
+      const rise = Math.min(1, u.t / 20), life = 20 + 30 + 200, fall = u.t > life ? Math.max(0, 1 - (u.t - life) / 20) : 1;
+      const s = Math.min(rise, fall); f.visible = s > 0.01; f.scale.y = Math.max(0.001, s);
+      const loading = u.t < 50; u.surf.material.map = loading ? swirlTex : snapTex; u.surf.material.color.setScalar(loading ? 0.35 : 1); u.surf.material.needsUpdate = true; u.bar.visible = loading;
+      if (u.t > life + 20) u.t = -1;
+    });
+    renderer.render(scene, cam);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>

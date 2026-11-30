@@ -1,0 +1,242 @@
+<title>Tablet Quick Wheel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a 16:9 in-game view with the quick wheel as a HUD overlay; controls above, notes below. Single dark look (game world). */
+:root {
+  --bg: #15121c; --panel: #1f1b28; --line: #322c3f; --fg: #ece8f4; --dim: #b4aec4; --accent: #b46bff;
+  --mc: "Pixelify Sans", "Courier New", monospace; --body: "Inter", system-ui, sans-serif;
+  --tier: #ff8a1e;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 24px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 16px; }
+h1 { font-family: var(--mc); font-weight: 500; font-size: clamp(26px, 4.5vw, 38px); margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 74ch; color: var(--dim); }
+.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; background: var(--panel); border: 1px solid var(--line); padding: 10px 14px; }
+.grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); flex-wrap: wrap; }
+.seg button, .btn { font: inherit; font-size: 13px; cursor: pointer; background: transparent; color: var(--fg); border: 0; padding: 6px 11px; }
+.seg button[aria-pressed="true"] { background: var(--line); color: var(--accent); }
+.btn { border: 1px solid var(--accent); color: var(--accent); touch-action: none; user-select: none; }
+.btn[aria-pressed="true"] { background: var(--line); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { position: relative; aspect-ratio: 16 / 9; max-width: 100%; border: 1px solid var(--line); overflow: hidden; background: #000; user-select: none; touch-action: none; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.dim { position: absolute; inset: 0; background: rgba(8, 6, 14, .45); backdrop-filter: blur(2px); opacity: 0; transition: opacity .12s; pointer-events: none; }
+.wheel { position: absolute; left: 50%; top: 50%; height: 84%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(.9); opacity: 0; transition: opacity .12s, transform .12s; pointer-events: none; }
+.on .dim { opacity: 1; }
+.on .wheel { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.wheel svg { width: 100%; height: 100%; overflow: visible; font-family: var(--mc); }
+.card { position: absolute; left: 2%; bottom: 14%; width: 27%; background: rgba(16, 0, 16, .9); border: 2px solid; border-image: linear-gradient(#5000ff, #28007f) 1; padding: 6px 12px; font-family: var(--mc); font-size: clamp(11px, 1.6vw, 16px); line-height: 1.35; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; opacity: 0; transition: opacity .12s; pointer-events: none; }
+.on .card { opacity: 1; }
+.toast { position: absolute; right: 2%; top: 3%; background: rgba(16, 0, 16, .9); border: 2px solid #5000ff; padding: 6px 12px; font-family: var(--mc); font-size: clamp(11px, 1.5vw, 15px); color: #fff; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 60%; }
+.toast.show { opacity: 1; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.notes div { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+ul { margin: 0; padding-left: 18px; color: var(--dim); display: grid; gap: 4px; font-size: 13.5px; }
+kbd { font-family: var(--mc); background: var(--line); padding: 0 5px; color: var(--fg); }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:6px">
+    <h1>Tablet Quick Wheel</h1>
+    <p>Hold <kbd>V</kbd> (with the tablet worn in its Curio slot or held): your favourite points appear in a circle. Point at one and let go to open its portal in front of you; let go in the middle to cancel. Here: click the view first, then hold <kbd>V</kbd>, or press and hold the button below and drag onto a slice. Sample data.</p>
+  </header>
+
+  <section class="controls" aria-label="Preview controls">
+    <div class="grp"><span class="lbl">Tier</span><div class="seg" id="tiers" role="group" aria-label="Tier"></div></div>
+    <div class="grp"><button class="btn" id="hold">Hold V here</button><button class="btn" id="pin" aria-pressed="false">Keep wheel open</button></div>
+  </section>
+
+  <div class="stage" id="stage" tabindex="0" aria-label="Game view with the quick wheel">
+    <canvas id="world" width="320" height="180"></canvas>
+    <div class="dim"></div>
+    <div class="wheel"><svg id="wheel" viewBox="-220 -220 440 440" aria-hidden="true"></svg></div>
+    <div class="card" id="card"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <section class="notes">
+    <div><span class="lbl">How it works</span><ul>
+      <li>Outer ring: your favourites (★) among the active points, 8 to a page. Scroll the mouse wheel for the next page.</li>
+      <li>Inner ring: Back (left) and Recall home (right, Draconic and up).</li>
+      <li>Middle: picture of the far side for the one you point at. Let go there to cancel.</li></ul></div>
+    <div><span class="lbl">What it shows</span><ul>
+      <li>Each slice: the point's item icon and name, distance under it.</li>
+      <li>Card at the bottom: where, last used, cost, charge after, and the 15 s cooldown.</li>
+      <li>Greyed slice and the reason when it can't open: needs Draconic, cooldown, low charge.</li></ul></div>
+    <div><span class="lbl">Rules</span><ul>
+      <li>Same cost and loading rules as the tablet screen; opens one portal in front of you.</li>
+      <li>Works while the tablet is worn as a charm (Curio) or held. Key set in Controls.</li>
+      <li>Game keeps running while the wheel is open; movement keys still work, only the mouse picks.</li></ul></div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const TIERS = [
+    { name: "Drake", col: "#5fb0ff", cross: false, recall: false, max: 2e6 },
+    { name: "Wyvern", col: "#a64dff", cross: false, recall: false, max: 8e6 },
+    { name: "Draconic", col: "#ff8a1e", cross: true, recall: true, max: 32e6 },
+    { name: "Chaotic", col: "#ff3355", cross: true, recall: true, max: 128e6 },
+  ];
+  const ITEM = { base: "#9a7a52", reactor: "#ff7a1e", mine: "#7fd6ff", farm: "#d8c35a", nether: "#b02a2a", end: "#d9d39a", village: "#3fdc6a", ocean: "#4fb8a8" };
+  // Sample favourites (made up).
+  const FAV = [
+    { name: "Home base", dim: "OW", where: "OW 120 -340", dist: 381, kind: "base", used: "30m" },
+    { name: "Reactor room", dim: "OW", where: "OW 64 -310", dist: 409, kind: "reactor", used: "5h" },
+    { name: "Nether hub", dim: "N", where: "N 15 -42", dist: 45, kind: "nether", used: "3h" },
+    { name: "Wheat farm", dim: "OW", where: "OW -380 -120", dist: 792, kind: "farm", used: "1d" },
+    { name: "Mining outpost", dim: "OW", where: "OW 2210 904", dist: 2100, kind: "mine", used: "3d" },
+    { name: "Chaos Island", dim: "E", where: "E 9000 12", dist: 9000, kind: "end", used: "14d" },
+    { name: "Village", dim: "OW", where: "OW 610 220", dist: 373, kind: "village", used: "10h" },
+    { name: "Guardian farm", dim: "OW", where: "OW 3140 -760", dist: 2800, kind: "ocean", used: "2d" },
+    { name: "Blaze farm", dim: "N", where: "N 300 60", dist: 300, kind: "nether", used: "1h" },
+    { name: "End city", dim: "E", where: "E 4200 -600", dist: 4200, kind: "end", used: "never" },
+  ];
+  const BACK = { name: "Back", dim: "OW", where: "OW -380 -120", dist: 792, kind: "farm", used: "—", back: true };
+  const HOME = FAV[0];
+  const S = { tier: 2, on: false, pin: false, page: 0, hover: null, charge: 21_500_000, cd: 0, portal: null, mx: 0, my: 0 };
+  const T = () => TIERS[S.tier];
+  const OP = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : Math.round(n / 1e3) + "k";
+  const cost = p => (50_000 + 25 * p.dist) * (p.dim === "OW" ? 1 : 4);
+  const far = p => (p.dim === "OW" ? "" : p.dim + " ") + (p.dist < 1000 ? p.dist + "b" : (p.dist / 1000).toFixed(1) + "k");
+  function why(p) {
+    if (p === HOME && !T().recall) return "Recall needs Draconic";
+    if (p.dim !== "OW" && !T().cross) return "needs Draconic";
+    if (S.cd > 0) return `cooldown ${Math.ceil(S.cd / 20)}s`;
+    if (S.charge < cost(p)) return "low charge";
+    return "";
+  }
+  const pages = () => Math.ceil(FAV.length / 8);
+  const pageItems = () => FAV.slice(S.page * 8, S.page * 8 + 8);
+
+  // ---------- world (first-person view, painted) ----------
+  const cv = document.getElementById("world"), g = cv.getContext("2d");
+  function snap(kind) {                                     // small painted picture of a far side
+    const c = document.createElement("canvas"); c.width = 48; c.height = 64; const x = c.getContext("2d");
+    const sky = { nether: ["#5a0d0d", "#2a0505"], end: ["#05030a", "#120a1e"], mine: ["#141414", "#0b0b0b"] }[kind] || ["#6fa8ff", "#cfe6ff"];
+    const gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, sky[0]); gr.addColorStop(1, sky[1]); x.fillStyle = gr; x.fillRect(0, 0, 48, 64);
+    x.fillStyle = { nether: "#6b1f1f", end: "#d9d39a", mine: "#3d3d3d", ocean: "#2c6fc0" }[kind] || "#5aa04a"; x.fillRect(0, 40, 48, 24);
+    if (kind === "end") { x.fillStyle = "#fff"; for (let i = 0; i < 14; i++) x.fillRect((i * 13) % 48, (i * 7) % 36, 1, 1); }
+    if (kind === "base" || kind === "village") { x.fillStyle = "#9a7a52"; x.fillRect(14, 26, 20, 14); x.fillStyle = "#5a3a2a"; x.fillRect(12, 22, 24, 5); }
+    if (kind === "reactor") { x.fillStyle = "#ff7a1e"; x.beginPath(); x.arc(24, 30, 8, 0, 7); x.fill(); }
+    if (kind === "farm") for (let i = 2; i < 46; i += 4) { x.fillStyle = "#d8c35a"; x.fillRect(i, 42, 2, 7); }
+    if (kind === "nether") { x.fillStyle = "#ff8a1e"; x.fillRect(0, 56, 48, 8); }
+    return c;
+  }
+  const SNAP = {}; Object.keys(ITEM).forEach(k => SNAP[k] = snap(k));
+  function drawWorld(t) {
+    const sky = g.createLinearGradient(0, 0, 0, 110); sky.addColorStop(0, "#7cb3ff"); sky.addColorStop(1, "#d6ecff"); g.fillStyle = sky; g.fillRect(0, 0, 320, 180);
+    g.fillStyle = "#fff"; [[30, 22, 40], [170, 14, 56], [260, 30, 34]].forEach(([x, y, w]) => { const xx = (x + t * 0.02) % 360 - 20; g.fillRect(xx, y, w, 6); g.fillRect(xx + 6, y - 4, w - 14, 4); });
+    g.fillStyle = "#6aa84f"; g.fillRect(0, 104, 320, 76); g.fillStyle = "#5b9443"; for (let y = 108; y < 180; y += 10) g.fillRect(0, y, 320, 2);
+    [[20, 80], [70, 90], [250, 78], [292, 92], [120, 96], [205, 94]].forEach(([x, y]) => { const s = (y - 60) / 40; g.fillStyle = "#e8e4d8"; g.fillRect(x, y, 3 * s, 26 * s); g.fillStyle = "#2a2a2a"; g.fillRect(x, y + 8 * s, 3 * s, 2); g.fillStyle = "#4f8f3a"; g.fillRect(x - 8 * s, y - 12 * s, 19 * s, 15 * s); });
+    // portal in front of the player
+    if (S.portal) {
+      const o = S.portal, rise = Math.min(1, o.t / 20), fall = o.t > o.life ? Math.max(0, 1 - (o.t - o.life) / 20) : 1, k = Math.min(rise, fall);
+      const w = 44, h = Math.round(74 * k), x = 160 - w / 2, y = 132 - h;
+      if (h > 1) {
+        g.fillStyle = "#1a0f2a"; g.fillRect(x - 4, y - 4, w + 8, h + 4);
+        if (o.t < o.load) { for (let j = 0; j < h; j += 2) for (let i = 0; i < w; i += 2) { const v = Math.sin((i + t * .05) * .35) + Math.cos((j - t * .04) * .3); g.fillStyle = v > .5 ? "#9b4dff" : v > -.5 ? "#6a24c8" : "#3c0f80"; g.fillRect(x + i, y + j, 2, 2); } g.fillStyle = "#e0483e"; g.fillRect(x, y + h / 2, w, 2); }
+        else { g.drawImage(SNAP[o.p.kind], 0, 64 - Math.min(64, h * 64 / 74), 48, Math.min(64, h * 64 / 74), x, y, w, h); g.fillStyle = "rgba(180,107,255,.18)"; g.fillRect(x, y, w, h); }
+        g.fillStyle = "#fff"; g.font = "7px Pixelify Sans, monospace"; g.textAlign = "center"; g.fillText(o.t < o.load ? "Loading…" : `${o.p.name} · ${Math.max(0, Math.ceil((o.life - o.t) / 20))}s`, 160, y - 6);
+      }
+    }
+    // crosshair + hotbar
+    g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(159, 86, 2, 8); g.fillRect(156, 89, 8, 2);
+    g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(105, 164, 110, 13); for (let i = 0; i < 9; i++) { g.fillStyle = i === 0 ? "#ddd" : "#777"; g.strokeStyle = g.fillStyle; g.strokeRect(106.5 + i * 12, 165.5, 11, 11); }
+    g.fillStyle = "#c78bff"; g.fillRect(109, 168, 6, 6);
+    // curio hint (tablet worn)
+    g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(4, 160, 64, 16); g.fillStyle = T().col; g.fillRect(7, 163, 10, 10); g.fillStyle = "#fff"; g.font = "6px Inter, sans-serif"; g.textAlign = "left"; g.fillText("Tablet (charm)", 20, 170);
+    if (S.cd > 0) { g.fillStyle = "#ffff55"; g.fillText(`⟳ ${Math.ceil(S.cd / 20)}s`, 20, 176); }
+  }
+
+  // ---------- wheel ----------
+  const wsvg = document.getElementById("wheel"), card = document.getElementById("card"), stage = document.getElementById("stage");
+  const R1 = 205, R0 = 110, I1 = 100, I0 = 56;
+  const arc = (r0, r1, a0, a1) => { const P = (a, r) => `${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`, big = a1 - a0 > Math.PI ? 1 : 0; return `M ${P(a0, r1)} A ${r1} ${r1} 0 ${big} 1 ${P(a1, r1)} L ${P(a1, r0)} A ${r0} ${r0} 0 ${big} 0 ${P(a0, r0)} Z`; };
+  function drawWheel() {
+    const t = T(), items = pageItems(), n = items.length;
+    let s = `<defs><clipPath id="mid"><circle r="${I0 - 4}"/></clipPath></defs>`;
+    items.forEach((p, i) => {
+      const a0 = -Math.PI / 2 + (i - .5) / n * Math.PI * 2 + .02, a1 = -Math.PI / 2 + (i + .5) / n * Math.PI * 2 - .02, am = (a0 + a1) / 2;
+      const w = why(p), hov = S.hover === p, rc = (R0 + R1) / 2;
+      s += `<path d="${arc(R0, R1, a0, a1)}" fill="${hov ? (w ? "rgba(90,40,40,.92)" : t.col) : w ? "rgba(40,40,40,.85)" : "rgba(30,24,40,.88)"}" stroke="${hov ? "#fff" : "#000"}" stroke-width="${hov ? 3 : 2}"/>`;
+      const cx = Math.cos(am) * rc, cy = Math.sin(am) * rc;
+      s += `<rect x="${cx - 11}" y="${cy - 30}" width="22" height="22" fill="${ITEM[p.kind]}" stroke="#000" stroke-width="2" opacity="${w ? .45 : 1}"/>`;
+      s += `<text x="${cx}" y="${cy + 6}" fill="${w ? "#8d8d8d" : "#fff"}" font-size="15" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3">${p.name.length > 12 ? p.name.slice(0, 11) + "…" : p.name}</text>`;
+      s += `<text x="${cx}" y="${cy + 24}" fill="${w ? "#ff7070" : "#55ffff"}" font-size="12.5" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-width="3">${w || far(p)}</text>`;
+    });
+    // inner ring: Back (left) / Home (right)
+    [[BACK, Math.PI / 2, Math.PI * 1.5, "↩ Back"], [HOME, -Math.PI / 2, Math.PI / 2, "⌂ Home"]].forEach(([p, a0, a1, label]) => {
+      const w = why(p), hov = S.hover === p, am = (a0 + a1) / 2, rc = (I0 + I1) / 2;
+      s += `<path d="${arc(I0, I1, a0 + .03, a1 - .03)}" fill="${hov ? (w ? "rgba(90,40,40,.92)" : "#55ffff") : w ? "rgba(40,40,40,.85)" : "rgba(20,30,40,.9)"}" stroke="${hov ? "#fff" : "#000"}" stroke-width="2"/>`;
+      s += `<text x="${Math.cos(am) * rc}" y="${Math.sin(am) * rc + 5}" fill="${hov && !w ? "#000" : w ? "#8d8d8d" : "#fff"}" font-size="13" text-anchor="middle">${label}</text>`;
+    });
+    // middle: picture of the hovered point, or cancel
+    const hp = S.hover;
+    s += `<circle r="${I0 - 2}" fill="rgba(10,8,16,.9)" stroke="#000" stroke-width="2"/>`;
+    if (hp) s += `<image href="${SNAP[hp.kind].toDataURL()}" x="${-(I0 - 4)}" y="${-(I0 - 4)}" width="${(I0 - 4) * 2}" height="${(I0 - 4) * 2}" clip-path="url(#mid)" preserveAspectRatio="xMidYMid slice" style="image-rendering:pixelated"/>`;
+    else s += `<text y="5" fill="#aaa" font-size="14" text-anchor="middle">cancel</text>`;
+    // page dots
+    if (pages() > 1) for (let i = 0; i < pages(); i++) s += `<circle cx="${(i - (pages() - 1) / 2) * 16}" cy="${R1 + 14}" r="5" fill="${i === S.page ? t.col : "#555"}" stroke="#000"/>`;
+    wsvg.innerHTML = s;
+    // card
+    if (hp) { const w = why(hp); card.innerHTML = `<span style="color:#55ffff">${hp.back ? "Back: where you were before your last trip" : hp.name}</span><br><span style="color:#aaa">${hp.where} · ${far(hp)} · used ${hp.used}</span><br><span style="color:#aaa">Cost <span style="color:#ffff55">${OP(cost(hp))} OP</span> · charge after <span style="color:${S.charge - cost(hp) < 0 ? "#ff5555" : "#55ff55"}">${OP(Math.max(0, S.charge - cost(hp)))}</span>${w ? ` · <span style="color:#ff5555">${w}</span>` : " · let go to open"}</span>`; }
+    else card.innerHTML = `<span style="color:#aaa">Point at a place · let go in the middle to cancel${pages() > 1 ? ` · scroll: page ${S.page + 1}/${pages()}` : ""}</span><br><span style="color:#aaa">Charge <span style="color:#55ff55">${OP(S.charge)} / ${OP(T().max)} OP</span> · ${S.cd > 0 ? `<span style="color:#ffff55">cooldown ${Math.ceil(S.cd / 20)}s</span>` : '<span style="color:#55ff55">ready</span>'}</span>`;
+  }
+  function hoverAt(clientX, clientY) {
+    const r = wsvg.getBoundingClientRect(), x = (clientX - r.left) / r.width * 440 - 220, y = (clientY - r.top) / r.height * 440 - 220, d = Math.hypot(x, y);
+    let a = Math.atan2(y, x);
+    if (d < I0) S.hover = null;
+    else if (d < I1 + 5) S.hover = x < 0 ? BACK : HOME;
+    else { const n = pageItems().length; let k = Math.round(((a + Math.PI / 2) / (Math.PI * 2)) * n); k = ((k % n) + n) % n; S.hover = pageItems()[k]; }
+  }
+  function show(v) { S.on = v || S.pin; stage.classList.toggle("on", S.on); if (S.on) drawWheel(); }
+  function commit() {
+    const p = S.hover; S.hover = null;
+    if (!S.pin) show(false);
+    if (!p) return toast("Cancelled");
+    const w = why(p); if (w) return toast(`Can't open ${p.back ? "Back" : p.name}: ${w}`);
+    S.charge -= cost(p); S.cd = 300; S.portal = { p, t: 0, load: 10 + Math.round(p.dist / 150), life: 10 * 20 + 10 + Math.round(p.dist / 150) };
+    toast(`Opening ${p.back ? "Back" : p.name} · ${OP(cost(p))} OP · loading the far side`);
+    if (S.pin) drawWheel();
+  }
+  let toastT; const toastEl = document.getElementById("toast");
+  function toast(s) { toastEl.textContent = s; toastEl.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("show"), 2600); }
+
+  // keys: hold V on the view
+  stage.addEventListener("keydown", e => { if (e.key.toLowerCase() === "v" && !e.repeat) { e.preventDefault(); show(true); } });
+  stage.addEventListener("keyup", e => { if (e.key.toLowerCase() === "v") { e.preventDefault(); commit(); } });
+  stage.addEventListener("pointermove", e => { S.mx = e.clientX; S.my = e.clientY; if (S.on) { hoverAt(e.clientX, e.clientY); drawWheel(); } });
+  stage.addEventListener("wheel", e => { if (!S.on || pages() < 2) return; e.preventDefault(); S.page = (S.page + (e.deltaY > 0 ? 1 : pages() - 1)) % pages(); S.hover = null; drawWheel(); }, { passive: false });
+  stage.addEventListener("click", () => { stage.focus(); if (S.pin && S.hover) commit(); });
+  // button: press and hold, drag onto a slice, let go
+  const hold = document.getElementById("hold");
+  hold.addEventListener("pointerdown", e => { e.preventDefault(); hold.setPointerCapture(e.pointerId); show(true); });
+  hold.addEventListener("pointermove", e => { if (S.on) { hoverAt(e.clientX, e.clientY); drawWheel(); } });
+  hold.addEventListener("pointerup", () => commit());
+  const pin = document.getElementById("pin");
+  pin.onclick = () => { S.pin = !S.pin; pin.setAttribute("aria-pressed", S.pin); pin.textContent = S.pin ? "Wheel stays open (click a slice)" : "Keep wheel open"; show(S.pin); };
+
+  const tiers = document.getElementById("tiers");
+  TIERS.forEach((t, i) => { const b = document.createElement("button"); b.textContent = t.name; b.id = "tier-" + i; b.onclick = () => { S.tier = i; S.charge = Math.min(S.charge, t.max * .7); [...tiers.children].forEach((c, j) => c.setAttribute("aria-pressed", j === i)); if (S.on) drawWheel(); }; tiers.appendChild(b); });
+  [...tiers.children].forEach((c, j) => c.setAttribute("aria-pressed", j === S.tier));
+
+  let tick = 0;
+  (function loop(now) {
+    tick++;
+    if (tick % 3 === 0) {
+      if (S.cd > 0) { S.cd--; if (S.on && S.cd % 20 === 0) drawWheel(); }
+      if (S.portal) { S.portal.t++; if (S.portal.t > S.portal.life + 20) S.portal = null; }
+      S.charge = Math.min(T().max, S.charge + 4000);
+    }
+    drawWorld(now || 0);
+    requestAnimationFrame(loop);
+  })();
+  // start with the wheel shown and one slice pointed at, so the first view shows what it does
+  S.pin = true; pin.setAttribute("aria-pressed", "true"); pin.textContent = "Wheel stays open (click a slice)"; S.hover = FAV[1]; show(true);
+})();
+</script>

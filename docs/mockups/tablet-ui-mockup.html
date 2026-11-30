@@ -1,0 +1,395 @@
+<title>Draconic Tablet Screen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: the tablet's screen inside a handheld Draconium casing, at 2x GUI scale, centred; preview controls above, notes below. Single dark look: Brandon's Core dark theme inside, like every DA screen. */
+:root {
+  --bg: #15121c; --panel: #1f1b28; --line: #322c3f; --fg: #ece8f4; --dim: #b4aec4; --accent: #b46bff;
+  --mc: "Pixelify Sans", "Courier New", monospace; --body: "Inter", system-ui, sans-serif;
+  --win: #3c3c3c; --well: #1e1e1e; --well-edge: #8b8b8b; --btn: #555; --status: #4f4f4f;
+  --c-gray: #aaaaaa; --c-dgray: #555555; --c-green: #55ff55; --c-aqua: #55ffff; --c-red: #ff5555; --c-gold: #ffaa00; --c-yellow: #ffff55; --c-purple: #aa55ff;
+  --tier: #ff8a1e;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 24px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
+h1 { font-family: var(--mc); font-weight: 500; font-size: clamp(26px, 4.5vw, 38px); margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 72ch; color: var(--dim); }
+.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; background: var(--panel); border: 1px solid var(--line); padding: 10px 14px; }
+.grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 13px; cursor: pointer; background: transparent; color: var(--fg); border: 0; padding: 6px 11px; }
+.seg button[aria-pressed="true"] { background: var(--line); color: var(--accent); }
+button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.fit { width: 100%; display: grid; justify-items: center; }
+.scaler { width: 680px; height: 500px; }
+/* the casing */
+.case { width: 680px; height: 500px; box-sizing: border-box; border-radius: 26px; padding: 18px 20px; position: relative;
+  background: linear-gradient(145deg, #3a2a4c, #1c1426 60%, #120c1a); box-shadow: inset 0 0 0 3px #0c0812, inset 0 0 0 5px var(--tier), inset 0 0 0 8px #241a30, 0 10px 30px rgba(0,0,0,.5); }
+.case::before { content: ""; position: absolute; left: 50%; top: 7px; width: 60px; height: 4px; margin-left: -30px; border-radius: 2px; background: #0c0812; }
+.case .gem { position: absolute; right: 6px; top: 50%; width: 8px; height: 40px; margin-top: -20px; border-radius: 4px; background: linear-gradient(var(--tier), #3c0f80); box-shadow: 0 0 8px var(--tier); }
+.win { width: 640px; height: 464px; box-sizing: border-box; background: var(--win); border: 2px solid #111; position: relative; font-family: var(--mc); font-size: 17px; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; user-select: none; }
+.win * { box-sizing: border-box; }
+.top { position: absolute; top: 0; left: 0; right: 0; height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 8px; background: #2c2c2c; border-bottom: 2px solid #1c1c1c; }
+.top .ttl { color: var(--tier); }
+.chg { width: 120px; height: 12px; background: #000; border: 2px solid #111; position: relative; }
+.chg i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #3c0f80, var(--tier)); }
+.corner { margin-left: auto; display: flex; gap: 6px; }
+.cb { width: 20px; height: 20px; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; font: 700 14px var(--body); text-shadow: none; }
+.cb.q { background: #7a4dd6; border-radius: 50%; color: #fff; }
+.cb.i { background: transparent; color: #3a8bff; font-family: Georgia, serif; font-size: 19px; }
+.side { position: absolute; top: 40px; left: 8px; width: 40px; display: grid; gap: 6px; }
+.ib { width: 40px; height: 40px; background: var(--btn); border: 2px solid #1c1c1c; box-shadow: inset 2px 2px 0 #7d7d7d, inset -2px -2px 0 #333; cursor: pointer; padding: 0; position: relative; display: grid; place-items: center; }
+.ib:hover { background: #6a6a6a; }
+.ib[aria-pressed="true"] { background: #2f6d3a; box-shadow: inset 2px 2px 0 #55ff55, inset -2px -2px 0 #1a3a20; }
+.ib svg { width: 24px; height: 24px; shape-rendering: crispEdges; }
+.ib.tg[aria-pressed="false"]::after { content: ""; position: absolute; right: 1px; bottom: 1px; border-left: 9px solid transparent; border-bottom: 9px solid #e0483e; }
+.ib[disabled] { opacity: .45; cursor: not-allowed; }
+.page { position: absolute; top: 40px; left: 56px; right: 8px; bottom: 72px; }
+.well { background: var(--well); border: 2px solid #111; box-shadow: inset -2px -2px 0 var(--well-edge); }
+.status { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 56px; background: var(--status); border: 2px solid #1c1c1c; box-shadow: inset 2px 2px 0 #6e6e6e; padding: 4px 8px; line-height: 24px; overflow: hidden; }
+.mcbtn { font: inherit; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; background: var(--btn); border: 2px solid #1c1c1c; box-shadow: inset 2px 2px 0 #7d7d7d, inset -2px -2px 0 #333; padding: 1px 10px; cursor: pointer; height: 30px; }
+.mcbtn:hover { background: #6a6a6a; }
+.mcbtn[disabled] { color: #8d8d8d; cursor: not-allowed; }
+.big { height: auto; min-height: 52px; text-align: left; display: grid; grid-template-columns: 30px 1fr; gap: 8px; align-items: center; padding: 6px 10px; }
+.big small { display: block; font-size: 14px; color: var(--c-gray); text-shadow: none; line-height: 18px; }
+.field { font: inherit; color: #fff; background: #000; border: 2px solid #a0a0a0; height: 28px; padding: 0 6px; text-shadow: none; width: 100%; }
+.row { display: grid; align-items: center; height: 26px; padding: 0 6px; cursor: pointer; white-space: nowrap; }
+.row:hover { background: #2b2b2b; }
+.row.sel { background: #343434; box-shadow: inset 3px 0 0 var(--c-aqua); }
+.hdr { color: var(--c-gray); cursor: default; height: 20px; }
+.hdr:hover { background: transparent; }
+.trim { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hint { color: var(--c-dgray); text-shadow: none; font-size: 14px; }
+.tip { position: fixed; z-index: 50; pointer-events: none; background: #100010; border: 2px solid; border-image: linear-gradient(#5000ff, #28007f) 1; padding: 4px 8px; font-family: var(--mc); font-size: 16px; line-height: 21px; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; max-width: 340px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.notes div { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+ul { margin: 0; padding-left: 18px; color: var(--dim); display: grid; gap: 4px; font-size: 13.5px; }
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .35s; }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:6px">
+    <h1>Draconic Tablet Screen</h1>
+    <p>The handheld version of the Dislocator Pedestal: right-click it to open this screen. Four pages: Points, Capture, Portal and Settings. Brandon's Core dark theme inside a Draconium casing in the tier colour. Hover anything for its tooltip; every click answers in the status box. Sample data.</p>
+  </header>
+
+  <section class="controls" aria-label="Preview controls">
+    <div class="grp"><span class="lbl">Tier</span><div class="seg" id="tiers" role="group" aria-label="Tier"></div></div>
+    <div class="grp"><span class="lbl">Standing in</span><div class="seg" id="dims" role="group" aria-label="Dimension"></div></div>
+  </section>
+
+  <div class="fit" id="fit"><div class="scaler" id="scaler"><div class="case" id="case"><span class="gem"></span><div class="win" id="win"></div></div></div></div>
+
+  <section class="notes">
+    <div><span class="lbl">Tiers</span><ul>
+      <li>Saved points: no limit. Active points (the ones it can open): Drake 1 · Wyvern 4 · Draconic 16 · Chaotic unlimited. ✔ on the Points page picks which.</li>
+      <li>Portals open at once: 1 · 1 · 2 · 3. Other dimensions and Recall home from Draconic; Party portal on Chaotic.</li>
+      <li>Cooldown 15 s at every tier. Charge (proposal): 2M · 8M · 32M · 128M OP, filled by a Rift Charger, the Rift Link module or any DE charger.</li></ul></div>
+    <div><span class="lbl">Pages</span><ul>
+      <li><b style="color:var(--fg)">Points:</b> search, sort, favourites on top, item icons, picture, far, last used, cost.</li>
+      <li><b style="color:var(--fg)">Capture:</b> save where you stand, with a fresh picture, a name and an icon. Retakes the picture of a point you are standing at.</li>
+      <li><b style="color:var(--fg)">Portal:</b> open in front of you, Back, Recall home, Party portal, with costs and the cooldown.</li>
+      <li><b style="color:var(--fg)">Settings:</b> home pedestal and syncing, charging, pictures, sounds, and hotkeys.</li>
+      <li><b style="color:var(--fg)">Curio slot:</b> worn as a charm, its hotkeys work without holding it: open the tablet, a hold-to-pick wheel of favourites, Back, Recall home.</li></ul></div>
+    <div><span class="lbl">Same rules as the pedestal</span><ul>
+      <li>Cost: 50k OP + 25 OP per block, ×4 to another dimension.</li>
+      <li>Nobody passes while the far side loads; pets and mounts go with you; no portal into another team's ward.</li>
+      <li>Shift + right-click a pedestal with the tablet to copy points across.</li></ul></div>
+  </section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(() => {
+  const TIERS = [
+    { name: "Drake", col: "#5fb0ff", pts: 1, open: 1, cross: false, recall: false, party: false, max: 2e6 },
+    { name: "Wyvern", col: "#a64dff", pts: 4, open: 1, cross: false, recall: false, party: false, max: 8e6 },
+    { name: "Draconic", col: "#ff8a1e", pts: 16, open: 2, cross: true, recall: true, party: false, max: 32e6 },
+    { name: "Chaotic", col: "#ff3355", pts: Infinity, open: 3, cross: true, recall: true, party: true, max: 128e6 },
+  ];
+  const ITEMS = [["Oak door", "#9a7a52"], ["Reactor core", "#ff7a1e"], ["Diamond pickaxe", "#7fd6ff"], ["Wheat", "#d8c35a"], ["Netherrack", "#b02a2a"], ["End stone", "#d9d39a"], ["Emerald", "#3fdc6a"], ["Prismarine", "#4fb8a8"]];
+  // Sample points (made up). x/z/dim are where the point is; distance is worked out from where you stand.
+  const POINTS = [
+    { name: "Home base", dim: "OW", x: 120, z: -340, kind: "base", icon: 0, used: 30, age: 1, fav: true, home: true },
+    { name: "Reactor room", dim: "OW", x: 64, z: -310, kind: "reactor", icon: 1, used: 300, age: 2 },
+    { name: "Mining outpost", dim: "OW", x: 2210, z: 904, kind: "mine", icon: 2, used: 4320, age: 12 },
+    { name: "Wheat farm", dim: "OW", x: -380, z: -120, kind: "farm", icon: 3, used: 1440, age: 0 },
+    { name: "Nether hub", dim: "N", x: 15, z: -42, kind: "nether", icon: 4, used: 180, age: 3, fav: true },
+    { name: "Chaos Island", dim: "E", x: 9000, z: 12, kind: "end", icon: 5, used: 20160, age: 5 },
+    { name: "Village", dim: "OW", x: 610, z: 220, kind: "village", icon: 6, used: 600, age: 9 },
+  ];
+  POINTS.forEach(p => p.active = true);
+  const HERE = { OW: { x: 412, z: -96, biome: "Birch Forest" }, N: { x: 52, z: -12, biome: "Basalt Deltas" }, E: { x: 4180, z: -610, biome: "End Highlands" } };
+  const S = { tier: 2, dim: "OW", page: 0, sel: 0, q: "", sort: 0, charge: 21_500_000, cd: 0, open: [], back: { name: "Before last trip", dim: "OW", x: -380, z: -120 },
+    worn: true, keys: { open: "B", wheel: "V", back: "N", home: "H" },
+    set: { sync: true, link: true, pics: true, sound: true, confirm: true }, capName: "", capIcon: 0, removeArm: -1, status: ["§aReady", "§7Draconic Tablet · 7 points · charge 21.5M OP"] };
+  const T = () => TIERS[S.tier];
+  const OP = n => n >= 1e9 ? (n / 1e9).toFixed(2) + "G" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(Math.round(n));
+  const dist = p => p.dim === S.dim ? Math.round(Math.hypot(p.x - HERE[S.dim].x, p.z - HERE[S.dim].z)) : Math.round(Math.hypot(p.x, p.z));
+  const cost = p => (50_000 + 25 * dist(p)) * (p.dim === S.dim ? 1 : 4);
+  const far = p => (p.dim === S.dim ? "" : p.dim + " ") + (dist(p) < 1000 ? dist(p) + "b" : (dist(p) / 1000).toFixed(1) + "k");
+  const ago = m => m === null ? "never" : m < 1 ? "now" : m < 60 ? m + "m ago" : m < 1440 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago";
+  const MC = { "7": "var(--c-gray)", "8": "var(--c-dgray)", "a": "var(--c-green)", "b": "var(--c-aqua)", "c": "var(--c-red)", "6": "var(--c-gold)", "e": "var(--c-yellow)", "5": "var(--c-purple)", "d": "#ff55ff", "f": "#fff", "r": "#fff" };
+  const mc = s => s.replace(/§([0-9a-fr])([^§]*)/g, (m, c, t) => `<span style="color:${MC[c] || "#fff"}">${t}</span>`);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const icon = p => `<i data-tip="${esc("§fIcon: " + ITEMS[p.icon][0])}" style="flex:none;display:inline-block;width:12px;height:12px;background:${ITEMS[p.icon][1]};box-shadow:inset -2px -2px 0 rgba(0,0,0,.35), inset 2px 2px 0 rgba(255,255,255,.25)"></i>`;
+  function say(a, b = "") { S.status = [a, b]; const st = document.getElementById("st"); if (st) st.innerHTML = mc(a) + "<br>" + mc(b); }
+  const actives = () => POINTS.filter(q => q.active).slice(0, T().pts);          // tier = how many saved points are usable
+  const isActive = p => !POINTS.includes(p) || actives().includes(p);
+  function why(p, extra = 1) {
+    const t = T();
+    if (!isActive(p)) return "§8not active";
+    if (p.dim !== S.dim && !t.cross) return "§cneeds Draconic";
+    if (S.cd > 0) return `§ecooldown ${Math.ceil(S.cd / 20)}s`;
+    if (S.open.length >= t.open) return `§e${t.open} open max`;
+    if (S.charge < cost(p) * extra) return "§clow charge";
+    return "";
+  }
+
+  const ICON = {
+    points: ["................", ".##.##########..", ".##.##########..", "................", ".##.#########...", ".##.#########...", "................", ".##.###########.", ".##.###########.", "................", ".##.########....", ".##.########....", "................", "................", "................", "................"],
+    capture: ["................", "................", ".....####.......", ".##############.", ".#............#.", ".#....####....#.", ".#...#....#...#.", ".#...#....#...#.", ".#...#....#...#.", ".#....####....#.", ".#............#.", ".##############.", "................", "................", "................", "................"],
+    portal: ["................", "....########....", "...#........#...", "...#.######.#...", "...#.#....#.#...", "...#.#.##.#.#...", "...#.#.##.#.#...", "...#.#.##.#.#...", "...#.#....#.#...", "...#.######.#...", "...#........#...", "...#........#...", "..############..", "................", "................", "................"],
+    settings: ["................", "......####......", "..##..#..#..##..", "..#.###..###.#..", "...#........#...", ".###..####..###.", ".#...#....#...#.", ".#...#....#...#.", ".###..####..###.", "...#........#...", "..#.###..###.#..", "..##..#..#..##..", "......####......", "................", "................", "................"],
+    back: ["................", "....#...........", "...##...........", "..##########....", ".###########....", "..##########....", "...##.....##....", "....#.....##....", "..........##....", "..........##....", "....########....", "....########....", "................", "................", "................", "................"],
+    home: ["................", ".......##.......", "......####......", ".....######.....", "....########....", "...##########...", "....########....", "....##....##....", "....##....##....", "....##....##....", "....########....", "................", "................", "................", "................", "................"],
+    party: ["................", "..##......##....", "..##......##....", "................", ".####....####...", ".####....####...", "................", "......##........", "......##........", "................", ".....####.......", ".....####.......", "................", "................", "................", "................"],
+  };
+  const svg = (n, c) => `<svg viewBox="0 0 16 16" fill="${c}" aria-hidden="true">${ICON[n].map((r, y) => [...r].map((ch, x) => ch === "#" ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : "").join("")).join("")}</svg>`;
+
+  function paint(cv, kind, off = 0) {
+    const g = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const sky = { nether: ["#5a0d0d", "#2a0505"], end: ["#05030a", "#120a1e"], mine: ["#141414", "#0b0b0b"] }[kind] || ["#6fa8ff", "#cfe6ff"];
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, sky[0]); gr.addColorStop(1, sky[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const gy = H * .62;
+    if (kind === "end") { g.fillStyle = "#fff"; for (let i = 0; i < 30; i++) g.fillRect(((i * 37 + off) % W + W) % W, (i * 19) % (H * .6), 1, 1); g.fillStyle = "#d9d39a"; g.fillRect(0, gy + 4, W, H); }
+    else if (kind === "nether") { g.fillStyle = "#6b1f1f"; for (let x = -8; x < W + 8; x += 8) g.fillRect(x - (off % 8), gy - ((x * 7) % 9), 8, H); g.fillStyle = "#ff8a1e"; g.fillRect(0, H * .88, W, H); }
+    else if (kind === "mine") { g.fillStyle = "#3d3d3d"; g.fillRect(0, gy, W, H); g.fillStyle = "#7fd6ff"; g.fillRect(W * .3, gy + 6, 3, 3); }
+    else { g.fillStyle = "#5aa04a"; g.fillRect(0, gy, W, H); g.fillStyle = "#7a5a3a"; g.fillRect(0, H * .86, W, H);
+      for (let i = 0; i < 6; i++) { const x = ((i * 23 - off) % (W + 20) + W + 20) % (W + 20) - 10; g.fillStyle = kind === "birch" ? "#e8e4d8" : "#6a4a2a"; g.fillRect(x, gy - 12, 2, 13); g.fillStyle = "#3f8a3a"; g.fillRect(x - 4, gy - 20, 10, 9); }
+      if (kind === "reactor") { g.fillStyle = "#2a2a34"; g.fillRect(W * .3, H * .2, W * .4, H * .45); g.fillStyle = "#ff7a1e"; g.beginPath(); g.arc(W / 2, H * .42, H * .14, 0, 7); g.fill(); }
+      if (kind === "base" || kind === "village") { g.fillStyle = "#9a7a52"; g.fillRect(W * .35, H * .38, W * .3, H * .26); g.fillStyle = "#5a3a2a"; g.fillRect(W * .32, H * .32, W * .36, H * .08); }
+      if (kind === "farm") for (let x = 4; x < W - 4; x += 4) { g.fillStyle = "#d8c35a"; g.fillRect(x, gy + 2, 2, 8); } }
+  }
+
+  const win = document.getElementById("win"), caseEl = document.getElementById("case");
+  const PAGES = [["points", "Points"], ["capture", "Capture"], ["portal", "Portal"], ["settings", "Settings"]];
+  const SORTS = ["Name", "Far", "Used", "Cost"];
+  function order() {
+    const q = S.q.trim().toLowerCase(), key = [i => POINTS[i].name.toLowerCase(), i => dist(POINTS[i]) + (POINTS[i].dim === S.dim ? 0 : 1e6), i => POINTS[i].used ?? 1e9, i => cost(POINTS[i])][S.sort];
+    return POINTS.map((_, i) => i).filter(i => !q || POINTS[i].name.toLowerCase().includes(q)).sort((a, b) => ((POINTS[b].fav | 0) - (POINTS[a].fav | 0)) || (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+  }
+  function render() {
+    const t = T();
+    document.documentElement.style.setProperty("--tier", t.col);
+    const cdTxt = S.cd > 0 ? `§e${Math.ceil(S.cd / 20)}s` : "§aready";
+    win.innerHTML = `
+      <div class="top">
+        <span class="ttl">${t.name} Tablet</span>
+        <div class="chg" data-tip="§fCharge\n§7${OP(S.charge)} / ${OP(t.max)} OP\n§7Fill it in a Rift Charger, with the Rift Link module, or any DE charger"><i style="width:${Math.min(100, S.charge / t.max * 100)}%"></i></div>
+        <span style="font-size:15px">${mc(`§7${OP(S.charge)} OP`)}</span>
+        <span style="font-size:15px" data-tip="§fCooldown\n§715 s after every portal you open">${mc("§7⟳ " + cdTxt)}</span>
+        <div class="corner">
+          <button class="cb q" data-tip="§fInfo panel\n§7What each page does" data-say="§7Info panel opened|">?</button>
+          <button class="cb i" data-tip="§fGuide\n§7Opens the tablet's page in the Draconic guide" data-say="§7Opening the guide page|">i</button>
+        </div>
+      </div>
+      <div class="side">${PAGES.map(([k, n], i) => `<button class="ib" aria-pressed="${S.page === i}" data-page="${i}" data-tip="§f${n}">${svg(k, S.page === i ? "#55ff55" : "#e0e0e0")}</button>`).join("")}</div>
+      <div class="page" id="page"></div>
+      <div class="status" id="st"></div>
+      <div class="flash" id="flash"></div>`;
+    [pPoints, pCapture, pPortal, pSettings][S.page]();
+    say(...S.status); wire();
+  }
+
+  // ---------- Points ----------
+  function pPoints() {
+    const t = T(), ord = order(), p = POINTS[S.sel], lim = t.pts === Infinity ? "∞" : t.pts;
+    const cols = "1fr 58px 46px";
+    const rows = ord.map(i => { const q = POINTS[i], w = why(q); return `<div class="row ${S.sel === i ? "sel" : ""}" data-pt="${i}" tabindex="0" style="grid-template-columns:${cols}" data-tip="${esc(`§f${q.name}\n§7${q.dim} ${q.x} ${q.z} · ${far(q)}\n§7Last used §f${ago(q.used)}§7 · cost §e${OP(cost(q))} OP${w ? "\n" + w : ""}\n§8Click: select · double-click: open`)}">
+      <span class="trim" style="display:flex;gap:5px;align-items:center">${icon(q)}${q.fav ? '<span style="color:var(--c-yellow)">★</span>' : ""}${q.home ? '<span style="color:var(--c-green)" data-tip="§fHome\n§7Recall home goes here">⌂</span>' : ""}<span class="trim" style="color:${!isActive(q) || (q.dim !== S.dim && !t.cross) ? "var(--c-dgray)" : "#fff"}">${esc(q.name)}</span></span>
+      <span class="trim" style="color:var(--c-aqua)">${far(q)}</span><span style="color:var(--c-gray)">${ago(q.used).replace(" ago", "")}</span></div>`; }).join("") || `<div class="hint" style="padding:6px">No point matches "${esc(S.q)}"</div>`;
+    const age = p.age >= 7 ? `§6${p.age}d old (stale)` : `§a${p.age === 0 ? "today" : p.age + "d old"}`;
+    document.getElementById("page").innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 196px;gap:8px;height:100%">
+        <div style="display:grid;grid-template-rows:auto auto 1fr;gap:5px;min-height:0">
+          <div style="display:flex;gap:6px;align-items:center">
+            <input class="field" id="q" value="${esc(S.q)}" placeholder="Search" style="flex:1;height:26px" data-tip="§fSearch\n§7Type part of a point's name">
+            <button class="mcbtn" id="b-sort" style="height:26px;padding:0 8px" data-tip="§fSort\n§7Name · Far · Used · Cost\n§7Favourites (★) stay on top">Sort: ${SORTS[S.sort]}</button>
+            <span style="font-size:15px" data-tip="§fPoints\n§7Saved: no limit\n§7Active (can be opened): ${t.name} allows ${lim}">${mc(`§7${actives().length}/${lim} active`)}</span>
+          </div>
+          <div class="row hdr" style="grid-template-columns:${cols}"><span>Point</span><span>Far</span><span>Used</span></div>
+          <div class="well" style="overflow-y:auto">${rows}</div>
+        </div>
+        <div style="display:grid;grid-template-rows:auto auto 1fr auto;gap:6px;min-height:0">
+          <canvas id="pic" width="72" height="48" class="well" style="width:196px;height:120px;image-rendering:pixelated" data-tip="§fPicture of the far side\n§7Kept on your computer · ${p.age >= 7 ? "stale: stand there to retake it" : "taken " + (p.age === 0 ? "today" : p.age + " days ago")}"></canvas>
+          <div style="font-size:15px;line-height:20px">${mc(`§b${esc(p.name)}`)}<br>${mc(`§7${p.dim} ${p.x} ${p.z} · §f${far(p)}`)}<br>${mc(`§7Used §f${ago(p.used)}§7 · picture ${age}`)}<br>${mc(`§7Cost §e${OP(cost(p))} OP${p.dim !== S.dim ? " §8(×4)" : ""}`)}</div>
+          <div></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="mcbtn" id="b-open" style="flex:1" data-tip="§fOpen portal\n§7In front of you, for 10 s">Open</button>
+            <button class="mcbtn" id="b-fav" data-tip="§fFavourite\n§7Stays at the top">${p.fav ? "★" : "☆"}</button>
+            <button class="mcbtn" id="b-act" style="color:${isActive(p) ? "var(--c-green)" : "var(--c-gray)"}" data-tip="${esc(`§fActive\n§7Active points can be opened; the rest stay saved\n§7${t.name} allows ${lim} active`)}">${isActive(p) ? "✔" : "○"}</button>
+            <button class="mcbtn" id="b-home" data-tip="§fSet as home\n§7Recall home goes here" style="${p.home ? "color:var(--c-green)" : ""}">⌂</button>
+            <button class="mcbtn" id="b-rm" data-tip="§fRemove\n§7Click twice" style="${S.removeArm === S.sel ? "color:var(--c-red)" : ""}">${S.removeArm === S.sel ? "Sure?" : "✕"}</button>
+          </div>
+        </div>
+      </div>`;
+    paint(document.getElementById("pic"), p.kind);
+    if (p.age >= 7) { const g = document.getElementById("pic").getContext("2d"); g.fillStyle = "rgba(60,40,0,.35)"; g.fillRect(0, 0, 72, 48); }
+  }
+
+  // ---------- Capture ----------
+  function nearPoint() { return POINTS.findIndex(p => p.dim === S.dim && dist(p) < 32); }
+  function pCapture() {
+    const t = T(), h = HERE[S.dim], full = false, room = actives().length < t.pts, near = nearPoint();
+    if (!S.capName) S.capName = h.biome;
+    document.getElementById("page").innerHTML = `
+      <div style="display:grid;grid-template-columns:260px 1fr;gap:10px;height:100%">
+        <div style="display:grid;grid-template-rows:auto auto;gap:6px;align-content:start">
+          <canvas id="view" width="96" height="64" class="well" style="width:260px;height:174px;image-rendering:pixelated" data-tip="§fView\n§7What the picture will show (6 faces are taken; this is the front)"></canvas>
+          <span class="hint">${mc(`§7Here: §b${S.dim} ${h.x} ${h.z}§7 · ${h.biome}`)}</span>
+        </div>
+        <div style="display:grid;gap:8px;align-content:start">
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center">
+            <span style="color:var(--c-gray)">Name</span><input class="field" id="capname" maxlength="24" value="${esc(S.capName)}" data-tip="§fName\n§724 letters max">
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <span style="color:var(--c-gray)">Icon</span>
+            ${ITEMS.map((it, k) => `<button class="ib" data-icon="${k}" aria-pressed="${S.capIcon === k}" style="width:30px;height:30px" data-tip="§f${it[0]}\n§8In game: any item"><i style="width:14px;height:14px;background:${it[1]};box-shadow:inset -2px -2px 0 rgba(0,0,0,.35)"></i></button>`).join("")}
+          </div>
+          <button class="mcbtn big" id="b-cap" ${full ? "disabled" : ""} data-tip="${esc(full ? `§cTablet full\n§7${t.name} holds ${t.pts}. Remove a point or use a higher tier.` : "§fCapture\n§7Save where you stand, with a fresh picture")}">${svg("capture", "#55ffff")}<span>Capture this spot<small>${room ? `saved and active (${actives().length + 1}/${t.pts === Infinity ? "∞" : t.pts})` : `saved; ${t.pts} active already, swap on Points`}</small></span></button>
+          <button class="mcbtn big" id="b-retake" ${near < 0 ? "disabled" : ""} data-tip="${esc(near < 0 ? "§fRetake picture\n§7Stand within 32 blocks of a saved point" : `§fRetake picture\n§7New picture for §b${POINTS[near].name}`)}">${svg("capture", "#ffaa00")}<span>Retake a picture<small>${near < 0 ? "no saved point within 32 blocks" : "for " + esc(POINTS[near].name)}</small></span></button>
+        </div>
+      </div>`;
+    const v = document.getElementById("view"); let off = 0;
+    const kind = S.dim === "N" ? "nether" : S.dim === "E" ? "end" : "birch";
+    clearInterval(S.viewTimer); S.viewTimer = setInterval(() => { if (!document.getElementById("view")) return clearInterval(S.viewTimer); paint(v, kind, off++); }, 120); paint(v, kind, 0);
+  }
+
+  // ---------- Portal ----------
+  function pPortal() {
+    const t = T(), p = POINTS[S.sel], home = POINTS.find(q => q.home) || POINTS[0];
+    const b1 = why(p), bb = why(S.back), bh = t.recall ? why(home) : "§cneeds Draconic", bp = t.party ? why(p, 2) : "§cneeds Chaotic";
+    const card = (id, ic, col, title, sub, cst, w) => `<button class="mcbtn big" id="${id}" ${w ? "data-blocked=\"1\"" : ""} style="${w ? "color:#8d8d8d" : ""}" data-tip="${esc(`§f${title}\n§7${sub}\n§7Cost §e${cst}${w ? "\n" + w : ""}`)}">${svg(ic, w ? "#777" : col)}<span>${title}<small>${w ? mc(w) : esc(sub) + " · " + cst}</small></span></button>`;
+    document.getElementById("page").innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start">
+        ${card("a-open", "portal", "#b46bff", `Open: ${p.name}`, `In front of you, ${far(p)}`, OP(cost(p)) + " OP", b1)}
+        ${card("a-back", "back", "#55ffff", "Back", "Where you were before your last trip", OP(cost(S.back)) + " OP", bb)}
+        ${card("a-home", "home", "#55ff55", `Recall home: ${home.name}`, "Straight to your home point", OP(cost(home)) + " OP", bh)}
+        ${card("a-party", "party", "#ffaa00", `Party portal: ${p.name}`, "Bigger, 20 s, your team can follow", OP(cost(p) * 2) + " OP", bp)}
+      </div>
+      <div class="well" style="margin-top:8px;padding:6px 10px;font-size:15.5px;line-height:21px">
+        ${mc(`§7Open now: §f${S.open.length} / ${t.open}`)} ${S.open.map(o => mc(` §8· §b${o.name} §7${o.t < o.load ? "loading" : Math.ceil((o.life - o.t) / 20) + "s"}`)).join("")}<br>
+        ${mc(`§7Cooldown: ${S.cd > 0 ? "§e" + Math.ceil(S.cd / 20) + " s" : "§aready"}§7 · 15 s after each portal`)}<br>
+        ${mc(`§7Pick another point on the Points page.`)}
+      </div>`;
+  }
+
+  // ---------- Settings ----------
+  function pSettings() {
+    const s = S.set;
+    const tg = (id, ic, on, title, desc, extra = "") => `<div style="display:grid;grid-template-columns:42px 1fr;gap:8px;align-items:center">
+      <button class="ib tg" id="${id}" aria-pressed="${on}" data-tip="${esc(`§f${title}\n§7${desc}`)}">${svg(ic, "#e0e0e0")}</button>
+      <span style="line-height:20px">${title}<br><span class="hint">${extra || (on ? "On" : "Off")}</span></span></div>`;
+    document.getElementById("page").innerHTML = `
+      <div class="well" style="padding:4px 10px;margin-bottom:6px;line-height:22px">
+        ${mc("§7Home pedestal: §bBase Pedestal §8(Draconic) §7· OW 120 -340")}<br>
+        ${mc(`§7Last synced §f2m ago§7 · ${POINTS.length} points`)} <button class="mcbtn" id="b-sync" style="height:24px;margin-left:8px" data-tip="§fSync now\n§7Copy points both ways with the home pedestal\n§8Or shift + right-click a pedestal">Sync now</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 18px">
+        ${tg("o-sync", "points", s.sync, "Auto-sync", "Keep points the same as the home pedestal")}
+        ${tg("o-link", "portal", s.link, "Charge from Rift Link", "Top up from your Rift Link module's channel")}
+        ${tg("o-confirm", "settings", s.confirm, "Ask before other dimension", "Second click needed for ×4 cost trips")}
+        ${tg("o-pics", "capture", s.pics, "Show pictures", "Pictures of the far side in lists and portals")}
+        ${tg("o-sound", "settings", s.sound, "Sounds", "Capture shutter, portal sounds")}
+        <div style="display:grid;grid-template-columns:42px 1fr;gap:8px;align-items:center;opacity:.5">
+          <button class="ib" disabled data-tip="§fShare a point\n§7Later: send a point to a teammate's tablet">${svg("party", "#e0e0e0")}</button>
+          <span style="line-height:20px">Share points<br><span class="hint">later</span></span></div>
+      </div>
+      <div class="well" style="margin-top:6px;padding:5px 10px;display:grid;gap:5px">
+        <div style="display:flex;gap:8px;align-items:center">
+          <span data-tip="§fWorn as a Curio
+§7Put the tablet in a Curio slot (charm) and the hotkeys work without holding it">${mc(S.worn ? "§aWorn in Curio slot (charm)" : "§7In your inventory · hotkeys only work when worn or held")}</span>
+          <button class="mcbtn" id="b-worn" style="margin-left:auto;height:26px" data-tip="§fSample\n§7Switch between worn and carried">${S.worn ? "Take off" : "Wear"}</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:6px">
+          ${[["open", "Open tablet"], ["wheel", "Quick wheel (hold)"], ["back", "Back"], ["home", "Recall home"]].map(([k, l]) => `<button class="mcbtn" data-key="${k}" style="height:auto;padding:3px 4px;line-height:18px;font-size:14.5px" data-tip="${esc(`§f${l}\n§7Hotkey, set in Controls (Draconic Ascension)\n${k === "wheel" ? "§7Hold: a wheel of your favourites, let go on one to open it\n" : ""}§8Click: change (sample)`)}">${l}<br><span style="color:var(--c-yellow)">[${S.keys[k]}]</span></button>`).join("")}
+        </div>
+      </div>`;
+  }
+
+  // ---------- actions ----------
+  function open(p, kind = "open") {
+    const t = T(), mult = kind === "party" ? 2 : 1, w = kind === "home" && !t.recall ? "§cRecall home needs Draconic" : kind === "party" && !t.party ? "§cParty portal needs Chaotic" : why(p, mult);
+    if (w) return say(`§cCan't open: ${p.name}`, { "§cneeds Draconic": `§7${t.name} can't reach other dimensions`, "§clow charge": `§7Needs ${OP(cost(p) * mult)}, has ${OP(S.charge)} · charge it in a Rift Charger` }[w] || w);
+    if (p.dim !== S.dim && S.set.confirm && S.confirmArm !== p.name) { S.confirmArm = p.name; return say(`§eOther dimension: click again`, `§7${p.name} costs ×4: ${OP(cost(p) * mult)} OP`); }
+    S.confirmArm = null; S.charge -= cost(p) * mult; S.cd = 15 * 20;
+    const load = 10 + Math.round(dist(p) / 150); S.open.push({ name: p.name, t: 0, load, life: (kind === "party" ? 20 : 10) * 20 + load });
+    if (POINTS.includes(p)) p.used = 0;
+    say(`§a${{ open: "Opening", back: "Back to", home: "Recall home:", party: "Party portal:" }[kind]} ${p.name}`, `§7${OP(cost(p) * mult)} OP · in front of you · loading the far side`); render();
+  }
+  function wire() {
+    const on = (id, f) => { const el = win.querySelector("#" + id); if (el) el.onclick = f; };
+    win.querySelectorAll("[data-page]").forEach(b => b.onclick = () => { S.page = +b.dataset.page; S.removeArm = -1; say("§7" + PAGES[S.page][1]); render(); });
+    win.querySelectorAll("[data-say]").forEach(b => b.onclick = () => { const [a, c] = b.dataset.say.split("|"); say(a, c); });
+    win.querySelectorAll("[data-pt]").forEach(r => { const i = +r.dataset.pt; r.onclick = () => { S.sel = i; S.removeArm = -1; say(`§7Selected §b${POINTS[i].name}`, `§7${far(POINTS[i])} · ${OP(cost(POINTS[i]))} OP`); render(); }; r.ondblclick = () => open(POINTS[i]); r.onkeydown = e => { if (e.key === "Enter") open(POINTS[i]); }; });
+    const qf = win.querySelector("#q"); if (qf) qf.oninput = () => { S.q = qf.value; const pos = qf.selectionStart; render(); const n = win.querySelector("#q"); n.focus(); n.setSelectionRange(pos, pos); };
+    on("b-sort", () => { S.sort = (S.sort + 1) % SORTS.length; say("§7Sorted by " + SORTS[S.sort], "§7Favourites stay on top"); render(); });
+    on("b-open", () => open(POINTS[S.sel]));
+    on("b-fav", () => { const p = POINTS[S.sel]; p.fav = !p.fav; say(p.fav ? `§e★ ${p.name}` : `§7${p.name}: not a favourite`); render(); });
+    on("b-act", () => { const p = POINTS[S.sel], t = T(); if (!isActive(p)) { if (actives().length >= t.pts) return say(`§c${t.name} allows ${t.pts} active`, "§7Make another point not active first"); p.active = true; say(`§a${p.name} is active`, "§7It can be opened now"); } else { p.active = false; say(`§7${p.name}: saved only`, "§7Not deleted; make it active again any time"); } render(); });
+    on("b-home", () => { POINTS.forEach(q => q.home = false); POINTS[S.sel].home = true; say(`§aHome: ${POINTS[S.sel].name}`, "§7Recall home goes here"); render(); });
+    on("b-rm", () => { if (S.removeArm !== S.sel) { S.removeArm = S.sel; say("§eClick ✕ again to remove", `§7${POINTS[S.sel].name}`); render(); return; } const r = POINTS.splice(S.sel, 1)[0]; S.removeArm = -1; S.sel = 0; say(`§cRemoved ${r.name}`, S.set.sync ? "§7Also removed from the home pedestal (auto-sync)" : ""); render(); });
+    const cn = win.querySelector("#capname"); if (cn) cn.oninput = () => { S.capName = cn.value; };
+    win.querySelectorAll("[data-icon]").forEach(b => b.onclick = () => { S.capIcon = +b.dataset.icon; say("§7Icon: §f" + ITEMS[S.capIcon][0]); render(); });
+    on("b-cap", () => {
+      const t = T(), room = actives().length < t.pts;
+      const h = HERE[S.dim]; POINTS.push({ name: S.capName || "Point " + (POINTS.length + 1), dim: S.dim, x: h.x, z: h.z, kind: S.dim === "N" ? "nether" : S.dim === "E" ? "end" : "farm", icon: S.capIcon, used: null, age: 0, active: room });
+      const f = document.getElementById("flash"); f.style.opacity = .8; setTimeout(() => f.style.opacity = 0, 120);
+      say(`§aSaved ${POINTS[POINTS.length - 1].name}`, `§7With a fresh picture${S.set.sync ? " · synced to the home pedestal" : ""}`); S.capName = ""; setTimeout(render, 380);
+    });
+    on("b-retake", () => { const n = nearPoint(); if (n < 0) return say("§7No saved point within 32 blocks"); POINTS[n].age = 0; const f = document.getElementById("flash"); f.style.opacity = .8; setTimeout(() => f.style.opacity = 0, 120); say(`§aNew picture for ${POINTS[n].name}`); });
+    on("a-open", () => open(POINTS[S.sel]));
+    on("a-back", () => open(S.back, "back"));
+    on("a-home", () => open(POINTS.find(q => q.home) || POINTS[0], "home"));
+    on("a-party", () => open(POINTS[S.sel], "party"));
+    on("b-worn", () => { S.worn = !S.worn; say(S.worn ? "§aTablet worn in a Curio slot" : "§7Tablet taken off", S.worn ? "§7Hotkeys work without holding it" : "§7Hotkeys only work while it is held"); render(); });
+    win.querySelectorAll("[data-key]").forEach(b => b.onclick = () => { const k = b.dataset.key, pool = ["B", "V", "N", "H", "G", "J", "K", "Not bound"]; S.keys[k] = pool[(pool.indexOf(S.keys[k]) + 1) % pool.length]; say(`§7Hotkey: §e${S.keys[k]}`, "§8In game this is set in Controls"); render(); });
+    on("b-sync", () => say("§aSynced with Base Pedestal", `§7${POINTS.length} points both ways`));
+    const flip = (id, k, label) => on(id, () => { S.set[k] = !S.set[k]; say(`${S.set[k] ? "§a" : "§7"}${label}: ${S.set[k] ? "on" : "off"}`); render(); });
+    flip("o-sync", "sync", "Auto-sync"); flip("o-link", "link", "Charge from Rift Link"); flip("o-confirm", "confirm", "Ask before other dimension"); flip("o-pics", "pics", "Show pictures"); flip("o-sound", "sound", "Sounds");
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey || e.altKey || !S.worn) return;
+    const k = e.key.toUpperCase();
+    if (k === S.keys.open) { S.page = 0; say("§7Opened with the hotkey", `§8[${k}]`); render(); }
+    else if (k === S.keys.back) open(S.back, "back");
+    else if (k === S.keys.home) open(POINTS.find(q => q.home) || POINTS[0], "home");
+    else if (k === S.keys.wheel) say("§dQuick wheel", "§7Hold " + k + ": favourites in a circle, let go on one to open it");
+  });
+  // tooltips
+  const tip = document.getElementById("tip");
+  document.addEventListener("mousemove", e => { const el = e.target.closest && e.target.closest("[data-tip]"); if (!el || !win.contains(el)) { tip.hidden = true; return; } tip.innerHTML = el.dataset.tip.split("\n").map(mc).join("<br>"); tip.hidden = false; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + "px"; tip.style.top = Math.max(8, Math.min(innerHeight - h - 8, e.clientY - h - 6)) + "px"; });
+  // fit
+  const fit = document.getElementById("fit"), scaler = document.getElementById("scaler");
+  new ResizeObserver(() => { scaler.style.zoom = Math.min(1.2, fit.clientWidth / 680); }).observe(fit);
+  // outside controls
+  function seg(id, items, get, set) { const el = document.getElementById(id); items.forEach(([v, l]) => { const b = document.createElement("button"); b.textContent = l; b.id = id + "-" + v; b.onclick = () => { set(v); [...el.children].forEach(c => c.setAttribute("aria-pressed", c === b)); render(); }; el.appendChild(b); }); [...el.children].forEach((c, i) => c.setAttribute("aria-pressed", items[i][0] === get())); }
+  seg("tiers", TIERS.map((t, i) => [i, t.name]), () => S.tier, v => { S.tier = v; S.charge = Math.min(S.charge, TIERS[v].max * 0.7); S.open = S.open.slice(0, TIERS[v].open); say(`§7${TIERS[v].name} Tablet`, `§7${TIERS[v].pts === Infinity ? "unlimited" : TIERS[v].pts} points · ${TIERS[v].open} portal${TIERS[v].open > 1 ? "s" : ""} at once`); });
+  seg("dims", [["OW", "Overworld"], ["N", "Nether"], ["E", "The End"]], () => S.dim, v => { S.dim = v; S.capName = ""; say(`§7Standing in ${v === "OW" ? "the Overworld" : v === "N" ? "the Nether" : "the End"}`, "§7Distances and costs change with where you stand"); });
+  // tick
+  setInterval(() => {
+    let ch = false;
+    if (S.cd > 0) { S.cd--; if (S.cd % 20 === 0) ch = true; }
+    S.open.forEach(o => { o.t++; if (o.t % 20 === 0) ch = true; });
+    const n = S.open.length; S.open = S.open.filter(o => o.t < o.life); if (S.open.length !== n) { say("§7A portal closed"); ch = true; }
+    if (S.set.link && S.charge < T().max) { S.charge = Math.min(T().max, S.charge + 8_000); }
+    if (ch && S.page !== 1) render();
+  }, 50);
+  render();
+})();
+</script>
