@@ -105,9 +105,14 @@ public final class Soulbound {
                 ItemStack.CODEC.fieldOf("stack").forGetter(Kept::stack)).apply(i, Kept::new));
     }
 
-    /** Pieces waiting for the respawn. Saved with the player (a logout while dead keeps them) and copied on death. */
+    /**
+     * Pieces waiting for the respawn. Saved with the player (a logout while dead keeps them) and copied on death.
+     * NeoForge 26.1's {@code serialize} takes a MapCodec (or an IAttachmentSerializer), not a plain Codec, so the list is
+     * stored under the field "kept".
+     */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<List<Kept>>> KEPT = ATTACHMENTS.register("soulbound_kept",
-            () -> AttachmentType.<List<Kept>>builder(() -> List.of()).serialize(Kept.CODEC.listOf()).copyOnDeath().build());
+            () -> AttachmentType.<List<Kept>>builder(() -> List.of())
+                    .serialize(Kept.CODEC.listOf().fieldOf("kept")).copyOnDeath().build());
 
     public static void register(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, SPEC, MODID + "-soulbound.toml");
