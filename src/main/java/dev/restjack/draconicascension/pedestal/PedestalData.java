@@ -1,0 +1,239 @@
+package dev.restjack.draconicascension.pedestal;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
+/**
+ * Every pedestal's points and settings, saved with the world (overworld data), keyed by the pedestal's UUID. The block
+ * item keeps the UUID, so a broken pedestal gets its points back when placed again; job 07's tablet syncs with this.
+ * A pedestal placed while the original still stands gets a new UUID and a copy of the list ({@link #place}).
+ * Version field for future changes.
+ */
+public final class PedestalData extends SavedData {
+    /** One pedestal. {@code spots}: point id per portal spot (null = empty). */
+    public static final class Entry {
+        public final UUID id;
+        public UUID owner;
+        public String ownerName = "", name = "";
+        public String dim = "minecraft:overworld";
+        public long pos;
+        public int tier, facing = 2, access = PedestalLogic.TEAM;
+        public boolean listed, hold, one, placed;
+        public final List<PedestalPoint> points = new ArrayList<>();
+        public final UUID[] spots = new UUID[PedestalLogic.MAX_SPOTS];
+        /** The point the single portal shows ("One portal" on). */
+        public UUID onePoint;
+
+        Entry(UUID id) {
+            this.id = id;
+        }
+
+        public PedestalPoint point(UUID id) {
+            return PedestalPoint.byId(points, id);
+        }
+
+        /** The point on spot i, or null (empty spot, or its point was deleted). */
+        public PedestalPoint onSpot(int i) {
+            return i < 0 || i >= spots.length ? null : point(spots[i]);
+        }
+
+        public int spotOf(UUID point) {
+            for (int i = 0; i < spots.length; i++) if (point != null && point.equals(spots[i])) return i;
+            return -1;
+        }
+
+        public void removePoint(UUID id) {
+            points.removeIf(p -> p.id.equals(id));
+            for (int i = 0; i < spots.length; i++) if (id.equals(spots[i])) spots[i] = null;
+            if (id.equals(onePoint)) onePoint = null;
+        }
+
+        Entry copyAs(UUID newId) {
+            Entry e = new Entry(newId);
+            e.owner = owner;
+            e.ownerName = ownerName;
+            e.name = name;
+            e.tier = tier;
+            e.facing = facing;
+            e.access = access;
+            e.hold = hold;
+            e.one = one;
+            for (PedestalPoint p : points) e.points.add(p.copy(p.id));
+            System.arraycopy(spots, 0, e.spots, 0, spots.length);
+            e.onePoint = onePoint;
+            return e;
+        }
+
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putString("id", id.toString());
+            if (owner != null) t.putString("owner", owner.toString());
+            t.putString("owner_name", ownerName);
+            t.putString("name", name);
+            t.putString("dim", dim);
+            t.putLong("pos", pos);
+            t.putInt("tier", tier);
+            t.putInt("facing", facing);
+            t.putInt("access", access);
+            t.putBoolean("listed", listed);
+            t.putBoolean("hold", hold);
+            t.putBoolean("one", one);
+            t.putBoolean("placed", placed);
+            if (onePoint != null) t.putString("one_point", onePoint.toString());
+            ListTag l = new ListTag();
+            for (PedestalPoint p : points) l.add(savePoint(p));
+            t.put("points", l);
+            ListTag s = new ListTag();
+            for (UUID u : spots) s.add(net.minecraft.nbt.StringTag.valueOf(u == null ? "" : u.toString()));
+            t.put("spots", s);
+            return t;
+        }
+
+        static Entry load(CompoundTag t) {
+            UUID id = uuid(t.getStringOr("id", ""));
+            if (id == null) return null;
+            Entry e = new Entry(id);
+            e.owner = uuid(t.getStringOr("owner", ""));
+            e.ownerName = t.getStringOr("owner_name", "");
+            e.name = t.getStringOr("name", "");
+            e.dim = t.getStringOr("dim", e.dim);
+            e.pos = t.getLongOr("pos", 0L);
+            e.tier = PedestalLogic.tier(t.getIntOr("tier", 0));
+            e.facing = t.getIntOr("facing", 2);
+            e.access = PedestalLogic.clamp(t.getIntOr("access", PedestalLogic.TEAM), 0, 2);
+            e.listed = t.getBooleanOr("listed", false);
+            e.hold = t.getBooleanOr("hold", false);
+            e.one = t.getBooleanOr("one", false);
+            e.placed = t.getBooleanOr("placed", false);
+            e.onePoint = uuid(t.getStringOr("one_point", ""));
+            t.getList("points").ifPresent(l -> {
+                for (int i = 0; i < l.size(); i++) {
+                    PedestalPoint p = loadPoint(l.getCompoundOrEmpty(i));
+                    if (p != null && e.point(p.id) == null) e.points.add(p);
+                }
+            });
+            t.getList("spots").ifPresent(l -> {
+                for (int i = 0; i < Math.min(l.size(), e.spots.length); i++) e.spots[i] = uuid(l.getStringOr(i, ""));
+            });
+            return e;
+        }
+    }
+
+    static CompoundTag savePoint(PedestalPoint p) {
+        CompoundTag t = new CompoundTag();
+        t.putString("id", p.id.toString());
+        t.putString("name", p.name);
+        t.putDouble("x", p.x);
+        t.putDouble("y", p.y);
+        t.putDouble("z", p.z);
+        t.putString("dim", p.dim);
+        t.putFloat("yaw", p.yaw);
+        t.putFloat("pitch", p.pitch);
+        t.putString("icon", p.icon);
+        t.putBoolean("fav", p.fav);
+        t.putLong("used", p.lastUsed);
+        t.putLong("created", p.created);
+        if (p.pedestal != null) t.putString("pedestal", p.pedestal.toString());
+        return t;
+    }
+
+    static PedestalPoint loadPoint(CompoundTag t) {
+        UUID id = uuid(t.getStringOr("id", ""));
+        if (id == null) return null;
+        PedestalPoint p = new PedestalPoint(id, t.getStringOr("name", ""), t.getDoubleOr("x", 0), t.getDoubleOr("y", 0), t.getDoubleOr("z", 0),
+                t.getStringOr("dim", "minecraft:overworld"), t.getFloatOr("yaw", 0), t.getFloatOr("pitch", 0));
+        p.icon = t.getStringOr("icon", "");
+        p.fav = t.getBooleanOr("fav", false);
+        p.lastUsed = t.getLongOr("used", 0L);
+        p.created = t.getLongOr("created", 0L);
+        p.pedestal = uuid(t.getStringOr("pedestal", ""));
+        return p;
+    }
+
+    public static UUID uuid(String s) {
+        if (s == null || s.isEmpty()) return null;
+        try {
+            return UUID.fromString(s);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static final com.mojang.serialization.Codec<PedestalData> CODEC = CompoundTag.CODEC.xmap(PedestalData::new, PedestalData::save);
+    static final SavedDataType<PedestalData> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "dislocator_pedestals"),
+            () -> new PedestalData(new CompoundTag()), CODEC);
+
+    private final Map<UUID, Entry> entries = new LinkedHashMap<>();
+
+    private PedestalData(CompoundTag tag) {
+        tag.getList("pedestals").ifPresent(l -> {
+            for (int i = 0; i < l.size(); i++) {
+                Entry e = Entry.load(l.getCompoundOrEmpty(i));
+                if (e != null) entries.put(e.id, e);
+            }
+        });
+    }
+
+    private CompoundTag save() {
+        CompoundTag t = new CompoundTag();
+        t.putInt("version", 1);
+        ListTag l = new ListTag();
+        for (Entry e : entries.values()) l.add(e.save());
+        t.put("pedestals", l);
+        return t;
+    }
+
+    public static PedestalData get(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    public Entry get(UUID id) {
+        return id == null ? null : entries.get(id);
+    }
+
+    public Collection<Entry> all() {
+        return entries.values();
+    }
+
+    /**
+     * A pedestal is placed with this item UUID (null = a fresh item). Returns the entry it now uses: the saved one, a
+     * new empty one, or, when the saved one is still standing somewhere else, a copy under a new UUID.
+     */
+    public Entry place(UUID fromItem, String dim, long pos) {
+        Entry e = get(fromItem);
+        if (e == null) e = new Entry(fromItem == null ? UUID.randomUUID() : fromItem);
+        else if (e.placed && !(e.dim.equals(dim) && e.pos == pos)) e = e.copyAs(UUID.randomUUID());
+        e.dim = dim;
+        e.pos = pos;
+        e.placed = true;
+        entries.put(e.id, e);
+        setDirty();
+        return e;
+    }
+
+    /** Broken (the item keeps the UUID): the entry stays so the points come back when it is placed again. */
+    public void broken(UUID id, String dim, long pos) {
+        Entry e = get(id);
+        if (e != null && e.dim.equals(dim) && e.pos == pos) {
+            e.placed = false; // stays listed for when it comes back; the directory skips unplaced pedestals
+            setDirty();
+        }
+    }
+
+    public void changed() {
+        setDirty();
+    }
+}

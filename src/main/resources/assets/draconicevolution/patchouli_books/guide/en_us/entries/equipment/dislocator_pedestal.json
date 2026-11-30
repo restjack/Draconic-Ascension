@@ -1,0 +1,36 @@
+{
+  "name": "Advanced Dislocator Pedestal",
+  "icon": "draconicascension:draconic_dislocator_pedestal",
+  "category": "draconicevolution:equipment",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Opens walk-through portals to your saved points, in a ring 3 blocks around it. They rise from the floor and sink back when closed.$(br2)Spots: Drake $(l)1$() (3 wide, in front), Wyvern $(l)4$() (3 wide), Draconic $(l)8$() (2 wide), Chaotic $(l)10$() (1 wide). All 3 tall. Draconic and Chaotic reach other dimensions."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Points",
+      "text": "Right-click it with a $(l)Dislocator$() (its location) or an $(l)Advanced Dislocator$() (its whole list). The Dislocator stays in your hand.$(br2)$(l)Listed for my team$() lets your team's other pedestals add this one with $(l)Add team pedestals$(); a portal to it opens a return portal there.$(br2)The item keeps the points when broken."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Opening",
+      "text": "Each block of a spot must be air. The far side loads first: nobody goes through until it has. It needs a safe landing and no other team's claim or locked Ward there (a ward counts only while its crystal is loaded). A failed check refunds all the OP.$(br2)Open for 10 s, or longer with $(l)Hold open$(). Mounts, leashed animals and your pets come along."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Power",
+      "text": "Opening: 50,000 OP + 25 per block, x4 to another dimension. Hold open: 20,000 OP/t.$(br2)10M OP buffer: cables, a Crystal Binder link, a Rift channel, or a charged capacitor right-clicked onto it (sneak + empty hand takes it out).$(br2)Redstone 15 while loading or open; comparator 8 / 15. CC: Tweaked peripheral $(l)dislocator_pedestal$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "draconicascension:pedestal/drake_dislocator_pedestal"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Upgrades",
+      "text": "Each tier is made by fusion from the tier below (see JEI), which keeps its points, settings and stored OP.$(br2)Who can use it: Private, Team (default) or Public. Only the owner, their team or an op changes settings.$(br2)Server config: $(l)draconicascension-pedestal.toml$()."
+    }
+  ]
+}

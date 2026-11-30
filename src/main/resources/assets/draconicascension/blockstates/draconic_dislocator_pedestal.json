@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "draconicascension:block/pedestal/draconic"
+    },
+    "facing=east": {
+      "model": "draconicascension:block/pedestal/draconic",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "draconicascension:block/pedestal/draconic",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "draconicascension:block/pedestal/draconic",
+      "y": 270
+    }
+  }
+}

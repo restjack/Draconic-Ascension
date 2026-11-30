@@ -1,0 +1,122 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "draconicevolution:block/portal/portal",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "axis": "x",
+        "open": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "draconicascension:block/pedestal/portal_loading",
+        "y": 90
+      },
+      "when": {
+        "axis": "x",
+        "open": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "draconicevolution:block/portal/portal_wall_z",
+        "x": -90
+      },
+      "when": {
+        "axis": "x",
+        "drawup": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "draconicevolution:block/portal/portal_wall_z",
+        "x": 90
+      },
+      "when": {
+        "axis": "x",
+        "drawdown": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "draconicevolution:block/portal/portal_wall_z"
+      },
+      "when": {
+        "axis": "x",
+        "drawwest": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "draconicevolution:block/portal/portal_wall_z",
+        "x": 180
+      },
+      "when": {
+        "axis": "x",
+        "draweast": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "draconicevolution:block/portal/portal",
+        "x": 90
+      },
+      "when": {
+        "axis": "z",
+        "open": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "draconicascension:block/pedestal/portal_loading"
+      },
+      "when": {
+        "axis": "z",
+        "open": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "draconicevolution:block/portal/portal_wall_y",
+        "x": -90
+      },
+      "when": {
+        "axis": "z",
+        "drawup": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "draconicevolution:block/portal/portal_wall_y",
+        "x": 90
+      },
+      "when": {
+        "axis": "z",
+        "drawdown": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "draconicevolution:block/portal/portal_wall_x",
+        "y": 180
+      },
+      "when": {
+        "axis": "z",
+        "drawwest": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "draconicevolution:block/portal/portal_wall_x"
+      },
+      "when": {
+        "axis": "z",
+        "draweast": "true"
+      }
+    }
+  ]
+}

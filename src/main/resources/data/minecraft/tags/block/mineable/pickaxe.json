@@ -83,6 +83,22 @@
     {
       "id": "draconicascension:chaotic_rift_magnet",
       "required": false
+    },
+    {
+      "id": "draconicascension:drake_dislocator_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_dislocator_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_dislocator_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_dislocator_pedestal",
+      "required": false
     }
   ]
 }

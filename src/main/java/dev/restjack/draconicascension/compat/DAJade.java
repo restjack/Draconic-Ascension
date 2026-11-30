@@ -32,12 +32,14 @@ public class DAJade implements IWailaPlugin {
     public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(Data.INSTANCE, TileFusionConductor.class);
         DAJadeGadgets.register(registration); // Compact Energy Core + Rift Magnet (1.4.0)
+        DAJadePedestal.register(registration); // Advanced Dislocator Pedestal
     }
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(Tip.INSTANCE, FusionConductor.class);
         DAJadeGadgets.registerClient(registration);
+        DAJadePedestal.registerClient(registration);
     }
 
     enum Data implements IServerDataProvider<BlockAccessor> {

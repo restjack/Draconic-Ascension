@@ -1,0 +1,1264 @@
+package dev.restjack.draconicascension.pedestal;
+
+import com.brandon3055.brandonscore.api.power.OPStorage;
+import com.brandon3055.brandonscore.blocks.TileBCore;
+import com.brandon3055.brandonscore.lib.IInteractTile;
+import com.brandon3055.brandonscore.lib.ITilePlaceListener;
+import com.brandon3055.brandonscore.utils.EnergyUtils;
+import com.brandon3055.brandonscore.utils.TargetPos;
+import com.brandon3055.draconicevolution.inventory.ManagedItemHandler;
+import com.brandon3055.draconicevolution.items.tools.BoundDislocator;
+import com.brandon3055.draconicevolution.items.tools.Dislocator;
+import com.brandon3055.draconicevolution.items.tools.DislocatorAdvanced;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.gadget.CrystalPort;
+import dev.restjack.draconicascension.gadget.GadgetNet;
+import dev.restjack.draconicascension.rift.RiftEngine;
+import dev.restjack.draconicascension.rift.RiftTeams;
+import dev.restjack.draconicascension.rift.api.RiftApi;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Advanced Dislocator Pedestal. Its points and settings live in {@link PedestalData} under its UUID (the item keeps
+ * the UUID); this tile holds the power (10M OP buffer fed by cables, Crystal Binder links, a Rift channel and the
+ * capacitor slot) and the portals that are open right now (not saved: they close on a restart).
+ * <p>
+ * Opening a portal: the OP is paid up front, the destination's chunks get a ticket, the portal rises from the floor
+ * as a dark "loading" pane that nobody can enter; once the far side is loaded, allowed (claims, wards) and has a safe
+ * landing it opens. A failed check or a load timeout refunds everything. Points made from another pedestal open a free
+ * return portal there while this one is open.
+ */
+public class PedestalTile extends TileBCore implements IInteractTile, ITilePlaceListener, GadgetNet.Screen,
+        com.brandon3055.draconicevolution.api.energy.ICrystalLink {
+    public static final int LOADING = 0, OPEN = 1, CLOSING = 2;
+    private static final int RISE_TICKS = 4, SINK_TICKS = 3, AVG_TICKS = 100, RETURN_TIMEOUT = 40;
+
+    public final int tier;
+    public final OPStorage opStorage;
+    public final ManagedItemHandler items = new ManagedItemHandler(this, 1);
+    public final ResourceHandler<ItemResource> automation;
+    private final CrystalPort port;
+
+    private UUID id;
+    @Nullable private UUID channel;
+    private long energyLoaded = -1;
+
+    // runtime (server)
+    private final List<Open> open = new ArrayList<>();
+    private final List<Entity[]> queue = new ArrayList<>();
+    private final List<Integer> queueIds = new ArrayList<>();
+    private final Map<UUID, String> errors = new HashMap<>();
+    private final Map<UUID, Long> refusedAt = new HashMap<>();
+    private final long[] inRing = new long[AVG_TICKS];
+    private int ringAt, nextId;
+    private long lastStored = -1, tickIn;
+    private int lastSignal = -1;
+    /** Client copy (synced): loading / open, for the renderer. */
+    private boolean clientLoading, clientOpen;
+
+    /** One portal this pedestal is showing now. */
+    static final class Open {
+        final int id, spot;
+        final boolean ret;
+        UUID point, opener;
+        ServerLevel dest;
+        double x, y, z;
+        float yaw, pitch;
+        BlockPos landing;
+        int state = LOADING, age, left, unpaid, risen, sinkTimer;
+        long paid;
+        UUID ticket;
+        int chunkX, chunkZ;
+        final List<BlockPos> cells = new ArrayList<>();
+        final Set<BlockPos> placed = new HashSet<>();
+        Direction.Axis axis;
+        int width;
+        // two-way: the return portal we asked for, or (ret) when our origin last said it is still open
+        ServerLevel remoteLevel;
+        BlockPos remotePos;
+        int remoteId;
+        long keepAlive;
+
+        Open(int id, int spot, boolean ret) {
+            this.id = id;
+            this.spot = spot;
+            this.ret = ret;
+        }
+    }
+
+    public PedestalTile(BlockPos pos, BlockState state) {
+        super(Pedestals.TILE.get(), pos, state);
+        tier = state.getBlock() instanceof PedestalBlock b ? b.tier : 0;
+        long buffer = tuning().buffer();
+        opStorage = new OPStorage(this, buffer, buffer, 0);
+        port = new CrystalPort(this, opStorage, 1.1);
+        capManager.setInternalManaged("slots", net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, items).saveTile();
+        items.setStackValidator((slot, stack) -> EnergyUtils.canExtractEnergy(stack));
+        items.setContentsChangeListener(slot -> setChanged());
+        automation = items.view((slot, stack) -> EnergyUtils.canExtractEnergy(stack), (slot, stack) -> EnergyUtils.isEmptyOrInvalid(stack));
+    }
+
+    @Override
+    public void setLevel(net.minecraft.world.level.Level level) {
+        super.setLevel(level);
+        items.loadPending();
+    }
+
+    static PedestalLogic.Tuning tuning() {
+        return PedestalConfig.tuning();
+    }
+
+    public UUID id() {
+        return id;
+    }
+
+    public Direction facing() {
+        BlockState s = getBlockState();
+        return s.hasProperty(PedestalBlock.FACING) ? s.getValue(PedestalBlock.FACING) : Direction.NORTH;
+    }
+
+    private ServerLevel server() {
+        return level instanceof ServerLevel sl ? sl : null;
+    }
+
+    private String dim() {
+        return level.dimension().identifier().toString();
+    }
+
+    /** This pedestal's saved entry (server). Made on first use, so a pedestal placed by a machine works too. */
+    @Nullable
+    public PedestalData.Entry entry() {
+        ServerLevel sl = server();
+        if (sl == null) return null;
+        PedestalData data = PedestalData.get(sl.getServer());
+        PedestalData.Entry e = data.get(id);
+        if (e == null || !e.placed || !e.dim.equals(dim()) || e.pos != worldPosition.asLong()) {
+            boolean fresh = e == null;
+            e = data.place(id, dim(), worldPosition.asLong());
+            if (fresh) e.access = tuning().defaultAccess();
+            id = e.id;
+            setChanged();
+        }
+        if (placer != null) claim(e);
+        if (e.tier != tier || e.facing != facing().get2DDataValue()) {
+            e.tier = tier;
+            e.facing = facing().get2DDataValue();
+            data.changed();
+        }
+        return e;
+    }
+
+    private void dataChanged() {
+        ServerLevel sl = server();
+        if (sl != null) PedestalData.get(sl.getServer()).changed();
+    }
+
+    // ------------------------------------------------------------------ access
+
+    public UUID owner() {
+        PedestalData.Entry e = entry();
+        return e == null ? null : e.owner;
+    }
+
+    public boolean mayUse(UUID player) {
+        PedestalData.Entry e = entry();
+        if (e == null || player == null) return false;
+        if (e.owner == null) return true;
+        return PedestalLogic.mayUse(e.access, e.owner.equals(player), RiftTeams.same(level.getServer(), e.owner, player));
+    }
+
+    public boolean mayEdit(ServerPlayer p) {
+        return RiftTeams.mayEdit(owner(), p);
+    }
+
+    // ------------------------------------------------------------------ spots
+
+    List<PedestalLogic.Spot> layout() {
+        PedestalData.Entry e = entry();
+        return PedestalLogic.spots(tuning(), tier, e != null && e.one);
+    }
+
+    public int spotCount() {
+        return layout().size();
+    }
+
+    /** World cells of a spot, bottom row first. */
+    private List<BlockPos> cells(PedestalLogic.Spot spot) {
+        Direction f = facing();
+        List<BlockPos> out = new ArrayList<>();
+        int h = tuning().height();
+        for (int y = 0; y < h; y++)
+            for (int[] c : spot.cells()) {
+                int[] w = PedestalLogic.toWorld(c[0], c[1], f.getStepX(), f.getStepZ());
+                out.add(worldPosition.offset(w[0], y, w[1]));
+            }
+        return out;
+    }
+
+    private Direction.Axis axis(PedestalLogic.Spot spot) {
+        Direction f = facing();
+        boolean spansX = spot.alongRight() ? f.getStepZ() != 0 : f.getStepX() != 0; // right = front turned clockwise
+        return spansX ? Direction.Axis.Z : Direction.Axis.X;
+    }
+
+    @Nullable
+    private Open atSpot(int spot) {
+        for (Open o : open) if (o.spot == spot) return o;
+        return null;
+    }
+
+    @Nullable
+    private Open byId(int id) {
+        for (Open o : open) if (o.id == id) return o;
+        return null;
+    }
+
+    /** A portal cell asks whether it still belongs to an open portal here. */
+    boolean holds(int portal, BlockPos pos) {
+        Open o = byId(portal);
+        return o != null && o.placed.contains(pos);
+    }
+
+    private boolean spotFree(List<BlockPos> cells) {
+        for (BlockPos p : cells) if (!level.isLoaded(p) || !level.getBlockState(p).isAir()) return false;
+        return true;
+    }
+
+    // ------------------------------------------------------------------ opening
+
+    /** Opens the point on spot {@code spot} (in One portal mode: spot 0 shows the picked point). Returns an error key or null. */
+    public String openSpot(int spot, UUID opener) {
+        PedestalData.Entry e = entry();
+        if (e == null) return "error";
+        PedestalPoint p = e.one ? e.point(e.onePoint) : e.onSpot(spot);
+        if (e.one && spot != 0) return "no_spot";
+        if (p == null) return "empty_spot";
+        return open(spot, p, opener);
+    }
+
+    /** Opens a point by id: on its spot, or the single portal in One portal mode. */
+    public String openPoint(UUID point, UUID opener) {
+        PedestalData.Entry e = entry();
+        if (e == null) return "error";
+        PedestalPoint p = e.point(point);
+        if (p == null) return "no_point";
+        if (e.one) {
+            if (atSpot(0) == null) {
+                e.onePoint = p.id;
+                dataChanged();
+            }
+            return open(0, p, opener);
+        }
+        int spot = e.spotOf(p.id);
+        if (spot < 0 || spot >= spotCount()) return "not_on_spot";
+        return open(spot, p, opener);
+    }
+
+    private String open(int spotIndex, PedestalPoint p, UUID opener) {
+        PedestalLogic.Tuning t = tuning();
+        ServerLevel sl = server();
+        if (sl == null) return "error";
+        if (!PedestalConfig.enabled()) return "disabled";
+        if (!mayUse(opener)) return "no_use";
+        List<PedestalLogic.Spot> spots = layout();
+        if (spotIndex < 0 || spotIndex >= spots.size()) return "no_spot";
+        if (atSpot(spotIndex) != null) return "busy";
+        ServerLevel dest = PedestalTravel.level(sl.getServer(), p.dim);
+        if (dest == null) return "no_dim";
+        boolean cross = dest != sl;
+        if (cross && !PedestalLogic.crossDimAllowed(t, tier)) return "no_cross_dim";
+        PedestalLogic.Spot spot = spots.get(spotIndex);
+        List<BlockPos> cells = cells(spot);
+        if (!spotFree(cells)) return "spot_blocked";
+        BlockPos target = PedestalTravel.block(p);
+        if (dest.isOutsideBuildHeight(target)) return "no_landing";
+        // claims are known while unloaded; wards are checked once the far side is loaded
+        if (PedestalTravel.blocked(dest, target, opener, t.respectFtbClaims(), false)) return "blocked";
+        long cost = cost(p);
+        if (opStorage.getOPStored() < cost) return "no_power";
+        opStorage.modifyEnergyStored(-cost);
+        Open o = new Open(++nextId == 0 ? ++nextId : nextId, spotIndex, false);
+        o.point = p.id;
+        o.opener = opener;
+        o.paid = cost;
+        o.dest = dest;
+        o.x = p.x;
+        o.y = p.y;
+        o.z = p.z;
+        o.yaw = p.yaw;
+        o.pitch = p.pitch;
+        o.cells.addAll(cells);
+        o.width = spot.cells().length;
+        o.axis = axis(spot);
+        o.ticket = UUID.randomUUID();
+        o.chunkX = target.getX() >> 4;
+        o.chunkZ = target.getZ() >> 4;
+        PedestalTickets.load(dest, o.ticket, o.chunkX, o.chunkZ, t.ticketRadius(), true);
+        open.add(o);
+        signalChanged();
+        return null;
+    }
+
+    /** OP to open a portal to this point from here. */
+    public long cost(PedestalPoint p) {
+        boolean cross = !p.dim.equals(dim());
+        long d = PedestalLogic.distance(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5, p.x, p.y, p.z);
+        return PedestalLogic.openCost(tuning(), d, cross);
+    }
+
+    /** Average OP coming in per tick over the last 5 s. */
+    public double avgIn() {
+        long s = 0;
+        for (long v : inRing) s += v;
+        return s / (double) AVG_TICKS;
+    }
+
+    /** Seconds until this point can be opened (0 now, -1 not at the current input). */
+    public long secondsUntil(PedestalPoint p) {
+        return PedestalLogic.secondsUntil(cost(p), opStorage.getOPStored(), avgIn(), opStorage.getMaxOPStored());
+    }
+
+    public void closeSpot(int spot) {
+        Open o = atSpot(spot);
+        if (o != null && !o.ret) close(o, null);
+    }
+
+    public void closeAll() {
+        for (Open o : new ArrayList<>(open)) if (!o.ret) close(o, null);
+    }
+
+    private void fail(Open o, String key) {
+        if (o.paid > 0) refund(o.paid);
+        o.paid = 0;
+        tell(o.opener, key, true);
+        close(o, null);
+    }
+
+    private void refund(long op) {
+        // a full refund, even into a full buffer (the cap follows the config again once it is spent)
+        long room = opStorage.getMaxOPStored() - opStorage.getOPStored();
+        if (op > room) opStorage.setCapacity(opStorage.getOPStored() + op);
+        opStorage.modifyEnergyStored(op);
+    }
+
+    /** Starts sinking the portal and lets go of its tickets and its return portal. */
+    private void close(Open o, @Nullable String why) {
+        if (o.state == CLOSING) return;
+        o.state = CLOSING;
+        o.sinkTimer = 0;
+        if (o.ticket != null) PedestalTickets.release(o.dest, o.ticket, o.chunkX, o.chunkZ, tuning().ticketRadius(), tuning().ticketLinger());
+        o.ticket = null;
+        PedestalTile r = remote(o);
+        if (r != null) r.closeReturn(o.remoteId);
+        if (why != null) tell(o.opener, why, true);
+        signalChanged();
+    }
+
+    private void tell(@Nullable UUID player, String key, boolean bad) {
+        if (player == null || level == null) return;
+        ServerPlayer p = level.getServer().getPlayerList().getPlayer(player);
+        if (p != null) p.sendOverlayMessage(Component.translatable("msg.draconicascension.dislocator_pedestal." + key)
+                .withStyle(bad ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE));
+    }
+
+    // ------------------------------------------------------------------ two-way
+
+    @Nullable
+    private PedestalTile remote(Open o) {
+        if (o.remoteLevel == null || o.remotePos == null || !o.remoteLevel.isLoaded(o.remotePos)) return null;
+        return o.remoteLevel.getBlockEntity(o.remotePos) instanceof PedestalTile r ? r : null;
+    }
+
+    /** Where someone coming back to this pedestal arrives: 2 blocks in front, facing it. */
+    BlockPos front() {
+        Direction f = facing();
+        return worldPosition.relative(f, PedestalLogic.PEDESTAL_POINT_DISTANCE);
+    }
+
+    /** A pedestal somewhere opened a portal to us: open a free return portal on our first free spot. 0 = none. */
+    int openReturn(ServerLevel originLevel, BlockPos originFront, float yaw) {
+        ServerLevel sl = server();
+        if (sl == null || !PedestalConfig.enabled()) return 0;
+        List<PedestalLogic.Spot> spots = layout();
+        for (PedestalLogic.Spot spot : spots) {
+            if (atSpot(spot.index()) != null) continue;
+            List<BlockPos> cells = cells(spot);
+            if (!spotFree(cells)) continue;
+            Open o = new Open(++nextId == 0 ? ++nextId : nextId, spot.index(), true);
+            o.dest = originLevel;
+            o.x = originFront.getX() + 0.5;
+            o.y = originFront.getY();
+            o.z = originFront.getZ() + 0.5;
+            o.yaw = yaw;
+            o.cells.addAll(cells);
+            o.width = spot.cells().length;
+            o.axis = axis(spot);
+            o.keepAlive = sl.getGameTime();
+            open.add(o);
+            signalChanged();
+            return o.id;
+        }
+        return 0;
+    }
+
+    boolean keepReturn(int id) {
+        Open o = byId(id);
+        if (o == null || !o.ret) return false;
+        o.keepAlive = level.getGameTime();
+        return true;
+    }
+
+    void closeReturn(int id) {
+        Open o = byId(id);
+        if (o != null && o.ret) close(o, null);
+    }
+
+    // ------------------------------------------------------------------ tick
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(level instanceof ServerLevel sl)) return;
+        if (id == null || onInterval(20)) entry(); // not in onLoad: a placed item's UUID arrives after that
+        PedestalLogic.Tuning t = tuning();
+        if (opStorage.getMaxOPStored() != t.buffer()) opStorage.setCapacity(Math.max(t.buffer(), opStorage.getOPStored()));
+        long start = opStorage.getOPStored();
+        tickIn = lastStored < 0 ? 0 : Math.max(0, start - lastStored);
+        port.tick();
+        feed(t);
+        travel(t);
+        for (Open o : new ArrayList<>(open)) step(sl, o, t);
+        inRing[ringAt] = tickIn;
+        ringAt = (ringAt + 1) % AVG_TICKS;
+        lastStored = opStorage.getOPStored();
+        int sig = signalKey();
+        if (sig != lastSignal) {
+            lastSignal = sig;
+            signalChanged();
+        }
+        if (onInterval(20)) refusedAt.values().removeIf(v -> sl.getGameTime() - v > 200);
+    }
+
+    private int signalKey() {
+        return PedestalLogic.comparator(anyState(LOADING), anyState(OPEN));
+    }
+
+    private boolean anyState(int state) {
+        for (Open o : open) if (o.state == state) return true;
+        return false;
+    }
+
+    public int redstone() {
+        if (level != null && level.isClientSide()) return PedestalLogic.redstone(clientLoading, clientOpen);
+        return PedestalLogic.redstone(anyState(LOADING), anyState(OPEN));
+    }
+
+    public int comparator() {
+        if (level != null && level.isClientSide()) return PedestalLogic.comparator(clientLoading, clientOpen);
+        return PedestalLogic.comparator(anyState(LOADING), anyState(OPEN));
+    }
+
+    public boolean anyLoading() {
+        return level != null && level.isClientSide() ? clientLoading : anyState(LOADING);
+    }
+
+    public boolean anyOpen() {
+        return level != null && level.isClientSide() ? clientOpen : anyState(OPEN);
+    }
+
+    private void signalChanged() {
+        if (level == null) return;
+        level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+        level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        updateBlock();
+    }
+
+    /** Capacitor slot and Rift channel top the buffer up, each up to its feed rate. */
+    private void feed(PedestalLogic.Tuning t) {
+        long room = opStorage.getMaxOPStored() - opStorage.getOPStored();
+        ItemStack cap = items.getStackInSlot(0);
+        if (room > 0 && !cap.isEmpty() && t.capacitorFeed() > 0) {
+            long got = EnergyUtils.extractEnergy(cap, Math.min(room, t.capacitorFeed()), false);
+            if (got > 0) {
+                opStorage.modifyEnergyStored(got);
+                items.setStackInSlot(0, cap); // components changed in place: mark the slot dirty
+                tickIn += got;
+                room -= got;
+            }
+        }
+        if (room > 0 && channel != null && t.riftFeed() > 0) {
+            long got = Math.max(0, RiftApi.channels().draw(channel, Math.min(room, t.riftFeed()), access(), false));
+            if (got > 0) {
+                opStorage.modifyEnergyStored(Math.min(got, opStorage.getMaxOPStored() - opStorage.getOPStored()));
+                tickIn += got;
+            }
+        }
+    }
+
+    RiftApi.Access access() {
+        UUID o = owner();
+        return new RiftApi.Access(o == null ? new UUID(0, 0) : o, level.dimension(), worldPosition, RiftApi.Purpose.BLOCK, tier + 1, false);
+    }
+
+    private void step(ServerLevel sl, Open o, PedestalLogic.Tuning t) {
+        o.age++;
+        if (o.state == CLOSING) {
+            if (++o.sinkTimer < SINK_TICKS && !o.placed.isEmpty()) return;
+            o.sinkTimer = 0;
+            if (!sinkRow(o)) {
+                open.remove(o);
+                signalChanged();
+            }
+            return;
+        }
+        rise(o);
+        if (o.ret) {
+            if (sl.getGameTime() - o.keepAlive > RETURN_TIMEOUT) {
+                close(o, null);
+                return;
+            }
+            if (o.state == LOADING) {
+                BlockPos target = BlockPos.containing(o.x, o.y, o.z);
+                if (!PedestalTravel.loaded(o.dest, target)) return;
+                o.landing = PedestalTravel.landing(o.dest, point(o), t);
+                if (o.landing == null) {
+                    close(o, null);
+                    return;
+                }
+                setOpen(o);
+            }
+            return;
+        }
+        if (o.state == LOADING) {
+            if (o.age > t.loadTimeout()) {
+                fail(o, "timeout");
+                return;
+            }
+            BlockPos target = BlockPos.containing(o.x, o.y + 1e-6, o.z);
+            if (!PedestalTravel.loaded(o.dest, target)) return;
+            if (PedestalTravel.blocked(o.dest, target, o.opener, t.respectFtbClaims(), t.respectWards())) {
+                fail(o, "blocked");
+                return;
+            }
+            o.landing = PedestalTravel.landing(o.dest, point(o), t);
+            if (o.landing == null) {
+                fail(o, "no_landing");
+                return;
+            }
+            o.paid = 0; // spent: no refund from here on
+            o.left = t.openTicks()[PedestalLogic.tier(tier)];
+            setOpen(o);
+            twoWay(o);
+            tell(o.opener, "opened", false);
+            return;
+        }
+        // OPEN
+        PedestalData.Entry e = entry();
+        PedestalTile r = remote(o);
+        if (r != null) r.keepReturn(o.remoteId);
+        if (e != null && e.hold) {
+            long fee = t.holdOpenPerTick();
+            boolean paid = opStorage.getOPStored() >= fee;
+            if (paid) opStorage.modifyEnergyStored(-fee);
+            int before = o.unpaid;
+            o.unpaid = PedestalLogic.holdStep(o.unpaid, paid);
+            if (before == 0 && o.unpaid == 1) tell(o.opener, "hold_low", true);
+            if (PedestalLogic.holdExpired(o.unpaid)) close(o, "hold_dry");
+        } else if (--o.left <= 0) close(o, null);
+    }
+
+    private PedestalPoint point(Open o) {
+        PedestalPoint p = new PedestalPoint(new UUID(0, 0), "", o.x, o.y, o.z, o.dest.dimension().identifier().toString(), o.yaw, o.pitch);
+        return p;
+    }
+
+    /** Points made from another pedestal: open a return portal there, pointing back to our front. */
+    private void twoWay(Open o) {
+        PedestalData.Entry e = entry();
+        PedestalPoint p = e == null ? null : e.point(o.point);
+        if (p == null || p.pedestal == null || p.pedestal.equals(id)) return;
+        PedestalData.Entry other = PedestalData.get(level.getServer()).get(p.pedestal);
+        if (other == null || !other.placed || !other.dim.equals(o.dest.dimension().identifier().toString())) return;
+        BlockPos at = BlockPos.of(other.pos);
+        if (!o.dest.isLoaded(at) || !(o.dest.getBlockEntity(at) instanceof PedestalTile r)) return;
+        int rid = r.openReturn((ServerLevel) level, front(), facing().getOpposite().toYRot());
+        if (rid == 0) return;
+        o.remoteLevel = o.dest;
+        o.remotePos = at;
+        o.remoteId = rid;
+    }
+
+    private void setOpen(Open o) {
+        o.state = OPEN;
+        for (BlockPos p : o.placed) {
+            BlockState s = level.getBlockState(p);
+            if (s.getBlock() instanceof PedestalPortalBlock) level.setBlock(p, s.setValue(PedestalPortalBlock.OPEN, true), 3);
+        }
+        signalChanged();
+    }
+
+    /** Places the next row of portal cells (bottom first) every few ticks. Never replaces anything that is not air. */
+    private void rise(Open o) {
+        int rows = o.cells.size() / Math.max(1, o.width);
+        if (o.risen >= rows || o.age < o.risen * RISE_TICKS) return;
+        int row = o.risen++;
+        Set<BlockPos> all = new HashSet<>(o.cells);
+        for (int i = 0; i < o.width; i++) {
+            BlockPos p = o.cells.get(row * o.width + i);
+            if (!level.isLoaded(p) || !level.getBlockState(p).isAir()) continue;
+            level.setBlock(p, portalState(o, p, all), 3);
+            if (level.getBlockEntity(p) instanceof PedestalPortalTile pt) pt.link(worldPosition, o.id);
+            o.placed.add(p);
+        }
+    }
+
+    private BlockState portalState(Open o, BlockPos p, Set<BlockPos> all) {
+        boolean spansX = o.axis == Direction.Axis.Z;
+        // DE's edge flags: X-axis portals use south/north for "east/west"
+        BlockPos east = spansX ? p.east() : p.south(), west = spansX ? p.west() : p.north();
+        return Pedestals.PORTAL.get().defaultBlockState()
+                .setValue(PedestalPortalBlock.AXIS, o.axis)
+                .setValue(PedestalPortalBlock.OPEN, o.state == OPEN)
+                .setValue(PedestalPortalBlock.DRAW_UP, !all.contains(p.above()))
+                .setValue(PedestalPortalBlock.DRAW_DOWN, !all.contains(p.below()))
+                .setValue(PedestalPortalBlock.DRAW_EAST, !all.contains(east))
+                .setValue(PedestalPortalBlock.DRAW_WEST, !all.contains(west));
+    }
+
+    /** Removes the top row that is still there. False when nothing is left. */
+    private boolean sinkRow(Open o) {
+        if (o.placed.isEmpty()) return false;
+        int top = Integer.MIN_VALUE;
+        for (BlockPos p : o.placed) top = Math.max(top, p.getY());
+        for (BlockPos p : new ArrayList<>(o.placed)) {
+            if (p.getY() != top) continue;
+            removeCell(p);
+            o.placed.remove(p);
+        }
+        return !o.placed.isEmpty();
+    }
+
+    private void removeCell(BlockPos p) {
+        if (level.isLoaded(p) && level.getBlockState(p).getBlock() instanceof PedestalPortalBlock) level.removeBlock(p, false);
+    }
+
+    /** Everything goes at once (broken, unloaded): cells, tickets, return portals. */
+    private void dropAll(boolean editBlocks) {
+        for (Open o : open) {
+            if (o.ticket != null && o.dest != null) PedestalTickets.release(o.dest, o.ticket, o.chunkX, o.chunkZ, tuning().ticketRadius(), 0);
+            o.ticket = null;
+            if (o.paid > 0) refund(o.paid);
+            o.paid = 0;
+            PedestalTile r = remote(o);
+            if (r != null) r.closeReturn(o.remoteId);
+            if (editBlocks) for (BlockPos p : o.placed) removeCell(p);
+        }
+        open.clear();
+        queue.clear();
+        queueIds.clear();
+    }
+
+    // ------------------------------------------------------------------ going through
+
+    /** An entity is inside one of our open portal cells (server). Queued; sent on our next tick (DE's portal does the same). */
+    void entered(Entity entity, int portal) {
+        Open o = byId(portal);
+        if (o == null || o.state != OPEN || o.landing == null || !entity.isAlive()) return;
+        for (Entity[] q : queue) if (q[0] == entity) return;
+        if (entity instanceof ServerPlayer p) {
+            if (p.isSpectator()) return;
+            if (!mayUse(p.getUUID())) {
+                long now = level.getGameTime();
+                if (now - refusedAt.getOrDefault(p.getUUID(), -100L) > 40) {
+                    refusedAt.put(p.getUUID(), now);
+                    p.sendOverlayMessage(Component.translatable("msg.draconicascension.dislocator_pedestal.no_use").withStyle(ChatFormatting.RED));
+                }
+                return;
+            }
+            if (PedestalTravel.coolingDown(p) || p.isOnPortalCooldown()) {
+                p.setPortalCooldown();
+                return;
+            }
+        } else {
+            if (!tuning().allowMobs() || !(entity instanceof Mob m) || m.isPassenger() || m.isVehicle() || m.isLeashed()) return;
+            if (entity.isOnPortalCooldown()) {
+                entity.setPortalCooldown();
+                return;
+            }
+        }
+        queue.add(new Entity[]{entity});
+        queueIds.add(portal);
+    }
+
+    private void travel(PedestalLogic.Tuning t) {
+        if (queue.isEmpty()) return;
+        List<Entity[]> q = new ArrayList<>(queue);
+        List<Integer> ids = new ArrayList<>(queueIds);
+        queue.clear();
+        queueIds.clear();
+        for (int i = 0; i < q.size(); i++) {
+            Entity en = q.get(i)[0];
+            Open o = byId(ids.get(i));
+            if (o == null || o.state != OPEN || !en.isAlive() || en.level() != level) continue;
+            if (!PedestalTravel.loaded(o.dest, o.landing)) continue;
+            PedestalTravel.send(en, o.dest, o.landing, o.yaw, o.pitch, t);
+            PedestalData.Entry e = entry();
+            PedestalPoint p = e == null ? null : e.point(o.point);
+            if (p != null) {
+                p.lastUsed = System.currentTimeMillis();
+                dataChanged();
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ points
+
+    /** Imports a Dislocator's location(s). Returns how many points were added, or -1 (refused, message sent). */
+    int importDislocator(ServerPlayer sp, ItemStack held) {
+        PedestalData.Entry e = entry();
+        if (e == null) return -1;
+        String k = "msg.draconicascension.dislocator_pedestal.";
+        if (held.getItem() instanceof BoundDislocator) {
+            sp.sendOverlayMessage(Component.translatable(k + "bound").withStyle(ChatFormatting.RED));
+            return -1;
+        }
+        List<PedestalPoint> add = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        if (held.getItem() instanceof DislocatorAdvanced adv) {
+            for (DislocatorAdvanced.DislocatorTarget target : adv.getTargetList(held)) {
+                PedestalPoint p = fromTarget(target.getPos(), target.getName(), now);
+                if (p != null) add.add(p);
+            }
+        } else if (held.getItem() instanceof Dislocator d) {
+            PedestalPoint p = fromTarget(d.getTargetPos(held, level), held.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)
+                    ? held.getHoverName().getString() : Component.translatable(k + "dislocator_point").getString(), now);
+            if (p != null) add.add(p);
+        }
+        if (add.isEmpty()) {
+            sp.sendOverlayMessage(Component.translatable(k + "nothing_to_add").withStyle(ChatFormatting.RED));
+            return -1;
+        }
+        int n = addPoints(e, add);
+        sp.sendOverlayMessage(Component.translatable(k + "added", n, add.size() - n).withStyle(ChatFormatting.LIGHT_PURPLE));
+        return n;
+    }
+
+    private static PedestalPoint fromTarget(@Nullable TargetPos tp, String name, long now) {
+        if (tp == null || tp.getDimension() == null || tp.getPos() == null) return null;
+        PedestalPoint p = new PedestalPoint(UUID.randomUUID(), name, tp.getX(), tp.getY(), tp.getZ(), tp.getDimension().identifier().toString(),
+                tp.getYaw(), tp.getPitch());
+        p.created = now;
+        return p;
+    }
+
+    /** Adds points (same place skipped, names made unique, the config's cap), fills empty spots. Returns how many. */
+    private int addPoints(PedestalData.Entry e, List<PedestalPoint> add) {
+        List<PedestalPoint> fresh = new ArrayList<>();
+        for (PedestalPoint p : add) {
+            if (PedestalPoint.contains(e.points, p) || PedestalPoint.contains(fresh, p)) continue;
+            p.name = PedestalPoint.uniqueName(concat(e.points, fresh), p.name);
+            fresh.add(p);
+        }
+        int n = PedestalPoint.addAll(e.points, fresh, tuning().maxPoints());
+        // new points go onto empty spots, so a fresh pedestal works at once
+        int spots = PedestalLogic.spots(tuning(), tier, false).size();
+        for (PedestalPoint p : fresh) {
+            if (e.point(p.id) == null || e.spotOf(p.id) >= 0) continue;
+            for (int i = 0; i < spots; i++)
+                if (e.onSpot(i) == null) {
+                    e.spots[i] = p.id;
+                    break;
+                }
+            if (e.onePoint == null) e.onePoint = p.id;
+        }
+        dataChanged();
+        return n;
+    }
+
+    private static List<PedestalPoint> concat(List<PedestalPoint> a, List<PedestalPoint> b) {
+        List<PedestalPoint> out = new ArrayList<>(a);
+        out.addAll(b);
+        return out;
+    }
+
+    /** "Add from team pedestals": every listed pedestal of the player's team (not this one) as a point in front of it. */
+    int addTeamPedestals(ServerPlayer sp) {
+        PedestalData.Entry e = entry();
+        if (e == null) return 0;
+        List<PedestalPoint> add = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        for (PedestalData.Entry o : PedestalData.get(level.getServer()).all()) {
+            if (o.id.equals(e.id) || !o.placed || !o.listed || o.owner == null) continue;
+            if (!RiftTeams.same(level.getServer(), o.owner, sp.getUUID())) continue;
+            Direction f = Direction.from2DDataValue(o.facing);
+            BlockPos at = BlockPos.of(o.pos).relative(f, PedestalLogic.PEDESTAL_POINT_DISTANCE);
+            String name = o.name.isEmpty() ? Component.translatable("msg.draconicascension.dislocator_pedestal.pedestal_point",
+                    o.ownerName).getString() : o.name;
+            PedestalPoint p = new PedestalPoint(UUID.randomUUID(), name, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, o.dim,
+                    f.getOpposite().toYRot(), 0);
+            p.pedestal = o.id;
+            p.created = now;
+            add.add(p);
+        }
+        return addPoints(e, add);
+    }
+
+    // ------------------------------------------------------------------ interaction
+
+    /** Placer, applied once the item's UUID has arrived (BlockItem applies components after this call). */
+    @Nullable private Player placer;
+
+    @Override
+    public void onTilePlaced(BlockPlaceContext context, BlockState state) {
+        if (level instanceof ServerLevel) placer = context.getPlayer();
+    }
+
+    /** The placer becomes the owner (also of a pedestal carried as an item); a restored one says so. */
+    private void claim(PedestalData.Entry e) {
+        Player p = placer;
+        placer = null;
+        if (p == null) return;
+        if (e.owner == null || !e.owner.equals(p.getUUID()) || !e.ownerName.equals(p.getGameProfile().name())) {
+            e.owner = p.getUUID();
+            e.ownerName = p.getGameProfile().name();
+            dataChanged();
+        }
+        if (!e.points.isEmpty() && p instanceof ServerPlayer sp)
+            sp.sendSystemMessage(Component.translatable("msg.draconicascension.dislocator_pedestal.restored", e.points.size()).withStyle(ChatFormatting.LIGHT_PURPLE));
+    }
+
+    @Override
+    public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        ItemStack held = player.getItemInHand(hand);
+        boolean dislocator = held.getItem() instanceof Dislocator;
+        boolean capacitor = !dislocator && !held.isEmpty() && EnergyUtils.canExtractEnergy(held);
+        boolean takeOut = held.isEmpty() && player.isShiftKeyDown();
+        if (!(player instanceof ServerPlayer sp)) {
+            if (hand == InteractionHand.MAIN_HAND && !dislocator && !capacitor && !takeOut) Pedestals.openScreen.accept(worldPosition);
+            return InteractionResult.SUCCESS;
+        }
+        String k = "msg.draconicascension.dislocator_pedestal.";
+        if (dislocator || capacitor || takeOut) {
+            if (!mayEdit(sp)) {
+                sp.sendOverlayMessage(Component.translatable(k + "not_owner", ownerName()).withStyle(ChatFormatting.RED));
+                return InteractionResult.CONSUME;
+            }
+            if (dislocator) importDislocator(sp, held); // the Dislocator stays in the hand ("handed back")
+            else if (capacitor) {
+                if (!items.getStackInSlot(0).isEmpty()) sp.sendOverlayMessage(Component.translatable(k + "slot_full").withStyle(ChatFormatting.RED));
+                else {
+                    items.setStackInSlot(0, held.split(1));
+                    sp.sendOverlayMessage(Component.translatable(k + "capacitor_in").withStyle(ChatFormatting.LIGHT_PURPLE));
+                }
+            } else {
+                ItemStack out = items.getStackInSlot(0);
+                if (!out.isEmpty()) {
+                    items.setStackInSlot(0, ItemStack.EMPTY);
+                    if (!sp.getInventory().add(out)) sp.drop(out, false);
+                    sp.sendOverlayMessage(Component.translatable(k + "capacitor_out").withStyle(ChatFormatting.LIGHT_PURPLE));
+                }
+            }
+            return InteractionResult.CONSUME;
+        }
+        if (hand == InteractionHand.MAIN_HAND) entry(); // make sure the entry exists before the screen asks
+        return InteractionResult.CONSUME;
+    }
+
+    public String ownerName() {
+        PedestalData.Entry e = entry();
+        return e == null ? "" : e.ownerName;
+    }
+
+    // ------------------------------------------------------------------ screen (GadgetNet, JSON both ways)
+
+    private static final int SCREEN_POINTS = 100;
+
+    @Override
+    public JsonObject screenState(ServerPlayer viewer) {
+        JsonObject o = new JsonObject();
+        o.addProperty("x", worldPosition.getX());
+        o.addProperty("y", worldPosition.getY());
+        o.addProperty("z", worldPosition.getZ());
+        o.addProperty("t", tier);
+        o.addProperty("e", opStorage.getOPStored());
+        o.addProperty("m", opStorage.getMaxOPStored());
+        o.addProperty("in", Math.round(avgIn()));
+        PedestalData.Entry e = entry();
+        if (e == null) return o;
+        PedestalLogic.Tuning t = tuning();
+        o.addProperty("name", e.name);
+        o.addProperty("owner", e.ownerName);
+        o.addProperty("edit", mayEdit(viewer));
+        o.addProperty("use", mayUse(viewer.getUUID()));
+        o.addProperty("access", e.access);
+        o.addProperty("listed", e.listed);
+        o.addProperty("hold", e.hold);
+        o.addProperty("one", e.one);
+        o.addProperty("onep", e.onePoint == null ? "" : e.onePoint.toString());
+        o.addProperty("holdcost", t.holdOpenPerTick());
+        o.addProperty("cross", PedestalLogic.crossDimAllowed(t, tier));
+        o.addProperty("cap", !items.getStackInSlot(0).isEmpty());
+        o.addProperty("np", e.points.size());
+        JsonArray pts = new JsonArray();
+        for (int i = 0; i < Math.min(SCREEN_POINTS, e.points.size()); i++) {
+            PedestalPoint p = e.points.get(i);
+            JsonObject j = new JsonObject();
+            j.addProperty("id", p.id.toString());
+            j.addProperty("n", p.name);
+            j.addProperty("d", p.dim);
+            j.addProperty("px", p.bx());
+            j.addProperty("py", p.by());
+            j.addProperty("pz", p.bz());
+            j.addProperty("c", cost(p));
+            j.addProperty("eta", secondsUntil(p));
+            j.addProperty("ped", p.pedestal != null);
+            pts.add(j);
+        }
+        o.add("pts", pts);
+        JsonArray spots = new JsonArray();
+        int n = spotCount();
+        for (int i = 0; i < n; i++) {
+            JsonObject s = new JsonObject();
+            PedestalPoint p = e.one ? e.point(e.onePoint) : e.onSpot(i);
+            s.addProperty("p", p == null ? "" : p.id.toString());
+            Open op = atSpot(i);
+            s.addProperty("st", op == null ? -1 : op.state);
+            s.addProperty("ret", op != null && op.ret);
+            s.addProperty("left", op == null ? 0 : (e.hold && !op.ret ? -1 : Math.max(0, op.left) / 20));
+            s.addProperty("warn", op != null && op.unpaid > 0);
+            spots.add(s);
+        }
+        o.add("spots", spots);
+        // Rift channel picker (like the Rift Charger): channels the owner may draw from
+        JsonArray chans = new JsonArray();
+        UUID drawer = e.owner == null ? viewer.getUUID() : e.owner;
+        for (RiftApi.ChannelView v : RiftApi.channels().visibleTo(viewer)) {
+            if (!RiftApi.channels().canDraw(v.id(), drawer)) continue;
+            JsonObject c = new JsonObject();
+            c.addProperty("id", v.id().toString());
+            c.addProperty("n", v.name());
+            c.addProperty("c", v.color());
+            chans.add(c);
+        }
+        o.add("chans", chans);
+        o.addProperty("ch", channel == null ? "" : channel.toString());
+        o.addProperty("chn", channel == null ? "" : RiftApi.channels().view(channel).map(RiftApi.ChannelView::name).orElse("?"));
+        o.addProperty("links", port.links().size());
+        String err = errors.remove(viewer.getUUID());
+        if (err != null) o.addProperty("err", err);
+        return o;
+    }
+
+    @Override
+    public void action(ServerPlayer player, JsonObject msg) {
+        String a = msg.get("a").getAsString();
+        if (a.equals("get")) return;
+        String err = act(player, a, msg);
+        if (err != null) errors.put(player.getUUID(), err);
+    }
+
+    /** One screen action, validated here (job 06's screen uses the same actions). Returns an error key or null. */
+    String act(ServerPlayer player, String a, JsonObject msg) {
+        PedestalData.Entry e = entry();
+        if (e == null) return "error";
+        switch (a) {
+            case "open" -> {
+                return openSpot(msg.get("s").getAsInt(), player.getUUID());
+            }
+            case "openp" -> {
+                UUID p = PedestalData.uuid(msg.get("p").getAsString());
+                return p == null ? "no_point" : openPoint(p, player.getUUID());
+            }
+            case "close" -> {
+                if (!mayUse(player.getUUID())) return "no_use";
+                closeSpot(msg.get("s").getAsInt());
+                return null;
+            }
+            case "closeall" -> {
+                if (!mayUse(player.getUUID())) return "no_use";
+                closeAll();
+                return null;
+            }
+            default -> {}
+        }
+        if (!mayEdit(player)) return "no_edit";
+        if (e.owner == null) { // placed by a machine: the first editor claims it
+            e.owner = player.getUUID();
+            e.ownerName = player.getGameProfile().name();
+        }
+        switch (a) {
+            case "spot" -> {
+                int s = msg.get("s").getAsInt();
+                if (s < 0 || s >= PedestalLogic.spots(tuning(), tier, false).size()) return "no_spot";
+                UUID p = PedestalData.uuid(msg.get("p").getAsString());
+                if (p != null && e.point(p) == null) return "no_point";
+                if (p != null) {
+                    int was = e.spotOf(p);
+                    if (was >= 0) e.spots[was] = e.spots[s]; // swap
+                }
+                e.spots[s] = p;
+            }
+            case "onep" -> {
+                UUID p = PedestalData.uuid(msg.get("p").getAsString());
+                if (p != null && e.point(p) == null) return "no_point";
+                e.onePoint = p;
+            }
+            case "hold" -> e.hold = !e.hold;
+            case "one" -> {
+                closeAll();
+                e.one = !e.one;
+            }
+            case "access" -> e.access = Math.floorMod(e.access + (msg.has("d") && msg.get("d").getAsInt() < 0 ? -1 : 1), 3);
+            case "listed" -> e.listed = !e.listed;
+            case "addteam" -> {
+                int n = addTeamPedestals(player);
+                errors.put(player.getUUID(), "added_team:" + n);
+            }
+            case "name" -> {
+                String v = msg.get("v").getAsString().strip();
+                e.name = v.substring(0, Math.min(32, v.length()));
+            }
+            case "rename" -> {
+                PedestalPoint p = e.point(PedestalData.uuid(msg.get("p").getAsString()));
+                if (p == null) return "no_point";
+                List<PedestalPoint> others = new ArrayList<>(e.points);
+                others.remove(p);
+                p.name = PedestalPoint.uniqueName(others, msg.get("v").getAsString());
+            }
+            case "delete" -> {
+                UUID p = PedestalData.uuid(msg.get("p").getAsString());
+                if (p == null || e.point(p) == null) return "no_point";
+                for (Open o : new ArrayList<>(open)) if (p.equals(o.point)) close(o, null);
+                e.removePoint(p);
+            }
+            case "fav" -> {
+                PedestalPoint p = e.point(PedestalData.uuid(msg.get("p").getAsString()));
+                if (p == null) return "no_point";
+                p.fav = !p.fav;
+            }
+            case "icon" -> {
+                PedestalPoint p = e.point(PedestalData.uuid(msg.get("p").getAsString()));
+                if (p == null) return "no_point";
+                String v = msg.get("v").getAsString();
+                p.icon = v.length() > 100 ? "" : v;
+            }
+            case "ch" -> {
+                String v = msg.get("v").getAsString();
+                if (v.isEmpty()) channel = null;
+                else {
+                    UUID c = PedestalData.uuid(v);
+                    if (c == null) return "bad_channel";
+                    if (!RiftApi.channels().canDraw(c, e.owner == null ? player.getUUID() : e.owner)) return "channel_denied";
+                    channel = c;
+                }
+                setChanged();
+            }
+            default -> {
+                return null;
+            }
+        }
+        dataChanged();
+        return null;
+    }
+
+    // ------------------------------------------------------------------ computers (acts as the owner)
+
+    public String computerOpen(String pointName) {
+        PedestalData.Entry e = entry();
+        if (e == null) return "error";
+        PedestalPoint p = PedestalPoint.byName(e.points, pointName);
+        if (p == null) return "no_point";
+        return openPoint(p.id, e.owner);
+    }
+
+    public String computerOpenSpot(int spot) {
+        PedestalData.Entry e = entry();
+        return e == null ? "error" : openSpot(spot, e.owner);
+    }
+
+    /** "open" when any portal is open, else "loading" when one is loading, else "idle". */
+    public String status() {
+        if (anyState(OPEN)) return "open";
+        if (anyState(LOADING)) return "loading";
+        return "idle";
+    }
+
+    /** For computers: each spot's point name ("" = empty) and state ("idle", "loading", "open", "closing"). */
+    public List<Map<String, Object>> spotInfo() {
+        List<Map<String, Object>> out = new ArrayList<>();
+        PedestalData.Entry e = entry();
+        if (e == null) return out;
+        String[] st = {"loading", "open", "closing"};
+        for (int i = 0; i < spotCount(); i++) {
+            PedestalPoint p = e.one ? e.point(e.onePoint) : e.onSpot(i);
+            Open o = atSpot(i);
+            Map<String, Object> m = new HashMap<>();
+            m.put("spot", i + 1);
+            m.put("point", p == null ? "" : p.name);
+            m.put("state", o == null ? "idle" : st[o.state]);
+            m.put("returnPortal", o != null && o.ret);
+            out.add(m);
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ lifecycle
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        if (level instanceof ServerLevel) dropAll(false); // the cells remove themselves once they can't find us
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level instanceof ServerLevel) dropAll(false);
+    }
+
+    /** Broken: portals go, the capacitor drops, the saved entry waits for the item to be placed again. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel sl) {
+            dropAll(true);
+            ItemStack s = items.getStackInSlot(0);
+            if (!s.isEmpty()) Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, s.copy());
+            items.setStackInSlot(0, ItemStack.EMPTY);
+            if (id != null) PedestalData.get(sl.getServer()).broken(id, dim(), pos.asLong());
+        }
+        super.preRemoveSideEffects(pos, state);
+    }
+
+    // ------------------------------------------------------------------ save + item
+
+    private CompoundTag itemTag() {
+        CompoundTag t = new CompoundTag();
+        if (id != null) t.putString("id", id.toString());
+        t.putLong("e", opStorage.getOPStored());
+        if (channel != null) t.putString("ch", channel.toString());
+        return t;
+    }
+
+    private void readItemTag(CompoundTag t) {
+        UUID u = PedestalData.uuid(t.getStringOr("id", ""));
+        if (u != null) id = u;
+        long e = Math.max(0, t.getLongOr("e", 0L));
+        opStorage.setCapacity(Math.max(tuning().buffer(), e));
+        opStorage.modifyEnergyStored(e - opStorage.getOPStored());
+        UUID c = PedestalData.uuid(t.getStringOr("ch", ""));
+        if (c != null || t.contains("e")) channel = c;
+    }
+
+    @Override
+    public boolean saveToItem() {
+        return false; // the loot table copies our own component instead (collectImplicitComponents)
+    }
+
+    @Override
+    public void writeToItemStack(CompoundTag nbt, boolean willHarvest) {}
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (id != null) components.set(Pedestals.DATA.get(), CustomData.of(itemTag()));
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        CustomData d = components.get(Pedestals.DATA.get());
+        if (d != null) readItemTag(d.copyTag());
+    }
+
+    @Override
+    public void writeExtraNBT(CompoundTag tag) {
+        super.writeExtraNBT(tag);
+        tag.put("ped", itemTag());
+        port.save(tag);
+        tag.putBoolean("c_load", anyState(LOADING));
+        tag.putBoolean("c_open", anyState(OPEN));
+    }
+
+    @Override
+    public void readExtraNBT(CompoundTag tag) {
+        super.readExtraNBT(tag);
+        tag.getCompound("ped").ifPresent(this::readItemTag);
+        port.load(tag);
+        clientLoading = tag.getBooleanOr("c_load", false);
+        clientOpen = tag.getBooleanOr("c_open", false);
+    }
+
+    // ------------------------------------------------------------------ Jade
+
+    public CompoundTag jade() {
+        CompoundTag t = new CompoundTag();
+        t.putInt("t", tier);
+        t.putLong("e", opStorage.getOPStored());
+        t.putLong("m", opStorage.getMaxOPStored());
+        PedestalData.Entry e = entry();
+        if (e != null) {
+            t.putString("owner", e.ownerName);
+            t.putString("name", e.name);
+            t.putInt("points", e.points.size());
+            t.putInt("access", e.access);
+            t.putBoolean("hold", e.hold);
+            t.putBoolean("one", e.one);
+        }
+        t.putInt("spots", spotCount());
+        int loading = 0, opened = 0;
+        for (Open o : open) {
+            if (o.state == LOADING) loading++;
+            if (o.state == OPEN) opened++;
+        }
+        t.putInt("loading", loading);
+        t.putInt("open", opened);
+        t.putString("ch", channel == null ? "" : RiftApi.channels().view(channel).map(RiftApi.ChannelView::name).orElse("?"));
+        return t;
+    }
+
+    // ------------------------------------------------------------------ Crystal Binder links
+
+    @Override public List<BlockPos> getLinks() { return port.links(); }
+    @Override public boolean binderUsed(Player player, BlockPos linkTarget, Direction sideClicked) { return port.binderUsed(player, linkTarget, sideClicked); }
+    @Override public boolean createLink(com.brandon3055.draconicevolution.api.energy.ICrystalLink otherCrystal) { return port.createLink(otherCrystal); }
+    @Override public void breakLink(BlockPos otherCrystal) { port.breakLink(otherCrystal); }
+    @Override public int balanceMode() { return 0; }
+    @Override public int maxLinks() { return CrystalPort.MAX_LINKS; }
+    @Override public int maxLinkRange() { return CrystalPort.RANGE; }
+    @Override public long getEnergyStored() { return port.stored(); }
+    @Override public long getMaxEnergyStored() { return port.capacity(); }
+    @Override public void modifyEnergyStored(long energy) { port.receive(energy); }
+    @Override public com.brandon3055.brandonscore.lib.Vec3D getBeamLinkPos(BlockPos linkTo) { return port.beamPos(); }
+    @Override public boolean renderBeamTermination() { return true; }
+}
