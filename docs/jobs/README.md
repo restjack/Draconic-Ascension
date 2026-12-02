@@ -26,9 +26,9 @@ One file per builder job, written by the hub. Builder rules: `docs/BUILDER.md`.
 | 10 | `10-draconic-scythe.md` | Draconic Scythe | B | built, `05a8c10` on `feat/scythe`; in `release/1.7.0` |
 | 11 | `11-celestial-manipulator.md` | Celestial Manipulator tiers | B | built, `71bbc96` on `feat/celestial-tiers`; in `release/1.7.0` |
 | 12 | `12-mob-grinder.md` | Mob Grinder upgrades | B | built, `0163c9b` on `feat/grinder-upgrades`; in `release/1.7.0` |
-| 13 | `13-render-export.md` | Render export (ShapeExport generic + new screen shots) | dev | queued 2026-11-30, from `release/1.7.0` |
-| 14 | `14-pedestal-riftglass.md` | Pedestal + portal redesign (Riftglass v3) | C | queued 2026-11-30, from `release/1.7.0`; after 13 |
-| 15 | `15-feature-switches.md` | Feature switches: WIP features not craftable until done | dev | queued 2026-11-30, from `release/1.7.0`; after 14 |
+| 13 | `13-render-export.md` | Render export (ShapeExport generic + new screen shots) | dev | built, `e921131` on `feat/render-export`; in `release/1.7.0` / `v1.7.0` |
+| 14 | `14-pedestal-riftglass.md` | Pedestal + portal redesign (Riftglass v3) | C | built, `3817930` on `feat/pedestal-riftglass`; in `release/1.7.0` / `v1.7.0` |
+| 15 | `15-feature-switches.md` | Feature switches: WIP features not craftable until done | dev | built, `81479f9` on `feat/feature-switches`; in `release/1.7.0` / `v1.7.0` |
 
 Section D (Crystal Network Map, progression guide pages) has no brief yet.
 
