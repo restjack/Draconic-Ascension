@@ -47,7 +47,7 @@ class FeatureSwitchesTest {
             // a recipe fix, not a feature (Eli 2026-11-30)
             Map.entry("mysticalagriculture", List.of()));
 
-    /** The guide pages (both formats) of the features that are off by default, and their keys. */
+    /** The guide pages (both formats) of the features that are off by default, and their keys; the first key is the page's own item. */
     private static final Map<String, List<String>> OFF_PAGES = Map.ofEntries(
             Map.entry("fusion_crafting/injector_kits", List.of("injectorKits")),
             Map.entry("equipment/soulbound", List.of("soulbound")),
@@ -167,9 +167,11 @@ class FeatureSwitchesTest {
         for (var e : OFF_PAGES.entrySet()) {
             String md = Files.readString(GUIDE.resolve(e.getKey() + ".md"));
             String book = Files.readString(BOOK.resolve(e.getKey() + ".json"));
-            boolean anyOff = e.getValue().stream().anyMatch(off::contains);
-            assertEquals(anyOff, md.contains("**Not craftable yet on most servers.**"), e.getKey() + ".md note");
-            assertEquals(anyOff, book.contains("\"title\": \"Not craftable yet\""), e.getKey() + ".json note");
+            // The "Not craftable yet" note is for a page whose own item is off (the first key). A part that is off on its own
+            // (the scythe's Looting modules) only needs the line that names its switch.
+            boolean mainOff = off.contains(e.getValue().get(0));
+            assertEquals(mainOff, md.contains("**Not craftable yet on most servers.**"), e.getKey() + ".md note");
+            assertEquals(mainOff, book.contains("\"title\": \"Not craftable yet\""), e.getKey() + ".json note");
             for (String k : e.getValue()) {
                 if (off.contains(k)) assertTrue(md.contains("`" + k + " = true`") && book.contains(k + " = true"), e.getKey() + " names " + k);
                 covered.add(k);

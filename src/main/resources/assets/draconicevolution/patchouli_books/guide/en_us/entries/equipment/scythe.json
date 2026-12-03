@@ -10,11 +10,6 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Not craftable yet",
-      "text": "The Looting modules are still being tested, so on most servers their recipes are switched off (the scythes themselves can be crafted).$(br2)Server owners: set $(l)looting = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
-    },
-    {
-      "type": "patchouli:text",
       "title": "Tiers",
       "text": "Arc, sweep reach, damage, attack speed:$(br)$(l)Drake$(): 90°, 3 blocks, 9, 1.13$(br)$(l)Wyvern$(): 120°, 4 blocks, 10, 1.25$(br)$(l)Draconic$(): 160°, 5.3 blocks, 14, 1.5$(br)$(l)Chaotic$(): 213°, 7.1 blocks, 20, 2.0$(br2)Each mob hit costs OP like a sword hit; the sweep stops when the OP runs out. Drake holds 1M OP; Wyvern and up need energy modules."
     },
@@ -32,6 +27,11 @@
       "type": "patchouli:text",
       "title": "Looting modules",
       "text": "Looting comes from a module: $(l)Drake I, Wyvern II, Draconic III, Chaotic IV$(). One per scythe, one grid cell, scythes only. A Looting enchantment on the same scythe doesn't add to it: the higher level counts."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Looting recipes",
+      "text": "The Looting module recipes are switched off by default while they are tested. The scythes themselves can always be crafted.$(br2)Server owners: set $(l)looting = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
     },
     {
       "type": "patchouli:crafting",
