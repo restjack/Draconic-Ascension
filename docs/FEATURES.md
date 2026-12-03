@@ -28,7 +28,7 @@ A feature is **100%** when all of this holds. It may be switched on at **80%** (
 
 ## The switches
 
-Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can't be judged from the repo (needs an in-game check), **-** doesn't apply. Point 4 is split out in the next table. Point 8 shows the Jade part only. Nothing has been tested in game yet, except the Solar Crystal (Eli, 2026-11-30).
+Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can't be judged from the repo (needs an in-game check), **-** doesn't apply. Point 4 is split out in the next table. Point 8 shows the Jade part only. Tested in game: the Solar Crystal (Eli, 2026-11-30); the Pedestal, Tablet, Mob Grinder, Compact Generator, Celestial Manipulator, Chaos Summoning Crystal, Drake gear and Scythes in the DA Test instance, then switched on at 80% (Eli, 2026-12-02).
 
 | Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -43,16 +43,16 @@ Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can
 | `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | off | 60 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
-| `compactGenerator` | `generator/`: Compact Generators | off | 65 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
+| `compactGenerator` | `generator/`: Compact Generators | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `chaosCrop` | `chaos_crop/`: Chaos Seeds, Chaos Crux, Chaos Feeder, fragments from essence, AgriTech planter | off | 60 | ? | ? | ? | ? | ? | ? | ? | Y | Y | ? | N |
-| `guardianRespawn` | `guardian/`: Chaos Summoning Crystal | off | 60 | ? | ? | ? | ? | ? | ? | ? | N | ? | ? | N |
-| `celestial` | `celestial/`: Celestial Manipulator tiers | off | 60 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
-| `mobGrinder` | `grinder/`: Mob Grinder tiers | off | 55 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
+| `guardianRespawn` | `guardian/`: Chaos Summoning Crystal | on | 80 | ? | ? | ? | ? | ? | ? | ? | N | ? | ? | Y |
+| `celestial` | `celestial/`: Celestial Manipulator tiers | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `mobGrinder` | `grinder/`: Mob Grinder tiers | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `sensor` | `sensor/`: Draconic Sensors (the Chaotic one also needs `rift`) | off | 50 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
-| `pedestal` | `pedestal/`: Advanced Dislocator Pedestals | off | 50 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
-| `tablet` | `tablet/`: Draconic Tablets | off | 50 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
-| `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | off | 40 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
-| `scythe` | `scythe/`: Draconic Scythes | off | 40 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
+| `pedestal` | `pedestal/`: Advanced Dislocator Pedestals | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `tablet` | `tablet/`: Draconic Tablets | on | 80 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
+| `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | on | 80 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
+| `scythe` | `scythe/`: Draconic Scythes | on | 80 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
 

@@ -13,8 +13,6 @@ item_ids:
 
 # Draconic Tablet
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `tablet = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 A handheld [Advanced Dislocator Pedestal](dislocator_pedestal.md). It keeps a list of points and opens a walk-through portal **in front of you** to one of them. It comes in four tiers: Drake, Wyvern, Draconic and Chaotic Dislocator Tablet.
 
 | Tier | Active points | Portals at once | Other dimensions | Extras | Charge |

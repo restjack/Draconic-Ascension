@@ -9,11 +9,6 @@
       "text": "A beaten Chaos Island can be fought again, like summoning the Ender Dragon again with End Crystals. You need four $(item)Chaos Summoning Crystals$().$(br2)Beat the Guardian and break the Chaos Crystal for its shards as usual, then place one crystal due $(l)north, east, south and west$() of where it stood."
     },
     {
-      "type": "patchouli:text",
-      "title": "Not craftable yet",
-      "text": "This feature is still being tested, so on most servers its recipe is switched off and it can't be crafted yet.$(br2)Server owners: set $(l)guardianRespawn = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
-    },
-    {
       "type": "patchouli:crafting",
       "recipe": "draconicascension:guardian/chaos_summoning_crystal"
     },

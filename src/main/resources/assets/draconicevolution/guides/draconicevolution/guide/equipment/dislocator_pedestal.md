@@ -13,8 +13,6 @@ item_ids:
 
 # Advanced Dislocator Pedestal
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `pedestal = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 A pedestal that opens walk-through portals to your saved points. The portals stand on a circle 3 blocks around it, each one facing the pedestal. They rise out of the floor when they open and sink back when they close, so the pedestal stays easy to reach.
 
 | Tier | Portal spots | Portal size | Other dimensions |

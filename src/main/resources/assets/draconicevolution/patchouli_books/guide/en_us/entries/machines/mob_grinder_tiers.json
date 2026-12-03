@@ -10,11 +10,6 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Not craftable yet",
-      "text": "This feature is still being tested, so on most servers its recipe is switched off and it can't be crafted yet.$(br2)Server owners: set $(l)mobGrinder = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
-    },
-    {
-      "type": "patchouli:text",
       "title": "Looting and speed",
       "text": "Every kill gets Looting $(l)II$() / $(l)III$() / $(l)V$(), even with no weapon. A weapon's own Looting counts if it is higher; they do not add up.$(br2)Wyvern strikes every 4 ticks (1 mob), Draconic every 3 (2 mobs), Chaotic every 2 (4 mobs): up to 5 / 13.3 / 40 kills a second."
     },

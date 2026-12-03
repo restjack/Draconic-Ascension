@@ -10,8 +10,6 @@ item_ids:
 
 # Respawn the Chaos Guardian
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `guardianRespawn = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 A beaten Chaos Island can be fought again, like summoning the Ender Dragon again with End Crystals. You need four **Chaos Summoning Crystals**.
 
 <Recipe id="draconicascension:guardian/chaos_summoning_crystal" fallbackText="This recipe is switched off on this server." />

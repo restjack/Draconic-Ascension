@@ -12,8 +12,6 @@ item_ids:
 
 # Celestial Manipulator Tiers
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `celestial = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 Draconic's own [Celestial Manipulator](celestial_manipulator.md) is the Drake tier. Fusion turns it into a Wyvern,
 then a Draconic, then a Chaotic one. Each tier does everything the one below does, cheaper, and adds something.
 

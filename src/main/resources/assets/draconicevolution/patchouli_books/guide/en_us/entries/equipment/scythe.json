@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "Not craftable yet",
-      "text": "This feature is still being tested, so on most servers its recipe is switched off and it can't be crafted yet.$(br2)Server owners: set $(l)scythe = true$() (and $(l)looting = true$() for the Looting modules) in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
+      "text": "The Looting modules are still being tested, so on most servers their recipes are switched off (the scythes themselves can be crafted).$(br2)Server owners: set $(l)looting = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
     },
     {
       "type": "patchouli:text",

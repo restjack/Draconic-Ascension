@@ -13,8 +13,6 @@ item_ids:
 
 # Compact Generator
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `compactGenerator = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 A fuel generator in four tiers, well above Draconic's own Generator. It burns fuel into OP and pushes it into every block next to it that takes power.
 
 | Tier | Output (Normal) | Fuel | OP per burn tick |

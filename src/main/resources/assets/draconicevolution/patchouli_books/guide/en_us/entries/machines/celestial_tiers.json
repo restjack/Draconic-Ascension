@@ -10,11 +10,6 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Not craftable yet",
-      "text": "This feature is still being tested, so on most servers its recipe is switched off and it can't be crafted yet.$(br2)Server owners: set $(l)celestial = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
-    },
-    {
-      "type": "patchouli:text",
       "title": "Wyvern: redstone",
       "text": "$(l)Pulse$(): a signal turning on runs the picked action.$(br)$(l)Strength$(): signal 1-10 runs the action in button order, 11-15 = Stop.$(br)$(l)Night$(): while powered, skips to sunrise when night falls.$(br2)Time and weather are shared by every dimension, so every tier changes them for the whole server."
     },

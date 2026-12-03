@@ -33,16 +33,16 @@ public final class Features {
             new Feature("injectorKits", false, "Injector Upgrade Kits (Wyvern to Chaotic)."),
             new Feature("soulbound", false, "Wyvern Soulbound Module."),
             new Feature("looting", false, "Looting Modules (Drake to Chaotic). Also needs scythe."),
-            new Feature("compactGenerator", false, "Compact Generators (Drake to Chaotic)."),
+            new Feature("compactGenerator", true, "Compact Generators (Drake to Chaotic)."),
             new Feature("chaosCrop", false, "Chaos Seeds, Chaos Crux, Chaos Feeder, chaos fragments from essence, the AgriTech planter recipe."),
-            new Feature("guardianRespawn", false, "Chaos Summoning Crystal."),
-            new Feature("celestial", false, "Celestial Manipulators (Wyvern to Chaotic)."),
-            new Feature("mobGrinder", false, "Mob Grinders (Wyvern to Chaotic)."),
+            new Feature("guardianRespawn", true, "Chaos Summoning Crystal."),
+            new Feature("celestial", true, "Celestial Manipulators (Wyvern to Chaotic)."),
+            new Feature("mobGrinder", true, "Mob Grinders (Wyvern to Chaotic)."),
             new Feature("sensor", false, "Draconic Sensors (Drake to Chaotic). The Chaotic one also needs rift."),
-            new Feature("pedestal", false, "Advanced Dislocator Pedestals (Drake to Chaotic)."),
-            new Feature("tablet", false, "Draconic Tablets (Drake to Chaotic)."),
-            new Feature("drakeGear", false, "Drake bow, chestpiece, pickaxe and sword, and their upgrades to Wyvern."),
-            new Feature("scythe", false, "Draconic Scythes (Drake to Chaotic)."));
+            new Feature("pedestal", true, "Advanced Dislocator Pedestals (Drake to Chaotic)."),
+            new Feature("tablet", true, "Draconic Tablets (Drake to Chaotic)."),
+            new Feature("drakeGear", true, "Drake bow, chestpiece, pickaxe and sword, and their upgrades to Wyvern."),
+            new Feature("scythe", true, "Draconic Scythes (Drake to Chaotic)."));
 
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 

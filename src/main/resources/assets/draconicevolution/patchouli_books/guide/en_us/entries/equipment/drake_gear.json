@@ -10,11 +10,6 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Not craftable yet",
-      "text": "This feature is still being tested, so on most servers its recipe is switched off and it can't be crafted yet.$(br2)Server owners: set $(l)drakeGear = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
-    },
-    {
-      "type": "patchouli:text",
       "title": "Stats",
       "text": "Pickaxe: speed 11, damage 6, attack speed 1.35 (Netherite 9 / 6 / 1.2).$(br)Sword: damage 8.4, attack speed 1.8 (Netherite 8 / 1.6).$(br)Chestpiece: 8 armour, 3 toughness, no shield.$(br)Bow: 1 second draw, vanilla arrow damage, about 6,000 OP a shot.$(br2)No built-in area mining. A custom name or trim is lost in the fusion. Config: $(l)draconicascension-drake-gear.toml$()."
     },

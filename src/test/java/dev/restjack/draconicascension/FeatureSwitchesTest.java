@@ -104,7 +104,7 @@ class FeatureSwitchesTest {
         Set<String> on = new HashSet<>();
         for (Features.Feature f : Features.ALL) if (f.defaultOn()) on.add(f.key());
         assertEquals(Set.of("rift", "riftCharging", "gadgets", "fieldCrystal", "wardCrystal", "machines", "solarCrystal",
-                "crusherOreRecipes"), on);
+                "crusherOreRecipes", "compactGenerator", "guardianRespawn", "celestial", "mobGrinder", "pedestal", "tablet", "drakeGear", "scythe"), on);
         assertTrue(Features.isKnown(Features.CRUSHER_ORE_RECIPES));
         for (Features.Feature f : Features.ALL) assertFalse(f.items().isBlank(), f.key() + " has no toml comment");
     }

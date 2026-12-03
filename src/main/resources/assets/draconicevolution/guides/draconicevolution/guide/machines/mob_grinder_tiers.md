@@ -12,8 +12,6 @@ item_ids:
 
 # Mob Grinder Tiers
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `mobGrinder = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 Three stronger versions of the [Mob Grinder](grinder.md). They work the same way: the kill zone is in front of the face, the filter picks what to kill, drops go into touching inventories and XP goes into a tank. Each tier has a bigger zone, gives Looting, strikes faster and holds far more XP.
 
 | Tier | Largest zone | Looting | Kills a second | XP tank | OP per health point |
