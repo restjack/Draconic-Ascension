@@ -60,6 +60,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.grinder.MobGrinders.register(modBus, container); // Mob Grinder tiers (job 12)
         dev.restjack.draconicascension.pedestal.Pedestals.register(modBus, container); // Advanced Dislocator Pedestal
         dev.restjack.draconicascension.tablet.Tablets.register(modBus); // Draconic Tablet (job 07)
+        TuningSync.register(modBus); // the server's pedestal, tablet and chaos crop numbers for tooltips (job 17)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
             dev.restjack.draconicascension.generator.client.GeneratorClient.register(modBus);
