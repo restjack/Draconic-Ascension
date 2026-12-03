@@ -332,6 +332,15 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
+- **1.7.2** (2026-12-02)
+  - Drake gear is held as Draconic's 3D models again (with the Drake glow); new Drake-blue inventory icons made from
+    Draconic's own Wyvern icons.
+  - Scythes: new "Rift Edge" look for all four tiers: crescent blade, tier gem and handle wraps, shimmering rift runes,
+    and a thicker held model whose runes glow in the dark.
+  - Now craftable by default: Advanced Dislocator Pedestal, Draconic Tablet, Mob Grinder tiers, Compact Generator,
+    Celestial Manipulator tiers, Chaos Summoning Crystal, Drake gear and Scythes. A server that already has
+    `config/draconicascension-common.toml` keeps the values written in it: set these keys to `true` in `[features]`
+    and run `/reload`. Looting modules, Injector Upgrade Kits, Soulbound, Chaos Crop and the Sensor stay off.
 - **1.7.1** (2026-12-02)
   - Fixed: the Mob Grinder, Compact Generator and Celestial Manipulator showed at full block size when held.
   - Hover text for the Core Monitor and the Chaos Summoning Crystal.
