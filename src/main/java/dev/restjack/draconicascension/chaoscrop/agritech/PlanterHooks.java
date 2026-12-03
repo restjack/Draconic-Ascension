@@ -96,11 +96,18 @@ public final class PlanterHooks {
 
         int read = planterTicks(be);
         int ticks = read >= 0 ? read : (int) Math.min(Integer.MAX_VALUE / 2, s.events);
-        if (read >= 0 && ticks < s.lastPlanterTicks) s.newCycle(); // planter started over
+        // Save (setChanged: chunk dirty, comparators pinged) only when something worth keeping changed, not on every
+        // planter tick. lastPlanterTicks alone isn't: a stale lower value only means a restart is spotted a bit later.
+        boolean changed = false;
+        if (read >= 0 && ticks < s.lastPlanterTicks) { // planter started over
+            s.newCycle();
+            changed = true;
+        }
         if (s.cycleTicks <= 0) {
             CropLogic.Cycle c = CropLogic.nextCycle(s.carry, CropLogic.cycleScaled(u));
             s.cycleTicks = c.ticks();
             s.carry = c.carry();
+            changed = true;
         }
         s.lastAsk = now;
         boolean counted = false;
@@ -111,14 +118,20 @@ public final class PlanterHooks {
                 s.lastTick = now;
                 s.lastGrow = now;
                 counted = true;
+                changed = true;
             }
         }
         // Not counted: undo the tick AgriTech adds after this event, so its stage doesn't creep up without power.
-        if (!counted && s.grown < s.cycleTicks && read >= 0 && setPlanterTicks(be, ticks - 1)) ticks--;
+        // That changes the planter's own saved count, so it always saves.
+        if (!counted && s.grown < s.cycleTicks && read >= 0 && setPlanterTicks(be, ticks - 1)) {
+            ticks--;
+            changed = true;
+        }
         s.events++;
+        if (read < 0) changed = true; // events stands in for the planter's own count, so keep it saved
         s.lastPlanterTicks = ticks;
         e.setProcessingTime(CropLogic.planterTime(ticks, s.grown, s.cycleTicks));
-        be.setChanged();
+        if (changed) be.setChanged();
     }
 
     private static void onPostHarvest(PlanterPostHarvestEvent e) {
