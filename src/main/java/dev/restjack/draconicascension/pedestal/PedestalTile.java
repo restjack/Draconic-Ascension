@@ -298,6 +298,28 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         return open(spot, p, opener, false);
     }
 
+    /**
+     * Opens every spot that has a point and isn't open yet (One portal mode: the single portal). Each follows the normal
+     * rules and costs; stops at the first that can't be paid. Returns "info:opened_all:N", or the first error when none opened.
+     */
+    public String openAll(UUID opener) {
+        PedestalData.Entry e = entry();
+        if (e == null) return "error";
+        if (!mayUse(opener)) return "no_use";
+        if (e.one) return openSpot(0, opener);
+        int opened = 0;
+        String first = null;
+        for (int i = 0; i < spotCount(); i++) {
+            if (atSpot(i) != null || e.onSpot(i) == null) continue;
+            String err = openSpot(i, opener);
+            if (err == null) opened++;
+            else if (first == null) first = err;
+            if (err != null && (err.equals("no_power") || err.equals("disabled") || err.equals("no_use"))) break;
+        }
+        if (opened > 0) return "info:opened_all:" + opened;
+        return first != null ? first : "nothing_to_open";
+    }
+
     /** Opens a point by id: on its spot, or the single portal in One portal mode. */
     public String openPoint(UUID point, UUID opener) {
         PedestalData.Entry e = entry();
@@ -1322,6 +1344,9 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 if (!mayUse(player.getUUID())) return "no_use";
                 closeAll();
                 return null;
+            }
+            case "openall" -> {
+                return openAll(player.getUUID());
             }
             default -> {}
         }

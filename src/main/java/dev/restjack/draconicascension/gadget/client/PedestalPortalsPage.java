@@ -46,9 +46,10 @@ final class PedestalPortalsPage {
         ring = new RadialWheel(page, v.new SlotWheel(false, this::ringClick, () -> {}, () -> {})).setScale(RING_SCALE).setNumbersOnly(true);
         GadgetView.place(ring, page, 0, 2, 84, 84);
         GadgetView.place(v.textButton(page, () -> v.tr("back"), v::openBack, null, v::backTip), page, 0, 90, 84, 14);
-        GadgetView.place(v.textButton(page, () -> v.tr("closeall"), v::closeAll, null, v.tip("closeall")), page, 0, 108, 84, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("openall"), v::openAll, null, v.tip("openall")), page, 0, 106, 84, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("closeall"), v::closeAll, null, v.tip("closeall")), page, 0, 122, 84, 14);
         GadgetView.place(v.label(page, () -> v.tr("ring.hint"), com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align.LEFT)
-                .setTooltip(v.tip("ring.hint")), page, 0, 128, 84, 9);
+                .setTooltip(v.tip("ring.hint")), page, 0, 140, 84, 9);
 
         v.field(page, LIST_X, 0, 150, 32, () -> query, q -> {
             query = q;

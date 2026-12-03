@@ -367,6 +367,13 @@ abstract class PedestalBase extends GadgetView {
         opened();
     }
 
+    void openAll() {
+        if (!usable()) return;
+        send("openall");
+        say("opening_all");
+        opened();
+    }
+
     void closeAll() {
         if (!usable()) return;
         send("closeall");
@@ -427,6 +434,7 @@ abstract class PedestalBase extends GadgetView {
             case "imported" -> say("imported", parts.length > 1 ? parts[1] : "0", parts.length > 2 ? parts[2] : "0");
             case "cap_in" -> say("cap_in", what.length() > 7 ? what.substring(7) : "");
             case "cap_out" -> say("cap_out");
+            case "opened_all" -> say("opened_all", parts.length > 1 ? parts[1] : "0");
             case "tsync" -> say("tsync", parts.length > 1 ? parts[1] : "0", parts.length > 2 ? parts[2] : "0", parts.length > 3 ? parts[3] : "0");
             default -> say(tk.translate("msg." + parts[0]));
         }
