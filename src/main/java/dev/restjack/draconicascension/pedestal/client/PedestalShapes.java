@@ -46,6 +46,7 @@ public final class PedestalShapes {
             s.power = PedestalLogic.FILLING;
             s.stored = 0.6F;
             s.active = active;
+            s.far = false; // the export always draws every piece
             s.time = frame;
             s.radius = t.ringRadius();
             s.spots = PedestalLogic.spots(t, tier, false);
