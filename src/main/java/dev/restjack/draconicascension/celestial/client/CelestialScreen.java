@@ -179,7 +179,8 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         }
 
         // Row 4: time speed (Chaotic).
-        label(root, hasSpeed(t) ? "row.speed" : "row.speed.locked", 24, 114, 180);
+        // with the lock row locked too (Wyvern) its one line leaves room: no empty gap between the two notes
+        label(root, hasSpeed(t) ? "row.speed" : "row.speed.locked", 24, hasLock(t) ? 114 : 98, 180);
         if (hasSpeed(t)) {
             for (int i = 0; i < RATES.length; i++) {
                 int s = i;

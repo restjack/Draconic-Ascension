@@ -586,8 +586,8 @@ final class RiftScreen extends ModularGuiScreen {
                 r.texRect(FieldCrystalClient.TEX.get("rift/sigil_" + c.get("i").getAsInt()), x + 1, y, 12, 12, 0xFF000000 | c.get("c").getAsInt());
                 Font font = r.font();
                 // names trimmed with "…"; the row's tooltip has both in full
-                drawTrim(r, font, c.get("n").getAsString(), x + 15, y + 2, 82, cur ? VALUE : LIST_TEXT, 0);
-                drawTrim(r, font, c.get("o").getAsString(), x + 99, y + 2, 46, DIM, 0);
+                drawTrim(r, font, c.get("n").getAsString(), x + 15, y + 2, 80, cur ? VALUE : LIST_TEXT, 0);
+                drawTrim(r, font, c.get("o").getAsString(), x + 101, y + 2, 44, DIM, 0);
                 r.texRect(FieldCrystalClient.TEX.get("rift/" + VIS_ICON[c.get("v").getAsInt()]), x + 147, y + 1, 10, 10, 0xFFFFFFFF);
                 drawFit(r, font, String.valueOf(c.get("m").getAsInt()), x + 158, y + 2, 14, DIM, 2);
             }
@@ -1254,7 +1254,7 @@ final class RiftScreen extends ModularGuiScreen {
             small(core, 42, 79, 80, () -> i("emg") >= 100 ? tr("emergency.none") : tr("emergency.value", i("emg")), () -> VALUE);
 
             buildAlerts(page, 160, 36);
-            buildSlots(page, 160, 170);
+            buildSlots(page, 160, 166);
         }
 
         // -------------------------------------------------------------------------------------- #53 item slots (rift/charging)
@@ -1264,14 +1264,14 @@ final class RiftScreen extends ModularGuiScreen {
          * the slot screen (a container, so items can be moved by hand). Clicking a slot opens it too.
          */
         private void buildSlots(GuiElement<?> page, double x, double y) {
-            GuiRectangle box = box(page, x, y, 147, 34);
+            GuiRectangle box = box(page, x, y, 147, 38);
             box.setTooltip(() -> List.of(tr("slots"), tr(ChatFormatting.GRAY, "slots.info1"), tr(ChatFormatting.GRAY, "slots.info2")));
             label(box, 3, 3, 100, () -> tr("slots"), () -> LIST_TEXT, 0);
-            for (int k = 0; k < 2; k++) place(new SlotView(box, k), box, 3 + k * 20, 13, 18, 18);
+            for (int k = 0; k < 2; k++) place(new SlotView(box, k), box, 3 + k * 20, 16, 18, 18);
             // the open button sits top right so the two flow lines get the full width
             action(box, 128, 2, "rift_charge/page", this::openSlots, () -> List.of(tr("slots.open"), tr(ChatFormatting.GRAY, "slots.open.info")));
-            small(box, 46, 15, 98, () -> slotLine(0), () -> DIM);
-            small(box, 46, 24, 98, () -> slotLine(1), () -> DIM);
+            small(box, 46, 19, 98, () -> slotLine(0), () -> DIM);
+            small(box, 46, 28, 98, () -> slotLine(1), () -> DIM);
         }
 
         private JsonObject slot(int k) {
@@ -1352,7 +1352,7 @@ final class RiftScreen extends ModularGuiScreen {
                         () -> List.of(tr("alert." + RiftLogic.AL_NAMES[kk]), onOff((i("mutes") & bit) == 0), tr(ChatFormatting.GRAY, "alert." + RiftLogic.AL_NAMES[kk] + ".info"),
                                 tr(ChatFormatting.GRAY, "alerts.mine")));
             }
-            GuiRectangle info = box(page, x, y + 34, 147, 96); // 8 lines; the #53 slots box sits under it
+            GuiRectangle info = box(page, x, y + 34, 147, 92); // 8 lines; the #53 slots box sits under it
             info.setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info"), tr(ChatFormatting.GRAY, "about.owner", t("own"))));
             for (int k = 0; k < 8; k++) {
                 int line = k;

@@ -1773,7 +1773,7 @@ final class WardScreen extends ModularGuiScreen {
 
             // columns match WardRow (row x = frame x + 1 = 25)
             String[] cols = {"wcol.pos", "wcol.tier", "wcol.chunks", "wcol.draw", "wcol.state"};
-            double[] cx = {40, 99, 145, 195, 233}, cw = {56, 44, 44, 35, 49};
+            double[] cx = {40, 99, 141, 189, 230}, cw = {56, 44, 44, 35, 49};
             for (int i = 0; i < cols.length; i++) {
                 int c = i;
                 label(page, cx[i], 57, cw[i], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
@@ -1910,9 +1910,9 @@ final class WardScreen extends ModularGuiScreen {
                 drawFit(r, font, o.get("x").getAsInt() + ", " + o.get("z").getAsInt(), x + 15, y + 2, 56, text, 0);
                 drawFit(r, font, str("tier." + o.get("t").getAsInt()), x + 74, y + 2, 44, text, 0);
                 int n = o.get("n").getAsInt(), b = o.get("b").getAsInt();
-                drawFit(r, font, n + "/" + b, x + 120, y + 2, 44, n >= b ? AMBER_D : text, 2);
-                drawFit(r, font, sn(o.get("d").getAsLong()), x + 170, y + 2, 35, text, 2);
-                drawFit(r, font, stateWord(st), x + 208, y + 2, 49, st == WardLogic.RUN ? 0xFF55E055 : st == WardLogic.LOW ? 0xFFFFC040 : 0xFFFF6060, 0);
+                drawFit(r, font, n + "/" + b, x + 116, y + 2, 44, n >= b ? AMBER_D : text, 2);
+                drawFit(r, font, sn(o.get("d").getAsLong()), x + 164, y + 2, 35, text, 2);
+                drawFit(r, font, stateWord(st), x + 205, y + 2, 49, st == WardLogic.RUN ? 0xFF55E055 : st == WardLogic.LOW ? 0xFFFFC040 : 0xFFFF6060, 0);
             }
         }
 

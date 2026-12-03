@@ -265,7 +265,6 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
         int mode = ring == WheelGeo.INNER_RING ? 0 : WheelGeo.labelMode(n);
         // the room a label has: the arc at this radius, less a little
         double room = Math.min(90, 2 * Math.PI * radius * scale / Math.max(1, n) - 6);
-        if (mode == 1 && text.length() > 6) text = text.substring(0, 6);
         boolean showText = mode > 0 && !text.isEmpty();
         double iconY = showText ? y - 13 : y - 8;
         Material sprite = model.sprite(ring, i);
@@ -277,7 +276,9 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
         }
         if (!num.isEmpty()) {
             double nr = (ring == WheelGeo.OUTER_RING ? WheelGeo.OUTER - 7 : WheelGeo.INNER - 5) * scale;
-            r.drawCenteredString(num, cx + WheelGeo.x(a, nr), cy + WheelGeo.y(a, nr) - 4, 0xFFFFE080, true);
+            // toward the segment's trailing edge, so a centred name never runs into it
+            double na = mode > 0 && showText ? a + 0.32 * 360.0 / Math.max(1, n) : a;
+            r.drawCenteredString(num, cx + WheelGeo.x(na, nr), cy + WheelGeo.y(na, nr) - 4, 0xFFFFE080, true);
         }
     }
 }

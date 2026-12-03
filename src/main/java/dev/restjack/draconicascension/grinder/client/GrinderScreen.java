@@ -320,14 +320,14 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
             r.drawString(fit(font, TOOLKIT.translate("state." + STATE_KEYS[st]).getString(), tw), x + 3, y + 3,
                     st == MobGrinderTile.ST_RUNNING ? 0xFF55E055 : st == MobGrinderTile.ST_IDLE ? DIM : 0xFFE05555, false);
             int zw = GrinderLogic.zoneWidth(tile.size.get());
-            r.drawString(fit(font, TOOLKIT.translate("stat.zone", zw + "x" + zw + "x" + zw).getString(), tw), x + 3, y + 13, TEXT, false);
+            r.drawString(fit(font, TOOLKIT.translate("stat.zone", zw + "x" + zw + "x" + zw).getString(), tw), x + 3, y + 12, TEXT, false);
             int weaponLoot = tile.weaponLooting();
             int loot = GrinderLogic.looting(tile.looting(), weaponLoot);
             r.drawString(fit(font, TOOLKIT.translate(weaponLoot > tile.looting() ? "stat.looting.weapon" : "stat.looting", GrinderLogic.roman(loot)).getString(), tw),
-                    x + 3, y + 23, AQUA, false);
+                    x + 3, y + 21, AQUA, false);
             r.drawString(fit(font, TOOLKIT.translate("stat.speed", GrinderLogic.rate(tile.killsPerSecond()), GrinderLogic.num(tile.opPerHealth())).getString(), tw),
-                    x + 3, y + 33, GOLD, false);
-            r.drawString(fit(font, TOOLKIT.translate("stat.kills", GrinderLogic.num(tile.kills.get())).getString(), tw), x + 3, y + 43, DIM, false);
+                    x + 3, y + 30, GOLD, false);
+            r.drawString(fit(font, TOOLKIT.translate("stat.kills", GrinderLogic.num(tile.kills.get())).getString(), tw), x + 3, y + 39, DIM, false);
         }
     }
 

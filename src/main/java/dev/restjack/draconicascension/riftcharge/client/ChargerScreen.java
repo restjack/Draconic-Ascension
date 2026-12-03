@@ -663,10 +663,10 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             if (hover) render.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
             if (st.equals("charging")) render.rect(x, y, 2, ySize(), GOOD);
             String word = TOOLKIT.translate("card." + st + ".short").getString();
-            render.drawString(fit(font, word, 44), x + 4, y + 2, colour(st), false);
+            render.drawString(fit(font, word, 48), x + 4, y + 2, colour(st), false);
             // only the player name may shorten (full name in the tooltip); code and rate always show whole
             String tail = "  " + r.get("code").getAsString() + "  " + ChargeLogic.shortNumber(r.get("last").getAsLong() / 20) + " OP/t";
-            double tx = x + 50;
+            double tx = x + 56;
             String text = fit(font, r.get("who").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(tail)) + tail;
             render.drawString(text, tx, y + 2, LIST_TEXT, false);
             double pb = right - PB_X;
