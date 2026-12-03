@@ -29,6 +29,7 @@ One file per builder job, written by the hub. Builder rules: `docs/BUILDER.md`.
 | 13 | `13-render-export.md` | Render export (ShapeExport generic + new screen shots) | dev | built, `e921131` on `feat/render-export`; in `release/1.7.0` / `v1.7.0` |
 | 14 | `14-pedestal-riftglass.md` | Pedestal + portal redesign (Riftglass v3) | C | built, `3817930` on `feat/pedestal-riftglass`; in `release/1.7.0` / `v1.7.0` |
 | 15 | `15-feature-switches.md` | Feature switches: WIP features not craftable until done | dev | built, `81479f9` on `feat/feature-switches`; in `release/1.7.0` / `v1.7.0` |
+| 16 | `16-quests-1-7.md` | Quests for the 1.7 features (+ Guardian Jade line, Drake bow pull textures) | dev | queued 2026-12-03, from `main` `85dd94e` |
 
 Section D (Crystal Network Map, progression guide pages) has no brief yet.
 
