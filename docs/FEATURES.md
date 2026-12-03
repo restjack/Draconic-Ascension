@@ -47,7 +47,7 @@ Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can
 | `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | off | 60 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `compactGenerator` | `generator/`: Compact Generators | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `chaosCrop` | `chaos_crop/`: Chaos Seeds, Chaos Crux, Chaos Feeder, fragments from essence, AgriTech planter | on | 80 | ? | Y | ? | ? | Y | Y | Y | Y | Y | ? | Y |
-| `guardianRespawn` | `guardian/`: Chaos Summoning Crystal | on | 80 | ? | ? | ? | ? | ? | ? | ? | N | ? | ? | Y |
+| `guardianRespawn` | `guardian/`: Chaos Summoning Crystal | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `celestial` | `celestial/`: Celestial Manipulator tiers | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `mobGrinder` | `grinder/`: Mob Grinder tiers | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `sensor` | `sensor/`: Draconic Sensors (the Chaotic one also needs `rift`) | off | 50 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
@@ -73,15 +73,15 @@ Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can
 | `injectorKits` | Y | Y | Y | ? |
 | `soulbound` | Y | Y | Y | ? |
 | `looting` | Y | N | Y | ? |
-| `compactGenerator` | Y | N | Y | ? |
+| `compactGenerator` | Y | Y | Y | ? |
 | `chaosCrop` | Y | Y | Y | ? |
-| `guardianRespawn` | Y | N | Y | ? |
-| `celestial` | Y | N | Y | ? |
-| `mobGrinder` | Y | N | Y | ? |
+| `guardianRespawn` | Y | Y | Y | ? |
+| `celestial` | Y | Y | Y | ? |
+| `mobGrinder` | Y | Y | Y | ? |
 | `sensor` | Y | N | Y | ? |
-| `pedestal` | Y | N | Y | ? |
-| `tablet` | Y | N | Y | ? |
-| `drakeGear` | Y | N | Y | ? |
-| `scythe` | Y | N | Y | ? |
+| `pedestal` | Y | Y | Y | ? |
+| `tablet` | Y | Y | Y | ? |
+| `drakeGear` | Y | Y | Y | ? |
+| `scythe` | Y | Y | Y | ? |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests (Wyvern, Draconic and Chaotic injector kits, Wyvern Soulbound) are invisible until the feature goes on.

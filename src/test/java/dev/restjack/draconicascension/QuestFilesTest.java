@@ -90,12 +90,25 @@ class QuestFilesTest {
      */
     @Test
     void offFeatureQuestsAreInvisible() throws Exception {
-        java.util.Map<String, String> feature = java.util.Map.of(
+        java.util.Map<String, String> feature = new java.util.HashMap<>(java.util.Map.of(
                 "draconicascension:wyvern_injector_kit", "injectorKits",
                 "draconicascension:draconic_injector_kit", "injectorKits",
                 "draconicascension:chaotic_injector_kit", "injectorKits",
                 "draconicascension:item_wyvern_soulbound", "soulbound",
-                "mysticalagriculture:chaos_seeds", "chaosCrop");
+                "mysticalagriculture:chaos_seeds", "chaosCrop",
+                "draconicascension:chaos_feeder", "chaosCrop",
+                "draconicascension:chaos_summoning_crystal", "guardianRespawn"));
+        // Job 16: the 1.7 features, one quest per tier
+        for (String tier : List.of("drake", "wyvern", "draconic", "chaotic")) {
+            feature.put("draconicascension:" + tier + "_compact_generator", "compactGenerator");
+            feature.put("draconicascension:" + tier + "_dislocator_pedestal", "pedestal");
+            feature.put("draconicascension:" + tier + "_dislocator_tablet", "tablet");
+            feature.put("draconicascension:" + tier + "_scythe", "scythe");
+            if (tier.equals("drake")) continue; // Draconic's own Celestial Manipulator and Mob Grinder are the Drake tier
+            feature.put("draconicascension:" + tier + "_celestial_manipulator", "celestial");
+            feature.put("draconicascension:" + tier + "_mob_grinder", "mobGrinder");
+        }
+        for (String gear : List.of("bow", "sword", "pickaxe", "chestpiece")) feature.put("draconicascension:drake_" + gear, "drakeGear");
         int checked = 0;
         for (String name : CHAPTERS) {
             for (var q : JsonParser.parseString(chapter(name)).getAsJsonObject().getAsJsonArray("quests")) {
@@ -113,7 +126,7 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(5, checked, "the five feature-switch quests");
+        assertEquals(33, checked, "the feature-switch quests");
     }
 
     @Test
@@ -125,6 +138,34 @@ class QuestFilesTest {
             for (var q : quests) {
                 String id = q.getAsJsonObject().get("id").getAsString();
                 assertTrue(lang.has("quest." + id + ".title"), name + ": quest without a title " + id);
+            }
+        }
+    }
+
+    /** Job 16: every Draconic Ascension item a quest shows or asks for has an item model, so no quest shows a missing item. */
+    @Test
+    void questItemsExist() throws Exception {
+        Pattern item = Pattern.compile("\"id\": \"draconicascension:([a-z0-9_/]+)\"");
+        for (String name : CHAPTERS) {
+            Matcher m = item.matcher(chapter(name));
+            while (m.find()) assertNotNull(QuestFilesTest.class.getClassLoader().getResource("assets/draconicascension/items/" + m.group(1) + ".json"),
+                    name + ": no item draconicascension:" + m.group(1));
+        }
+    }
+
+    /** Job 16: no two quests or quest links sit on the same spot in a chapter (one would hide the other). */
+    @Test
+    void noTwoQuestsOnOneSpot() throws Exception {
+        for (String name : CHAPTERS) {
+            JsonObject chapter = JsonParser.parseString(chapter(name)).getAsJsonObject();
+            Set<String> spots = new HashSet<>();
+            for (String list : List.of("quests", "quest_links")) {
+                if (!chapter.has(list)) continue;
+                for (var q : chapter.getAsJsonArray(list)) {
+                    JsonObject o = q.getAsJsonObject();
+                    String spot = o.get("x").getAsDouble() + "," + o.get("y").getAsDouble();
+                    assertTrue(spots.add(spot), name + ": two quests at " + spot + " (" + o.get("id").getAsString() + ")");
+                }
             }
         }
     }

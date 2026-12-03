@@ -282,5 +282,244 @@
     "Seeds: Infusion Altar, a Prosperity Seed Base with 4 Large Chaos Fragments and 4 Insanium Essence. Crux: a Dragon Heart, 2 Chaotic Cores, a Chaos Shard, an Awakened Draconium Block and Insanium Essence.",
     "",
     "With AgriTech Evolved it also grows in a planter next to a powered Chaos Feeder."
+  ],
+  "quest.6261F92D77407785.title": "&aDrake Compact Generator",
+  "quest.6261F92D77407785.quest_desc": [
+    "A fuel generator that pushes power into every block touching it: &a512 OP/t&r from anything a furnace burns.",
+    "",
+    "Crafted from Draconic's Generator, two Draconium Cores, Draconium Ingots and Redstone Blocks. Feed it coal and put a Draconic block next to it.",
+    "",
+    "Guide page: &3Compact Generator&r."
+  ],
+  "quest.4552A0234608FCFB.title": "&aDrake Advanced Dislocator Pedestal",
+  "quest.4552A0234608FCFB.quest_desc": [
+    "Opens a walk-through portal to one of your saved points, 3 blocks in front of it. Opening costs &a50,000 OP&r plus 25 OP per block.",
+    "",
+    "Crafted from Draconic's Dislocator Pedestal, an Advanced Dislocator, two Draconium Cores, Infused Obsidian and a Draconium Block. Right-click it with your Advanced Dislocator to add its points, then right-click it again to open one.",
+    "",
+    "Guide page: &3Advanced Dislocator Pedestal&r."
+  ],
+  "quest.155BD60143D78E54.title": "&aDrake Dislocator Tablet",
+  "quest.155BD60143D78E54.quest_desc": [
+    "A handheld pedestal: it opens a portal in front of you to a saved point. Drake: &a1&r active point, &a2M OP&r charge.",
+    "",
+    "Crafted from an Advanced Dislocator, two Draconium Cores, Draconium Ingots, Tinted Glass and an Eye of Ender. Press &3Capture&r on its screen to save where you stand.",
+    "",
+    "Guide page: &3Draconic Tablet&r."
+  ],
+  "quest.43CA4DD1C8E45FBA.title": "&aDrake Scythe",
+  "quest.43CA4DD1C8E45FBA.quest_desc": [
+    "A full-strength swing also hits every other mob in a &a90°&r arc, &a3&r blocks out. It holds &a1M OP&r of its own.",
+    "",
+    "Fusion: a Netherite Hoe as the catalyst, a Draconium Core and four Draconium Ingots. Drake injectors, &a2M OP&r. Try it on a mob farm.",
+    "",
+    "Guide page: &3Draconic Scythe&r."
+  ],
+  "quest.212962D9FFA2368C.title": "&aDrake Bow",
+  "quest.212962D9FFA2368C.quest_desc": [
+    "A bow that runs on OP: a full draw takes 1 second, and a shot costs about &a6,000 OP&r. It keeps its enchantments.",
+    "",
+    "Fusion: a Bow as the catalyst, a Draconium Core, two Netherite Ingots and two Draconium Ingots. Drake injectors, &a2M OP&r.",
+    "",
+    "Guide page: &3Drake Gear&r."
+  ],
+  "quest.224734A9449DF6F1.title": "&aDrake Sword",
+  "quest.224734A9449DF6F1.quest_desc": [
+    "A step between Netherite and Wyvern: &a8.4&r damage, &a1.8&r attack speed, &a1M OP&r of its own and a 2x2 grid for Draconium modules.",
+    "",
+    "Fusion: a Netherite Sword as the catalyst, a Draconium Core and four Draconium Ingots. Drake injectors, &a2M OP&r. Its enchantments stay.",
+    "",
+    "Guide page: &3Drake Gear&r."
+  ],
+  "quest.3BF87EF57C42FC18.title": "&aDrake Pickaxe",
+  "quest.3BF87EF57C42FC18.quest_desc": [
+    "Mining speed &a11&r (Netherite is 9), &a1M OP&r of its own and a 2x2 grid for Draconium modules.",
+    "",
+    "Fusion: a Netherite Pickaxe as the catalyst, a Draconium Core and four Draconium Ingots. Drake injectors, &a2M OP&r. Its enchantments stay.",
+    "",
+    "Guide page: &3Drake Gear&r."
+  ],
+  "quest.2A8BF63C8C807F2B.title": "&aDrake Chestpiece",
+  "quest.2A8BF63C8C807F2B.quest_desc": [
+    "&a8&r armour, &a3&r toughness and &a2M OP&r of its own. No shield at this tier; its 2x2 grid takes Draconium modules.",
+    "",
+    "Fusion: a Netherite Chestplate as the catalyst, a Draconium Core and four Draconium Ingots. Drake injectors, &a2M OP&r. Its enchantments stay.",
+    "",
+    "Guide page: &3Drake Gear&r."
+  ],
+  "quest.5C5336A048D5B6C0.title": "&3Wyvern Compact Generator",
+  "quest.5C5336A048D5B6C0.quest_desc": [
+    "Fusion upgrade with two Wyvern Cores and four Draconium Blocks. Wyvern injectors, &316M OP&r.",
+    "",
+    "&32,048 OP/t&r from item fuel. Mode, redstone setting and stored OP carry over.",
+    "",
+    "Guide page: &3Compact Generator&r."
+  ],
+  "quest.18C6B24E6D984720.title": "&dDraconic Compact Generator",
+  "quest.18C6B24E6D984720.quest_desc": [
+    "Fusion upgrade with two Draconic Cores, two Awakened Draconium Blocks and two Lava Buckets. Draconic injectors, &d128M OP&r.",
+    "",
+    "&d8,192 OP/t&r, and it burns fluids now: fill its tank with lava by pipe or bucket.",
+    "",
+    "Guide page: &3Compact Generator&r."
+  ],
+  "quest.7FC8F8CF09D931A1.title": "&5Chaotic Compact Generator",
+  "quest.7FC8F8CF09D931A1.quest_desc": [
+    "Fusion upgrade with two Chaotic Cores and four Large Chaos Fragments. Chaotic injectors, &51,024M OP&r.",
+    "",
+    "&532,768 OP/t&r from fluid fuel, with a 32,000 mB tank.",
+    "",
+    "Guide page: &3Compact Generator&r."
+  ],
+  "quest.521574A62768665F.title": "&3Wyvern Dislocator Pedestal",
+  "quest.521574A62768665F.quest_desc": [
+    "Fusion upgrade with two Wyvern Cores, two Dislocator Receptacles and two Eyes of Ender. Wyvern injectors, &316M OP&r.",
+    "",
+    "&34&r portal spots: front, right, back and left. Its points carry over.",
+    "",
+    "Guide page: &3Advanced Dislocator Pedestal&r."
+  ],
+  "quest.35C45830367D9D0B.title": "&dDraconic Dislocator Pedestal",
+  "quest.35C45830367D9D0B.quest_desc": [
+    "Fusion upgrade with two Draconic Cores, two Awakened Draconium Blocks and two Advanced Dislocators. Draconic injectors, &d128M OP&r.",
+    "",
+    "&d8&r portal spots, and portals to other dimensions (x4 cost).",
+    "",
+    "Guide page: &3Advanced Dislocator Pedestal&r."
+  ],
+  "quest.401111E8A99D9422.title": "&5Chaotic Dislocator Pedestal",
+  "quest.401111E8A99D9422.quest_desc": [
+    "Fusion upgrade with two Chaotic Cores and four Large Chaos Fragments. Chaotic injectors, &51,024M OP&r.",
+    "",
+    "&510&r portal spots, to any dimension.",
+    "",
+    "Guide page: &3Advanced Dislocator Pedestal&r."
+  ],
+  "quest.46E0EA5B2A759FAD.title": "&3Wyvern Dislocator Tablet",
+  "quest.46E0EA5B2A759FAD.quest_desc": [
+    "Fusion upgrade with two Wyvern Cores and two Wyvern Energy Controllers. Wyvern injectors, &38M OP&r.",
+    "",
+    "&34&r active points, &38M OP&r charge. Points and settings carry over.",
+    "",
+    "Guide page: &3Draconic Tablet&r."
+  ],
+  "quest.4C2125298B5757B6.title": "&dDraconic Dislocator Tablet",
+  "quest.4C2125298B5757B6.quest_desc": [
+    "Fusion upgrade with two Draconic Cores and two Draconic Energy Controllers. Draconic injectors, &d32M OP&r.",
+    "",
+    "&d16&r active points, &d2&r portals at once, other dimensions and &3Recall home&r.",
+    "",
+    "Guide page: &3Draconic Tablet&r."
+  ],
+  "quest.245EF30023AD3663.title": "&5Chaotic Dislocator Tablet",
+  "quest.245EF30023AD3663.quest_desc": [
+    "Fusion upgrade with two Chaotic Cores, two Chaotic Energy Controllers and two Large Chaos Fragments. Chaotic injectors, &5128M OP&r.",
+    "",
+    "Every point active, &53&r portals at once, and a &5party portal&r your team can walk through.",
+    "",
+    "Guide page: &3Draconic Tablet&r."
+  ],
+  "quest.188410C606889673.title": "&3Wyvern Scythe",
+  "quest.188410C606889673.quest_desc": [
+    "Fusion upgrade with a Wyvern Energy Controller, two Drake Energy Relay Crystals and two Draconium Ingots. Wyvern injectors, &38M OP&r.",
+    "",
+    "&3120°&r arc, &34&r blocks. From here it needs energy modules for OP; modules and enchantments carry over.",
+    "",
+    "Guide page: &3Draconic Scythe&r."
+  ],
+  "quest.6F651A01304CFACD.title": "&dDraconic Scythe",
+  "quest.6F651A01304CFACD.quest_desc": [
+    "Fusion upgrade with a Wyvern Core, a Draconic Energy Controller, two Awakened Draconium Ingots and four Netherite Ingots. Draconic injectors, &d32M OP&r.",
+    "",
+    "&d160°&r arc, &d5.3&r blocks, &d14&r damage.",
+    "",
+    "Guide page: &3Draconic Scythe&r."
+  ],
+  "quest.425FBC8F8497CC7E.title": "&5Chaotic Scythe",
+  "quest.425FBC8F8497CC7E.quest_desc": [
+    "Fusion upgrade with a Chaotic Core, a Chaotic Energy Controller and six Awakened Draconium Ingots. Chaotic injectors, &5128M OP&r.",
+    "",
+    "&5213°&r arc, &57.1&r blocks, &520&r damage.",
+    "",
+    "Guide page: &3Draconic Scythe&r."
+  ],
+  "quest.2FFC628E644B2CE2.title": "&3Wyvern Celestial Manipulator",
+  "quest.2FFC628E644B2CE2.quest_desc": [
+    "Fusion upgrade of Draconic's Celestial Manipulator with two Wyvern Cores, two Draconium Blocks and two Clocks. Wyvern injectors, &316M OP&r.",
+    "",
+    "Half the cost of the Drake one, and redstone control: a pulse, the signal strength, or skip every night while powered.",
+    "",
+    "Guide page: &3Celestial Manipulator Tiers&r."
+  ],
+  "quest.681316BD7618A0E8.title": "&dDraconic Celestial Manipulator",
+  "quest.681316BD7618A0E8.quest_desc": [
+    "Fusion upgrade with two Draconic Cores, two Awakened Draconium Blocks and two Daylight Detectors. Draconic injectors, &d64M OP&r.",
+    "",
+    "&3Weather lock&r holds clear skies, rain or a storm while it has power, and skips go up to 7 days.",
+    "",
+    "Guide page: &3Celestial Manipulator Tiers&r."
+  ],
+  "quest.22B94B276D752B7C.title": "&5Chaotic Celestial Manipulator",
+  "quest.22B94B276D752B7C.quest_desc": [
+    "Fusion upgrade with two Chaotic Cores and four Large Chaos Fragments. Chaotic injectors, &5512M OP&r.",
+    "",
+    "&3Time speed&r: the day runs from stopped to 8 times as fast. Skips up to 30 days.",
+    "",
+    "Guide page: &3Celestial Manipulator Tiers&r."
+  ],
+  "quest.2CE6B1321D3CCF44.title": "&3Wyvern Mob Grinder",
+  "quest.2CE6B1321D3CCF44.quest_desc": [
+    "Fusion upgrade of Draconic's Mob Grinder with two Wyvern Cores, two Draconium Blocks and two Wither Skeleton Skulls. Wyvern injectors, &316M OP&r.",
+    "",
+    "&311x11x11&r zone, Looting &3II&r with no weapon, a &350,000&r point XP tank. Its XP and filter carry over.",
+    "",
+    "Guide page: &3Mob Grinder Tiers&r."
+  ],
+  "quest.5D6B2A6ABCB01919.title": "&dDraconic Mob Grinder",
+  "quest.5D6B2A6ABCB01919.quest_desc": [
+    "Fusion upgrade with two Draconic Cores, two Awakened Draconium Blocks and a Nether Star. Draconic injectors, &d128M OP&r.",
+    "",
+    "&d15x15x15&r zone, Looting &dIII&r, hits 2 mobs at a time.",
+    "",
+    "Guide page: &3Mob Grinder Tiers&r."
+  ],
+  "quest.7B26805350C2B0FC.title": "&5Chaotic Mob Grinder",
+  "quest.7B26805350C2B0FC.quest_desc": [
+    "Fusion upgrade with two Chaotic Cores and four Large Chaos Fragments. Chaotic injectors, &51,024M OP&r.",
+    "",
+    "&521x21x21&r zone, Looting &5V&r, hits 4 mobs at a time.",
+    "",
+    "Guide page: &3Mob Grinder Tiers&r."
+  ],
+  "quest.27CC76CC12361738.title": "&3Drake to Wyvern",
+  "quest.27CC76CC12361738.quest_desc": [
+    "Fuse a Drake piece into its Wyvern piece: the Drake piece as the catalyst, a Wyvern Energy Controller, two Drake Energy Relay Crystals and two Draconium Ingots. Wyvern injectors, &38M OP&r.",
+    "",
+    "Enchantments, modules and OP carry over, but OP that the Wyvern piece's energy modules can't hold is lost. Install energy modules first.",
+    "",
+    "Make one Wyvern piece this way, then tick this off.",
+    "",
+    "Guide page: &3Drake Gear&r."
+  ],
+  "quest.3D8B65B9E4F6F6C6.title": "&5Chaos Summoning Crystal",
+  "quest.3D8B65B9E4F6F6C6.quest_subtitle": "Fight the Guardian again",
+  "quest.3D8B65B9E4F6F6C6.quest_desc": [
+    "Brings the Chaos Guardian back to a beaten Chaos Island. You need four.",
+    "",
+    "Place one due north, east, south and west of where the Chaos Crystal stood, 3 to 12 blocks out. When the fourth is down, beams run to the centre and the Chaos Crystal grows back after 5 seconds. Walk to the centre to start the fight.",
+    "",
+    "An island can be summoned again &524 hours&r after its Chaos Crystal was broken. Right-click a crystal to see what is missing.",
+    "",
+    "Crafted from two Large Chaos Fragments, an End Crystal and an Awakened Draconium Ingot.",
+    "",
+    "Guide page: &3Respawn the Chaos Guardian&r."
+  ],
+  "quest.5798EEB3BB5527AE.title": "&5Chaos Feeder",
+  "quest.5798EEB3BB5527AE.quest_desc": [
+    "With AgriTech Evolved, Chaos Seeds also grow in a planter with a Chaos Crux in its soil slot. Place a powered Chaos Feeder next to the planter: it grows only while the feeder has power, at &5256,000 OP/t&r.",
+    "",
+    "Crafted from Awakened Draconium Ingots, four Draconic Cores and a Large Chaos Fragment. Jade on the feeder says which planter it feeds.",
+    "",
+    "Guide page: &3Chaos Crop&r."
   ]
 }
