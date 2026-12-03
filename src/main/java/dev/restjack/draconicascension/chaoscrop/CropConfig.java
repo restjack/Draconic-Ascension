@@ -36,8 +36,23 @@ public final class CropConfig {
     private static volatile CropLogic.Tuning tuning = CropLogic.Tuning.DEFAULT;
     private static volatile boolean enabled = true;
 
+    /** On a client connected to another server: that server's numbers (TuningSync), else this game's own config. */
     public static CropLogic.Tuning tuning() {
+        CropLogic.Tuning s = serverTuning;
+        return s != null ? s : tuning;
+    }
+
+    /** This game's own numbers, read from its own file (what TuningSync sends). */
+    public static CropLogic.Tuning ownTuning() {
         return tuning;
+    }
+
+    // The server's numbers, set only on a client playing on another server (TuningSync); null = use our own.
+    private static volatile CropLogic.Tuning serverTuning;
+
+    /** TuningSync: the server's numbers, or null to go back to our own (on disconnect). */
+    public static void useServer(CropLogic.Tuning crop) {
+        serverTuning = crop;
     }
 
     public static boolean enabled() {
@@ -53,5 +68,6 @@ public final class CropConfig {
         DraconicAscension.LOG.info("Chaos crop config: enabled {}, {} h per shard, {} OP/t, {} essence per harvest (one every {} ticks), buffers {} / {}",
                 enabled, u.hoursPerShard(), u.opPerTick(), u.essencePerHarvest(), String.format(java.util.Locale.ROOT, "%.1f", CropLogic.harvestTicks(u)),
                 u.cruxBuffer(), u.feederBuffer());
+        if (e instanceof ModConfigEvent.Reloading) dev.restjack.draconicascension.TuningSync.configChanged();
     }
 }

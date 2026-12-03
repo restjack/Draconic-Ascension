@@ -43,6 +43,10 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
     private static final Identifier HALO = Identifier.fromNamespaceAndPath("draconicevolution", "textures/particle/portal.png");
     private static final RenderType HALO_TYPE = RenderTypes.eyes(HALO);
     private static ItemStack dislocator;
+    /** Drawn from this far (the game's default, made explicit). */
+    static final int VIEW_DISTANCE = 64;
+    /** Past this many blocks only the orb and its beams are drawn (job 17): the floor ring alone is ~200 quads. */
+    static final int DETAIL_DISTANCE = 24;
 
     private final ItemModelResolver items;
 
@@ -53,6 +57,8 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
     public static class State extends BlockEntityRenderState {
         int tier, power = PedestalLogic.FILLING, radius = 3;
         boolean active, rift, one;
+        /** Past {@link #DETAIL_DISTANCE}: orb and beams only. The shape export never sets it. */
+        boolean far;
         /** Stored OP as 0-1 of the buffer. */
         float stored, time, turn;
         List<PedestalLogic.Spot> spots = List.of();
@@ -73,6 +79,7 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
     public void extractRenderState(PedestalTile tile, State s, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
         s.tier = Math.clamp(tile.tier, 0, 3);
+        s.far = cameraPosition != null && cameraPosition.distanceToSqr(Vec3.atCenterOf(tile.getBlockPos())) > DETAIL_DISTANCE * DETAIL_DISTANCE;
         s.active = tile.anyOpen() || tile.anyLoading();
         s.power = tile.powerState();
         s.stored = tile.storedFraction();
@@ -93,7 +100,7 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         pose.translate(0.5F, 0, 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(s.turn));
         // the decorative Advanced Dislocator, between the claws under the orb
-        if (!s.item.isEmpty()) {
+        if (!s.item.isEmpty() && !s.far) {
             pose.pushPose();
             pose.translate(0, ITEM_Y + (float) Math.sin(s.time * 0.08) * 0.012F, 0);
             pose.mulPose(Axis.YP.rotationDegrees(s.time * (s.active ? 5F : 2F)));
@@ -122,6 +129,11 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         pose.popPose();
     }
 
+    @Override
+    public int getViewDistance() {
+        return VIEW_DISTANCE;
+    }
+
     private static int orbColour(State s) {
         return switch (s.power) {
             case PedestalLogic.NOT_LINKED -> LookGeo.SILVER;
@@ -136,7 +148,7 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         return (float) (x - Math.floor(x));
     }
 
-    /** Every DA piece in draw order, each with its pose and geometry (the item and the halo are added by {@link #submit}). */
+    /** Every DA piece in draw order, each with its pose and geometry (the item and the halo are added by {@link #submit}). With {@code far}, only the claw beams and the orb. */
     static void parts(State s, PoseStack pose, Sink out) {
         int c = LookGeo.C[s.tier], lite = LookGeo.LITE[s.tier];
         float t = s.time, speed = s.active ? 4F : 1.5F;
@@ -212,6 +224,10 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
             pose.popPose();
         }
         pose.popPose();
+        if (s.far) { // far away: the orb and its beams are enough; skip the gauge and the floor
+            pose.popPose();
+            return;
+        }
 
         // the gauge bar in the core's front window (model north face at z 4 px)
         float fill = Math.clamp(s.stored, 0, 1);

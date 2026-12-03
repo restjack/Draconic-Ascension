@@ -16,6 +16,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
@@ -30,6 +33,9 @@ public final class DAClient {
 
     static void register(IEventBus modBus) {
         AutoJoin.register(); // test instances: open a set world from the title screen
+        // job 17: the server's pedestal, tablet and chaos crop numbers, kept while playing on it
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(TuningSync.Payload.TYPE, (payload, context) -> TuningSync.receive(payload.json())));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> TuningSync.clear());
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerBlockEntityRenderer(DAContent.TILE_FUSION_CONDUCTOR.get(), RenderTileFusionConductor::new);
             e.registerBlockEntityRenderer(DAContent.TILE_CORE_MONITOR.get(), RenderTileCoreMonitor::new);

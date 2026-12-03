@@ -44,6 +44,10 @@ class SoftDependencyTest {
         assertTrue(call > 0, "DraconicAscension registers the Chaos crop");
         String before = main.substring(Math.max(0, call - 300), call);
         assertTrue(before.contains("isLoaded(\"mysticalagriculture\")"), "only inside a mysticalagriculture ModList check");
+        int tips = main.indexOf("chaoscrop.client.CropTooltips.register(");
+        assertTrue(tips > 0, "DraconicAscension registers the seed and essence tooltips");
+        assertTrue(main.substring(Math.max(0, tips - 200), tips).contains("isLoaded(\"mysticalagriculture\")"),
+                "tooltips only inside a mysticalagriculture ModList check");
         String crop = Files.readString(SRC.resolve("chaoscrop/ChaosCrop.java"));
         assertTrue(crop.contains("isLoaded(AGRITECH)) dev.restjack.draconicascension.chaoscrop.agritech.PlanterHooks.register()"),
                 "AgriTech hooks only with AgriTech loaded");

@@ -190,6 +190,11 @@ public final class ChaosCrop {
         return s != Items.AIR && stack.is(s);
     }
 
+    public static boolean isEssence(ItemStack stack) {
+        Item e = essence();
+        return e != Items.AIR && stack.is(e);
+    }
+
     /** An AgriTech planter, found by block entity type so no AgriTech class is needed here. */
     public static boolean isPlanter(BlockEntity be) {
         if (be == null) return false;

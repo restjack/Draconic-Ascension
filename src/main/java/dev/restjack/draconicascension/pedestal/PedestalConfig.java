@@ -124,15 +124,37 @@ public final class PedestalConfig {
 
     private static volatile dev.restjack.draconicascension.tablet.TabletLogic.Tuning tabletTuning = dev.restjack.draconicascension.tablet.TabletLogic.Tuning.DEFAULT;
 
-    /** The tablet's numbers (job 07). */
+    /** The tablet's numbers (job 07). On a client connected to another server: that server's numbers. */
     public static dev.restjack.draconicascension.tablet.TabletLogic.Tuning tablet() {
-        return tabletTuning;
+        var s = serverTablet;
+        return s != null ? s : tabletTuning;
     }
 
     private static volatile PedestalLogic.Tuning tuning = PedestalLogic.Tuning.DEFAULT;
 
+    /** On a client connected to another server: that server's numbers (TuningSync), else this game's own config. */
     public static PedestalLogic.Tuning tuning() {
+        var s = serverTuning;
+        return s != null ? s : tuning;
+    }
+
+    /** This game's own numbers, read from its own file (what TuningSync sends). */
+    public static PedestalLogic.Tuning ownTuning() {
         return tuning;
+    }
+
+    public static dev.restjack.draconicascension.tablet.TabletLogic.Tuning ownTablet() {
+        return tabletTuning;
+    }
+
+    // The server's numbers, set only on a client playing on another server (TuningSync); null = use our own.
+    private static volatile PedestalLogic.Tuning serverTuning;
+    private static volatile dev.restjack.draconicascension.tablet.TabletLogic.Tuning serverTablet;
+
+    /** TuningSync: the server's numbers, or null twice to go back to our own (on disconnect). */
+    public static void useServer(PedestalLogic.Tuning pedestal, dev.restjack.draconicascension.tablet.TabletLogic.Tuning tablet) {
+        serverTuning = pedestal;
+        serverTablet = tablet;
     }
 
     public static boolean enabled() {
@@ -171,5 +193,6 @@ public final class PedestalConfig {
                 T_PARTY_WIDTH.get(), T_PARTY_HEIGHT.get(), T_DISTANCE.get(), T_RECEIVE_DIV.get(), T_MAX_POINTS.get(), T_AUTOSYNC.get());
         DraconicAscension.LOG.info("Pedestal config: spots {}, width {}, open {} ticks, opening {} + {}/block (x{} other dimension), buffer {}",
                 Arrays.toString(spots), Arrays.toString(width), Arrays.toString(open), OPENING.get(), PER_BLOCK.get(), CROSS_DIM_MULT.get(), BUFFER.get());
+        if (e instanceof ModConfigEvent.Reloading) dev.restjack.draconicascension.TuningSync.configChanged();
     }
 }

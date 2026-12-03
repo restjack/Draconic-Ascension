@@ -17,8 +17,6 @@ item_ids:
 
 # Draconic Scythe
 
-**Not craftable yet on most servers.** The Looting modules are still being tested, so their recipes are switched off by default (the scythes themselves can be crafted). Server owners: set `looting = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 A weapon for swarms and mob farms. When you hit a mob with a full-strength swing, the scythe also hits **every other mob in an arc in front of you**. It comes in four tiers, Drake to Chaotic, and each one sweeps about a third wider and further than the one below.
 
 | Tier | Arc | Reach of the sweep | Damage | Attack speed |
@@ -42,6 +40,8 @@ The mob you click is always hit, like any weapon. The sweep never hits you, your
 ## Looting modules
 
 Looting comes from a module: **Drake Looting I, Wyvern Looting II, Draconic Looting III, Chaotic Looting IV**. One per scythe, one grid cell, scythes only. A Looting enchantment on the same scythe doesn't add to it: the higher level counts.
+
+**The Looting module recipes are switched off by default** while they are tested. The scythes themselves can always be crafted. Server owners: set `looting = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
 
 <Recipe id="draconicascension:modules/item_drake_looting" fallbackText="This recipe is switched off on this server." />
 

@@ -1,5 +1,9 @@
 package dev.restjack.draconicascension.pedestal;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+
+import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -394,5 +398,57 @@ public final class PedestalLogic {
 
     public static String num(long v) {
         return String.format(Locale.ROOT, "%,d", v);
+    }
+
+    // ------------------------------------------------------------------ tuning as JSON (TuningSync)
+
+    private static final Gson GSON = new Gson();
+
+    /**
+     * A tuning record (pedestal, tablet or chaos crop) as JSON, one key per record field. The server sends this to the
+     * client so tooltips show the server's numbers (the configs are COMMON, which NeoForge doesn't sync).
+     */
+    public static JsonObject tuningToJson(Record tuning) {
+        JsonObject o = new JsonObject();
+        try {
+            for (RecordComponent c : tuning.getClass().getRecordComponents())
+                o.add(c.getName(), GSON.toJsonTree(c.getAccessor().invoke(tuning), c.getType()));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        return o;
+    }
+
+    /**
+     * Reads {@link #tuningToJson} back. A field the JSON lacks, or can't be read, keeps {@code fallback}'s value, so an
+     * older or newer server never breaks the client. Returns {@code fallback} when nothing can be built.
+     */
+    public static <T extends Record> T tuningFromJson(JsonObject json, Class<T> type, T fallback) {
+        try {
+            RecordComponent[] cs = type.getRecordComponents();
+            Object[] args = new Object[cs.length];
+            Class<?>[] types = new Class<?>[cs.length];
+            for (int i = 0; i < cs.length; i++) {
+                types[i] = cs[i].getType();
+                Object v = cs[i].getAccessor().invoke(fallback);
+                if (json != null && json.has(cs[i].getName())) {
+                    try {
+                        Object read = GSON.fromJson(json.get(cs[i].getName()), types[i]);
+                        if (read != null && sameLength(read, v)) v = read;
+                    } catch (RuntimeException ignored) {
+                        // keep the fallback's value
+                    }
+                }
+                args[i] = v;
+            }
+            return type.getDeclaredConstructor(types).newInstance(args);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return fallback;
+        }
+    }
+
+    /** Per-tier arrays must keep their length (4), or a tier lookup would fail. */
+    private static boolean sameLength(Object read, Object fallback) {
+        return !read.getClass().isArray() || java.lang.reflect.Array.getLength(read) == java.lang.reflect.Array.getLength(fallback);
     }
 }
