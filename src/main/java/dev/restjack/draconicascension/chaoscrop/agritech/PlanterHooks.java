@@ -23,8 +23,10 @@ import java.lang.reflect.Field;
  * AgriTech posts {@link PlanterProcessingTimeEvent} every tick a planter grows, then adds one to its own tick count and
  * is ready once that count reaches the time. It has no way to cancel a tick, so DA counts the ticks itself: a tick
  * counts only if the planter's claimed Chaos Feeder pays {@code opPerTick} for it (and only once per game tick, so
- * speeding the planter up gains nothing). The time handed back is "planter ticks so far + ticks still to count", so an
- * unpowered tick moves the finish one tick further out (the fallback the brief named: stretching the time). Each
+ * speeding the planter up gains nothing). On a tick that doesn't count, DA sets the planter's tick count back by one
+ * before AgriTech adds it, so the planter's own stage and percentage stay put while it has no power. The time handed
+ * back is "planter ticks so far + ticks still to count" (if the planter's count can't be written, an unpowered tick
+ * moves the finish one tick further out instead). Each
  * harvest lasts 5,333 or 5,334 ticks (81 of them = 6 h exactly), whatever modules, soil or fertilizer are in.
  * {@link PlanterPostHarvestEvent} then sets the drops to exactly {@code essencePerHarvest} Chaos Essence: yield
  * modules and fertilizer can't multiply it, and no seeds come out.
@@ -49,6 +51,23 @@ public final class PlanterHooks {
             DraconicAscension.LOG.warn("Chaos crop: can't read {}.{}; planter resets are not seen ({})", c.getSimpleName(), name, e.toString());
             return null;
         }
+    }
+
+    /** Sets the planter's own growth tick count; false when it can't be written. */
+    static boolean setPlanterTicks(BlockEntity be, int ticks) {
+        if (be instanceof PlanterBlockEntity p) {
+            p.growthTicks = ticks;
+            return true;
+        }
+        if (be instanceof AdvancedPlanterBlockEntity && ADVANCED_TICKS != null) {
+            try {
+                ADVANCED_TICKS.setInt(be, ticks);
+                return true;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return false;
+            }
+        }
+        return false;
     }
 
     /** The planter's own growth tick count, or -1 when it can't be read. */
@@ -77,21 +96,25 @@ public final class PlanterHooks {
 
         int read = planterTicks(be);
         int ticks = read >= 0 ? read : (int) Math.min(Integer.MAX_VALUE / 2, s.events);
-        if (read >= 0 && (ticks < s.lastPlanterTicks || (ticks == 0 && s.events > 0))) s.newCycle(); // planter started over
+        if (read >= 0 && ticks < s.lastPlanterTicks) s.newCycle(); // planter started over
         if (s.cycleTicks <= 0) {
             CropLogic.Cycle c = CropLogic.nextCycle(s.carry, CropLogic.cycleScaled(u));
             s.cycleTicks = c.ticks();
             s.carry = c.carry();
         }
         s.lastAsk = now;
+        boolean counted = false;
         if (CropConfig.enabled() && now != s.lastTick && s.grown < s.cycleTicks) {
             ChaosFeederTile feeder = ChaosFeederTile.feederOf(be.getLevel(), be.getBlockPos());
             if (feeder != null && feeder.draw(now, u.opPerTick())) {
                 s.grown++;
                 s.lastTick = now;
                 s.lastGrow = now;
+                counted = true;
             }
         }
+        // Not counted: undo the tick AgriTech adds after this event, so its stage doesn't creep up without power.
+        if (!counted && s.grown < s.cycleTicks && read >= 0 && setPlanterTicks(be, ticks - 1)) ticks--;
         s.events++;
         s.lastPlanterTicks = ticks;
         e.setProcessingTime(CropLogic.planterTime(ticks, s.grown, s.cycleTicks));

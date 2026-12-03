@@ -4,6 +4,8 @@ Every Draconic Ascension feature has a switch that decides whether its recipes l
 
 Features still being tested are **off by default**. A feature may go on at **80%** (see the definition of done below).
 
+Priority (Eli, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `sensor` are low-priority work in progress and stay off for now.
+
 ## Switching a feature on
 
 - **For everyone (a release):** change its default in `src/main/java/dev/restjack/draconicascension/Features.java` and its row below in the same commit. Remove any `"invisible": true` flag from its quests in `src/main/resources/draconicascension/install/config/ftbquests/quests/chapters/draconic_ascension.json5`, and the "Not craftable yet" note from its guide pages (GuideME `.md` and Patchouli `.json`). `FeatureSwitchesTest` checks this table against `Features.java`.
@@ -28,7 +30,7 @@ A feature is **100%** when all of this holds. It may be switched on at **80%** (
 
 ## The switches
 
-Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can't be judged from the repo (needs an in-game check), **-** doesn't apply. Point 4 is split out in the next table. Point 8 shows the Jade part only. Tested in game: the Solar Crystal (Eli, 2026-11-30); the Pedestal, Tablet, Mob Grinder, Compact Generator, Celestial Manipulator, Chaos Summoning Crystal, Drake gear and Scythes in the DA Test instance, then switched on at 80% (Eli, 2026-12-02).
+Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can't be judged from the repo (needs an in-game check), **-** doesn't apply. Point 4 is split out in the next table. Point 8 shows the Jade part only. Tested in game: the Solar Crystal (Eli, 2026-11-30); the Pedestal, Tablet, Mob Grinder, Compact Generator, Celestial Manipulator, Chaos Summoning Crystal, Drake gear and Scythes in the DA Test instance, then switched on at 80% (Eli, 2026-12-02); the Chaos Crop the same way, with Mystical Agradditions and AgriTech (Eli, 2026-12-02).
 
 | Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -44,7 +46,7 @@ Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can
 | `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | off | 60 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `compactGenerator` | `generator/`: Compact Generators | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
-| `chaosCrop` | `chaos_crop/`: Chaos Seeds, Chaos Crux, Chaos Feeder, fragments from essence, AgriTech planter | off | 60 | ? | ? | ? | ? | ? | ? | ? | Y | Y | ? | N |
+| `chaosCrop` | `chaos_crop/`: Chaos Seeds, Chaos Crux, Chaos Feeder, fragments from essence, AgriTech planter | on | 80 | ? | Y | ? | ? | Y | Y | Y | Y | Y | ? | Y |
 | `guardianRespawn` | `guardian/`: Chaos Summoning Crystal | on | 80 | ? | ? | ? | ? | ? | ? | ? | N | ? | ? | Y |
 | `celestial` | `celestial/`: Celestial Manipulator tiers | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `mobGrinder` | `grinder/`: Mob Grinder tiers | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
@@ -72,7 +74,7 @@ Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can
 | `soulbound` | Y | Y | Y | ? |
 | `looting` | Y | N | Y | ? |
 | `compactGenerator` | Y | N | Y | ? |
-| `chaosCrop` | Y | N | Y | ? |
+| `chaosCrop` | Y | Y | Y | ? |
 | `guardianRespawn` | Y | N | Y | ? |
 | `celestial` | Y | N | Y | ? |
 | `mobGrinder` | Y | N | Y | ? |

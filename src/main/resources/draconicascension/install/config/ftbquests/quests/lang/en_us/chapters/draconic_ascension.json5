@@ -272,5 +272,15 @@
     "The cross-dimension fee is &58%&r, scaled by the average tier of both ends. Two Chaotic crystals pay &52%&r.",
     "",
     "Put one Chaotic crystal in another dimension on the same channel as your base and tick this off."
+  ],
+  "quest.3E9EEC2F64DA1275.title": "&5Chaos Crop",
+  "quest.3E9EEC2F64DA1275.quest_desc": [
+    "Grow Chaos Shards with Mystical Agriculture instead of fighting a Chaos Guardian for each one.",
+    "",
+    "Plant Chaos Seeds on farmland on top of a Chaos Crux. While it grows the crux takes &5256,000 OP/t&r. Each harvest drops 9 Chaos Essence; 9 essence make a Small Chaos Fragment, so one plant gives &5one Chaos Shard every 6 hours&r.",
+    "",
+    "Seeds: Infusion Altar, a Prosperity Seed Base with 4 Large Chaos Fragments and 4 Insanium Essence. Crux: a Dragon Heart, 2 Chaotic Cores, a Chaos Shard, an Awakened Draconium Block and Insanium Essence.",
+    "",
+    "With AgriTech Evolved it also grows in a planter next to a powered Chaos Feeder."
   ]
 }

@@ -2324,7 +2324,7 @@
   "block.draconicascension.chaos_feeder": "Chaos Feeder",
   "crop.draconicascension.chaos": "Chaos",
   "block.mysticalagriculture.chaos_crop": "Chaos Crop",
-  "tooltip.draconicascension.chaos_crux.what": "Goes two blocks under a Chaos crop (crux, farmland, crop). Grows it on its own timer while it has power; nothing else can speed it up.",
+  "tooltip.draconicascension.chaos_crux.what": "In the world: place it two blocks under a Chaos crop (crux, farmland, crop); it grows the crop on its own timer while it has power. In an AgriTech planter: put it in the soil slot (never used up); the Chaos Feeder next to the planter takes the power. Nothing speeds it up.",
   "tooltip.draconicascension.chaos_feeder.what": "Place next to an AgriTech planter: its Chaos Seeds grow only while this has power. Other crops don't need it.",
   "tooltip.draconicascension.chaos_crop.stats": "Takes %s OP/t while the crop grows; one Chaos Shard every %s h per plant",
   "tooltip.draconicascension.chaos_crop.stored": "Stored: %s OP",

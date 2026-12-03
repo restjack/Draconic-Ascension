@@ -332,6 +332,13 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
+- **Unreleased**
+  - Chaos Crop is now craftable by default (needs Mystical Agriculture; the seeds and crux need Mystical Agradditions, the
+    feeder AgriTech Evolved). New quest in the Chaotic column. A server with an existing
+    `config/draconicascension-common.toml` sets `chaosCrop = true` in `[features]` and runs `/reload`.
+  - Fixed: an AgriTech planter growing Chaos Seeds without power no longer shows its stage creeping up.
+  - The Chaos Crux tooltip now explains the planter use (soil slot, with a Chaos Feeder next to the planter).
+
 - **1.7.2** (2026-12-02)
   - Drake gear is held as Draconic's 3D models again (with the Drake glow); new Drake-blue inventory icons made from
     Draconic's own Wyvern icons.

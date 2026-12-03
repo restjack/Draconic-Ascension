@@ -94,7 +94,8 @@ class QuestFilesTest {
                 "draconicascension:wyvern_injector_kit", "injectorKits",
                 "draconicascension:draconic_injector_kit", "injectorKits",
                 "draconicascension:chaotic_injector_kit", "injectorKits",
-                "draconicascension:item_wyvern_soulbound", "soulbound");
+                "draconicascension:item_wyvern_soulbound", "soulbound",
+                "mysticalagriculture:chaos_seeds", "chaosCrop");
         int checked = 0;
         for (String name : CHAPTERS) {
             for (var q : JsonParser.parseString(chapter(name)).getAsJsonObject().getAsJsonArray("quests")) {
@@ -112,7 +113,7 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(4, checked, "the four off-feature quests");
+        assertEquals(5, checked, "the five feature-switch quests");
     }
 
     @Test

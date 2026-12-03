@@ -11,8 +11,6 @@ item_ids:
 
 # Chaos Crop
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `chaosCrop = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 With Mystical Agriculture installed, Chaos Shards can be grown instead of farmed from the Chaos Guardian. It is slow and needs a lot of power: one Chaos Shard per plant every 6 hours of real time (while the chunk is loaded), for 256,000 OP/t the whole time.
 
 ## Chaos Seeds

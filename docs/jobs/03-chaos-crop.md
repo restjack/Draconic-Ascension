@@ -92,3 +92,30 @@ can't take a custom crop block, use a mixin (or a crux that undoes growth it did
 - Unit tests for the timing / power / essence maths. Build passes with and without MA and AgriTech present (at least
   check DA's classes don't load MA or AgriTech classes when those mods are absent).
 - Push `feat/chaos-crop`. Report in the `docs/BUILDER.md` format with the in-game test list.
+
+## In-game test (DA Test, 2026-12-02)
+
+DA Test has Mystical Agriculture, Mystical Agradditions and AgriTech Evolved, and `chaosCrop = true`. Pack balance check:
+FTB Evolution 2 has DE's `chaosDropCount = 5`, the value the costs were designed around, so no change. For quick runs set
+`hoursPerShard = 0.25` in `config/draconicascension-chaoscrop.toml` (one harvest every ~11 s), back to 6 after.
+
+1. **Recipes (JEI):** Chaos Seeds (Infusion Altar), Chaos Crux, Chaos Feeder, 9 Chaos Essence → 1 Small Chaos Fragment,
+   and the AgriTech planter recipe all show. Set `chaosCrop = false`, `/reload`: all gone; back to true, `/reload`.
+2. **Looks:** crux, feeder, seeds, essence and the crop have no missing textures held, placed, in JEI. Crux and feeder
+   light up while powered.
+3. **Crux growth:** Chaos Crux, farmland, Chaos Seeds. Power the crux (Creative Power Source + crystal or a Rift
+   Charger). The crop grows through its stages; full crop harvests to 9 Chaos Essence + the one seed, no extra seed.
+   Bone meal, fertilizer, an accelerator: no effect.
+4. **No power:** cut power mid-growth. Growth stops at its stage, Jade says "No power", red spark every 2 s; power back:
+   continues from where it was. Comparator on the crux reads its buffer.
+5. **Break and replace:** break a charged crux: the item keeps its OP (tooltip), placing it again keeps it.
+6. **Planter:** AgriTech planter (basic and advanced), Chaos Crux in the soil slot, Chaos Seeds in. Unpowered feeder next
+   to it: nothing grows. Power the feeder: grows, ~11 s per harvest at 0.25 h, exactly 9 essence, no seeds, crux never
+   used up. Speed / yield modules and fertilizer change nothing. A normal crop in another planter next to it doesn't
+   need the feeder. Jade on the feeder and the planter names the link; two planters on one feeder: only the first.
+7. **Server:** on a dedicated server, client in sync (crop stage, Jade), the server's chaoscrop toml wins.
+8. **Old world:** reload the world: crux buffer, crop progress, planter progress all kept.
+9. **Without the optional mods:** DA Test minus AgriTech: loads, no feeder recipe, crux still works. Minus Mystical
+   Agradditions: loads, no seed or crux recipe (Insanium Essence missing).
+10. **Quest:** with `chaosCrop` still off by default the Chaos Crop quest (Chaotic column) is hidden; it shows once the
+    flag is removed in the switch-on commit.
