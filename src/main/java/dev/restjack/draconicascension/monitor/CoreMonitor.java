@@ -45,4 +45,11 @@ public class CoreMonitor extends EntityBlockBCore {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
+
+    @Override
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, java.util.List<net.minecraft.network.chat.Component> tooltip) {
+        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.core_monitor.what").withStyle(net.minecraft.ChatFormatting.GRAY));
+        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.core_monitor.link").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        super.appendHoverText(stack, tooltip);
+    }
 }

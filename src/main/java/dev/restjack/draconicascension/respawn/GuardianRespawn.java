@@ -40,6 +40,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -97,7 +98,15 @@ public final class GuardianRespawn {
                     .mapColor(MapColor.COLOR_RED).strength(3F, 1200F).noOcclusion().lightLevel(s -> 10).sound(SoundType.AMETHYST)));
     public static final DeferredHolder<Item, BlockItem> ITEM = ITEMS.register("chaos_summoning_crystal",
             id -> new BlockItem(CRYSTAL.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))
-                    .useBlockDescriptionPrefix().rarity(Rarity.EPIC)));
+                    .useBlockDescriptionPrefix().rarity(Rarity.EPIC)) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, Item.TooltipContext context,
+                        net.minecraft.world.item.component.TooltipDisplay display,
+                        java.util.function.Consumer<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+                    tooltip.accept(net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.chaos_summoning_crystal.what")
+                            .withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
 
     private static final Identifier HEALTH_ID = Identifier.fromNamespaceAndPath(MODID, "repeat_fight_health");
 
@@ -106,6 +115,7 @@ public final class GuardianRespawn {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, GuardianRespawn::onBreak);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, GuardianRespawn::onExplosion);
         NeoForge.EVENT_BUS.addListener(GuardianRespawn::onJoin);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> tickRituals());
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> RITUALS.clear());
@@ -115,18 +125,27 @@ public final class GuardianRespawn {
 
     private static void onBreak(BreakBlockEvent event) {
         if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)) return;
-        if (!(level.getBlockEntity(event.getPos()) instanceof TileChaosCrystal tile)) return;
+        recordIfCrystal(level, event.getPos(), event.getPlayer() != null && event.getPlayer().getAbilities().instabuild, "crystal broken");
+    }
+
+    /** An explosion strong enough to break a beaten island's Chaos Crystal starts the cooldown too. */
+    private static void onExplosion(ExplosionEvent.Detonate event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        for (BlockPos p : event.getAffectedBlocks()) recordIfCrystal(level, p, false, "crystal blown up");
+    }
+
+    private static void recordIfCrystal(ServerLevel level, BlockPos pos, boolean creative, String why) {
+        if (!(level.getBlockEntity(pos) instanceof TileChaosCrystal tile)) return;
         if (tile.parentPos.notNull()) {
             if (!(level.getBlockEntity(tile.parentPos.get()) instanceof TileChaosCrystal parent)) return;
             tile = parent;
         }
-        boolean creative = event.getPlayer() != null && event.getPlayer().getAbilities().instabuild;
         if (!tile.guardianDefeated.get() && !creative) return; // Draconic refuses the break: the guardian still lives
         BlockPos c = tile.getBlockPos();
         IslandData data = IslandData.get(level);
         data.store.recordBroken(c.getX(), c.getY(), c.getZ(), System.currentTimeMillis());
         data.changed();
-        DraconicAscension.LOG.info("Chaos Island centre recorded in {} (crystal broken)", level.dimension().identifier());
+        DraconicAscension.LOG.info("Chaos Island centre recorded in {} ({})", level.dimension().identifier(), why);
     }
 
     /** The island centre a crystal at {@code pos} belongs to: a recorded one, else Draconic's grid point. Null if none fits. */

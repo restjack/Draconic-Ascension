@@ -3572,5 +3572,8 @@
   "jei.draconicascension.info.drake_gear": "A step between Netherite and Wyvern. Fuse the Netherite piece (a plain bow for the Drake Bow) with a Draconium Core: it keeps its enchantments, gets a 2x2 grid for Draconium modules and holds 1M OP (chestpiece 2M). Fuse it on to Wyvern later, keeping enchantments, modules and OP.",
   "jei.draconicascension.info.scythe": "A weapon for swarms and mob farms: a full-strength hit also strikes every other mob in an arc in front of you. Each tier sweeps about a third wider and further: Drake 90 degrees, 3 blocks, up to Chaotic 213 degrees, 7 blocks. Takes Looting modules.",
   "jei.draconicascension.info.looting": "Gives a Draconic Scythe Looting. Scythes only, one per scythe; a Looting enchantment doesn't stack with it (the higher counts).",
-  "jei.draconicascension.info.soulbound": "Install it in Wyvern, Draconic or Chaotic gear and that piece stays with you when you die, back in the same slot when you respawn. Each save costs 4,000,000 OP from that piece; with less, it drops as usual."
+  "jei.draconicascension.info.soulbound": "Install it in Wyvern, Draconic or Chaotic gear and that piece stays with you when you die, back in the same slot when you respawn. Each save costs 4,000,000 OP from that piece; with less, it drops as usual.",
+  "tooltip.draconicascension.core_monitor.what": "Shows an energy core's numbers from anywhere. Panels facing the same way join into one screen, up to 4 by 4.",
+  "tooltip.draconicascension.core_monitor.link": "Link: Shift-right-click the core with a Crystal Binder, then right-click the monitor.",
+  "tooltip.draconicascension.chaos_summoning_crystal.what": "Place one north, east, south and west of a beaten Chaos Island's centre to bring the Guardian back."
 }
