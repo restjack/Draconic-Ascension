@@ -37,6 +37,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeCelestial.register(registration); // Celestial Manipulator tiers
         DAJadeGrinder.register(registration); // Mob Grinder tiers (job 12)
         DAJadePedestal.register(registration); // Advanced Dislocator Pedestal
+        DAJadeSummoning.register(registration); // Chaos Summoning Crystal (job 16)
     }
 
     @Override
@@ -48,6 +49,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeCelestial.registerClient(registration);
         DAJadeGrinder.registerClient(registration);
         DAJadePedestal.registerClient(registration);
+        DAJadeSummoning.registerClient(registration);
     }
 
     enum Data implements IServerDataProvider<BlockAccessor> {

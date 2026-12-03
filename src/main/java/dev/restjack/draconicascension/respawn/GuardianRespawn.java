@@ -191,28 +191,65 @@ public final class GuardianRespawn {
             sp.sendOverlayMessage(Component.translatable("msg.draconicascension.guardian_respawn." + key, args).withStyle(ChatFormatting.LIGHT_PURPLE));
     }
 
-    /** Called when a summoning crystal is placed or right-clicked. Starts the ritual if everything is in place. */
-    static void tryStart(ServerLevel level, BlockPos pos, Player player) {
-        if (!ENABLED.get()) { hint(player, "disabled"); return; }
+    /** What the ritual at a summoning crystal would do now. Shared by {@link #tryStart} and the Jade lines. */
+    public enum State { DISABLED, OFF_CENTRE, HAS_GUARDIAN, CHARGING, COOLDOWN, READY }
+
+    /**
+     * The ritual's state for a crystal at {@code pos}. {@code left} is ticks left while CHARGING and milliseconds left
+     * while COOLDOWN, else 0. {@code found} holds the summoning crystals on the island's compass arms (empty when the
+     * crystal has no island centre).
+     */
+    public record Status(State state, BlockPos centre, long left, Map<Point, BlockPos> found) {
+        /** How many compass points have a summoning crystal (0 to 4). */
+        public int crystals() { return covered(found.keySet()); }
+    }
+
+    public static Status status(ServerLevel level, BlockPos pos) {
+        Map<Point, BlockPos> found = new EnumMap<>(Point.class);
+        if (!ENABLED.get()) return new Status(State.DISABLED, null, 0, found);
         BlockPos c = findCentre(level, pos);
-        if (c == null) { hint(player, "off_centre"); return; }
-        if (crystalOrFightAt(level, c)) { hint(player, "not_beaten"); return; }
-        if (RITUALS.containsKey(key(level, c))) { hint(player, "running"); return; }
+        if (c == null) return new Status(State.OFF_CENTRE, null, 0, found);
+        scanArms(level, c, found);
+        if (crystalOrFightAt(level, c)) return new Status(State.HAS_GUARDIAN, c, 0, found);
+        Ritual running = RITUALS.get(key(level, c));
+        if (running != null) return new Status(State.CHARGING, c, Math.max(0, RITUAL_TICKS - running.ticks()[0]), found);
         IslandStore.Island island = IslandData.get(level).store.get(c.getX(), c.getY(), c.getZ());
         long left = cooldownLeft(island == null ? 0 : island.brokenAt, System.currentTimeMillis(), COOLDOWN_HOURS.get());
-        if (left > 0) { hint(player, "cooldown", formatLeft(left)); return; }
+        if (left > 0) return new Status(State.COOLDOWN, c, left, found);
+        return new Status(State.READY, c, 0, found);
+    }
 
-        Map<Point, BlockPos> found = new EnumMap<>(Point.class);
-        for (BlockPos p : BlockPos.betweenClosed(c.offset(-MAX_DIST, -MAX_DY, -MAX_DIST), c.offset(MAX_DIST, MAX_DY, MAX_DIST))) {
-            if (!level.getBlockState(p).is(CRYSTAL.get())) continue;
-            Point pt = compassPoint(p.getX() - c.getX(), p.getY() - c.getY(), p.getZ() - c.getZ());
-            if (pt != null) found.putIfAbsent(pt, p.immutable());
+    /** Summoning crystals on the four compass arms around the centre: the only places {@link RespawnLogic#compassPoint} accepts. */
+    private static void scanArms(ServerLevel level, BlockPos c, Map<Point, BlockPos> found) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int along = MIN_DIST; along <= MAX_DIST; along++)
+            for (int side = -AXIS_TOLERANCE; side <= AXIS_TOLERANCE; side++)
+                for (int dy = -MAX_DY; dy <= MAX_DY; dy++)
+                    for (int[] d : new int[][]{{side, -along}, {along, side}, {side, along}, {-along, side}}) {
+                        p.set(c.getX() + d[0], c.getY() + dy, c.getZ() + d[1]);
+                        if (!level.getBlockState(p).is(CRYSTAL.get())) continue;
+                        Point pt = compassPoint(d[0], dy, d[1]);
+                        if (pt != null) found.putIfAbsent(pt, p.immutable());
+                    }
+    }
+
+    /** Called when a summoning crystal is placed or right-clicked. Starts the ritual if everything is in place. */
+    static void tryStart(ServerLevel level, BlockPos pos, Player player) {
+        Status st = status(level, pos);
+        switch (st.state()) {
+            case DISABLED -> hint(player, "disabled");
+            case OFF_CENTRE -> hint(player, "off_centre");
+            case HAS_GUARDIAN -> hint(player, "not_beaten");
+            case CHARGING -> hint(player, "running");
+            case COOLDOWN -> hint(player, "cooldown", formatLeft(st.left()));
+            case READY -> {
+                if (!allFour(st.found().keySet())) { hint(player, "count", st.crystals()); return; }
+                BlockPos c = st.centre();
+                RITUALS.put(key(level, c), new Ritual(level, c, st.found(), new int[]{0}));
+                level.playSound(null, c, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 4F, 0.8F);
+                hint(player, "started");
+            }
         }
-        if (!allFour(found.keySet())) { hint(player, "count", covered(found.keySet())); return; }
-
-        RITUALS.put(key(level, c), new Ritual(level, c, found, new int[]{0}));
-        level.playSound(null, c, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 4F, 0.8F);
-        hint(player, "started");
     }
 
     private static void tickRituals() {
