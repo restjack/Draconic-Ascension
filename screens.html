@@ -512,7 +512,7 @@ const UI = (() => {
 })();
 if (typeof module !== "undefined") module.exports = UI;
 
-UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_catalyst_machines.png", "field_crystal_all.png", "field_crystal_allow.png", "field_crystal_deny.png", "field_crystal_oxygen_food.png", "field_crystal_sort_empty.png", "fusion_conductor_main.png", "fusion_conductor_no_core.png", "rift_charger_basic.png", "rift_charger_draconic.png", "rift_charger_wyvern.png", "rift_crystal_extras.png", "rift_crystal_link.png", "rift_crystal_sides.png", "rift_magnet_main.png", "rift_meter_device.png", "rift_meter_link.png", "rift_slots_active.png", "rift_slots_empty.png", "rift_void_link.png", "rift_void_sides.png", "rift_void_void.png", "ward_crystal_power.png", "ward_crystal_rules.png", "ward_crystal_spawns.png"]; // screenshots present at build time (no 404 for the rest)
+UI.INGAME = ["compact_core_main.png", "compact_generator_drake.png", "compact_generator_wyvern.png", "crystal_catalyst_graph.png", "crystal_catalyst_machines.png", "field_crystal_all.png", "field_crystal_allow.png", "field_crystal_deny.png", "field_crystal_oxygen_food.png", "field_crystal_sort_empty.png", "fusion_conductor_main.png", "fusion_conductor_no_core.png", "mob_grinder_chaotic.png", "mob_grinder_draconic.png", "mob_grinder_filter.png", "mob_grinder_wyvern.png", "pedestal_add.png", "pedestal_points.png", "pedestal_portals.png", "pedestal_power.png", "pedestal_settings.png", "pedestal_wheel_chaotic.png", "pedestal_wheel_draconic.png", "pedestal_wheel_drake.png", "pedestal_wheel_one.png", "rift_charger_draconic.png", "rift_charger_drake.png", "rift_charger_wyvern.png", "rift_crystal_extras.png", "rift_crystal_link.png", "rift_crystal_sides.png", "rift_magnet_main.png", "rift_meter_device.png", "rift_meter_link.png", "rift_slots_active.png", "rift_slots_empty.png", "rift_void_link.png", "rift_void_sides.png", "rift_void_void.png", "solar_crystal_links.png", "solar_crystal_power.png", "solar_crystal_sides.png", "tablet_portal.png", "tablet_wheel_draconic.png", "tablet_wheel_nofav.png", "tablet_wheel_wyvern.png", "ward_crystal_power.png", "ward_crystal_rules.png", "ward_crystal_spawns.png"]; // screenshots present at build time (no 404 for the rest)
 
 </script>
 <script>
@@ -3007,7 +3007,7 @@ UI.INGAME = ["compact_core_main.png", "crystal_catalyst_graph.png", "crystal_cat
       h.check(k, "Crystal online", () => R.on, x => R.on = x);
     },
     shots: [ // window + 4 GUI px each side; sample data as in ChargeShots.java
-      { file: "rift_charger_basic.png", label: "Basic Rift Charger", setup: () => shot(0, { t: 0, ch: "", name: "", area: false, pad: 0 }), teardown: () => restore(),
+      { file: "rift_charger_drake.png", label: "Drake Rift Charger", setup: () => shot(0, { t: 0, ch: "", name: "", area: false, pad: 0 }), teardown: () => restore(),
         verdict: "Matches the new layout: \"Wyvern+: area. Draconic+: Link Cards\" fits on one line (tooltip added), centred \"can't pair\" text; the energy bar is a gradient, not the shader bar." },
       { file: "rift_charger_wyvern.png", label: "Wyvern Rift Charger", setup: () => shot(0, { t: 1, name: "", pad: 640000 }), teardown: () => restore(),
         verdict: "Matches (layout unchanged by the restyle): area grid 9 / 5 / 9 with offset Y 1, Main Grid in purple, Charging 32k OP/t; font and bar texture differ." },

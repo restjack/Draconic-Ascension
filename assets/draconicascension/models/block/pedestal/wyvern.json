@@ -1,0 +1,11 @@
+{
+  "parent": "draconicascension:block/pedestal/base",
+  "textures": {
+    "foot": "draconicascension:block/pedestal/foot",
+    "column": "draconicascension:block/pedestal/column_wyvern",
+    "gauge": "draconicascension:block/pedestal/column_gauge_wyvern",
+    "plate_side": "draconicascension:block/pedestal/plate_side_wyvern",
+    "top": "draconicascension:block/pedestal/top_wyvern",
+    "trim": "draconicascension:block/pedestal/column_wyvern"
+  }
+}

@@ -1233,6 +1233,95 @@ BLOCKS.push({
   });
 }
 
+// ---------- Recorded shape exports (2026-12-03, DA 1.7.3): the mod's dev ShapeExport ran each block renderer for 200 ticks and saved
+// every vertex it drew (docs/EXPORTS.md in the repo). convert_export.py turns <name>.json + .bin into export/<name>.json + .i16.b64.txt
+// (int16 positions at meta.positionScale). These parts are played back frame by frame; the plain baked body comes from its model file.
+// deModel: true = the recording contains Draconic Evolution's models (licence): build_public.py removes the entry and its files.
+{
+  const EXP = "export/";
+  Kit.recording = name => once("e:" + name, async () => {
+    const get = (f, how) => fetch(EXP + f).then(r => { if (!r.ok) throw new Error(EXP + f + " " + r.status); return r[how](); });
+    const [meta, b64] = await Promise.all([get(name + ".json", "json"), get(name + ".i16.b64.txt", "text")]);
+    const s = atob(b64.trim()), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return { meta, pos: new Int16Array(u.buffer) };
+  });
+  const texOf = (b, meta) => { // "ns:textures/x.png" -> assets/ns/textures/x.png; the block atlas means the file the export names (meta.texture)
+    const id = /atlas\/blocks/.test(b.texture) ? meta.texture : b.texture; if (!id) return null;
+    const [ns, p] = id.split(":"); return `assets/${ns}/${p}`;
+  };
+  const glowMat = k => new THREE.ShaderMaterial({ // vertex colour with its alpha (entity_translucent_emissive: unlit, blended); k scales the alpha
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: "attribute vec4 acol; varying vec4 vc; void main(){ vc = acol; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
+    fragmentShader: `varying vec4 vc; void main(){ gl_FragColor = vec4(vc.rgb, vc.a * ${k.toFixed(2)}); }`,
+  });
+  // one mesh per recorded batch (quads as two triangles); Kit.playFrame copies frame f's positions in
+  Kit.playback = (rec, opts = {}) => {
+    const { meta } = rec, root = new THREE.Group(), meshes = []; let off = 0;
+    for (const b of meta.batches) {
+      const g = new THREE.BufferGeometry(), n = b.vertices;
+      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(b.uv.map((v, i) => i % 2 ? 1 - v : v), 2)); // Minecraft v runs down
+      const ac = new Float32Array(n * 4), rgb = new Float32Array(n * 3);
+      b.colour.forEach((c, i) => { const r = (c >> 16 & 255) / 255, gg = (c >> 8 & 255) / 255, bl = (c & 255) / 255; ac.set([r, gg, bl, (c >>> 24) / 255], i * 4); rgb.set([r, gg, bl], i * 3); });
+      g.setAttribute("acol", new THREE.BufferAttribute(ac, 4)); g.setAttribute("color", new THREE.BufferAttribute(rgb, 3));
+      const idx = []; for (let q = 0; q < n; q += 4) idx.push(q, q + 1, q + 2, q, q + 2, q + 3); g.setIndex(idx);
+      let mat, lit = false;
+      if (b.kind === "crystal") { mat = Kit.crystalMat(); mat.uniforms.uColor.value = new THREE.Color(meta.colour || 0xffffff).multiplyScalar(.8); lit = true; }
+      else if (b.kind === "steel") { mat = Kit.metal(0xa8a8ae); lit = true; }
+      else if (b.kind === "draconium") { mat = new THREE.MeshLambertMaterial({ map: Kit.tex(texOf(b, meta)), side: THREE.DoubleSide, emissive: 0x221a33 }); lit = true; }
+      else if (b.kind === "tint") mat = glowMat(.4); // as on the hand-built crystal: in game the starfield covers most of it
+      else if (b.kind === "glow") mat = glowMat(1);
+      else { const t = texOf(b, meta); mat = new THREE.MeshLambertMaterial({ map: t ? Kit.tex(t) : null, vertexColors: true, side: THREE.DoubleSide, alphaTest: .1 }); lit = true; }
+      const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; root.add(mesh);
+      meshes.push({ g, n, off, lit, mat }); off += n;
+    }
+    return { root, meshes, meta, pos: rec.pos, per: off, frame: -1, opts };
+  };
+  Kit.playFrame = (pb, f) => {
+    if (pb.frame === f) return; pb.frame = f;
+    const base = f * pb.per * 3, PS = pb.meta.positionScale;
+    for (const m of pb.meshes) {
+      const a = m.g.attributes.position.array, s = base + m.off * 3;
+      for (let i = 0; i < m.n * 3; i++) a[i] = pb.pos[s + i] * PS;
+      m.g.attributes.position.needsUpdate = true; if (m.lit) m.g.computeVertexNormals();
+    }
+    if (pb.opts.onFrame) pb.opts.onFrame(f);
+  };
+  // shared playback state: Play / Pause, the tick shown while paused
+  const P = { play: true, at: 0 };
+  const playRow = ui => ui.toggle("Playback", () => P.play, v => P.play = v, "Play", "Pause");
+  const tickRec = (p, t) => { if (P.play) P.at = Math.floor(t) % p.pb.meta.frames; Kit.playFrame(p.pb, P.at % p.pb.meta.frames); p.pb.opts.tick && p.pb.opts.tick(t); };
+  const recNote = "<b>Recorded:</b> every part the block's renderer draws, as the mod drew it for 200 ticks (10 s) in a dev client (DA 1.7.3, shape export of 2026-12-03); this page plays those frames back and loops, so slow motions jump back once a loop.";
+
+  // Advanced Dislocator Pedestal: DA's own geometry (public). Body = the tier's pedestal model; recorded = orb, claw tips and beams, gauge, floor ring and spots
+  const PED = ["drake", "wyvern", "draconic", "chaotic", "draconic_active"], PEDN = ["Drake", "Wyvern", "Draconic", "Chaotic", "Draconic, portal open"];
+  const PS = { rec: 2 };
+  BLOCKS.push({
+    name: "Advanced Dislocator Pedestal", hash: "dislocator-pedestal",
+    blurb: "Played back from a recording of the mod's own pedestal renderer (the orb, claw tips and beams, power gauge, glowing floor ring and portal spots), on the tier's stepped pedestal model.",
+    photos: [],
+    notes: [
+      recNote,
+      "<b>Exact:</b> the stepped body (the mod's <code>pedestal/&lt;tier&gt;</code> model files and textures) and every recorded part: positions, colours and alpha per vertex. Recorded powered, the buffer filling, idle, default circle; one extra recording with a portal open (Draconic).",
+      "<b>Left out:</b> the decorative Dislocator and the halo (Draconic Evolution's art, not in the recording) and the portal panes themselves (their recording is still to come). Glow is drawn flat (no bloom); lighting is approximate.",
+      "No in-game photo of the block yet.",
+    ],
+    camera: { target: [.5, .7, .5], dist: 7.5, phi: .95 },
+    controls(ui) { ui.seg("Recording", PEDN, () => PS.rec, v => PS.rec = v); playRow(ui); },
+    async build() {
+      const name = "dislocator_pedestal_" + PED[PS.rec], tier = PED[PS.rec].split("_")[0];
+      const [rec, body] = await Promise.all([Kit.recording(name), Kit.model("draconicascension:block/pedestal/" + tier)]);
+      const pb = Kit.playback(rec), root = new THREE.Group(); root.add(body, pb.root);
+      ui.pills([PEDN[PS.rec], rec.meta.active ? "Portal open" : "Idle, buffer " + rec.meta.power, rec.meta.frames + " recorded ticks", pb.per.toLocaleString() + " vertices a tick"]);
+      return { root, pb };
+    },
+    tick: tickRec,
+  });
+
+
+
+}
+
 // ---------- [DE fork] Energy Core setup: core tier 1..8 (RenderTileEnergyCore), 4 pylons (fork textures, sphere, shell, particles), stabilizers + beams
 {
   const INPUT_RGB = 0x3CE65A, OUTPUT_RGB = 0xFF5A32;
