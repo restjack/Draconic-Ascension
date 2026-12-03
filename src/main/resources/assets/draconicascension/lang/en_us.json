@@ -2849,6 +2849,7 @@
   "jade.draconicascension.dislocator_pedestal.access.public": "anyone",
   "jade.draconicascension.dislocator_pedestal.owner": "Owner: %s",
   "jade.draconicascension.dislocator_pedestal.channel": "Rift channel: %s",
+  "config.jade.plugin_draconicascension.dislocator_pedestal": "Advanced Dislocator Pedestal",
   "screen.draconicascension.dislocator_pedestal": "Advanced Dislocator Pedestal",
   "screen.draconicascension.dislocator_pedestal.tab.portals": "Portals",
   "screen.draconicascension.dislocator_pedestal.tab.portals.info": "The ring of portal spots and the points on them: open, close, Back, Locate, drag a row onto the ring to move it.",
