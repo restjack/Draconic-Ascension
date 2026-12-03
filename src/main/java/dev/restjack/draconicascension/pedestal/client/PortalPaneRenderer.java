@@ -69,6 +69,12 @@ public class PortalPaneRenderer implements BlockEntityRenderer<PedestalPortalTil
         @Nullable Identifier pic;
         float u0, u1, v0, v1;
         int picColour = -1;
+        /**
+         * Shape export only ({@link PedestalShapes}): the same pieces every frame, so every frame has the same vertex
+         * count (the file stores uv and colour once). Swirl B doesn't scroll (no tile is split), a layer faded to 0 is
+         * still drawn, and the loading band always draws both halves (zero high at the pane's ends). Never set in game.
+         */
+        boolean fixed;
     }
 
     /** Where each piece goes: the game's collector, or the shape export's capture ({@link PedestalShapes}). */
@@ -180,14 +186,14 @@ public class PortalPaneRenderer implements BlockEntityRenderer<PedestalPortalTil
         float dim = 1F - 0.85F * pictureOn;
         int a0 = LookGeo.argb(c, 0.9F * (1 - mix) * dim), a1 = LookGeo.argb(c, 0.9F * mix * dim);
         int b = LookGeo.argb(lite, 0.4F * dim);
-        float scroll = (s.time * 0.015F) % 1F;
+        float scroll = s.fixed ? 0 : (s.time * 0.015F) % 1F;
         out.submitCustomGeometry(pose, SURFACE, (p, vc) -> {
             for (int side = 0; side < 2; side++) {
                 boolean front = side == 0;
                 float za = (front ? 1 : -1) * 0.6F * PX, zb = (front ? 1 : -1) * 0.7F * PX;
-                swirl(vc, p, x0, y0, x1, y1, za, front, f, 0, false, a0);
-                swirl(vc, p, x0, y0, x1, y1, za, front, (f + 1) % FRAMES, 0, false, a1);
-                swirl(vc, p, x0, y0, x1, y1, zb, front, (f + FRAMES / 2) % FRAMES, scroll, true, b);
+                swirl(vc, p, x0, y0, x1, y1, za, front, f, 0, false, a0, s.fixed);
+                swirl(vc, p, x0, y0, x1, y1, za, front, (f + 1) % FRAMES, 0, false, a1, s.fixed);
+                swirl(vc, p, x0, y0, x1, y1, zb, front, (f + FRAMES / 2) % FRAMES, scroll, true, b, s.fixed);
             }
         });
 
@@ -226,8 +232,8 @@ public class PortalPaneRenderer implements BlockEntityRenderer<PedestalPortalTil
                 int on = LookGeo.argb(lite, 0.45F), off = LookGeo.argb(lite, 0F);
                 for (float z : new float[]{0.8F * PX, -0.8F * PX}) {
                     boolean front = z > 0;
-                    if (mid > lo) vgrad(vc, p, x0, lo, x1, mid, z, front, off, on);
-                    if (hi > mid) vgrad(vc, p, x0, mid, x1, hi, z, front, on, off);
+                    if (s.fixed || mid > lo) vgrad(vc, p, x0, lo, x1, mid, z, front, off, on);
+                    if (s.fixed || hi > mid) vgrad(vc, p, x0, mid, x1, hi, z, front, on, off);
                 }
             }
             if (s.sinceOpen >= 0 && s.sinceOpen < FLASH_TICKS && s.sinceClose < 0) {
@@ -275,10 +281,11 @@ public class PortalPaneRenderer implements BlockEntityRenderer<PedestalPortalTil
     /**
      * One swirl layer over the surface: a quad per block tile (the texture doesn't repeat), frame {@code frame} of the
      * 16 stacked in the texture. {@code scroll} (0-1) shifts u by splitting each tile in two; {@code mirror} flips u.
+     * A layer faded to alpha 0 is skipped, unless {@code fixed} (the shape export).
      */
     private static void swirl(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float x1, float y1, float z, boolean front,
-                              int frame, float scroll, boolean mirror, int argb) {
-        if ((argb >>> 24) == 0) return;
+                              int frame, float scroll, boolean mirror, int argb, boolean fixed) {
+        if ((argb >>> 24) == 0 && !fixed) return;
         float fv = frame / (float) FRAMES;
         for (float ty = y0; ty < y1 - 1e-4F; ty += 1) {
             float ty1 = Math.min(y1, ty + 1);
