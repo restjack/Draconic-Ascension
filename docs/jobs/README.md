@@ -30,6 +30,7 @@ One file per builder job, written by the hub. Builder rules: `docs/BUILDER.md`.
 | 14 | `14-pedestal-riftglass.md` | Pedestal + portal redesign (Riftglass v3) | C | built, `3817930` on `feat/pedestal-riftglass`; in `release/1.7.0` / `v1.7.0` |
 | 15 | `15-feature-switches.md` | Feature switches: WIP features not craftable until done | dev | built, `81479f9` on `feat/feature-switches`; in `release/1.7.0` / `v1.7.0` |
 | 16 | `16-quests-1-7.md` | Quests for the 1.7 features (+ Guardian Jade line, Drake bow pull textures) | dev | built 2026-12-03, `4ef2edc` on `feat/quests-1-7` (322 tests); not merged, not tested in game |
+| 17 | (plan `docs/jobs/17-plan.md` on the branch) | Chaos Crop, Pedestal, Tablet, Scythe to 100% (tests, tuning sync, tooltips, guides, pedestal distance cut-off) | dev | built 2026-12-03, `f72b595` on `feat/complete-four` (on top of 16; 337 tests); not merged, not tested in game |
 
 Section D (Crystal Network Map, progression guide pages) has no brief yet.
 
