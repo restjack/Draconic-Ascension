@@ -12,10 +12,8 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.io.IOException;
-import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,7 +28,7 @@ import java.util.List;
  * Models come from {@link #SOURCES}: classes with {@code public static List<ShapeExport.Source> sources()}, looked up by
  * name so a missing one is skipped. Per model: {@code <name>.json} (batches with render type, vertex count, uv and
  * colour per vertex, plus the source's own fields) and {@code <name>.bin} (float32 little-endian xyz per vertex, frame
- * after frame); see {@link ShapeWriter}.
+ * after frame); see {@link ShapeWriter}. A model that fails leaves neither file.
  */
 public final class ShapeExport {
     /** One exported model. */
@@ -122,21 +120,19 @@ public final class ShapeExport {
         }
     }
 
+    /** One model's files; on a failure {@link ShapeWriter#writeFiles} deletes them, so no half file is left. */
     private static void write(Path out, Source s) throws IOException {
         JsonObject head = new JsonObject();
         s.head(head);
-        ShapeWriter writer;
-        try (FileChannel ch = FileChannel.open(out.resolve(s.name() + ".bin"), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-            writer = new ShapeWriter(ch, head, s.frames(), s.ticksPerFrame());
-            for (int f = 0; f < s.frames(); f++) {
-                ExtractedModel.Capture capture = new ExtractedModel.Capture();
-                s.emit(capture, f);
-                writer.frame(batches(capture.finish()), s.perFrame(f));
-            }
-        }
-        JsonObject tail = new JsonObject();
-        s.tail(tail);
-        Files.writeString(out.resolve(s.name() + ".json"), writer.finish(tail));
+        ShapeWriter.writeFiles(out, s.name(), head, s.frames(), s.ticksPerFrame(), f -> {
+            ExtractedModel.Capture capture = new ExtractedModel.Capture();
+            s.emit(capture, f);
+            return batches(capture.finish());
+        }, s::perFrame, () -> {
+            JsonObject tail = new JsonObject();
+            s.tail(tail);
+            return tail;
+        });
     }
 
     /** The capture on plain arrays for the writer. */

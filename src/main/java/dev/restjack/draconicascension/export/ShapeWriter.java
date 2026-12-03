@@ -8,10 +8,16 @@ import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.channels.FileChannel;
 import java.nio.channels.WritableByteChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntFunction;
+import java.util.function.Supplier;
 
 /**
  * The shape export's file format, with no Minecraft classes so it is unit tested (it must give the Rift Crystal's
@@ -22,7 +28,8 @@ import java.util.Map;
  * {@code ticksPerFrame}, {@code batches} (render type, vertex count, uv and colour per vertex, from the first frame),
  * one array per per-frame field (one entry per frame), then the source's tail fields.</li>
  * </ul>
- * Every frame must have the first frame's batches and vertex counts (only positions move).
+ * Every frame must have the first frame's batches (same render types, same order) and vertex counts (only positions
+ * move); a frame that doesn't throw. {@link #writeFiles} writes both files and leaves neither behind if a model fails.
  */
 public final class ShapeWriter {
     /** One batch of one frame: render type name, xyz (3 per vertex), uv (2 per vertex), ARGB colour (1 per vertex). */
@@ -37,6 +44,7 @@ public final class ShapeWriter {
     private final JsonObject meta = new JsonObject();
     private final Map<String, JsonArray> perFrame = new LinkedHashMap<>();
     private int[] counts;
+    private String[] types;
     private int written;
 
     public ShapeWriter(WritableByteChannel bin, JsonObject head, int frames, int ticksPerFrame) {
@@ -51,10 +59,12 @@ public final class ShapeWriter {
     public void frame(List<Batch> batches, JsonObject extra) throws IOException {
         if (counts == null) {
             counts = new int[batches.size()];
+            types = new String[batches.size()];
             JsonArray list = new JsonArray();
             for (int b = 0; b < counts.length; b++) {
                 Batch batch = batches.get(b);
                 counts[b] = batch.vertices();
+                types[b] = batch.type();
                 JsonObject o = new JsonObject();
                 o.addProperty("type", batch.type());
                 o.addProperty("vertices", counts[b]);
@@ -72,12 +82,15 @@ public final class ShapeWriter {
         }
         if (batches.size() != counts.length) throw new IllegalStateException("batch count changed at frame " + written);
         int total = 0;
-        for (Batch b : batches) total += b.vertices();
-        ByteBuffer buf = ByteBuffer.allocate(total * 12).order(ByteOrder.LITTLE_ENDIAN);
         for (int b = 0; b < batches.size(); b++) {
             Batch batch = batches.get(b);
-            if (batch.vertices() != counts[b]) throw new IllegalStateException("vertex count changed at frame " + written);
-            for (float f : batch.xyz()) buf.putFloat(f);
+            if (!types[b].equals(batch.type())) throw new IllegalStateException("batch " + b + " changed from " + types[b] + " to " + batch.type() + " at frame " + written);
+            if (batch.vertices() != counts[b]) throw new IllegalStateException("vertex count changed at frame " + written + " (batch " + b + ", " + batch.type() + ": " + counts[b] + " -> " + batch.vertices() + ")");
+            total += batch.vertices();
+        }
+        ByteBuffer buf = ByteBuffer.allocate(total * 12).order(ByteOrder.LITTLE_ENDIAN);
+        for (int b = 0; b < batches.size(); b++) {
+            for (float f : batches.get(b).xyz()) buf.putFloat(f);
         }
         buf.flip();
         while (buf.hasRemaining()) bin.write(buf);
@@ -91,6 +104,34 @@ public final class ShapeWriter {
         perFrame.forEach(meta::add);
         if (tail != null) for (Map.Entry<String, JsonElement> e : tail.entrySet()) meta.add(e.getKey(), e.getValue());
         return new Gson().toJson(meta);
+    }
+
+    /**
+     * Writes one model's {@code <name>.bin} and {@code <name>.json} into {@code dir}: {@code head}, then
+     * {@code frames} frames from {@code batches} (with {@code perFrame}'s fields, null for none), then {@code tail}
+     * (asked for after the last frame). If anything fails, both files are deleted (no half-written {@code .bin} and no
+     * stale {@code .json} beside it) and the failure is thrown on.
+     */
+    public static void writeFiles(Path dir, String name, JsonObject head, int frames, int ticksPerFrame,
+                                  IntFunction<List<Batch>> batches, IntFunction<JsonObject> perFrame, Supplier<JsonObject> tail) throws IOException {
+        Path bin = dir.resolve(name + ".bin"), json = dir.resolve(name + ".json");
+        try {
+            ShapeWriter writer;
+            try (FileChannel ch = FileChannel.open(bin, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+                writer = new ShapeWriter(ch, head, frames, ticksPerFrame);
+                for (int f = 0; f < frames; f++) writer.frame(batches.apply(f), perFrame.apply(f));
+            }
+            Files.writeString(json, writer.finish(tail.get()));
+        } catch (Throwable e) {
+            for (Path p : new Path[]{bin, json}) {
+                try {
+                    Files.deleteIfExists(p);
+                } catch (IOException d) {
+                    e.addSuppressed(d);
+                }
+            }
+            throw e;
+        }
     }
 
     /** A texture coordinate inside a sprite (lo..hi on an atlas) as 0..1 on the sprite's own texture. */
