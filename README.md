@@ -332,7 +332,16 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
-- **1.7.0** (not released yet; 1.6.0 was never tagged, so everything since 1.5.0 is in this release)
+- **1.7.1** (2026-12-02)
+  - Fixed: the Mob Grinder, Compact Generator and Celestial Manipulator showed at full block size when held.
+  - Hover text for the Core Monitor and the Chaos Summoning Crystal.
+  - A beaten Chaos Island's crystal broken by an explosion now starts the island's cooldown too.
+  - Advanced Dislocator Pedestal: an Open all button next to Close all.
+  - Screens: cut-off or overlapping text fixed on the Mob Grinder, Rift Charger, Rift Crystal (Extras), Ward Crystal
+    (Wards), the Pedestal and Tablet quick wheels, the Tablet header and a few smaller spots.
+  - Matching Draconic Evolution fork build `3.1.4-unofficial-1.42`: Draconic Evolution's own Dislocator portal is an
+    animated, glowing purple swirl instead of black. 1.41 still works with DA 1.7.1; only the portal look differs.
+- **1.7.0** (2026-11-30; 1.6.0 was never tagged, so everything since 1.5.0 is in this release)
   - Drake rename, Injector Upgrade Kits and Soulbound module (details below).
   - Draconic Ascension quest chapter and a tier ladder guide page (Drake → Wyvern → Draconic → Chaotic).
   - Chaos Guardian respawn: four Chaos Summoning Crystals around a beaten Chaos Island bring its Guardian back. Needs the
@@ -463,9 +472,9 @@ allow anyone to upload its jars (or Brandon's Core's) publicly, so build them yo
 command and builds all three jars:
 
 1. Install Git, Python 3.8+ and a JDK 25.
-2. `git clone -b release/1.7.0 https://github.com/restjack/Draconic-Evolution.git`
+2. `git clone -b release/1.7.1 https://github.com/restjack/Draconic-Evolution.git`
 3. In that folder: `python gradle/build-port.py assemble`
-4. Take `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.41.jar` from `.gradle/port-work/Draconic-Evolution/build/libs`,
+4. Take `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.42.jar` from `.gradle/port-work/Draconic-Evolution/build/libs`,
    and `BrandonsCore-3.2.1+26.1.2-port.5.jar` and `codechickenlib-4.7.0+26.1.2-port.2.jar` from `.gradle/port-work/deps`.
 
 The fork's [README](https://github.com/restjack/Draconic-Evolution/tree/eli/upstream-fixes#building-incl-windows-traps)
