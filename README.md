@@ -332,7 +332,7 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
-- **Unreleased**
+- **1.7.3** (2026-12-02)
   - Chaos Crop is now craftable by default (needs Mystical Agriculture; the seeds and crux need Mystical Agradditions, the
     feeder AgriTech Evolved). New quest in the Chaotic column. A server with an existing
     `config/draconicascension-common.toml` sets `chaosCrop = true` in `[features]` and runs `/reload`.
