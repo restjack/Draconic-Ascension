@@ -34,6 +34,8 @@ Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can
 
 Job 19, part 1, run 2a (2026-12-03) for `riftVault`: the storage, blocks, items, recipes and a plain screen. Point 1 is N (no renderer: the colours are not shown on the block yet; run 2b), 3 is N (placeholder art), 6 is Y (new block, no old worlds), 8 is Y (Jade lines, tooltips, `LangKeysTest`), 9 is Y (`OptionalModsTest`: Jade only in `DAJadeVault`, FTB only through `RiftTeams`). Left: the 2b screen (search, sort, fill, slot memory, crafting grid, whitelist screen), the renderer and sounds, quests, the wiki, every in-game check.
 
+Run 2b (2026-12-03): the full screen (search, sort, fill existing stacks, slot memory, no-sort slots, crafting 3x3, insert whitelist), the renderer, the item colour code, sounds, the kit burst, the remote-open shimmer hook and `VaultShots`. 45%: part 1 is built but nothing is tested in game yet, and parts 2 (Rift Tablet, Rift Terminal) and 3 (upgrades, quests, wiki) are not built. Point 1 is ? (the renderer and item model are there, untested in game), 3 is Y (Eli's approved look, 2026-12-03, `docs/jobs/19-vault-design.md`; the sounds are vanilla events behind DA names), 10 is ? (42 quads a vault, 8 more while open, body and inlays only past 24 blocks). Left: every in-game check, parts 2 and 3, quests, the wiki.
+
 Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 is Y because there has been no public release yet, so there are no old worlds to load (Eli). Point 9 is Y from `OptionalModsTest` and `SoftDependencyTest`. What is left is in-game checks, at roughly 2-3% each, and the wiki (point 4, owned by the hub): `chaosCrop` 90 (left: 1, 10, wiki), `pedestal`, `tablet` and `scythe` 85 (left: 1, 2, 5, 7, 10, wiki). The check list is in `docs/jobs/17-plan.md`.
 
 | Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
@@ -59,7 +61,7 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `tablet` | `tablet/`: Draconic Tablets | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | on | 80 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
 | `scythe` | `scythe/`: Draconic Scythes | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
-| `riftVault` | `rift_vault/`: Rift Vaults (Drake to Chaotic), Rift Colour Keys, Upgrade Kits | off | 30 | N | ? | N | ? | ? | Y | ? | Y | Y | ? | N |
+| `riftVault` | `rift_vault/`: Rift Vaults (Drake to Chaotic), Rift Colour Keys, Upgrade Kits | off | 45 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | N |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
 
