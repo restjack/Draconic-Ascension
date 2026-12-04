@@ -187,20 +187,51 @@ public final class RiftLogic {
      */
     public record Sink(int id, End end, long want, int priority, boolean overflow, double fill) {}
 
-    /** One move: source index to sink index (indexes into the lists given to {@link #plan}), gross sent, fee, net received. */
-    public record Move(int source, int sink, long gross, long fee, long net) {}
+    /**
+     * One of the channel's stores this tick (#33, a Compact Energy Core with "Channel storage" on): where it is (its own
+     * place and tier, so reach, the cross-dimension rule and fees apply to it like to a crystal), the power in it and the
+     * room left. Audit M3: before 1.8.0 a store ignored reach and paid only the base fee.
+     */
+    public record Store(int id, End end, long have, long room) {}
 
     /**
-     * What happens this tick. {@code fromStore} / {@code toStore}: the channel's own storage (#33). Conservation:
-     * sum(taken) + fromStore == sum(gross) + toStore, and every gross == fee + net.
+     * One move, gross sent, fee, net received. {@code source} indexes the sources given to {@link #plan}, or is
+     * {@code -1 - k} for store k (store power feeding a sink). {@code sink} indexes the sinks, or is {@code -1 - k} for
+     * store k (what is left filling the store).
      */
-    public record Plan(List<Move> moves, long[] taken, long[] received, long fromStore, long toStore, long fees) {
+    public record Move(int source, int sink, long gross, long fee, long net) {
+        /** Store index this move takes from, or -1 when a crystal source sends it. */
+        public int fromStore() {
+            return source < 0 ? -1 - source : -1;
+        }
+
+        /** Store index this move fills, or -1 when it goes to a sink. */
+        public int toStore() {
+            return sink < 0 ? -1 - sink : -1;
+        }
+    }
+
+    /**
+     * What happens this tick. {@code storeOut[k]} / {@code storeIn[k]}: taken from and put into store k (#33). Conservation:
+     * sum(taken) + fromStore == sum(gross), sum(net) == sum(received) + toStore, and every gross == fee + net.
+     */
+    public record Plan(List<Move> moves, long[] taken, long[] received, long[] storeOut, long[] storeIn, long fees) {
         public long totalNet() {
             return Arrays.stream(received).sum();
         }
 
         public long totalTaken() {
             return Arrays.stream(taken).sum();
+        }
+
+        /** Power taken out of all stores. */
+        public long fromStore() {
+            return Arrays.stream(storeOut).sum();
+        }
+
+        /** Power put into all stores (net, after the fill fees). */
+        public long toStore() {
+            return Arrays.stream(storeIn).sum();
         }
     }
 
@@ -228,42 +259,70 @@ public final class RiftLogic {
         };
     }
 
+    /** Senders of one kind (crystals or stores) while a tick is planned. */
+    private record Pool(List<End> ends, int[] ids, long[] left, boolean stores) {
+        static Pool ofSources(List<Source> s) {
+            int[] ids = new int[s.size()];
+            long[] left = new long[s.size()];
+            List<End> ends = new ArrayList<>();
+            for (int i = 0; i < ids.length; i++) {
+                ids[i] = s.get(i).id;
+                left[i] = Math.max(0, s.get(i).available);
+                ends.add(s.get(i).end);
+            }
+            return new Pool(ends, ids, left, false);
+        }
+
+        static Pool ofStores(List<Store> s) {
+            int[] ids = new int[s.size()];
+            long[] left = new long[s.size()];
+            List<End> ends = new ArrayList<>();
+            for (int i = 0; i < ids.length; i++) {
+                ids[i] = s.get(i).id;
+                left[i] = Math.max(0, s.get(i).have);
+                ends.add(s.get(i).end);
+            }
+            return new Pool(ends, ids, left, true);
+        }
+
+        /** May sender j give to a receiver at {@code to}? A crystal never sends to itself (Send + Receive). */
+        boolean able(int j, int toId, End to, boolean self, Fees fees) {
+            return left[j] > 0 && (!self || ids[j] != toId) && fees.reaches(ends.get(j), to);
+        }
+
+        int moveIndex(int j) {
+            return stores ? -1 - j : j;
+        }
+    }
+
     /**
      * Plan one tick of a channel. Sinks are served in balancing order from the sources they can reach, each drained evenly
-     * (#28 "inputs can drain several sources evenly"); a crystal never sends to itself (Send + Receive). The store fills
-     * from what is left and only feeds sinks after the crystals ran dry. Store power pays the base fee (it has no place).
+     * (#28 "inputs can drain several sources evenly"); a crystal never sends to itself (Send + Receive). Stores feed sinks
+     * only after the crystals ran dry, and what the crystals have left fills the stores. Both store legs follow reach, the
+     * cross-dimension rule and the pair's fee, as between two crystals (audit M3).
      *
-     * @param rr        round-robin start (the engine bumps it every tick)
-     * @param storeHave power in the channel's store; {@code storeRoom} room left in it
+     * @param rr     round-robin start (the engine bumps it every tick)
+     * @param stores the channel's stores; room 0 means "only drain it" (a RiftApi draw)
      */
-    public static Plan plan(List<Source> sources, List<Sink> sinks, int balance, int rr, long storeHave, long storeRoom, Fees fees, double storePct) {
-        long[] left = new long[sources.size()];
-        for (int i = 0; i < left.length; i++) left[i] = Math.max(0, sources.get(i).available);
+    public static Plan plan(List<Source> sources, List<Sink> sinks, int balance, int rr, List<Store> stores, Fees fees) {
+        Pool src = Pool.ofSources(sources), st = Pool.ofStores(stores);
         long[] got = new long[sinks.size()];
-        long[] storeLeft = {Math.max(0, storeHave)};
         List<Move> moves = new ArrayList<>();
         List<Integer> main = new ArrayList<>(), over = new ArrayList<>();
         for (int i = 0; i < sinks.size(); i++) (sinks.get(i).overflow ? over : main).add(i);
-        serve(order(main, sinks, balance, rr), balance, sources, sinks, left, got, moves, fees, storeLeft, storePct, false);
-        serve(order(over, sinks, BAL_PRIORITY, 0), BAL_PRIORITY, sources, sinks, left, got, moves, fees, storeLeft, storePct, false);
+        serve(order(main, sinks, balance, rr), balance, sinks, src, got, moves, fees);
+        serve(order(over, sinks, BAL_PRIORITY, 0), BAL_PRIORITY, sinks, src, got, moves, fees);
         // store power only after every crystal source is used up
-        serve(order(main, sinks, balance, rr), balance, sources, sinks, left, got, moves, fees, storeLeft, storePct, true);
-        serve(order(over, sinks, BAL_PRIORITY, 0), BAL_PRIORITY, sources, sinks, left, got, moves, fees, storeLeft, storePct, true);
+        serve(order(main, sinks, balance, rr), balance, sinks, st, got, moves, fees);
+        serve(order(over, sinks, BAL_PRIORITY, 0), BAL_PRIORITY, sinks, st, got, moves, fees);
+        // what is left fills the stores the sources reach
+        long[] storeIn = fillStores(stores, src, moves, fees);
         long[] taken = new long[sources.size()];
-        for (int i = 0; i < taken.length; i++) taken[i] = Math.max(0, sources.get(i).available) - left[i];
-        // what is left fills the store, taken evenly from the sources
-        long toStore = 0;
-        long room = Math.max(0, storeRoom);
-        if (room > 0) {
-            long[] give = evenSplit(left, room);
-            for (int i = 0; i < give.length; i++) {
-                taken[i] += give[i];
-                toStore += give[i];
-            }
-        }
-        long fromStore = Math.max(0, storeHave) - storeLeft[0];
+        for (int i = 0; i < taken.length; i++) taken[i] = Math.max(0, sources.get(i).available) - src.left[i];
+        long[] storeOut = new long[stores.size()];
+        for (int k = 0; k < storeOut.length; k++) storeOut[k] = Math.max(0, stores.get(k).have) - st.left[k];
         long fees0 = moves.stream().mapToLong(Move::fee).sum();
-        return new Plan(moves, taken, got, fromStore, toStore, fees0);
+        return new Plan(moves, taken, got, storeOut, storeIn, fees0);
     }
 
     private static List<Integer> order(List<Integer> idx, List<Sink> sinks, int balance, int rr) {
@@ -280,8 +339,7 @@ public final class RiftLogic {
         return o;
     }
 
-    private static void serve(List<Integer> order, int balance, List<Source> sources, List<Sink> sinks, long[] left, long[] got, List<Move> moves,
-                              Fees fees, long[] storeLeft, double storePct, boolean fromStore) {
+    private static void serve(List<Integer> order, int balance, List<Sink> sinks, Pool pool, long[] got, List<Move> moves, Fees fees) {
         if (order.isEmpty()) return;
         if (balance == BAL_EVEN) {
             // equal shares, a few rounds so what one sink can't take goes to the others
@@ -289,76 +347,113 @@ public final class RiftLogic {
                 List<Integer> open = new ArrayList<>();
                 for (int i : order) if (sinks.get(i).want - got[i] > 0) open.add(i);
                 if (open.isEmpty()) return;
-                long supply = fromStore ? storeLeft[0] : reachableSupply(open, sources, sinks, left, fees);
+                long supply = reachableSupply(open, sinks, pool, fees);
                 if (supply <= 0) return;
                 long share = Math.max(1, supply / open.size());
                 boolean moved = false;
-                for (int i : open) moved |= fill(i, Math.min(share, sinks.get(i).want - got[i]), sources, sinks, left, got, moves, fees, storeLeft, storePct, fromStore) > 0;
+                for (int i : open) {
+                    Sink k = sinks.get(i);
+                    long n = drain(k.end, k.id, i, Math.min(share, k.want - got[i]), pool, moves, fees);
+                    got[i] += n;
+                    moved |= n > 0;
+                }
                 if (!moved) return;
             }
             return;
         }
-        for (int i : order) fill(i, sinks.get(i).want - got[i], sources, sinks, left, got, moves, fees, storeLeft, storePct, fromStore);
+        for (int i : order) {
+            Sink k = sinks.get(i);
+            got[i] += drain(k.end, k.id, i, k.want - got[i], pool, moves, fees);
+        }
     }
 
-    private static long reachableSupply(List<Integer> open, List<Source> sources, List<Sink> sinks, long[] left, Fees fees) {
+    private static long reachableSupply(List<Integer> open, List<Sink> sinks, Pool pool, Fees fees) {
         long s = 0;
-        for (int j = 0; j < sources.size(); j++) {
-            if (left[j] <= 0) continue;
+        for (int j = 0; j < pool.left.length; j++) {
             for (int i : open)
-                if (sources.get(j).id != sinks.get(i).id && fees.reaches(sources.get(j).end, sinks.get(i).end)) {
-                    s += left[j];
+                if (pool.able(j, sinks.get(i).id, sinks.get(i).end, !pool.stores, fees)) {
+                    s += pool.left[j];
                     break;
                 }
         }
         return s;
     }
 
-    /** Deliver up to {@code net} into sink i. Returns net delivered. */
-    private static long fill(int i, long net, List<Source> sources, List<Sink> sinks, long[] left, long[] got, List<Move> moves, Fees fees,
-                             long[] storeLeft, double storePct, boolean fromStore) {
+    /**
+     * Deliver up to {@code net} to the receiver at {@code to} (move index {@code into}: a sink, or {@code -1 - k} for store
+     * k) from the senders in {@code pool} that reach it, drained evenly: an equal net share per sender, a few rounds, each
+     * paying its own pair's fee. Returns net delivered.
+     */
+    private static long drain(End to, int toId, int into, long net, Pool pool, List<Move> moves, Fees fees) {
         if (net <= 0) return 0;
-        Sink k = sinks.get(i);
-        if (fromStore) {
-            long flat = fees.model() == FEE_FLAT ? fees.flat(k.end, k.end) : 0;
-            long gross = Math.min(storeLeft[0], grossFor(net, storePct, flat, fees.model()));
-            long fee = feeOf(gross, storePct, flat, fees.model());
-            long n = Math.min(net, gross - fee);
-            if (n <= 0) return 0;
-            gross = n + fee;
-            storeLeft[0] -= gross;
-            got[i] += n;
-            moves.add(new Move(-1, i, gross, fee, n));
-            return n;
-        }
+        boolean self = !pool.stores && into >= 0; // a crystal never sends to itself; stores and the fill leg have other ids
         List<Integer> able = new ArrayList<>();
-        for (int j = 0; j < sources.size(); j++)
-            if (left[j] > 0 && sources.get(j).id != k.id && fees.reaches(sources.get(j).end, k.end)) able.add(j);
+        for (int j = 0; j < pool.left.length; j++) if (pool.able(j, toId, to, self, fees)) able.add(j);
         long done = 0;
-        // drain the reachable sources evenly: equal net share per source, a few rounds
         for (int round = 0; round < 4 && done < net && !able.isEmpty(); round++) {
             long share = Math.max(1, (net - done) / able.size());
             List<Integer> still = new ArrayList<>();
             for (int j : able) {
                 if (done >= net) break;
-                Source s = sources.get(j);
-                double pct = fees.pct(s.end, k.end);
-                long flat = fees.flat(s.end, k.end);
+                End from = pool.ends.get(j);
+                double pct = fees.pct(from, to);
+                long flat = fees.flat(from, to);
                 long wantNet = Math.min(share, net - done);
-                long gross = Math.min(left[j], grossFor(wantNet, pct, flat, fees.model()));
+                long gross = Math.min(pool.left[j], grossFor(wantNet, pct, flat, fees.model()));
                 long fee = feeOf(gross, pct, flat, fees.model());
                 long n = Math.min(wantNet, gross - fee);
                 if (n <= 0) continue;
                 gross = n + fee;
-                left[j] -= gross;
-                got[i] += n;
+                pool.left[j] -= gross;
                 done += n;
-                moves.add(new Move(j, i, gross, fee, n));
-                if (left[j] > 0) still.add(j);
+                moves.add(new Move(pool.moveIndex(j), into, gross, fee, n));
+                if (pool.left[j] > 0) still.add(j);
             }
             able = still;
         }
         return done;
+    }
+
+    /**
+     * Fill the stores from what the sources have left (#33): each store only from the sources that reach it, with that
+     * pair's fee; equal shares over the open stores for a few rounds, then whatever room is left in id order. Returns the
+     * net put into each store.
+     */
+    private static long[] fillStores(List<Store> stores, Pool src, List<Move> moves, Fees fees) {
+        long[] in = new long[stores.size()];
+        if (stores.isEmpty() || src.left.length == 0) return in;
+        List<Integer> ids = new ArrayList<>();
+        for (int k = 0; k < stores.size(); k++) if (stores.get(k).room > 0) ids.add(k);
+        ids.sort(Comparator.comparingInt(k -> stores.get(k).id));
+        for (int round = 0; round < 4; round++) {
+            List<Integer> open = new ArrayList<>();
+            long supply = 0;
+            boolean[] counted = new boolean[src.left.length];
+            for (int k : ids) {
+                if (stores.get(k).room - in[k] <= 0) continue;
+                boolean any = false;
+                for (int j = 0; j < src.left.length; j++)
+                    if (src.able(j, 0, stores.get(k).end, false, fees)) {
+                        any = true;
+                        if (!counted[j]) {
+                            counted[j] = true;
+                            supply += src.left[j];
+                        }
+                    }
+                if (any) open.add(k);
+            }
+            if (open.isEmpty() || supply <= 0) return in;
+            long share = Math.max(1, supply / open.size());
+            boolean moved = false;
+            for (int k : open) {
+                long n = drain(stores.get(k).end, 0, -1 - k, Math.min(share, stores.get(k).room - in[k]), src, moves, fees);
+                in[k] += n;
+                moved |= n > 0;
+            }
+            if (!moved) break;
+        }
+        for (int k : ids) in[k] += drain(stores.get(k).end, 0, -1 - k, stores.get(k).room - in[k], src, moves, fees);
+        return in;
     }
 
     /** Split {@code amount} over {@code have} evenly (water fill), never more than each has. */
@@ -381,28 +476,50 @@ public final class RiftLogic {
     }
 
     /**
-     * A sink took less than planned (#25 "if a transfer fails partway, the power goes back to the source"). For each move,
-     * the part not delivered goes back to its source with its share of the fee, so nothing is charged for it. Returns the
-     * refund per source and to the store ({@code [sources.length]} = store), and the fee actually kept.
+     * A receiver took less than planned (#25 "if a transfer fails partway, the power goes back to the source"). For each
+     * move, the part not delivered goes back where it came from (a source, or the store it was drawn from) with its share
+     * of the fee, so nothing is charged for it. Returns the refund per source and per store, and the fee actually kept.
      */
-    public record Refund(long[] toSource, long toStore, long feeKept) {}
+    public record Refund(long[] toSource, long[] toStores, long feeKept) {
+        /** Refund to all stores together. */
+        public long toStore() {
+            return Arrays.stream(toStores).sum();
+        }
+    }
 
+    /** {@link #refund(Plan, int, long[], long[])} with every store taking all that was planned for it. */
     public static Refund refund(Plan p, int sourceCount, long[] accepted) {
+        return refund(p, sourceCount, accepted, p.storeIn());
+    }
+
+    /**
+     * @param accepted      net each sink really took
+     * @param storeAccepted net each store really took (a store that could not hold its fill sends the rest back)
+     */
+    public static Refund refund(Plan p, int sourceCount, long[] accepted, long[] storeAccepted) {
         long[] back = new long[sourceCount];
-        long store = 0, kept = 0;
-        long[] room = accepted.clone();
+        long[] stores = new long[p.storeOut().length];
+        long kept = 0;
+        long[] room = accepted.clone(), sroom = storeAccepted.clone();
         for (Move m : p.moves) {
-            long take = Math.min(m.net, Math.max(0, room[m.sink]));
-            room[m.sink] -= take;
+            long take;
+            if (m.sink >= 0) {
+                take = Math.min(m.net, Math.max(0, room[m.sink]));
+                room[m.sink] -= take;
+            } else {
+                int k = m.toStore();
+                take = Math.min(m.net, Math.max(0, sroom[k]));
+                sroom[k] -= take;
+            }
             long fee = m.net == 0 ? m.fee : (long) Math.ceil((double) m.fee * take / m.net);
             if (take == 0) fee = 0;
             fee = Math.min(fee, m.fee);
             long ret = m.gross - take - fee;
             kept += fee;
-            if (m.source < 0) store += ret;
+            if (m.source < 0) stores[m.fromStore()] += ret;
             else back[m.source] += ret;
         }
-        return new Refund(back, store, kept);
+        return new Refund(back, stores, kept);
     }
 
     // ------------------------------------------------------------------ Send + Receive, rate, surge
