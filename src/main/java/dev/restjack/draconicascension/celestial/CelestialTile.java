@@ -328,10 +328,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
 
     public int cooldownLeft() {
         if (!(level instanceof ServerLevel sl)) return cooldown.get();
-        int secs = tuning().cooldownSeconds()[tier];
-        if (secs <= 0) return 0;
-        long left = secs * 20L - (now(sl.getServer()) - CelestialData.get(sl.getServer()).lastRun[tier]);
-        return left <= 0 ? 0 : (int) ((left + 19) / 20);
+        return CelestialLogic.cooldownLeft(tuning().cooldownSeconds()[tier], now(sl.getServer()), CelestialData.get(sl.getServer()).lastRun[tier]);
     }
 
     /**
@@ -387,6 +384,11 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         if (player != null && owner.isNull()) setOwner(player); // first allowed user claims an unowned block
         runAction.set((byte) action);
         runBy.set(by);
+        // The cooldown starts now, not at the finish, so a second block can't start while this one warps.
+        CelestialData data = CelestialData.get(sl.getServer());
+        data.lastRun[tier] = now(sl.getServer());
+        data.changed();
+        cooldown.set(cooldownLeft());
         if (isWeather(action)) {
             opStorage.modifyEnergyStored(-cost);
             boolean rain = action != CLEAR, storm = action == STORM;
@@ -431,19 +433,19 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         finished(what);
     }
 
-    /** Status line, server log, chat notice, cooldown. */
+    /** Status line, server log, chat notice, cooldown display (the cooldown itself started in {@link #run}). */
     private void finished(Component what) {
         setStatus(Component.translatable("msg.draconicascension.celestial.done", what).withStyle(ChatFormatting.GREEN));
         if (!(level instanceof ServerLevel sl)) return;
         Component who = whoName();
-        DraconicAscension.LOG.info("Celestial Manipulator ({}) at {}: {} -> {}", TIER_NAMES[tier], worldPosition.toShortString(), who.getString(), what.getString());
-        CelestialData.get(sl.getServer()).lastRun[tier] = now(sl.getServer());
+        DraconicAscension.LOG.info("Celestial Manipulator ({}) at {} in {}: {} -> {}", TIER_NAMES[tier], worldPosition.toShortString(), sl.dimension().identifier(), who.getString(), what.getString());
         cooldown.set(cooldownLeft());
-        tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice", who, what));
+        tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice", who, what), false);
     }
 
-    private void tellEveryone(ServerLevel sl, Component what) {
-        if (!notice.get()) return;
+    /** Chat notice to everyone. {@code always}: lock and speed changes, sent whatever the block's notice toggle says. */
+    private void tellEveryone(ServerLevel sl, Component what, boolean always) {
+        if (!always && !notice.get()) return;
         Component msg = Component.literal("[Celestial] ").withStyle(ChatFormatting.LIGHT_PURPLE).append(what.copy().withStyle(ChatFormatting.YELLOW));
         sl.getServer().getPlayerList().broadcastSystemMessage(msg, false);
     }
@@ -548,8 +550,10 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
                     lock.set((byte) clamp(v, LOCK_OFF, LOCK_STORM));
                     Component name = Component.translatable("screen.draconicascension.celestial.lock." + LOCK_KEYS[lockIndex()]);
                     setStatus(Component.translatable("msg.draconicascension.celestial.lock_set", name, num(lockIndex() == LOCK_OFF ? 0 : tuning().lockPerTick()[tier])));
-                    if (before != lockIndex())
-                        tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice.lock", client.getName(), name));
+                    if (before != lockIndex()) {
+                        logSetting(sl, client, "weather lock", LOCK_KEYS[lockIndex()]);
+                        tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice.lock", client.getName(), name), true);
+                    }
                 }
                 case SET_SPEED -> {
                     if (!hasSpeed(tier)) return;
@@ -557,8 +561,10 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
                     speed.set((byte) rateIndex(v));
                     Component name = Component.literal(RATE_LABELS[speedIndex()] + "x");
                     setStatus(Component.translatable("msg.draconicascension.celestial.speed_set", name, num(speedCost(tuning(), speedIndex()))));
-                    if (before != speedIndex())
-                        tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice.speed", client.getName(), name));
+                    if (before != speedIndex()) {
+                        logSetting(sl, client, "day speed", RATE_LABELS[speedIndex()] + "x");
+                        tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice.speed", client.getName(), name), true);
+                    }
                 }
                 case SET_NOTICE -> {
                     notice.set(v != 0);
@@ -567,6 +573,12 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
                 default -> {}
             }
         } else super.receivePacketFromClient(data, client, id);
+    }
+
+    /** Server log line for a lock or speed change: who, where (dimension and position) and the new value. */
+    private void logSetting(ServerLevel sl, ServerPlayer p, String what, String value) {
+        DraconicAscension.LOG.info("Celestial Manipulator ({}) at {} in {}: {} set {} to {}", TIER_NAMES[tier], worldPosition.toShortString(),
+                sl.dimension().identifier(), p.getName().getString(), what, value);
     }
 
     private static Component onOff(String key, boolean on) {

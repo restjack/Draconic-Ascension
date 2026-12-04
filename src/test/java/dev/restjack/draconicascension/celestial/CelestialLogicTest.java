@@ -178,4 +178,24 @@ class CelestialLogicTest {
         assertEquals("9,999", num(9_999));
         assertEquals("3.8M", num(3_840_000));
     }
+
+    @Test
+    void cooldownIsSavedAndCountsFromTheStart() {
+        // A run started at tick 1000 with a 60 s cooldown: 60 s left at once, 1 s left near the end, none after.
+        assertEquals(60, cooldownLeft(60, 1000, 1000));
+        assertEquals(1, cooldownLeft(60, 1000 + 1199, 1000));
+        assertEquals(0, cooldownLeft(60, 1000 + 1200, 1000));
+        assertEquals(0, cooldownLeft(0, 1000, 1000));
+        // never run (the default) and a time from the future (copied world)
+        assertEquals(0, cooldownLeft(60, 0, Long.MIN_VALUE / 2));
+        assertEquals(60, cooldownLeft(60, 1000, 5000));
+        // the saved array: shorter (old save) and longer arrays are both read safely
+        long[] into = {-1, -1, -1, -1};
+        loadLastRun(into, new long[] {5, 6});
+        assertArrayEquals(new long[] {5, 6, -1, -1}, into);
+        loadLastRun(into, new long[] {1, 2, 3, 4, 5});
+        assertArrayEquals(new long[] {1, 2, 3, 4}, into);
+        loadLastRun(into, null);
+        assertArrayEquals(new long[] {1, 2, 3, 4}, into);
+    }
 }
