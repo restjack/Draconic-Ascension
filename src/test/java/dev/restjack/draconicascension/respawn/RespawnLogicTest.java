@@ -51,6 +51,50 @@ class RespawnLogicTest {
         assertEquals(720 * hour, cooldownLeft(broken, broken, 720), "the config maximum doesn't overflow");
     }
 
+    /** M5: a grid point needs real island under it: enough End Stone columns among about 81 within 32 blocks. */
+    @Test
+    void islandEvidenceThreshold() {
+        List<int[]> cols = evidenceColumns();
+        assertEquals(81, cols.size());
+        assertArrayEquals(new int[]{0, 0}, cols.get(0), "the centre column first");
+        for (int[] c : cols) assertTrue(Math.abs(c[0]) <= EVIDENCE_RADIUS && Math.abs(c[1]) <= EVIDENCE_RADIUS);
+        assertEquals(81, cols.stream().map(c -> c[0] + "," + c[1]).distinct().count(), "no column twice");
+        assertTrue(EVIDENCE_DEPTH >= 40, "deep enough for Draconic's island (40 below the centre)");
+        assertFalse(islandEvidence(cols, (dx, dz) -> false), "empty space");
+        assertFalse(islandEvidence(cols, (dx, dz) -> dx == 0 && dz == 0), "one placed block under the centre is not an island");
+        // exactly the threshold passes, one less fails
+        int[] n = {0};
+        java.util.Set<String> some = new java.util.HashSet<>();
+        for (int[] c : cols) if (some.size() < EVIDENCE_MIN_COLUMNS) some.add(c[0] + "," + c[1]);
+        assertTrue(islandEvidence(cols, (dx, dz) -> some.contains(dx + "," + dz)));
+        some.remove(some.iterator().next());
+        assertFalse(islandEvidence(cols, (dx, dz) -> some.contains(dx + "," + dz)));
+        // a small build: a 16 x 16 platform under the centre covers 9 columns, still refused
+        assertFalse(islandEvidence(cols, (dx, dz) -> Math.abs(dx) <= 8 && Math.abs(dz) <= 8));
+        // a real island (End Stone within about 30 blocks) passes and stops early
+        assertTrue(islandEvidence(cols, (dx, dz) -> {
+            n[0]++;
+            return dx * dx + dz * dz <= 30 * 30;
+        }));
+        assertTrue(n[0] < cols.size(), "stops once the answer is known: " + n[0]);
+    }
+
+    /** M5: a centre with no crystal that was never recorded (or recorded without a time) starts on cooldown. */
+    @Test
+    void firstSeenStartsCooldown() {
+        long hour = 3_600_000L, now = 5_000_000_000L;
+        assertTrue(stampFirstSeen(false, 0), "never recorded");
+        assertTrue(stampFirstSeen(true, 0), "recorded without a break time (a ritual island whose crystal vanished, older data)");
+        assertFalse(stampFirstSeen(true, now - hour), "a real break time is kept");
+        // what the ritual does with it: stamp now, then read the cooldown
+        IslandStore s = new IslandStore();
+        IslandStore.Island i = s.get(10, 60, 20);
+        assertNull(i);
+        if (stampFirstSeen(false, 0)) i = s.recordBroken(10, 60, 20, now);
+        assertEquals(24 * hour, cooldownLeft(i.brokenAt, now, 24), "full cooldown from first sight");
+        assertEquals(0, cooldownLeft(i.brokenAt, now + 24 * hour, 24));
+    }
+
     @Test
     void formatsTimeLeft() {
         assertEquals("under 1 min", formatLeft(59_000));

@@ -29,6 +29,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -118,7 +119,10 @@ public final class GuardianRespawn {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, GuardianRespawn::onExplosion);
         NeoForge.EVENT_BUS.addListener(GuardianRespawn::onJoin);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> tickRituals());
-        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> RITUALS.clear());
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> {
+            RITUALS.clear();
+            EVIDENCE.clear();
+        });
     }
 
     // ------------------------------------------------------------------ remembering centres
@@ -158,13 +162,33 @@ public final class GuardianRespawn {
         if (spawn.x() == 0 && spawn.z() == 0) return null; // the main End island has no Chaos Island
         BlockPos grid = spawn.getBlockAt(0, DEConfig.chaosIslandYPosition, 0);
         if (compassPoint(pos.getX() - grid.getX(), pos.getY() - grid.getY(), pos.getZ() - grid.getZ()) == null) return null;
-        return islandBelow(level, grid) ? grid : null;
+        return islandAt(level, grid) ? grid : null;
     }
 
-    /** True if there is island (any block) under a grid centre, so a changed separation doesn't summon over the void. */
-    private static boolean islandBelow(ServerLevel level, BlockPos centre) {
-        for (int dy = 0; dy <= 40; dy++) if (!level.getBlockState(centre.below(dy)).isAir()) return true;
-        return false;
+    /** Evidence results per grid centre, {game time it runs out, 1 = island}: the scan is a few thousand block reads. */
+    private static final Map<String, long[]> EVIDENCE = new HashMap<>();
+    private static final int EVIDENCE_TICKS = 600;
+
+    /**
+     * Audit M5: a grid point is a Chaos Island only with real island under it, enough End Stone columns around it
+     * ({@link RespawnLogic#islandEvidence}). With a pregenerated End or a changed separation many grid points are empty
+     * space, and one placed block used to be enough to summon there with no cooldown. Refusals are logged.
+     */
+    private static boolean islandAt(ServerLevel level, BlockPos centre) {
+        String k = key(level, centre);
+        long now = level.getGameTime();
+        long[] hit = EVIDENCE.get(k);
+        if (hit != null && hit[0] > now) return hit[1] == 1;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        boolean ok = islandEvidence(evidenceColumns(), (dx, dz) -> {
+            for (int dy = EVIDENCE_ABOVE; dy >= -EVIDENCE_DEPTH; dy--)
+                if (level.getBlockState(p.set(centre.getX() + dx, centre.getY() + dy, centre.getZ() + dz)).is(Blocks.END_STONE)) return true;
+            return false;
+        });
+        EVIDENCE.put(k, new long[]{now + EVIDENCE_TICKS, ok ? 1 : 0});
+        if (!ok) DraconicAscension.LOG.info("Chaos Guardian respawn refused at a grid point in {}: fewer than {} End Stone columns, no island there",
+                level.dimension().identifier(), EVIDENCE_MIN_COLUMNS);
+        return ok;
     }
 
     private static boolean crystalOrFightAt(ServerLevel level, BlockPos c) {
@@ -213,8 +237,16 @@ public final class GuardianRespawn {
         if (crystalOrFightAt(level, c)) return new Status(State.HAS_GUARDIAN, c, 0, found);
         Ritual running = RITUALS.get(key(level, c));
         if (running != null) return new Status(State.CHARGING, c, Math.max(0, RITUAL_TICKS - running.ticks()[0]), found);
-        IslandStore.Island island = IslandData.get(level).store.get(c.getX(), c.getY(), c.getZ());
-        long left = cooldownLeft(island == null ? 0 : island.brokenAt, System.currentTimeMillis(), COOLDOWN_HOURS.get());
+        IslandData data = IslandData.get(level);
+        IslandStore.Island island = data.store.get(c.getX(), c.getY(), c.getZ());
+        long now = System.currentTimeMillis();
+        if (stampFirstSeen(island != null, island == null ? 0 : island.brokenAt)) {
+            // audit M5: a beaten island DA never saw broken starts its cooldown now, not "free forever"
+            island = data.store.recordBroken(c.getX(), c.getY(), c.getZ(), now);
+            data.changed();
+            DraconicAscension.LOG.info("Chaos Island centre first seen without its crystal in {}: cooldown starts now", level.dimension().identifier());
+        }
+        long left = cooldownLeft(island.brokenAt, now, COOLDOWN_HOURS.get());
         if (left > 0) return new Status(State.COOLDOWN, c, left, found);
         return new Status(State.READY, c, 0, found);
     }
@@ -298,6 +330,7 @@ public final class GuardianRespawn {
         IslandData data = IslandData.get(level);
         IslandStore.Island island = data.store.getOrAdd(c.getX(), c.getY(), c.getZ());
         island.fights++;
+        island.brokenAt = System.currentTimeMillis(); // audit M5: if this crystal later vanishes unseen, the island is already on cooldown
         data.changed();
         level.playSound(null, c, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 4F, 0.6F);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5, 1, 0, 0, 0, 0);
