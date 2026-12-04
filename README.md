@@ -332,6 +332,21 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
+- **1.8.0** (unreleased: job 21 audit fixes, run 1 of 4)
+  - Chaos Crop: other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer) are
+    removed when recipes load, so the crop's OP cost, Crux timer and planter cap can't be skipped.
+  - Rift Magnet: the per-magnet "respect claims" switch is gone; the server key `respectClaims` (was
+    `allowRespectClaims`, on by default) applies to every magnet, and an unowned magnet leaves every claimed or warded
+    chunk alone.
+  - Pedestal: walking back through a return portal needs the origin pedestal's access, and every walker is checked
+    against claims and ward teleport locks at the landing.
+  - Fixed: a Mob Grinder XP request for a huge number of levels could hang the server (now at most 10,000 levels, and
+    the XP maths no longer loops).
+  - Fixed: Rift Crystals checked claims and wards on only about 1 in 20 crystals; now every crystal checks every 5 s.
+  - Fixed: a possible crash from Ward Crystal spawn checks during world generation.
+  - Performance: an idle Fusion Conductor rescans recipes every 5 s instead of every half second; Field Crystals skip
+    block entities that take no OP and save only when their targets change.
+
 - **1.7.4** (2026-12-03)
   - Quests for the 1.7 features in the Draconic Ascension chapter's tier columns: Compact Generator, Pedestal,
     Tablet, Scythe, Celestial Manipulator and Mob Grinder tiers, Drake gear (with a "Drake to Wyvern" step), the
