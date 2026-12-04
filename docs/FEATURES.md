@@ -131,3 +131,32 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
 - **`catalyst`, overlay:** above 4,000 fixed lines (links, rings, machine boxes), only the 4,000 nearest the player are
   drawn, picked again after moving 8 blocks, with an action-bar note "showing the nearest 4,000 of N lines" once when
   that starts. Flow dashes far from the player are left out with them.
+- **`rift`, moving a crystal between channels (run 4a):** joining, creating and leaving a channel from a Rift block's
+  screen now needs the block's owner or their team (or an op). A channel manager can still change the block's settings
+  and switch members on and off from the network page, but no longer takes someone else's crystal off its channel; the
+  screen says "Only the owner or their team may move this block to another channel".
+- **Who sees what (run 4a):** the owner, their team or an op see a block's full data; anyone else sees its status and
+  counts only.
+  - Crystal Catalyst: a stranger gets the totals, the crystal, machine and warning counts and the redstone state; no
+    positions, block names or owner, and no world overlay. The lists say "Only the owner's team sees the crystals and
+    machines".
+  - Rift Charger: the paired Link Cards (player names and codes) are listed only for the owner's team; others see how
+    many there are. The cards and the owner are no longer in the block's sync to every nearby client.
+  - Rift network page: the 60-second flow graph goes only to players who may view the channel.
+- **`rift`, chunk loading on a Drake crystal (run 4a):** switching chunk loading on is refused when the crystal's buffer
+  can't hold one second of the cost (`chunkLoadCost` x 20, 100,000 OP by default; a Drake holds 8,192), with "This
+  crystal can't pay for chunk loading ...". Switching it off always works.
+- **`rift`, channel roles (run 4a):** a channel lists at most 256 players with a role; adding one more says "This channel
+  already lists 256 players". Players already listed can still be changed or removed.
+- **`ward`, claims (run 4a):** with `respectClaims` on, a chunk another team claims after it was warded leaves the ward
+  (and its chunk loading) within 30 seconds, and on the first second after the crystal loads. The crystal's own chunk
+  stays. Each drop is logged.
+- **`ward`, own-chunk ticket (run 4a):** a ward with chunk loading on keeps its own chunk loaded for 10 minutes after it
+  goes DOWN (no power) or OFF (redstone), so cable power or a signal can bring it back. After that the ticket goes, and
+  the chunk unloads like any other; the ward takes it again once it is running.
+- **Screens (run 4a):** screen reads are limited per player: a screen refresh at most every 5 ticks per block, the Ward
+  Crystal map every 40 ticks (2 s). A map asked for sooner is answered as a plain refresh, so reopening the map within 2 s
+  shows it on the next 10-second map refresh.
+- **Rift API `feed` (run 4a):** power fed into a channel through the API (the Rift Crystal and Charger battery slots
+  with `slotDirect`, other mods) reaches only members and Compact Cores in range of the feeder, and each pair pays its
+  fee, like a crystal sending it.

@@ -332,7 +332,7 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
-- **1.8.0** (unreleased: job 21 audit fixes, runs 1-3 of 4)
+- **1.8.0** (unreleased: job 21 audit fixes, runs 1-4a)
   - Chaos Crop: other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer) are
     removed when recipes load, so the crop's OP cost, Crux timer and planter cap can't be skipped.
   - Rift Magnet: the per-magnet "respect claims" switch is gone; the server key `respectClaims` (was
@@ -358,6 +358,20 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
     Crystal Catalyst's model (its overlay still reaches 160).
   - Crystal Catalyst overlay: a very big network draws its 4,000 lines nearest you (with a note saying so) instead of
     all of them; the moving dashes no longer copy every line each frame.
+  - Rift: only a block's owner or their team (or an op) can move it to another channel; channel managers keep its
+    settings and the remote on/off. A Drake crystal's chunk-load switch is refused with a message (its buffer can't
+    pay). Channels list at most 256 roles. Power fed through the Rift API follows reach and pays fees.
+  - Privacy: Crystal Catalyst positions and the overlay, Rift Charger card holders and the Rift flow graph are shown only
+    to the owner, their team or an op; others see status and counts.
+  - Ward Crystal: chunks another team claims leave the ward within 30 s; a ward that stays down or off for 10 minutes
+    lets its own chunk unload.
+  - Screens: refreshes are rate-limited per player (the Ward map to once every 2 s).
+  - Fixed: a channel manager could move another player's crystal; an admin's ownership transfer recorded the old
+    owner under the admin's name; breaking a crystal sent a "member offline" alert; a crystal could pass twice its rate
+    in one tick when something drew from it; charge slots charged whole stacks; a channel's once-a-second pass could be
+    skipped under load; the Ward option check accepted a bad flag.
+  - Performance: a starved Rift Magnet waits a second between channel draws; Rift charging skips players whose items
+    are full for a second; the ward spawn check uses a type set; Rift member lookups no longer copy the member list.
   - Fixed: a Field Crystal powering more than 32 machines showed no arcs; it now shows the 32 nearest.
 
 - **1.7.4** (2026-12-03)
