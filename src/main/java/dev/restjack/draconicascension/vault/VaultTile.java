@@ -294,6 +294,37 @@ public class VaultTile extends TileBCore implements IInteractTile {
         return whitelist = List.copyOf(out);
     }
 
+    /**
+     * Sets whitelist entry {@code index} to {@code r}, or clears it (null). The menu has checked rule A and access. An
+     * item already on the list is not added twice. Returns the status line's message.
+     */
+    Component setWhitelist(int index, @Nullable ItemResource r) {
+        String k = "vault.draconicascension.msg.";
+        if (level == null || index < 0 || index >= VaultLogic.WHITELIST_MAX) return Component.translatable(k + "busy");
+        List<ItemResource> list = new ArrayList<>(whitelist());
+        if (r != null && list.contains(r)) return Component.translatable(k + "whitelist_have", r.toStack(1).getHoverName());
+        if (r == null) {
+            if (index >= list.size()) return Component.translatable(k + "whitelist_empty");
+            ItemResource gone = list.remove(index);
+            writeWhitelist(list);
+            return Component.translatable(k + "whitelist_removed", gone.toStack(1).getHoverName());
+        }
+        if (index < list.size()) list.set(index, r);
+        else if (list.size() < VaultLogic.WHITELIST_MAX) list.add(r);
+        else return Component.translatable(k + "whitelist_full", VaultLogic.WHITELIST_MAX);
+        writeWhitelist(list);
+        return Component.translatable(k + "whitelist_added", r.toStack(1).getHoverName(), list.size(), VaultLogic.WHITELIST_MAX);
+    }
+
+    private void writeWhitelist(List<ItemResource> list) {
+        var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        ListTag t = new ListTag();
+        for (ItemResource r : list) ItemResource.CODEC.encodeStart(ops, r).result().ifPresent(t::add);
+        whitelistTag = t;
+        whitelist = null;
+        afterChange();
+    }
+
     // ------------------------------------------------------------------ interaction
 
     @Override
