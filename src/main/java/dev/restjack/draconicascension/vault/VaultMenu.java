@@ -98,7 +98,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
     public record View(int scope, int c1, int c2, int c3, String name, String keyOwner, int tier, int slots, int used, long items,
                        int[] sides, boolean export, boolean vaultOwner, String vaultOwnerName, boolean mayScope, boolean ownerLeft,
                        boolean mayTakeOver, boolean op) {
-        void write(RegistryFriendlyByteBuf b) {
+        public void write(RegistryFriendlyByteBuf b) {
             b.writeByte(scope).writeByte(c1).writeByte(c2).writeByte(c3);
             b.writeUtf(name, 256).writeUtf(keyOwner, 256);
             b.writeByte(tier).writeVarInt(slots).writeVarInt(used).writeVarLong(items);
@@ -171,6 +171,34 @@ public class VaultMenu extends ModularGuiContainerMenu {
             @Override public long bytes(ItemResource k) { return 0; }
         }, slotCount, multiplier, Long.MAX_VALUE, Long.MAX_VALUE);
         build(inv, new ClientBacking(local));
+    }
+
+    /**
+     * A client menu with no server and no world, for the screen export ({@code VaultShots}): the same bytes the open
+     * packet carries, read back through the client constructor. Touches no registry.
+     */
+    public static VaultMenu sample(Inventory inv, UUID channel, int slots, int multiplier, int tier, boolean atBlock, View view) {
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), net.minecraft.core.RegistryAccess.EMPTY);
+        buf.writeUUID(channel);
+        buf.writeVarInt(slots);
+        buf.writeVarInt(multiplier);
+        buf.writeByte(tier);
+        buf.writeBoolean(atBlock);
+        buf.writeBoolean(atBlock);
+        if (atBlock) buf.writeBlockPos(BlockPos.ZERO);
+        view.write(buf);
+        try {
+            return new VaultMenu(0, inv, buf);
+        } finally {
+            buf.release();
+        }
+    }
+
+    /** Client (screen export): sets a slot's memory and no-sort mark on the local copy. */
+    public void sampleSlotSettings(int slot, @Nullable ItemResource memory, boolean noSort) {
+        if (local == null) return;
+        local.setMemory(slot, memory);
+        local.setNoSort(slot, noSort);
     }
 
     /** What the client constructor reads. */
@@ -498,6 +526,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
 
     @Override
     public void slotsChanged(Container container) {
+        if (storage == null && inventory.player == null) return; // the screen export's sample menu: no world, nothing to sync
         if (container == craftSlots && storage != null && inventory.player instanceof ServerPlayer sp && sp.level() instanceof ServerLevel sl) {
             CraftingInput input = craftSlots.asCraftInput();
             ItemStack out = ItemStack.EMPTY;
