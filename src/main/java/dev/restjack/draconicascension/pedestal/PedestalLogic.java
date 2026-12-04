@@ -46,7 +46,7 @@ public final class PedestalLogic {
                 10_000_000, 256_000, 256_000,
                 200, 4, 3, 1, 100,
                 true, 16, 10, false, 60,
-                true, true, TEAM, 0);
+                true, true, TEAM, 500);
     }
 
     public static int clamp(int v, int lo, int hi) {
@@ -341,6 +341,20 @@ public final class PedestalLogic {
     public static boolean mayWalk(boolean ret, boolean farMayUse, boolean originLoaded, boolean originMayUse, boolean blocked) {
         if (!farMayUse || blocked) return false;
         return !ret || originLoaded && originMayUse;
+    }
+
+    /** Audit L27: a broken pedestal's saved entry is kept this long, then dropped. */
+    public static final int PRUNE_DAYS = 90;
+
+    /** The break time to keep: a placed pedestal has none; an unplaced one from before 1.8.0 (0) gets {@code now}. */
+    public static long stampBroken(boolean placed, long brokenAt, long now) {
+        if (placed) return 0;
+        return brokenAt > 0 ? brokenAt : now;
+    }
+
+    /** Is this broken pedestal's entry old enough to drop? Never while placed or unstamped. */
+    public static boolean pruneBroken(boolean placed, long brokenAt, long now) {
+        return !placed && brokenAt > 0 && now - brokenAt > PRUNE_DAYS * 86_400_000L;
     }
 
     /** Audit L17: OP given back when a portal closes: all it paid while still loading, nothing once it opened. */

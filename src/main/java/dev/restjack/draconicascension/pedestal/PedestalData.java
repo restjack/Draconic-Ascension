@@ -38,6 +38,8 @@ public final class PedestalData extends SavedData {
         public final UUID[] spots = new UUID[PedestalLogic.MAX_SPOTS];
         /** The point the single portal shows ("One portal" on). */
         public UUID onePoint;
+        /** Audit L27: when it was broken (wall clock ms; 0 while placed). Pruned {@link PedestalLogic#PRUNE_DAYS} later. */
+        public long brokenAt;
 
         Entry(UUID id) {
             this.id = id;
@@ -96,6 +98,7 @@ public final class PedestalData extends SavedData {
             t.putBoolean("one", one);
             t.putBoolean("placed", placed);
             t.putBoolean("pets", pets);
+            if (brokenAt > 0) t.putLong("broken_at", brokenAt);
             if (onePoint != null) t.putString("one_point", onePoint.toString());
             ListTag l = new ListTag();
             for (PedestalPoint p : points) l.add(savePoint(p));
@@ -123,6 +126,7 @@ public final class PedestalData extends SavedData {
             e.one = t.getBooleanOr("one", false);
             e.placed = t.getBooleanOr("placed", false);
             e.pets = t.getBooleanOr("pets", true); // version 1 had no toggle: on
+            e.brokenAt = Math.max(0, t.getLongOr("broken_at", 0L));
             e.onePoint = uuid(t.getStringOr("one_point", ""));
             t.getList("points").ifPresent(l -> {
                 for (int i = 0; i < l.size(); i++) {
@@ -198,6 +202,7 @@ public final class PedestalData extends SavedData {
                 if (e != null) entries.put(e.id, e);
             }
         });
+        prune(System.currentTimeMillis());
         tag.getList("backs").ifPresent(l -> {
             for (int i = 0; i < l.size(); i++) {
                 CompoundTag b = l.getCompoundOrEmpty(i);
@@ -258,6 +263,7 @@ public final class PedestalData extends SavedData {
         e.dim = dim;
         e.pos = pos;
         e.placed = true;
+        e.brokenAt = 0;
         entries.put(e.id, e);
         setDirty();
         return e;
@@ -268,8 +274,32 @@ public final class PedestalData extends SavedData {
         Entry e = get(id);
         if (e != null && e.dim.equals(dim) && e.pos == pos) {
             e.placed = false; // stays listed for when it comes back; the directory skips unplaced pedestals
+            e.brokenAt = System.currentTimeMillis();
             setDirty();
         }
+        prune(System.currentTimeMillis());
+    }
+
+    /**
+     * Audit L27: a pedestal broken more than 90 days ago is forgotten (its item then starts a fresh list). Entries
+     * saved before 1.8.0 have no break time: they are stamped now, so they get the full 90 days.
+     */
+    void prune(long now) {
+        boolean changed = false;
+        for (var it = entries.values().iterator(); it.hasNext(); ) {
+            Entry e = it.next();
+            long stamped = PedestalLogic.stampBroken(e.placed, e.brokenAt, now);
+            if (stamped != e.brokenAt) {
+                e.brokenAt = stamped;
+                changed = true;
+            }
+            if (PedestalLogic.pruneBroken(e.placed, e.brokenAt, now)) {
+                it.remove();
+                changed = true;
+                dev.restjack.draconicascension.DraconicAscension.LOG.info("Dislocator Pedestal {} broken over {} days ago: forgotten", e.id, PedestalLogic.PRUNE_DAYS);
+            }
+        }
+        if (changed) setDirty();
     }
 
     public void changed() {

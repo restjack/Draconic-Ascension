@@ -181,3 +181,7 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
 - **Soulbound (run 4b):** if another mod cancels a death after Soulbound took the pieces, they come back (with their
   OP) at the end of that tick instead of waiting for a respawn that never comes. A saved kept piece that can no longer be
   read (an item from a removed mod) is skipped with a log warning; the others still come back.
+- **`pedestal`, saved data (run 4b):** a pedestal holds at most 500 points by default (`maxPoints` in `[pedestal]`, was
+  0 = unlimited; existing lists over 500 keep their points but can't add more). The saved list of a pedestal that was
+  broken and not placed again is forgotten after 90 days (its item then starts empty); pedestals broken before 1.8.0
+  count from the first start on 1.8.0. The tablet's point limit is unchanged.

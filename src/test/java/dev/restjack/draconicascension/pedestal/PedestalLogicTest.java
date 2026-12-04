@@ -610,6 +610,21 @@ class PedestalLogicTest {
         assertTrue(PedestalLogic.claimBlocks(team, p, p, false), "someone else's");
     }
 
+    // ------------------------------------------------------------------ broken pedestals (audit L27)
+
+    @Test
+    void brokenPedestalsArePrunedAfter90Days() {
+        long day = 86_400_000L, now = 1_000 * day;
+        assertEquals(0, PedestalLogic.stampBroken(true, 5, now), "a placed pedestal has no break time");
+        assertEquals(now, PedestalLogic.stampBroken(false, 0, now), "an old save is stamped now: the full 90 days");
+        assertEquals(7, PedestalLogic.stampBroken(false, 7, now));
+        assertFalse(PedestalLogic.pruneBroken(false, now - 90 * day, now), "exactly 90 days: kept");
+        assertTrue(PedestalLogic.pruneBroken(false, now - 90 * day - 1, now));
+        assertFalse(PedestalLogic.pruneBroken(true, now - 400 * day, now), "never while placed");
+        assertFalse(PedestalLogic.pruneBroken(false, 0, now), "unstamped: stamped first, never pruned at once");
+        assertEquals(500, PedestalLogic.Tuning.DEFAULT.maxPoints(), "pedestal points default to 500");
+    }
+
     // ------------------------------------------------------------------ refunds (audit L17)
 
     @Test
