@@ -55,7 +55,11 @@ public final class RiftApi {
          */
         long draw(UUID channel, long amount, Access access, boolean simulate);
 
-        /** Put up to {@code amount} OP into the channel. Returns the OP accepted from the caller. */
+        /**
+         * Put up to {@code amount} OP into the channel. Returns the OP accepted from the caller (gross: the fee is part of
+         * it). Like a crystal at {@code access}'s place and tier, the power only reaches members and stores in range, and
+         * each pair pays its fee.
+         */
         long feed(UUID channel, long amount, Access access, boolean simulate);
 
         Optional<ChannelView> view(UUID channel);

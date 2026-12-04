@@ -14,8 +14,11 @@ import java.util.ArrayList;
 
 /**
  * Chunk loading for Rift crystals (#56): NeoForge tickets, owner = the crystal's position, its own chunk only, natural
- * spawning not forced. On world load every saved ticket is dropped; each crystal asks again once it pays (so a crystal
- * that was broken or switched off never leaves a chunk loaded). A chunk a Ward Crystal already loads costs nothing.
+ * spawning not forced. NeoForge saves the tickets, and on world load a crystal's ticket for its own chunk is KEPT (while
+ * chunk loading is allowed in the config): an unloaded crystal never ticks, so it could not ask again after a restart.
+ * Once its chunk is loaded the crystal re-checks payment and its owner's cap within a second, and lets go when it may
+ * not keep it (broken, switched off, unpaid). Other saved tickets are dropped. A chunk a Ward Crystal already loads
+ * costs nothing. The per-owner count ({@code HELD}) is rebuilt by the crystals and emptied when the server stops.
  */
 public final class RiftTickets {
     private RiftTickets() {}
@@ -59,6 +62,11 @@ public final class RiftTickets {
     public static void release(ServerLevel level, BlockPos pos) {
         String crystal = level.dimension().identifier().toString() + "|" + pos.asLong();
         for (var m : HELD.values()) m.remove(crystal);
+    }
+
+    /** Server stopped: the counts belong to that server (audit L28). */
+    static void clear() {
+        HELD.clear();
     }
 
     public static boolean wardHolds(ServerLevel level, BlockPos pos) {
