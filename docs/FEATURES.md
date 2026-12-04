@@ -87,3 +87,19 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `scythe` | Y | Y | Y | ? |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests (Wyvern, Draconic and Chaotic injector kits, Wyvern Soulbound) are invisible until the feature goes on.
+
+## Behaviour notes (1.8.0)
+
+Rule changes that players or server owners will notice (job 21 audit fixes):
+
+- **`gadgets`, Rift Magnet claims:** the per-magnet "Respect claims and wards" switch is gone. The server key `respectClaims` in
+  `[riftMagnet]` of `config/draconicascension-gadgets.toml` (was `allowRespectClaims`) decides for every magnet: when it is `true` (the default), a
+  magnet leaves items and XP alone in another team's FTB Chunks claim or an active foreign Ward Crystal area. A magnet with
+  no owner (placed by a machine and never edited) leaves every claimed or warded chunk alone. The screen shows the rule
+  in its status box. Old magnets' saved switch is ignored.
+- **`pedestal`, return portals:** a return portal (opened on the far pedestal when a pedestal sends someone there) now
+  also needs the origin pedestal's access: walking back through it is refused unless that pedestal lets you use it and
+  is loaded. Every walker through any portal is also checked against claims and ward teleport locks at the landing
+  when they go through, not only the player who opened it.
+- **`chaosCrop`:** other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer, copied
+  AgriTech crops) are removed after recipes load; each removal is logged.
