@@ -74,6 +74,8 @@ Pick a spot on the wheel (or press **Open** on the Portals page). The far side i
 
 If any check fails, or the far side does not load within 10 s, the portal closes and you get every OP back. An open portal stays 10 s; **Hold open** keeps it open while the buffer pays for it. Walk through to travel: your mount comes with you, and so do your leashed animals and your own pets that are not sitting (unless **Pets + leashed** is off).
 
+Everyone is checked again as they walk through. Someone the pedestal lets in travels with the **owner's** rights: a friend on the access list may walk into the owner's claimed base (the owner's team and FTB allies count). Someone it does not let in is refused. Walking back through a **return portal** also needs the access of the pedestal it leads back to, and that pedestal must be loaded.
+
 Each portal keeps the 3x3 chunks around its far side loaded while it loads, while it is open and for a moment after it closes. One player's portals (with a tablet's) may keep **90** chunks loaded at once, 10 portals (a full Chaotic pedestal), and the whole server **256**. One more is refused with a message: close a portal you are holding open first. A portal opened by a computer counts for the pedestal's owner. Server owners: `maxLoadedChunksPerPlayer` and `maxLoadedChunksServer` in `config/draconicascension-pedestal.toml` (0 = no cap).
 
 ## Power

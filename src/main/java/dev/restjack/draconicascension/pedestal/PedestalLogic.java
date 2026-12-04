@@ -316,8 +316,27 @@ public final class PedestalLogic {
     }
 
     /**
+     * M1 (Eli, 2026-12-04): whose rights the claim and ward check at the landing uses. A walker the pedestal lets in
+     * (both pedestals for a return portal) is checked with the pedestal owner's rights, so a friend on the access list
+     * may walk into the owner's claimed base; anyone else (and an unowned pedestal) is checked as themselves.
+     */
+    public static java.util.UUID rightsHolder(boolean allowed, java.util.UUID owner, java.util.UUID walker) {
+        return allowed && owner != null ? owner : walker;
+    }
+
+    /**
+     * Does a claim by {@code claimTeam} keep {@code subject} out? Not when it is the subject's own (personal or party)
+     * team, or when that team lists the subject as an FTB ally. An unclaimed chunk ({@code null}) never does.
+     */
+    public static boolean claimBlocks(java.util.UUID claimTeam, java.util.UUID subject, java.util.UUID subjectTeam, boolean subjectAllied) {
+        if (claimTeam == null) return false;
+        return !claimTeam.equals(subject) && !claimTeam.equals(subjectTeam) && !subjectAllied;
+    }
+
+    /**
      * M1: may this walker go through a portal now? Needs this pedestal's access and no claim or ward lock at the
-     * landing; a return portal also needs its origin pedestal loaded and that pedestal's access.
+     * landing ({@code blocked}, checked with {@link #rightsHolder}'s rights); a return portal also needs its origin
+     * pedestal loaded and that pedestal's access.
      */
     public static boolean mayWalk(boolean ret, boolean farMayUse, boolean originLoaded, boolean originMayUse, boolean blocked) {
         if (!farMayUse || blocked) return false;

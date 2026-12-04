@@ -339,7 +339,8 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
     `allowRespectClaims`, on by default) applies to every magnet, and an unowned magnet leaves every claimed or warded
     chunk alone.
   - Pedestal: walking back through a return portal needs the origin pedestal's access, and every walker is checked
-    against claims and ward teleport locks at the landing.
+    against claims and ward teleport locks at the landing, with the pedestal owner's rights (team and FTB allies) for
+    anyone the pedestal lets in.
   - Pedestal and Tablet: portals may keep at most 90 chunks loaded per player (a full Chaotic pedestal) and 256 server-wide (new config keys
     `maxLoadedChunksPerPlayer` and `maxLoadedChunksServer`); one more is refused with a message.
   - Chaos Guardian respawn: an island grid point needs a real island (End Stone around it), and an island DA never

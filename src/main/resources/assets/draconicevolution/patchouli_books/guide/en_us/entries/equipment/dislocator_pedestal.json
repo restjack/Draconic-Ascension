@@ -45,6 +45,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Who goes through",
+      "text": "Each walker is checked as they step in. Someone the pedestal lets in travels with the $(l)owner's$() rights: a friend on the access list may enter the owner's claimed base (the owner's team and FTB allies count). Anyone else is refused.$(br2)A $(l)return portal$() also needs the access of the pedestal it leads back to, and that pedestal must be loaded."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Chunk cap",
       "text": "Each portal keeps the chunks around its far side loaded (3x3) while it loads, is open and for a moment after. One player's portals may keep $(l)90$() chunks loaded (10 portals, a full Chaotic pedestal), the whole server $(l)256$(); one more is refused with a message. Close a held portal first. A computer counts for the owner."
     },

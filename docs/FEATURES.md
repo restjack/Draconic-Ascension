@@ -100,7 +100,10 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
 - **`pedestal`, return portals:** a return portal (opened on the far pedestal when a pedestal sends someone there) now
   also needs the origin pedestal's access: walking back through it is refused unless that pedestal lets you use it and
   is loaded. Every walker through any portal is also checked against claims and ward teleport locks at the landing
-  when they go through, not only the player who opened it.
+  when they go through, not only the player who opened it. A player the pedestal lets in (both pedestals, for a return
+  portal) is checked with the pedestal owner's rights (Eli, run 4b): the owner's team and FTB allies, so a friend on the
+  access list may walk into the owner's claimed base. A player the pedestal doesn't allow is refused; mobs use the
+  opener's rights. Opening a portal uses the owner's rights the same way.
 - **`chaosCrop`:** other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer, copied
   AgriTech crops) are removed after recipes load; each removal is logged.
 - **`rift`, channel stores:** a Compact Energy Core with "Channel storage" on now has a place and a tier like a

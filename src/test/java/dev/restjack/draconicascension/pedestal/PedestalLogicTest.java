@@ -559,6 +559,39 @@ class PedestalLogicTest {
         assertFalse(PedestalLogic.mayWalk(true, true, true, true, true), "origin in another team's claim");
     }
 
+    @Test
+    void allowedWalkerTravelsWithTheOwnersRights() {
+        UUID owner = UUID.randomUUID(), ownerTeam = UUID.randomUUID(), friend = UUID.randomUUID(), stranger = UUID.randomUUID();
+        // a non-team friend on the access list walks into the owner's claimed base
+        UUID rights = PedestalLogic.rightsHolder(true, owner, friend);
+        assertEquals(owner, rights);
+        boolean blocked = PedestalLogic.claimBlocks(ownerTeam, rights, ownerTeam, false);
+        assertFalse(blocked);
+        assertTrue(PedestalLogic.mayWalk(false, true, false, false, blocked));
+        assertTrue(PedestalLogic.mayWalk(true, true, true, true, blocked), "back through a return portal too");
+        // checked as themselves the friend would have been kept out
+        assertTrue(PedestalLogic.claimBlocks(ownerTeam, friend, friend, false));
+        // a stranger the pedestal does not allow keeps their own rights and is refused
+        UUID sRights = PedestalLogic.rightsHolder(false, owner, stranger);
+        assertEquals(stranger, sRights);
+        boolean sBlocked = PedestalLogic.claimBlocks(ownerTeam, sRights, stranger, false);
+        assertTrue(sBlocked);
+        assertFalse(PedestalLogic.mayWalk(false, false, false, false, sBlocked));
+        assertFalse(PedestalLogic.mayWalk(true, true, true, false, sBlocked), "allowed on one side only");
+        // an unowned pedestal: everyone is themselves
+        assertEquals(friend, PedestalLogic.rightsHolder(true, null, friend));
+    }
+
+    @Test
+    void claimRule() {
+        UUID team = UUID.randomUUID(), p = UUID.randomUUID();
+        assertFalse(PedestalLogic.claimBlocks(null, p, p, false), "unclaimed");
+        assertFalse(PedestalLogic.claimBlocks(p, p, team, false), "personal claim");
+        assertFalse(PedestalLogic.claimBlocks(team, p, team, false), "own party");
+        assertFalse(PedestalLogic.claimBlocks(team, p, p, true), "FTB ally");
+        assertTrue(PedestalLogic.claimBlocks(team, p, p, false), "someone else's");
+    }
+
     // ------------------------------------------------------------------ chunk caps (audit M7)
 
     @Test

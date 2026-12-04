@@ -383,7 +383,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         BlockPos target = PedestalTravel.block(p);
         if (dest.isOutsideBuildHeight(target)) return "no_landing";
         // claims are known while unloaded; wards are checked once the far side is loaded
-        if (PedestalTravel.blocked(dest, target, opener, t.respectFtbClaims(), false)) return "blocked";
+        if (PedestalTravel.blocked(dest, target, PedestalLogic.rightsHolder(true, owner(), opener), t.respectFtbClaims(), false)) return "blocked";
         long cost = cost(p);
         if (opStorage.getOPStored() < cost) return "no_power";
         // audit M7: the opener's (else the owner's) chunks and the server's, lingering tickets included; computers too
@@ -898,7 +898,9 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
 
     /**
      * M1: checked per walker when they go through. A return portal also needs the origin pedestal's access (it must be
-     * loaded), and nobody may land in another team's claim or a foreign ward's teleport lock.
+     * loaded), and nobody may land in another team's claim or a foreign ward's teleport lock. A player the pedestal(s)
+     * let in is checked with the owner's rights (the origin pedestal's owner for a return portal, where they land);
+     * mobs use the opener.
      */
     private boolean mayWalk(Open o, Entity en, PedestalLogic.Tuning t) {
         ServerPlayer sp = en instanceof ServerPlayer p ? p : null;
@@ -908,7 +910,12 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 && o.originLevel.getBlockEntity(o.originPos) instanceof PedestalTile pt) origin = pt;
         boolean farMayUse = sp == null || mayUse(who);
         boolean originMayUse = origin != null && (sp == null || origin.mayUse(who));
-        boolean blocked = PedestalTravel.blocked(o.dest, o.landing, who, t.respectFtbClaims(), t.respectWards());
+        UUID rights = who;
+        if (sp != null) {
+            boolean allowed = farMayUse && (!o.ret || originMayUse);
+            rights = PedestalLogic.rightsHolder(allowed, o.ret ? origin == null ? null : origin.owner() : owner(), who);
+        }
+        boolean blocked = PedestalTravel.blocked(o.dest, o.landing, rights, t.respectFtbClaims(), t.respectWards());
         if (PedestalLogic.mayWalk(o.ret, farMayUse, origin != null, originMayUse, blocked)) return true;
         if (sp != null) {
             long now = level.getGameTime();
