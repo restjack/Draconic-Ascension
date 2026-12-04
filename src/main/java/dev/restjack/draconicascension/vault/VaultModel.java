@@ -96,6 +96,21 @@ public final class VaultModel<K> {
         return true;
     }
 
+    /**
+     * Where a saved entry for slot {@code slot} goes when a file is loaded, growing the model to fit; -1 for a bad entry
+     * (run 2d, audit finding 9): an index outside 0 to {@link VaultLogic#MAX_SLOTS}, or a second entry for a slot when
+     * no slot is left at the end for it. A second entry for a slot goes to a new slot at the end.
+     */
+    public int loadTarget(int slot) {
+        if (!VaultLogic.savedSlotOk(slot)) return -1;
+        if (slot >= keys.length) grow(slot + 1);
+        if (isEmpty(slot)) return slot;
+        int end = keys.length;
+        if (!VaultLogic.savedSlotOk(end)) return -1;
+        grow(end + 1);
+        return end;
+    }
+
     // ------------------------------------------------------------------ slot memory and no-sort
 
     /** The item this slot is kept for, or null. */

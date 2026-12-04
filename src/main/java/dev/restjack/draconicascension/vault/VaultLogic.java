@@ -26,6 +26,16 @@ public final class VaultLogic {
     public static final int COLUMNS = 15;
     /** Most items on a vault's insert whitelist. */
     public static final int WHITELIST_MAX = 18;
+    /**
+     * Most slots a channel file may have (run 2d, audit finding 9). The config allows 600; a saved slot index at or above
+     * this is a corrupt entry, never a reason to grow the channel (a huge index would run the server out of memory).
+     */
+    public static final int MAX_SLOTS = 4096;
+
+    /** Whether a slot index read from a channel file is one the channel may have. */
+    public static boolean savedSlotOk(int slot) {
+        return slot >= 0 && slot < MAX_SLOTS;
+    }
 
     public static int tier(int t) {
         return Math.max(0, Math.min(TIERS - 1, t));
