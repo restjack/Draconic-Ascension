@@ -54,6 +54,8 @@ public final class ChargeService {
     private static final int ALERT_STABLE_TICKS = 40;
     /** Pad / area chargers: backups, tried before the card backups. */
     private static final int LOCAL_PRIORITY = -1;
+    /** Ticks a player whose items needed nothing is not scanned again (audit L11). */
+    private static final int IDLE_TICKS = 20;
 
     // ------------------------------------------------------------------ index: loaded chargers, and card owner -> chargers
 
@@ -106,6 +108,8 @@ public final class ChargeService {
         String leadName = "";
         long second, lastSecond;
         int tick;
+        /** Ticks left in which "nothing needs power" is trusted without scanning the items again (audit L11). */
+        int idle;
         /** Link Cards the player carries, current and paired: charger "at" -> card codes. Scanned once a second. */
         Map<String, Set<Long>> carried;
     }
@@ -192,7 +196,8 @@ public final class ChargeService {
         for (ChargerTile t : LOADED) {
             if (!sources.containsKey(t) && t.covers(p) && t.allows(p.getUUID())) sources.put(t, new Source(t, null, false));
         }
-        if (sources.isEmpty()) {
+        if (sources.isEmpty() || st.idle > 0) {
+            if (st.idle > 0) st.idle--;
             lead(p, st, ChargeLogic.NONE, false, "", false, false);
             return;
         }
@@ -202,6 +207,11 @@ public final class ChargeService {
         for (Slot sl : slots) items.add(sl.item);
         List<ChargeLogic.Item> targets = ChargeLogic.targets(items, s, ChargeConfig.get(ChargeConfig.FORCE_SKIP_BATTERIES));
         long need = ChargeLogic.need(targets, Long.MAX_VALUE / 4);
+        if (need <= 0) { // everything is full: skip the inventory and Curios scan for a second
+            st.idle = IDLE_TICKS;
+            lead(p, st, ChargeLogic.NONE, false, "", false, false);
+            return;
+        }
 
         Map<Long, Source> byId = new HashMap<>();
         List<ChargeLogic.Candidate> cands = new ArrayList<>();

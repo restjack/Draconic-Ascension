@@ -145,6 +145,19 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         return tier >= ChargeLogic.WYVERN ? FieldLogic.box(radius, offset) : new int[]{0, 1, 0, 0, 1, 0};
     }
 
+    /** {@link #box()} kept for {@link #covers} (every player, every tick): rebuilt when the radius or offset changed (audit L11). */
+    private int[] boxCache;
+    private final int[] boxRadius = new int[3], boxOffset = new int[3];
+
+    private int[] cachedBox() {
+        if (boxCache == null || !Arrays.equals(radius, boxRadius) || !Arrays.equals(offset, boxOffset)) {
+            System.arraycopy(radius, 0, boxRadius, 0, 3);
+            System.arraycopy(offset, 0, boxOffset, 0, 3);
+            boxCache = box();
+        }
+        return boxCache;
+    }
+
     /** Owner turned "show area" on: the renderer outlines {@link #box()}. */
     public boolean showArea() {
         return showArea;
@@ -160,7 +173,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     boolean covers(ServerPlayer p) {
         if (p.level() != level) return false;
         BlockPos f = p.blockPosition();
-        return ChargeLogic.local(tier, box(), f.getX() - worldPosition.getX(), f.getY() - worldPosition.getY(), f.getZ() - worldPosition.getZ());
+        return ChargeLogic.local(tier, cachedBox(), f.getX() - worldPosition.getX(), f.getY() - worldPosition.getY(), f.getZ() - worldPosition.getZ());
     }
 
     // ------------------------------------------------------------------ cards (Draconic up)
