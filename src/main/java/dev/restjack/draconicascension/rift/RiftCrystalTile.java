@@ -64,6 +64,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     private String status = "no_channel", engineNote = "", lastHud = "";
     private long tickSent, tickGot, secSent, secGot, lastSent, lastGot, faceIn, faceOut, secFaceIn, secFaceOut;
     private int timer, dry;
+    /** M4: seconds since load (not saved, so the first second after a load always checks claims and wards). */
+    private int claimCheck;
     /**
      * #53 charge / discharge slots: 0 = charge (an item filled from the channel), 1 = discharge (a battery feeding the
      * channel). Saved and dropped with the block. Power moves in {@link #itemSlots()} (riftcharge/RiftItemSlots); the
@@ -507,7 +509,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         else if (!RiftLogic.redstoneAllows(redstone, signal)) why = "redstone";
         else why = null;
         online = why == null;
-        if (online && sl.getGameTime() % 100 == timer) forbidden = networkForbidden();
+        if (RiftLogic.claimCheckDue(claimCheck++) && online) forbidden = networkForbidden();
         if (online && forbidden) why = "forbidden";
         status = why != null ? why : engineNote.isEmpty() ? "running" : engineNote;
         if (isVoid()) status = why == null || why.equals("no_channel") && voidLocal() ? "void" : why;
@@ -678,6 +680,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         if (id != null) RiftMembers.join(this, sl, actor);
         online = false;
         timer = 19;
+        claimCheck = 0; // check claims on the next second
         changed();
     }
 

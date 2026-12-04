@@ -436,6 +436,14 @@ public final class RiftLogic {
 
     // ------------------------------------------------------------------ redstone, comparator
 
+    /** M4: how often (in crystal seconds) a crystal re-checks claims and wards. */
+    public static final int CLAIM_CHECK_SECONDS = 5;
+
+    /** M4: is the claim check due on this second? {@code counter} counts seconds since load, from 0 (so load checks). */
+    public static boolean claimCheckDue(int counter) {
+        return Math.floorMod(counter, CLAIM_CHECK_SECONDS) == 0;
+    }
+
     public static boolean redstoneAllows(int mode, boolean signal) {
         return switch (mode) {
             case RS_HIGH -> signal;

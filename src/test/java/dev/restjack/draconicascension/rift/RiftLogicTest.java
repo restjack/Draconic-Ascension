@@ -341,4 +341,33 @@ class RiftLogicTest {
         h = pushSample(h, 2);
         assertArrayEquals(new long[]{0, 1, 2}, h);
     }
+
+    // ------------------------------------------------------------------ M4: claim check
+
+    /** The tile's timer: phase 0..19 from the position, second() when it wraps; the claim counter starts at 0 on load. */
+    @Test
+    void everyPhaseChecksClaimsTwentyTimesPerHundredSeconds() {
+        for (int phase = 0; phase < 20; phase++) {
+            int timer = phase, counter = 0, checks = 0, firstCheckTick = -1;
+            for (int tick = 0; tick < 2_000; tick++) {
+                if (++timer >= 20) {
+                    timer = 0;
+                    if (RiftLogic.claimCheckDue(counter++)) {
+                        checks++;
+                        if (firstCheckTick < 0) firstCheckTick = tick;
+                    }
+                }
+            }
+            assertEquals(20, checks, "phase " + phase);
+            assertTrue(firstCheckTick < 20, "phase " + phase + " checks on its first second");
+        }
+    }
+
+    @Test
+    void firstSecondAfterLoadAlwaysChecks() {
+        assertTrue(RiftLogic.claimCheckDue(0));
+        for (int c = 1; c < RiftLogic.CLAIM_CHECK_SECONDS; c++) assertFalse(RiftLogic.claimCheckDue(c));
+        assertTrue(RiftLogic.claimCheckDue(RiftLogic.CLAIM_CHECK_SECONDS));
+        assertTrue(RiftLogic.claimCheckDue(Integer.MIN_VALUE + 3)); // wrapped counter stays sane
+    }
 }
