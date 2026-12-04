@@ -113,7 +113,7 @@ final class VaultCommands {
         ok(c, line(s, ch));
         ok(c, Component.literal("  id " + ch.id + ", key " + ch.key.asString()).withStyle(ChatFormatting.GRAY));
         VaultStorage st = VaultNetwork.storage(s, ch.id);
-        if (st != null) ok(c, Component.translatable(K + "slots", st.usedSlots(), st.size(), st.multiplier(),
+        if (st != null) ok(c, Component.translatable(K + "slots", st.usedSlots(), st.size(), VaultLogic.fillText(st.usedSlots(), st.size()), st.multiplier(),
                 VaultLogic.bytes(st.model().bytesUsed()), VaultLogic.bytes(st.model().channelLimit())).withStyle(ChatFormatting.GRAY));
         for (String m : ch.members) ok(c, Component.literal("  vault at " + m).withStyle(ChatFormatting.DARK_GRAY));
         return 1;

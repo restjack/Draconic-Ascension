@@ -21,7 +21,7 @@
     {
       "type": "patchouli:text",
       "title": "Tiers and safety",
-      "text": "Slots: Drake $(l)60$(), Wyvern $(l)90$(), Draconic $(l)135$(), Chaotic $(l)180$(); stacks x1 / x2 / x4 / x8 (tools stay 1 a slot). A channel has the slots of the highest tier ever placed on it and never shrinks.$(br2)Breaking a vault never drops the items: they stay in the channel, and the vault keeps its key."
+      "text": "Slots: Drake $(l)60$(), Wyvern $(l)90$(), Draconic $(l)135$(), Chaotic $(l)180$(); stacks x2 / x4 / x8 / x16, so a slot holds 128 / 256 / 512 / 1,024 of an item that stacks to 64 (tools stay 1 a slot). A channel has the slots of the highest tier ever placed on it and never shrinks.$(br2)Breaking a vault never drops the items: they stay in the channel, and the vault keeps its key."
     },
     {
       "type": "patchouli:text",

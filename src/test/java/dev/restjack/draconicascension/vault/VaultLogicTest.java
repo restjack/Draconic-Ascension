@@ -10,7 +10,7 @@ class VaultLogicTest {
     @Test
     void tierTables() {
         assertArrayEquals(new int[]{60, 90, 135, 180}, VaultLogic.DEFAULT_SLOTS);
-        assertArrayEquals(new int[]{1, 2, 4, 8}, VaultLogic.DEFAULT_MULTIPLIER);
+        assertArrayEquals(new int[]{2, 4, 8, 16}, VaultLogic.DEFAULT_MULTIPLIER);
         for (int s : VaultLogic.DEFAULT_SLOTS) assertEquals(0, s % VaultLogic.COLUMNS, "whole rows");
         assertEquals(4, VaultLogic.rows(60));
         assertEquals(12, VaultLogic.rows(180));

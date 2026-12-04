@@ -33,6 +33,38 @@ class VaultModelTest {
         assertEquals(0, m.insert(0, "dirt", 1, false), "a slot holds one kind");
     }
 
+    /** The tier table after the first in-game test (Eli, 2026-12-03): per slot and per channel, tools still 1 a slot. */
+    @Test
+    void tierCapacities() {
+        int[] perSlot = {128, 256, 512, 1024};
+        int[] total = {7_680, 23_040, 69_120, 184_320};
+        for (int t = 0; t < VaultLogic.TIERS; t++) {
+            VaultModel<String> m = model(VaultLogic.DEFAULT_SLOTS[t], VaultLogic.DEFAULT_MULTIPLIER[t]);
+            assertEquals(perSlot[t], m.capacity("stone"), VaultLogic.TIER_NAMES[t]);
+            assertEquals(1, m.capacity("sword"), "tools stay 1 a slot");
+            assertEquals(total[t], m.insert("stone", Integer.MAX_VALUE / 4, false), VaultLogic.TIER_NAMES[t] + " holds");
+            assertEquals(total[t], m.totalItems());
+            assertEquals(15, VaultLogic.comparator(m.usedSlots(), m.size()), "full");
+        }
+        // the Drake vault is fused from a Draconium Chest (260 x 64 = 16,640): from Wyvern up a vault holds more
+        assertTrue(total[VaultLogic.WYVERN] > 260 * 64);
+    }
+
+    /** A config raise (or the new defaults) on an existing channel: nothing moves, slots just take more. */
+    @Test
+    void higherMultiplierGrowsExistingSlots() {
+        VaultModel<String> m = model(2, 8);
+        m.insert(0, "stone", 512, false);
+        assertEquals(0, m.insert(0, "stone", 1, false), "full at x8");
+        m.setLimits(16, VaultLogic.DEFAULT_CHANNEL_BYTES, VaultLogic.DEFAULT_ITEM_BYTES);
+        assertEquals(512, m.count(0), "nothing moves");
+        assertEquals(1024, m.capacity("stone"));
+        assertEquals(512, m.insert(0, "stone", 600, false), "room for 512 more");
+        assertEquals(1024, m.count(0));
+        assertEquals(64, m.pickup(0, 1024), "a pick-up is still one normal stack");
+        assertEquals(1, m.usedSlots(), "the data budget pays per slot, not per item");
+    }
+
     @Test
     void simulateChangesNothing() {
         VaultModel<String> m = model(3, 2);
@@ -171,11 +203,11 @@ class VaultModelTest {
         List<String> kinds = List.of("stone", "dirt", "pearl", "sword", "pick", "gold");
         for (long seed = 1; seed <= 40; seed++) {
             Random r = new Random(seed);
-            VaultModel<String> m = model(8 + r.nextInt(20), 1 + r.nextInt(8));
+            VaultModel<String> m = model(8 + r.nextInt(20), 1 + r.nextInt(16));
             Map<String, Long> tally = new HashMap<>();
             for (int step = 0; step < 2000; step++) {
                 String k = kinds.get(r.nextInt(kinds.size()));
-                int amount = 1 + r.nextInt(600);
+                int amount = 1 + r.nextInt(1200);
                 switch (r.nextInt(11)) {
                     case 0, 1 -> tally.merge(k, (long) m.insert(k, amount, false), Long::sum);
                     case 2 -> tally.merge(k, (long) m.insert(r.nextInt(m.size()), k, amount, false), Long::sum);
@@ -211,7 +243,7 @@ class VaultModelTest {
                     }
                     default -> {
                         if (r.nextBoolean()) m.grow(m.size() + r.nextInt(5));
-                        else m.setLimits(1 + r.nextInt(8), VaultLogic.DEFAULT_CHANNEL_BYTES, VaultLogic.DEFAULT_ITEM_BYTES);
+                        else m.setLimits(1 + r.nextInt(16), VaultLogic.DEFAULT_CHANNEL_BYTES, VaultLogic.DEFAULT_ITEM_BYTES);
                     }
                 }
                 for (int i = 0; i < m.size(); i++) {

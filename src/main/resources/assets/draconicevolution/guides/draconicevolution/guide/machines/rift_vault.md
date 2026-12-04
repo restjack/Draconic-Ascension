@@ -41,14 +41,14 @@ A new colour or scope moves the vault, never items. When the vault leaves a chan
 
 ## Tiers
 
-| Tier | Slots | Stacks |
-|---|---|---|
-| Drake | 60 | x1 |
-| Wyvern | 90 | x2 |
-| Draconic | 135 | x4 |
-| Chaotic | 180 | x8 |
+| Tier | Slots | Stacks | Items a slot | Items in all |
+|---|---|---|---|---|
+| Drake | 60 | x2 | 128 | 7,680 |
+| Wyvern | 90 | x4 | 256 | 23,040 |
+| Draconic | 135 | x8 | 512 | 69,120 |
+| Chaotic | 180 | x16 | 1,024 | 184,320 |
 
-Tools and other items that don't stack stay at 1 a slot. A channel has the slots of the highest tier ever placed on it and never shrinks, so a Drake vault on a Chaotic channel shows all 180 slots. A slot gives one normal stack at a time.
+"Items" counts items that stack to 64. Tools and other items that don't stack stay at 1 a slot. A channel has the slots of the highest tier ever placed on it and never shrinks, so a Drake vault on a Chaotic channel shows all 180 slots. A slot gives one normal stack at a time.
 
 ## Safe by design
 

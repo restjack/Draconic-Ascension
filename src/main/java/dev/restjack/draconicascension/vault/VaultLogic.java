@@ -13,9 +13,13 @@ public final class VaultLogic {
 
     public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3, TIERS = 4;
     public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
-    /** Default slots and stack multiplier per tier (Eli, 2026-12-03). */
+    /**
+     * Default slots and stack multiplier per tier (Eli, 2026-12-03; multipliers raised after the first in-game test so
+     * Wyvern and up hold more than the 260-slot Draconium Chest the Drake vault is fused from): Drake 60 x2 (7,680
+     * items), Wyvern 90 x4 (23,040), Draconic 135 x8 (69,120), Chaotic 180 x16 (184,320).
+     */
     public static final int[] DEFAULT_SLOTS = {60, 90, 135, 180};
-    public static final int[] DEFAULT_MULTIPLIER = {1, 2, 4, 8};
+    public static final int[] DEFAULT_MULTIPLIER = {2, 4, 8, 16};
     /** Default data limits: 1 MB per channel, 64 KB per item. */
     public static final long DEFAULT_CHANNEL_BYTES = 1 << 20, DEFAULT_ITEM_BYTES = 64 << 10;
     /** Columns in the screen's grid; slot counts are whole rows of it. */
@@ -165,6 +169,15 @@ public final class VaultLogic {
     public static int fillPercent(int used, int slots) {
         if (slots <= 0) return 0;
         return (int) Math.min(100, (long) used * 100 / slots);
+    }
+
+    /**
+     * The fill as shown everywhere (Jade, the screen, the command): the whole percent rounded down, but "<1%" when
+     * something is stored and that rounds to 0, so 1 used slot of 180 never reads as empty.
+     */
+    public static String fillText(int used, int slots) {
+        int p = fillPercent(used, slots);
+        return p == 0 && used > 0 && slots > 0 ? "<1%" : p + "%";
     }
 
     /** Rows of the grid for a slot count. */

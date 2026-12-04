@@ -78,8 +78,11 @@ Ender Storage and Sophisticated Storage; names, textures and code are our own.
 The step 1 plan is `docs/jobs/19-plan.md`. All six of its open points were answered yes:
 
 1. **Storage:** one SavedData file per channel (`rift_vault/<uuid>`) plus a small index (`draconicascension:rift_vault`).
-2. **Slots and stack multiplier per tier:** Drake 60 slots x1, Wyvern 90 x2, Draconic 135 x4, Chaotic 180 x8.
-   Unstackable items stay at 1 per slot.
+2. **Slots and stack multiplier per tier:** Drake 60 slots x2, Wyvern 90 x4, Draconic 135 x8, Chaotic 180 x16, so a
+   slot holds 128 / 256 / 512 / 1,024 of a 64-stack item and a channel 7,680 / 23,040 / 69,120 / 184,320.
+   Unstackable items stay at 1 per slot. (First built as x1 / x2 / x4 / x8; raised after Eli's first in-game test,
+   2026-12-03, because the Drake vault is fused from a Draconium Chest, 260 x 64 = 16,640 items, so from Wyvern up a
+   vault must not feel like a downgrade. Slot counts unchanged.)
 3. **Lock gem:** visual only. Scope is set in the settings tab.
 4. **In-place tier-up:** kit items, made by fusion.
 5. **Limits,** both in the config: 1 MB per channel, 64 KB per item.

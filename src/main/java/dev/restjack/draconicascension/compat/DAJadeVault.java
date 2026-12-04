@@ -95,9 +95,13 @@ final class DAJadeVault {
                 tooltip.add(Component.translatable("vault.draconicascension.msg.broken").withStyle(ChatFormatting.RED));
                 return;
             }
+            // the channel's size is its highest tier ever placed, which can be above this vault's own (the block name):
+            // say so on its own line, apart from the fill
             int used = t.getIntOr("used", 0), slots = t.getIntOr("slots", 0);
-            tooltip.add(Component.translatable("jade.draconicascension.rift_vault.fill", RiftVaults.tierName(t.getIntOr("tier", 0)), used, slots,
-                    VaultLogic.fillPercent(used, slots), VaultLogic.num(t.getLongOr("items", 0)), t.getIntOr("mult", 1)).withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.translatable("jade.draconicascension.rift_vault.size", RiftVaults.tierName(t.getIntOr("tier", 0)), slots,
+                    t.getIntOr("mult", 1)).withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.translatable("jade.draconicascension.rift_vault.fill", used, slots, VaultLogic.fillText(used, slots),
+                    VaultLogic.num(t.getLongOr("items", 0))).withStyle(ChatFormatting.GOLD));
             if (t.getBooleanOr("left", false))
                 tooltip.add(Component.translatable("jade.draconicascension.rift_vault.owner_left").withStyle(ChatFormatting.RED));
             if (accessor.showDetails()) {
