@@ -56,6 +56,29 @@ class VaultFilesTest {
         json("assets/draconicascension/items/rift_colour_key.json");
     }
 
+    /**
+     * The vault item draws through a special renderer whose base model gives the display transforms. Every hand and
+     * place is spelled out (vanilla's chest values) so none falls back to "no transform" (a full block in front of the
+     * camera in first person).
+     */
+    @Test
+    void itemModelsCarryChestSizedTransforms() throws Exception {
+        String[] contexts = {"gui", "ground", "head", "fixed", "thirdperson_righthand", "thirdperson_lefthand", "firstperson_righthand",
+                "firstperson_lefthand"};
+        for (String t : VaultLogic.TIER_NAMES) {
+            JsonObject display = json("assets/draconicascension/models/block/rift_vault/" + t + ".json").getAsJsonObject("display");
+            assertNotNull(display, t + " display");
+            for (String c : contexts) {
+                JsonObject d = display.getAsJsonObject(c);
+                assertNotNull(d, t + " " + c);
+                JsonArray scale = d.getAsJsonArray("scale");
+                for (JsonElement e : scale) assertTrue(e.getAsDouble() <= (c.equals("head") ? 1 : 0.625), t + " " + c + " scale");
+            }
+            assertEquals(0.4, display.getAsJsonObject("firstperson_righthand").getAsJsonArray("scale").get(0).getAsDouble(), 1e-9,
+                    t + ": first person like vanilla's chest");
+        }
+    }
+
     @Test
     void recipesFollowTheTable() throws Exception {
         for (int t = 0; t < VaultLogic.TIERS; t++) {

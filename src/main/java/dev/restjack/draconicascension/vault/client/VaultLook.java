@@ -1,7 +1,14 @@
 package dev.restjack.draconicascension.vault.client;
 
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.restjack.draconicascension.vault.VaultEffects;
 import dev.restjack.draconicascension.vault.VaultKey;
 import dev.restjack.draconicascension.vault.VaultLogic;
@@ -11,9 +18,11 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.ChestRenderer;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -35,8 +44,9 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Personal), three tinted full-bright inlays in the lid's front strip, and a tier-tinted rift swirl under the lid and
  * on the floor while it is open.
  * <p>
- * 8 cubes (48 quads; 42 drawn, as only one gem shows) plus 8 swirl quads while open. Past {@link #DETAIL_DISTANCE}
- * blocks: the body and the inlays only (no gem, no swirl).
+ * 8 cubes (48 quads; 42 drawn, as only one gem shows) plus 4 swirl quads while open. Past {@link #DETAIL_DISTANCE}
+ * blocks: the body and the inlays only (no gem, no swirl). The inlays and gem use {@link #GLOW_PIPELINE} (no lightmap,
+ * no normal shading), the swirl {@link #SWIRL_PIPELINE} (additive).
  */
 public final class VaultLook {
     private VaultLook() {}
@@ -45,11 +55,49 @@ public final class VaultLook {
     static final int FULL_BRIGHT = 0xF000F0;
     static final Identifier[] TEXTURES = new Identifier[VaultLogic.TIERS];
     static final Identifier SWIRL = Identifier.fromNamespaceAndPath(MODID, "textures/misc/rift_vault_swirl.png");
-    static final RenderType SWIRL_TYPE = RenderTypes.eyes(SWIRL);
+
+    /**
+     * The inlays and the gem: truly full bright. Vanilla's {@code entityCutout} with {@link #FULL_BRIGHT} light still
+     * shades every face by its normal (the entity shader's two light directions: about 0.6 for a face that looks
+     * sideways), which made blue read navy in daylight. This is the same entity shader with EMISSIVE (no lightmap) and
+     * NO_CARDINAL_LIGHTING (no normal shading), cut out and depth-writing like the body.
+     */
+    static final RenderPipeline GLOW_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/rift_vault_glow"))
+            .withVertexShader("core/entity").withFragmentShader("core/entity")
+            .withShaderDefine("EMISSIVE").withShaderDefine("NO_OVERLAY").withShaderDefine("NO_CARDINAL_LIGHTING")
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+            .withSampler("Sampler0")
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
+            .withDepthStencilState(DepthStencilState.DEFAULT)
+            .withCull(false)
+            .build();
+    /**
+     * The swirl: additive (black adds nothing), no depth write, no culling. Vanilla's {@code eyes} blends with alpha
+     * (TRANSLUCENT) at full alpha, so each opaque-black swirl quad replaced what was under it: of the two crossfaded
+     * frames only the one drawn last showed, at a brightness that ramped 0 to 1 every 2 ticks and then jumped back
+     * (the flicker), and which one was "last" swapped with the view because the two sat 0.01 px apart.
+     */
+    static final RenderPipeline SWIRL_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/rift_vault_swirl"))
+            .withVertexShader("core/entity").withFragmentShader("core/entity")
+            .withShaderDefine("EMISSIVE").withShaderDefine("NO_OVERLAY").withShaderDefine("NO_CARDINAL_LIGHTING")
+            .withSampler("Sampler0")
+            .withColorTargetState(new ColorTargetState(BlendFunction.ADDITIVE))
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
+            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .build();
+    static final RenderType SWIRL_TYPE = RenderType.create("draconicascension_rift_vault_swirl",
+            RenderSetup.builder(SWIRL_PIPELINE).withTexture("Sampler0", SWIRL).createRenderSetup());
+    static final RenderType[] GLOW = new RenderType[VaultLogic.TIERS];
 
     static {
-        for (int t = 0; t < VaultLogic.TIERS; t++)
+        for (int t = 0; t < VaultLogic.TIERS; t++) {
             TEXTURES[t] = Identifier.fromNamespaceAndPath(MODID, "textures/block/rift_vault/" + VaultLogic.TIER_NAMES[t] + ".png");
+            GLOW[t] = RenderType.create("draconicascension_rift_vault_glow_" + VaultLogic.TIER_NAMES[t],
+                    RenderSetup.builder(GLOW_PIPELINE).withTexture("Sampler0", TEXTURES[t]).createRenderSetup());
+        }
     }
 
     /** A group of parts; every part but the base swings with the lid. */
@@ -102,9 +150,9 @@ public final class VaultLook {
     private static void bake() {
         if (body != null) return;
         body = parts(RenderTypes::entityCutoutCull, "bottom", "lid", "latch");
-        gemTeam = parts(RenderTypes::entityCutout, "gem_team");
-        gemOwner = parts(RenderTypes::entityCutout, "gem_owner");
-        for (int i = 0; i < 3; i++) INLAYS[i] = parts(RenderTypes::entityCutout, "inlay_" + i);
+        gemTeam = parts(VaultLook::glow, "gem_team");
+        gemOwner = parts(VaultLook::glow, "gem_owner");
+        for (int i = 0; i < 3; i++) INLAYS[i] = parts(VaultLook::glow, "inlay_" + i);
     }
 
     /** What one vault looks like this frame. */
@@ -133,6 +181,11 @@ public final class VaultLook {
         }
     }
 
+    static RenderType glow(Identifier texture) {
+        for (int t = 0; t < VaultLogic.TIERS; t++) if (TEXTURES[t].equals(texture)) return GLOW[t];
+        return GLOW[0];
+    }
+
     static int dyeRgb(int colour) {
         return DyeColor.byId(Math.max(0, Math.min(15, colour))).getTextureDiffuseColor() & 0xFFFFFF;
     }
@@ -146,12 +199,12 @@ public final class VaultLook {
         Float open = s.open;
         out.submitModel(body, open, pose, RenderTypes.entityCutoutCull(tex), light, OverlayTexture.NO_OVERLAY, -1, null, 0, crumbling);
         if (!s.far && s.scope != null && s.scope != VaultKey.Scope.PUBLIC)
-            out.submitModel(s.scope == VaultKey.Scope.TEAM ? gemTeam : gemOwner, open, pose, RenderTypes.entityCutout(tex), FULL_BRIGHT,
+            out.submitModel(s.scope == VaultKey.Scope.TEAM ? gemTeam : gemOwner, open, pose, GLOW[VaultLogic.tier(s.tier)], FULL_BRIGHT,
                     OverlayTexture.NO_OVERLAY, -1, null, 0, null);
         double seconds = s.time / 20.0;
         for (int i = 0; i < 3; i++) {
             int argb = VaultLogic.inlayColour(dyeRgb(s.colours[i]), VaultLogic.pulse(s.others, seconds, i));
-            out.submitModel(INLAYS[i], open, pose, RenderTypes.entityCutout(tex), FULL_BRIGHT, OverlayTexture.NO_OVERLAY, argb, null, 0, null);
+            out.submitModel(INLAYS[i], open, pose, GLOW[VaultLogic.tier(s.tier)], FULL_BRIGHT, OverlayTexture.NO_OVERLAY, argb, null, 0, null);
         }
         float alpha = VaultLogic.swirlAlpha(s.open);
         if (!s.far && alpha > 0.001F) swirl(s, pose, out, alpha);
@@ -160,38 +213,41 @@ public final class VaultLook {
 
     private static final float PX = 1F / 16F;
 
-    /** The rift swirl: under the lid (in its pose) and on the floor at 55 %, each two crossfaded frames. */
+    /**
+     * The rift swirl: under the lid (in its pose) and on the floor at 55 %, each two crossfaded frames. Additive, so the
+     * two frames of a layer sum to a crossfade in any draw order. Each quad sits 1/4 px off the face it covers (the lid's
+     * inside, the base's floor) so it never z-fights it at a distance, and the two frames of a layer 0.05 px apart.
+     */
     private static void swirl(Look s, PoseStack pose, SubmitNodeCollector out, float alpha) {
         int tint = VaultEffects.TRIM[VaultLogic.tier(s.tier)];
         float[] f = VaultLogic.swirlFrame(s.time);
         float[] g = VaultLogic.swirlFrame(s.time + 16); // frames offset by 8 (2 ticks each) so the layers never match
-        // lid: pivot (0, 9, 1) px, turned with the lid; the quad at lid-local y -0.02 px, x 2-14, z 1-13
+        // lid: pivot (0, 9, 1) px, turned with the lid; the quads just under the lid's inside, x 2-14, z 1-13
         pose.pushPose();
         pose.translate(0, 9 * PX, PX);
         pose.mulPose(com.mojang.math.Axis.XP.rotation(-s.open * (float) (Math.PI / 2)));
         out.submitCustomGeometry(pose, SWIRL_TYPE, (p, vc) -> {
-            layer(vc, p, 2, 14, 1, 13, -0.02F, (int) f[0], tint, alpha * (1 - f[2]), false);
-            layer(vc, p, 2, 14, 1, 13, -0.03F, (int) f[1], tint, alpha * f[2], false);
+            layer(vc, p, 2, 14, 1, 13, -SWIRL_GAP, (int) f[0], tint, alpha * (1 - f[2]), false);
+            layer(vc, p, 2, 14, 1, 13, -SWIRL_GAP - 0.05F, (int) f[1], tint, alpha * f[2], false);
         });
         pose.popPose();
-        // floor: y 10.02 px, x 2-14, z 2-14, u mirrored
+        // floor: just over the base's floor at y 10 px, x 2-14, z 2-14, u mirrored
         out.submitCustomGeometry(pose, SWIRL_TYPE, (p, vc) -> {
-            layer(vc, p, 2, 14, 2, 14, 10.02F, (int) g[0], tint, 0.55F * alpha * (1 - g[2]), true);
-            layer(vc, p, 2, 14, 2, 14, 10.03F, (int) g[1], tint, 0.55F * alpha * g[2], true);
+            layer(vc, p, 2, 14, 2, 14, 10 + SWIRL_GAP, (int) g[0], tint, 0.55F * alpha * (1 - g[2]), true);
+            layer(vc, p, 2, 14, 2, 14, 10 + SWIRL_GAP + 0.05F, (int) g[1], tint, 0.55F * alpha * g[2], true);
         });
     }
 
-    /** One flat swirl quad at height {@code y} px, both windings (the eyes pipeline culls back faces). Additive: alpha scales the colour. */
+    /** How far (px) a swirl quad sits off the body face it covers. */
+    static final float SWIRL_GAP = 0.25F;
+
+    /** One flat swirl quad at height {@code y} px (one winding: the swirl pipeline doesn't cull). Additive: alpha scales the colour. */
     private static void layer(VertexConsumer vc, PoseStack.Pose p, float x0, float x1, float z0, float z1, float y, int frame, int rgb, float a, boolean mirror) {
         if (a <= 0.003F) return;
         int c = 0xFF000000 | scale(rgb, a);
         float v0 = frame / 16F, v1 = (frame + 1) / 16F;
         float u0 = mirror ? 1 : 0, u1 = mirror ? 0 : 1;
         float X0 = x0 * PX, X1 = x1 * PX, Z0 = z0 * PX, Z1 = z1 * PX, Y = y * PX;
-        v(vc, p, X0, Y, Z0, c, u0, v0);
-        v(vc, p, X1, Y, Z0, c, u1, v0);
-        v(vc, p, X1, Y, Z1, c, u1, v1);
-        v(vc, p, X0, Y, Z1, c, u0, v1);
         v(vc, p, X0, Y, Z0, c, u0, v0);
         v(vc, p, X0, Y, Z1, c, u0, v1);
         v(vc, p, X1, Y, Z1, c, u1, v1);

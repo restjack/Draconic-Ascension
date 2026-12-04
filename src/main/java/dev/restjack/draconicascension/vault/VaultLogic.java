@@ -247,14 +247,59 @@ public final class VaultLogic {
         return viewers > (meViewing ? 1 : 0);
     }
 
-    /** An inlay's lit colour: the dye colour with each channel raised to at least 0x2A, so black still reads as lit. */
+    /**
+     * The 16 dyes' {@code DyeColor.getTextureDiffuseColor()} in id order, copied here so the look maths can be tested
+     * without Minecraft. The game passes DyeColor's own value.
+     */
+    public static final int[] DYE_RGB = {0xF9FFFE, 0xF9801D, 0xC74EBD, 0x3AB3DA, 0xFED83D, 0x80C71F, 0xF38BAA, 0x474F52,
+            0x9D9D97, 0x169C9C, 0x8932B8, 0x3C44AA, 0x835432, 0x5E7C16, 0xB02E26, 0x1D1D21};
+
+    /** Darkest lightness (HSL) an inlay is drawn at, so black, gray, brown, blue and purple still read as lit. */
+    public static final float INLAY_MIN_LIGHTNESS = 0.2F;
+
+    /**
+     * An inlay's lit colour: the dye colour with its HSL lightness lifted when dark ({@code L < 0.5} is mapped onto
+     * {@link #INLAY_MIN_LIGHTNESS}-0.5, so the order of the dark dyes and their hue stay the same; light dyes are left
+     * alone), times {@code factor} (the pulse). The block, the item and the screen's swatches all use this.
+     */
     public static int inlayColour(int rgb, float factor) {
+        int lifted = liftLightness(rgb & 0xFFFFFF, INLAY_MIN_LIGHTNESS);
         int out = 0;
-        for (int shift = 16; shift >= 0; shift -= 8) {
-            int c = Math.max(0x2A, rgb >> shift & 0xFF);
-            out |= Math.min(255, Math.round(c * Math.max(0, factor))) << shift;
-        }
+        float f = Math.max(0, factor);
+        for (int shift = 16; shift >= 0; shift -= 8)
+            out |= Math.min(255, Math.round((lifted >> shift & 0xFF) * f)) << shift;
         return 0xFF000000 | out;
+    }
+
+    /** Lifts a dark colour's HSL lightness: L below 0.5 maps linearly onto minL-0.5; hue and saturation stay. */
+    public static int liftLightness(int rgb, float minL) {
+        float r = (rgb >> 16 & 0xFF) / 255F, g = (rgb >> 8 & 0xFF) / 255F, b = (rgb & 0xFF) / 255F;
+        float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b));
+        float l = (max + min) / 2;
+        if (l >= 0.5F) return rgb;
+        float d = max - min;
+        float s = d == 0 ? 0 : d / (max + min);
+        float h = 0;
+        if (d != 0) {
+            if (max == r) h = ((g - b) / d) % 6;
+            else if (max == g) h = (b - r) / d + 2;
+            else h = (r - g) / d + 4;
+            h /= 6;
+            if (h < 0) h += 1;
+        }
+        float nl = minL + l * (0.5F - minL) / 0.5F;
+        float q = nl < 0.5F ? nl * (1 + s) : nl + s - nl * s, p = 2 * nl - q;
+        int R = Math.round(hue(p, q, h + 1 / 3F) * 255), G = Math.round(hue(p, q, h) * 255), B = Math.round(hue(p, q, h - 1 / 3F) * 255);
+        return Math.min(255, R) << 16 | Math.min(255, G) << 8 | Math.min(255, B);
+    }
+
+    private static float hue(float p, float q, float t) {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1 / 6F) return p + (q - p) * 6 * t;
+        if (t < 1 / 2F) return q;
+        if (t < 2 / 3F) return p + (q - p) * (2 / 3F - t) * 6;
+        return p;
     }
 
     /** Swirl frame stepping: 16 frames, 2 ticks each, crossfaded. Returns {frame, next frame, weight of next}. */

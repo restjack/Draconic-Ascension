@@ -138,11 +138,41 @@ class VaultLogicTest {
     }
 
     @Test
-    void inlayColourKeepsBlackLit() {
-        assertEquals(0xFF2A2A2A, VaultLogic.inlayColour(0x1D1D21, 1));
-        assertEquals(0xFFFFFFFF, VaultLogic.inlayColour(0xFFFFFF, 1));
-        assertEquals(0xFF802A2A, VaultLogic.inlayColour(0x800000, 1));
-        assertEquals(0xFF151515, VaultLogic.inlayColour(0x000000, 0.5F));
+    void inlayColourLiftsDarkDyesAndKeepsTheSixteenApart() {
+        assertEquals(0xFFF9FFFE, VaultLogic.inlayColour(0xF9FFFE, 1), "light dyes stay as they are");
+        assertEquals(0xFFFED83D, VaultLogic.inlayColour(0xFED83D, 1));
+        int[] lifted = new int[16];
+        for (int i = 0; i < 16; i++) {
+            lifted[i] = VaultLogic.inlayColour(VaultLogic.DYE_RGB[i], 1);
+            int r = lifted[i] >> 16 & 0xFF, g = lifted[i] >> 8 & 0xFF, b = lifted[i] & 0xFF;
+            float l = (Math.max(r, Math.max(g, b)) + Math.min(r, Math.min(g, b))) / 2F / 255F;
+            assertTrue(l >= VaultLogic.INLAY_MIN_LIGHTNESS + 0.05F, VaultLogic.COLOUR_NAMES[i] + " is lit: L " + l);
+        }
+        // black, gray, brown, blue and purple come up; their hue order stays (blue still bluest)
+        int black = lifted[15], blue = lifted[11];
+        assertTrue((black & 0xFF) > 0x1D + 0x18, "black lifted");
+        assertTrue((blue & 0xFF) > (blue >> 16 & 0xFF) + 80, "blue stays blue");
+        // all 16 stay clearly apart
+        for (int i = 0; i < 16; i++)
+            for (int j = i + 1; j < 16; j++) {
+                double d = Math.sqrt(Math.pow((lifted[i] >> 16 & 0xFF) - (lifted[j] >> 16 & 0xFF), 2)
+                        + Math.pow((lifted[i] >> 8 & 0xFF) - (lifted[j] >> 8 & 0xFF), 2) + Math.pow((lifted[i] & 0xFF) - (lifted[j] & 0xFF), 2));
+                assertTrue(d > 40, VaultLogic.COLOUR_NAMES[i] + " vs " + VaultLogic.COLOUR_NAMES[j] + ": " + d);
+            }
+        // the pulse scales it
+        assertEquals(0xFF7D807F, VaultLogic.inlayColour(0xF9FFFE, 0.5F));
+    }
+
+    @Test
+    void fillTextShowsLessThanOnePercent() {
+        assertEquals("0%", VaultLogic.fillText(0, 180));
+        assertEquals("<1%", VaultLogic.fillText(1, 180), "1 of 180 is not empty");
+        assertEquals("1%", VaultLogic.fillText(2, 180));
+        assertEquals("50%", VaultLogic.fillText(30, 60));
+        assertEquals("99%", VaultLogic.fillText(179, 180), "rounded down: 100% only when full");
+        assertEquals("100%", VaultLogic.fillText(180, 180));
+        assertEquals("0%", VaultLogic.fillText(0, 0));
+        assertEquals("0%", VaultLogic.fillText(5, 0));
     }
 
     @Test
