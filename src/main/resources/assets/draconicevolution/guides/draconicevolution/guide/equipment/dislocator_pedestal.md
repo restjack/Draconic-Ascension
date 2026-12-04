@@ -74,6 +74,8 @@ Pick a spot on the wheel (or press **Open** on the Portals page). The far side i
 
 If any check fails, or the far side does not load within 10 s, the portal closes and you get every OP back. An open portal stays 10 s; **Hold open** keeps it open while the buffer pays for it. Walk through to travel: your mount comes with you, and so do your leashed animals and your own pets that are not sitting (unless **Pets + leashed** is off).
 
+Each portal keeps the 3x3 chunks around its far side loaded while it loads, while it is open and for a moment after it closes. One player's portals (with a tablet's) may keep **36** chunks loaded at once, 4 portals, and the whole server **256**. One more is refused with a message: close a portal you are holding open first. A portal opened by a computer counts for the pedestal's owner. Server owners: `maxLoadedChunksPerPlayer` and `maxLoadedChunksServer` in `config/draconicascension-pedestal.toml` (0 = no cap).
+
 ## Power
 
 | | Cost |

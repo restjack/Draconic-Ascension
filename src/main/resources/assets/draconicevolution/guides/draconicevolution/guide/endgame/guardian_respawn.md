@@ -27,6 +27,10 @@ A crystal placed anywhere else is just a block: break it to get it back. Right-c
 
 An island can be summoned again **24 hours** (real time) after its Chaos Crystal was broken. Place or right-click a crystal after that. Before then, the action bar shows how long is left and nothing is used up.
 
+An island whose Chaos Crystal is gone but that was never seen broken (beaten before this was added, or the crystal went some other way) starts its 24 hours the first time you place or right-click a crystal there.
+
+The ritual only works on a real Chaos Island: there must be plenty of End Stone around and below the centre. A spot out in the void, or a small build, is refused.
+
 ## Harder repeat fights
 
 Off by default: every fight is the same, like the vanilla Ender Dragon. A server can turn on `scaleRepeatFights`: each repeat fight on the same island then has **+25%** health and shield, up to **+100%**.

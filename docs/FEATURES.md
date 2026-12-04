@@ -103,3 +103,23 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
   when they go through, not only the player who opened it.
 - **`chaosCrop`:** other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer, copied
   AgriTech crops) are removed after recipes load; each removal is logged.
+- **`rift`, channel stores:** a Compact Energy Core with "Channel storage" on now has a place and a tier like a
+  crystal (Wyvern, Draconic or Chaotic core = that Rift tier, no Dimensional upgrade). Power into it and out of it
+  follows the same reach and cross-dimension rules as between two crystals: a Wyvern core reaches 2,000 blocks in its
+  own dimension, a Draconic core its whole dimension, a Chaotic core any dimension (to an end that may cross too). Each
+  leg pays that pair's fee (distance, dimension, tiers); filling a core now costs a fee too, and drawing from it pays the
+  pair's fee instead of the flat base fee. A core out of reach of everything just sits idle. The same rules apply when
+  another mod draws through the Rift API.
+- **`guardianRespawn`, cooldown:** a summoning ritual at one of Draconic's island grid points (an island DA never saw
+  broken) needs a real Chaos Island there: End Stone in at least 12 of 81 columns sampled within 32 blocks of the
+  centre, down to 60 blocks below it. Empty grid points are refused (logged as "Chaos Guardian respawn refused").
+  An island whose Chaos Crystal is gone but was never recorded is recorded the first time a ritual looks at it and
+  starts its cooldown (`cooldownHours`, 24 by default) then. A finished ritual also starts the clock, so a crystal
+  that disappears without a break or explosion still leaves the island on cooldown.
+- **`pedestal` and `tablet`, chunk cap:** portals load the chunks around their destination (`ticketRadius`, 3x3 by
+  default) while they load, stay open and linger. New keys in `[pedestal.loading]` of
+  `config/draconicascension-pedestal.toml`: `maxLoadedChunksServer` (256) and `maxLoadedChunksPerPlayer` (36, so 4
+  portals at radius 1), 0 = no cap. A pedestal portal counts for the player who opened it, or the pedestal's owner
+  (computers); a tablet portal for its holder. Held-open portals and the linger after a close count. Opening one more
+  portal over either cap is refused with "Too many chunks loaded by portals" (computers get `chunk_cap`); the refusal is
+  logged.

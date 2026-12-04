@@ -332,7 +332,7 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
-- **1.8.0** (unreleased: job 21 audit fixes, run 1 of 4)
+- **1.8.0** (unreleased: job 21 audit fixes, runs 1 and 2 of 4)
   - Chaos Crop: other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer) are
     removed when recipes load, so the crop's OP cost, Crux timer and planter cap can't be skipped.
   - Rift Magnet: the per-magnet "respect claims" switch is gone; the server key `respectClaims` (was
@@ -340,6 +340,12 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
     chunk alone.
   - Pedestal: walking back through a return portal needs the origin pedestal's access, and every walker is checked
     against claims and ward teleport locks at the landing.
+  - Pedestal and Tablet: portals may keep at most 36 chunks loaded per player and 256 server-wide (new config keys
+    `maxLoadedChunksPerPlayer` and `maxLoadedChunksServer`); one more is refused with a message.
+  - Chaos Guardian respawn: an island grid point needs a real island (End Stone around it), and an island DA never
+    saw broken starts its cooldown the first time a ritual looks at it, so the cooldown can't be skipped.
+  - Rift: a channel's Compact Energy Cores follow reach, the cross-dimension rule and the pair's fee, like crystals
+    (filling and drawing both pay it).
   - Fixed: a Mob Grinder XP request for a huge number of levels could hang the server (now at most 10,000 levels, and
     the XP maths no longer loops).
   - Fixed: Rift Crystals checked claims and wards on only about 1 in 20 crystals; now every crystal checks every 5 s.

@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(thing)Channel storage$(): switch it on in a $(item)Compact Energy Core$()'s screen and pick a channel. The core becomes the channel's store: spare power fills it, outputs use it when the inputs stop."
+      "text": "$(thing)Channel storage$(): switch it on in a $(item)Compact Energy Core$()'s screen and pick a channel. The core becomes the channel's store: spare power fills it, outputs use it when the inputs stop. Reach and fees as a crystal of its tier: Wyvern 2,000 blocks, Draconic its dimension, Chaotic any."
     },
     {
       "type": "patchouli:text",
