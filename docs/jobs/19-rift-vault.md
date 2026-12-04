@@ -73,6 +73,32 @@ Ender Storage and Sophisticated Storage; names, textures and code are our own.
 - JEI: colour key recipe + channel info page. GuideME + Patchouli pages. Quest(s) in the DA chapter (invisible while
   the switch is off, `QuestFilesTest` rules). Wiki card.
 
+## Decided (part 1) (Eli, 2026-12-03)
+
+The step 1 plan is `docs/jobs/19-plan.md`. All six of its open points were answered yes:
+
+1. **Storage:** one SavedData file per channel (`rift_vault/<uuid>`) plus a small index (`draconicascension:rift_vault`).
+2. **Slots and stack multiplier per tier:** Drake 60 slots x1, Wyvern 90 x2, Draconic 135 x4, Chaotic 180 x8.
+   Unstackable items stay at 1 per slot.
+3. **Lock gem:** visual only. Scope is set in the settings tab.
+4. **In-place tier-up:** kit items, made by fusion.
+5. **Limits,** both in the config: 1 MB per channel, 64 KB per item.
+6. **Guide:** a short guide page in part 1.
+
+The plan's other proposals stand: the colour key (one item, 16 dye colours, Draconium Ingot + dye makes 2, never used
+up), the team-leave rule, the ids and the `/rift vault` commands.
+
+Two additions:
+
+- **A. Change only at the vault.** Scope, name and colours can be changed only when the vault screen was opened at
+  the block. The menu carries an opened-at-block flag that the server sets and checks on every change action. When
+  the screen is opened remotely (the Rift Tablet, part 2) those controls are hidden or disabled, and the server refuses
+  the change anyway. Built in part 1 so part 2 needs no rework; unit-tested in the pure logic.
+- **B. OP costs.** 1,024M OP for the Chaotic kit is too steep: vault and kit fusion costs follow DA's other tier
+  fusion recipes.
+
+Part 1 is built in two runs: 2a "safe storage" and 2b "screen and look" (the plan's section 6).
+
 ## Not decided yet (propose numbers in step 1)
 
 1. Slots per tier (research proposal: Drake 54, Wyvern 108, Draconic 162, Chaotic 260) and stack multiplier per tier,
