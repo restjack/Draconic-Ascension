@@ -332,6 +332,17 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
+- **1.7.4** (2026-12-03)
+  - Quests for the 1.7 features in the Draconic Ascension chapter's tier columns: Compact Generator, Pedestal,
+    Tablet, Scythe, Celestial Manipulator and Mob Grinder tiers, Drake gear (with a "Drake to Wyvern" step), the
+    Chaos Summoning Crystal and the Chaos Feeder.
+  - Jade on the Chaos Summoning Crystal: ritual state (ready, charging, cooldown) and crystals found (n / 4).
+  - The Drake bow's inventory icon animates while it is drawn.
+  - Players see the server's numbers for the pedestal, tablet and Chaos Crop in tooltips and Jade.
+  - New tooltip lines on Chaos Seeds and Chaos Essence; Patchouli fusion pages for the pedestal and tablet tiers.
+  - Performance: past 24 blocks a pedestal draws only its orb and beams; AgriTech planters growing Chaos Seeds save
+    only when their state changes.
+
 - **1.7.3** (2026-12-02)
   - Chaos Crop is now craftable by default (needs Mystical Agriculture; the seeds and crux need Mystical Agradditions, the
     feeder AgriTech Evolved). New quest in the Chaotic column. A server with an existing
