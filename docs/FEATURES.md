@@ -171,3 +171,10 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
 - **Dismantle (run 4b):** sneak + right-click with a wrench no longer picks up blocks that can't be broken (a pedestal's
   portal) or blocks out of reach. A Fusion Conductor picked up this way now keeps its stored OP on the item, as when
   broken by hand.
+- **`pedestal`, refunds and landings (run 4b):** closing a portal before its far side was ready (the Close button, a
+  lost portal block) gives back all the OP it took. A pedestal whose chunk unloads, or a server that stops, while a
+  portal is loading saves that OP back into its buffer. A right-click with a powered tool, weapon or armour no longer
+  puts it in the capacitor slot (the same rule as the Power page button). The landing is checked for claims and ward
+  locks where the player actually lands, not only at the point; and when someone walks through a portal held open, the
+  landing is checked again (still a floor and room): if it was built over, the nearest safe place is used, and with none
+  left the portal closes with "The landing was built over ...".

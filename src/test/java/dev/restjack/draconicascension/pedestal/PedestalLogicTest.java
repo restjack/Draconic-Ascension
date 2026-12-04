@@ -399,6 +399,24 @@ class PedestalLogicTest {
     }
 
     @Test
+    void heldLandingIsCheckedAgain() {
+        Grid g = new Grid();
+        assertTrue(PedestalLogic.landingOk(g), "still a floor and room");
+        g.solid.add(Grid.k(0, 1, 0));
+        assertFalse(PedestalLogic.landingOk(g), "built over: head blocked");
+        assertNotNull(PedestalLogic.findLanding(g, 4, 3), "a new search finds another place");
+        Grid dug = new Grid();
+        dug.holes.add(Grid.k(0, -1, 0));
+        assertFalse(PedestalLogic.landingOk(dug), "floor dug out");
+        Grid bad = new Grid();
+        bad.bad.add(Grid.k(0, 0, 0));
+        assertFalse(PedestalLogic.landingOk(bad), "fire on the spot");
+        Grid walled = new Grid();
+        walled.ground = 10; // nothing but stone around
+        assertNull(PedestalLogic.findLanding(walled, 4, 3), "nowhere left: the portal closes with no_landing");
+    }
+
+    @Test
     void stepsAsideFromAWall() {
         Grid g = new Grid();
         g.solid.add(Grid.k(0, 0, 0));
@@ -590,6 +608,23 @@ class PedestalLogicTest {
         assertFalse(PedestalLogic.claimBlocks(team, p, team, false), "own party");
         assertFalse(PedestalLogic.claimBlocks(team, p, p, true), "FTB ally");
         assertTrue(PedestalLogic.claimBlocks(team, p, p, false), "someone else's");
+    }
+
+    // ------------------------------------------------------------------ refunds (audit L17)
+
+    @Test
+    void closingALoadingPortalRefundsWhatItPaid() {
+        assertEquals(5_000, PedestalLogic.closeRefund(true, 5_000));
+        assertEquals(0, PedestalLogic.closeRefund(false, 5_000), "an open portal spent its OP");
+        assertEquals(0, PedestalLogic.closeRefund(true, -1));
+    }
+
+    @Test
+    void savedEnergyCountsLoadingPortals() {
+        assertEquals(1_000, PedestalLogic.savedEnergy(1_000, new long[0]));
+        assertEquals(1_700, PedestalLogic.savedEnergy(1_000, new long[]{500, 0, 200}));
+        assertEquals(500, PedestalLogic.savedEnergy(-3, new long[]{500, -10}));
+        assertEquals(Long.MAX_VALUE, PedestalLogic.savedEnergy(Long.MAX_VALUE - 5, new long[]{10, 10}), "never overflows");
     }
 
     // ------------------------------------------------------------------ chunk caps (audit M7)

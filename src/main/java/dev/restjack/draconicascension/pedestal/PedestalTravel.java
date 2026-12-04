@@ -113,6 +113,11 @@ public final class PedestalTravel {
         };
     }
 
+    /** Audit L19: is a landing found earlier still safe to stand on? */
+    public static boolean landingOk(ServerLevel level, BlockPos landing) {
+        return landing != null && PedestalLogic.landingOk(cells(level, landing));
+    }
+
     /** Safe feet block near the point, or null. */
     public static BlockPos landing(ServerLevel level, PedestalPoint p, PedestalLogic.Tuning t) {
         BlockPos base = block(p);

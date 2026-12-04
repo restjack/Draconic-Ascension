@@ -2830,6 +2830,7 @@
   "msg.draconicascension.dislocator_pedestal.timeout": "The far side did not load in time: portal closed, OP refunded",
   "msg.draconicascension.dislocator_pedestal.blocked": "Another team's claim or ward protects that place: portal closed, OP refunded",
   "msg.draconicascension.dislocator_pedestal.no_landing": "No safe place to land there: portal closed, OP refunded",
+  "msg.draconicascension.dislocator_pedestal.landing_lost": "The landing was built over and there is no safe place left: portal closed",
   "msg.draconicascension.dislocator_pedestal.hold_low": "Not enough power to hold the portal open: it closes in 3 s",
   "msg.draconicascension.dislocator_pedestal.hold_dry": "Out of power: the held portal closed",
   "msg.draconicascension.dislocator_pedestal.no_use": "This pedestal's owner has not let you use it",

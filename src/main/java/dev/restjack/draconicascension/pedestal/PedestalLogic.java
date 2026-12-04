@@ -343,6 +343,24 @@ public final class PedestalLogic {
         return !ret || originLoaded && originMayUse;
     }
 
+    /** Audit L17: OP given back when a portal closes: all it paid while still loading, nothing once it opened. */
+    public static long closeRefund(boolean loading, long paid) {
+        return loading ? Math.max(0, paid) : 0;
+    }
+
+    /**
+     * Audit L17: the buffer as saved: what is stored plus what loading portals paid (they are gone after an unload or a
+     * restart, and their refund would land after the save). Never overflows.
+     */
+    public static long savedEnergy(long stored, long[] loadingPaid) {
+        long e = Math.max(0, stored);
+        for (long p : loadingPaid) {
+            if (p <= 0) continue;
+            e = e > Long.MAX_VALUE - p ? Long.MAX_VALUE : e + p;
+        }
+        return e;
+    }
+
     /** Redstone out of the pedestal: 15 while any portal is loading or open. */
     public static int redstone(boolean anyLoading, boolean anyOpen) {
         return anyLoading || anyOpen ? 15 : 0;
@@ -431,6 +449,11 @@ public final class PedestalLogic {
             }
         }
         return null;
+    }
+
+    /** Audit L19: a landing (feet cell 0,0,0) is still good: feet and head open, a floor right below. */
+    public static boolean landingOk(Cells c) {
+        return c.open(0, 0, 0) && c.open(0, 1, 0) && c.floor(0, -1, 0);
     }
 
     /** Standing (or dropping at most maxFall) from feet cell (dx, dy, dz). */
