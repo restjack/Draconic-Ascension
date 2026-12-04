@@ -167,6 +167,10 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         return "running";
     }
 
+    /** Ticks a magnet waits after a channel draw that brought nothing (audit L10); runtime only. */
+    private static final int DRAW_BACKOFF = 20;
+    private long nextDraw;
+
     @Override
     public void tick() {
         super.tick();
@@ -178,11 +182,14 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         // top the buffer up from the channel, at most the free space: when below half, else every 10 ticks (each draw
         // plans the whole channel, audit #16)
         long stored = energy.getOPStored(), max = energy.getMaxOPStored();
-        if (channel != null && owner != null && stored < max && (stored < max / 2 || onInterval(10))) {
+        // an empty draw backs off 20 ticks, so a starved magnet does not plan the channel every tick (audit L10)
+        long now = level.getGameTime();
+        if (channel != null && owner != null && stored < max && now >= nextDraw && (stored < max / 2 || onInterval(10))) {
             long want = energy.getMaxOPStored() - energy.getOPStored();
             long got = RiftApi.channels().draw(channel, want,
                     new RiftApi.Access(owner, level.dimension(), worldPosition, RiftApi.Purpose.MAGNET, tier, false), false);
             if (got > 0) energy.modifyEnergyStored(got);
+            else nextDraw = now + DRAW_BACKOFF;
         }
         if (on) {
             if (energy.getOPStored() < upkeep) {
