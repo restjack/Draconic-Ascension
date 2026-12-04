@@ -49,6 +49,8 @@ public final class VaultModel<K> {
     private boolean[] locked;
     /** Slot memory: the item a slot is kept for, or null. Not items: snapshots leave it out. */
     private Object[] memory;
+    /** What each slot's memory costs in the data budget. */
+    private long[] memoryBytes;
     private boolean[] noSort;
     private int multiplier;
     private long channelLimit, itemLimit;
@@ -61,6 +63,7 @@ public final class VaultModel<K> {
         bytes = new long[n];
         locked = new boolean[n];
         memory = new Object[n];
+        memoryBytes = new long[n];
         noSort = new boolean[n];
         setLimits(multiplier, channelLimit, itemLimit);
     }
@@ -88,6 +91,7 @@ public final class VaultModel<K> {
         bytes = Arrays.copyOf(bytes, n);
         locked = Arrays.copyOf(locked, n);
         memory = Arrays.copyOf(memory, n);
+        memoryBytes = Arrays.copyOf(memoryBytes, n);
         noSort = Arrays.copyOf(noSort, n);
         return true;
     }
@@ -100,12 +104,26 @@ public final class VaultModel<K> {
         return valid(slot) ? (K) memory[slot] : null;
     }
 
-    /** Keeps a slot for {@code key} (null forgets). Refused (false) when the slot holds another item or is locked. */
+    /**
+     * Keeps a slot for {@code key} (null forgets). Refused (false) when the slot holds another item or is locked, or the
+     * item is over the data limits ({@link #memoryRefusal}).
+     */
     public boolean setMemory(int slot, K key) {
-        if (!valid(slot) || locked[slot]) return false;
-        if (key != null && keys[slot] != null && !keys[slot].equals(key)) return false;
+        if (memoryRefusal(slot, key) != null) return false;
         memory[slot] = key;
+        memoryBytes[slot] = key == null ? 0 : Math.max(0, items.bytes(key));
         return true;
+    }
+
+    /**
+     * Why {@link #setMemory} would refuse: null when it is fine, "busy" (a locked slot, or one holding another item),
+     * "item_too_big" or "channel_full_data".
+     */
+    public String memoryRefusal(int slot, K key) {
+        if (!valid(slot) || locked[slot]) return "busy";
+        if (key == null) return null;
+        if (keys[slot] != null && !keys[slot].equals(key)) return "busy";
+        return budgetRefusal(key, memoryBytes[slot]);
     }
 
     public boolean noSort(int slot) {
@@ -157,9 +175,11 @@ public final class VaultModel<K> {
         return capacity(key);
     }
 
+    /** The data budget in use: every slot's item and every slot memory. */
     public long bytesUsed() {
         long b = 0;
         for (long v : bytes) b += v;
+        for (long v : memoryBytes) b += v;
         return b;
     }
 

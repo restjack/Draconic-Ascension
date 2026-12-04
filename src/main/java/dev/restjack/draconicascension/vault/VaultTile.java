@@ -285,12 +285,24 @@ public class VaultTile extends TileBCore implements IInteractTile {
         return accessOk ? VaultNetwork.storage(s, channelId) : null;
     }
 
-    /** Pipes may insert this item (the whitelist: empty lets everything in). */
+    /**
+     * Pipes may insert this item (the whitelist: empty lets everything in). It matches by item, never by components
+     * (run 2d, audit finding 12): a whitelisted sword lets in every sword, worn or enchanted.
+     */
     boolean whitelistAllows(ItemResource r) {
         List<ItemResource> wl = whitelist();
-        return VaultLogic.whitelistAllows(wl.isEmpty(), wl.contains(r));
+        return VaultLogic.whitelistAllows(wl.isEmpty(), onWhitelist(wl, r));
     }
 
+    private static boolean onWhitelist(List<ItemResource> wl, ItemResource r) {
+        for (ItemResource w : wl) if (w.getItem() == r.getItem()) return true;
+        return false;
+    }
+
+    /**
+     * The whitelist: bare items (no components), each once. An entry saved with components (before run 2d) loses them
+     * here, so whitelist entries cost a few bytes each in the data sent to the screen (audit finding 4).
+     */
     List<ItemResource> whitelist() {
         if (whitelist != null) return whitelist;
         if (whitelistTag.isEmpty()) return whitelist = List.of();
@@ -299,7 +311,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
         List<ItemResource> out = new ArrayList<>();
         for (Tag t : whitelistTag) {
             ItemResource r = ItemResource.CODEC.parse(ops, t).result().orElse(null);
-            if (r != null && !r.isEmpty() && !out.contains(r)) out.add(r);
+            if (r != null && !r.isEmpty() && !onWhitelist(out, r) && out.size() < VaultLogic.WHITELIST_MAX) out.add(ItemResource.of(r.getItem()));
         }
         return whitelist = List.copyOf(out);
     }
@@ -312,7 +324,8 @@ public class VaultTile extends TileBCore implements IInteractTile {
         String k = "vault.draconicascension.msg.";
         if (level == null || index < 0 || index >= VaultLogic.WHITELIST_MAX) return Component.translatable(k + "busy");
         List<ItemResource> list = new ArrayList<>(whitelist());
-        if (r != null && list.contains(r)) return Component.translatable(k + "whitelist_have", r.toStack(1).getHoverName());
+        if (r != null) r = ItemResource.of(r.getItem());
+        if (r != null && onWhitelist(list, r)) return Component.translatable(k + "whitelist_have", r.toStack(1).getHoverName());
         if (r == null) {
             if (index >= list.size()) return Component.translatable(k + "whitelist_empty");
             ItemResource gone = list.remove(index);

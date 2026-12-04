@@ -532,6 +532,8 @@ public class VaultMenu extends ModularGuiContainerMenu {
         ItemResource r = slotItem(slot);
         if (r == null && !getCarried().isEmpty()) r = ItemResource.of(getCarried());
         if (r == null) return Component.translatable(MSG + "memory_nothing");
+        String why = storage.memoryRefusal(slot, r);
+        if (why != null && !why.equals("busy")) return Component.translatable(MSG + "memory_" + why);
         return storage.setMemory(slot, r) ? Component.translatable(MSG + "memory_on", slot + 1, r.toStack(1).getHoverName())
                 : Component.translatable(MSG + "busy");
     }
@@ -546,7 +548,8 @@ public class VaultMenu extends ModularGuiContainerMenu {
     /** Whitelist entry {@code index}: the item on the cursor (set), or cleared. Rule A was checked by the caller. */
     private Component whitelist(int index, boolean set) {
         if (tile == null || index < 0 || index >= VaultLogic.WHITELIST_MAX) return Component.translatable(MSG + "busy");
-        ItemResource r = set && !getCarried().isEmpty() ? ItemResource.of(getCarried()) : null;
+        // by item (run 2d, audit finding 12): the whitelist ignores components, so only the item is kept
+        ItemResource r = set && !getCarried().isEmpty() ? ItemResource.of(getCarried().getItem()) : null;
         if (set && r == null) return Component.translatable(MSG + "whitelist_hold");
         return tile.setWhitelist(index, r);
     }

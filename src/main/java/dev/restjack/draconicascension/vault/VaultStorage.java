@@ -193,7 +193,18 @@ public final class VaultStorage extends SnapshotJournal<VaultModel.Snapshot> imp
         return moved;
     }
 
-    /** Keeps a slot for an item (null forgets). False when refused: another item is in it, or it is locked. */
+    /**
+     * Why keeping a slot for {@code key} would be refused (see {@link VaultModel#memoryRefusal}), or null when it is fine.
+     */
+    String memoryRefusal(int slot, ItemResource key) {
+        if (!mayChange() || isInTransaction()) return "busy";
+        return items.model.memoryRefusal(slot, key == null || key.isEmpty() ? null : key);
+    }
+
+    /**
+     * Keeps a slot for an item (null forgets). False when refused: another item is in it, it is locked, or the item is
+     * over the data limits (run 2d, audit finding 4: memories are sent to every viewer, so they pay into the budget).
+     */
     boolean setMemory(int slot, ItemResource key) {
         if (!mayChange() || isInTransaction()) return false;
         if (!items.model.setMemory(slot, key == null || key.isEmpty() ? null : key)) return false;

@@ -37,7 +37,7 @@ A new colour or scope moves the vault, never items. When the vault leaves a chan
 - **Sort** tidies the whole channel, merging part stacks. **Fill** moves items from your inventory (not the hotbar) into stacks the channel already has.
 - The **slot memory** tool keeps a slot for one item (gold corner); the **no-sort** tool keeps Sort away from a slot (blue corner).
 - The **crafting grid** is yours while the screen is open; what you leave in it comes back to you when you close it.
-- The settings tab has the **insert whitelist**: up to 18 items. Pipes and hoppers may only put these in; an empty list lets everything in. It changes only at the vault itself.
+- The settings tab has the **insert whitelist**: up to 18 items. Pipes and hoppers may only put these in; an empty list lets everything in. It matches the item only, so damage, enchantments and names don't matter. It changes only at the vault itself.
 
 ## Tiers
 

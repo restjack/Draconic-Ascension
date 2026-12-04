@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "Insert whitelist",
-      "text": "In the settings tab: up to 18 items. Pipes and hoppers may only put these into this vault; an empty list lets everything in. Your own clicks are never limited. Like the sides, it changes only at the vault itself."
+      "text": "In the settings tab: up to 18 items. Pipes and hoppers may only put these into this vault; an empty list lets everything in. It matches the item only, so damage, enchantments and names don't matter. Your own clicks are never limited. Like the sides, it changes only at the vault itself."
     },
     {
       "type": "patchouli:text",
