@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.gadget;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.NetRate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -54,6 +55,8 @@ public final class GadgetNet {
                 var level = player.level();
                 if (!level.isLoaded(pos) || player.distanceToSqr(pos.getCenter()) > REACH_SQ) return;
                 if (!(level.getBlockEntity(pos) instanceof Screen tile)) return;
+                if ("get".equals(msg.get("a").getAsString())
+                        && !NetRate.SERVER.allow(player.getUUID(), "gadget_get@" + pos.asLong(), level.getServer().getTickCount(), NetRate.GET)) return; // audit L7
                 tile.action(player, msg);
                 send(player, tile);
             } catch (Exception e) {

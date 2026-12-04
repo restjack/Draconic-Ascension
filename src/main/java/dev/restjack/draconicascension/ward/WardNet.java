@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.ward;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.NetRate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -47,9 +48,16 @@ public final class WardNet {
                 var level = player.level();
                 if (!level.isLoaded(pos) || player.distanceToSqr(pos.getCenter()) > REACH_SQ) return;
                 if (!(level.getBlockEntity(pos) instanceof WardCrystalTile tile)) return;
+                String a = msg.get("a").getAsString();
+                // reads are rate-limited per player (audit L7); a map asked for too soon is answered as a plain "get"
+                long now = level.getServer().getTickCount();
+                if (a.equals("map") && !NetRate.SERVER.allow(player.getUUID(), "ward_map@" + pos.asLong(), now, NetRate.MAP)) {
+                    a = "get";
+                    msg.addProperty("a", a);
+                }
+                if ((a.equals("get") || a.equals("wards")) && !NetRate.SERVER.allow(player.getUUID(), "ward_" + a + "@" + pos.asLong(), now, NetRate.GET)) return;
                 String err = tile.action(player, msg);
                 if (!player.connection.hasChannel(Down.TYPE)) return;
-                String a = msg.get("a").getAsString();
                 JsonObject out = a.equals("map") ? tile.mapState(player) : tile.screenState(player);
                 if (a.equals("wards")) out.add("wl", tile.wardList(player));
                 if (err != null) out.addProperty("err", err);

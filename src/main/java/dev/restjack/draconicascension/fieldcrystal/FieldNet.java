@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.fieldcrystal;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.restjack.draconicascension.NetRate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -49,6 +50,8 @@ public final class FieldNet {
                 var level = player.level();
                 if (!level.isLoaded(pos) || player.distanceToSqr(pos.getCenter()) > REACH_SQ) return;
                 if (!(level.getBlockEntity(pos) instanceof FieldCrystalTile tile)) return;
+                if ("get".equals(msg.get("a").getAsString())
+                        && !NetRate.SERVER.allow(player.getUUID(), "field_get@" + pos.asLong(), level.getServer().getTickCount(), NetRate.GET)) return; // audit L7
                 tile.action(player, msg);
                 if (player.connection.hasChannel(Down.TYPE)) PacketDistributor.sendToPlayer(player, new Down(tile.screenState(player).toString()));
             } catch (Exception e) {

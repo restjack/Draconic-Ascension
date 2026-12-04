@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.catalyst;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.restjack.draconicascension.NetRate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -53,6 +54,7 @@ public final class CatalystNet {
                 double dist = player.distanceToSqr(pos.getCenter());
                 if (!level.isLoaded(pos) || dist > (a.equals("get") ? VIEW_SQ : REACH_SQ)) return;
                 if (!(level.getBlockEntity(pos) instanceof CatalystTile tile)) return;
+                if (a.equals("get") && !NetRate.SERVER.allow(player.getUUID(), "catalyst_get@" + pos.asLong(), level.getServer().getTickCount(), NetRate.GET)) return; // audit L7
                 if (a.equals("red")) {
                     if (tile.edit(player)) tile.cycleRedstone(msg.has("d") ? Integer.signum(msg.get("d").getAsInt()) : 1);
                 } else if (!a.equals("get")) return;
