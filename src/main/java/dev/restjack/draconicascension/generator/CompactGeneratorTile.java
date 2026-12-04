@@ -309,15 +309,27 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
             ItemStack stack = items.getStackInSlot(i);
             int bt = burnTime(stack);
             if (bt <= 0) continue;
-            if (stack.getCount() == 1) {
-                var remainder = stack.getItem().getCraftingRemainder(stack);
-                stack = remainder == null ? ItemStack.EMPTY : remainder.create();
-            } else stack.shrink(1);
+            var remainder = stack.getItem().getCraftingRemainder(stack);
+            ItemStack rest = remainder == null ? ItemStack.EMPTY : remainder.create();
+            if (stack.getCount() == 1) stack = rest;
+            else {
+                if (!rest.isEmpty()) { // audit L21: a stacked fuel's remainder goes in an empty fuel slot, or the slot waits
+                    int free = emptyFuelSlot();
+                    if (free < 0) continue;
+                    items.setStackInSlot(free, rest);
+                }
+                stack = stack.copyWithCount(stack.getCount() - 1);
+            }
             items.setStackInSlot(i, stack);
             fuelLeft.add(bt);
             fuelSize.set(bt);
             i--; // the same slot may hold more of it
         }
+    }
+
+    private int emptyFuelSlot() {
+        for (int i = 0; i < FUEL_SLOTS; i++) if (items.getStackInSlot(i).isEmpty()) return i;
+        return -1;
     }
 
     private void setActive(boolean on) {
