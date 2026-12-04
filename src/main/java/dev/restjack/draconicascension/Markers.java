@@ -8,16 +8,25 @@ package dev.restjack.draconicascension;
 final class Markers {
     private Markers() {}
 
+    private static final String ZERO = "0".repeat(256);
+
     static int bit(int cx, int cz) { return (cx & 31) + (cz & 31) * 32; }
 
+    /** Audit L26: anything that is not 256 hex digits (a damaged save, null) reads as all zeros instead of throwing. */
+    static String norm(String hex) {
+        if (hex == null || hex.length() != 256) return ZERO;
+        for (int i = 0; i < 256; i++) if (Character.digit(hex.charAt(i), 16) < 0) return ZERO;
+        return hex;
+    }
+
     static boolean isSet(String hex, int cx, int cz) {
-        if (hex.length() != 256) return false;
+        hex = norm(hex);
         int b = bit(cx, cz);
         return (Integer.parseInt(hex.substring((b >> 3) * 2, (b >> 3) * 2 + 2), 16) & (1 << (b & 7))) != 0;
     }
 
     static String set(String hex, int cx, int cz) {
-        char[] h = (hex.length() == 256 ? hex : "0".repeat(256)).toCharArray();
+        char[] h = norm(hex).toCharArray();
         int b = bit(cx, cz), i = (b >> 3) * 2;
         String v = String.format("%02x", Integer.parseInt(new String(h, i, 2), 16) | (1 << (b & 7)));
         h[i] = v.charAt(0);
@@ -26,7 +35,8 @@ final class Markers {
     }
 
     static String or(String a, String b) {
-        if (a.length() != 256) return b;
+        a = norm(a);
+        b = norm(b);
         StringBuilder s = new StringBuilder(256);
         for (int i = 0; i < 256; i += 2)
             s.append(String.format("%02x", Integer.parseInt(a.substring(i, i + 2), 16) | Integer.parseInt(b.substring(i, i + 2), 16)));

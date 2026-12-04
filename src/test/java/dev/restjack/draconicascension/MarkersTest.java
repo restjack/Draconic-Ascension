@@ -17,4 +17,20 @@ class MarkersTest {
         assertEquals("03" + "0".repeat(254), Markers.or("01" + "0".repeat(254), Markers.set("", 1, 0)));
         assertEquals(Markers.set("", 5, 5), Markers.or("", Markers.set("", 5, 5)));
     }
+
+    @Test
+    void nonHexReadsAsAllZeros() {
+        String bad = "zz" + "0".repeat(254);
+        String zero = "0".repeat(256);
+        assertFalse(Markers.isSet(bad, 0, 0));
+        assertFalse(Markers.isSet(null, 0, 0));
+        assertFalse(Markers.isSet("0".repeat(255) + "g", 31, 31));
+        assertEquals("01" + "0".repeat(254), Markers.set(bad, 0, 0), "a damaged map starts again from zero");
+        assertEquals(Markers.set("", 3, 4), Markers.or(bad, Markers.set("", 3, 4)));
+        assertEquals(Markers.set("", 3, 4), Markers.or(Markers.set("", 3, 4), bad));
+        assertEquals(zero, Markers.or(bad, "short"));
+        assertEquals(zero, Markers.norm("-1" + "0".repeat(254)), "a sign is not a hex digit");
+        String upper = "FF" + "0".repeat(254);
+        assertTrue(Markers.isSet(upper, 7, 0), "upper case hex is fine");
+    }
 }
