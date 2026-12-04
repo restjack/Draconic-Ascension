@@ -89,6 +89,13 @@ public class FieldCrystalTile extends TileCrystalBase {
 
     /** Powered machine positions, synced so the client can draw arcs and the HUD can count them. */
     private long[] targets = new long[0];
+    /**
+     * M9: block entities found not to take OP, by position. Re-probed when the block entity there changes; the whole
+     * cache is dropped every {@link #NON_RECEIVER_SECONDS} timed rescans (a machine that gains its storage later).
+     */
+    private final Map<Long, BlockEntity> nonReceivers = new HashMap<>();
+    private int nonReceiverAge;
+    private static final int NON_RECEIVER_SECONDS = 30;
     /** Synced: redstone stops it or the buffer is empty, so the HUD and arcs don't claim it powers anything (DA 1.1.1). */
     private boolean blocked, empty;
 
@@ -325,6 +332,10 @@ public class FieldCrystalTile extends TileCrystalBase {
         }
         machines.clear();
         powered.clear();
+        if (timed && ++nonReceiverAge >= NON_RECEIVER_SECONDS) {
+            nonReceiverAge = 0;
+            nonReceivers.clear();
+        }
 
         int[] b = box();
         BlockPos min = worldPosition.offset(b[0], b[1], b[2]), max = worldPosition.offset(b[3], b[4], b[5]);
@@ -336,8 +347,13 @@ public class FieldCrystalTile extends TileCrystalBase {
                     BlockPos p = be.getBlockPos();
                     if (be.isRemoved() || be == this || skip(be)) continue;
                     if (!FieldLogic.inBox(b, p.getX() - worldPosition.getX(), p.getY() - worldPosition.getY(), p.getZ() - worldPosition.getZ())) continue;
+                    long key = p.asLong();
+                    if (nonReceivers.get(key) == be) continue;
                     IOPStorage storage = receiver(be);
-                    if (storage != null) machines.add(new Machine(p.immutable(), be, storage));
+                    if (storage != null) {
+                        machines.add(new Machine(p.immutable(), be, storage));
+                        nonReceivers.remove(key);
+                    } else nonReceivers.put(key, be);
                 }
             }
         }
@@ -355,8 +371,8 @@ public class FieldCrystalTile extends TileCrystalBase {
         if (!Arrays.equals(now, targets)) {
             targets = now;
             updateBlock();
+            setChanged(); // M9: only when the saved targets changed
         }
-        setChanged();
     }
 
     /**
