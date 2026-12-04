@@ -27,9 +27,17 @@ A **Rift Vault** is a chest whose items live on a **channel**, not in the block.
 
 ## Colours and settings
 
-Right-click one of the three inlays on the lid with a **Rift Colour Key** to give it that colour; the key is never used up. The settings tab (the gear button) sets the colours too, and the scope, the channel's name, the sides and Export. These change only when the screen was opened at the vault itself, and the scope only by the vault's owner.
+Right-click one of the three inlays on its front with a **Rift Colour Key** to give it that colour; the key is never used up. The settings tab (the gear button) sets the colours too, and the scope, the channel's name, the sides and Export. These change only when the screen was opened at the vault itself, and the scope only by the vault's owner.
 
 A new colour or scope moves the vault, never items. When the vault leaves a channel that holds items, or joins one, it asks first.
+
+## The screen
+
+- **Search** dims the slots that don't match: words match the name, `@mod` the mod, `#tag` a tag. Nothing moves.
+- **Sort** tidies the whole channel, merging part stacks. **Fill** moves items from your inventory (not the hotbar) into stacks the channel already has.
+- The **slot memory** tool keeps a slot for one item (gold corner); the **no-sort** tool keeps Sort away from a slot (blue corner).
+- The **crafting grid** is yours while the screen is open; what you leave in it comes back to you when you close it.
+- The settings tab has the **insert whitelist**: up to 18 items. Pipes and hoppers may only put these in; an empty list lets everything in. It changes only at the vault itself.
 
 ## Tiers
 

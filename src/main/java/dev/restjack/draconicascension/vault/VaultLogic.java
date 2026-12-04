@@ -189,6 +189,80 @@ public final class VaultLogic {
         return b + " B";
     }
 
+    // ------------------------------------------------------------------ the look (run 2b, docs/jobs/19-vault-design.md)
+
+    /** Lid speed per tick (1 s to open or close; vanilla's chest is twice as fast), and the kit burst's. */
+    public static final float LID_SPEED = 0.05F, BURST_SPEED = 0.25F;
+    /** How long the kit burst holds the lid up before it closes slowly. */
+    public static final int BURST_TICKS = 18;
+
+    /** The lid's openness (0-1) {@code since} ticks after it was told to open or close, starting from {@code from}. */
+    public static float lid(boolean open, float from, float since) {
+        float s = Math.max(0, since);
+        return open ? Math.min(1, from + s * LID_SPEED) : Math.max(0, from - s * LID_SPEED);
+    }
+
+    /** The kit burst's lid (0-1) {@code since} ticks after it began: snaps open, holds, then closes slowly; 0 when over. */
+    public static float burst(float since) {
+        if (since < 0) return 0;
+        if (since < BURST_TICKS) return Math.min(1, since * BURST_SPEED);
+        return Math.max(0, 1 - (since - BURST_TICKS) * LID_SPEED);
+    }
+
+    /** Eased openness for the lid's angle, as vanilla's chest: 1 - (1 - x)^3. */
+    public static float eased(float open) {
+        float x = 1 - Math.max(0, Math.min(1, open));
+        return 1 - x * x * x;
+    }
+
+    /** The swirl's alpha under the lid: none when closed. */
+    public static float swirlAlpha(float eased) {
+        return Math.max(0, Math.min(1, eased * 1.6F));
+    }
+
+    /**
+     * Inlay brightness while someone else has the channel open: 0.55-1 at 1 Hz (inlay {@code i} a little later than the
+     * one before); 1 when nobody else has it open.
+     */
+    public static float pulse(boolean others, double seconds, int i) {
+        if (!others) return 1;
+        return (float) (0.55 + 0.45 * (0.5 + 0.5 * Math.sin(seconds * Math.PI * 2 + i)));
+    }
+
+    /** Whether "someone else" has the channel open: more viewers than this player's own screen. */
+    public static boolean othersViewing(int viewers, boolean meViewing) {
+        return viewers > (meViewing ? 1 : 0);
+    }
+
+    /** An inlay's lit colour: the dye colour with each channel raised to at least 0x2A, so black still reads as lit. */
+    public static int inlayColour(int rgb, float factor) {
+        int out = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            int c = Math.max(0x2A, rgb >> shift & 0xFF);
+            out |= Math.min(255, Math.round(c * Math.max(0, factor))) << shift;
+        }
+        return 0xFF000000 | out;
+    }
+
+    /** Swirl frame stepping: 16 frames, 2 ticks each, crossfaded. Returns {frame, next frame, weight of next}. */
+    public static float[] swirlFrame(float ticks) {
+        float ft = Math.max(0, ticks) / 2F;
+        int f = (int) Math.floor(ft) % 16;
+        return new float[]{f, (f + 1) % 16, ft - (float) Math.floor(ft)};
+    }
+
+    /**
+     * Which inlay (0-2, left to right as you face the vault) a click is on, from the hit in front-face pixels: {@code x}
+     * from the viewer's left edge, {@code y} up from the floor. -1 when it is not on an inlay (the latch, a gap).
+     */
+    public static int inlayAt(double x, double y) {
+        if (y < 9.5 || y > 12.5) return -1;
+        if (x >= 2.5 && x <= 5.5) return 0;
+        if (x >= 6.5 && x <= 9.5) return 1;
+        if (x >= 10.5 && x <= 13.5) return 2;
+        return -1;
+    }
+
     /** Dye names in DyeColor id order, for commands and the screen. */
     public static final String[] COLOUR_NAMES = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
             "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};

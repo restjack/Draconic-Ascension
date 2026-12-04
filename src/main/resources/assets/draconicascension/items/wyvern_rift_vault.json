@@ -1,6 +1,10 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "draconicascension:block/rift_vault/wyvern"
+    "type": "minecraft:special",
+    "base": "draconicascension:block/rift_vault/wyvern",
+    "model": {
+      "type": "draconicascension:rift_vault",
+      "tier": 1
+    }
   }
 }

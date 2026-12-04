@@ -5,8 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -56,9 +54,11 @@ public class VaultKitItem extends Item {
         CompoundTag data = old.data(false);
         level.removeBlockEntity(pos);
         level.setBlock(pos, RiftVaults.BLOCKS.get(tier).get().defaultBlockState().setValue(VaultBlock.FACING, state.getValue(VaultBlock.FACING)), Block.UPDATE_ALL);
-        if (level.getBlockEntity(pos) instanceof VaultTile t) t.upgradedFrom(data);
+        if (level.getBlockEntity(pos) instanceof VaultTile t) {
+            t.upgradedFrom(data);
+            t.lookEvent(VaultTile.EV_BURST); // the lid bursts open on every client nearby, with its sounds (VaultEffects.burst)
+        }
         if (!p.getAbilities().instabuild) stack.shrink(1);
-        level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.8F, 1.2F);
         p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.kit_done", RiftVaults.tierName(tier)).withStyle(ChatFormatting.LIGHT_PURPLE));
         return InteractionResult.SUCCESS;
     }

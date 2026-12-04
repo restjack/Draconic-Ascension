@@ -18,8 +18,8 @@ import net.minecraft.world.level.Level;
 import java.util.function.Consumer;
 
 /**
- * Rift Colour Key (job 19): one item in the 16 dye colours (the colour is a component). Right-click one of a vault's
- * three lid inlays to set that colour; the vault moves to the matching channel (asking first when items are involved).
+ * Rift Colour Key (job 19): one item in the 16 dye colours (the colour is a component). Right-click one of the three inlays on a
+ * vault's front to set that colour; the vault moves to the matching channel (asking first when items are involved).
  * The key is never used up.
  */
 public class ColourKeyItem extends Item {
@@ -54,12 +54,14 @@ public class ColourKeyItem extends Item {
         Level level = ctx.getLevel();
         BlockPos pos = ctx.getClickedPos();
         if (!(level.getBlockEntity(pos) instanceof VaultTile tile)) return InteractionResult.PASS;
-        if (ctx.getClickedFace() != Direction.UP) {
+        int inlay = VaultBlock.inlayAt(level.getBlockState(pos), pos, ctx.getClickedFace(), ctx.getClickLocation());
+        if (inlay < 0) {
+            // the lid's top: say where the inlays are; anywhere else the vault opens as usual
+            if (ctx.getClickedFace() != Direction.UP) return InteractionResult.PASS;
             if (ctx.getPlayer() instanceof ServerPlayer p) VaultNetwork.tell(p, "use_lid");
             return InteractionResult.SUCCESS;
         }
-        if (ctx.getPlayer() instanceof ServerPlayer p)
-            tile.colourFromKey(p, VaultBlock.inlayAt(level.getBlockState(pos), pos, ctx.getClickLocation()), colourOf(stack));
+        if (ctx.getPlayer() instanceof ServerPlayer p) tile.colourFromKey(p, inlay, colourOf(stack));
         return InteractionResult.SUCCESS;
     }
 

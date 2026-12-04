@@ -52,6 +52,7 @@ public final class RiftVaults {
     static final DeferredRegister<Item> ITEM_REG = DeferredRegister.create(Registries.ITEM, MODID);
     private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
+    private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
     private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
 
     /** A vault's key, channel, sides, export and whitelist; copied by the loot table, carried up by fusion and kits. */
@@ -60,6 +61,16 @@ public final class RiftVaults {
     /** The colour of a Rift Colour Key, 0-15 in dye order. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> COLOUR = DATA.register("rift_colour",
             () -> DataComponentType.<Integer>builder().persistent(Codec.intRange(0, 15)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
+    /** Sounds (run 2b): DA events whose sounds.json entries point at vanilla sounds, so a resource pack can replace them. */
+    public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> SOUND_OPEN = sound("block.rift_vault.open"),
+            SOUND_WHOOSH = sound("block.rift_vault.whoosh"), SOUND_CLOSE = sound("block.rift_vault.close"), SOUND_CHIME = sound("block.rift_vault.chime"),
+            SOUND_HUM = sound("block.rift_vault.hum"), SOUND_REMOTE = sound("block.rift_vault.remote"), SOUND_UPGRADE = sound("block.rift_vault.upgrade"),
+            SOUND_UPGRADE_FILL = sound("block.rift_vault.upgrade_fill"), SOUND_COLOUR = sound("block.rift_vault.colour");
+
+    private static DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> sound(String name) {
+        return SOUNDS.register(name, id -> net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id));
+    }
 
     public static final List<DeferredHolder<Block, VaultBlock>> BLOCKS = new ArrayList<>();
     public static final List<DeferredHolder<Item, VaultItem>> ITEMS = new ArrayList<>();
@@ -123,6 +134,7 @@ public final class RiftVaults {
         TILES.register(modBus);
         MENUS.register(modBus);
         DATA.register(modBus);
+        SOUNDS.register(modBus);
         modBus.addListener(RiftVaults::capabilities);
         modBus.addListener(VaultNet::register);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {

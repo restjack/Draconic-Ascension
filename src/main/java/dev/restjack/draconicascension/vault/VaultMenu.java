@@ -75,6 +75,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
     private long accessCheckedTick = -1;
     private boolean accessOk = true;
     private int sentSlotSettings = -1;
+    private boolean closed;
     private @Nullable List<ItemResource> sentWhitelist;
 
     // client
@@ -151,6 +152,10 @@ public class VaultMenu extends ModularGuiContainerMenu {
         this.local = null;
         VaultSlot.Backing b = new ServerBacking(storage);
         build(inv, b);
+        // the look: the lid opens at this vault, the channel's other vaults pulse; a remote open makes them shimmer
+        if (this.atBlock) tile.viewerOpened();
+        else VaultNetwork.remoteOpened(channelId);
+        VaultNetwork.viewerChange(channelId, 1);
     }
 
     /** Client: from the open packet ({@link #writeOpenData}). */
@@ -547,7 +552,14 @@ public class VaultMenu extends ModularGuiContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (storage != null && player instanceof ServerPlayer) clearContainer(player, craftSlots);
+        if (storage != null && player instanceof ServerPlayer) {
+            clearContainer(player, craftSlots);
+            if (!closed) {
+                closed = true;
+                if (atBlock && tile != null) tile.viewerClosed();
+                VaultNetwork.viewerChange(channelId, -1);
+            }
+        }
     }
 
     /** A double-click never gathers from the result slot (it would craft). */

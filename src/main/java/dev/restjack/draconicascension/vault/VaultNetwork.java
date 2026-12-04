@@ -47,6 +47,8 @@ public final class VaultNetwork {
     private static final Set<UUID> CHANGED = new LinkedHashSet<>();
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
     private static final Map<UUID, String> TEAM_NAMES = new HashMap<>();
+    /** Open screens per channel (run 2b: the inlays pulse while someone else has the channel open). */
+    private static final Map<UUID, Integer> VIEWERS = new HashMap<>();
     private static int nonces;
 
     static void register() {
@@ -64,6 +66,7 @@ public final class VaultNetwork {
         CHANGED.clear();
         PENDING.clear();
         TEAM_NAMES.clear();
+        VIEWERS.clear();
     }
 
     static VaultData index(MinecraftServer s) {
@@ -245,6 +248,31 @@ public final class VaultNetwork {
         return set == null ? 0 : set.size();
     }
 
+    // ------------------------------------------------------------------ viewers (run 2b)
+
+    public static int viewers(UUID id) {
+        return id == null ? 0 : VIEWERS.getOrDefault(id, 0);
+    }
+
+    /** A screen on channel {@code id} opened (+1) or closed (-1): every loaded vault of the channel is told the new count. */
+    static void viewerChange(UUID id, int delta) {
+        if (id == null) return;
+        int n = Math.max(0, viewers(id) + delta);
+        if (n == 0) VIEWERS.remove(id);
+        else VIEWERS.put(id, n);
+        Set<VaultTile> tiles = LOADED.get(id);
+        if (tiles != null) for (VaultTile t : List.copyOf(tiles)) t.viewersChanged(n);
+    }
+
+    /**
+     * The channel was opened away from its vaults (the Rift Tablet, part 2): every loaded vault of it shimmers. The
+     * hook is wired in {@link VaultMenu}; nothing opens remotely before part 2.
+     */
+    static void remoteOpened(UUID id) {
+        Set<VaultTile> tiles = id == null ? null : LOADED.get(id);
+        if (tiles != null) for (VaultTile t : List.copyOf(tiles)) t.lookEvent(VaultTile.EV_REMOTE);
+    }
+
     // ------------------------------------------------------------------ access
 
     public static boolean op(ServerPlayer p) {
@@ -406,6 +434,9 @@ public final class VaultNetwork {
         VaultData.Channel target = obtain(s, to, tile.tier());
         boolean screenOpen = p.containerMenu instanceof VaultMenu m && m.tile() == tile;
         tile.moveTo(target);
+        if (tile.getLevel() != null)
+            tile.getLevel().playSound(null, tile.getBlockPos(), RiftVaults.SOUND_COLOUR.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.6F,
+                    0.8F + 0.05F * to.c1());
         if (screenOpen) tile.open(p); // the old screen points at the old channel: open the new one in its place
         p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.rekeyed", channelName(target), colours(to), scopeName(to.scope()))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));

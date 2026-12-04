@@ -2,6 +2,6 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "draconicascension:item/rift_colour_key",
-    "layer1": "draconicascension:item/rift_colour_key_gem"
+    "layer1": "draconicascension:item/rift_colour_key_crystal"
   }
 }

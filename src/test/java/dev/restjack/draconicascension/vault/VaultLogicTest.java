@@ -102,4 +102,70 @@ class VaultLogicTest {
         assertEquals("64 KB", VaultLogic.bytes(64 << 10));
         assertEquals("1,234", VaultLogic.num(1234));
     }
+
+    // ------------------------------------------------------------------ the look (run 2b)
+
+    @Test
+    void lidTakesOneSecondAndBurstHoldsThenCloses() {
+        assertEquals(0F, VaultLogic.lid(true, 0, 0));
+        assertEquals(0.5F, VaultLogic.lid(true, 0, 10), 1e-6);
+        assertEquals(1F, VaultLogic.lid(true, 0, 20));
+        assertEquals(1F, VaultLogic.lid(true, 0, 500), "never past open");
+        assertEquals(0.75F, VaultLogic.lid(false, 1, 5), 1e-6);
+        assertEquals(0F, VaultLogic.lid(false, 0.3F, 100));
+        assertEquals(0F, VaultLogic.burst(-1));
+        assertEquals(1F, VaultLogic.burst(4), "snaps open in 4 ticks");
+        assertEquals(1F, VaultLogic.burst(VaultLogic.BURST_TICKS), 1e-6);
+        assertEquals(0F, VaultLogic.burst(VaultLogic.BURST_TICKS + 20), "closes slowly, then done");
+        assertEquals(0F, VaultLogic.eased(0));
+        assertEquals(1F, VaultLogic.eased(1));
+        assertTrue(VaultLogic.eased(0.5F) > 0.5F);
+        assertEquals(0F, VaultLogic.swirlAlpha(0), "no swirl while closed");
+        assertEquals(1F, VaultLogic.swirlAlpha(0.7F));
+    }
+
+    @Test
+    void pulseOnlyWhileSomeoneElseLooks() {
+        assertFalse(VaultLogic.othersViewing(0, false));
+        assertFalse(VaultLogic.othersViewing(1, true), "only me");
+        assertTrue(VaultLogic.othersViewing(1, false));
+        assertTrue(VaultLogic.othersViewing(2, true));
+        assertEquals(1F, VaultLogic.pulse(false, 0.3, 0));
+        for (double t = 0; t < 2; t += 0.05) {
+            float p = VaultLogic.pulse(true, t, 1);
+            assertTrue(p >= 0.55F - 1e-6 && p <= 1F + 1e-6, "pulse " + p);
+        }
+    }
+
+    @Test
+    void inlayColourKeepsBlackLit() {
+        assertEquals(0xFF2A2A2A, VaultLogic.inlayColour(0x1D1D21, 1));
+        assertEquals(0xFFFFFFFF, VaultLogic.inlayColour(0xFFFFFF, 1));
+        assertEquals(0xFF802A2A, VaultLogic.inlayColour(0x800000, 1));
+        assertEquals(0xFF151515, VaultLogic.inlayColour(0x000000, 0.5F));
+    }
+
+    @Test
+    void swirlFramesStepEveryTwoTicks() {
+        float[] f = VaultLogic.swirlFrame(0);
+        assertEquals(0, f[0]);
+        assertEquals(1, f[1]);
+        assertEquals(0, f[2], 1e-6);
+        f = VaultLogic.swirlFrame(3);
+        assertEquals(1, f[0]);
+        assertEquals(0.5F, f[2], 1e-6);
+        f = VaultLogic.swirlFrame(31);
+        assertEquals(15, f[0]);
+        assertEquals(0, f[1], "wraps round");
+    }
+
+    @Test
+    void inlayHitAreas() {
+        assertEquals(0, VaultLogic.inlayAt(4, 11));
+        assertEquals(1, VaultLogic.inlayAt(8, 11));
+        assertEquals(2, VaultLogic.inlayAt(12, 10.2));
+        assertEquals(-1, VaultLogic.inlayAt(6, 11), "gap");
+        assertEquals(-1, VaultLogic.inlayAt(8, 7), "the latch");
+        assertEquals(-1, VaultLogic.inlayAt(4, 13), "above the strip");
+    }
 }

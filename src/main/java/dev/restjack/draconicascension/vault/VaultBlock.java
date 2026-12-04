@@ -25,11 +25,12 @@ import java.util.List;
 
 /**
  * Rift Vault, four tiers, one block entity type (job 19). Faces the player who places it; the three colour inlays sit
- * on the lid, left to right as seen from the front. Comparator: share of the channel's slots in use.
+ * in the code strip on the lid's front, left to right as you face the vault. Comparator: share of the channel's slots
+ * in use. The block model is only its break particles: the vault itself is drawn by its renderer (run 2b).
  */
 public class VaultBlock extends EntityBlockBCore {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 15, 15);
+    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 14, 15);
     public final int tier;
 
     public VaultBlock(Properties properties, int tier) {
@@ -56,13 +57,32 @@ public class VaultBlock extends EntityBlockBCore {
         return SHAPE;
     }
 
-    /** Which inlay (0-2, left to right seen from the front) a click on the lid at {@code hit} is over. */
-    public static int inlayAt(BlockState state, BlockPos pos, Vec3 hit) {
+    /**
+     * Which inlay (0-2, left to right as you face the vault) a click at {@code hit} on face {@code face} is on, or -1:
+     * only the front face counts (docs/jobs/19-vault-design.md, "Hit areas").
+     */
+    public static int inlayAt(BlockState state, BlockPos pos, Direction face, Vec3 hit) {
         Direction f = state.hasProperty(FACING) ? state.getValue(FACING) : Direction.NORTH;
+        if (face != f) return -1;
         Direction right = f.getCounterClockWise();
         double lx = hit.x - pos.getX() - 0.5, lz = hit.z - pos.getZ() - 0.5;
-        double t = lx * right.getStepX() + lz * right.getStepZ();
-        return t < -1.0 / 6 ? 0 : t < 1.0 / 6 ? 1 : 2;
+        double x = 8 + 16 * (lx * right.getStepX() + lz * right.getStepZ());
+        double y = 16 * (hit.y - pos.getY());
+        return VaultLogic.inlayAt(x, y);
+    }
+
+    /** Block events (lid, viewers, kit burst, remote shimmer) go to the block entity, on both sides. */
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        var be = level.getBlockEntity(pos);
+        return be != null && be.triggerEvent(id, param);
+    }
+
+    /** A quiet, rare hum while the lid is open (client only). */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (random.nextInt(3) == 0 && level.getBlockEntity(pos) instanceof VaultTile t && t.lidOpenness(level.getGameTime()) > 0.5F)
+            level.playLocalSound(pos, RiftVaults.SOUND_HUM.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.25F, 0.6F, false);
     }
 
     @Override

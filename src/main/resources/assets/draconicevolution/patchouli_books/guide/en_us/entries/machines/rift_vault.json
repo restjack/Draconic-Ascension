@@ -16,12 +16,22 @@
     {
       "type": "patchouli:text",
       "title": "Colours and settings",
-      "text": "Right-click one of the three inlays on the lid with a $(item)Rift Colour Key$() to set that colour (the key is never used up), or use the settings tab. Scope, name, colours and sides change only at the vault itself; scope only by its owner.$(br2)A new key moves the vault, never items. It asks first when a channel with items is left or joined."
+      "text": "Right-click one of the three inlays on its front with a $(item)Rift Colour Key$() to set that colour (the key is never used up), or use the settings tab. Scope, name, colours and sides change only at the vault itself; scope only by its owner.$(br2)A new key moves the vault, never items. It asks first when a channel with items is left or joined."
     },
     {
       "type": "patchouli:text",
       "title": "Tiers and safety",
       "text": "Slots: Drake $(l)60$(), Wyvern $(l)90$(), Draconic $(l)135$(), Chaotic $(l)180$(); stacks x1 / x2 / x4 / x8 (tools stay 1 a slot). A channel has the slots of the highest tier ever placed on it and never shrinks.$(br2)Breaking a vault never drops the items: they stay in the channel, and the vault keeps its key."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The screen",
+      "text": "The search box dims slots that don't match: words match the name, $(l)@mod$() the mod, $(l)#tag$() a tag. $(thing)Sort$() tidies the whole channel; $(thing)Fill$() moves your items into stacks it already has.$(br2)The slot tools keep a slot for one item (slot memory, gold corner) or keep Sort away from it (blue corner). The crafting grid gives back what you leave in it when you close the screen."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Insert whitelist",
+      "text": "In the settings tab: up to 18 items. Pipes and hoppers may only put these into this vault; an empty list lets everything in. Your own clicks are never limited. Like the sides, it changes only at the vault itself."
     },
     {
       "type": "patchouli:text",

@@ -63,6 +63,16 @@ public class VaultTile extends TileBCore implements IInteractTile {
     private boolean accessOk;
     private final VaultSideHandler[] handlers = new VaultSideHandler[7];
 
+    /** Block events for the look (run 2b). */
+    static final int EV_LID = 1, EV_VIEWERS = 2, EV_BURST = 3, EV_REMOTE = 4;
+    /** Server: screens opened at this vault (they open its lid). */
+    private int openers;
+    // client: the look's state, from block events and the update tag
+    private boolean lidOpen;
+    private float lidFrom;
+    private long lidAt = Long.MIN_VALUE / 2, burstAt = Long.MIN_VALUE / 2, remoteAt = Long.MIN_VALUE / 2;
+    private int viewers;
+
     public VaultTile(BlockPos pos, BlockState state) {
         super(RiftVaults.TILE.get(), pos, state);
         tier = state.getBlock() instanceof VaultBlock b ? b.tier : VaultLogic.DRAKE;
@@ -325,6 +335,81 @@ public class VaultTile extends TileBCore implements IInteractTile {
         afterChange();
     }
 
+    // ------------------------------------------------------------------ the look (run 2b): lid, viewers, burst, remote shimmer
+
+    /** Server: a screen was opened at this vault. The first one opens the lid, with the open sound and the rift whoosh. */
+    void viewerOpened() {
+        if (level == null || level.isClientSide() || isRemoved()) return;
+        if (openers++ == 0) {
+            level.playSound(null, worldPosition, RiftVaults.SOUND_OPEN.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.5F, 0.75F);
+            level.playSound(null, worldPosition, RiftVaults.SOUND_WHOOSH.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.25F, 0.6F);
+        }
+        level.blockEvent(worldPosition, getBlockState().getBlock(), EV_LID, openers);
+    }
+
+    /** Server: a screen opened here closed. The last one closes the lid, with a thunk and a soft crystal ring. */
+    void viewerClosed() {
+        if (level == null || level.isClientSide() || isRemoved() || openers <= 0) return;
+        if (--openers == 0) {
+            level.playSound(null, worldPosition, RiftVaults.SOUND_CLOSE.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.5F, 0.7F);
+            level.playSound(null, worldPosition, RiftVaults.SOUND_CHIME.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.4F, 0.6F);
+        }
+        level.blockEvent(worldPosition, getBlockState().getBlock(), EV_LID, openers);
+    }
+
+    /** Server: how many screens are open on this vault's channel changed (the inlays pulse for the others). */
+    void viewersChanged(int n) {
+        if (level != null && !level.isClientSide() && !isRemoved()) level.blockEvent(worldPosition, getBlockState().getBlock(), EV_VIEWERS, n);
+    }
+
+    /** Server: shimmer at this vault (its channel was opened from afar), or the kit burst. */
+    void lookEvent(int event) {
+        if (level != null && !level.isClientSide() && !isRemoved()) level.blockEvent(worldPosition, getBlockState().getBlock(), event, 0);
+    }
+
+    @Override
+    public boolean triggerEvent(int id, int param) {
+        if (id < EV_LID || id > EV_REMOTE) return super.triggerEvent(id, param);
+        if (level != null && level.isClientSide()) {
+            long now = level.getGameTime();
+            switch (id) {
+                case EV_LID -> setLid(param > 0, now);
+                case EV_VIEWERS -> viewers = Math.max(0, param);
+                case EV_BURST -> {
+                    burstAt = now;
+                    VaultEffects.burst(level, worldPosition, tier);
+                }
+                default -> {
+                    remoteAt = now;
+                    VaultEffects.shimmer(level, worldPosition, tier);
+                }
+            }
+        }
+        return true;
+    }
+
+    private void setLid(boolean open, long now) {
+        if (open == lidOpen) return;
+        lidFrom = VaultLogic.lid(lidOpen, lidFrom, now - lidAt);
+        lidAt = now;
+        lidOpen = open;
+    }
+
+    /** Client: the lid's openness (0-1) at {@code time} (game time plus partial tick), the kit burst included. */
+    public float lidOpenness(float time) {
+        return Math.max(VaultLogic.lid(lidOpen, lidFrom, time - lidAt), VaultLogic.burst(time - burstAt));
+    }
+
+    /** Client: screens open on this vault's channel (anywhere). */
+    public int viewers() {
+        return viewers;
+    }
+
+    /** Client: ticks since the last remote-open shimmer. */
+    public float sinceRemote(float time) {
+        return time - remoteAt;
+    }
+
     // ------------------------------------------------------------------ interaction
 
     @Override
@@ -340,6 +425,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
         if (key == null || channelId == null) attach();
         if (key == null || channelId == null) return;
         if (!VaultNetwork.mayUse(p, key)) {
+            p.level().playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.CHEST_LOCKED, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
             p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.locked." + key.scope().id(),
                     VaultNetwork.ownerName(s, key)).withStyle(ChatFormatting.RED));
             return;
@@ -505,6 +591,21 @@ public class VaultTile extends TileBCore implements IInteractTile {
     public void readExtraNBT(CompoundTag tag) {
         super.readExtraNBT(tag);
         tag.getCompound("rv").ifPresent(t -> readData(t, false));
+        // the look's live state, only ever in the update tag (never saved)
+        if (level != null && level.isClientSide() && tag.contains("rv_live")) {
+            int[] live = tag.getIntArray("rv_live").orElse(new int[2]);
+            if (live.length >= 2) {
+                setLid(live[0] > 0, level.getGameTime());
+                viewers = Math.max(0, live[1]);
+            }
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+        CompoundTag t = super.getUpdateTag(provider);
+        t.putIntArray("rv_live", new int[]{openers, channelId == null ? 0 : VaultNetwork.viewers(channelId)});
+        return t;
     }
 
     @Override
