@@ -99,6 +99,15 @@ Two additions:
 
 Part 1 is built in two runs: 2a "safe storage" and 2b "screen and look" (the plan's section 6).
 
+Run 2a's six choices, approved as built (Eli, 2026-12-03):
+
+1. A new vault starts on the placer's Personal white/white/white channel.
+2. Side I/O and export follow rule A, so they change only at the vault.
+3. Vaults always drop (no `survives_explosion`) and are blast resistant.
+4. White keys carry no component and stack.
+5. A number-key swap of two different items with a vault slot does nothing.
+6. `/rift vault move` always takes an owner, with `-` for Public.
+
 ## Not decided yet (propose numbers in step 1)
 
 1. Slots per tier (research proposal: Drake 54, Wyvern 108, Draconic 162, Chaotic 260) and stack multiplier per tier,
