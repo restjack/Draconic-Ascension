@@ -168,3 +168,6 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
   XP toggles and its mob filter, either one's redstone switch, or take or store grinder XP. Anyone else gets "Only
   <owner>'s team can change this machine". One placed by a machine, or from before 1.8.0, belongs to the first player who
   changes a setting. The fuel, weapon and charge slots are unchanged.
+- **Dismantle (run 4b):** sneak + right-click with a wrench no longer picks up blocks that can't be broken (a pedestal's
+  portal) or blocks out of reach. A Fusion Conductor picked up this way now keeps its stored OP on the item, as when
+  broken by hand.

@@ -1,6 +1,12 @@
 package dev.restjack.draconicascension;
 
+import com.brandon3055.brandonscore.api.IDataRetainingTile;
+import com.brandon3055.brandonscore.blocks.BlockBCore;
+import com.brandon3055.brandonscore.utils.ItemNBTHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.Nameable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -24,6 +30,11 @@ import java.util.List;
  * Sneak + right-click any of our blocks with a wrench (anything in {@code #c:tools/wrench}) to pick it up at once:
  * the block goes straight into your inventory with the same drops as breaking it (so settings, stored energy and
  * channels travel with it). Claim / protection mods still get their say through the normal break event.
+ * <p>
+ * Audit L5: unbreakable blocks (destroy speed below 0, such as a pedestal's portal) and blocks out of reach are left
+ * alone (the 26.1 name for canInteractWithBlock is isWithinBlockInteractionRange). A Brandon's Core block whose tile keeps data on its item the Brandon's Core way ({@code saveToItem()}, the
+ * Fusion Conductor's stored OP) gets the same single stack {@code BlockBCore.playerDestroy} would make, because the
+ * loot table (what {@link Block#getDrops} reads) does not copy that data.
  */
 public final class Dismantle {
     private Dismantle() {}
@@ -47,15 +58,36 @@ public final class Dismantle {
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
         if (!player.mayBuild() || !level.mayInteract(player, pos)) return;
+        if (state.getDestroySpeed(level, pos) < 0 || !player.isWithinBlockInteractionRange(pos, 1)) return;
         if (NeoForge.EVENT_BUS.post(new BreakBlockEvent(level, pos, state, player)).isCanceled()) return;
 
         BlockEntity be = level.getBlockEntity(pos);
-        List<ItemStack> drops = Block.getDrops(state, level, pos, be, player, ItemStack.EMPTY);
+        ItemStack kept = retained(state, be);
+        List<ItemStack> drops = kept != null ? List.of(kept) : Block.getDrops(state, level, pos, be, player, ItemStack.EMPTY);
         state.getBlock().playerWillDestroy(level, pos, state, player);
         if (!level.removeBlock(pos, false)) return;
         state.getBlock().destroy(level, pos, state);
         for (ItemStack stack : drops) if (!player.getInventory().add(stack)) player.drop(stack, false);
         var sound = state.getSoundType(level, pos, player);
         level.playSound(null, pos, sound.getBreakSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2F, sound.getPitch() * 0.8F);
+    }
+
+    /** The stack {@code BlockBCore.playerDestroy} makes instead of the loot table's drops, or null when it would not. */
+    private static ItemStack retained(BlockState state, BlockEntity be) {
+        if (!(state.getBlock() instanceof BlockBCore)) return null;
+        ItemStack stack = null;
+        if (be instanceof IDataRetainingTile tile && tile.saveToItem()) {
+            CompoundTag data = new CompoundTag();
+            tile.writeToItemStack(data, true);
+            if (!data.isEmpty()) {
+                stack = new ItemStack(state.getBlock(), 1);
+                ItemNBTHelper.updateCompound(stack, tag -> tag.put(BlockBCore.BC_TILE_DATA_TAG, data));
+            }
+        }
+        if (be instanceof Nameable n && n.hasCustomName()) {
+            if (stack == null) stack = new ItemStack(state.getBlock(), 1);
+            stack.set(DataComponents.CUSTOM_NAME, n.getName());
+        }
+        return stack;
     }
 }
