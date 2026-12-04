@@ -1,7 +1,10 @@
 package dev.restjack.draconicascension.vault;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -17,6 +20,9 @@ import java.util.Objects;
  * raw data is kept by the caller.</li>
  * <li>Each occupied slot pays its item's encoded size into a data budget: a channel limit and a per-item limit. A new
  * slot over either limit is refused.</li>
+ * <li>Slot memory (run 2b): a slot can remember an item. It then takes only that item, stays reserved while empty,
+ * and inserts route that item to it before any plain empty slot.</li>
+ * <li>No-sort slots (run 2b): {@link #sort} leaves them alone (it also leaves memory and locked slots alone).</li>
  * </ul>
  * Not thread-safe: the game only touches it on the server thread.
  */
@@ -38,6 +44,9 @@ public final class VaultModel<K> {
     private int[] counts;
     private long[] bytes;
     private boolean[] locked;
+    /** Slot memory: the item a slot is kept for, or null. Not items: snapshots leave it out. */
+    private Object[] memory;
+    private boolean[] noSort;
     private int multiplier;
     private long channelLimit, itemLimit;
 
@@ -48,6 +57,8 @@ public final class VaultModel<K> {
         counts = new int[n];
         bytes = new long[n];
         locked = new boolean[n];
+        memory = new Object[n];
+        noSort = new boolean[n];
         setLimits(multiplier, channelLimit, itemLimit);
     }
 
@@ -73,7 +84,38 @@ public final class VaultModel<K> {
         counts = Arrays.copyOf(counts, n);
         bytes = Arrays.copyOf(bytes, n);
         locked = Arrays.copyOf(locked, n);
+        memory = Arrays.copyOf(memory, n);
+        noSort = Arrays.copyOf(noSort, n);
         return true;
+    }
+
+    // ------------------------------------------------------------------ slot memory and no-sort
+
+    /** The item this slot is kept for, or null. */
+    @SuppressWarnings("unchecked")
+    public K memory(int slot) {
+        return valid(slot) ? (K) memory[slot] : null;
+    }
+
+    /** Keeps a slot for {@code key} (null forgets). Refused (false) when the slot holds another item or is locked. */
+    public boolean setMemory(int slot, K key) {
+        if (!valid(slot) || locked[slot]) return false;
+        if (key != null && keys[slot] != null && !keys[slot].equals(key)) return false;
+        memory[slot] = key;
+        return true;
+    }
+
+    public boolean noSort(int slot) {
+        return valid(slot) && noSort[slot];
+    }
+
+    public void setNoSort(int slot, boolean on) {
+        if (valid(slot)) noSort[slot] = on;
+    }
+
+    /** May {@code key} go into this slot as far as its memory goes (no memory, or the same item)? */
+    private boolean memoryAllows(int slot, Object key) {
+        return memory[slot] == null || memory[slot].equals(key);
     }
 
     private boolean valid(int slot) {
@@ -107,7 +149,7 @@ public final class VaultModel<K> {
 
     /** Capacity of this slot for {@code key} (0 when locked or holding another item). */
     public int capacity(int slot, K key) {
-        if (!valid(slot) || locked[slot] || key == null) return 0;
+        if (!valid(slot) || locked[slot] || key == null || !memoryAllows(slot, key)) return 0;
         if (keys[slot] != null && !keys[slot].equals(key)) return 0;
         return capacity(key);
     }
@@ -136,7 +178,7 @@ public final class VaultModel<K> {
 
     /** Puts up to {@code amount} of {@code key} into one slot. Returns how many went in. */
     public int insert(int slot, K key, int amount, boolean simulate) {
-        if (key == null || amount <= 0 || !valid(slot) || locked[slot]) return 0;
+        if (key == null || amount <= 0 || !valid(slot) || locked[slot] || !memoryAllows(slot, key)) return 0;
         if (keys[slot] == null) {
             if (budgetRefusal(key) != null) return 0;
             int n = Math.min(amount, capacity(key));
@@ -155,25 +197,43 @@ public final class VaultModel<K> {
         return n;
     }
 
-    /** Puts up to {@code amount} of {@code key} anywhere: slots that hold it first, then empty slots in order. */
+    /**
+     * Puts up to {@code amount} of {@code key} anywhere: slots that hold it first, then empty slots kept for it (slot
+     * memory), then plain empty slots in order. Never into a slot kept for another item.
+     */
     public int insert(K key, int amount, boolean simulate) {
+        return insert(key, amount, simulate, true);
+    }
+
+    /**
+     * "Fill existing stacks": like {@link #insert(Object, int, boolean)} but only into slots that already hold the item
+     * or are kept for it; never starts a plain empty slot.
+     */
+    public int insertExisting(K key, int amount, boolean simulate) {
+        return insert(key, amount, simulate, false);
+    }
+
+    private int insert(K key, int amount, boolean simulate, boolean newSlots) {
         if (key == null || amount <= 0) return 0;
         int left = amount;
         for (int i = 0; i < keys.length && left > 0; i++)
             if (!locked[i] && keys[i] != null && keys[i].equals(key)) left -= insert(i, key, left, simulate);
-        if (simulate && left > 0) {
+        if (left <= 0) return amount;
+        if (simulate) {
             // a simulated insert can't fill the same empty slot twice: count the room of each empty slot once
             if (budgetRefusal(key) != null) return amount - left;
             long free = 0;
-            for (int i = 0; i < keys.length; i++) if (keys[i] == null && !locked[i]) free += capacity(key);
+            for (int i = 0; i < keys.length; i++)
+                if (keys[i] == null && !locked[i] && (key.equals(memory[i]) || newSlots && memory[i] == null)) free += capacity(key);
             return amount - left + (int) Math.min(left, free);
         }
-        for (int i = 0; i < keys.length && left > 0; i++)
-            if (!locked[i] && keys[i] == null) {
-                int n = insert(i, key, left, false);
-                if (n == 0) break; // over the data budget: no other empty slot fits either
-                left -= n;
-            }
+        for (int pass = 0; pass < (newSlots ? 2 : 1) && left > 0; pass++)
+            for (int i = 0; i < keys.length && left > 0; i++)
+                if (!locked[i] && keys[i] == null && (pass == 0 ? key.equals(memory[i]) : memory[i] == null)) {
+                    int n = insert(i, key, left, false);
+                    if (n == 0) return amount - left; // over the data budget: no other empty slot fits either
+                    left -= n;
+                }
         return amount - left;
     }
 
@@ -221,7 +281,7 @@ public final class VaultModel<K> {
 
     /** Whether a player may put {@code key} into this slot by hand (same item, or empty and within the data budget). */
     public boolean mayPlace(int slot, K key) {
-        if (!valid(slot) || locked[slot] || key == null) return false;
+        if (!valid(slot) || locked[slot] || key == null || !memoryAllows(slot, key)) return false;
         if (keys[slot] != null) return keys[slot].equals(key);
         return budgetRefusal(key) == null;
     }
@@ -266,6 +326,50 @@ public final class VaultModel<K> {
         Map<K, Long> m = new LinkedHashMap<>();
         for (int i = 0; i < keys.length; i++) if (keys[i] != null) m.merge((K) keys[i], (long) counts[i], Long::sum);
         return m;
+    }
+
+    /**
+     * Sorts the channel in one go: every item in the sortable slots (not locked, not kept by slot memory, not marked
+     * no-sort) is gathered by kind, merged and laid out again in {@code order}, filling those same slots from the first.
+     * Each kind ends up in as few slots as it can (a slot holds its capacity, or more when it already held more after a
+     * config change), so it always fits. Nothing else moves. Returns true when the layout changed.
+     */
+    @SuppressWarnings("unchecked")
+    public boolean sort(Comparator<K> order) {
+        List<Integer> slots = new ArrayList<>();
+        Map<K, long[]> kinds = new LinkedHashMap<>(); // total, biggest slot
+        for (int i = 0; i < keys.length; i++) {
+            if (locked[i] || memory[i] != null || noSort[i]) continue;
+            slots.add(i);
+            if (keys[i] == null) continue;
+            long[] t = kinds.computeIfAbsent((K) keys[i], k -> new long[2]);
+            t[0] += counts[i];
+            t[1] = Math.max(t[1], counts[i]);
+        }
+        List<K> sorted = new ArrayList<>(kinds.keySet());
+        sorted.sort(order);
+        List<Object> newKeys = new ArrayList<>();
+        List<Integer> newCounts = new ArrayList<>();
+        for (K k : sorted) {
+            long[] t = kinds.get(k);
+            long chunk = Math.max(capacity(k), t[1]);
+            for (long left = t[0]; left > 0; left -= chunk) {
+                newKeys.add(k);
+                newCounts.add((int) Math.min(left, chunk));
+            }
+        }
+        if (newKeys.size() > slots.size()) return false; // cannot happen (each kind needs no more slots than before)
+        boolean changed = false;
+        for (int j = 0; j < slots.size(); j++) {
+            int i = slots.get(j);
+            Object k = j < newKeys.size() ? newKeys.get(j) : null;
+            int c = j < newKeys.size() ? newCounts.get(j) : 0;
+            if (!java.util.Objects.equals(keys[i], k) || counts[i] != c) changed = true;
+            keys[i] = k;
+            counts[i] = c;
+            bytes[i] = k == null ? 0 : Math.max(0, items.bytes((K) k));
+        }
+        return changed;
     }
 
     public Snapshot snapshot() {

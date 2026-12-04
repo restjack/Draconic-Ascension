@@ -31,12 +31,15 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * locked: nothing is ever dropped silently.
  */
 public final class VaultItems extends SavedData {
-    static final int VERSION = 1;
+    /** 1: items. 2 (run 2b): plus slot memory ({@code memory}) and no-sort slots ({@code no_sort}); a version 1 file has neither and loads as is. */
+    static final int VERSION = 2;
 
     final UUID id;
     final VaultModel<ItemResource> model;
     /** Raw saved entries of locked slots, written back as they were. */
     private final Map<Integer, CompoundTag> raw = new TreeMap<>();
+    /** Slot memory entries whose item could not be read, written back unchanged (the slot itself works as unkept). */
+    private final Map<Integer, CompoundTag> rawMemory = new TreeMap<>();
 
     /** What the model needs from an ItemResource: its max stack and its encoded size (cached per kind of item). */
     static final class Items implements VaultModel.Items<ItemResource> {
@@ -116,6 +119,27 @@ public final class VaultItems extends SavedData {
                 model.set(slot, r, count);
             }
         });
+        int version = tag.getIntOr("version", 1);
+        if (version > VERSION) DraconicAscension.LOG.warn("Rift Vault channel {} is version {}, newer than this mod's {}; reading what it knows", id, version, VERSION);
+        // version 2: slot memory and no-sort slots (settings, not items)
+        tag.getList("memory").ifPresent(l -> {
+            for (int i = 0; i < l.size(); i++) {
+                CompoundTag e = l.getCompoundOrEmpty(i);
+                int slot = e.getIntOr("slot", -1);
+                if (slot < 0 || slot >= model.size()) continue;
+                ItemResource r = null;
+                Tag item = e.get("item");
+                if (item != null) {
+                    try {
+                        r = ItemResource.CODEC.parse(ops, item).result().orElse(null);
+                    } catch (RuntimeException ex) {
+                        r = null;
+                    }
+                }
+                if (r == null || r.isEmpty() || !model.setMemory(slot, r)) rawMemory.put(slot, e.copy());
+            }
+        });
+        for (int slot : tag.getIntArray("no_sort").orElse(new int[0])) model.setNoSort(slot, true);
     }
 
     private CompoundTag save(HolderLookup.Provider registries) {
@@ -146,6 +170,25 @@ public final class VaultItems extends SavedData {
             l.add(e);
         }
         t.put("items", l);
+        ListTag mem = new ListTag();
+        java.util.List<Integer> noSort = new java.util.ArrayList<>();
+        for (int i = 0; i < model.size(); i++) {
+            if (model.noSort(i)) noSort.add(i);
+            ItemResource m = model.memory(i);
+            if (m == null) {
+                CompoundTag e = rawMemory.get(i);
+                if (e != null) mem.add(e.copy());
+                continue;
+            }
+            var enc = encode(m, ops);
+            if (enc.isEmpty()) continue;
+            CompoundTag e = new CompoundTag();
+            e.putInt("slot", i);
+            e.put("item", enc.get());
+            mem.add(e);
+        }
+        if (!mem.isEmpty()) t.put("memory", mem);
+        if (!noSort.isEmpty()) t.putIntArray("no_sort", noSort.stream().mapToInt(Integer::intValue).toArray());
         return t;
     }
 
@@ -178,6 +221,12 @@ public final class VaultItems extends SavedData {
             return null;
         }
         return storage.computeIfAbsent(type);
+    }
+
+    /** A slot's memory was set or cleared by a player: an unreadable old entry for it is dropped. */
+    void memoryChanged(int slot) {
+        rawMemory.remove(slot);
+        setDirty();
     }
 
     public void changed() {

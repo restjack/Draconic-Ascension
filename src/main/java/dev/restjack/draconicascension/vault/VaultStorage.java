@@ -20,6 +20,8 @@ public final class VaultStorage extends SnapshotJournal<VaultModel.Snapshot> imp
     private final MinecraftServer server;
     /** Bumped when the slots change (resize) or the channel goes away: open menus see it and close. */
     private int generation;
+    /** Bumped when slot memory or no-sort changes: open menus send the new settings. */
+    private int slotSettings;
     private boolean dead;
 
     VaultStorage(UUID id, VaultItems items, MinecraftServer server) {
@@ -156,6 +158,59 @@ public final class VaultStorage extends SnapshotJournal<VaultModel.Snapshot> imp
         else items.model.set(index, ItemResource.of(stack), stack.getCount());
         changed();
         return true;
+    }
+
+    // ------------------------------------------------------------------ run 2b: sort, fill existing, slot settings
+
+    /**
+     * "Fill existing stacks": puts {@code amount} only into slots that already hold the item or are kept for it (slot
+     * memory). Part of a transaction like any insert.
+     */
+    int insertExisting(ItemResource resource, int amount, TransactionContext tx) {
+        if (resource.isEmpty() || amount <= 0 || !mayChange()) return 0;
+        if (items.model.insertExisting(resource, amount, true) <= 0) return 0;
+        updateSnapshots(tx);
+        return items.model.insertExisting(resource, amount, false);
+    }
+
+    /**
+     * Sorts the whole channel at once, on the server thread, never while a transaction on it is open (so a pipe's
+     * pending change can't be rolled back over a sorted layout). Memory, no-sort and locked slots stay put.
+     */
+    boolean sort(java.util.Comparator<ItemResource> order) {
+        if (!mayChange() || isInTransaction()) return false;
+        boolean moved = items.model.sort(order);
+        if (moved) changed();
+        return moved;
+    }
+
+    /** Keeps a slot for an item (null forgets). False when refused: another item is in it, or it is locked. */
+    boolean setMemory(int slot, ItemResource key) {
+        if (!mayChange() || isInTransaction()) return false;
+        if (!items.model.setMemory(slot, key == null || key.isEmpty() ? null : key)) return false;
+        items.memoryChanged(slot);
+        slotSettings++;
+        return true;
+    }
+
+    boolean setNoSort(int slot, boolean on) {
+        if (!mayChange() || slot < 0 || slot >= size()) return false;
+        items.model.setNoSort(slot, on);
+        items.changed();
+        slotSettings++;
+        return true;
+    }
+
+    public int slotSettings() {
+        return slotSettings;
+    }
+
+    public ItemResource memory(int slot) {
+        return items.model.memory(slot);
+    }
+
+    public boolean noSort(int slot) {
+        return items.model.noSort(slot);
     }
 
     void changed() {

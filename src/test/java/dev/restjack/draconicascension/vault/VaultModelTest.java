@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.vault;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -175,7 +176,7 @@ class VaultModelTest {
             for (int step = 0; step < 2000; step++) {
                 String k = kinds.get(r.nextInt(kinds.size()));
                 int amount = 1 + r.nextInt(600);
-                switch (r.nextInt(9)) {
+                switch (r.nextInt(11)) {
                     case 0, 1 -> tally.merge(k, (long) m.insert(k, amount, false), Long::sum);
                     case 2 -> tally.merge(k, (long) m.insert(r.nextInt(m.size()), k, amount, false), Long::sum);
                     case 3, 4 -> tally.merge(k, -(long) m.extract(k, amount, false), Long::sum);
@@ -202,6 +203,12 @@ class VaultModelTest {
                             m.set(slot, have, left + take);
                         }
                     }
+                    case 9 -> m.sort(Comparator.naturalOrder());
+                    case 10 -> {
+                        int slot = r.nextInt(m.size());
+                        if (r.nextBoolean()) m.setMemory(slot, r.nextBoolean() ? null : m.key(slot) != null ? m.key(slot) : k);
+                        else m.setNoSort(slot, r.nextBoolean());
+                    }
                     default -> {
                         if (r.nextBoolean()) m.grow(m.size() + r.nextInt(5));
                         else m.setLimits(1 + r.nextInt(8), VaultLogic.DEFAULT_CHANNEL_BYTES, VaultLogic.DEFAULT_ITEM_BYTES);
@@ -216,5 +223,125 @@ class VaultModelTest {
             tally.forEach((k, v) -> { if (v != 0) want.put(k, v); });
             assertEquals(want, new HashMap<>(m.totals()), "seed " + seed);
         }
+    }
+
+    // ------------------------------------------------------------------ run 2b: sort, fill existing, slot memory, no-sort
+
+    @Test
+    void sortSkipsMemoryAndNoSortSlotsAndMovesEveryItemOnce() {
+        VaultModel<String> m = model(10, 1);
+        m.insert(0, "stone", 10, false);
+        m.insert(1, "dirt", 64, false);
+        m.insert(2, "stone", 30, false);
+        m.insert(3, "gold", 5, false);   // no-sort
+        m.setNoSort(3, true);
+        m.insert(4, "dirt", 3, false);   // memory: kept for dirt
+        m.setMemory(4, "dirt");
+        m.insert(6, "sword", 1, false);
+        m.insert(7, "dirt", 20, false);
+        m.setMemory(9, "pearl");         // empty, kept for pearls
+        Map<String, Long> before = m.totals();
+        var snap = m.snapshot();
+
+        assertTrue(m.sort(Comparator.naturalOrder()));
+
+        assertEquals(before, m.totals(), "totals unchanged");
+        assertEquals(snap.counts()[3], m.count(3), "no-sort slot untouched");
+        assertEquals("gold", m.key(3));
+        assertEquals("dirt", m.key(4), "memory slot untouched");
+        assertEquals(3, m.count(4));
+        assertNull(m.key(9), "empty memory slot stays empty");
+        assertEquals("pearl", m.memory(9));
+        // sortable slots 0, 1, 2, 5, 6, 7, 8 now hold: dirt 64, dirt 20, stone 40, sword, then empty
+        assertEquals("dirt", m.key(0));
+        assertEquals(64, m.count(0));
+        assertEquals("dirt", m.key(1));
+        assertEquals(20, m.count(1));
+        assertEquals("stone", m.key(2));
+        assertEquals(40, m.count(2));
+        assertEquals("sword", m.key(5));
+        assertNull(m.key(6));
+        assertNull(m.key(7));
+        assertFalse(m.sort(Comparator.naturalOrder()), "a sorted channel stays as it is");
+    }
+
+    @Test
+    void sortKeepsOverCapacitySlotsWhole() {
+        VaultModel<String> m = model(4, 8);
+        m.insert(0, "stone", 500, false);
+        m.insert(2, "stone", 300, false);
+        m.setLimits(1, VaultLogic.DEFAULT_CHANNEL_BYTES, VaultLogic.DEFAULT_ITEM_BYTES); // now 64 a slot
+        assertTrue(m.sort(Comparator.naturalOrder()));
+        assertEquals(800, m.totalItems());
+        assertEquals(500, m.count(0), "chunk = the biggest slot it had, so it still fits");
+        assertEquals(300, m.count(1));
+        assertNull(m.key(2));
+    }
+
+    @Test
+    void lockedSlotsAreNotSorted() {
+        VaultModel<String> m = model(4, 1);
+        m.lock(0, 7, 100);
+        m.insert(3, "stone", 5, false);
+        m.sort(Comparator.naturalOrder());
+        assertTrue(m.isLocked(0));
+        assertEquals(7, m.count(0));
+        assertEquals("stone", m.key(1));
+        assertEquals(12, m.totalItems());
+    }
+
+    @Test
+    void fillExistingOnlyTopsUpWhatIsThere() {
+        VaultModel<String> m = model(5, 1);
+        m.insert(1, "stone", 60, false);
+        m.setMemory(3, "dirt");
+        assertEquals(4, m.insertExisting("stone", 10, true));
+        assertEquals(4, m.insertExisting("stone", 10, false), "only the room left in the stone slot");
+        assertEquals(64, m.count(1));
+        assertEquals(0, m.insertExisting("gold", 10, false), "nothing holds gold: no new slot");
+        assertEquals(64, m.insertExisting("dirt", 100, true), "an empty slot kept for dirt counts as existing");
+        assertEquals(64, m.insertExisting("dirt", 100, false));
+        assertEquals("dirt", m.key(3));
+        assertEquals(128, m.totalItems());
+    }
+
+    @Test
+    void memorySlotsTakeOnlyTheirItemAndAreFilledFirst() {
+        VaultModel<String> m = model(4, 1);
+        m.setMemory(2, "dirt");
+        assertEquals(0, m.insert(2, "stone", 5, false), "kept for dirt");
+        assertFalse(m.mayPlace(2, "stone"));
+        assertTrue(m.mayPlace(2, "dirt"));
+        assertEquals(0, m.capacity(2, "stone"));
+        assertEquals(10, m.insert("stone", 10, false));
+        assertNull(m.key(2), "stone went round the dirt slot");
+        assertEquals("stone", m.key(0));
+        assertEquals(70, m.insert("dirt", 70, false));
+        assertEquals(64, m.count(2), "dirt goes to its kept slot before a plain empty one");
+        assertEquals("dirt", m.key(1));
+        assertEquals(6, m.count(1));
+        // emptied, the slot stays kept
+        m.extract(2, "dirt", 64, false);
+        assertNull(m.key(2));
+        assertEquals("dirt", m.memory(2));
+        // a simulated insert sees the kept slot too, and only for its own item
+        m.insert(3, "gold", 64, false);
+        assertEquals(64 - 10, m.insert("stone", 64, true), "stone: only room in its own slot");
+        assertEquals(58 + 64, m.insert("dirt", 200, true));
+    }
+
+    @Test
+    void memoryCannotBeSetOverAnotherItem() {
+        VaultModel<String> m = model(2, 1);
+        m.insert(0, "stone", 5, false);
+        assertFalse(m.setMemory(0, "dirt"));
+        assertTrue(m.setMemory(0, "stone"));
+        assertTrue(m.setMemory(0, null));
+        assertNull(m.memory(0));
+        m.setNoSort(1, true);
+        assertTrue(m.noSort(1));
+        m.grow(4);
+        assertTrue(m.noSort(1), "grow keeps the slot settings");
+        assertFalse(m.noSort(3));
     }
 }
