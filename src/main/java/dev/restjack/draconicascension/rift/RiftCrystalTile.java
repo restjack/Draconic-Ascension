@@ -163,17 +163,40 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     public long available() {
         if (tier() == RiftLogic.CREATIVE && mode != RiftLogic.MODE_OUT) return rate();
         long a = mode == RiftLogic.MODE_BOTH ? RiftLogic.bothAvailable(stored(), cap()) : stored();
+        rollTick();
         return Math.max(0, Math.min(a, rate() - tickSent));
     }
 
     public long want() {
         long w = mode == RiftLogic.MODE_BOTH ? RiftLogic.bothWant(stored(), cap()) : cap() - stored();
+        rollTick();
         return Math.max(0, Math.min(w, rate() - tickGot));
     }
 
+    /**
+     * The per-tick budget belongs to a game tick, not to this tile's tick (audit L24): the engine and RiftApi draws
+     * share one rate per game tick, whichever runs first.
+     */
+    private long tickStamp = Long.MIN_VALUE;
+
+    private void rollTick() {
+        long now = level == null ? 0 : level.getGameTime();
+        if (now == tickStamp) return;
+        tickStamp = now;
+        tickSent = tickGot = 0;
+    }
+
+    /** The level's id as text, kept: end() runs for every member every tick (audit L12). */
+    private String dimId;
+    private net.minecraft.world.level.Level dimFor;
+
     public RiftLogic.End end() {
         BlockPos p = worldPosition;
-        return new RiftLogic.End(level.dimension().identifier().toString(), p.getX(), p.getY(), p.getZ(), tier(), upgrade, surge > 0);
+        if (dimFor != level) {
+            dimFor = level;
+            dimId = level.dimension().identifier().toString();
+        }
+        return new RiftLogic.End(dimId, p.getX(), p.getY(), p.getZ(), tier(), upgrade, surge > 0);
     }
 
     public int priority() { return priority; }
@@ -207,11 +230,13 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     }
 
     void engineSent(long x) {
+        rollTick();
         tickSent += x;
         secSent += x;
     }
 
     void engineGot(long x) {
+        rollTick();
         tickGot += x;
         secGot += x;
     }
@@ -331,7 +356,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         super.tick();
         if (level != null && level.isClientSide()) clientTick.accept(this);
         if (!(level instanceof ServerLevel sl)) return;
-        tickSent = tickGot = 0;
         if (surge > 0 || surgeCooldown > 0) {
             int[] s = RiftLogic.surgeTick(surge, surgeCooldown);
             boolean ended = surge > 0 && s[0] == 0;
@@ -651,9 +675,12 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         RiftTickets.release(sl, worldPosition); // no longer counts toward the owner's chunk cap
         RiftChannel ch = RiftEngine.INSTANCE.channel(channel);
         RiftEngine.INSTANCE.unindex(this);
-        if (online && ch != null) RiftEngine.INSTANCE.wentOffline(ch, sl, worldPosition);
+        if (online && ch != null && !broken) RiftEngine.INSTANCE.wentOffline(ch, sl, worldPosition); // a break is not "offline" (audit L24)
         online = false;
     }
+
+    /** Set by {@link #onBroken}, which runs before the removal's {@link #unloaded}. */
+    private boolean broken;
 
     /** Removed by anything (player, explosion, /setblock, machines; not chunk unload): see {@link #onBroken} (audit #8). */
     @Override
@@ -665,6 +692,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     /** Broken (not unloaded): leave the channel's member list, give back the chunk ticket. */
     void onBroken() {
         if (!(level instanceof ServerLevel sl)) return;
+        broken = true;
         net.minecraft.world.Containers.dropContents(sl, worldPosition, slots);
         RiftMembers.leave(this, sl, null);
         RiftTickets.set(sl, worldPosition, false);

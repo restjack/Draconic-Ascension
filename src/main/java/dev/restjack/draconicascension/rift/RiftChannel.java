@@ -35,6 +35,8 @@ public final class RiftChannel {
     public int rr, idle, signal, nanosAvg;
     /** Source x sink pairs in the last plan (not saved): what the engine's work limit charges for this channel (audit #15). */
     public long pairs;
+    /** Engine tick of this channel's last once-a-second pass (not saved; audit L15). */
+    public long lastSecondTick;
     public boolean hadSource, hadPower;
 
     /** A crystal or device on the channel. {@code enabled}: the remote on/off from the network page (#39). */

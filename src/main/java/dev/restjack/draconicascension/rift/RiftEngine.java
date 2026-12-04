@@ -17,6 +17,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -97,9 +98,13 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         index(n, null);
     }
 
-    public List<RiftNode> loaded(UUID channel) {
+    /**
+     * The loaded members, as a read-only view of the live index (audit L12: no copy per call). Callers only read it, and
+     * nothing they call joins, leaves or unloads a node while they iterate.
+     */
+    public Collection<RiftNode> loaded(UUID channel) {
         Set<RiftNode> s = nodes.get(channel);
-        return s == null ? List.of() : new ArrayList<>(s);
+        return s == null ? List.of() : Collections.unmodifiableSet(s);
     }
 
     public boolean isLoaded(String dim, long pos) {
@@ -111,9 +116,12 @@ public final class RiftEngine implements RiftApi.RiftChannels {
     }
 
     public RiftNode node(UUID channel, String dim, long pos) {
-        for (RiftNode n : loaded(channel)) {
+        Set<RiftNode> s = nodes.get(channel);
+        net.minecraft.resources.Identifier id = s == null ? null : net.minecraft.resources.Identifier.tryParse(dim);
+        if (id == null) return null;
+        for (RiftNode n : s) {
             var t = n.riftTile();
-            if (t.getBlockPos().asLong() == pos && t.getLevel().dimension().identifier().toString().equals(dim)) return n;
+            if (t.getBlockPos().asLong() == pos && t.getLevel() != null && t.getLevel().dimension().identifier().equals(id)) return n;
         }
         return null;
     }
@@ -150,7 +158,6 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         if (ids.isEmpty()) return;
         int n = ids.size(), work = 0;
         start = Math.floorMod(start, n);
-        boolean second = ticks % 20 == 0;
         for (int k = 0; k < n; k++) {
             UUID id = ids.get((start + k) % n);
             Set<RiftNode> set = nodes.get(id);
@@ -166,11 +173,16 @@ public final class RiftEngine implements RiftApi.RiftChannels {
                 break;
             }
             work += cost;
+            // each channel keeps its own second, so one the work limit pushed to a later tick still gets it (audit L15)
+            boolean second = ticks - ch.lastSecondTick >= 20;
             long t0 = System.nanoTime();
             signal(ch, set);
             if (ch.idle < t.idleTicks() || second) process(ch, set, t);
             ch.nanosAvg = (int) ((ch.nanosAvg * 15L + (System.nanoTime() - t0)) / 16);
-            if (second) second(ch, set);
+            if (second) {
+                ch.lastSecondTick = ticks;
+                second(ch, set);
+            }
         }
     }
 
