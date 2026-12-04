@@ -332,7 +332,7 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
-- **1.8.0** (unreleased: job 21 audit fixes, runs 1 and 2 of 4)
+- **1.8.0** (unreleased: job 21 audit fixes, runs 1-3 of 4)
   - Chaos Crop: other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer) are
     removed when recipes load, so the crop's OP cost, Crux timer and planter cap can't be skipped.
   - Rift Magnet: the per-magnet "respect claims" switch is gone; the server key `respectClaims` (was
@@ -352,6 +352,13 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
   - Fixed: a possible crash from Ward Crystal spawn checks during world generation.
   - Performance: an idle Fusion Conductor rescans recipes every 5 s instead of every half second; Field Crystals skip
     block entities that take no OP and save only when their targets change.
+  - Frame rate: Field, Ward, Rift and Catalyst crystals, the Compact Energy Core and the Fusion Conductor build their
+    models once and only turn them each frame. Past 40 blocks, Field Crystal and Fusion Conductor arcs, Conductor
+    injector beams and Rift beams are not drawn; past 32 blocks, the Compact Core's swirl shell; past 64 blocks, the
+    Crystal Catalyst's model (its overlay still reaches 160).
+  - Crystal Catalyst overlay: a very big network draws its 4,000 lines nearest you (with a note saying so) instead of
+    all of them; the moving dashes no longer copy every line each frame.
+  - Fixed: a Field Crystal powering more than 32 machines showed no arcs; it now shows the 32 nearest.
 
 - **1.7.4** (2026-12-03)
   - Quests for the 1.7 features in the Draconic Ascension chapter's tier columns: Compact Generator, Pedestal,

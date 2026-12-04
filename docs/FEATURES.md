@@ -123,3 +123,11 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
   (computers); a tablet portal for its holder. Held-open portals and the linger after a close count. Opening one more
   portal over either cap is refused with "Too many chunks loaded by portals" (computers get `chunk_cap`); the refusal is
   logged.
+- **Client, distance detail (run 3):** far block models draw less. Past 40 blocks: Field Crystal power arcs, Fusion
+  Conductor arcs and injector beams, and Rift beams (a link beam stays while any part of it is within 40 blocks). Past
+  32 blocks: the Compact Energy Core's swirl shell (the inner orb and rings stay). Past 64 blocks: the Crystal Catalyst's
+  crystal and map (its world overlay keeps its 160 block range). Closer than that everything looks as before.
+- **`fieldCrystal`, arcs:** with more than 32 machines in range, the 32 nearest the crystal get arcs (before: none).
+- **`catalyst`, overlay:** above 4,000 fixed lines (links, rings, machine boxes), only the 4,000 nearest the player are
+  drawn, picked again after moving 8 blocks, with an action-bar note "showing the nearest 4,000 of N lines" once when
+  that starts. Flow dashes far from the player are left out with them.
