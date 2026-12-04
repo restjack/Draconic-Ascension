@@ -315,6 +315,15 @@ public final class PedestalLogic {
         return respectClaims && claimedByOtherTeam || respectWards && foreignWardLock;
     }
 
+    /**
+     * M1: may this walker go through a portal now? Needs this pedestal's access and no claim or ward lock at the
+     * landing; a return portal also needs its origin pedestal loaded and that pedestal's access.
+     */
+    public static boolean mayWalk(boolean ret, boolean farMayUse, boolean originLoaded, boolean originMayUse, boolean blocked) {
+        if (!farMayUse || blocked) return false;
+        return !ret || originLoaded && originMayUse;
+    }
+
     /** Redstone out of the pedestal: 15 while any portal is loading or open. */
     public static int redstone(boolean anyLoading, boolean anyOpen) {
         return anyLoading || anyOpen ? 15 : 0;

@@ -540,4 +540,22 @@ class PedestalLogicTest {
         assertFalse(PedestalLogic.petsGo(true, false));
         assertFalse(PedestalLogic.petsGo(false, true));
     }
+
+    // ------------------------------------------------------------------ M1: walking through
+
+    @Test
+    void oneWayPortalNeedsAccessAndNoLock() {
+        assertTrue(PedestalLogic.mayWalk(false, true, false, false, false));
+        assertFalse(PedestalLogic.mayWalk(false, false, false, false, false), "no access to this pedestal");
+        assertFalse(PedestalLogic.mayWalk(false, true, false, false, true), "claim or ward at the landing");
+    }
+
+    @Test
+    void returnPortalAlsoNeedsTheOrigin() {
+        assertTrue(PedestalLogic.mayWalk(true, true, true, true, false));
+        assertFalse(PedestalLogic.mayWalk(true, true, true, false, false), "private origin pedestal");
+        assertFalse(PedestalLogic.mayWalk(true, true, false, true, false), "origin not loaded");
+        assertFalse(PedestalLogic.mayWalk(true, false, true, true, false), "no access to the far pedestal");
+        assertFalse(PedestalLogic.mayWalk(true, true, true, true, true), "origin in another team's claim");
+    }
 }

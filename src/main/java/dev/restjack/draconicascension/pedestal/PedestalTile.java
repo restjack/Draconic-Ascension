@@ -125,6 +125,10 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         BlockPos remotePos;
         int remoteId;
         long keepAlive;
+        /** M1 (ret only): the pedestal that asked for this return portal, and who opened its portal (for mobs' checks). */
+        @Nullable ServerLevel originLevel;
+        @Nullable BlockPos originPos;
+        @Nullable UUID originOpener;
 
         Open(int id, int spot, boolean ret) {
             this.id = id;
@@ -488,8 +492,11 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         return worldPosition.relative(f, PedestalLogic.PEDESTAL_POINT_DISTANCE);
     }
 
-    /** A pedestal somewhere opened a portal to us: open a free return portal on our first free spot. 0 = none. */
-    int openReturn(ServerLevel originLevel, BlockPos originFront, float yaw) {
+    /**
+     * A pedestal somewhere opened a portal to us: open a free return portal on our first free spot. 0 = none.
+     * {@code originPos} is that pedestal: walking back needs its access too (M1).
+     */
+    int openReturn(ServerLevel originLevel, BlockPos originPos, BlockPos originFront, float yaw, @Nullable UUID originOpener) {
         ServerLevel sl = server();
         if (sl == null || !PedestalConfig.enabled()) return 0;
         List<PedestalLogic.Spot> spots = layout();
@@ -499,6 +506,9 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             if (!spotFree(cells)) continue;
             Open o = new Open(++nextId == 0 ? ++nextId : nextId, spot.index(), true);
             o.dest = originLevel;
+            o.originLevel = originLevel;
+            o.originPos = originPos.immutable();
+            o.originOpener = originOpener;
             o.x = originFront.getX() + 0.5;
             o.y = originFront.getY();
             o.z = originFront.getZ() + 0.5;
@@ -749,7 +759,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         if (other == null || !other.placed || !other.dim.equals(o.dest.dimension().identifier().toString())) return;
         BlockPos at = BlockPos.of(other.pos);
         if (!o.dest.isLoaded(at) || !(o.dest.getBlockEntity(at) instanceof PedestalTile r)) return;
-        int rid = r.openReturn((ServerLevel) level, front(), facing().getOpposite().toYRot());
+        int rid = r.openReturn((ServerLevel) level, worldPosition, front(), facing().getOpposite().toYRot(), o.opener);
         if (rid == 0) return;
         o.remoteLevel = o.dest;
         o.remotePos = at;
@@ -867,6 +877,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             Open o = byId(ids.get(i));
             if (o == null || o.state != OPEN || !en.isAlive() || en.level() != level) continue;
             if (!PedestalTravel.loaded(o.dest, o.landing)) continue;
+            if (!mayWalk(o, en, t)) continue;
             PedestalData.Entry e = entry();
             if (en instanceof ServerPlayer sp) PedestalTravel.saveBack(sp);
             Entity moved = PedestalTravel.send(en, o.dest, o.landing, o.yaw, o.pitch, t, e == null || e.pets);
@@ -877,6 +888,32 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 if (moved instanceof ServerPlayer arrived) PictureNet.arrived(arrived, id, p.id, p.dim, p.x, p.y, p.z);
             }
         }
+    }
+
+    /**
+     * M1: checked per walker when they go through. A return portal also needs the origin pedestal's access (it must be
+     * loaded), and nobody may land in another team's claim or a foreign ward's teleport lock.
+     */
+    private boolean mayWalk(Open o, Entity en, PedestalLogic.Tuning t) {
+        ServerPlayer sp = en instanceof ServerPlayer p ? p : null;
+        UUID who = sp != null ? sp.getUUID() : o.ret ? o.originOpener : o.opener;
+        PedestalTile origin = null;
+        if (o.ret && o.originLevel != null && o.originPos != null && o.originLevel.isLoaded(o.originPos)
+                && o.originLevel.getBlockEntity(o.originPos) instanceof PedestalTile pt) origin = pt;
+        boolean farMayUse = sp == null || mayUse(who);
+        boolean originMayUse = origin != null && (sp == null || origin.mayUse(who));
+        boolean blocked = PedestalTravel.blocked(o.dest, o.landing, who, t.respectFtbClaims(), t.respectWards());
+        if (PedestalLogic.mayWalk(o.ret, farMayUse, origin != null, originMayUse, blocked)) return true;
+        if (sp != null) {
+            long now = level.getGameTime();
+            if (now - refusedAt.getOrDefault(who, -100L) > 40) {
+                refusedAt.put(who, now);
+                String key = blocked && farMayUse && (!o.ret || originMayUse) ? "walk_blocked" : "no_use";
+                sp.sendOverlayMessage(Component.translatable("msg.draconicascension.dislocator_pedestal." + key).withStyle(ChatFormatting.RED));
+            }
+        }
+        en.setPortalCooldown();
+        return false;
     }
 
     // ------------------------------------------------------------------ points
