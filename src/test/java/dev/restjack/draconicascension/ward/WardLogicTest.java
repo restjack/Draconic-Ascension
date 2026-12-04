@@ -164,4 +164,29 @@ class WardLogicTest {
         assertTrue(presetIs(o, LIST_OFF, PRESET_PEACEFUL));
         assertTrue(presetIs(DEFAULT_OPTS, LIST_OFF, PRESET_BASE));
     }
+
+    @Test
+    void validOptRefusesBadFlags() { // audit L8
+        assertFalse(validOpt(Integer.MIN_VALUE)); // one bit, but negative
+        assertFalse(validOpt(0));
+        assertFalse(validOpt(-1));
+        assertFalse(validOpt(-HOSTILE));
+        assertFalse(validOpt(HOSTILE | PASSIVE));
+        assertFalse(validOpt(OV_HEAT << 1));
+        assertFalse(validOpt(1 << 30));
+        assertFalse(validOpt(OV_HEAT + 1));
+        for (int f = 1; f <= OV_HEAT; f <<= 1) assertTrue(validOpt(f), "flag " + f);
+    }
+
+    @Test
+    void ownTicketGoesAfterTenMinutesStopped() { // audit L22
+        assertTrue(keepOwnTicket(RUN, 0));
+        assertTrue(keepOwnTicket(LOW, 10_000)); // paying: always kept
+        assertTrue(keepOwnTicket(DOWN, 0));
+        assertTrue(keepOwnTicket(DOWN, 599));
+        assertFalse(keepOwnTicket(DOWN, 600));
+        assertTrue(keepOwnTicket(OFF, 599));
+        assertFalse(keepOwnTicket(OFF, 601));
+        assertEquals(600, OWN_TICKET_GRACE);
+    }
 }

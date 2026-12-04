@@ -171,6 +171,11 @@ public final class WardLogic {
         return (opts & flag) != 0;
     }
 
+    /** A single option flag the screen may toggle: one bit, positive, not above the highest flag (audit L8: MIN_VALUE has one bit). */
+    public static boolean validOpt(int f) {
+        return f > 0 && Integer.bitCount(f) == 1 && f <= OV_HEAT;
+    }
+
     // ---------------------------------------------------------------------------------------------- power
 
     public record Row(String key, String rate, long value) {}
@@ -243,6 +248,17 @@ public final class WardLogic {
 
     public static boolean pays(int state) {
         return state == RUN || state == LOW;
+    }
+
+    /** Seconds a ward may sit DOWN or OFF before it lets go of its own chunk's ticket (audit L22: 10 minutes). */
+    public static final int OWN_TICKET_GRACE = 600;
+
+    /**
+     * Does a loading ward keep its own chunk loaded? Always while it pays; DOWN or OFF only for {@link #OWN_TICKET_GRACE}
+     * seconds (time for cable power or the redstone to bring it back), then the ticket goes until the ward is up again.
+     */
+    public static boolean keepOwnTicket(int state, int secondsStopped) {
+        return pays(state) || secondsStopped < OWN_TICKET_GRACE;
     }
 
     /** Whole seconds of draw left in the buffer. */

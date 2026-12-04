@@ -61,6 +61,8 @@ public class WardCrystalTile extends TileCrystalBase {
     private int opts = WardLogic.DEFAULT_OPTS;
     private int listMode = WardLogic.LIST_OFF;
     private final Set<String> mobs = new LinkedHashSet<>();
+    /** {@link #mobs} as entity types, for the spawn hook (audit L13); rebuilt whenever the list changes or loads. */
+    private final Set<EntityType<?>> mobTypes = new java.util.HashSet<>();
     private int redstone = WardLogic.RS_IGNORE;
     private int share = WardLogic.SHARE_TEAM_EDIT;
     private boolean ownerLock;
@@ -76,6 +78,10 @@ public class WardCrystalTile extends TileCrystalBase {
     private int timer;
     private boolean signal;
     private int capRefused;
+    /** Seconds to the next "drop other teams' claimed chunks" pass; 0 = on the first second after load (audit L2). */
+    private int claimCheck;
+    /** Seconds in a row the ward has been DOWN or OFF (saved): the own-chunk ticket goes after 10 minutes (audit L22). */
+    private int stoppedSeconds;
     private int warnTimer;
     /** Buffer right after last second's payment, and what the network put in since (OP per tick). */
     private long lastAfter = -1, netIn;
@@ -212,6 +218,7 @@ public class WardCrystalTile extends TileCrystalBase {
         listMode = WardLogic.clamp(tag.getIntOr("list", listMode), 0, 2);
         mobs.clear();
         for (String s : tag.getStringOr("mobs", "").split(",")) if (!s.isBlank() && mobs.size() < MOBS_MAX) mobs.add(s);
+        rebuildMobTypes();
         redstone = WardLogic.clamp(tag.getIntOr("red", redstone), 0, 2);
         if (sharing) {
             share = WardLogic.clamp(tag.getIntOr("share", share), 0, 2);
@@ -240,6 +247,7 @@ public class WardCrystalTile extends TileCrystalBase {
         opts = WardLogic.DEFAULT_OPTS;
         listMode = WardLogic.LIST_OFF;
         mobs.clear();
+        rebuildMobTypes();
         redstone = WardLogic.RS_IGNORE;
         share = WardLogic.SHARE_TEAM_EDIT;
         ownerLock = false;
@@ -363,6 +371,14 @@ public class WardCrystalTile extends TileCrystalBase {
     }
 
     private void second(ServerLevel sl) {
+        if (claimCheck-- <= 0) {
+            claimCheck = CLAIM_CHECK_SECONDS - 1;
+            if (tuning().respectClaims() && dropClaimed()) {
+                reindex();
+                updateBlock();
+                setChanged();
+            }
+        }
         refreshPower();
         long pay = draw * 20;
         int before = state;
@@ -372,6 +388,9 @@ public class WardCrystalTile extends TileCrystalBase {
         if (WardLogic.pays(state)) opStorage.modifyEnergyStored(-pay);
         lastAfter = opStorage.getEnergyStored();
         if (!active()) clearDone = false;
+        int stoppedBefore = stoppedSeconds;
+        stoppedSeconds = active() ? 0 : (int) Math.min(Integer.MAX_VALUE - 1L, stoppedSeconds + 1L);
+        if (stoppedBefore != stoppedSeconds && (stoppedSeconds == 0 || stoppedSeconds == WardLogic.OWN_TICKET_GRACE)) setChanged();
         if (active() && !clearDone && WardLogic.has(opts, WardLogic.CLEAR)) clearHostiles(sl);
         if (state == WardLogic.LOW && WardLogic.has(opts, WardLogic.WARN) && (before != WardLogic.LOW || ++warnTimer >= 5)) {
             warnTimer = 0;
@@ -382,6 +401,25 @@ public class WardCrystalTile extends TileCrystalBase {
             updateBlock();
             setChanged();
         }
+    }
+
+    private static final int CLAIM_CHECK_SECONDS = 30;
+
+    /**
+     * respectClaims: drop warded (and loaded) chunks another team has claimed since they were painted. The own chunk stays.
+     * Returns true when something was dropped.
+     */
+    private boolean dropClaimed() {
+        long own = WardLogic.key(0, 0);
+        LongArrayList gone = new LongArrayList();
+        for (long k : warded) if (k != own && otherClaim(WardLogic.dx(k), WardLogic.dz(k))) gone.add(k);
+        for (long k : gone) {
+            warded.remove(k);
+            loaded.remove(k);
+        }
+        if (!gone.isEmpty())
+            dev.restjack.draconicascension.DraconicAscension.LOG.info("Ward Crystal at {}: dropped {} chunk(s) another team claimed", worldPosition, gone.size());
+        return !gone.isEmpty();
     }
 
     /** The ward acts (filters, locks, guard) only while it is paying. */
@@ -402,7 +440,7 @@ public class WardCrystalTile extends TileCrystalBase {
         if (!loading()) wanted = new long[0];
         else {
             LongArrayList w = new LongArrayList();
-            w.add(ChunkPos.pack(cx(), cz()));
+            if (WardLogic.keepOwnTicket(state, stoppedSeconds)) w.add(ChunkPos.pack(cx(), cz()));
             if (active()) for (long k : loaded) w.add(ChunkPos.pack(cx() + WardLogic.dx(k), cz() + WardLogic.dz(k)));
             wanted = w.toLongArray();
         }
@@ -440,8 +478,17 @@ public class WardCrystalTile extends TileCrystalBase {
     // ------------------------------------------------------------------ hooks (WardEvents)
 
     public boolean blocksSpawn(EntityType<?> type, int group, int reason, boolean boss) {
-        String id = BuiltInRegistries.ENTITY_TYPE.getKey(type).toString();
-        return WardLogic.blocksSpawn(opts, listMode, mobs.contains(id), group, reason, boss);
+        boolean inList = listMode != WardLogic.LIST_OFF && mobTypes.contains(type);
+        return WardLogic.blocksSpawn(opts, listMode, inList, group, reason, boss);
+    }
+
+    /** The mob list as types; ids not (or no longer) registered are kept in {@link #mobs} but match nothing. */
+    private void rebuildMobTypes() {
+        mobTypes.clear();
+        for (String id : mobs) {
+            Identifier rl = Identifier.tryParse(id);
+            if (rl != null) BuiltInRegistries.ENTITY_TYPE.getOptional(rl).ifPresent(mobTypes::add);
+        }
     }
 
     public void countBlocked(int chunkX, int chunkZ, EntityType<?> type) {
@@ -837,7 +884,7 @@ public class WardCrystalTile extends TileCrystalBase {
             }
             case "opt" -> {
                 int f = msg.get("f").getAsInt();
-                if (Integer.bitCount(f) != 1 || f > WardLogic.OV_HEAT) return null;
+                if (!WardLogic.validOpt(f)) return null;
                 if (f == WardLogic.TP_PLAYER && !t.playerLockAllowed()) return "plock_off";
                 if (f == WardLogic.LOADING && !t.loadingAllowed()) return "load_off_cfg";
                 opts ^= f;
@@ -861,12 +908,14 @@ public class WardCrystalTile extends TileCrystalBase {
                 if (msg.get("v").getAsBoolean()) {
                     if (mobs.size() < MOBS_MAX) mobs.add(id);
                 } else mobs.remove(id);
+                rebuildMobTypes();
                 if (listMode == WardLogic.LIST_OFF) listMode = WardLogic.LIST_DENY;
             }
             case "egg" -> {
                 EntityType<?> type = SpawnEggItem.getType(player.getMainHandItem());
                 if (type == null) return "no_egg";
                 if (mobs.size() < MOBS_MAX) mobs.add(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
+                rebuildMobTypes();
                 if (listMode == WardLogic.LIST_OFF) listMode = WardLogic.LIST_DENY;
             }
             default -> {
@@ -923,6 +972,7 @@ public class WardCrystalTile extends TileCrystalBase {
         tag.putInt("wc_state", state);
         tag.putLong("wc_draw", draw);
         tag.putBoolean("wc_cleared", clearDone);
+        tag.putInt("wc_stopped", stoppedSeconds);
     }
 
     @Override
@@ -949,6 +999,7 @@ public class WardCrystalTile extends TileCrystalBase {
         if (m != null) {
             mobs.clear();
             for (String s : m.split(",")) if (!s.isBlank() && mobs.size() < MOBS_MAX) mobs.add(s);
+            rebuildMobTypes();
         }
         redstone = WardLogic.clamp(tag.getIntOr("wc_red", redstone), 0, 2);
         share = WardLogic.clamp(tag.getIntOr("wc_share", share), 0, 2);
@@ -961,6 +1012,7 @@ public class WardCrystalTile extends TileCrystalBase {
         state = WardLogic.clamp(tag.getIntOr("wc_state", state), 0, 3);
         draw = tag.getLongOr("wc_draw", draw);
         clearDone = tag.getBooleanOr("wc_cleared", clearDone);
+        stoppedSeconds = Math.max(0, tag.getIntOr("wc_stopped", stoppedSeconds));
         if (level instanceof ServerLevel && !isRemoved()) reindex();
     }
 }
