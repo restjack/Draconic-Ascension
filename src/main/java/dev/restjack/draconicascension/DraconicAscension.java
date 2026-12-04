@@ -33,6 +33,7 @@ public final class DraconicAscension {
     public DraconicAscension(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         Config.register(modBus);
+        Installer.setup(container, FMLPaths.GAMEDIR.get(), FMLPaths.CONFIGDIR.get()); // audit L33: packInstaller
         Installer.run(FMLPaths.GAMEDIR.get());
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> Installer.applyDraconicRuntime());
         Retrogen.register(NeoForge.EVENT_BUS);

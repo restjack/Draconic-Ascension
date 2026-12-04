@@ -185,3 +185,8 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
   0 = unlimited; existing lists over 500 keep their points but can't add more). The saved list of a pedestal that was
   broken and not placed again is forgotten after 90 days (its item then starts empty); pedestals broken before 1.8.0
   count from the first start on 1.8.0. The tablet's point limit is unchanged.
+- **Pack installer opt-in (run 4b):** the installer (quest chapters into `config/ftbquests/`, Draconic's
+  `chaosIslandSeparation` = 2000, renaming our old KubeJS scripts) runs only with `packInstaller = true` in
+  `config/draconicascension-startup.toml` (default `false`). Our pack ships the file with `true`; an instance set up by
+  the pack before 1.8.0 (it has `config/draconicascension/backup/` or our quest chapter, and no startup file) gets it
+  written with `true` once at start.

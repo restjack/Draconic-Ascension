@@ -15,9 +15,17 @@ import java.util.regex.Pattern;
 import static dev.restjack.draconicascension.DraconicAscension.LOG;
 
 /**
- * Runs once per game start, from the mod constructor (before Draconic Evolution, see neoforge.mods.toml ordering).
+ * The Draconic Ascension pack's installer: our quest chapter, the Chaos Island spacing in Draconic's config, and our
+ * retired KubeJS scripts. Runs once per game start from the mod constructor, which loads AFTER Draconic Evolution
+ * (neoforge.mods.toml {@code ordering="AFTER"}; the Chaos Island patch lands in the file for the next start, and
+ * {@link #applyDraconicRuntime} sets the live value at world start).
  * Managed files are overwritten whenever they differ from the copy inside this jar, so edit them here, not in game.
  * The previous version of each replaced file is kept in config/draconicascension/backup/.
+ * <p>
+ * Audit L33: off unless {@code packInstaller = true} in {@code config/draconicascension-startup.toml} (a STARTUP
+ * config: NeoForge loads it as soon as it is registered, so the constructor can read it). Our pack ships that file;
+ * an instance the pack set up before 1.8.0 gets it written once ({@link InstallFlag#migrate}). Anyone else using the
+ * mod on its own keeps their quests, configs and scripts as they are.
  */
 final class Installer {
     static final int CHAOS_ISLAND_SEPARATION = 2000; // fits the End world border on our server
@@ -31,7 +39,35 @@ final class Installer {
 
     private Installer() {}
 
+    private static final net.neoforged.neoforge.common.ModConfigSpec.Builder B = new net.neoforged.neoforge.common.ModConfigSpec.Builder();
+    private static final net.neoforged.neoforge.common.ModConfigSpec.BooleanValue PACK_INSTALLER = B
+            .comment("Draconic Ascension pack only: install our quest chapter, set Draconic's chaosIslandSeparation to 2000",
+                    "and retire our old KubeJS scripts at every start. Leave false when using the mod on its own.")
+            .define("packInstaller", false);
+    private static final net.neoforged.neoforge.common.ModConfigSpec SPEC = B.build();
+    private static boolean enabled;
+
+    /** Registers the startup config (writing it once for an older pack instance) and reads the flag. */
+    static boolean setup(net.neoforged.fml.ModContainer container, Path gameDir, Path configDir) {
+        Path toml = configDir.resolve(InstallFlag.FILE);
+        boolean exists = Files.exists(toml);
+        if (InstallFlag.migrate(exists, Files.isDirectory(configDir.resolve("draconicascension/backup")),
+                Files.isRegularFile(configDir.resolve("ftbquests/quests/chapters/draconic_ascension.json5")))) {
+            try {
+                write(toml, InstallFlag.migratedToml().getBytes(StandardCharsets.UTF_8));
+                LOG.info("Found an instance set up by the Draconic Ascension pack: wrote {} with packInstaller = true", InstallFlag.FILE);
+            } catch (IOException e) {
+                LOG.warn("Could not write {}; the pack installer stays off", InstallFlag.FILE, e);
+            }
+        }
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.STARTUP, SPEC, InstallFlag.FILE);
+        enabled = PACK_INSTALLER.get();
+        LOG.info("Pack installer {}", enabled ? "on (packInstaller = true)" : "off (packInstaller = false)");
+        return enabled;
+    }
+
     static void run(Path gameDir) {
+        if (!enabled) return;
         try {
             installFiles(gameDir);
             patchDraconicConfig(gameDir.resolve("config/brandon3055/DraconicEvolution.cfg"));
@@ -82,6 +118,7 @@ final class Installer {
 
     /** Belt and braces for the config patch: sets Draconic's live value in case it read the file first. */
     static void applyDraconicRuntime() {
+        if (!enabled) return;
         try {
             Field f = Class.forName("com.brandon3055.draconicevolution.DEConfig").getField("chaosIslandSeparation");
             if (f.getInt(null) != CHAOS_ISLAND_SEPARATION) {
