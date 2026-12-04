@@ -131,6 +131,60 @@ class GrinderLogicTest {
         assertEquals(totalXp(30), storeLevels(30, 0F, 0, 1_000_000));
     }
 
+    /** The old loop, kept here as the reference for the closed form. */
+    private static long loopTotal(int level) {
+        long t = 0;
+        for (int i = 0; i < level; i++) t += xpForNext(i);
+        return t;
+    }
+
+    @Test
+    void closedFormMatchesTheOldLoop() {
+        long t = 0;
+        for (int level = 0; level <= 20_000; level++) {
+            assertEquals(t, totalXp(level), "level " + level);
+            t += xpForNext(level);
+        }
+        assertEquals(loopTotal(5_000), totalXp(5_000));
+    }
+
+    @Test
+    void levelOfInvertsTotalXp() {
+        for (int level = 0; level <= 20_000; level++) {
+            long xp = totalXp(level);
+            assertEquals(level, levelOf(xp), 1e-9, "level " + level);
+            if (level > 0) {
+                double below = levelOf(xp - 1);
+                assertTrue(below < level && below >= level - 1, "just below level " + level + ": " + below);
+            }
+        }
+        assertEquals(30.5, levelOf(totalXp(30) + xpForNext(30) / 2), 0.01);
+    }
+
+    @Test
+    void hugeRequestsReturnAtOnce() {
+        assertTimeoutPreemptively(java.time.Duration.ofMillis(500), () -> {
+            assertEquals(1_000L, takeLevels(0, 0F, Integer.MAX_VALUE, 1_000));
+            assertEquals(0L, takeLevels(Integer.MAX_VALUE, 0.9F, Integer.MAX_VALUE, 1_000)); // past the exact range: saturates, gives nothing
+            assertEquals(0L, takeLevels(Integer.MAX_VALUE, 0F, 5, 1_000));
+            assertEquals(1_000L, storeLevels(Integer.MAX_VALUE, 0.5F, Integer.MAX_VALUE, 1_000));
+            assertEquals(Long.MAX_VALUE, totalXp(Integer.MAX_VALUE));
+            assertTrue(levelOf(Long.MAX_VALUE) > 0);
+            assertTrue(levelOf(Integer.MAX_VALUE) > 0);
+        });
+    }
+
+    @Test
+    void requestClamp() {
+        assertEquals(0, clampLevels(-5));
+        assertEquals(0, clampLevels(Integer.MIN_VALUE));
+        assertEquals(0, clampLevels(0));
+        assertEquals(10, clampLevels(10));
+        assertEquals(10_000, clampLevels(10_000));
+        assertEquals(10_000, clampLevels(10_001));
+        assertEquals(10_000, clampLevels(Integer.MAX_VALUE));
+    }
+
     @Test
     void numbers() {
         assertEquals("1,234", num(1_234));

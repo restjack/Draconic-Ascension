@@ -497,7 +497,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
 
     /** Server: op (take / store) and levels (n &lt;= 0 = all). */
     private void receiveXpRequest(MCDataInput data, ServerPlayer player) {
-        int op = data.readByte(), levels = data.readInt();
+        int op = data.readByte(), levels = GrinderLogic.clampLevels(data.readInt()); // H2: the client picks the number
         if (op == XP_TAKE) {
             int give = (int) GrinderLogic.takeLevels(player.experienceLevel, player.experienceProgress, levels, xp);
             if (give <= 0) return;

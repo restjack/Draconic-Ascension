@@ -142,23 +142,48 @@ public final class GrinderLogic {
         return clamp((int) (1 + xp * 14 / tank), 1, 15);
     }
 
-    /** XP needed to go from level to level + 1 (vanilla). */
-    public static int xpForNext(int level) {
-        return level >= 30 ? 112 + (level - 30) * 9 : level >= 15 ? 37 + (level - 15) * 5 : 7 + level * 2;
+    /** Most levels the XP request may move at once (H2: the client sends the number). */
+    public static final int MAX_REQUEST_LEVELS = 10_000;
+    /** Above this level {@link #totalXp} saturates at {@code Long.MAX_VALUE} (the exact value would overflow). */
+    public static final long MAX_EXACT_LEVEL = 1_000_000_000L;
+
+    /** The "take / store n levels" count from a packet, clamped to 0..{@link #MAX_REQUEST_LEVELS} (0 = all). */
+    public static int clampLevels(int n) {
+        return clamp(n, 0, MAX_REQUEST_LEVELS);
     }
 
-    /** Total XP points to reach a level from 0. */
-    public static long totalXp(int level) {
-        long t = 0;
-        for (int i = 0; i < level; i++) t += xpForNext(i);
-        return t;
+    /** XP needed to go from level to level + 1 (vanilla). */
+    public static int xpForNext(int level) {
+        long l = Math.max(0, level);
+        return (int) Math.min(Integer.MAX_VALUE, l >= 30 ? 112 + (l - 30) * 9 : l >= 15 ? 37 + (l - 15) * 5 : 7 + l * 2);
+    }
+
+    /** Total XP points to reach a level from 0 (vanilla's closed form; saturates past {@link #MAX_EXACT_LEVEL}). */
+    public static long totalXp(long level) {
+        if (level <= 0) return 0;
+        if (level > MAX_EXACT_LEVEL) return Long.MAX_VALUE;
+        if (level <= 16) return level * level + 6 * level;
+        if (level <= 31) return (5 * level * level - 81 * level + 720) / 2;
+        return (9 * level * level - 325 * level + 4440) / 2;
     }
 
     /** Level reached with this many points from 0, plus the fraction into the next level. */
     public static double levelOf(long xp) {
-        int level = 0;
-        while (xp >= xpForNext(level) && level < 100_000) xp -= xpForNext(level++);
-        return level + (double) xp / xpForNext(level);
+        if (xp <= 0) return 0;
+        double x = xp;
+        double guess = xp < 352 ? -3 + Math.sqrt(9 + x)
+                : xp < 1_507 ? (81 + Math.sqrt(40 * x - 7_839)) / 10
+                : (325 + Math.sqrt(72 * x - 54_215)) / 18;
+        long level = Math.max(0, Math.min(MAX_EXACT_LEVEL, (long) guess));
+        while (level > 0 && totalXp(level) > xp) level--;
+        while (level < MAX_EXACT_LEVEL && totalXp(level + 1) <= xp) level++;
+        long next = xpForNext((int) level);
+        return level + (double) Math.min(xp - totalXp(level), next) / next;
+    }
+
+    private static long satAdd(long a, long b) {
+        long r = a + b;
+        return ((a ^ r) & (b ^ r)) < 0 ? Long.MAX_VALUE : r;
     }
 
     /**
@@ -167,8 +192,8 @@ public final class GrinderLogic {
      */
     public static long takeLevels(int level, float progress, int n, long stored) {
         if (n <= 0) return Math.max(0, stored);
-        long have = totalXp(level) + Math.round(progress * xpForNext(level));
-        long want = totalXp(level + n) - have;
+        long have = satAdd(totalXp(level), Math.round(progress * xpForNext(level)));
+        long want = totalXp((long) level + n) - have;
         return Math.max(0, Math.min(stored, want));
     }
 
@@ -177,8 +202,8 @@ public final class GrinderLogic {
      * all of it), limited by the space left.
      */
     public static long storeLevels(int level, float progress, int n, long space) {
-        long have = totalXp(level) + Math.round(progress * xpForNext(level));
-        int target = n <= 0 ? 0 : Math.max(0, level - n + (progress > 0 ? 1 : 0));
+        long have = satAdd(totalXp(level), Math.round(progress * xpForNext(level)));
+        long target = n <= 0 ? 0 : Math.max(0, (long) level - n + (progress > 0 ? 1 : 0));
         return Math.max(0, Math.min(have - totalXp(target), space));
     }
 
