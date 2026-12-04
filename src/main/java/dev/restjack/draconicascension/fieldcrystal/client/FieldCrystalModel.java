@@ -7,12 +7,15 @@ import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
+import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.brandon3055.draconicevolution.DraconicEvolution;
 import com.brandon3055.draconicevolution.client.DEShaders;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.brandon3055.draconicevolution.client.render.tile.RenderTileEnergyCrystal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.client.CachedGeo;
+import dev.restjack.draconicascension.client.CrystalCache;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -44,10 +47,51 @@ public final class FieldCrystalModel {
     public static final double CRYSTAL_Y = SOCKET_Y + 0.84 * CRYSTAL_SCALE / 2;
 
     private final CCModel crystal;
+    /** Block renderer path (job 21 R1): crystal and ring built once, turned through the pose each frame. */
+    private final CrystalCache cache;
+    private CachedGeo ringGeo;
 
     public FieldCrystalModel(boolean backfaced) {
         CCModel half = new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/crystal_half.obj")).quads().ignoreMtl().parse().get("Crystal");
         crystal = backfaced ? half.backfacedCopy() : half;
+        cache = new CrystalCache(crystal);
+    }
+
+    /** Crystal placement: grows from the socket, upside-down half crystal, turning at DE's I/O crystal speed. */
+    private static Matrix4 crystalMat(float time) {
+        Matrix4 mat = new Matrix4(new PoseStack());
+        mat.translate(0.5, SOCKET_Y - 0.005, 0.5);
+        mat.rotate(180 * MathHelper.torad, new Vector3(1, 0, 0));
+        mat.scale(-CRYSTAL_SCALE);
+        mat.rotate(time / 400F, new Vector3(0, 1, 0)); // DE's I/O crystal speed
+        return mat;
+    }
+
+    /** Ring placement: bobbing over the crystal, tilted, turning. */
+    private static Matrix4f ringMat(float time) {
+        float y = (float) (CRYSTAL_Y + 0.03 + Math.sin(time * 0.045) * 0.03);
+        return new Matrix4f().translate(0.5F, y, 0.5F).rotateY(time * 0.025F).rotateX(0.3F);
+    }
+
+    /** This frame's crystal in its own space (shader parameters set here); place it with {@link #crystalPose}. */
+    public ExtractedModel crystal(int tier, float distance) {
+        float[] c = CRYSTAL[tier];
+        return distance < 1 ? cache.shader(distance, c[0], c[1], c[2])
+                : cache.plain(FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
+    }
+
+    public static Matrix4f crystalPose(float time) {
+        return crystalMat(time).toMatrix4f();
+    }
+
+    /** The steel ring in its own space (static); place it with {@link #ringPose}. */
+    public ExtractedModel ring() {
+        if (ringGeo == null) ringGeo = CachedGeo.capture(b -> ring(b.getBuffer(STEEL), new Matrix4f(), 0.26F, 0.03F, 0.02F));
+        return ringGeo.frame();
+    }
+
+    public static Matrix4f ringPose(float time) {
+        return ringMat(time);
     }
 
     /**
@@ -60,11 +104,7 @@ public final class FieldCrystalModel {
         ccrs.brightness = 240;
         ccrs.overlay = OverlayTexture.NO_OVERLAY;
         ccrs.baseColour = 0xFFFFFFFF;
-        Matrix4 mat = new Matrix4(new PoseStack());
-        mat.translate(0.5, SOCKET_Y - 0.005, 0.5);
-        mat.rotate(180 * MathHelper.torad, new Vector3(1, 0, 0));
-        mat.scale(-CRYSTAL_SCALE);
-        mat.rotate(time / 400F, new Vector3(0, 1, 0)); // DE's I/O crystal speed
+        Matrix4 mat = crystalMat(time);
         float[] c = CRYSTAL[tier];
         if (distance < 1) {
             DEShaders.ENERGY_CRYSTAL.setMipmap(distance);
@@ -77,9 +117,7 @@ public final class FieldCrystalModel {
         DEModelEmission.render(crystal, ccrs, mat);
         ccrs.baseColour = -1;
 
-        float y = (float) (CRYSTAL_Y + 0.03 + Math.sin(time * 0.045) * 0.03);
-        Matrix4f m = new Matrix4f().translate(0.5F, y, 0.5F).rotateY(time * 0.025F).rotateX(0.3F);
-        ring(buffers.getBuffer(STEEL), m, 0.26F, 0.03F, 0.02F);
+        ring(buffers.getBuffer(STEEL), ringMat(time), 0.26F, 0.03F, 0.02F);
     }
 
     /** Flat steel band (outer radius r, width w, half height h), 24 segments, all four sides. */

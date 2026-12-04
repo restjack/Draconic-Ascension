@@ -5,6 +5,8 @@ import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.client.CachedGeo;
+import dev.restjack.draconicascension.client.RenderLod;
 import dev.restjack.draconicascension.fieldcrystal.FieldCrystalTile;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import net.minecraft.client.Minecraft;
@@ -18,18 +20,30 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
+import java.util.Map;
 import java.util.Random;
+import java.util.WeakHashMap;
 
-/** Socket crystal + steel ring (shared model), plus the optional area box and power arcs. */
+/**
+ * Socket crystal + steel ring (shared model), plus the optional area box and power arcs. The crystal and ring are built
+ * once and turned through the pose (job 21 R1); arcs go past {@link RenderLod#ANIMATED} blocks, and above
+ * {@value #ARC_LIMIT} machines only the nearest {@value #ARC_LIMIT} get one (R3).
+ */
 public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTile, FieldCrystalRenderer.State> {
     private static final int ARC_LIMIT = 32;
     private final FieldCrystalModel model = new FieldCrystalModel(false);
 
     public FieldCrystalRenderer(BlockEntityRendererProvider.Context context) {}
 
+    /** Per targets array (the tile keeps one until its targets change): which of them get an arc. */
+    private static final Map<long[], int[]> PICKED = new WeakHashMap<>();
+    private static final Random JITTER = new Random();
+
     public static class State extends BlockEntityRenderState {
-        ExtractedModel geometry;
+        ExtractedModel crystal, ring;
+        Matrix4f crystalMat, ringMat;
         AABB box;
         float[] arcs; // packed x1,y1,z1,x2,y2,z2 per segment, block-local
         int[] arcAlpha;
@@ -51,9 +65,10 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
                 dz = (player == null ? 0 : player.getZ() - (pos.getZ() + 0.5));
         float far = (float) MathHelper.clip(((dx * dx + dy * dy + dz * dz) - 5) / 4096, 0, 1);
 
-        ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        model.emit(capture, tile.getTier(), time, far);
-        state.geometry = capture.finish();
+        state.crystal = model.crystal(tile.getTier(), far);
+        state.crystalMat = FieldCrystalModel.crystalPose(time);
+        state.ring = model.ring();
+        state.ringMat = FieldCrystalModel.ringPose(time);
 
         state.box = null;
         if (tile.showArea()) {
@@ -62,34 +77,46 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
         }
         state.arcs = null;
         long[] targets = tile.targets();
-        if (tile.showArcs() && !tile.blocked() && targets.length > 0 && targets.length <= ARC_LIMIT) {
+        boolean near = RenderLod.within(dx * dx + dy * dy + dz * dz, RenderLod.ANIMATED);
+        if (near && tile.showArcs() && !tile.blocked() && targets.length > 0) {
+            int[] pick = PICKED.computeIfAbsent(targets, t -> pick(t, pos));
             int segs = 4;
-            state.arcs = new float[targets.length * segs * 6];
-            state.arcAlpha = new int[targets.length];
+            state.arcs = new float[pick.length * segs * 6];
+            state.arcAlpha = new int[pick.length];
             float sx = 0.5F, sy = (float) FieldCrystalModel.CRYSTAL_Y, sz = 0.5F;
-            for (int t = 0; t < targets.length; t++) {
+            for (int k = 0; k < pick.length; k++) {
+                int t = pick[k]; // the target's own index: same jitter and pulse as before for 32 or fewer
                 BlockPos p = BlockPos.of(targets[t]);
                 float ex = p.getX() - pos.getX() + 0.5F, ey = p.getY() - pos.getY() + 0.5F, ez = p.getZ() - pos.getZ() + 0.5F;
                 // New jitter four times a second; cheap flicker without per-frame noise.
-                Random r = new Random(targets[t] * 31 + (long) (time / 5));
+                Random r = JITTER;
+                r.setSeed(targets[t] * 31 + (long) (time / 5));
                 float px = sx, py = sy, pz = sz;
                 for (int s = 1; s <= segs; s++) {
                     float f = s / (float) segs, j = s == segs ? 0 : 0.18F;
                     float nx = sx + (ex - sx) * f + (r.nextFloat() - 0.5F) * j, ny = sy + (ey - sy) * f + (r.nextFloat() - 0.5F) * j,
                             nz = sz + (ez - sz) * f + (r.nextFloat() - 0.5F) * j;
-                    int o = (t * segs + s - 1) * 6;
+                    int o = (k * segs + s - 1) * 6;
                     state.arcs[o] = px; state.arcs[o + 1] = py; state.arcs[o + 2] = pz;
                     state.arcs[o + 3] = nx; state.arcs[o + 4] = ny; state.arcs[o + 5] = nz;
                     px = nx; py = ny; pz = nz;
                 }
-                state.arcAlpha[t] = (int) (150 + 100 * Math.abs(Math.sin(time * 0.3 + t)));
+                state.arcAlpha[k] = (int) (150 + 100 * Math.abs(Math.sin(time * 0.3 + t)));
             }
         }
     }
 
+    /** R3: the {@value #ARC_LIMIT} targets nearest the crystal (all of them when there are no more), in their own order. */
+    private static int[] pick(long[] targets, BlockPos pos) {
+        double[] d = new double[targets.length];
+        for (int i = 0; i < targets.length; i++) d[i] = BlockPos.of(targets[i]).distSqr(pos);
+        return RenderLod.nearest(d, ARC_LIMIT);
+    }
+
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (state.geometry != null) state.geometry.submit(poseStack, collector);
+        CachedGeo.submit(poseStack, collector, state.crystal, state.crystalMat);
+        CachedGeo.submit(poseStack, collector, state.ring, state.ringMat);
         AABB box = state.box;
         if (box != null) {
             collector.submitCustomGeometry(poseStack, RenderTypes.lines(), (pose, vc) ->
