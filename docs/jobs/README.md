@@ -29,6 +29,7 @@ One file per builder job, written by the hub. Builder rules: `docs/BUILDER.md`.
 | 13 | `13-render-export.md` | Render export (ShapeExport generic + new screen shots) | dev | queued 2026-11-30, from `release/1.7.0` |
 | 14 | `14-pedestal-riftglass.md` | Pedestal + portal redesign (Riftglass v3) | C | queued 2026-11-30, from `release/1.7.0`; after 13 |
 | 15 | `15-feature-switches.md` | Feature switches: WIP features not craftable until done | dev | queued 2026-11-30, from `release/1.7.0`; after 14 |
+| 20 | `20-de-fork-audit-fixes.md` | Fix the DE fork audit findings + Brandon's Core source gap | fork | queued 2026-12-04, DE from `release/1.7.1`, BC `release/port.5` |
 
 Section D (Crystal Network Map, progression guide pages) has no brief yet.
 
