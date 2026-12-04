@@ -59,7 +59,7 @@ public final class GadgetConfig {
         MAGNET_PER_XP = B.comment("OP for every XP point pulled in.").defineInRange("opPerXp", 100L, 0L, 1_000_000_000L);
         MAGNET_THROW_TICKS = B.comment("Ticks after a player throws an item before the magnet may take it (60 = 3 s).").defineInRange("throwDelayTicks", 60, 0, 1200);
         MAGNET_INTERVAL = B.comment("Ticks between pulls (a lower number reacts faster but costs more server time).").defineInRange("pullIntervalTicks", 5, 1, 100);
-        MAGNET_CLAIMS = B.comment("Allow the 'respect claims and wards' option (each magnet still has its own switch).").define("allowRespectClaims", true);
+        MAGNET_CLAIMS = B.comment("Rift Magnets leave items and XP alone in another team's FTB Chunks claim or active Ward Crystal area, and an unowned magnet in any claimed or warded chunk. Always enforced when true; there is no per-magnet switch.").define("respectClaims", true);
         B.pop();
 
         B.comment("Field Crystal: box size limits, and the toggles (Oxygen keeps players' air full, Food feeds hungry players from food put into the crystal).").push("fieldCrystal");

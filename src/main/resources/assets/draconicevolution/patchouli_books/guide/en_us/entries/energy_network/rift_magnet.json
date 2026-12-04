@@ -14,7 +14,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(thing)Filter$(): off, allow list or deny list, by item id, a whole mod (@create) or a tag (#c:ores). $(thing)Push$() faces send the buffer into a chest or pipe. Take XP from the screen, all of it or one level.$(br2)It ignores items a player threw in the last 3 seconds, and can respect claims and Ward Crystals. Made by Fusion; see JEI."
+      "text": "$(thing)Filter$(): off, allow list or deny list, by item id, a whole mod (@create) or a tag (#c:ores). $(thing)Push$() faces send the buffer into a chest or pipe. Take XP from the screen, all of it or one level.$(br2)It ignores items a player threw in the last 3 seconds, and leaves other teams' claims and Ward Crystal areas alone (a server setting). Made by Fusion; see JEI."
     }
   ]
 }

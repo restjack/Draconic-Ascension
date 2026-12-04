@@ -14,6 +14,16 @@ public final class MagnetLogic {
     /** Liquid XP: 20 mB per XP point, the common rate (Ender IO, Mekanism, Create Enchantment Industry...). */
     public static final int MB_PER_XP = 20;
 
+    /**
+     * M2: may the magnet not pull from this chunk? {@code respect} is the server config. An owned magnet skips another
+     * team's claim and a foreign active ward; an unowned one skips any claimed or warded chunk.
+     */
+    public static boolean forbidden(boolean respect, boolean hasOwner, boolean claimed, boolean ownClaim, boolean anyWard, boolean foreignWard) {
+        if (!respect) return false;
+        if (!hasOwner) return claimed || anyWard;
+        return claimed && !ownClaim || foreignWard;
+    }
+
     public static int clamp(int v, int min, int max) {
         return Math.max(min, Math.min(max, v));
     }

@@ -283,7 +283,7 @@ With CC: Tweaked installed:
 ### Config
 
 All numbers above live in `config/draconicascension-gadgets.toml` (capacities and rates, magnet ranges, tanks, upkeep and
-per-item / per-XP costs, throw delay, pull interval, whether "respect claims" is allowed, Oxygen and Food costs and buffer,
+per-item / per-XP costs, throw delay, pull interval, whether magnets respect claims and wards, Oxygen and Food costs and buffer,
 switches to turn Oxygen or Food off, and the Field Crystal's largest box radius per tier: `fieldCrystal.drakeMaxRadius` ...
 `chaoticMaxRadius`, default 4 / 6 / 8 / 12).
 

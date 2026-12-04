@@ -111,4 +111,29 @@ class MagnetLogicTest {
         assertFalse(MagnetLogic.redstoneAllows(MagnetLogic.RS_HIGH, false));
         assertTrue(MagnetLogic.redstoneAllows(MagnetLogic.RS_LOW, false));
     }
+
+    // ------------------------------------------------------------------ M2: claims and wards
+
+    @Test
+    void ownedMagnetSkipsOtherTeamsClaimsAndWards() {
+        assertFalse(MagnetLogic.forbidden(true, true, false, false, false, false), "wild chunk");
+        assertFalse(MagnetLogic.forbidden(true, true, true, true, false, false), "own team's claim");
+        assertTrue(MagnetLogic.forbidden(true, true, true, false, false, false), "another team's claim");
+        assertFalse(MagnetLogic.forbidden(true, true, false, false, true, false), "own team's ward");
+        assertTrue(MagnetLogic.forbidden(true, true, false, false, true, true), "a foreign ward");
+        assertTrue(MagnetLogic.forbidden(true, true, true, true, true, true), "own claim but a foreign ward");
+    }
+
+    @Test
+    void unownedMagnetSkipsEveryClaimedOrWardedChunk() {
+        assertFalse(MagnetLogic.forbidden(true, false, false, false, false, false), "wild chunk");
+        assertTrue(MagnetLogic.forbidden(true, false, true, false, false, false), "any claim");
+        assertTrue(MagnetLogic.forbidden(true, false, false, false, true, false), "any active ward");
+    }
+
+    @Test
+    void serverConfigOffAllowsEverything() {
+        assertFalse(MagnetLogic.forbidden(false, false, true, false, true, true));
+        assertFalse(MagnetLogic.forbidden(false, true, true, false, true, true));
+    }
 }
