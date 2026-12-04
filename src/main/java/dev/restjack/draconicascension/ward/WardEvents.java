@@ -87,7 +87,7 @@ public final class WardEvents {
         if (e.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL) return;
         Mob mob = e.getEntity();
         ServerLevel level = e.getLevel().getLevel();
-        if (!WardIndex.any(level)) return;
+        if (!onServerThread(level) || !WardIndex.any(level)) return;
         int x = Mth_floor(e.getX()) >> 4, z = Mth_floor(e.getZ()) >> 4;
         WardCrystalTile w = blocker(level, x, z, mob.getType(), e.getSpawnType());
         if (w == null) return;
@@ -99,13 +99,21 @@ public final class WardEvents {
         if (e.isSpawnCancelled()) return;
         Mob mob = e.getEntity();
         ServerLevel level = e.getLevel().getLevel();
-        if (!WardIndex.any(level)) return;
+        if (!onServerThread(level) || !WardIndex.any(level)) return;
         if (mob.hasCustomName() || mob instanceof OwnableEntity o && o.getOwnerReference() != null) return;
         int x = Mth_floor(e.getX()) >> 4, z = Mth_floor(e.getZ()) >> 4;
         WardCrystalTile w = blocker(level, x, z, mob.getType(), e.getSpawnType());
         if (w == null) return;
         e.setSpawnCancelled(true);
         w.countBlocked(x, z, mob.getType());
+    }
+
+    /**
+     * M6: CHUNK_GENERATION spawns fire on worldgen threads, but {@link WardIndex} and the ward tiles are server-thread
+     * only. Those spawns are skipped (the chunk's later natural spawns are still checked).
+     */
+    private static boolean onServerThread(ServerLevel level) {
+        return level.getServer() != null && level.getServer().isSameThread();
     }
 
     private static int Mth_floor(double v) {
