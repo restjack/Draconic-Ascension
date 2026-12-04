@@ -35,7 +35,16 @@ public final class DAClient {
         AutoJoin.register(); // test instances: open a set world from the title screen
         // job 17: the server's pedestal, tablet and chaos crop numbers, kept while playing on it
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(TuningSync.Payload.TYPE, (payload, context) -> TuningSync.receive(payload.json())));
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> TuningSync.clear());
+        // audit L29: one logout listener for the client caches that hold another world's positions or tiles. Run 3's
+        // model caches (CrystalCache, CachedGeo) hold geometry per tier and state, nothing per world, so they stay.
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+            TuningSync.clear();
+            dev.restjack.draconicascension.catalyst.client.CatalystRenderer.clearCache();
+            dev.restjack.draconicascension.catalyst.client.CatalystClient.clear();
+            dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight.clear();
+            dev.restjack.draconicascension.rift.client.RiftBeamFX.clear();
+            dev.restjack.draconicascension.tablet.client.TabletClient.clear();
+        });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerBlockEntityRenderer(DAContent.TILE_FUSION_CONDUCTOR.get(), RenderTileFusionConductor::new);
             e.registerBlockEntityRenderer(DAContent.TILE_CORE_MONITOR.get(), RenderTileCoreMonitor::new);

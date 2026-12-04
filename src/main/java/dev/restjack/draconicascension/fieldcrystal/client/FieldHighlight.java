@@ -44,6 +44,11 @@ public final class FieldHighlight {
 
     private static final List<Mark> MARKS = new ArrayList<>();
 
+    /** Audit L29: forgotten on logout. */
+    public static void clear() {
+        MARKS.clear();
+    }
+
     private FieldHighlight() {}
 
     private static long now() {

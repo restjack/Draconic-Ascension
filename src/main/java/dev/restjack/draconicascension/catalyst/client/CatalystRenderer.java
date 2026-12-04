@@ -140,6 +140,11 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
     }
 
     private static final java.util.Map<BlockPos, Cached> CACHE = new java.util.HashMap<>();
+
+    /** Audit L29: forgotten on logout (positions of another world). */
+    public static void clearCache() {
+        CACHE.clear();
+    }
     /** Catalysts whose "only the nearest lines" note was shown since their overlay went on or got small again. */
     private static final java.util.Set<BlockPos> NOTED = new java.util.HashSet<>();
 

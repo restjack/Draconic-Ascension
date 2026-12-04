@@ -156,6 +156,11 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
         return fx;
     }
 
+    /** Audit L29: forgotten on logout (the particles die with the level; this drops the tiles they point at). */
+    public static void clear() {
+        BEAMS.clear();
+    }
+
     /** Forget crystals that are gone (their beams die on their own). */
     public static void forget(RiftCrystalTile tile) {
         Map<String, RiftBeamFX> mine = BEAMS.remove(tile);

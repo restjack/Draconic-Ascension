@@ -36,6 +36,12 @@ public final class CatalystClient {
     static final Set<BlockPos> OVERLAY = new HashSet<>();
     /** Latest snapshot per Catalyst (screen or overlay), with the client time it arrived. */
     static final Map<BlockPos, JsonObject> LATEST = new HashMap<>();
+
+    /** Audit L29: forgotten on logout. */
+    public static void clear() {
+        LATEST.clear();
+        OVERLAY.clear();
+    }
     private static int poll;
 
     public static void register(IEventBus modBus) {
