@@ -5,6 +5,7 @@ import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.ward.WardCrystalTile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -17,15 +18,20 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
-/** Rose crystal + gyroscope rings (shared model) and the lattice dome. */
+/**
+ * Rose crystal + gyroscope rings (shared model) and the lattice dome. Crystal, rings and dome are built once and turned
+ * through the pose each frame (job 21 R1).
+ */
 public class WardRenderer implements BlockEntityRenderer<WardCrystalTile, WardRenderer.State> {
     private final WardModel model = new WardModel(false);
 
     public WardRenderer(BlockEntityRendererProvider.Context context) {}
 
     public static class State extends BlockEntityRenderState {
-        ExtractedModel geometry;
+        ExtractedModel crystal, ring1, ring2;
+        Matrix4f crystalMat, ring1Mat, ring2Mat, domeMat;
         float[] dome;
         int domeColour;
     }
@@ -44,22 +50,31 @@ public class WardRenderer implements BlockEntityRenderer<WardCrystalTile, WardRe
         double dx = player == null ? 0 : player.getX() - (pos.getX() + 0.5), dy = player == null ? 0 : player.getY() - (pos.getY() + 0.5),
                 dz = player == null ? 0 : player.getZ() - (pos.getZ() + 0.5);
         float far = (float) MathHelper.clip(((dx * dx + dy * dy + dz * dz) - 5) / 4096, 0, 1);
-        ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        model.emit(capture, tile.state(), time, far);
-        state.geometry = capture.finish();
+        state.crystal = model.crystal(tile.state(), time, far);
+        state.crystalMat = WardModel.crystalPose(time);
+        state.ring1 = model.ring1();
+        state.ring1Mat = WardModel.ring1Mat(time);
+        state.ring2 = model.ring2();
+        state.ring2Mat = WardModel.ring2Mat(time);
         state.domeColour = WardModel.domeColour(tile.state(), time / 20F);
-        state.dome = state.domeColour == 0 ? null : WardModel.dome(time);
+        state.dome = state.domeColour == 0 ? null : WardModel.dome();
+        state.domeMat = WardModel.domePose(time);
     }
 
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (state.geometry != null) state.geometry.submit(poseStack, collector);
+        CachedGeo.submit(poseStack, collector, state.crystal, state.crystalMat);
+        CachedGeo.submit(poseStack, collector, state.ring1, state.ring1Mat);
+        CachedGeo.submit(poseStack, collector, state.ring2, state.ring2Mat);
         float[] d = state.dome;
         if (d == null) return;
         int colour = state.domeColour;
+        poseStack.pushPose();
+        poseStack.mulPose(state.domeMat);
         collector.submitCustomGeometry(poseStack, RenderTypes.lines(), (pose, vc) -> {
             for (int o = 0; o < d.length; o += 6) line(vc, pose, d[o], d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5], colour);
         });
+        poseStack.popPose();
     }
 
     private static void line(VertexConsumer vc, PoseStack.Pose pose, float x1, float y1, float z1, float x2, float y2, float z2, int argb) {
