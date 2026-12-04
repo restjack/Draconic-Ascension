@@ -53,6 +53,11 @@ public final class RiftTeams {
         return RiftLogic.mayEdit(RiftEngine.admin(p), owner, p.getUUID(), owner != null && same(p.level().getServer(), owner, p.getUUID()));
     }
 
+    /** The shared visibility rule ({@link RiftLogic#seesAll}) for a block owned by {@code owner}. */
+    public static boolean seesAll(UUID owner, net.minecraft.server.level.ServerPlayer p) {
+        return RiftLogic.seesAll(RiftEngine.admin(p), owner, p.getUUID(), owner != null && same(p.level().getServer(), owner, p.getUUID()));
+    }
+
     public static boolean inTeam(MinecraftServer server, UUID player, UUID team) {
         if (team == null) return false;
         Team t = of(server, player);

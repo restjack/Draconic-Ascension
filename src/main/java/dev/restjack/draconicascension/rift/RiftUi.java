@@ -250,8 +250,10 @@ public final class RiftUi {
             if (rows.size() >= 128) break;
         }
         o.add("net", rows);
-        o.add("hin", longs(ch.histIn));
-        o.add("hout", longs(ch.histOut));
+        if (seeAll) { // the flow history is the channel's too: not for a stranger at the block (audit L6)
+            o.add("hin", longs(ch.histIn));
+            o.add("hout", longs(ch.histOut));
+        }
     }
 
     private static void channelDetail(JsonObject o, RiftChannel ch, ServerPlayer viewer) {

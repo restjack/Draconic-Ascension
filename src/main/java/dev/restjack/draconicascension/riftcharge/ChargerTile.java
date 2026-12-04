@@ -518,7 +518,9 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         o.addProperty("api", !RiftApi.channels().equals(RiftApi.RiftChannels.NONE));
         JsonArray list = new JsonArray();
         var server = viewer.level().getServer();
-        for (Paired c : cards) {
+        o.addProperty("ncards", cards.size());
+        // who paired and their codes: the owner, their team or an op only (audit L6); others see the count
+        if (dev.restjack.draconicascension.rift.RiftTeams.seesAll(owner, viewer)) for (Paired c : cards) {
             JsonObject s = new JsonObject();
             ServerPlayer p = server.getPlayerList().getPlayer(c.owner);
             s.addProperty("u", c.owner.toString());
@@ -727,6 +729,16 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         port.save(tag);
         if (owner != null) tag.putString("rc_owner", owner.toString());
         tag.putString("rc_owner_name", ownerName);
+    }
+
+    /** The block sync carries no cards, codes or owner (audit L6): the client never needs them, the screen asks the server. */
+    @Override
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider provider) {
+        CompoundTag t = super.getUpdateTag(provider);
+        t.remove("rc_cards");
+        t.remove("rc_owner");
+        t.remove("rc_owner_name");
+        return t;
     }
 
     @Override

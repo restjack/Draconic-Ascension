@@ -154,6 +154,11 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter {
         return ownerName;
     }
 
+    /** Full network view (positions, kinds, the overlay): owner, team or op (audit L6). */
+    boolean seesAll(net.minecraft.server.level.ServerPlayer p) {
+        return dev.restjack.draconicascension.rift.RiftTeams.seesAll(owner, p);
+    }
+
     boolean mayEdit(net.minecraft.server.level.ServerPlayer p) {
         return dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, p);
     }

@@ -90,4 +90,37 @@ class CatalystLogicTest {
         assertEquals(3, c[0]); // the Catalyst hangs off the relay
         assertEquals(3, c[5]);
     }
+
+    @Test
+    void limitedViewHasCountsButNoPositions() { // audit L6
+        JsonObject full = sample();
+        full.addProperty("x", 7);
+        full.addProperty("rs", 1);
+        JsonObject lim = CatalystLogic.limited(full);
+        assertTrue(CatalystLogic.isLimited(lim));
+        assertFalse(CatalystLogic.isLimited(full));
+        assertEquals(0, CatalystLogic.nodes(lim).size());
+        assertEquals(0, CatalystLogic.machines(lim).size());
+        assertEquals(0, lim.getAsJsonArray("l").size());
+        assertEquals(0, lim.getAsJsonArray("fl").size());
+        assertFalse(lim.toString().contains("\"p\""), "no coordinates: " + lim);
+        assertFalse(lim.toString().contains("\"k\""), "no block kinds: " + lim);
+        assertEquals(CatalystLogic.totals(full), CatalystLogic.totals(lim)); // totals survive
+        assertEquals(6, lim.get("nn").getAsInt()); // every node but the Catalyst
+        assertEquals(3, lim.get("nm").getAsInt());
+        assertEquals(CatalystLogic.alerts(full).stream().filter(a -> a.severity() >= CatalystLogic.WARN).count(), lim.get("nw").getAsLong());
+        assertEquals(7, lim.get("x").getAsInt()); // the Catalyst's own place and redstone mode stay
+        assertEquals(1, lim.get("rs").getAsInt());
+        assertTrue(CatalystLogic.alerts(lim).isEmpty());
+    }
+
+    @Test
+    void visibilityRule() { // audit L6: owner, team or op see everything; unowned blocks too
+        java.util.UUID owner = new java.util.UUID(1, 1), other = new java.util.UUID(2, 2);
+        assertTrue(dev.restjack.draconicascension.rift.RiftLogic.seesAll(false, owner, owner, false));
+        assertTrue(dev.restjack.draconicascension.rift.RiftLogic.seesAll(false, owner, other, true));
+        assertTrue(dev.restjack.draconicascension.rift.RiftLogic.seesAll(true, owner, other, false));
+        assertTrue(dev.restjack.draconicascension.rift.RiftLogic.seesAll(false, null, other, false));
+        assertFalse(dev.restjack.draconicascension.rift.RiftLogic.seesAll(false, owner, other, false));
+    }
 }

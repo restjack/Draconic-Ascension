@@ -58,9 +58,11 @@ public final class CatalystNet {
                 if (a.equals("red")) {
                     if (tile.edit(player)) tile.cycleRedstone(msg.has("d") ? Integer.signum(msg.get("d").getAsInt()) : 1);
                 } else if (!a.equals("get")) return;
-                JsonObject st = tile.screenState();
-                st.addProperty("edit", tile.mayEdit(player));
-                st.addProperty("owner", tile.ownerName());
+                // owner, their team or an op see the whole network; anyone else status and counts only (audit L6)
+                boolean all = tile.seesAll(player);
+                JsonObject st = all ? tile.screenState() : CatalystLogic.limited(tile.screenState());
+                st.addProperty("edit", all);
+                st.addProperty("owner", all ? tile.ownerName() : "");
                 if (player.connection.hasChannel(Down.TYPE)) PacketDistributor.sendToPlayer(player, new Down(st.toString()));
             } catch (Exception e) {
                 dev.restjack.draconicascension.NetLog.bad("Crystal Catalyst request", player, payload.json(), e);

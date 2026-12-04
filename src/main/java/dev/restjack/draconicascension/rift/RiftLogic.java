@@ -648,6 +648,14 @@ public final class RiftLogic {
     }
 
     /**
+     * Visibility (audit L6): the owner, their team or an op (and anyone, for a block nobody owns yet) see a block's full
+     * data; everyone else gets its status and counts only, with no coordinates, player names or overlay.
+     */
+    public static boolean seesAll(boolean admin, UUID owner, UUID player, boolean sameTeam) {
+        return mayEdit(admin, owner, player, sameTeam);
+    }
+
+    /**
      * Role of a player on a channel: the owner is owner; a listed role (the allow list) wins otherwise, and a listed NONE
      * blocks; members of the owning team (team channel) or of the owner's team (Team / Public channel) are members;
      * anyone is a member of a Public channel.
