@@ -22,6 +22,45 @@ class VaultLogicTest {
         assertEquals(64 * 1024, VaultLogic.DEFAULT_ITEM_BYTES);
     }
 
+    /** Run 2c: the screen shows every slot like Draconic's chest, and scrolls only when the window can't fit. */
+    @Test
+    void gridShowsEverySlotAndScrollsOnlyWhenTheScreenIsTooSmall() {
+        int[][] want = {{15, 4}, {15, 6}, {15, 9}, {18, 10}};
+        for (int t = 0; t < VaultLogic.TIERS; t++) {
+            VaultLogic.Grid g = VaultLogic.grid(VaultLogic.DEFAULT_SLOTS[t], 99, 99);
+            assertEquals(want[t][0], g.columns(), VaultLogic.TIER_NAMES[t]);
+            assertEquals(want[t][1], g.rows(), VaultLogic.TIER_NAMES[t]);
+            assertFalse(g.scrolls(), VaultLogic.TIER_NAMES[t] + " shows every slot");
+            assertEquals(VaultLogic.DEFAULT_SLOTS[t], g.columns() * g.rows(), "whole rows");
+        }
+        // other counts from the config
+        assertEquals(15, VaultLogic.columnsFor(150), "10 rows of 15");
+        assertEquals(17, VaultLogic.columnsFor(165));
+        assertEquals(20, VaultLogic.columnsFor(195));
+        assertEquals(24, VaultLogic.columnsFor(600), "most columns");
+        VaultLogic.Grid big = VaultLogic.grid(600, 99, 12);
+        assertEquals(24, big.columns());
+        assertEquals(25, big.rows());
+        assertTrue(big.scrolls());
+        assertEquals(13, big.maxScroll());
+        // a narrow screen: 15 columns instead of 18, and a short one: rows scroll
+        VaultLogic.Grid narrow = VaultLogic.grid(180, 15, 7);
+        assertEquals(15, narrow.columns());
+        assertEquals(12, narrow.rows());
+        assertEquals(7, narrow.visibleRows());
+        assertEquals(5, narrow.maxScroll());
+        assertEquals(3, VaultLogic.grid(180, 2, 1).visibleRows(), "at least 3 rows");
+        assertEquals(9, VaultLogic.grid(180, 2, 1).columns(), "at least 9 columns");
+        // clicks
+        VaultLogic.Grid g = VaultLogic.grid(180, 99, 99);
+        assertEquals(0, g.slotAt(0, 0, 0, 180));
+        assertEquals(179, g.slotAt(0, 17, 9, 180));
+        assertEquals(-1, g.slotAt(0, 18, 0, 180));
+        assertEquals(-1, VaultLogic.grid(170, 99, 99).slotAt(0, 17, 9, 170), "past the last slot");
+        assertEquals(2 * 15 + 3, narrow.slotAt(2, 3, 0, 180), "scrolled two rows");
+        assertEquals(9, g.row(179));
+    }
+
     @Test
     void sideTable() {
         // mode x export x whitelist

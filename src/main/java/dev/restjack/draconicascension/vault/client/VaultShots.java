@@ -31,7 +31,11 @@ public final class VaultShots {
     public static List<Shot> shots() {
         return List.of(
                 new Shot("rift_vault_drake", () -> screen(VaultLogic.DRAKE, true, false), s -> {}),
+                new Shot("rift_vault_wyvern", () -> screen(VaultLogic.WYVERN, true, false), s -> {}),
+                new Shot("rift_vault_draconic", () -> screen(VaultLogic.DRACONIC, true, false), s -> {}),
                 new Shot("rift_vault_chaotic", () -> screen(VaultLogic.CHAOTIC, true, false), s -> {}),
+                // the fallback: laid out for a 480 x 270 window (GUI scale 4 at 1080p), so Chaotic drops to 15 columns and scrolls
+                new Shot("rift_vault_chaotic_small", () -> small(screen(VaultLogic.CHAOTIC, true, false)), s -> {}),
                 new Shot("rift_vault_search", () -> screen(VaultLogic.WYVERN, true, false, s -> query(s, "@minecraft #logs")), s -> {}),
                 new Shot("rift_vault_craft", () -> screen(VaultLogic.DRACONIC, true, false, VaultShots::craft), s -> {}),
                 new Shot("rift_vault_settings", () -> screen(VaultLogic.DRACONIC, true, true), s -> {}),
@@ -44,11 +48,11 @@ public final class VaultShots {
         return item.builtInRegistryHolder().areComponentsBound() ? new ItemStack(item, count) : ItemStack.EMPTY;
     }
 
-    private static Screen screen(int tier, boolean atBlock, boolean settings) {
+    private static VaultScreen.Screen screen(int tier, boolean atBlock, boolean settings) {
         return screen(tier, atBlock, settings, s -> {});
     }
 
-    private static Screen screen(int tier, boolean atBlock, boolean settings, java.util.function.Consumer<VaultScreen.Screen> extra) {
+    private static VaultScreen.Screen screen(int tier, boolean atBlock, boolean settings, java.util.function.Consumer<VaultScreen.Screen> extra) {
         int slots = VaultLogic.DEFAULT_SLOTS[tier], mult = VaultLogic.DEFAULT_MULTIPLIER[tier];
         Item[] kinds = {Items.COBBLESTONE, Items.STONE, Items.OAK_LOG, Items.BIRCH_LOG, Items.SPRUCE_LOG, Items.IRON_INGOT, Items.GOLD_INGOT,
                 Items.DIAMOND, Items.REDSTONE, Items.COAL, Items.ENDER_PEARL, Items.GLASS, Items.TORCH, Items.BREAD, Items.DIAMOND_SWORD,
@@ -85,8 +89,14 @@ public final class VaultShots {
             ScreenExport.setField(provider(s), VaultScreen.class, "settings", true);
             menu.gridHidden = true;
         }
-        if (tier == VaultLogic.CHAOTIC) menu.scroll = 2;
         extra.accept(s);
+        return s;
+    }
+
+    /** Lays the screen out for a small window (ScreenExport builds it after this). */
+    private static VaultScreen.Screen small(VaultScreen.Screen s) {
+        ScreenExport.setField(provider(s), VaultScreen.class, "forcedScreen", new int[]{480, 270});
+        s.getMenu().scroll = 2;
         return s;
     }
 

@@ -52,26 +52,37 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Const
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
 
 /**
- * Rift Vault screen, 320 x 240 (job 19, run 2a: the plain screen). The channel's grid, 15 columns and 6 rows with a
- * scroll bar (the mouse wheel scrolls too); a settings tab in its place; the channel's numbers bottom left; the status
- * line; the player's inventory bottom right. Style rule: a tooltip on every control, a status message on every click,
- * toggles green when on and grey with a red corner when off.
+ * Rift Vault screen (job 19). Run 2c: sized from the channel, like Draconic's 260-slot chest, so every slot shows at
+ * once: Drake 60 = 15x4, Wyvern 90 = 15x6, Draconic 135 = 15x9, Chaotic 180 = 18x10 ({@link VaultLogic#grid}). Beside the
+ * grid: the channel box, then a column of buttons (settings, sort, fill existing stacks, the crafting 3x3, the two slot
+ * tools). Below: the status line, the player's inventory and the crafting 3x3. The rows scroll (bar and mouse wheel)
+ * only when the window doesn't fit at the current GUI scale; a resize lays it out again. The settings tab covers the
+ * grid and the channel box. Style rule: a tooltip on every control, a status message on every click, toggles green
+ * when on and grey with a red corner when off.
  * <p>
  * Rule A: settings change only when the screen was opened at the vault. Opened remotely, the settings tab says so and
  * shows no controls; the server refuses such changes anyway.
  * <p>
- * Run 2b: a search box in the header (a view filter: slots that don't match are dimmed, nothing moves), and a column of
- * buttons right of the grid: settings, sort, fill existing stacks, the crafting 3x3 (in place of the channel box), and
- * two slot tools (slot memory, no-sort) that make a click on a slot toggle that setting instead of moving items. The
- * settings tab has the vault's insert whitelist (18 boxes).
+ * Search (in the header) is a view filter: slots that don't match are dimmed, nothing moves. The slot tools make a
+ * click on a slot toggle its memory or no-sort mark instead of moving items. The settings tab has the vault's insert
+ * whitelist (18 boxes).
  */
 public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift_vault");
-    private static final int W = 320, H = 240, ROWS = 6, GRID_X = 6, GRID_Y = 16;
+    /** Fixed parts of the layout (GUI pixels). */
+    private static final int PAD = 6, GRID_X = PAD, GRID_Y = 18, BAR = 10, GAP = 4, INFO_W = 144, BUTTON = 18,
+            SIDE_H = 112, STATUS_H = 12, BOTTOM_H = 92, CRAFT_W = 186, CRAFT_H = 91, MIN_ZONE = 270, SCREEN_MARGIN = 4;
+    /** Width and height the window adds around the grid zone and its rows. */
+    private static final int CHROME_W = PAD + GAP + INFO_W + GAP + BUTTON + PAD, CHROME_H = GRID_Y + GAP + STATUS_H + GAP + BOTTOM_H + GAP;
     private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE;
     private static final Direction[] SIDE_ORDER = {Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
+    /** Screen export only (set before the screen is built): lay out as if the window were this size, to show the scrolling fallback. */
+    private int[] forcedScreen;
 
     private VaultMenu menu;
+    private ModularGui gui;
+    private VaultLogic.Grid grid = new VaultLogic.Grid(VaultLogic.COLUMNS, 1, 1);
+    private int width = 320, height = 240;
     private Supplier<Component> flash;
     private long flashUntil;
     private boolean settings;
@@ -113,54 +124,116 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         return VaultLogic.showsControl(VaultLogic.Change.NAME, menu.atBlock);
     }
 
+    // ------------------------------------------------------------------ layout
+
+    /** Grid zone: the grid plus its scroll bar when it scrolls, never narrower than 15 columns (the settings tab needs it). */
+    private int zoneW() {
+        return Math.max(MIN_ZONE, grid.columns() * 18 + (grid.scrolls() ? BAR : 0));
+    }
+
+    /** Height of the band with the grid, the channel box and the buttons. */
+    private int topH() {
+        return Math.max(SIDE_H, grid.visibleRows() * 18);
+    }
+
+    private int infoX() {
+        return GRID_X + zoneW() + GAP;
+    }
+
+    private int buttonsX() {
+        return infoX() + INFO_W + GAP;
+    }
+
+    private int statusY() {
+        return GRID_Y + topH() + GAP;
+    }
+
+    private int bottomY() {
+        return statusY() + STATUS_H + GAP;
+    }
+
+    /** Works out the grid for this window and GUI scale, and the window's size. */
+    private void layout() {
+        int sw = forcedScreen != null ? forcedScreen[0] : gui.scaledScreenWidth();
+        int sh = forcedScreen != null ? forcedScreen[1] : gui.scaledScreenHeight();
+        // the window is never narrower than 15 columns' worth (the settings tab), so only wider grids give way
+        int maxCols = Math.max(VaultLogic.COLUMNS, (sw - 2 * SCREEN_MARGIN - CHROME_W - BAR) / 18);
+        int maxRows = (sh - 2 * SCREEN_MARGIN - CHROME_H) / 18;
+        grid = VaultLogic.grid(menu.slotCount, maxCols, maxRows);
+        menu.columns = grid.columns();
+        menu.visibleRows = grid.visibleRows();
+        menu.scroll = Math.max(0, Math.min(grid.maxScroll(), menu.scroll));
+        width = zoneW() + CHROME_W;
+        height = topH() + CHROME_H;
+        gui.initStandardGui(width, height);
+    }
+
     private static <E extends GuiElement<?>> E place(E e, GuiElement<?> parent, double x, double y, double w, double h) {
         e.constrain(LEFT, relative(parent.get(LEFT), x)).constrain(TOP, relative(parent.get(TOP), y))
                 .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
         return e;
     }
 
+    /** Placed by the layout: each value is read again when the window is laid out anew (a resize). */
+    private static <E extends GuiElement<?>> E at(E e, GuiElement<?> parent, Supplier<Double> x, Supplier<Double> y, Supplier<Double> w, Supplier<Double> h) {
+        e.constrain(LEFT, relative(parent.get(LEFT), x)).constrain(TOP, relative(parent.get(TOP), y))
+                .constrain(WIDTH, dynamic(w)).constrain(HEIGHT, dynamic(h));
+        return e;
+    }
+
+    private static Supplier<Double> d(double v) {
+        return () -> v;
+    }
+
     @Override
     public void buildGui(ModularGui gui, ContainerScreenAccess<VaultMenu> screenAccess) {
-        gui.initStandardGui(W, H);
+        this.gui = gui;
         menu = screenAccess.getMenu();
-        menu.visibleRows = ROWS;
+        layout();
+        gui.onResize(this::layout);
         nameText = view().name();
         GuiElement<?> root = gui.getRoot();
         Component title = gui.getGuiTitle();
-        place(new Label(root, () -> title, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text), root, GRID_X, 4, 158, 10)
+
+        // Header: title, search, theme.
+        at(new Label(root, () -> title, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text), root, d(GRID_X), d(4),
+                () -> (double) (width - GRID_X - 140 - 24 - 8), d(10))
                 .setTooltip(() -> List.of(title.copy(), tr("title.info").withStyle(ChatFormatting.GRAY)));
         GuiTextField.TextField search = TOOLKIT.createTextField(root);
-        place(search.container(), root, 168, 2, 116, 12);
+        at(search.container(), root, () -> (double) (width - 24 - 140), d(2), d(140), d(12));
         search.field().setMaxLength(64).setSuggestion(tr("search.hint"))
                 .setTextState(TextState.create(() -> query, this::setQuery));
         search.container().setTooltip(() -> List.of(tr("search"), tr("search.info").withStyle(ChatFormatting.GRAY),
                 tr("search.info2").withStyle(ChatFormatting.DARK_GRAY)));
+        GuiButton theme = ScreenKit.themeButton(TOOLKIT, root, this::show);
+        at(theme, root, () -> (double) (width - 21), d(3), d(12), d(12));
 
-        // Grid: one row of slots per GuiSlots, moved by the scroll position; rows off screen are hidden and take no clicks.
-        int rows = VaultLogic.rows(menu.slotCount);
-        for (int r = 0; r < rows; r++) {
-            int row = r;
-            int first = r * VaultLogic.COLUMNS;
-            int count = Math.min(VaultLogic.COLUMNS, menu.slotCount - first);
-            GuiSlots slots = new GuiSlots(root, screenAccess, menu.vault, first, count, VaultLogic.COLUMNS)
-                    .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
+        // Grid: one element per channel slot, placed from the grid (columns, scroll); rows off screen are hidden and take no clicks.
+        for (int i = 0; i < menu.slotCount; i++) {
+            int slot = i;
+            GuiSlots one = new GuiSlots(root, screenAccess, menu.vault, slot, 1, 1)
+                    .setSlotTexture(st -> BCGuiTextures.getThemed("slot"))
                     .setSlotOverlay(this::slotOverlay)
-                    .setEnabled(() -> !settings && row >= menu.scroll && row < menu.scroll + ROWS);
-            slots.constrain(LEFT, relative(root.get(LEFT), GRID_X))
-                    .constrain(TOP, relative(root.get(TOP), () -> (double) (GRID_Y + (row - menu.scroll) * 18)));
+                    .setEnabled(() -> !settings && visible(slot));
+            one.constrain(LEFT, relative(root.get(LEFT), () -> (double) (GRID_X + slot % grid.columns() * 18)))
+                    .constrain(TOP, relative(root.get(TOP), () -> (double) (GRID_Y + (grid.row(slot) - menu.scroll) * 18)));
         }
-        new GridWheel(root).constrain(LEFT, relative(root.get(LEFT), GRID_X)).constrain(TOP, relative(root.get(TOP), GRID_Y))
-                .constrain(WIDTH, literal(VaultLogic.COLUMNS * 18)).constrain(HEIGHT, literal(ROWS * 18)).setEnabled(() -> !settings);
+        at(new GridWheel(root), root, d(GRID_X), d(GRID_Y), () -> (double) (grid.columns() * 18), () -> (double) (grid.visibleRows() * 18))
+                .setEnabled(() -> !settings);
 
-        int maxScroll = VaultLogic.maxScroll(menu.slotCount, ROWS);
         var bar = TOOLKIT.vanillaScrollBar(root, Axis.Y);
-        place(bar.container(), root, GRID_X + VaultLogic.COLUMNS * 18 + 2, GRID_Y, 8, ROWS * 18);
-        bar.container().setEnabled(() -> !settings);
-        bar.slider().setSliderState(SliderState.forScrollBar(() -> maxScroll == 0 ? 0D : menu.scroll / (double) maxScroll,
-                p -> menu.scroll = (int) Math.round(Math.max(0, Math.min(1, p)) * maxScroll), () -> Math.min(1D, ROWS / (double) Math.max(1, rows))));
-        bar.container().setTooltip(() -> List.of(tr("scroll"), tr("scroll.info", menu.scroll + 1, Math.min(rows, menu.scroll + ROWS), rows).withStyle(ChatFormatting.GRAY)));
+        at(bar.container(), root, () -> (double) (GRID_X + grid.columns() * 18 + 2), d(GRID_Y), d(8), () -> (double) (grid.visibleRows() * 18));
+        bar.container().setEnabled(() -> !settings && grid.scrolls());
+        bar.slider().setSliderState(SliderState.forScrollBar(() -> grid.maxScroll() == 0 ? 0D : menu.scroll / (double) grid.maxScroll(),
+                p -> menu.scroll = (int) Math.round(Math.max(0, Math.min(1, p)) * grid.maxScroll()),
+                () -> Math.min(1D, grid.visibleRows() / (double) Math.max(1, grid.rows()))));
+        bar.container().setTooltip(() -> List.of(tr("scroll"), tr("scroll.info", menu.scroll + 1, Math.min(grid.rows(), menu.scroll + grid.visibleRows()),
+                grid.rows()).withStyle(ChatFormatting.GRAY), tr("scroll.why").withStyle(ChatFormatting.DARK_GRAY)));
 
-        // Right column: settings tab, theme.
+        // Beside the grid: the channel box, then the buttons.
+        InfoBox info = new InfoBox(root);
+        at(info, root, () -> (double) infoX(), d(GRID_Y), d(INFO_W), () -> (double) topH());
+
         GuiButton tab = TOOLKIT.createFlat3DButton(root, () -> Component.literal(settings ? "▦" : "⚙"))
                 .setTooltip(() -> List.of(tr(settings ? "tab.grid" : "tab.settings"), tr("tab.info").withStyle(ChatFormatting.GRAY)))
                 .onPress(() -> {
@@ -169,10 +242,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                     menu.gridHidden = settings;
                     show(tr(settings ? "tab.settings.done" : "tab.grid.done"));
                 });
-        place(tab, root, W - 24, GRID_Y, 18, 18);
-        GuiButton theme = ScreenKit.themeButton(TOOLKIT, root, this::show);
-        place(theme, root, W - 21, 3, 12, 12);
-
+        button(tab, root, 0);
         GuiButton sort = TOOLKIT.createFlat3DButton(root, () -> Component.literal("↕"))
                 .setTooltip(() -> List.of(tr("sort"), tr("sort.info").withStyle(ChatFormatting.GRAY), tr("sort.info2").withStyle(ChatFormatting.DARK_GRAY)))
                 .onPress(() -> {
@@ -180,7 +250,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                     show(tr("sort.sent"));
                 });
         sort.setEnabled(() -> !settings);
-        place(sort, root, W - 24, GRID_Y + 18, 18, 18);
+        button(sort, root, 1);
         GuiButton fill = TOOLKIT.createFlat3DButton(root, () -> Component.literal("⇧"))
                 .setTooltip(() -> List.of(tr("fill"), tr("fill.info").withStyle(ChatFormatting.GRAY)))
                 .onPress(() -> {
@@ -188,47 +258,52 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                     show(tr("fill.sent"));
                 });
         fill.setEnabled(() -> !settings);
-        place(fill, root, W - 24, GRID_Y + 36, 18, 18);
+        button(fill, root, 2);
         GuiButton craftB = labelToggle(root, "#", () -> craft, () -> {
             craft = !craft;
             menu.craftShown = craft;
             show(tr(craft ? "craft.on" : "craft.off"));
         }, "craft");
         craftB.setEnabled(() -> !settings);
-        place(craftB, root, W - 24, GRID_Y + 54, 18, 18);
+        button(craftB, root, 3);
         GuiButton mem = labelToggle(root, "◆", () -> tool == Tool.MEMORY, () -> setTool(Tool.MEMORY), "memory");
         mem.setEnabled(() -> !settings);
-        place(mem, root, W - 24, GRID_Y + 72, 18, 18);
+        button(mem, root, 4);
         GuiButton ns = labelToggle(root, "✕", () -> tool == Tool.NO_SORT, () -> setTool(Tool.NO_SORT), "no_sort");
         ns.setEnabled(() -> !settings);
-        place(ns, root, W - 24, GRID_Y + 90, 18, 18);
+        button(ns, root, 5);
 
         buildSettings(root);
 
-        // Bottom: status line, the channel's numbers, the player's inventory.
+        // Below: the status line, the player's inventory, the crafting 3x3.
+        at(new StatusLine(root), root, d(GRID_X), () -> (double) statusY(), () -> (double) (width - 2 * PAD), d(STATUS_H));
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
         playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
-        Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_RIGHT, -5, -7);
+        playInv.container().constrain(LEFT, relative(root.get(LEFT), GRID_X)).constrain(TOP, relative(root.get(TOP), () -> (double) (bottomY() + 11)));
         TOOLKIT.playerInvTitle(playInv.container());
-        place(new StatusLine(root), root, GRID_X, GRID_Y + ROWS * 18 + 3, W - 2 * GRID_X, 12);
-        InfoBox info = new InfoBox(root);
-        info.constrain(LEFT, relative(root.get(LEFT), GRID_X)).constrain(TOP, relative(root.get(TOP), GRID_Y + ROWS * 18 + 18))
-                .constrain(RIGHT, relative(playInv.container().get(LEFT), -6)).constrain(BOTTOM, relative(root.get(BOTTOM), -7));
-        info.setEnabled(() -> !craft || settings);
-        buildCraft(root, screenAccess, GRID_X, GRID_Y + ROWS * 18 + 18);
+        buildCraft(root, screenAccess);
     }
 
-    // ------------------------------------------------------------------ run 2b: search, slot tools, crafting
+    private void button(GuiButton b, GuiElement<?> root, int index) {
+        at(b, root, () -> (double) buttonsX(), d(GRID_Y + index * BUTTON), d(BUTTON), d(BUTTON));
+    }
+
+    private boolean visible(int slot) {
+        int row = grid.row(slot);
+        return row >= menu.scroll && row - menu.scroll < grid.visibleRows();
+    }
+
+    // ------------------------------------------------------------------ search, slot tools, crafting
 
     private void setQuery(String q) {
         query = q == null ? "" : q;
         parsed = VaultSearch.parse(query);
         matchCache.clear();
-        if (parsed.isEmpty()) return;
-        // jump to the first row with a match
+        if (parsed.isEmpty() || !grid.scrolls()) return;
+        // scrolling: jump to the first row with a match
         for (int i = 0; i < menu.slotCount; i++) {
             if (matches(i)) {
-                menu.scroll = Math.min(VaultLogic.maxScroll(menu.slotCount, ROWS), i / VaultLogic.COLUMNS);
+                menu.scroll = Math.min(grid.maxScroll(), grid.row(i));
                 return;
             }
         }
@@ -311,31 +386,34 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         return b;
     }
 
-    /** The crafting 3x3, in place of the channel box. It is this screen's own: closing the screen gives it back. */
-    private void buildCraft(GuiElement<?> root, ContainerScreenAccess<VaultMenu> access, int x, int y) {
+    /** The crafting 3x3, right of the inventory. It is this screen's own: closing the screen gives it back. */
+    private void buildCraft(GuiElement<?> root, ContainerScreenAccess<VaultMenu> access) {
         GuiRectangle panel = new GuiRectangle(root).rectangle(BG, EDGE);
-        place(panel, root, x, y, 141, 91);
-        panel.setEnabled(() -> craft && !settings);
+        at(panel, root, d(GRID_X + 162 + 8), () -> (double) bottomY(), d(CRAFT_W), d(CRAFT_H));
+        panel.setEnabled(() -> craft);
         panel.setTooltip(() -> List.of(tr("craft"), tr("craft.info").withStyle(ChatFormatting.GRAY), tr("craft.safe").withStyle(ChatFormatting.GREEN)));
         new Label(panel, () -> tr("craft"), () -> GOLD).constrain(LEFT, relative(panel.get(LEFT), 4)).constrain(TOP, relative(panel.get(TOP), 3))
-                .constrain(WIDTH, literal(130)).constrain(HEIGHT, literal(10));
-        GuiSlots grid = new GuiSlots(panel, access, menu.craft, 3).setSlotTexture(slot -> BCGuiTextures.getThemed("slot"));
-        grid.constrain(LEFT, relative(panel.get(LEFT), 8)).constrain(TOP, relative(panel.get(TOP), 16));
+                .constrain(WIDTH, literal(CRAFT_W - 8)).constrain(HEIGHT, literal(10));
+        GuiSlots grid3 = new GuiSlots(panel, access, menu.craft, 3).setSlotTexture(slot -> BCGuiTextures.getThemed("slot"));
+        grid3.constrain(LEFT, relative(panel.get(LEFT), 8)).constrain(TOP, relative(panel.get(TOP), 16));
         new Label(panel, () -> Component.literal("→"), () -> TEXT).constrain(LEFT, relative(panel.get(LEFT), 70)).constrain(TOP, relative(panel.get(TOP), 38))
                 .constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(10));
         GuiSlots out = GuiSlots.singleSlot(panel, access, menu.craftResult).setSlotTexture(slot -> BCGuiTextures.getThemed("slot"));
         out.constrain(LEFT, relative(panel.get(LEFT), 90)).constrain(TOP, relative(panel.get(TOP), 34));
         new Label(panel, () -> tr("craft.back"), () -> DIM).constrain(LEFT, relative(panel.get(LEFT), 4)).constrain(TOP, relative(panel.get(TOP), 76))
-                .constrain(WIDTH, literal(133)).constrain(HEIGHT, literal(10));
+                .constrain(WIDTH, literal(CRAFT_W - 8)).constrain(HEIGHT, literal(10));
     }
 
     // ------------------------------------------------------------------ settings tab
 
+    /** The settings tab: over the grid zone and the channel box (at least 418 x 112). Its rows' labels are sized to their text. */
     private void buildSettings(GuiElement<?> root) {
         GuiRectangle page = new GuiRectangle(root).rectangle(BG, EDGE);
-        place(page, root, GRID_X, GRID_Y, VaultLogic.COLUMNS * 18 + 10, ROWS * 18);
+        at(page, root, d(GRID_X), d(GRID_Y), () -> (double) (zoneW() + GAP + INFO_W), () -> (double) topH());
         page.setEnabled(() -> settings);
         page.setOpaque(true);
+        Font font = gui.font();
+        int lw = 5 + 6 + Math.max(Math.max(font.width(tr("sides")), font.width(tr("name"))), font.width(tr("colours")));
 
         new Label(page, () -> tr(controls() ? "settings.title" : "settings.remote"), () -> controls() ? GOLD : 0xFFE05555)
                 .constrain(LEFT, relative(page.get(LEFT), 5)).constrain(TOP, relative(page.get(TOP), 4))
@@ -350,12 +428,12 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                     whitelistView = false;
                     show(tr("tab.settings.done"));
                 });
-        place(wlBack, wl, 220, 88, 56, 14);
+        place(wlBack, wl, 5, 92, 56, 14);
         Constraints.bind(box, page);
 
         // Row 1: side I/O, six buttons.
-        new Label(box, () -> tr("sides"), () -> TEXT).constrain(LEFT, relative(box.get(LEFT), 5)).constrain(TOP, relative(box.get(TOP), 20))
-                .constrain(WIDTH, literal(34)).constrain(HEIGHT, literal(10));
+        new Label(box, () -> tr("sides"), () -> TEXT).constrain(LEFT, relative(box.get(LEFT), 5)).constrain(TOP, relative(box.get(TOP), 21))
+                .constrain(WIDTH, literal(lw - 5)).constrain(HEIGHT, literal(10));
         for (int i = 0; i < 6; i++) {
             Direction d = SIDE_ORDER[i];
             int idx = d.get3DDataValue();
@@ -364,24 +442,33 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                             tr("side.info").withStyle(ChatFormatting.GRAY), tr("cycle").withStyle(ChatFormatting.DARK_GRAY)))
                     .onPress(() -> sendSide(idx, false), GuiButton.LEFT_CLICK)
                     .onPress(() -> sendSide(idx, true), GuiButton.RIGHT_CLICK);
-            place(b, box, 40 + i * 41, 18, 40, 14);
+            place(b, box, lw + i * 50, 18, 48, 14);
         }
 
-        // Row 2: export, scope, take over.
+        // Row 2: export, scope, take over, whitelist.
         GuiButton export = toggle(box, () -> view().export(), () -> {
             boolean to = !view().export();
             menu.sendPacketToServer(VaultMenu.PKT_EXPORT, b -> b.writeBoolean(to));
             show(tr(to ? "export.on" : "export.off"));
         }, "export");
         place(export, box, 5, 38, 16, 16);
+        int exportW = font.width(tr("export.label")) + 2;
         new Label(box, () -> tr("export.label"), () -> TEXT).constrain(LEFT, relative(export.get(RIGHT), 3)).constrain(TOP, relative(box.get(TOP), 42))
-                .constrain(WIDTH, literal(52)).constrain(HEIGHT, literal(10));
+                .constrain(WIDTH, literal(exportW)).constrain(HEIGHT, literal(10));
+        int x2 = Math.max(lw, 5 + 16 + 3 + exportW + 8);
         GuiButton scope = TOOLKIT.createFlat3DButton(box, () -> tr("scope.button", VaultNetwork.scopeName(view().scopeEnum())))
                 .setTooltip(() -> scopeTooltip())
                 .onPress(() -> sendScope(false), GuiButton.LEFT_CLICK)
                 .onPress(() -> sendScope(true), GuiButton.RIGHT_CLICK);
         scope.setDisabled(() -> !view().mayScope());
-        place(scope, box, 80, 39, 100, 14);
+        place(scope, box, x2, 39, 110, 14);
+        GuiButton wlOpen = TOOLKIT.createFlat3DButton(box, () -> tr("whitelist.button", menu.whitelist.size(), VaultLogic.WHITELIST_MAX))
+                .setTooltip(() -> List.of(tr("whitelist"), tr("whitelist.info").withStyle(ChatFormatting.GRAY)))
+                .onPress(() -> {
+                    whitelistView = true;
+                    show(tr("whitelist.opened"));
+                });
+        place(wlOpen, box, x2 + 114, 39, 100, 14);
         GuiButton take = TOOLKIT.createFlat3DButton(box, () -> tr("take_over"))
                 .setTooltip(() -> List.of(tr("take_over"), tr("take_over.info").withStyle(ChatFormatting.GRAY)))
                 .onPress(() -> {
@@ -389,13 +476,13 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                     show(tr("take_over.sent"));
                 });
         take.setEnabled(() -> view().mayTakeOver());
-        place(take, box, 184, 39, 96, 14);
+        place(take, box, x2 + 218, 39, 80, 14);
 
         // Row 3: name.
         new Label(box, () -> tr("name"), () -> TEXT).constrain(LEFT, relative(box.get(LEFT), 5)).constrain(TOP, relative(box.get(TOP), 62))
-                .constrain(WIDTH, literal(34)).constrain(HEIGHT, literal(10));
+                .constrain(WIDTH, literal(lw - 5)).constrain(HEIGHT, literal(10));
         GuiTextField.TextField field = TOOLKIT.createTextField(box);
-        place(field.container(), box, 40, 59, 180, 14);
+        place(field.container(), box, lw, 59, 200, 14);
         field.field().setMaxLength(VaultMenu.NAME_MAX).setSuggestion(tr("name.hint"))
                 .setTextState(TextState.create(() -> nameText, v -> nameText = v))
                 .setEnterPressed(this::sendName);
@@ -403,11 +490,11 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         GuiButton set = TOOLKIT.createFlat3DButton(box, () -> tr("name.set"))
                 .setTooltip(() -> List.of(tr("name.set"), tr("name.info").withStyle(ChatFormatting.GRAY)))
                 .onPress(this::sendName);
-        place(set, box, 224, 59, 56, 14);
+        place(set, box, lw + 204, 59, 56, 14);
 
         // Row 4: the three colours.
         new Label(box, () -> tr("colours"), () -> TEXT).constrain(LEFT, relative(box.get(LEFT), 5)).constrain(TOP, relative(box.get(TOP), 82))
-                .constrain(WIDTH, literal(34)).constrain(HEIGHT, literal(10));
+                .constrain(WIDTH, literal(lw - 5)).constrain(HEIGHT, literal(10));
         for (int i = 0; i < 3; i++) {
             int inlay = i;
             GuiButton b = TOOLKIT.createFlat3DButton(box, () -> Component.literal("   ").append(VaultNetwork.colourName(colour(inlay))))
@@ -415,24 +502,18 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                             tr("cycle").withStyle(ChatFormatting.DARK_GRAY)))
                     .onPress(() -> sendColour(inlay, false), GuiButton.LEFT_CLICK)
                     .onPress(() -> sendColour(inlay, true), GuiButton.RIGHT_CLICK);
-            place(b, box, 40 + i * 81, 79, 80, 14);
+            place(b, box, lw + i * 94, 79, 90, 14);
             new Swatch(b, () -> colour(inlay)).constrain(LEFT, relative(b.get(LEFT), 3)).constrain(TOP, relative(b.get(TOP), 3))
                     .constrain(WIDTH, literal(8)).constrain(HEIGHT, literal(8));
         }
-        GuiButton wlOpen = TOOLKIT.createFlat3DButton(box, () -> tr("whitelist.button", menu.whitelist.size(), VaultLogic.WHITELIST_MAX))
-                .setTooltip(() -> List.of(tr("whitelist"), tr("whitelist.info").withStyle(ChatFormatting.GRAY)))
-                .onPress(() -> {
-                    whitelistView = true;
-                    show(tr("whitelist.opened"));
-                });
-        place(wlOpen, box, 5, 95, 92, 12);
-        new Label(box, () -> tr("settings.note"), () -> DIM).constrain(LEFT, relative(box.get(LEFT), 101)).constrain(TOP, relative(box.get(TOP), 97))
-                .constrain(RIGHT, relative(box.get(RIGHT), -5)).constrain(HEIGHT, literal(10))
+        // Row 5: what a colour or scope change does (wraps if a language needs two lines).
+        new Wrapped(box, () -> tr("settings.note"), () -> DIM).constrain(LEFT, relative(box.get(LEFT), 5)).constrain(TOP, relative(box.get(TOP), 98))
+                .constrain(RIGHT, relative(box.get(RIGHT), -5)).constrain(BOTTOM, relative(box.get(BOTTOM), -1))
                 .setTooltip(() -> List.of(tr("settings.note")));
-        // Remote: one line saying where to change things.
-        new Label(page, () -> tr("settings.remote.info"), () -> DIM).setEnabled(() -> !controls())
+        // Remote: where to change things.
+        new Wrapped(page, () -> tr("settings.remote.info"), () -> DIM).setEnabled(() -> !controls())
                 .constrain(LEFT, relative(page.get(LEFT), 5)).constrain(TOP, relative(page.get(TOP), 20))
-                .constrain(RIGHT, relative(page.get(RIGHT), -5)).constrain(HEIGHT, literal(10));
+                .constrain(RIGHT, relative(page.get(RIGHT), -5)).constrain(HEIGHT, literal(30));
     }
 
     private int colour(int inlay) {
@@ -533,7 +614,29 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         }
     }
 
-    /** A colour square on a colour button. */
+    /** Text that wraps to the element's width; lines that don't fit its height are left out (the tooltip has it all). */
+    private static class Wrapped extends Panel {
+        private final Supplier<Component> text;
+        private final Supplier<Integer> colour;
+
+        Wrapped(@NotNull GuiParent<?> parent, Supplier<Component> text, Supplier<Integer> colour) {
+            super(parent);
+            this.text = text;
+            this.colour = colour;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            double y = yMin() + 1;
+            for (var line : r.font().split(text.get(), (int) xSize())) {
+                if (y + 8 > yMax() + 1) break;
+                r.drawString(line, xMin(), y, colour.get(), false);
+                y += 10;
+            }
+        }
+    }
+
+    /** A colour square on a colour button: the inlay's own lit colour, as on the block. */
     private static class Swatch extends Panel {
         private final Supplier<Integer> colour;
 
@@ -544,7 +647,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            r.borderRect(xMin(), yMin(), xSize(), ySize(), 1, 0xFF000000 | DyeColor.byId(colour.get()).getTextureDiffuseColor(), 0xFF000000);
+            r.borderRect(xMin(), yMin(), xSize(), ySize(), 1, VaultLogic.inlayColour(DyeColor.byId(colour.get()).getTextureDiffuseColor(), 1), 0xFF000000);
         }
     }
 
@@ -557,8 +660,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         @Override
         public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
             if (!isMouseOver() || scrollY == 0) return false;
-            int max = VaultLogic.maxScroll(menu.slotCount, ROWS);
-            menu.scroll = Math.max(0, Math.min(max, menu.scroll - (int) Math.signum(scrollY)));
+            menu.scroll = Math.max(0, Math.min(grid.maxScroll(), menu.scroll - (int) Math.signum(scrollY)));
             return true;
         }
 
@@ -571,10 +673,9 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (tool == Tool.NONE || !isMouseOver()) return false;
-            int col = (int) ((mouseX - xMin()) / 18), row = (int) ((mouseY - yMin()) / 18);
-            if (col < 0 || col >= VaultLogic.COLUMNS || row < 0 || row >= ROWS) return true;
-            int slot = (menu.scroll + row) * VaultLogic.COLUMNS + col;
-            if (slot >= menu.slotCount) {
+            int col = (int) Math.floor((mouseX - xMin()) / 18), row = (int) Math.floor((mouseY - yMin()) / 18);
+            int slot = grid.slotAt(menu.scroll, col, row, menu.slotCount);
+            if (slot < 0) {
                 show(tr("tool.no_slot"));
                 return true;
             }
@@ -651,11 +752,15 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         }
     }
 
-    /** The channel: name, key, tier, slots and items. */
+    /**
+     * The channel box: name, scope and owner, colours; this vault's own tier (at the vault); the channel's size (its
+     * highest tier ever placed, which can be above this vault's) apart from the fill; items. Every line wraps.
+     */
     private class InfoBox extends Panel {
         InfoBox(@NotNull GuiParent<?> parent) {
             super(parent);
-            setTooltip(() -> List.of(tr("info"), tr("info.safe").withStyle(ChatFormatting.GREEN), tr("info.more").withStyle(ChatFormatting.GRAY)));
+            setTooltip(() -> List.of(tr("info"), tr("info.size.info").withStyle(ChatFormatting.GRAY), tr("info.size.info2").withStyle(ChatFormatting.GRAY), tr("info.safe").withStyle(ChatFormatting.GREEN),
+                    tr("info.more").withStyle(ChatFormatting.GRAY)));
         }
 
         @Override
@@ -666,44 +771,66 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             int tw = (int) w - 6;
             VaultMenu.View v = view();
             VaultKey.Scope scope = v.scopeEnum();
-            String name = v.name().isEmpty() ? tr("unnamed").getString() : v.name();
-            r.drawString(fit(font, name, tw), x + 3, y + 3, GOLD, false);
+            List<Object[]> lines = new ArrayList<>(); // text, colour, gap before
+            lines.add(new Object[]{v.name().isEmpty() ? tr("unnamed") : Component.literal(v.name()), GOLD, 0});
             Component owner = scope == VaultKey.Scope.PUBLIC ? VaultNetwork.scopeName(scope)
                     : VaultNetwork.scopeName(scope).append(v.keyOwner().isEmpty() ? "" : ": " + v.keyOwner());
-            r.drawString(fit(font, owner.getString(), tw), x + 3, y + 13, AQUA, false);
-            String cols = VaultNetwork.colourName(v.c1()).getString() + " / " + VaultNetwork.colourName(v.c2()).getString() + " / "
-                    + VaultNetwork.colourName(v.c3()).getString();
-            r.drawString(fit(font, cols, tw), x + 3, y + 23, TEXT, false);
-            r.drawString(fit(font, tr("info.tier", RiftVaults.tierName(v.tier()), "x" + menu.multiplier).getString(), tw), x + 3, y + 35, TEXT, false);
-            r.drawString(fit(font, tr("info.slots", v.used(), v.slots(), VaultLogic.fillPercent(v.used(), v.slots())).getString(), tw), x + 3, y + 45, TEXT, false);
-            r.drawString(fit(font, tr("info.items", VaultLogic.num(v.items())).getString(), tw), x + 3, y + 55, TEXT, false);
-            if (v.ownerLeft()) r.drawString(fit(font, tr("info.owner_left").getString(), tw), x + 3, y + 67, 0xFFE05555, false);
-            else if (!menu.atBlock) r.drawString(fit(font, tr("info.remote").getString(), tw), x + 3, y + 67, DIM, false);
+            lines.add(new Object[]{owner, AQUA, 0});
+            lines.add(new Object[]{Component.empty().append(VaultNetwork.colourName(v.c1())).append(" / ").append(VaultNetwork.colourName(v.c2()))
+                    .append(" / ").append(VaultNetwork.colourName(v.c3())), TEXT, 0});
+            int own = ownTier();
+            if (own >= 0) lines.add(new Object[]{tr("info.vault", RiftVaults.tierName(own)), TEXT, 3});
+            lines.add(new Object[]{tr("info.size", RiftVaults.tierName(v.tier())), TEXT, own >= 0 ? 0 : 3});
+            lines.add(new Object[]{tr("info.size2", v.slots(), menu.multiplier), DIM, 0});
+            lines.add(new Object[]{tr("info.slots", v.used(), v.slots(), VaultLogic.fillText(v.used(), v.slots())), TEXT, 3});
+            lines.add(new Object[]{tr("info.items", VaultLogic.num(v.items())), TEXT, 0});
+            if (v.ownerLeft()) lines.add(new Object[]{tr("info.owner_left"), 0xFFE05555, 3});
+            else if (!menu.atBlock) lines.add(new Object[]{tr("info.remote"), DIM, 3});
+            double ly = y + 3;
+            for (Object[] l : lines) {
+                ly += (int) l[2];
+                for (var seq : font.split((Component) l[0], tw)) {
+                    if (ly + 8 > yMax() - 1) return;
+                    r.drawString(seq, x + 3, ly, (int) l[1], false);
+                    ly += 10;
+                }
+            }
+        }
+
+        /** This vault's own tier when the screen was opened at it, else -1. */
+        private int ownTier() {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            if (!menu.atBlock || menu.pos == null || level == null) return -1;
+            return level.getBlockEntity(menu.pos) instanceof dev.restjack.draconicascension.vault.VaultTile t ? t.tier() : -1;
         }
     }
 
-    /** A click's message for 2.5 s, then the server's last message for 4 s, else a hint. */
+    /** A click's message for 2.5 s, then the server's last message for 4 s, else a hint. Hover shows the whole line. */
     private class StatusLine extends Panel {
         StatusLine(@NotNull GuiParent<?> parent) {
             super(parent);
-            setTooltip(() -> List.of(tr("status"), tr("status.info").withStyle(ChatFormatting.GRAY)));
+            setTooltip(() -> List.of(tr("status"), current().copy().withStyle(ChatFormatting.WHITE), tr("status.info").withStyle(ChatFormatting.GRAY),
+                    tr("hint.marks").withStyle(ChatFormatting.DARK_GRAY)));
+        }
+
+        private boolean live;
+
+        private Component current() {
+            long now = System.currentTimeMillis();
+            live = true;
+            if (menu.message != null && now - menu.messageAt < 4000 && (flash == null || menu.messageAt > flashUntil - 2500)) return menu.message;
+            if (flash != null && now < flashUntil) return flash.get();
+            if (!settings && !parsed.isEmpty()) return tr("search.matches", matchCount(), query.trim());
+            if (!settings && tool != Tool.NONE) return tr(tool == Tool.MEMORY ? "memory.hint" : "no_sort.hint");
+            live = false;
+            return tr(settings ? "hint.settings" : "hint");
         }
 
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double x = xMin(), y = yMin(), w = xSize(), h = ySize();
             r.borderRect(x, y, w, h, 1, BG, EDGE);
-            long now = System.currentTimeMillis();
-            Component c;
-            boolean live = true;
-            if (menu.message != null && now - menu.messageAt < 4000 && (flash == null || menu.messageAt > flashUntil - 2500)) c = menu.message;
-            else if (flash != null && now < flashUntil) c = flash.get();
-            else if (!settings && !parsed.isEmpty()) c = tr("search.matches", matchCount(), query.trim());
-            else if (!settings && tool != Tool.NONE) c = tr(tool == Tool.MEMORY ? "memory.hint" : "no_sort.hint");
-            else {
-                c = tr(settings ? "hint.settings" : "hint");
-                live = false;
-            }
+            Component c = current();
             r.drawString(fit(r.font(), c.getString(), (int) w - 6), x + 3, y + 2, live ? TEXT : DIM, false);
         }
     }

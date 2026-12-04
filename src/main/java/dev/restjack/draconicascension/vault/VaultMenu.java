@@ -87,7 +87,8 @@ public class VaultMenu extends ModularGuiContainerMenu {
     public long messageAt;
     /** First visible row (client scroll); slots outside the visible rows are inactive. */
     public int scroll;
-    public int visibleRows = 6;
+    /** Client: the screen's grid (set by the screen from the channel's size and the window, run 2c). */
+    public int columns = VaultLogic.COLUMNS, visibleRows = Integer.MAX_VALUE;
     /** Client: the settings tab hides the grid. */
     public boolean gridHidden;
     /** Client: the crafting panel is shown (its slots take clicks only then). */
@@ -239,8 +240,8 @@ public class VaultMenu extends ModularGuiContainerMenu {
     private boolean isVisible(int slot) {
         if (storage != null) return true;
         if (gridHidden) return false;
-        int row = slot / VaultLogic.COLUMNS;
-        return row >= scroll && row < scroll + visibleRows;
+        int row = slot / Math.max(1, columns);
+        return row >= scroll && row - scroll < visibleRows;
     }
 
     /** Client: the item a channel slot is kept for (slot memory), or null. Server: from the storage. */

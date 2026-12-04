@@ -185,6 +185,61 @@ public final class VaultLogic {
         return (Math.max(0, slots) + COLUMNS - 1) / COLUMNS;
     }
 
+    // ------------------------------------------------------------------ the screen's grid (run 2c)
+
+    /** Most rows the screen shows before it would rather widen the grid; fewest and most columns; fewest rows shown. */
+    public static final int GRID_ROWS = 10, MIN_COLUMNS = 9, MAX_COLUMNS = 24, MIN_VISIBLE_ROWS = 3;
+
+    /**
+     * The vault screen's grid, like Draconic's 260-slot chest: every slot on screen, no scrolling. {@code visibleRows}
+     * is below {@code rows} only when the window can't fit them at the current GUI scale; then it scrolls.
+     */
+    public record Grid(int columns, int rows, int visibleRows) {
+        public boolean scrolls() {
+            return visibleRows < rows;
+        }
+
+        public int maxScroll() {
+            return Math.max(0, rows - visibleRows);
+        }
+
+        /** The channel slot at a visible cell, or -1 past the last slot. */
+        public int slotAt(int scroll, int col, int row, int slots) {
+            if (col < 0 || col >= columns || row < 0 || row >= visibleRows) return -1;
+            int i = (scroll + row) * columns + col;
+            return i < slots ? i : -1;
+        }
+
+        public int row(int slot) {
+            return slot / columns;
+        }
+    }
+
+    /**
+     * Columns for a slot count: {@link #COLUMNS} (15) while that is {@link #GRID_ROWS} rows or fewer, else the fewest
+     * that bring it to 10 rows (up to 24). Drake 60 = 15x4, Wyvern 90 = 15x6, Draconic 135 = 15x9, Chaotic 180 = 18x10.
+     */
+    public static int columnsFor(int slots) {
+        for (int c = COLUMNS; c < MAX_COLUMNS; c++) if (rows(slots, c) <= GRID_ROWS) return c;
+        return MAX_COLUMNS;
+    }
+
+    public static int rows(int slots, int columns) {
+        int c = Math.max(1, columns);
+        return (Math.max(0, slots) + c - 1) / c;
+    }
+
+    /**
+     * The grid for a slot count when at most {@code maxColumns} and {@code maxRows} fit on screen: fewer columns (not
+     * below 9) when the screen is too narrow, then rows scroll when it is too short (at least 3 show).
+     */
+    public static Grid grid(int slots, int maxColumns, int maxRows) {
+        int cols = Math.max(MIN_COLUMNS, Math.min(columnsFor(slots), maxColumns));
+        int rows = Math.max(1, rows(slots, cols));
+        int visible = Math.min(rows, Math.max(MIN_VISIBLE_ROWS, maxRows));
+        return new Grid(cols, rows, visible);
+    }
+
     /** Highest first visible row when {@code visible} rows show. */
     public static int maxScroll(int slots, int visible) {
         return Math.max(0, rows(slots) - visible);
