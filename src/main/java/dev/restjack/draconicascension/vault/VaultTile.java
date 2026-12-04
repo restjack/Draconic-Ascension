@@ -51,7 +51,8 @@ public class VaultTile extends TileBCore implements IInteractTile {
     private @Nullable UUID owner;
     private String ownerName = "";
     private final int[] sides = new int[6];
-    private boolean export = true;
+    /** Off by default for Personal and Team vaults (run 2d, audit finding 6): a hopper under one can't empty it. */
+    private boolean export = false;
     /** The insert whitelist as saved (decoded on use: it needs the level's registries). */
     private ListTag whitelistTag = new ListTag();
     private @Nullable List<ItemResource> whitelist;
@@ -164,6 +165,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
         if (key == null) {
             key = owner != null ? new VaultKey(VaultKey.Scope.PERSONAL, owner, 0, 0, 0) : VaultKey.ofPublic(0, 0, 0);
             channelId = null;
+            export = exportDefault(key);
         }
         attach();
         afterChange();
@@ -180,16 +182,22 @@ public class VaultTile extends TileBCore implements IInteractTile {
         super.preRemoveSideEffects(pos, state);
     }
 
+    /** Server only (run 2d, audit finding 10): in singleplayer the client's copy must not touch the server's lists. */
     @Override
     public void setRemoved() {
-        if (channelId != null) VaultNetwork.unloaded(this, channelId);
+        if (level instanceof ServerLevel && channelId != null) VaultNetwork.unloaded(this, channelId);
         super.setRemoved();
     }
 
     @Override
     public void onChunkUnloaded() {
-        if (channelId != null) VaultNetwork.unloaded(this, channelId);
+        if (level instanceof ServerLevel && channelId != null) VaultNetwork.unloaded(this, channelId);
         super.onChunkUnloaded();
+    }
+
+    /** Export's default: on for a Public vault, off for Personal and Team (run 2d, audit finding 6). */
+    static boolean exportDefault(@Nullable VaultKey key) {
+        return VaultLogic.exportDefault(key == null ? VaultKey.Scope.PUBLIC : key.scope());
     }
 
     /** Re-key: this vault leaves its channel and joins {@code target}. No items move. */
@@ -403,14 +411,17 @@ public class VaultTile extends TileBCore implements IInteractTile {
 
     private void setLid(boolean open, long now) {
         if (open == lidOpen) return;
-        lidFrom = VaultLogic.lid(lidOpen, lidFrom, now - lidAt);
+        lidFrom = VaultLogic.lid(lidOpen, lidFrom, VaultLogic.since(now, lidAt, 0));
         lidAt = now;
         lidOpen = open;
     }
 
-    /** Client: the lid's openness (0-1) at {@code time} (game time plus partial tick), the kit burst included. */
-    public float lidOpenness(float time) {
-        return Math.max(VaultLogic.lid(lidOpen, lidFrom, time - lidAt), VaultLogic.burst(time - burstAt));
+    /**
+     * Client: the lid's openness (0-1) at game time {@code now} plus {@code partial}, the kit burst included. The times
+     * are subtracted in long first (run 2d, audit finding 11): a float of a big game time is off by whole ticks.
+     */
+    public float lidOpenness(long now, float partial) {
+        return Math.max(VaultLogic.lid(lidOpen, lidFrom, VaultLogic.since(now, lidAt, partial)), VaultLogic.burst(VaultLogic.since(now, burstAt, partial)));
     }
 
     /** Client: screens open on this vault's channel (anywhere). */
@@ -419,8 +430,8 @@ public class VaultTile extends TileBCore implements IInteractTile {
     }
 
     /** Client: ticks since the last remote-open shimmer. */
-    public float sinceRemote(float time) {
-        return time - remoteAt;
+    public float sinceRemote(long now, float partial) {
+        return VaultLogic.since(now, remoteAt, partial);
     }
 
     // ------------------------------------------------------------------ interaction
@@ -575,7 +586,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
         channelId = uuid(t.getStringOr("channel", ""));
         int[] s = t.getIntArray("sides").orElse(new int[0]);
         for (int i = 0; i < 6; i++) sides[i] = i < s.length ? VaultLogic.mode(s[i]) : VaultLogic.DEFAULT_MODE;
-        export = t.getBooleanOr("export", true);
+        export = t.getBooleanOr("export", exportDefault(key));
         whitelistTag = t.getList("whitelist").map(ListTag::copy).orElseGet(ListTag::new);
         whitelist = null;
         channelName = t.getStringOr("name", "");

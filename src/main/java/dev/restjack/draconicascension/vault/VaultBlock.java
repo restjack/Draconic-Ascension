@@ -81,7 +81,7 @@ public class VaultBlock extends EntityBlockBCore {
     /** A quiet, rare hum while the lid is open (client only). */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
-        if (random.nextInt(3) == 0 && level.getBlockEntity(pos) instanceof VaultTile t && t.lidOpenness(level.getGameTime()) > 0.5F)
+        if (random.nextInt(3) == 0 && level.getBlockEntity(pos) instanceof VaultTile t && t.lidOpenness(level.getGameTime(), 0) > 0.5F)
             level.playLocalSound(pos, RiftVaults.SOUND_HUM.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.25F, 0.6F, false);
     }
 

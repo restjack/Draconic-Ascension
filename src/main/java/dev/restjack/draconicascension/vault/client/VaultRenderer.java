@@ -39,8 +39,10 @@ public class VaultRenderer implements BlockEntityRenderer<VaultTile, VaultRender
         var state = tile.getBlockState();
         l.facing = state.hasProperty(VaultBlock.FACING) ? state.getValue(VaultBlock.FACING) : Direction.SOUTH;
         l.tier = tile.tier();
-        l.time = (tile.getLevel() == null ? 0 : tile.getLevel().getGameTime()) + partialTicks;
-        l.open = VaultLogic.eased(tile.lidOpenness(l.time));
+        // the clock in long first, wrapped (run 2d, audit finding 11): a float of a big game time steps in whole ticks
+        long now = tile.getLevel() == null ? 0 : tile.getLevel().getGameTime();
+        l.time = VaultLogic.lookTime(now, partialTicks);
+        l.open = VaultLogic.eased(tile.lidOpenness(now, partialTicks));
         l.key(tile.key());
         var player = Minecraft.getInstance().player;
         boolean me = player != null && player.containerMenu instanceof VaultMenu m && m.channelId.equals(tile.channelId());

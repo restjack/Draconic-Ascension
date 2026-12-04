@@ -69,6 +69,14 @@ public final class VaultLogic {
         return (m == EXTRACT || m == BOTH) && exportOn;
     }
 
+    /**
+     * Export's default for a new vault (run 2d, audit finding 6): on only for Public. A Personal or Team vault starts with
+     * export off, so a hopper or pipe someone puts under it can't take its items out until the owner turns it on.
+     */
+    public static boolean exportDefault(VaultKey.Scope scope) {
+        return scope == VaultKey.Scope.PUBLIC;
+    }
+
     /** The whitelist allows an item: an empty list allows everything. */
     public static boolean whitelistAllows(boolean listEmpty, boolean onList) {
         return listEmpty || onList;
@@ -355,6 +363,24 @@ public final class VaultLogic {
         if (t < 1 / 2F) return q;
         if (t < 2 / 3F) return p + (q - p) * (2 / 3F - t) * 6;
         return p;
+    }
+
+    /**
+     * The look's clock wraps at this many ticks (run 2d, audit finding 11): a float can't hold a big game time to a tenth
+     * of a tick, so the animations would stutter on an old world. A multiple of the pulse (20 ticks) and the swirl (32).
+     */
+    public static final int LOOK_WRAP = 24_000;
+
+    /** The look's clock: game time wrapped at {@link #LOOK_WRAP} (in long first), plus the partial tick. */
+    public static float lookTime(long gameTime, float partial) {
+        return Math.floorMod(gameTime, (long) LOOK_WRAP) + partial;
+    }
+
+    /** Ticks since {@code at}, subtracted in long first, capped so a float keeps its precision; never below 0. */
+    public static float since(long now, long at, float partial) {
+        long d = now - at;
+        if (d < 0) return 0;
+        return d > 1_000_000 ? 1_000_000F : d + partial;
     }
 
     /** Swirl frame stepping: 16 frames, 2 ticks each, crossfaded. Returns {frame, next frame, weight of next}. */

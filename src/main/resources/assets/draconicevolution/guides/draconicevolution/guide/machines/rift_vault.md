@@ -54,7 +54,7 @@ A new colour or scope moves the vault, never items. When the vault leaves a chan
 
 - Breaking a vault never drops the channel's items. The vault keeps its key, and the items wait in the channel.
 - The last vault removed keeps the channel; an op finds it with `/rift vault orphans` and gets a vault for it with `/rift vault recover`.
-- Each side can be Off, Insert, Extract or Both; Export off stops all taking out. Pipes act as the vault's owner: if the owner leaves a Team channel's team, its pipes stop until a team member presses **Take over**.
+- Each side can be Off, Insert, Extract or Both; Export off stops all taking out. Export starts off on Personal and Team vaults (on for Public), so a hopper under someone's vault can't empty it; the owner turns it on at the vault. Pipes act as the vault's owner: if the owner leaves a Team channel's team, its pipes stop until a team member presses **Take over**.
 - A comparator reads how many of the channel's slots are in use.
 
 ## Recipes

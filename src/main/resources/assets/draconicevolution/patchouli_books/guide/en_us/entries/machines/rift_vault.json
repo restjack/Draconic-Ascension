@@ -36,7 +36,7 @@
     {
       "type": "patchouli:text",
       "title": "Pipes",
-      "text": "Each side can be Off, Insert, Extract or Both; the Export switch turns taking out off for all sides. Pipes act as the vault's owner: if the owner leaves a Team channel's team, its pipes stop until a member presses $(thing)Take over$().$(br2)A comparator reads how many of the channel's slots are in use."
+      "text": "Each side can be Off, Insert, Extract or Both; the Export switch turns taking out off for all sides. Export starts off on Personal and Team vaults (on for Public), so a hopper under someone's vault can't empty it. Pipes act as the vault's owner: if the owner leaves a Team channel's team, its pipes stop until a member presses $(thing)Take over$().$(br2)A comparator reads how many of the channel's slots are in use."
     },
     {
       "type": "draconicevolution:fusion",

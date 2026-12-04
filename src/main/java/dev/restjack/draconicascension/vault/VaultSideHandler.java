@@ -10,7 +10,8 @@ import org.jetbrains.annotations.Nullable;
  * What pipes see on one side of a Rift Vault (job 19): the channel's one {@link VaultStorage}, filtered by the side's
  * mode, the export switch, the insert whitelist and the vault owner's access (pipes act as the owner). Pipes keep this
  * object, so it looks the channel up again on every call; a re-key also invalidates the capability. A null side (a mod
- * looking without a side, such as an info overlay) can read but never move items.
+ * looking without a side, such as an info overlay) can read a Public vault but never move items; it sees nothing of a
+ * Personal or Team vault.
  */
 final class VaultSideHandler implements ResourceHandler<ItemResource> {
     private final VaultTile tile;
@@ -21,7 +22,12 @@ final class VaultSideHandler implements ResourceHandler<ItemResource> {
         this.side = side;
     }
 
+    /**
+     * The storage, or null. A null side (a mod looking without a side) sees nothing unless the vault is Public (run 2d,
+     * audit finding 6): a Personal or Team channel's contents are not shown to whoever looks.
+     */
     private @Nullable VaultStorage st() {
+        if (side == null && (tile.key() == null || tile.key().scope() != VaultKey.Scope.PUBLIC)) return null;
         return tile.storageForAutomation();
     }
 

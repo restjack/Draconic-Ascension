@@ -3719,7 +3719,7 @@
   "screen.draconicascension.rift_vault.cycle": "Left-click: next. Right-click: back.",
   "screen.draconicascension.rift_vault.export": "Export",
   "screen.draconicascension.rift_vault.export.label": "Export",
-  "screen.draconicascension.rift_vault.export.info": "Off: no side lets pipes take items out.",
+  "screen.draconicascension.rift_vault.export.info": "Off: no side lets pipes take items out. Starts off on Personal and Team vaults, on for Public.",
   "screen.draconicascension.rift_vault.export.on": "Export on",
   "screen.draconicascension.rift_vault.export.off": "Export off",
   "screen.draconicascension.rift_vault.on": "on",
