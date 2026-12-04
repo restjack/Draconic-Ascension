@@ -163,3 +163,8 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
 - **Rift API `feed` (run 4a):** power fed into a channel through the API (the Rift Crystal and Charger battery slots
   with `slotDirect`, other mods) reaches only members and Compact Cores in range of the feeder, and each pair pays its
   fee, like a crystal sending it.
+- **Compact Generator and Mob Grinder owner (run 4b):** the player who places one owns it (saved with the block, not
+  on its item). Only the owner, their team or an op may change the generator's mode, the grinder's zone, area, item and
+  XP toggles and its mob filter, either one's redstone switch, or take or store grinder XP. Anyone else gets "Only
+  <owner>'s team can change this machine". One placed by a machine, or from before 1.8.0, belongs to the first player who
+  changes a setting. The fuel, weapon and charge slots are unchanged.

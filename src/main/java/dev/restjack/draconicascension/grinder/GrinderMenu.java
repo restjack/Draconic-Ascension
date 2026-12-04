@@ -25,4 +25,11 @@ public class GrinderMenu extends DETileMenu<MobGrinderTile> {
         weapon.addSlot(new ModularSlot(tile.items, MobGrinderTile.WEAPON_SLOT));
         charge.addSlot(new ModularSlot(tile.items, MobGrinderTile.CHARGE_SLOT).setValidator(EnergyUtils::canExtractEnergy));
     }
+
+    /** Audit L4: the redstone switch (Brandon's Core client control) needs the owner's rights; refused = re-synced. */
+    @Override
+    public void handleTileDataPacket(codechicken.lib.packet.PacketCustom packet, net.minecraft.server.level.ServerPlayer player) {
+        if (tile.mayEdit(player)) super.handleTileDataPacket(packet, player);
+        else player.connection.send(tile.getUpdatePacket());
+    }
 }

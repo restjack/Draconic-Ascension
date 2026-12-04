@@ -79,10 +79,15 @@ import java.util.UUID;
  * Kills are made by a fake player holding a copy of the weapon (or a stick when the slot is empty) with Looting raised
  * to the tier's level; the real weapon then loses one point of durability per hit (never breaking, as DE's).
  */
-public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile {
+public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener {
     public static final int CHARGE_SLOT = 0, WEAPON_SLOT = 1;
-    /** Packet ids: 0 = entity filter (both ways), 1 = XP take / store (to server) and the sword throw (to clients). */
-    public static final int PKT_FILTER = 0, PKT_XP = 1;
+    /**
+     * Packet ids: 0 = entity filter (both ways), 1 = XP take / store (to server) and the sword throw (to clients),
+     * 2 = a setting (to server; audit L4, checked against the owner like the other two).
+     */
+    public static final int PKT_FILTER = 0, PKT_XP = 1, PKT_SETTING = 2;
+    /** Setting packet ops: zone size (+ a byte), and three toggles. */
+    public static final int SET_SIZE = 0, SET_SHOW_AREA = 1, SET_ITEMS = 2, SET_XP = 3;
     /** XP packet ops. */
     public static final int XP_TAKE = 0, XP_STORE = 1;
     /** Status codes for the screen and Jade. */
@@ -98,10 +103,13 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     private CompoundTag pendingFilter;
 
     public final ManagedBool active = register(new ManagedBool("active", false, DataFlags.SAVE_NBT_SYNC_TILE));
-    public final ManagedByte size = register(new ManagedByte("size", 1, DataFlags.SAVE_NBT_SYNC_TILE, DataFlags.CLIENT_CONTROL));
-    public final ManagedBool showArea = register(new ManagedBool("show_area", false, DataFlags.SAVE_NBT_SYNC_TILE, DataFlags.CLIENT_CONTROL));
-    public final ManagedBool collectItems = register(new ManagedBool("collect_items", true, DataFlags.SAVE_NBT_SYNC_CONTAINER, DataFlags.CLIENT_CONTROL));
-    public final ManagedBool collectXp = register(new ManagedBool("collect_xp", true, DataFlags.SAVE_NBT_SYNC_CONTAINER, DataFlags.CLIENT_CONTROL));
+    // audit L4: no CLIENT_CONTROL; the screen asks with PKT_SETTING and the server checks the owner
+    public final ManagedByte size = register(new ManagedByte("size", 1, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedBool showArea = register(new ManagedBool("show_area", false, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedBool collectItems = register(new ManagedBool("collect_items", true, DataFlags.SAVE_NBT_SYNC_CONTAINER));
+    public final ManagedBool collectXp = register(new ManagedBool("collect_xp", true, DataFlags.SAVE_NBT_SYNC_CONTAINER));
+    /** Audit L4: who may change the settings, filter and XP (saved with the block, not on the item). */
+    public final dev.restjack.draconicascension.MachineOwner owner = new dev.restjack.draconicascension.MachineOwner();
     /** XP in the tank for the screen (the tank itself is {@link #xp}, saved in writeExtraNBT). */
     public final ManagedInt xpShown = register(new ManagedInt("xp_shown", 0, DataFlags.SYNC_CONTAINER));
     public final ManagedLong kills = register(new ManagedLong("kills", 0L, DataFlags.SAVE_NBT_SYNC_CONTAINER));
@@ -140,9 +148,43 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         entityFilter.setupServerPacketHandling(() -> createClientBoundPacket(PKT_FILTER), packet -> sendPacketToClients(getAccessingPlayers(), packet));
         entityFilter.setupClientPacketHandling(() -> createServerBoundPacket(PKT_FILTER));
         setClientSidePacketHandler(PKT_FILTER, entityFilter::receivePacketFromServer);
-        setServerSidePacketHandler(PKT_FILTER, (input, player) -> entityFilter.receivePacketFromClient(input));
+        setServerSidePacketHandler(PKT_FILTER, (input, player) -> {
+            if (owner.edit(player, this::setChanged)) entityFilter.receivePacketFromClient(input);
+            else entityFilter.syncClient(player); // undo the change the screen already made
+        });
         setClientSidePacketHandler(PKT_XP, this::receiveThrow);
         setServerSidePacketHandler(PKT_XP, this::receiveXpRequest);
+        setServerSidePacketHandler(PKT_SETTING, this::receiveSetting);
+    }
+
+    @Override
+    public void onTilePlaced(net.minecraft.world.item.context.BlockPlaceContext context, BlockState state) {
+        owner.placed(context.getPlayer());
+    }
+
+    /** May this player change settings (the menu's redstone switch too)? Claims an unowned grinder. */
+    public boolean mayEdit(ServerPlayer player) {
+        return owner.edit(player, this::setChanged);
+    }
+
+    /** Client: ask the server to change a setting. */
+    public void requestSetting(int op, int value) {
+        sendPacketToServer(out -> out.writeByte(op).writeByte(value), PKT_SETTING);
+    }
+
+    private void receiveSetting(MCDataInput data, ServerPlayer player) {
+        int op = data.readByte(), value = data.readByte();
+        if (!mayEdit(player)) return;
+        switch (op) {
+            case SET_SIZE -> size.set((byte) GrinderLogic.clamp(value, 1, maxSize()));
+            case SET_SHOW_AREA -> showArea.invert();
+            case SET_ITEMS -> collectItems.invert();
+            case SET_XP -> collectXp.invert();
+            default -> {
+                return;
+            }
+        }
+        setChanged();
     }
 
     public int tier() {
@@ -498,6 +540,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     /** Server: op (take / store) and levels (n &lt;= 0 = all). */
     private void receiveXpRequest(MCDataInput data, ServerPlayer player) {
         int op = data.readByte(), levels = GrinderLogic.clampLevels(data.readInt()); // H2: the client picks the number
+        if (!mayEdit(player)) return; // L4: neighbours may not drain or fill the tank
         if (op == XP_TAKE) {
             int give = (int) GrinderLogic.takeLevels(player.experienceLevel, player.experienceProgress, levels, xp);
             if (give <= 0) return;
@@ -631,6 +674,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         CompoundTag t = new CompoundTag();
         t.putInt("xp", xp);
         t.put("filter", filterTag());
+        owner.save(t);
         tag.put("mg", t);
     }
 
@@ -639,6 +683,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         super.readExtraNBT(tag);
         tag.getCompound("mg").ifPresent(t -> {
             xp = Math.max(0, t.getIntOr("xp", 0));
+            owner.load(t);
             if (level != null && level.isClientSide()) return; // the screen gets the filter through its own packets
             t.getCompound("filter").ifPresent(f -> {
                 pendingFilter = f.isEmpty() ? null : f.copy();

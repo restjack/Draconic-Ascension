@@ -171,11 +171,11 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
                 .constrain(TOP, relative(root.get(TOP), 114))
                 .constrain(WIDTH, literal(36))
                 .constrain(HEIGHT, literal(16));
-        GuiButton area = toggle(root, Items.ENDER_EYE, tile.showArea::get, tile.showArea::invert, "show_area")
+        GuiButton area = toggle(root, Items.ENDER_EYE, tile.showArea::get, () -> tile.requestSetting(MobGrinderTile.SET_SHOW_AREA, 0), "show_area")
                 .constrain(LEFT, relative(zone.get(RIGHT), 2)).constrain(TOP, match(zone.get(TOP)));
-        GuiButton pickItems = toggle(root, Items.HOPPER, tile.collectItems::get, tile.collectItems::invert, "items")
+        GuiButton pickItems = toggle(root, Items.HOPPER, tile.collectItems::get, () -> tile.requestSetting(MobGrinderTile.SET_ITEMS, 0), "items")
                 .constrain(LEFT, relative(area.get(RIGHT), 1)).constrain(TOP, match(zone.get(TOP)));
-        toggle(root, Items.EXPERIENCE_BOTTLE, tile.collectXp::get, tile.collectXp::invert, "xp")
+        toggle(root, Items.EXPERIENCE_BOTTLE, tile.collectXp::get, () -> tile.requestSetting(MobGrinderTile.SET_XP, 0), "xp")
                 .constrain(LEFT, relative(pickItems.get(RIGHT), 1)).constrain(TOP, match(zone.get(TOP)));
 
         // XP tank, then the stats.
@@ -245,7 +245,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     }
 
     private void stepZone(boolean down) {
-        tile.size.set(GrinderLogic.stepSize(tile.size.get(), tile.maxSize(), down));
+        tile.requestSetting(MobGrinderTile.SET_SIZE, GrinderLogic.stepSize(tile.size.get(), tile.maxSize(), down));
         show(() -> TOOLKIT.translate("zone", zoneText() + "x" + GrinderLogic.zoneWidth(tile.size.get())));
     }
 

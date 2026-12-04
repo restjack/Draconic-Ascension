@@ -2833,6 +2833,7 @@
   "msg.draconicascension.dislocator_pedestal.hold_low": "Not enough power to hold the portal open: it closes in 3 s",
   "msg.draconicascension.dislocator_pedestal.hold_dry": "Out of power: the held portal closed",
   "msg.draconicascension.dislocator_pedestal.no_use": "This pedestal's owner has not let you use it",
+  "msg.draconicascension.machine.not_owner": "Only %s's team can change this machine",
   "msg.draconicascension.dislocator_pedestal.walk_blocked": "Another team's claim or ward protects the other side: you can't go through",
   "msg.draconicascension.dislocator_pedestal.bound": "Bound and player Dislocators can't be added",
   "msg.draconicascension.dislocator_pedestal.dislocator_point": "Dislocator point",

@@ -57,7 +57,7 @@ import static dev.restjack.draconicascension.generator.GeneratorLogic.*;
  * pipes, buckets in slot 0 (empties come out in slot 1) or a right-click with a bucket. Pushes OP into every
  * neighbour that takes it; slot 4 charges an item. Items and fluid go in on every side.
  */
-public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile {
+public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener {
     public static final int CHARGE_SLOT = 4, BUCKET_IN = 0, BUCKET_OUT = 1;
     /** Client to server packet: set the mode. */
     public static final int PKT_MODE = 40;
@@ -70,6 +70,8 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
 
     public final ManagedByte mode = register(new ManagedByte("mode", (byte) NORMAL, DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedBool active = register(new ManagedBool("active", false, DataFlags.SAVE_NBT_SYNC_TILE));
+    /** Audit L4: who may change the mode and redstone switch (saved with the block, not on the item). */
+    public final dev.restjack.draconicascension.MachineOwner owner = new dev.restjack.draconicascension.MachineOwner();
     /** Burn ticks left from the last fuel taken, and the size of that fuel (for the flame gauge). */
     public final ManagedLong fuelLeft = register(new ManagedLong("fuel_left", 0L, DataFlags.SAVE_NBT_SYNC_CONTAINER));
     public final ManagedLong fuelSize = register(new ManagedLong("fuel_size", 1L, DataFlags.SAVE_NBT_SYNC_CONTAINER));
@@ -373,9 +375,21 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
     @Override
     public void receivePacketFromClient(MCDataInput data, ServerPlayer client, int id) {
         if (id == PKT_MODE) {
-            mode.set((byte) clamp(data.readByte(), 0, 4));
+            int m = data.readByte();
+            if (!mayEdit(client)) return; // L4: owner, their team or an op
+            mode.set((byte) clamp(m, 0, 4));
             setChanged();
         } else super.receivePacketFromClient(data, client, id);
+    }
+
+    @Override
+    public void onTilePlaced(net.minecraft.world.item.context.BlockPlaceContext context, BlockState state) {
+        owner.placed(context.getPlayer());
+    }
+
+    /** May this player change settings? Claims an unowned generator. */
+    public boolean mayEdit(ServerPlayer player) {
+        return owner.edit(player, this::setChanged);
     }
 
     /** Broken: fuel, buckets and the charging item drop (energy, settings and tank stay on the item). */
@@ -455,6 +469,7 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         super.writeExtraNBT(tag);
         CompoundTag t = settings();
         t.putDouble("burn", burnBuffer);
+        owner.save(t);
         tag.put("cg", t);
     }
 
@@ -464,6 +479,7 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         tag.getCompound("cg").ifPresent(t -> {
             readSettings(t);
             burnBuffer = t.getDoubleOr("burn", 0);
+            owner.load(t);
         });
     }
 }
