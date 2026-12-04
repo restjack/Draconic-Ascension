@@ -1126,6 +1126,7 @@
   "screen.draconicascension.rift.msg.help": "Opening the guide...",
   "screen.draconicascension.rift.msg.page": "Page: %s",
   "screen.draconicascension.rift.msg.no_edit": "Only the owner, their team or a channel manager may change this.",
+  "screen.draconicascension.rift.msg.no_move": "Only the owner or their team may move this block to another channel.",
   "screen.draconicascension.rift.msg.no_channel": "No channel yet: pick one on the Link page.",
   "screen.draconicascension.rift.msg.not_manager": "Only the channel's owner and managers may change the channel.",
   "screen.draconicascension.rift.msg.owner_only": "Only the channel owner may do that.",

@@ -43,6 +43,16 @@ public final class RiftUi {
         return true;
     }
 
+    /**
+     * Moving a block between channels (create, join, leave): the block's owner, their team or an admin only (audit L1).
+     * A channel manager may change settings and switch members on or off, but not take a crystal off its channel.
+     */
+    static boolean move(RiftNode n, ServerPlayer p) {
+        if (!RiftTeams.mayEdit(n.riftOwner(), p)) return false;
+        if (n.riftOwner() == null) n.riftClaim(p);
+        return true;
+    }
+
     public static UUID channelAt(String dim, long pos) {
         RiftData d = eng().data();
         if (d == null) return null;
@@ -346,7 +356,7 @@ public final class RiftUi {
                 return new Reply((m & bit) != 0 ? "muted" : "unmuted", "alert." + RiftLogic.AL_NAMES[Integer.numberOfTrailingZeros(bit)]);
             }
             case "create" -> {
-                if (!edit(n, p)) return new Reply("no_edit");
+                if (!move(n, p)) return new Reply("no_move");
                 String[] why = new String[1];
                 RiftChannel c = eng().create(p, str(msg, "name"), msg.has("team") && msg.get("team").getAsBoolean(), why);
                 if (c == null) return new Reply(why[0], String.valueOf(why[0].endsWith("team") ? RiftConfig.get().perTeam() : RiftConfig.get().perPlayer()));
@@ -354,7 +364,7 @@ public final class RiftUi {
                 return new Reply("created", c.name);
             }
             case "join" -> {
-                if (!edit(n, p)) return new Reply("no_edit");
+                if (!move(n, p)) return new Reply("no_move");
                 RiftChannel c = eng().channel(RiftChannel.uuid(str(msg, "id")));
                 if (c == null) return new Reply("channel_gone");
                 if (!RiftMembers.mayJoin(p, c, n.riftMode())) return new Reply(c.visibility == RiftLogic.VIS_PUBLIC ? "join_public" : "join_denied", c.name);
@@ -362,7 +372,7 @@ public final class RiftUi {
                 return new Reply("joined", c.name);
             }
             case "leave" -> {
-                if (!edit(n, p)) return new Reply("no_edit");
+                if (!move(n, p)) return new Reply("no_move");
                 join(n, null, p);
                 return new Reply("left");
             }
