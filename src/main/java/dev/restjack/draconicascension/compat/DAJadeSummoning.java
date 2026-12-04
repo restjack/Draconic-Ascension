@@ -41,7 +41,7 @@ final class DAJadeSummoning {
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor accessor) {
             if (!(accessor.getLevel() instanceof ServerLevel level)) return;
-            GuardianRespawn.Status st = GuardianRespawn.status(level, accessor.getPosition());
+            GuardianRespawn.Status st = GuardianRespawn.cachedStatus(level, accessor.getPosition());
             CompoundTag t = new CompoundTag();
             t.putInt("s", st.state().ordinal());
             t.putLong("t", st.left());

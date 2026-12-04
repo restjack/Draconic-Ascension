@@ -122,6 +122,7 @@ public final class GuardianRespawn {
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> {
             RITUALS.clear();
             EVIDENCE.clear();
+            STATUS.clear();
         });
     }
 
@@ -226,6 +227,24 @@ public final class GuardianRespawn {
     public record Status(State state, BlockPos centre, long left, Map<Point, BlockPos> found) {
         /** How many compass points have a summoning crystal (0 to 4). */
         public int crystals() { return covered(found.keySet()); }
+    }
+
+    /** Audit L14: Jade's status per centre, {game time it was made, Status}; the arm scan reads about 4k blocks. */
+    private static final Map<String, Object[]> STATUS = new HashMap<>();
+    private static final int STATUS_TICKS = 20;
+
+    /** {@link #status} for Jade: the same answer for every crystal of one centre for up to 20 ticks. */
+    public static Status cachedStatus(ServerLevel level, BlockPos pos) {
+        BlockPos c = ENABLED.get() ? findCentre(level, pos) : null;
+        if (c == null) return status(level, pos);
+        String k = key(level, c);
+        long now = level.getGameTime();
+        Object[] hit = STATUS.get(k);
+        if (hit != null && now - (Long) hit[0] < STATUS_TICKS && now >= (Long) hit[0]) return (Status) hit[1];
+        if (STATUS.size() > 256) STATUS.values().removeIf(v -> now - (Long) v[0] >= STATUS_TICKS);
+        Status st = status(level, pos);
+        STATUS.put(k, new Object[]{now, st});
+        return st;
     }
 
     public static Status status(ServerLevel level, BlockPos pos) {
