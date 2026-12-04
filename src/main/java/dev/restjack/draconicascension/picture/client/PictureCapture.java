@@ -28,6 +28,13 @@ final class PictureCapture {
     @Nullable private static Job pending;
     private static int ticks;
     private static boolean ready, grabbing;
+    /** Audit L31: client ticks since the frame was grabbed, and which grab a late callback belongs to. */
+    private static int grabTicks, grabId;
+    private static final int GRAB_TIMEOUT = 200;
+
+    private static void grabDone(int id) {
+        if (id == grabId) grabbing = false; // a grab given up on (timeout, reset) must not end the next one
+    }
 
     /** Arrived at a point (server packet): take a picture when it has none, Refresh is on or the point moved. */
     static void arrived(Job j) {
@@ -59,6 +66,11 @@ final class PictureCapture {
 
     /** Client tick: is the pending picture ready to take, still waiting, or given up? */
     static void tick() {
+        if (grabbing && ++grabTicks > GRAB_TIMEOUT) { // the save never came back: free the camera for the next picture
+            grabbing = false;
+            grabId++;
+            DraconicAscension.LOG.warn("Point pictures: a picture took over {} ticks to save, giving up on it", GRAB_TIMEOUT);
+        }
         Job j = pending;
         if (j == null || grabbing) return;
         Minecraft mc = Minecraft.getInstance();
@@ -87,6 +99,8 @@ final class PictureCapture {
             return;
         }
         grabbing = true;
+        grabTicks = 0;
+        int id = ++grabId;
         pending = null;
         ready = false;
         int dark = mc.level.getSkyDarken();
@@ -105,7 +119,7 @@ final class PictureCapture {
                 } catch (Exception e) {
                     DraconicAscension.LOG.warn("Point pictures: couldn't save a picture", e);
                     if (small != null) small.close();
-                    mc.execute(() -> grabbing = false);
+                    mc.execute(() -> grabDone(id));
                     return;
                 } finally {
                     shot.close();
@@ -113,7 +127,7 @@ final class PictureCapture {
                 NativeImage done = small;
                 long size = bytes;
                 mc.execute(() -> {
-                    grabbing = false;
+                    grabDone(id);
                     PictureStore.taken(j.point(), done, size, j.dim(), j.px(), j.py(), j.pz(), dark, sky, session);
                     if (j.tell() && mc.player != null) mc.player.sendOverlayMessage(Component.translatable("msg.draconicascension.picture.taken"));
                 });
@@ -127,5 +141,7 @@ final class PictureCapture {
     static void reset() {
         pending = null;
         ready = false;
+        grabbing = false; // L31: a grab still saving belongs to the world we left
+        grabId++;
     }
 }

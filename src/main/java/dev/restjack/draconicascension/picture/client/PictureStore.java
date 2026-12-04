@@ -115,16 +115,21 @@ public final class PictureStore {
         }
     }
 
+    /** Audit L31: index writes share one .tmp file, so two on the IO pool must not overlap. */
+    private static final Object INDEX_LOCK = new Object();
+
     private static void writeIndex(Path folder, JsonObject json) {
         String text = json.toString();
         Util.ioPool().execute(() -> {
-            try {
-                Files.createDirectories(folder);
-                Path tmp = folder.resolve(PictureFiles.INDEX + ".tmp");
-                Files.writeString(tmp, text, StandardCharsets.UTF_8);
-                Files.move(tmp, folder.resolve(PictureFiles.INDEX), StandardCopyOption.REPLACE_EXISTING);
-            } catch (IOException e) {
-                DraconicAscension.LOG.warn("Point pictures: couldn't save the index", e);
+            synchronized (INDEX_LOCK) {
+                try {
+                    Files.createDirectories(folder);
+                    Path tmp = folder.resolve(PictureFiles.INDEX + ".tmp");
+                    Files.writeString(tmp, text, StandardCharsets.UTF_8);
+                    Files.move(tmp, folder.resolve(PictureFiles.INDEX), StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException e) {
+                    DraconicAscension.LOG.warn("Point pictures: couldn't save the index", e);
+                }
             }
         });
     }
