@@ -142,22 +142,31 @@ public final class VaultStorage extends SnapshotJournal<VaultModel.Snapshot> imp
 
     // ------------------------------------------------------------------ menu slots
 
-    /** The slot as a fresh stack (a copy: changing it changes nothing). */
-    ItemStack stack(int index) {
-        ItemResource r = items.model.key(index);
-        return r == null ? ItemStack.EMPTY : r.toStack(items.model.count(index));
+    /** The slot's item for a menu slot, or null when empty or locked. */
+    ItemResource key(int index) {
+        return items.model.key(index);
+    }
+
+    int count(int index) {
+        return items.model.count(index);
+    }
+
+    /** May a menu click change the channel now (server thread, no transaction open on it, not gone)? */
+    boolean mayClick() {
+        return mayChange() && !isInTransaction();
     }
 
     /**
-     * Sets a slot from a menu click (vanilla's slot code has already moved the items). Refused while a transaction on
-     * this channel is open or off the server thread; the click is then undone by the menu's next sync.
+     * A menu slot's new contents (run 2d, audit finding 2): through {@link VaultModel#put}, so capacity, slot memory and
+     * the data budget apply as for any insert. Returns how many it took (the menu gives the rest back), or -1 when it
+     * can't change now: a transaction on this channel is open, off the server thread, a locked slot, or the channel is
+     * gone. Menus refuse clicks in those cases ({@link #mayClick}), so a click never meets a -1.
      */
-    boolean setDirect(int index, ItemStack stack) {
-        if (!mayChange() || isInTransaction() || items.model.isLocked(index)) return false;
-        if (stack.isEmpty()) items.model.set(index, null, 0);
-        else items.model.set(index, ItemResource.of(stack), stack.getCount());
-        changed();
-        return true;
+    int putDirect(int index, ItemResource key, int count) {
+        if (!mayClick()) return -1;
+        int took = items.model.put(index, key == null || key.isEmpty() ? null : key, count);
+        if (took >= 0) changed();
+        return took;
     }
 
     // ------------------------------------------------------------------ run 2b: sort, fill existing, slot settings

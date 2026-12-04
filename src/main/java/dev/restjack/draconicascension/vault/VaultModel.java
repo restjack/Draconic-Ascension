@@ -21,7 +21,10 @@ import java.util.Objects;
  * <li>Each occupied slot pays its item's encoded size into a data budget: a channel limit and a per-item limit. A new
  * slot over either limit is refused.</li>
  * <li>Slot memory (run 2b): a slot can remember an item. It then takes only that item, stays reserved while empty,
- * and inserts route that item to it before any plain empty slot.</li>
+ * and inserts route that item to it before any plain empty slot. A remembered item pays into the data budget too
+ * (run 2d, audit finding 4): it is sent to every viewer, like the items.</li>
+ * <li>A menu click replaces a slot through {@link #put}, which applies the same capacity, memory and budget rules as
+ * an insert and says how much it took (run 2d, audit finding 2). {@link #set} is only for loading a saved file.</li>
  * <li>No-sort slots (run 2b): {@link #sort} leaves them alone (it also leaves memory and locked slots alone).</li>
  * </ul>
  * Not thread-safe: the game only touches it on the server thread.
@@ -170,9 +173,14 @@ public final class VaultModel<K> {
 
     /** Why a new slot of {@code key} would be refused: null when it fits, "item_too_big" or "channel_full_data". */
     public String budgetRefusal(K key) {
+        return budgetRefusal(key, 0);
+    }
+
+    /** As {@link #budgetRefusal(Object)}, when {@code freed} bytes go out of the budget at the same time (a replaced slot). */
+    private String budgetRefusal(K key, long freed) {
         long b = Math.max(0, items.bytes(key));
         if (b > itemLimit) return "item_too_big";
-        if (bytesUsed() + b > channelLimit) return "channel_full_data";
+        if (bytesUsed() - freed + b > channelLimit) return "channel_full_data";
         return null;
     }
 
@@ -265,8 +273,42 @@ public final class VaultModel<K> {
     }
 
     /**
-     * Sets a slot outright (the menu's slots do this after a click has already moved the items). Never refuses, so a
-     * click can't lose items: the caller checks {@link #mayPlace} first. A count of 0 or a null key empties it.
+     * A menu click's new contents for a slot (run 2d, audit finding 2): the slot becomes {@code count} x {@code key}
+     * (null or 0 empties it) as far as the rules allow, and the caller gives back the rest. The slot's old contents are
+     * replaced: the click has already moved them.
+     * <ul>
+     * <li>The same item as now: up to the capacity (or the count it already has, when that is more after a config
+     * change).</li>
+     * <li>Another item, or an empty slot: only if slot memory allows it and it fits the data budget (the old item's bytes
+     * are freed first), then up to the capacity. Refused: the slot is left empty and nothing is taken.</li>
+     * </ul>
+     * Returns how many it took, or -1 when the slot can't change at all (no such slot, or locked): then nothing changed.
+     */
+    public int put(int slot, K key, int count) {
+        if (!valid(slot) || locked[slot]) return -1;
+        if (key == null || count <= 0) {
+            clear(slot);
+            return 0;
+        }
+        if (key.equals(keys[slot])) {
+            int n = Math.min(count, Math.max(capacity(key), counts[slot]));
+            counts[slot] = n;
+            return n;
+        }
+        if (!memoryAllows(slot, key) || budgetRefusal(key, bytes[slot]) != null) {
+            clear(slot);
+            return 0;
+        }
+        int n = Math.min(count, capacity(key));
+        keys[slot] = key;
+        counts[slot] = n;
+        bytes[slot] = Math.max(0, items.bytes(key));
+        return n;
+    }
+
+    /**
+     * Sets a slot outright, with no rules: only for loading a saved channel (and the client's copy, which mirrors the
+     * server). A count of 0 or a null key empties it. Clicks go through {@link #put}.
      */
     public void set(int slot, K key, int count) {
         if (!valid(slot) || locked[slot]) return;

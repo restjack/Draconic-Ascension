@@ -76,6 +76,8 @@ public class VaultMenu extends ModularGuiContainerMenu {
     private boolean accessOk = true;
     private int sentSlotSettings = -1;
     private boolean closed;
+    /** This screen was counted as a viewer (lid, inlay pulse): on the first sync, so a menu that never opened is never counted. */
+    private boolean counted;
     private @Nullable List<ItemResource> sentWhitelist;
 
     // client
@@ -153,10 +155,8 @@ public class VaultMenu extends ModularGuiContainerMenu {
         this.local = null;
         VaultSlot.Backing b = new ServerBacking(storage);
         build(inv, b);
-        // the look: the lid opens at this vault, the channel's other vaults pulse; a remote open makes them shimmer
-        if (this.atBlock) tile.viewerOpened();
-        else VaultNetwork.remoteOpened(channelId);
-        VaultNetwork.viewerChange(channelId, 1);
+        // the look (lid, pulse, shimmer) counts this screen on its first sync, not here (run 2d, audit finding 13): a
+        // menu built but never opened (openMenu failed) would hold the lid open and the inlays pulsing for good
     }
 
     /** Client: from the open packet ({@link #writeOpenData}). */
@@ -224,12 +224,23 @@ public class VaultMenu extends ModularGuiContainerMenu {
         hotBar.addPlayerBar(inv);
         for (int i = 0; i < slotCount; i++) {
             int slot = i;
-            vault.addSlot(new VaultSlot(b, i).setEnabled(() -> isVisible(slot)));
+            vault.addSlot(new VaultSlot(b, i, this::giveBack).setEnabled(() -> isVisible(slot)));
         }
         for (int i = 0; i < 9; i++) craft.addSlot(new codechicken.lib.inventory.container.modular.ModularSlot(craftSlots, i).setEnabled(this::craftActive));
         resultSlot = new VaultCraftSlot(inv.player, craftSlots, resultSlots);
         resultSlot.setEnabled(this::craftActive);
         craftResult.addSlot(resultSlot);
+    }
+
+    /**
+     * Items a vault slot refused (its channel's capacity, slot memory or data budget, run 2d) go back to the player:
+     * into the inventory, or dropped at their feet. The client does nothing: the server's sync puts it right.
+     */
+    private void giveBack(ItemStack rest) {
+        if (storage == null || rest.isEmpty()) return;
+        Player p = inventory.player;
+        if (p instanceof ServerPlayer sp && !sp.hasDisconnected()) p.getInventory().placeItemBackInInventory(rest);
+        else p.drop(rest, false);
     }
 
     private boolean craftActive() {
@@ -308,6 +319,18 @@ public class VaultMenu extends ModularGuiContainerMenu {
 
     @Override
     public void broadcastChanges() {
+        if (storage != null && inventory.player instanceof ServerPlayer && !counted && !closed && usable(inventory.player)) {
+            // the first sync of an opened screen: the lid opens at this vault, the channel's other vaults pulse; a remote
+            // open makes them shimmer
+            counted = true;
+            if (atBlock && tile != null) tile.viewerOpened();
+            else VaultNetwork.remoteOpened(channelId);
+            VaultNetwork.viewerChange(channelId, 1);
+        }
+        // an in-place change no setChanged() followed (setSelectedBundleItemIndex, another mod): written back before it
+        // is synced, so what the player sees is what the channel holds
+        if (storage != null && storage.mayClick())
+            for (Slot s : vaultSlots()) if (s instanceof VaultSlot vs && vs.pending()) vs.setChanged();
         super.broadcastChanges();
         // the screen's numbers: rebuilt every 5 ticks (team checks are not free), at once after this player's own change
         if (storage != null && inventory.player instanceof ServerPlayer sp && usable(sp) && (lastSent == null || ++viewAge >= 5)) {
@@ -557,8 +580,10 @@ public class VaultMenu extends ModularGuiContainerMenu {
             clearContainer(player, craftSlots);
             if (!closed) {
                 closed = true;
-                if (atBlock && tile != null) tile.viewerClosed();
-                VaultNetwork.viewerChange(channelId, -1);
+                if (counted) {
+                    if (atBlock && tile != null) tile.viewerClosed();
+                    VaultNetwork.viewerChange(channelId, -1);
+                }
             }
         }
     }
@@ -590,6 +615,9 @@ public class VaultMenu extends ModularGuiContainerMenu {
     @Override
     public void clicked(int slotIndex, int button, ContainerInput input, Player player) {
         if (!usable(player)) return;
+        // a click could move items out before the channel refuses the write back (a pipe's transaction open on it):
+        // refuse the whole click instead; the next sync puts the screen right
+        if (storage != null && !storage.mayClick()) return;
         if (input == ContainerInput.SWAP && slotIndex >= 0 && slotIndex < slots.size() && slots.get(slotIndex) instanceof VaultSlot vs) {
             swap(vs, button, player);
             return;
@@ -610,19 +638,11 @@ public class VaultMenu extends ModularGuiContainerMenu {
             if (tgt.isEmpty() || !vs.mayPickup(player)) return;
             ItemStack took = vs.take(tgt.getMaxStackSize());
             if (!took.isEmpty()) inv.setItem(button, took);
-        } else if (tgt.isEmpty()) {
+        } else if (tgt.isEmpty() || ItemStack.isSameItemSameComponents(src, tgt)) {
+            // through the channel's rules (capacity, slot memory, data budget): only what it takes leaves the hotbar
             if (!vs.mayPlace(src)) return;
-            int n = Math.min(src.getCount(), vs.capacity(src));
-            if (n <= 0) return;
-            ItemStack put = src.copyWithCount(n);
-            if (vs.backing().set(vs.channelSlot, put)) {
-                src.shrink(n);
-                inv.setItem(button, src.isEmpty() ? ItemStack.EMPTY : src);
-            }
-        } else if (ItemStack.isSameItemSameComponents(src, tgt)) {
-            int n = Math.min(src.getCount(), vs.capacity(src) - tgt.getCount());
-            if (n <= 0) return;
-            if (vs.backing().set(vs.channelSlot, tgt.copyWithCount(tgt.getCount() + n))) {
+            int n = vs.add(src, src.getCount());
+            if (n > 0) {
                 src.shrink(n);
                 inv.setItem(button, src.isEmpty() ? ItemStack.EMPTY : src);
             }
@@ -657,21 +677,14 @@ public class VaultMenu extends ModularGuiContainerMenu {
             return stack.getCount() == before.getCount() ? ItemStack.EMPTY : before;
         }
         if (slot instanceof VaultSlot vs) {
-            ItemStack in = vs.getItem();
-            if (in.isEmpty() || !vs.mayPickup(player)) return ItemStack.EMPTY;
-            int take = Math.min(in.getCount(), in.getMaxStackSize());
-            ItemStack moving = in.copyWithCount(take);
-            // simulate on copies first, so the vault only gives what the player's inventory really takes
-            int fits = take - simulateIntoPlayer(moving.copy());
-            if (fits <= 0) return ItemStack.EMPTY;
-            ItemStack took = vs.take(fits);
-            if (took.isEmpty()) return ItemStack.EMPTY;
-            moveItemStackTo(took, zonedSlots.getOrDefault(0, List.of()), true);
-            if (!took.isEmpty()) {
+            if (!vs.hasItem() || !vs.mayPickup(player)) return ItemStack.EMPTY;
+            // one normal stack, only what the player's inventory really takes (simulated on a copy first); EMPTY comes
+            // back, so vanilla's QUICK_MOVE loop stops after one stack (run 2d, audit finding 5)
+            return vs.quickMoveOut(s -> s.getCount() - simulateIntoPlayer(s.copy()), took -> {
+                moveItemStackTo(took, zonedSlots.getOrDefault(0, List.of()), true);
                 // should not happen (it was simulated); never lose it
-                if (!player.getInventory().add(took)) player.drop(took, false);
-            }
-            return in.copyWithCount(fits);
+                if (!took.isEmpty() && !player.getInventory().add(took)) player.drop(took, false);
+            });
         }
         ItemStack stack = slot.getItem();
         if (stack.isEmpty()) return ItemStack.EMPTY;
@@ -717,8 +730,9 @@ public class VaultMenu extends ModularGuiContainerMenu {
 
     /** Server: the channel's storage. */
     private record ServerBacking(VaultStorage st) implements VaultSlot.Backing {
-        @Override public ItemStack get(int i) { return st.stack(i); }
-        @Override public boolean set(int i, ItemStack s) { return st.setDirect(i, s); }
+        @Override public @Nullable ItemResource key(int i) { return st.key(i); }
+        @Override public int count(int i) { return st.count(i); }
+        @Override public int put(int i, @Nullable ItemResource k, int c) { return st.putDirect(i, k, c); }
         @Override public int capacity(int i, ItemStack s) { return (int) Math.min(Integer.MAX_VALUE, st.getCapacityAsLong(i, s.isEmpty() ? ItemResource.EMPTY : ItemResource.of(s))); }
         @Override public boolean mayPlace(int i, ItemStack s) { return !s.isEmpty() && st.isValid(i, ItemResource.of(s)); }
         @Override public boolean locked(int i) { return st.model().isLocked(i); }
@@ -726,8 +740,14 @@ public class VaultMenu extends ModularGuiContainerMenu {
 
     /** Client: a local copy the server keeps in sync. */
     private record ClientBacking(VaultModel<ItemResource> m) implements VaultSlot.Backing {
-        @Override public ItemStack get(int i) { ItemResource r = m.key(i); return r == null ? ItemStack.EMPTY : r.toStack(m.count(i)); }
-        @Override public boolean set(int i, ItemStack s) { m.set(i, s.isEmpty() ? null : ItemResource.of(s), s.getCount()); return true; }
+        @Override public @Nullable ItemResource key(int i) { return m.key(i); }
+        @Override public int count(int i) { return m.count(i); }
+        /** The client mirrors the server (its slot packets carry the real counts, even over a lowered capacity): no rules. */
+        @Override public int put(int i, @Nullable ItemResource k, int c) {
+            if (m.isLocked(i)) return -1;
+            m.set(i, k, c);
+            return k == null ? 0 : c;
+        }
         @Override public int capacity(int i, ItemStack s) { return s.isEmpty() ? 64 * m.multiplier() : m.capacity(i, ItemResource.of(s)); }
         @Override public boolean mayPlace(int i, ItemStack s) { return !s.isEmpty() && m.mayPlace(i, ItemResource.of(s)); }
         @Override public boolean locked(int i) { return m.isLocked(i); }
