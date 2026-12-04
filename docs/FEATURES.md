@@ -118,8 +118,8 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
   that disappears without a break or explosion still leaves the island on cooldown.
 - **`pedestal` and `tablet`, chunk cap:** portals load the chunks around their destination (`ticketRadius`, 3x3 by
   default) while they load, stay open and linger. New keys in `[pedestal.loading]` of
-  `config/draconicascension-pedestal.toml`: `maxLoadedChunksServer` (256) and `maxLoadedChunksPerPlayer` (36, so 4
-  portals at radius 1), 0 = no cap. A pedestal portal counts for the player who opened it, or the pedestal's owner
+  `config/draconicascension-pedestal.toml`: `maxLoadedChunksServer` (256) and `maxLoadedChunksPerPlayer` (90, so 10
+  portals at radius 1: one full Chaotic pedestal), 0 = no cap. A pedestal portal counts for the player who opened it, or the pedestal's owner
   (computers); a tablet portal for its holder. Held-open portals and the linger after a close count. Opening one more
   portal over either cap is refused with "Too many chunks loaded by portals" (computers get `chunk_cap`); the refusal is
   logged.

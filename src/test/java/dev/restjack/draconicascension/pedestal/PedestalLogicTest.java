@@ -569,9 +569,9 @@ class PedestalLogicTest {
         assertEquals(1, PedestalLogic.chunksFor(-3), "never below one chunk");
         int nine = PedestalLogic.chunksFor(T.ticketRadius());
         int perPlayer = PedestalLogic.MAX_CHUNKS_PER_PLAYER, server = PedestalLogic.MAX_CHUNKS_SERVER;
-        assertEquals(4, perPlayer / nine, "the default lets one player hold 4 portals at the default radius");
-        assertNull(PedestalLogic.chunkCap(27, 27, nine, perPlayer, server), "the 4th portal fits");
-        assertEquals("chunk_cap", PedestalLogic.chunkCap(36, 36, nine, perPlayer, server), "the 5th is refused");
+        assertEquals(10, perPlayer / nine, "the default lets one player fill a Chaotic pedestal (10 portals) at the default radius");
+        assertNull(PedestalLogic.chunkCap(81, 81, nine, perPlayer, server), "the 10th portal fits");
+        assertEquals("chunk_cap", PedestalLogic.chunkCap(90, 90, nine, perPlayer, server), "the 11th is refused");
         assertNull(PedestalLogic.chunkCap(0, server - nine, nine, perPlayer, server), "exactly at the server cap is fine");
         assertEquals("chunk_cap", PedestalLogic.chunkCap(0, server - nine + 1, nine, perPlayer, server), "over the server cap");
         assertNull(PedestalLogic.chunkCap(1_000, 100_000, nine, 0, 0), "0 = no cap");

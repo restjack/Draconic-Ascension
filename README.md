@@ -340,7 +340,7 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
     chunk alone.
   - Pedestal: walking back through a return portal needs the origin pedestal's access, and every walker is checked
     against claims and ward teleport locks at the landing.
-  - Pedestal and Tablet: portals may keep at most 36 chunks loaded per player and 256 server-wide (new config keys
+  - Pedestal and Tablet: portals may keep at most 90 chunks loaded per player (a full Chaotic pedestal) and 256 server-wide (new config keys
     `maxLoadedChunksPerPlayer` and `maxLoadedChunksServer`); one more is refused with a message.
   - Chaos Guardian respawn: an island grid point needs a real island (End Stone around it), and an island DA never
     saw broken starts its cooldown the first time a ritual looks at it, so the cooldown can't be skipped.

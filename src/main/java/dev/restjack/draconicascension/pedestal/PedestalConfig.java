@@ -75,7 +75,7 @@ public final class PedestalConfig {
         TICKET_LINGER = B.comment("Ticks the destination stays loaded after the portal closes.").defineInRange("ticketLinger", d.ticketLinger(), 0, 1_200);
         MAX_CHUNKS_SERVER = B.comment("Most chunks all pedestal and tablet portals may keep loaded at once, server-wide, counting the linger after a portal closes. 0 = no cap.")
                 .defineInRange("maxLoadedChunksServer", PedestalLogic.MAX_CHUNKS_SERVER, 0, 100_000);
-        MAX_CHUNKS_PLAYER = B.comment("Most chunks one player's portals may keep loaded at once (the player who opened it, else the pedestal's owner). 36 = 4 portals at ticketRadius 1. 0 = no cap.")
+        MAX_CHUNKS_PLAYER = B.comment("Most chunks one player's portals may keep loaded at once (the player who opened it, else the pedestal's owner). 90 = 10 portals at ticketRadius 1 (one full Chaotic pedestal). 0 = no cap.")
                 .defineInRange("maxLoadedChunksPerPlayer", PedestalLogic.MAX_CHUNKS_PER_PLAYER, 0, 100_000);
         B.pop();
 

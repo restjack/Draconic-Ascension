@@ -359,8 +359,8 @@ public final class PedestalLogic {
     /** Can one more point be stored? {@code max} 0 = unlimited. */
     // ------------------------------------------------------------------ chunk caps (audit M7)
 
-    /** Defaults for the config keys maxLoadedChunksServer and maxLoadedChunksPerPlayer (4 portals at radius 1 per player). */
-    public static final int MAX_CHUNKS_SERVER = 256, MAX_CHUNKS_PER_PLAYER = 36;
+    /** Defaults for the config keys maxLoadedChunksServer and maxLoadedChunksPerPlayer (one full Chaotic pedestal: 10 portals at radius 1). */
+    public static final int MAX_CHUNKS_SERVER = 256, MAX_CHUNKS_PER_PLAYER = 90;
 
     /** Chunks one portal ticket loads: (2r+1)^2, so radius 1 is 3x3 = 9. */
     public static int chunksFor(int ticketRadius) {

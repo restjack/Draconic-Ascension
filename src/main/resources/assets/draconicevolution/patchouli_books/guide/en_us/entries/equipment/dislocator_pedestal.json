@@ -46,7 +46,7 @@
     {
       "type": "patchouli:text",
       "title": "Chunk cap",
-      "text": "Each portal keeps the chunks around its far side loaded (3x3) while it loads, is open and for a moment after. One player's portals may keep $(l)36$() chunks loaded (4 portals), the whole server $(l)256$(); one more is refused with a message. Close a held portal first. A computer counts for the owner."
+      "text": "Each portal keeps the chunks around its far side loaded (3x3) while it loads, is open and for a moment after. One player's portals may keep $(l)90$() chunks loaded (10 portals, a full Chaotic pedestal), the whole server $(l)256$(); one more is refused with a message. Close a held portal first. A computer counts for the owner."
     },
     {
       "type": "patchouli:text",
