@@ -32,6 +32,8 @@ A feature is **100%** when all of this holds. It may be switched on at **80%** (
 
 Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can't be judged from the repo (needs an in-game check), **-** doesn't apply. Point 4 is split out in the next table. Point 8 shows the Jade part only; for items, which have no Jade line (`tablet`, `scythe`), it shows the names and tooltips, which `LangKeysTest` checks. Tested in game: the Solar Crystal (Eli, 2026-11-30); the Pedestal, Tablet, Mob Grinder, Compact Generator, Celestial Manipulator, Chaos Summoning Crystal, Drake gear and Scythes in the DA Test instance, then switched on at 80% (Eli, 2026-12-02); the Chaos Crop the same way, with Mystical Agradditions and AgriTech (Eli, 2026-12-02); the Chaos Crux and Chaos Feeder look and the Tablet icon, both final (Eli, 2026-12-03).
 
+Job 19, part 1, run 2a (2026-12-03) for `riftVault`: the storage, blocks, items, recipes and a plain screen. Point 1 is N (no renderer: the colours are not shown on the block yet; run 2b), 3 is N (placeholder art), 6 is Y (new block, no old worlds), 8 is Y (Jade lines, tooltips, `LangKeysTest`), 9 is Y (`OptionalModsTest`: Jade only in `DAJadeVault`, FTB only through `RiftTeams`). Left: the 2b screen (search, sort, fill, slot memory, crafting grid, whitelist screen), the renderer and sounds, quests, the wiki, every in-game check.
+
 Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 is Y because there has been no public release yet, so there are no old worlds to load (Eli). Point 9 is Y from `OptionalModsTest` and `SoftDependencyTest`. What is left is in-game checks, at roughly 2-3% each, and the wiki (point 4, owned by the hub): `chaosCrop` 90 (left: 1, 10, wiki), `pedestal`, `tablet` and `scythe` 85 (left: 1, 2, 5, 7, 10, wiki). The check list is in `docs/jobs/17-plan.md`.
 
 | Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
@@ -57,6 +59,7 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `tablet` | `tablet/`: Draconic Tablets | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | on | 80 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
 | `scythe` | `scythe/`: Draconic Scythes | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
+| `riftVault` | `rift_vault/`: Rift Vaults (Drake to Chaotic), Rift Colour Keys, Upgrade Kits | off | 30 | N | ? | N | ? | ? | Y | ? | Y | Y | ? | N |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
 
@@ -85,5 +88,6 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `tablet` | Y | Y | Y | ? |
 | `drakeGear` | Y | Y | Y | ? |
 | `scythe` | Y | Y | Y | ? |
+| `riftVault` | Y (short) | N | Y | ? |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests (Wyvern, Draconic and Chaotic injector kits, Wyvern Soulbound) are invisible until the feature goes on.

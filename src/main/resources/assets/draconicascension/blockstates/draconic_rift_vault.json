@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "draconicascension:block/rift_vault/draconic"
+    },
+    "facing=east": {
+      "model": "draconicascension:block/rift_vault/draconic",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "draconicascension:block/rift_vault/draconic",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "draconicascension:block/rift_vault/draconic",
+      "y": 270
+    }
+  }
+}
