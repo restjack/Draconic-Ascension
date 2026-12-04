@@ -455,8 +455,11 @@ public class FieldCrystalTile extends TileCrystalBase {
         o.addProperty("found", machines.size());
         o.addProperty("powered", powered.size());
         JsonArray list = new JsonArray();
-        for (int i = 0; i < Math.min(LIST_MAX, machines.size()); i++) {
-            Machine m = machines.get(i);
+        int listed = 0;
+        for (Machine m : machines) {
+            if (listed >= LIST_MAX) break;
+            if (m.tile.isRemoved()) continue; // audit L32: broken since the last scan
+            listed++;
             long key = m.pos.asLong();
             JsonObject r = new JsonObject();
             var block = m.tile.getBlockState().getBlock();
