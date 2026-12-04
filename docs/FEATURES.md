@@ -178,3 +178,6 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
   locks where the player actually lands, not only at the point; and when someone walks through a portal held open, the
   landing is checked again (still a floor and room): if it was built over, the nearest safe place is used, and with none
   left the portal closes with "The landing was built over ...".
+- **Soulbound (run 4b):** if another mod cancels a death after Soulbound took the pieces, they come back (with their
+  OP) at the end of that tick instead of waiting for a respawn that never comes. A saved kept piece that can no longer be
+  read (an item from a removed mod) is skipped with a log warning; the others still come back.
