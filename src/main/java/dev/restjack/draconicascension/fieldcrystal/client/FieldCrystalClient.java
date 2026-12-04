@@ -2,7 +2,7 @@ package dev.restjack.draconicascension.fieldcrystal.client;
 
 import com.brandon3055.brandonscore.client.gui.modular.sprite.GuiTextures;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import dev.restjack.draconicascension.client.JsonNetClient;
 import dev.restjack.draconicascension.fieldcrystal.FieldCrystals;
 import dev.restjack.draconicascension.fieldcrystal.FieldNet;
 import net.minecraft.client.Minecraft;
@@ -12,7 +12,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
@@ -29,22 +28,16 @@ public final class FieldCrystalClient {
                 e.registerBlockEntityRenderer(FieldCrystals.TILE.get(), FieldCrystalRenderer::new));
         modBus.addListener((RegisterSpecialModelRendererEvent e) ->
                 e.register(Identifier.fromNamespaceAndPath(MODID, "field_crystal"), FieldCrystalItemRenderer.Unbaked.MAP_CODEC));
-        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(FieldNet.Down.TYPE, (payload, context) -> {
-            JsonObject msg = JsonParser.parseString(payload.json()).getAsJsonObject();
-            if (Minecraft.getInstance().screen instanceof FieldCrystalScreen screen) screen.receive(msg);
-        }));
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(FieldNet.Down.TYPE, (payload, context) ->
+                JsonNetClient.down(payload.json(), "Field Crystal screen state", msg -> {
+                    if (Minecraft.getInstance().screen instanceof FieldCrystalScreen screen) screen.receive(msg);
+                })));
         TEX.init(modBus);
         NeoForge.EVENT_BUS.addListener(FieldHighlight::render);
         FieldCrystals.openScreen = pos -> Minecraft.getInstance().setScreen(new FieldCrystalScreen(pos));
     }
 
     static void send(BlockPos pos, JsonObject msg) {
-        var connection = Minecraft.getInstance().getConnection();
-        if (connection == null || !connection.hasChannel(FieldNet.Up.TYPE)) return;
-        msg.addProperty("x", pos.getX());
-        msg.addProperty("y", pos.getY());
-        msg.addProperty("z", pos.getZ());
-        if (net.minecraft.client.Minecraft.getInstance().getConnection() == null) return; // no server (dev screen export)
-        ClientPacketDistributor.sendToServer(new FieldNet.Up(msg.toString()));
+        JsonNetClient.send(pos, msg, FieldNet.Up.TYPE, FieldNet.Up::new);
     }
 }

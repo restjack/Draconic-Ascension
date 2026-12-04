@@ -1,17 +1,13 @@
 package dev.restjack.draconicascension.gadget;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import dev.restjack.draconicascension.DraconicAscension;
-import dev.restjack.draconicascension.NetRate;
-import net.minecraft.core.BlockPos;
+import dev.restjack.draconicascension.JsonNet;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
@@ -49,23 +45,16 @@ public final class GadgetNet {
         registrar.playToClient(Down.TYPE, Down.CODEC); // client handler: GadgetClient
         registrar.playToServer(Up.TYPE, Up.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
-            try {
-                JsonObject msg = JsonParser.parseString(payload.json()).getAsJsonObject();
-                BlockPos pos = new BlockPos(msg.get("x").getAsInt(), msg.get("y").getAsInt(), msg.get("z").getAsInt());
-                var level = player.level();
-                if (!level.isLoaded(pos) || player.distanceToSqr(pos.getCenter()) > REACH_SQ) return;
-                if (!(level.getBlockEntity(pos) instanceof Screen tile)) return;
-                if ("get".equals(msg.get("a").getAsString())
-                        && !NetRate.SERVER.allow(player.getUUID(), "gadget_get@" + pos.asLong(), level.getServer().getTickCount(), NetRate.GET)) return; // audit L7
-                tile.action(player, msg);
-                send(player, tile);
-            } catch (Exception e) {
-                dev.restjack.draconicascension.NetLog.bad("Gadget screen action", player, payload.json(), e);
-            }
+            JsonNet.up(player, payload.json(), "Gadget screen action", REACH_SQ, (p, msg, pos, a) -> {
+                if (!(p.level().getBlockEntity(pos) instanceof Screen tile)) return;
+                if (a.equals("get") && !JsonNet.getAllowed(p, "gadget_get", pos)) return; // audit L7
+                tile.action(p, msg);
+                send(p, tile);
+            });
         });
     }
 
     public static void send(ServerPlayer player, Screen tile) {
-        if (player.connection.hasChannel(Down.TYPE)) PacketDistributor.sendToPlayer(player, new Down(tile.screenState(player).toString()));
+        JsonNet.send(player, new Down(tile.screenState(player).toString()));
     }
 }

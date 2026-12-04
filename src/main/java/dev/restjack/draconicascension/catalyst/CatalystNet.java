@@ -1,16 +1,13 @@
 package dev.restjack.draconicascension.catalyst;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import dev.restjack.draconicascension.NetRate;
-import net.minecraft.core.BlockPos;
+import dev.restjack.draconicascension.JsonNet;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
@@ -45,16 +42,11 @@ public final class CatalystNet {
         var registrar = event.registrar("1").optional();
         registrar.playToClient(Down.TYPE, Down.CODEC); // client handler: CatalystClient
         registrar.playToServer(Up.TYPE, Up.CODEC, (payload, context) -> {
-            if (!(context.player() instanceof ServerPlayer player)) return;
-            try {
-                JsonObject msg = JsonParser.parseString(payload.json()).getAsJsonObject();
-                BlockPos pos = new BlockPos(msg.get("x").getAsInt(), msg.get("y").getAsInt(), msg.get("z").getAsInt());
-                var level = player.level();
-                String a = msg.get("a").getAsString();
-                double dist = player.distanceToSqr(pos.getCenter());
-                if (!level.isLoaded(pos) || dist > (a.equals("get") ? VIEW_SQ : REACH_SQ)) return;
-                if (!(level.getBlockEntity(pos) instanceof CatalystTile tile)) return;
-                if (a.equals("get") && !NetRate.SERVER.allow(player.getUUID(), "catalyst_get@" + pos.asLong(), level.getServer().getTickCount(), NetRate.GET)) return; // audit L7
+            if (!(context.player() instanceof ServerPlayer p)) return;
+            JsonNet.up(p, payload.json(), "Crystal Catalyst request", VIEW_SQ, (player, msg, pos, a) -> {
+                if (!a.equals("get") && player.distanceToSqr(pos.getCenter()) > REACH_SQ) return; // overlay reads reach further
+                if (!(player.level().getBlockEntity(pos) instanceof CatalystTile tile)) return;
+                if (a.equals("get") && !JsonNet.getAllowed(player, "catalyst_get", pos)) return; // audit L7
                 if (a.equals("red")) {
                     if (tile.edit(player)) tile.cycleRedstone(msg.has("d") ? Integer.signum(msg.get("d").getAsInt()) : 1);
                 } else if (!a.equals("get")) return;
@@ -63,10 +55,8 @@ public final class CatalystNet {
                 JsonObject st = all ? tile.screenState() : CatalystLogic.limited(tile.screenState());
                 st.addProperty("edit", all);
                 st.addProperty("owner", all ? tile.ownerName() : "");
-                if (player.connection.hasChannel(Down.TYPE)) PacketDistributor.sendToPlayer(player, new Down(st.toString()));
-            } catch (Exception e) {
-                dev.restjack.draconicascension.NetLog.bad("Crystal Catalyst request", player, payload.json(), e);
-            }
+                JsonNet.send(player, new Down(st.toString()));
+            });
         });
     }
 }

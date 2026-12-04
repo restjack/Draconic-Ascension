@@ -90,14 +90,7 @@ public final class LookGeo {
 
     /** The 12 edges of a box, for RenderTypes.lines() / linesTranslucent(). */
     public static void lineBox(VertexConsumer vc, PoseStack.Pose pose, AABB box, int argb, float width) {
-        net.minecraft.world.phys.shapes.Shapes.create(box).forAllEdges((x1, y1, z1, x2, y2, z2) -> {
-            float nx = (float) (x2 - x1), ny = (float) (y2 - y1), nz = (float) (z2 - z1), len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-            if (len < 1e-4F) return;
-            nx /= len;
-            ny /= len;
-            nz /= len;
-            vc.addVertex(pose, (float) x1, (float) y1, (float) z1).setColor(argb).setNormal(pose, nx, ny, nz).setLineWidth(width);
-            vc.addVertex(pose, (float) x2, (float) y2, (float) z2).setColor(argb).setNormal(pose, nx, ny, nz).setLineWidth(width);
-        });
+        net.minecraft.world.phys.shapes.Shapes.create(box).forAllEdges((x1, y1, z1, x2, y2, z2) ->
+                dev.restjack.draconicascension.client.LineGeo.line(vc, pose, (float) x1, (float) y1, (float) z1, (float) x2, (float) y2, (float) z2, argb, width));
     }
 }

@@ -1,7 +1,7 @@
 package dev.restjack.draconicascension.catalyst.client;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import dev.restjack.draconicascension.client.JsonNetClient;
 import dev.restjack.draconicascension.catalyst.Catalyst;
 import dev.restjack.draconicascension.catalyst.CatalystNet;
 import dev.restjack.draconicascension.catalyst.CatalystTile;
@@ -13,7 +13,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -49,12 +48,12 @@ public final class CatalystClient {
                 e.registerBlockEntityRenderer(Catalyst.TILE.get(), CatalystRenderer::new));
         modBus.addListener((RegisterSpecialModelRendererEvent e) ->
                 e.register(Identifier.fromNamespaceAndPath(MODID, Catalyst.NAME), CatalystItemRenderer.Unbaked.MAP_CODEC));
-        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(CatalystNet.Down.TYPE, (payload, context) -> {
-            JsonObject msg = JsonParser.parseString(payload.json()).getAsJsonObject();
-            BlockPos pos = new BlockPos(msg.get("x").getAsInt(), msg.get("y").getAsInt(), msg.get("z").getAsInt());
-            LATEST.put(pos, msg);
-            if (Minecraft.getInstance().screen instanceof CatalystScreen screen) screen.receive(pos, msg);
-        }));
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(CatalystNet.Down.TYPE, (payload, context) ->
+                JsonNetClient.down(payload.json(), "Crystal Catalyst state", msg -> {
+                    BlockPos pos = new BlockPos(msg.get("x").getAsInt(), msg.get("y").getAsInt(), msg.get("z").getAsInt());
+                    LATEST.put(pos, msg);
+                    if (Minecraft.getInstance().screen instanceof CatalystScreen screen) screen.receive(pos, msg);
+                })));
         NeoForge.EVENT_BUS.addListener(CatalystClient::tick);
         Catalyst.openScreen = pos -> Minecraft.getInstance().setScreen(new CatalystScreen(pos));
         Catalyst.toggleOverlay = pos -> {
@@ -100,12 +99,6 @@ public final class CatalystClient {
     }
 
     static void send(BlockPos pos, JsonObject msg) {
-        var connection = Minecraft.getInstance().getConnection();
-        if (connection == null || !connection.hasChannel(CatalystNet.Up.TYPE)) return;
-        msg.addProperty("x", pos.getX());
-        msg.addProperty("y", pos.getY());
-        msg.addProperty("z", pos.getZ());
-        if (net.minecraft.client.Minecraft.getInstance().getConnection() == null) return; // no server (dev screen export)
-        ClientPacketDistributor.sendToServer(new CatalystNet.Up(msg.toString()));
+        JsonNetClient.send(pos, msg, CatalystNet.Up.TYPE, CatalystNet.Up::new);
     }
 }
