@@ -10,6 +10,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.catalyst.CatalystLogic;
 import dev.restjack.draconicascension.catalyst.CatalystTile;
+import dev.restjack.draconicascension.client.CachedGeo;
+import dev.restjack.draconicascension.client.RenderLod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -19,29 +21,39 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 /**
  * The Scanner plinth look, plus the world flow overlay when this player switched it on: every crystal link as a line whose
  * width follows its OP/t, a bright dash running the way power flows, a ring around each crystal coloured by its
  * charge (green / yellow / red, grey when its chunk is not loaded), dashed lines from I/O crystals to the core, and
  * outlines on capped (yellow) and unpowered (red) machines.
+ * <p>
+ * Job 21: the model is built once and turned through the pose, and drawn only within {@link RenderLod#CATALYST_MODEL}
+ * blocks (R1); the overlay's fixed lines are submitted straight from the per-snapshot cache, the moving dashes from a
+ * small array of their own, and above {@value #LINE_CAP} fixed lines only the nearest are drawn, with a note (R2).
  */
 public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, CatalystRenderer.State> {
     private static final int GOOD = 0xFF5FD38A, LOW = 0xFFE3B341, BAD = 0xFFE0585A, GREY = 0xFF777777, LINK = 0xFF3FD36A,
             DASH = 0xFFD4FFDC, FACE = 0xFFFF9A40;
+    /** R2: most fixed overlay lines drawn; above it, the nearest to the player (picked again after moving 8 blocks). */
+    static final int LINE_CAP = 4000;
+    private static final double RESELECT_SQ = 8 * 8;
     private final CatalystModel model = new CatalystModel(false);
 
     public CatalystRenderer(BlockEntityRendererProvider.Context context) {}
 
     public static class State extends BlockEntityRenderState {
-        ExtractedModel geometry;
-        /** packed x1,y1,z1,x2,y2,z2 per line, block-local */
-        float[] lines;
-        int[] colour;
-        float[] width;
-        int count;
+        ExtractedModel crystal, circle, links, sweep, dots;
+        Matrix4f crystalMat, mapMat, sweepMat;
+        /** the overlay's fixed lines (the cache's own arrays, not copied) */
+        Lines stat;
+        /** this frame's dashes: packed x1,y1,z1,x2,y2,z2 per dash, block-local, and their widths */
+        float[] dash;
+        float[] dashWidth;
     }
 
     @Override
@@ -58,13 +70,26 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
         var player = Minecraft.getInstance().player;
         double d = player == null ? 0 : player.distanceToSqr(pos.getCenter());
         float far = (float) MathHelper.clip((d - 5) / 4096, 0, 1);
-        ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        model.emit(capture, time, far);
-        state.geometry = capture.finish();
+        if (RenderLod.within(d, RenderLod.CATALYST_MODEL)) {
+            state.crystal = model.crystal(far);
+            state.crystalMat = CatalystModel.crystalPose(time);
+            state.circle = model.circle();
+            state.links = model.links();
+            state.mapMat = CatalystModel.mapPose(time);
+            state.dots = model.dots(time);
+            state.sweep = model.sweep();
+            state.sweepMat = CatalystModel.sweepPose(time);
+        }
 
-        state.count = 0;
+        state.stat = null;
+        state.dash = null;
         JsonObject s = CatalystClient.overlayOn(pos) ? CatalystClient.LATEST.get(pos) : null;
-        if (s != null) overlay(state, s, pos, time);
+        if (s == null) {
+            NOTED.remove(pos);
+            return;
+        }
+        Vec3 eye = player == null ? cameraPosition : player.position();
+        overlay(state, s, pos, time, eye.x - pos.getX(), eye.y - pos.getY(), eye.z - pos.getZ());
     }
 
     /**
@@ -76,9 +101,47 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
         Lines stat;
         final java.util.List<float[][]> dashes = new java.util.ArrayList<>();
         AABB box;
+        /** What is drawn: all of stat and dashes, or past {@link #LINE_CAP} the nearest, picked from (sx, sy, sz). */
+        Lines shown;
+        java.util.List<float[][]> shownDashes;
+        double sx, sy, sz;
+
+        boolean capped() {
+            return stat.n > LINE_CAP;
+        }
+
+        /** Picks the lines to draw for a player at (px, py, pz), block-local. */
+        void select(double px, double py, double pz) {
+            if (!capped()) {
+                shown = stat;
+                shownDashes = dashes;
+                return;
+            }
+            double mx = px - sx, my = py - sy, mz = pz - sz;
+            if (shown != null && mx * mx + my * my + mz * mz < RESELECT_SQ) return;
+            sx = px;
+            sy = py;
+            sz = pz;
+            float[] l = stat.lines;
+            double[] d = new double[stat.n];
+            for (int i = 0; i < d.length; i++) {
+                int o = i * 6;
+                d[i] = RenderLod.segmentDistSq(px, py, pz, l[o], l[o + 1], l[o + 2], l[o + 3], l[o + 4], l[o + 5]);
+            }
+            int[] pick = RenderLod.nearest(d, LINE_CAP);
+            double cut = RenderLod.cutoff(d, pick);
+            shown = stat.subset(pick);
+            shownDashes = new java.util.ArrayList<>();
+            for (float[][] dash : dashes) {
+                float[] a = dash[0], b = dash[1];
+                if (RenderLod.segmentDistSq(px, py, pz, a[0], a[1], a[2], b[0], b[1], b[2]) <= cut) shownDashes.add(dash);
+            }
+        }
     }
 
     private static final java.util.Map<BlockPos, Cached> CACHE = new java.util.HashMap<>();
+    /** Catalysts whose "only the nearest lines" note was shown since their overlay went on or got small again. */
+    private static final java.util.Set<BlockPos> NOTED = new java.util.HashSet<>();
 
     private static Cached cached(JsonObject s, BlockPos pos) {
         Cached k = CACHE.get(pos);
@@ -86,26 +149,47 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
         return k;
     }
 
-    private static void overlay(State st, JsonObject s, BlockPos pos, float time) {
+    private static void overlay(State st, JsonObject s, BlockPos pos, float time, double px, double py, double pz) {
         Cached k = cached(s, pos);
-        Lines out = new Lines();
-        out.lines = java.util.Arrays.copyOf(k.stat.lines, Math.max(k.stat.lines.length, (k.stat.n + k.dashes.size()) * 6));
-        out.colour = java.util.Arrays.copyOf(k.stat.colour, Math.max(k.stat.colour.length, k.stat.n + k.dashes.size()));
-        out.width = java.util.Arrays.copyOf(k.stat.width, out.colour.length);
-        out.n = k.stat.n;
-        for (float[][] d : k.dashes) {
+        k.select(px, py, pz);
+        note(k, pos);
+        st.stat = k.shown;
+        java.util.List<float[][]> dashes = k.shownDashes;
+        if (dashes.isEmpty()) return;
+        float[] out = new float[dashes.size() * 6], width = new float[dashes.size()];
+        for (int i = 0; i < dashes.size(); i++) {
             // a dash running from sender to receiver; faster for bigger flows
+            float[][] d = dashes.get(i);
             float[] from = d[0], to = d[1];
             double share = d[2][0];
             float len = dist(from, to);
             float speed = (float) (0.05 + 0.25 * share);
             float u = len <= 0 ? 0 : (time * speed / len) % 1F, du = Math.min(0.25F, 0.8F / Math.max(1, len));
-            out.add(lerp(from, to, u), lerp(from, to, Math.min(1, u + du)), DASH, (float) (3 + 6 * share));
+            put(out, i * 6, from, to, u);
+            put(out, i * 6 + 3, from, to, Math.min(1, u + du));
+            width[i] = (float) (3 + 6 * share);
         }
-        st.lines = out.lines;
-        st.colour = out.colour;
-        st.width = out.width;
-        st.count = out.n;
+        st.dash = out;
+        st.dashWidth = width;
+    }
+
+    /** The point a + (b - a) * t into out at o (what {@link #lerp} makes, without the array). */
+    private static void put(float[] out, int o, float[] a, float[] b, float t) {
+        out[o] = a[0] + (b[0] - a[0]) * t;
+        out[o + 1] = a[1] + (b[1] - a[1]) * t;
+        out[o + 2] = a[2] + (b[2] - a[2]) * t;
+    }
+
+    /** R2 status note: once when a big network's overlay starts showing only the nearest lines. */
+    private static void note(Cached k, BlockPos pos) {
+        if (!k.capped()) {
+            NOTED.remove(pos);
+            return;
+        }
+        if (!NOTED.add(pos.immutable())) return;
+        var player = Minecraft.getInstance().player;
+        if (player != null) player.sendOverlayMessage(Component.translatable("msg.draconicascension.crystal_catalyst.overlay_capped",
+                LINE_CAP, k.stat.n));
     }
 
     private static Cached build(JsonObject s, BlockPos pos) {
@@ -192,7 +276,7 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
     }
 
     /** Growable line list. */
-    private static final class Lines {
+    static final class Lines {
         float[] lines = new float[6 * 64];
         int[] colour = new int[64];
         float[] width = new float[64];
@@ -210,22 +294,53 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
             width[n] = w;
             n++;
         }
+
+        /** Just the lines at {@code idx} (ascending), in exact-size arrays. */
+        Lines subset(int[] idx) {
+            Lines out = new Lines();
+            out.lines = new float[idx.length * 6];
+            out.colour = new int[idx.length];
+            out.width = new float[idx.length];
+            for (int i = 0; i < idx.length; i++) {
+                System.arraycopy(lines, idx[i] * 6, out.lines, i * 6, 6);
+                out.colour[i] = colour[idx[i]];
+                out.width[i] = width[idx[i]];
+            }
+            out.n = idx.length;
+            return out;
+        }
     }
 
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (state.geometry != null) state.geometry.submit(poseStack, collector);
-        if (state.count == 0) return;
-        float[] l = state.lines;
-        int[] col = state.colour;
-        float[] w = state.width;
-        int count = state.count;
-        collector.submitCustomGeometry(poseStack, RenderTypes.lines(), (pose, vc) -> {
-            for (int i = 0; i < count; i++) {
-                int o = i * 6;
-                line(vc, pose, l[o], l[o + 1], l[o + 2], l[o + 3], l[o + 4], l[o + 5], col[i], w[i]);
-            }
-        });
+        CachedGeo.submit(poseStack, collector, state.crystal, state.crystalMat);
+        CachedGeo.submit(poseStack, collector, state.circle, null);
+        CachedGeo.submit(poseStack, collector, state.links, state.mapMat);
+        CachedGeo.submit(poseStack, collector, state.dots, null);
+        CachedGeo.submit(poseStack, collector, state.sweep, state.sweepMat);
+        Lines stat = state.stat;
+        if (stat != null && stat.n > 0) {
+            float[] l = stat.lines;
+            int[] col = stat.colour;
+            float[] w = stat.width;
+            int count = stat.n;
+            collector.submitCustomGeometry(poseStack, RenderTypes.lines(), (pose, vc) -> {
+                for (int i = 0; i < count; i++) {
+                    int o = i * 6;
+                    line(vc, pose, l[o], l[o + 1], l[o + 2], l[o + 3], l[o + 4], l[o + 5], col[i], w[i]);
+                }
+            });
+        }
+        float[] d = state.dash;
+        if (d != null) {
+            float[] w = state.dashWidth;
+            collector.submitCustomGeometry(poseStack, RenderTypes.lines(), (pose, vc) -> {
+                for (int i = 0; i < w.length; i++) {
+                    int o = i * 6;
+                    line(vc, pose, d[o], d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5], DASH, w[i]);
+                }
+            });
+        }
     }
 
     private static void line(VertexConsumer vc, PoseStack.Pose pose, float x1, float y1, float z1, float x2, float y2, float z2, int argb, float width) {

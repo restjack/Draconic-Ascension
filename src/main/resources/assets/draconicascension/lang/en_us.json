@@ -123,6 +123,7 @@
   "hud.draconicascension.crystal_catalyst.hint": "Sneak + right-click: world flows",
   "msg.draconicascension.crystal_catalyst.overlay_on": "Crystal Catalyst: network flows shown",
   "msg.draconicascension.crystal_catalyst.overlay_off": "Crystal Catalyst: network flows hidden",
+  "msg.draconicascension.crystal_catalyst.overlay_capped": "Crystal Catalyst: big network, showing the nearest %s of %s lines",
   "screen.draconicascension.crystal_catalyst": "Crystal Catalyst",
   "screen.draconicascension.crystal_catalyst.loading": "Reading the network...",
   "screen.draconicascension.crystal_catalyst.tab.graph": "Graph",
