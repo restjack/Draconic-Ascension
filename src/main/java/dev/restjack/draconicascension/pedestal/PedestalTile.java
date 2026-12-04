@@ -318,7 +318,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             String err = openSpot(i, opener);
             if (err == null) opened++;
             else if (first == null) first = err;
-            if (err != null && (err.equals("no_power") || err.equals("disabled") || err.equals("no_use"))) break;
+            if (err != null && (err.equals("no_power") || err.equals("disabled") || err.equals("no_use") || err.equals("chunk_cap"))) break;
         }
         if (opened > 0) return "info:opened_all:" + opened;
         return first != null ? first : "nothing_to_open";
@@ -386,6 +386,11 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         if (PedestalTravel.blocked(dest, target, opener, t.respectFtbClaims(), false)) return "blocked";
         long cost = cost(p);
         if (opStorage.getOPStored() < cost) return "no_power";
+        // audit M7: the opener's (else the owner's) chunks and the server's, lingering tickets included; computers too
+        PedestalData.Entry entry = entry();
+        UUID holder = opener != null ? opener : entry == null ? null : entry.owner;
+        String cap = PedestalTickets.capWhy(holder, t.ticketRadius());
+        if (cap != null) return cap;
         opStorage.modifyEnergyStored(-cost);
         Open o = new Open(++nextId == 0 ? ++nextId : nextId, spotIndex, false);
         o.point = back ? null : p.id;
@@ -405,7 +410,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         o.ticket = UUID.randomUUID();
         o.chunkX = target.getX() >> 4;
         o.chunkZ = target.getZ() >> 4;
-        PedestalTickets.load(dest, o.ticket, o.chunkX, o.chunkZ, t.ticketRadius(), true);
+        PedestalTickets.hold(dest, o.ticket, holder, o.chunkX, o.chunkZ, t.ticketRadius());
         open.add(o);
         signalChanged();
         return null;
@@ -820,6 +825,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     private void dropAll(boolean editBlocks) {
         for (Open o : open) {
             if (o.ticket != null && o.dest != null) PedestalTickets.release(o.dest, o.ticket, o.chunkX, o.chunkZ, tuning().ticketRadius(), 0);
+            else if (o.ticket != null) PedestalTickets.forget(o.ticket); // no level to release in: at least stop counting it
             o.ticket = null;
             if (o.paid > 0) refund(o.paid);
             o.paid = 0;

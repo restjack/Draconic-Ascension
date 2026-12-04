@@ -558,4 +558,78 @@ class PedestalLogicTest {
         assertFalse(PedestalLogic.mayWalk(true, false, true, true, false), "no access to the far pedestal");
         assertFalse(PedestalLogic.mayWalk(true, true, true, true, true), "origin in another team's claim");
     }
+
+    // ------------------------------------------------------------------ chunk caps (audit M7)
+
+    @Test
+    void chunkCapMaths() {
+        assertEquals(1, PedestalLogic.chunksFor(0));
+        assertEquals(9, PedestalLogic.chunksFor(1));
+        assertEquals(25, PedestalLogic.chunksFor(2));
+        assertEquals(1, PedestalLogic.chunksFor(-3), "never below one chunk");
+        int nine = PedestalLogic.chunksFor(T.ticketRadius());
+        int perPlayer = PedestalLogic.MAX_CHUNKS_PER_PLAYER, server = PedestalLogic.MAX_CHUNKS_SERVER;
+        assertEquals(4, perPlayer / nine, "the default lets one player hold 4 portals at the default radius");
+        assertNull(PedestalLogic.chunkCap(27, 27, nine, perPlayer, server), "the 4th portal fits");
+        assertEquals("chunk_cap", PedestalLogic.chunkCap(36, 36, nine, perPlayer, server), "the 5th is refused");
+        assertNull(PedestalLogic.chunkCap(0, server - nine, nine, perPlayer, server), "exactly at the server cap is fine");
+        assertEquals("chunk_cap", PedestalLogic.chunkCap(0, server - nine + 1, nine, perPlayer, server), "over the server cap");
+        assertNull(PedestalLogic.chunkCap(1_000, 100_000, nine, 0, 0), "0 = no cap");
+        assertEquals("chunk_cap", PedestalLogic.chunkCap(1_000, 0, nine, perPlayer, 0), "per-player cap alone");
+        assertEquals("chunk_cap", PedestalLogic.chunkCap(0, 1_000, nine, 0, server), "server cap alone");
+    }
+
+    @Test
+    void chunkLedgerCountsAndNeverDrifts() {
+        ChunkLedger l = new ChunkLedger();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        UUID t1 = UUID.randomUUID(), t2 = UUID.randomUUID(), t3 = UUID.randomUUID(), t4 = UUID.randomUUID();
+        assertTrue(l.add(t1, a, 9));
+        assertTrue(l.add(t2, a, 9));
+        assertTrue(l.add(t3, b, 25));
+        assertTrue(l.add(t4, null, 9), "a pedestal with no owner, opened by nobody");
+        assertEquals(18, l.owner(a));
+        assertEquals(25, l.owner(b));
+        assertEquals(9, l.owner(null));
+        assertEquals(9, l.owner(ChunkLedger.NOBODY));
+        assertEquals(52, l.total());
+        assertFalse(l.add(t1, b, 9), "the same ticket is counted once");
+        assertEquals(52, l.total());
+        assertTrue(l.remove(t1));
+        assertFalse(l.remove(t1), "releasing twice (close, then unload) counts once");
+        assertFalse(l.remove(UUID.randomUUID()));
+        assertFalse(l.remove(null));
+        assertEquals(9, l.owner(a));
+        assertEquals(43, l.total());
+        assertFalse(l.add(UUID.randomUUID(), a, 0), "nothing to count");
+        // random opens and closes: the totals always equal the sum of what is still held
+        java.util.Random r = new java.util.Random(7);
+        java.util.Map<UUID, int[]> live = new java.util.HashMap<>();
+        UUID[] owners = {a, b, null};
+        l.clear();
+        assertEquals(0, l.total());
+        assertEquals(0, l.owner(a));
+        for (int i = 0; i < 5_000; i++) {
+            if (live.isEmpty() || r.nextBoolean()) {
+                UUID t = UUID.randomUUID();
+                int o = r.nextInt(3), c = PedestalLogic.chunksFor(r.nextInt(3));
+                l.add(t, owners[o], c);
+                live.put(t, new int[]{o, c});
+            } else {
+                UUID t = live.keySet().iterator().next();
+                l.remove(t);
+                if (r.nextBoolean()) l.remove(t);
+                live.remove(t);
+            }
+            long sum = 0;
+            int[] per = new int[3];
+            for (int[] v : live.values()) {
+                sum += v[1];
+                per[v[0]] += v[1];
+            }
+            assertEquals(sum, l.total());
+            for (int o = 0; o < 3; o++) assertEquals(per[o], l.owner(owners[o]));
+            assertEquals(live.size(), l.tickets());
+        }
+    }
 }

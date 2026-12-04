@@ -18,7 +18,7 @@ public final class PedestalConfig {
             OPEN_TICKS = new ModConfigSpec.IntValue[4];
     private static final ModConfigSpec.BooleanValue[] CROSS_DIM = new ModConfigSpec.BooleanValue[4];
     private static final ModConfigSpec.IntValue HEIGHT, RING_RADIUS, LOAD_TIMEOUT, LANDING_RADIUS, MAX_FALL, TICKET_RADIUS, TICKET_LINGER,
-            PET_RADIUS, LEASH_RADIUS, ARRIVAL_COOLDOWN, MAX_POINTS;
+            PET_RADIUS, LEASH_RADIUS, ARRIVAL_COOLDOWN, MAX_POINTS, MAX_CHUNKS_SERVER, MAX_CHUNKS_PLAYER;
     private static final ModConfigSpec.LongValue HOLD_OPEN, OPENING, PER_BLOCK, BUFFER, CAPACITOR_FEED, RIFT_FEED;
     private static final ModConfigSpec.DoubleValue CROSS_DIM_MULT;
     private static final ModConfigSpec.BooleanValue BRING_PETS, ALLOW_MOBS, RESPECT_WARDS, RESPECT_CLAIMS;
@@ -73,6 +73,10 @@ public final class PedestalConfig {
         MAX_FALL = B.comment("Highest drop allowed onto the landing, blocks.").defineInRange("maxSafeFall", d.maxSafeFall(), 0, 16);
         TICKET_RADIUS = B.comment("Chunks loaded around the destination while a portal loads or is open (1 = 3x3).").defineInRange("ticketRadius", d.ticketRadius(), 0, 2);
         TICKET_LINGER = B.comment("Ticks the destination stays loaded after the portal closes.").defineInRange("ticketLinger", d.ticketLinger(), 0, 1_200);
+        MAX_CHUNKS_SERVER = B.comment("Most chunks all pedestal and tablet portals may keep loaded at once, server-wide, counting the linger after a portal closes. 0 = no cap.")
+                .defineInRange("maxLoadedChunksServer", PedestalLogic.MAX_CHUNKS_SERVER, 0, 100_000);
+        MAX_CHUNKS_PLAYER = B.comment("Most chunks one player's portals may keep loaded at once (the player who opened it, else the pedestal's owner). 36 = 4 portals at ticketRadius 1. 0 = no cap.")
+                .defineInRange("maxLoadedChunksPerPlayer", PedestalLogic.MAX_CHUNKS_PER_PLAYER, 0, 100_000);
         B.pop();
 
         B.comment("Who goes through.").push("passengers");
@@ -155,6 +159,16 @@ public final class PedestalConfig {
     public static void useServer(PedestalLogic.Tuning pedestal, dev.restjack.draconicascension.tablet.TabletLogic.Tuning tablet) {
         serverTuning = pedestal;
         serverTablet = tablet;
+    }
+
+    /** Server-wide chunk cap for portal tickets (audit M7), 0 = none. Server side only, not synced. */
+    public static int maxChunksServer() {
+        return SPEC.isLoaded() ? MAX_CHUNKS_SERVER.get() : PedestalLogic.MAX_CHUNKS_SERVER;
+    }
+
+    /** Per-player chunk cap for portal tickets (audit M7), 0 = none. */
+    public static int maxChunksPerPlayer() {
+        return SPEC.isLoaded() ? MAX_CHUNKS_PLAYER.get() : PedestalLogic.MAX_CHUNKS_PER_PLAYER;
     }
 
     public static boolean enabled() {

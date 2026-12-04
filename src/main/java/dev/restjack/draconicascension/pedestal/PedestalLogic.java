@@ -357,6 +357,28 @@ public final class PedestalLogic {
     }
 
     /** Can one more point be stored? {@code max} 0 = unlimited. */
+    // ------------------------------------------------------------------ chunk caps (audit M7)
+
+    /** Defaults for the config keys maxLoadedChunksServer and maxLoadedChunksPerPlayer (4 portals at radius 1 per player). */
+    public static final int MAX_CHUNKS_SERVER = 256, MAX_CHUNKS_PER_PLAYER = 36;
+
+    /** Chunks one portal ticket loads: (2r+1)^2, so radius 1 is 3x3 = 9. */
+    public static int chunksFor(int ticketRadius) {
+        int side = 2 * Math.max(0, ticketRadius) + 1;
+        return side * side;
+    }
+
+    /**
+     * May a new portal load {@code adding} more chunks? Null when it may, else "chunk_cap". {@code ownerNow} and
+     * {@code serverNow} count every ticket held now, lingering ones included. A cap of 0 means no cap.
+     */
+    public static String chunkCap(long ownerNow, long serverNow, int adding, int maxPerPlayer, int maxServer) {
+        if (adding <= 0) return null;
+        if (maxPerPlayer > 0 && ownerNow + adding > maxPerPlayer) return "chunk_cap";
+        if (maxServer > 0 && serverNow + adding > maxServer) return "chunk_cap";
+        return null;
+    }
+
     public static boolean roomForPoint(int count, int max) {
         return max <= 0 || count < max;
     }
