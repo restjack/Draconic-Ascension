@@ -39,7 +39,7 @@ public final class CelestialConfig {
             PER_TICK[t] = B.comment("OP per tick of time skipped (a day is 24,000 ticks).").defineInRange("opPerSkippedTick", d.opPerSkippedTick()[t], 0, 1_000_000);
             DAYS[t] = B.comment("Longest skip, in days.").defineInRange("maxSkipDays", d.maxDays()[t], 1, 365);
             WARP[t] = B.comment("Game ticks wound on per real tick during a skip.").defineInRange("skipSpeed", d.warpRate()[t], 1, 24_000);
-            COOLDOWN[t] = B.comment("Seconds before any block of this tier can run another action after one finishes (server-wide). Operators skip it.")
+            COOLDOWN[t] = B.comment("Seconds before any block of this tier can run another action after one starts (server-wide; saved across restarts). Operators skip it.")
                     .defineInRange("cooldownSeconds", d.cooldownSeconds()[t], 0, 86_400);
             RULE[t] = B.comment("Who may use it: ANYONE (the owner-lock toggle still works), TEAM (owner, owner's team, operators), OP (operators only).",
                     "The single-player host always counts as an operator.").defineEnum("rule", Rule.values()[d.rule()[t]]);

@@ -345,7 +345,7 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
-- **1.8.0** (unreleased: job 21 audit fixes, runs 1-4a)
+- **1.8.0** (unreleased: job 21 audit fixes, runs 1-4 (complete))
   - Chaos Crop: other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer) are
     removed when recipes load, so the crop's OP cost, Crux timer and planter cap can't be skipped.
   - Rift Magnet: the per-magnet "respect claims" switch is gone; the server key `respectClaims` (was
@@ -387,6 +387,23 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
   - Performance: a starved Rift Magnet waits a second between channel draws; Rift charging skips players whose items
     are full for a second; the ward spawn check uses a type set; Rift member lookups no longer copy the member list.
   - Fixed: a Field Crystal powering more than 32 machines showed no arcs; it now shows the 32 nearest.
+  - Pack installer: copying our quest chapters, setting `chaosIslandSeparation` and renaming old KubeJS scripts now
+    needs `packInstaller = true` in `config/draconicascension-startup.toml` (our pack ships it; older pack instances get
+    it written once).
+  - Compact Generator and Mob Grinder have an owner: only the owner, their team or an op change their settings,
+    filter or redstone switch, or take and store grinder XP.
+  - Celestial Manipulator: weather lock and time speed changes are always announced and logged; the cooldown starts
+    when a run starts and survives a restart.
+  - Pedestal: closing a loading portal refunds its OP (also across a chunk unload); held-open portals re-check their
+    landing; claims and wards are checked where you land; powered gear is never put in the capacitor slot; 500 points
+    by default; a broken pedestal's list is forgotten after 90 days.
+  - Wrench pick-up skips unbreakable and out-of-reach blocks and keeps the Fusion Conductor's stored OP.
+  - Soulbound: pieces come back at once when another mod cancels the death late; one unreadable saved piece no longer
+    loses the rest.
+  - Fixed: a stacked fuel's container item was lost in the Compact Generator; Retrogen re-read a broken KubeJS file
+    every tick; bad retrogen markers could throw; point pictures could stop being taken; logging out kept other
+    worlds' Catalyst, Field Crystal, Rift beam and tablet data; bad screen data from the server could throw.
+  - Performance: Jade's Summoning Crystal status is cached for a second per island.
 
 - **1.7.4** (2026-12-03)
   - Quests for the 1.7 features in the Draconic Ascension chapter's tier columns: Compact Generator, Pedestal,

@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "Points",
-      "text": "Add points page: click the slot to pick a Dislocator you carry, tick, press Add. Or right-click the pedestal with a $(l)Dislocator$() / $(l)Advanced Dislocator$(). It stays with you.$(br2)$(l)Back$(): where you last left through a pedestal portal; one per player.$(br2)$(l)Listed for my team$() + $(l)Add team pedestals$(): two-way portals."
+      "text": "Add points page: click the slot to pick a Dislocator you carry, tick, press Add. Or right-click the pedestal with a $(l)Dislocator$() / $(l)Advanced Dislocator$(). It stays with you.$(br2)$(l)Back$(): where you last left through a pedestal portal; one per player.$(br2)$(l)Listed for my team$() + $(l)Add team pedestals$(): two-way portals.$(br2)Up to $(l)500$() points. A broken pedestal not placed again within 90 days forgets its points."
     },
     {
       "type": "patchouli:text",
@@ -41,12 +41,17 @@
     {
       "type": "patchouli:text",
       "title": "Opening",
-      "text": "Each block of a spot must be air (the message names the one in the way). The far side loads first: until then it shows its swirl and nobody goes through. It needs a safe landing and no other team's claim or locked Ward there (a ward counts only while its crystal is loaded). A failed check refunds all the OP.$(br2)Open for 10 s, or longer with $(l)Hold open$(). Mounts come along; leashed animals and pets too (Pets + leashed on)."
+      "text": "Each block of a spot must be air (the message names the one in the way). The far side loads first: until then it shows its swirl and nobody goes through. It needs a safe landing and no other team's claim or locked Ward where you actually land (a ward counts only while its crystal is loaded). A failed check refunds all the OP.$(br2)Open for 10 s, or longer with $(l)Hold open$(). Mounts come along; leashed animals and pets too (Pets + leashed on)."
     },
     {
       "type": "patchouli:text",
       "title": "Who goes through",
       "text": "Each walker is checked as they step in. Someone the pedestal lets in travels with the $(l)owner's$() rights: a friend on the access list may enter the owner's claimed base (the owner's team and FTB allies count). Anyone else is refused.$(br2)A $(l)return portal$() also needs the access of the pedestal it leads back to, and that pedestal must be loaded."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Refunds and landings",
+      "text": "Closing a portal before it has loaded gives back all its OP. If the pedestal's chunk unloads or the server stops while a portal loads, its OP goes back into the buffer.$(br2)Each time someone walks through a held portal, the landing is checked again: if it was built over, the nearest safe place is used; with none left the portal closes."
     },
     {
       "type": "patchouli:text",
@@ -56,7 +61,7 @@
     {
       "type": "patchouli:text",
       "title": "Power",
-      "text": "Opening: 50,000 OP + 25 per block, x4 to another dimension. Hold open: 20,000 OP/t.$(br2)10M OP buffer: cables, a Crystal Binder link, a Rift channel, or a charged capacitor (right-click it on, or the Power page's slot: click to put in or take out).$(br2)Redstone 15 while loading or open; comparator 8 / 15. CC: Tweaked peripheral $(l)dislocator_pedestal$()."
+      "text": "Opening: 50,000 OP + 25 per block, x4 to another dimension. Hold open: 20,000 OP/t.$(br2)10M OP buffer: cables, a Crystal Binder link, a Rift channel, or a charged capacitor (right-click it on, but not a powered tool, weapon or armour; or the Power page's slot: click to put in or take out).$(br2)Redstone 15 while loading or open; comparator 8 / 15. CC: Tweaked peripheral $(l)dislocator_pedestal$()."
     },
     {
       "type": "patchouli:crafting",

@@ -43,6 +43,10 @@ More output burns fuel faster for less OP each. A Chaotic in Performance Plus ma
 
 It runs at full rate until its buffer is 75% full, then slows down, and burns nothing once it is full. Redstone control (always, with a signal, without one, never) is in the corner of its screen. The charge slot charges a capacitor or gear. A comparator reads how full the buffer is.
 
+## Owner
+
+The player who places it owns it. Only the owner, their team or an op may change its mode or redstone setting; anyone can still use the fuel and charge slots. One placed by a machine, or from before 1.8.0, belongs to the first player who changes a setting.
+
 ## Upgrades
 
 Each tier is made by fusion from the tier below, which keeps its mode, redstone setting, stored OP and tank.

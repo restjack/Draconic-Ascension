@@ -22,7 +22,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "The charger's screen lists every paired card with its owner, its state and a $(thing)Revoke$() button; a revoked card must be paired again. The owner picks who it charges: only me, my team, or anyone.$(br2)Press $(thing)K$() for your charging page: which groups charge (armour, Curios, held items, inventory), pinned slots, the order, only below X%, skip batteries, pause, and the chargers your cards are paired with."
+      "text": "The charger's screen lists every paired card with its owner, its state and a $(thing)Revoke$() button; a revoked card must be paired again. Only the owner's team sees the cards; anyone else sees how many there are. The owner picks who it charges: only me, my team, or anyone.$(br2)Press $(thing)K$() for your charging page: which groups charge (armour, Curios, held items, inventory), pinned slots, the order, only below X%, skip batteries, pause, and the chargers your cards are paired with."
     },
     {
       "type": "patchouli:crafting",

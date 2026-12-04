@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Below the list: the last 60 seconds of flow in and out.$(br2)Link Rift crystals to Draconic machines with Draconic's own $(item)Crystal Binder$()."
+      "text": "Below the list: the last 60 seconds of flow in and out (only for players who may view the channel).$(br2)Link Rift crystals to Draconic machines with Draconic's own $(item)Crystal Binder$()."
     },
     {
       "type": "patchouli:text",

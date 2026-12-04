@@ -27,6 +27,11 @@
       "type": "patchouli:text",
       "title": "Who may use it",
       "text": "Config $(l)draconicascension-celestial.toml$(), per tier. Default: anyone may use a Wyvern (the owner can lock it); Draconic and Chaotic: the owner, their team and operators. Single player always works.$(br2)Upgrades are fusion recipes (see JEI); they keep OP and settings."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cooldown and chat",
+      "text": "Each run starts a short cooldown (Wyvern 30 s, Draconic 10 s, Chaotic none; operators skip it). It is saved, so a restart doesn't clear it.$(br2)The $(l)Chat$() toggle tells everyone who changed the time or weather. Weather lock and time speed changes are always told to everyone and logged, whatever the toggle says."
     }
   ]
 }

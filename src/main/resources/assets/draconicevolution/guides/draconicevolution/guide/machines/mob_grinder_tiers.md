@@ -35,6 +35,10 @@ A kill costs the OP per health point times the mob's health (at least 5 points),
 
 XP orbs near the zone go into the tank. Take or store levels in the screen (1 level, Shift 10, Ctrl all), or pump it out as liquid XP (any liquid XP from another mod, 20 mB a point). A comparator reads how full the tank is.
 
+## Owner
+
+The player who places one owns it. Only the owner, their team or an op may change its zone, area, item and XP toggles, mob filter or redstone switch, or take or store XP; anyone can still use its slots. One placed by a machine, or from before 1.8.0, belongs to the first player who changes a setting.
+
 ## Upgrades
 
 Each tier is made by fusion from the tier below. Wyvern starts from Draconic's own Mob Grinder: its stored XP, filter, OP, weapon and power item go into the new grinder (its tooltip shows the XP). The Wyvern tank holds 50,000 points, so all of Draconic's 8,192 fits; if a server sets a smaller tank, XP above it is lost. From Wyvern up, the filter, settings, OP and XP go with it, and also stay on the item when it is broken.

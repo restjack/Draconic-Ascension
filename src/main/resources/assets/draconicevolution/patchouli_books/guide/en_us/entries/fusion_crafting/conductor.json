@@ -67,7 +67,7 @@
     {
       "type": "patchouli:text",
       "title": "More",
-      "text": "A comparator reads 1-14 while it crafts. With CC: Tweaked it is the peripheral $(l)fusion_conductor$(): status, start, lock, batch, stats.$(br2)Only the player who placed it, their team and operators can change its settings. Breaking it drops everything, including a craft in progress."
+      "text": "A comparator reads 1-14 while it crafts. With CC: Tweaked it is the peripheral $(l)fusion_conductor$(): status, start, lock, batch, stats.$(br2)Only the player who placed it, their team and operators can change its settings. Breaking it drops everything, including a craft in progress. Its stored OP stays on the item, also when you pick it up with a wrench (sneak + right-click)."
     }
   ]
 }

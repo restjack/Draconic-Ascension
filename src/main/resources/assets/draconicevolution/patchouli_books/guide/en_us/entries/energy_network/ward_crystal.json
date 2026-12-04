@@ -14,6 +14,10 @@
     },
     {
       "type": "patchouli:text",
+      "text": "With chunk loading on, a ward keeps its own chunk loaded for 10 minutes after it goes down (no power) or off (redstone), so power or a signal can bring it back; then the chunk unloads like any other.$(br2)If the server respects claims, a chunk another team claims leaves the ward (and its chunk loading) within 30 seconds. The crystal's own chunk stays."
+    },
+    {
+      "type": "patchouli:text",
       "text": "The map zooms with the mouse wheel and pans with middle-drag. A chunk another crystal already wards can't be painted. $(thing)Locate$() outlines a crystal in the world for 30 seconds. The $(thing)Wards$() page lists your team's crystals with copy, paste and reset.$(br2)Breaking a crystal keeps its settings on the item; placed again, its chunk pattern follows it. Upgraded by Fusion; see JEI."
     }
   ]
