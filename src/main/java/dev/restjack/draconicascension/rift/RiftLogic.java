@@ -768,11 +768,42 @@ public final class RiftLogic {
     }
 
     /** Channel name: trimmed, printable, at most 32 characters; empty becomes "Channel". */
+    /** Most listed roles a channel keeps (audit L27); existing entries may still change or go. */
+    public static final int MAX_ROLES = 256;
+
+    public static boolean roomForRole(boolean listed, int size) {
+        return listed || size < MAX_ROLES;
+    }
+
+    /**
+     * Can a crystal pay for keeping its chunk loaded (audit L20)? It pays {@code costPerTick * 20} once a second from
+     * its buffer, so the buffer must hold that much; a Drake's 8,192 OP never holds the default 100,000. Creative pays nothing.
+     */
+    public static boolean canChunkLoad(int tier, long capacity, long costPerTick) {
+        if (tier == CREATIVE || costPerTick <= 0) return true;
+        return capacity / 20 >= costPerTick;
+    }
+
+    /** {@code have} is below {@code pct}% of {@code cap}, without overflow (audit L24; was {@code have * 100 < cap * pct}). */
+    public static boolean belowPct(long have, long cap, int pct) {
+        if (cap <= 0 || pct <= 0) return false;
+        if (pct >= 100) return have < cap;
+        // have < cap * pct / 100, exactly: compare the whole and the remainder parts
+        long whole = cap / 100 * pct, rest = cap % 100 * pct; // rest < 100 * 100
+        long limit = whole + rest / 100;
+        return have < limit || (have == limit && rest % 100 != 0);
+    }
+
     public static String cleanName(String s) {
+        return cleanName(s, "Channel");
+    }
+
+    /** {@link #cleanName(String)} with {@code empty} for a name that has nothing left. */
+    public static String cleanName(String s, String empty) {
         StringBuilder b = new StringBuilder();
         for (char c : (s == null ? "" : s).toCharArray()) if (c >= 32 && c != 127 && c != '§' && b.length() < 32) b.append(c);
         String r = b.toString().trim();
-        return r.isEmpty() ? "Channel" : r;
+        return r.isEmpty() ? empty : r;
     }
 
     /** The 16 channel colours (#15): Draconic-ish, readable on dark and light themes. */

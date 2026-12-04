@@ -101,7 +101,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
     /** #37: channel store below the threshold, a member offline, no source left, or the flow below the set amount. */
     private boolean alarmNow(RiftChannel ch) {
         long[] st = RiftEngine.INSTANCE.store(ch.id);
-        if (lowPct > 0 && st[1] > 0 && st[0] * 100 < st[1] * (long) lowPct) return true;
+        if (lowPct > 0 && RiftLogic.belowPct(st[0], st[1], lowPct)) return true;
         if (flowBelow > 0 && ch.flowOut < flowBelow) return true;
         if (onSource && !ch.hadSource && ch.members.size() > 1) return true;
         if (onOffline) {

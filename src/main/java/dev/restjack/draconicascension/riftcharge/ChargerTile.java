@@ -96,6 +96,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         super(RiftCharge.TILE.get(), pos, state);
         tier = state.getBlock() instanceof ChargerBlock b ? b.tier : 0;
         items = new ManagedItemHandler(this, 2);
+        items.setSlotLimit(1); // one item per slot, like the Rift Crystal's slots: a charged stack would multiply the power (audit L23)
         items.setStackValidator((slot, stack) -> slot == chargeSlot ? EnergyUtils.canReceiveEnergy(stack) : EnergyUtils.canExtractEnergy(stack));
         items.setContentsChangeListener(slot -> setChanged());
         long buffer = ChargeConfig.get(ChargeConfig.BUFFER[tier]);
@@ -372,7 +373,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
             }
         }
         ItemStack it = items.getStackInSlot(chargeSlot);
-        if (!it.isEmpty()) {
+        if (!it.isEmpty() && it.getCount() == 1) { // a stack (old save) is not charged: each item would get the power
             long want = Math.min(r, EnergyUtils.insertEnergy(it, r, true));
             if (want > 0) {
                 long paid = pay(null, want, false);
@@ -560,8 +561,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         boolean area = tier >= ChargeLogic.WYVERN;
         switch (a) {
             case "name" -> {
-                String v = msg.get("v").getAsString().strip();
-                name = v.substring(0, Math.min(32, v.length()));
+                name = dev.restjack.draconicascension.rift.RiftLogic.cleanName(msg.get("v").getAsString(), ""); // no section signs or control characters (audit L24)
             }
             case "accept" -> accept = Math.floorMod(msg.get("v").getAsInt(), 3);
             case "show" -> showLocation = !showLocation;
@@ -667,7 +667,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     }
 
     void readSettings(CompoundTag t) {
-        name = t.getStringOr("name", name);
+        name = dev.restjack.draconicascension.rift.RiftLogic.cleanName(t.getStringOr("name", name), "");
         String c = t.getStringOr("channel", "");
         try {
             channel = c.isEmpty() ? null : UUID.fromString(c);

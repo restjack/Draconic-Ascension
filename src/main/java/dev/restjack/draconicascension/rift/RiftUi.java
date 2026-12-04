@@ -418,8 +418,8 @@ public final class RiftUi {
             case "red" -> c.setRedstone(c.redstone() + num(m, "d"));
             case "cmp" -> c.setCmpMode(c.cmpMode() + 1);
             case "wr" -> c.setWireless(c.wireless() + num(m, "d"));
-            case "load" -> {
-                if (RiftConfig.get().chunkLoading()) c.setLoadChunk(!c.loadChunkOn());
+            case "load" -> { // switching on needs a buffer that can pay a second of it (audit L20); off always works
+                if (RiftConfig.get().chunkLoading() && (c.loadChunkOn() || c.canChunkLoad())) c.setLoadChunk(!c.loadChunkOn());
             }
             case "beam" -> c.setBeam(!c.beam());
             case "res" -> c.setReserve(num(m, "v"));
@@ -459,7 +459,9 @@ public final class RiftUi {
                 int v = RiftLogic.clamp(num(m, "v"), 0, 2);
                 yield ch != null && !RiftMembers.mayJoin(p, ch, v) ? new Reply("mode_denied") : null;
             }
-            case "load" -> RiftConfig.get().chunkLoading() ? null : new Reply("load_off_cfg");
+            case "load" -> !RiftConfig.get().chunkLoading() ? new Reply("load_off_cfg")
+                    : !c.loadChunkOn() && !c.canChunkLoad() ? new Reply("load_no_buffer", RiftLogic.shortNumber(c.chunkLoadSecond()), RiftLogic.shortNumber(c.bufferOP()))
+                    : null;
             case "surge" -> c.surgeLeft() > 0 && c.channel() != null ? new Reply("surging", String.valueOf(c.surgeLeft()))
                     : c.channel() == null ? new Reply("no_channel") : new Reply("surge_wait", String.valueOf(c.surgeCooldown()));
             case "copy" -> new Reply("copied");
@@ -571,6 +573,8 @@ public final class RiftUi {
                 int rv = num(m, "r");
                 RiftLogic.Role next = rv <= 0 || rv > RiftLogic.Role.NONE.ordinal() ? null : RiftLogic.Role.of(rv);
                 if (!RiftLogic.mayChangeRole(owner, ch.roles.get(u), next)) return new Reply("owner_only");
+                if (next != null && !RiftLogic.roomForRole(ch.roles.containsKey(u), ch.roles.size()))
+                    return new Reply("roles_full", String.valueOf(RiftLogic.MAX_ROLES)); // saved data stays bounded (audit L27)
                 if (next == null) {
                     ch.roles.remove(u);
                     if (target != null) ch.names.put(u, target.getGameProfile().name());
@@ -589,12 +593,13 @@ public final class RiftUi {
                 ServerPlayer target = p.level().getServer().getPlayerList().getPlayerByName(str(m, "name"));
                 if (target == null) return new Reply("player_offline", str(m, "name"));
                 UUID old = ch.owner;
+                String oldName = ch.ownerName; // before the change: an admin's transfer kept the admin's name here (audit L24)
                 ch.owner = target.getUUID();
                 ch.ownerName = target.getGameProfile().name();
                 ch.roles.remove(target.getUUID());
                 if (old != null && ch.team == null) {
                     ch.roles.put(old, RiftLogic.Role.MANAGER);
-                    ch.names.put(old, who);
+                    ch.names.put(old, oldName);
                 }
                 eng().log(ch, who, "owner|" + ch.ownerName);
                 d.changed();

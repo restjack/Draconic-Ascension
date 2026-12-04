@@ -483,4 +483,50 @@ class RiftLogicTest {
         assertTrue(RiftLogic.claimCheckDue(RiftLogic.CLAIM_CHECK_SECONDS));
         assertTrue(RiftLogic.claimCheckDue(Integer.MIN_VALUE + 3)); // wrapped counter stays sane
     }
+
+    @Test
+    void chunkLoadNeedsABufferThatPays() { // audit L20
+        Tuning t = Tuning.DEFAULT;
+        long cost = t.chunkLoadCost(); // 5,000 OP/t = 100,000 a second
+        assertFalse(canChunkLoad(DRAKE, t.buffer(DRAKE), cost)); // 8,192 < 100,000
+        assertTrue(canChunkLoad(WYVERN, t.buffer(WYVERN), cost));
+        assertTrue(canChunkLoad(CREATIVE, 0, cost));
+        assertTrue(canChunkLoad(DRAKE, 100_000, cost));
+        assertFalse(canChunkLoad(DRAKE, 99_999, cost));
+        assertTrue(canChunkLoad(DRAKE, 0, 0)); // free in the config
+    }
+
+    @Test
+    void belowPctMatchesTheOldSumAndDoesNotOverflow() { // audit L24
+        Random r = new Random(7);
+        for (int i = 0; i < 20_000; i++) {
+            long cap = r.nextInt(1_000_000) + 1, have = r.nextInt(1_100_000) - 50_000;
+            int pct = r.nextInt(101);
+            assertEquals(pct > 0 && have * 100 < cap * pct, belowPct(have, cap, pct), have + "/" + cap + " " + pct + "%");
+        }
+        long big = Long.MAX_VALUE / 2; // have * 100 overflowed here
+        assertFalse(belowPct(big, big, 50));
+        assertTrue(belowPct(big / 4, big, 50));
+        assertFalse(belowPct(Long.MAX_VALUE, Long.MAX_VALUE, 99));
+        assertTrue(belowPct(Long.MAX_VALUE - 1, Long.MAX_VALUE, 100));
+        assertFalse(belowPct(0, 0, 50));
+        assertFalse(belowPct(0, 100, 0));
+    }
+
+    @Test
+    void rolesAreCapped() { // audit L27
+        assertTrue(roomForRole(false, 0));
+        assertTrue(roomForRole(false, MAX_ROLES - 1));
+        assertFalse(roomForRole(false, MAX_ROLES));
+        assertTrue(roomForRole(true, MAX_ROLES)); // a listed player may still change role
+        assertEquals(256, MAX_ROLES);
+    }
+
+    @Test
+    void cleanNameWithOwnEmpty() { // audit L24: the charger name
+        assertEquals("", cleanName("\u00a7\u0001 \u00a7", "")); // section signs and control characters go
+        assertEquals("cBase", cleanName("\u00a7cBase", "")); // the code letter stays, without its sign it formats nothing
+        assertEquals("", cleanName(null, ""));
+        assertEquals("Channel", cleanName("  "));
+    }
 }

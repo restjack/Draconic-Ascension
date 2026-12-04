@@ -617,6 +617,19 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
         }
     }
 
+    /** The buffer holds a second of the chunk-loading cost (audit L20). */
+    public boolean canChunkLoad() {
+        return RiftLogic.canChunkLoad(tier(), cap(), tu().chunkLoadCost());
+    }
+
+    public long chunkLoadSecond() {
+        return tu().chunkLoadCost() * 20;
+    }
+
+    public long bufferOP() {
+        return cap();
+    }
+
     public boolean chunkLoaded() {
         return loadedChunk;
     }
