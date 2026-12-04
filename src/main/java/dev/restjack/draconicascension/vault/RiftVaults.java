@@ -1,0 +1,142 @@
+package dev.restjack.draconicascension.vault;
+
+import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
+import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
+import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
+/**
+ * Rift Vault (job 19, part 1): tiered chests that share one inventory over a channel (scope + 3 colours). Four vault
+ * tiers, the Rift Colour Key, three Upgrade Kits, one block entity, one menu, the server config
+ * ({@code draconicascension-vault.toml}), the confirm packets and {@code /rift vault}. Recipes are behind the
+ * {@code riftVault} switch. Only called with Draconic Evolution loaded.
+ */
+public final class RiftVaults {
+    private RiftVaults() {}
+
+    static final DeferredRegister<Block> BLOCK_REG = DeferredRegister.create(Registries.BLOCK, MODID);
+    static final DeferredRegister<Item> ITEM_REG = DeferredRegister.create(Registries.ITEM, MODID);
+    private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
+    private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+
+    /** A vault's key, channel, sides, export and whitelist; copied by the loot table, carried up by fusion and kits. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> VAULT_DATA = DATA.register("rift_vault_data",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+    /** The colour of a Rift Colour Key, 0-15 in dye order. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> COLOUR = DATA.register("rift_colour",
+            () -> DataComponentType.<Integer>builder().persistent(Codec.intRange(0, 15)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
+    public static final List<DeferredHolder<Block, VaultBlock>> BLOCKS = new ArrayList<>();
+    public static final List<DeferredHolder<Item, VaultItem>> ITEMS = new ArrayList<>();
+    /** Index = the tier the kit makes (1 Wyvern, 2 Draconic, 3 Chaotic); index 0 is null. */
+    public static final List<DeferredHolder<Item, VaultKitItem>> KITS = new ArrayList<>();
+
+    static {
+        float[][] strength = {{10F, 1200F}, {15F, 1200F}, {20F, 1200F}, {30F, 3600F}};
+        Rarity[] rarity = {Rarity.UNCOMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
+        for (int tier = 0; tier < VaultLogic.TIERS; tier++) {
+            int t = tier;
+            String name = VaultLogic.TIER_NAMES[t] + "_rift_vault";
+            var block = BLOCK_REG.register(name, id -> new VaultBlock(BlockBehaviour.Properties.of()
+                    .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL)
+                    .strength(strength[t][0], strength[t][1]).noOcclusion().requiresCorrectToolForDrops(), t));
+            BLOCKS.add(block);
+            ITEMS.add(ITEM_REG.register(name, id -> new VaultItem(block.get(),
+                    new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));
+        }
+        KITS.add(null);
+        for (int tier = 1; tier < VaultLogic.TIERS; tier++) {
+            int t = tier;
+            KITS.add(ITEM_REG.register(VaultLogic.TIER_NAMES[t] + "_rift_vault_kit", id -> new VaultKitItem(
+                    new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).rarity(rarity[t]), t)));
+        }
+    }
+
+    public static final DeferredHolder<Item, ColourKeyItem> COLOUR_KEY = ITEM_REG.register("rift_colour_key",
+            id -> new ColourKeyItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16)));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VaultTile>> TILE = TILES.register("rift_vault",
+            () -> new BlockEntityType<>(VaultTile::new, BLOCKS.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<VaultMenu>> MENU = MENUS.register("rift_vault",
+            () -> IMenuTypeExtension.create(VaultMenu::new));
+
+    /** The block item: a fusion upgrade (lower tier as catalyst) keeps the key and settings. */
+    public static final class VaultItem extends ItemBlockBCore implements IFusionDataTransfer {
+        VaultItem(Block block, Item.Properties properties) {
+            super(block, properties);
+        }
+
+        @Override
+        public void transferIngredientData(ItemStack result, IFusionInventory inv, HolderLookup.Provider provider) {
+            CustomData d = inv.getCatalystStack().get(VAULT_DATA.get());
+            if (d != null) result.set(VAULT_DATA.get(), d);
+        }
+    }
+
+    public static Component tierName(int tier) {
+        return Component.translatable("vault.draconicascension.tier." + VaultLogic.TIER_NAMES[VaultLogic.tier(tier)]);
+    }
+
+    public static void register(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, VaultConfig.SPEC, MODID + "-vault.toml");
+        modBus.addListener(ModConfigEvent.Loading.class, VaultConfig::onConfig);
+        modBus.addListener(ModConfigEvent.Reloading.class, VaultConfig::onConfig);
+        modBus.addListener(ModConfigEvent.Unloading.class, VaultConfig::onUnload);
+        BLOCK_REG.register(modBus);
+        ITEM_REG.register(modBus);
+        TILES.register(modBus);
+        MENUS.register(modBus);
+        DATA.register(modBus);
+        modBus.addListener(RiftVaults::capabilities);
+        modBus.addListener(VaultNet::register);
+        modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) ITEMS.forEach(item -> e.accept(item.get()));
+            // the 16 colour keys (white is the plain item, which our own tab lists already)
+            boolean ours = e.getTabKey().identifier().getNamespace().equals(MODID);
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES || ours)
+                for (int c = ours ? 1 : 0; c < VaultKey.COLOURS; c++) e.accept(ColourKeyItem.of(c));
+        });
+        VaultNetwork.register();
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> VaultCommands.register(e.getDispatcher()));
+    }
+
+    private static void capabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.Item.BLOCK, TILE.get(), VaultTile::handler);
+    }
+}

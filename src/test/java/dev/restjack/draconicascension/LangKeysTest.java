@@ -33,7 +33,16 @@ class LangKeysTest {
                     "disabled", "full", "icon_empty", "link_gone", "low_charge", "max_open", "no_back", "no_cross_dim", "no_dim",
                     "no_home", "no_landing", "no_link", "no_party", "no_point", "no_recall", "no_room", "no_room_party", "no_tablet",
                     "none_open", "not_active", "not_open", "retake_none", "sync_no_edit"},
-            "msg.draconicascension.dislocator_tablet.info.", new String[]{"captured", "retake", "synced", "unlinked"});
+            "msg.draconicascension.dislocator_tablet.info.", new String[]{"captured", "retake", "synced", "unlinked"},
+            // Rift Vault (job 19): VaultNetwork.tell codes, VaultLogic.refusal codes, the lock message per scope
+            "vault.draconicascension.msg.", new String[]{"broken", "cancelled", "changed_meanwhile", "key_gone", "locked.personal",
+                    "locked.public", "locked.team", "moved_away", "no_access", "no_client", "not_at_vault", "not_owner", "same_key",
+                    "too_late", "use_lid"},
+            "vault.draconicascension.mode.", new String[]{"both", "both.short", "extract", "extract.short", "insert", "insert.short",
+                    "off", "off.short"},
+            "vault.draconicascension.side.", new String[]{"down", "east", "north", "south", "up", "west"},
+            "vault.draconicascension.scope.", new String[]{"personal", "public", "team"},
+            "vault.draconicascension.tier.", new String[]{"chaotic", "draconic", "drake", "wyvern"});
 
     @Test
     void everyLiteralKeyIsInTheLangFile() throws IOException {
@@ -73,5 +82,8 @@ class LangKeysTest {
         assertTrue(ped.contains("\"msg.draconicascension.dislocator_pedestal.\" + key"), "PedestalTile.tell");
         assertTrue(portals.contains("\"msg.draconicascension.dislocator_tablet.\" + key"), "TabletPortals.tell");
         assertTrue(service.contains("\"screen.draconicascension.dislocator_tablet.err.\" + err"), "TabletService.text");
+        String network = Files.readString(SRC.resolve("vault/VaultNetwork.java"));
+        assertTrue(network.contains("\"vault.draconicascension.msg.\" + code"), "VaultNetwork.tell");
+        assertTrue(network.contains("\"vault.draconicascension.scope.\" + scope.id()"), "VaultNetwork.scopeName");
     }
 }
