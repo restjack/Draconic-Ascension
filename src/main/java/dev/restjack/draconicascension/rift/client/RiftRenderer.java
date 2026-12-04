@@ -1,7 +1,6 @@
 package dev.restjack.draconicascension.rift.client;
 
 import com.brandon3055.brandonscore.api.TimeKeeper;
-import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.restjack.draconicascension.rift.RiftCrystalTile;
 import net.minecraft.client.Minecraft;
@@ -21,7 +20,8 @@ import net.minecraft.world.phys.Vec3;
  * Rift Crystal / Void look (#61, option B "Ring"): the crystal and its rings, and a flat portal ring floating
  * above it (vanilla End-portal starfield, a Draconium rim, a tint in the channel colour that turns faster with flow).
  * The beams (crystal to ring, ring to sky, links between crystals) are Draconic's own energy beams: {@link RiftBeamFX}.
- * Culled by its box (crystal + ring); no off-screen or long view-distance rendering.
+ * Culled by its box (crystal + ring); no off-screen or long view-distance rendering. The crystal, rings, rim and tint
+ * are built once per tier / colour and placed through the pose each frame (job 21 R1, {@link RiftModel#frame}).
  */
 public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRenderer.State> {
     private final RiftModel model = new RiftModel(false);
@@ -29,7 +29,7 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
     public RiftRenderer(BlockEntityRendererProvider.Context context) {}
 
     public static class State extends BlockEntityRenderState {
-        ExtractedModel geometry;
+        RiftModel.Frame parts;
         int colour, flow, tier;
         boolean online, beam;
         float time;
@@ -57,9 +57,7 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
         s.beam = tile.beam();
         var player = Minecraft.getInstance().player;
         double d = player == null ? 0 : player.distanceToSqr(pos.getCenter());
-        ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        model.emit(capture, s.tier, s.colour, s.online, s.time, RiftModel.far(d), s.flow);
-        s.geometry = capture.finish();
+        s.parts = model.frame(s.tier, s.colour, s.online, s.time, RiftModel.far(d), s.flow);
     }
 
     @Override
@@ -84,7 +82,7 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
             }
         });
         pose.popPose();
-        if (s.geometry != null) s.geometry.submit(pose, collector);
+        if (s.parts != null) s.parts.submit(pose, collector);
     }
 
     @Override
