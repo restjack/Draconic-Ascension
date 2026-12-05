@@ -61,15 +61,27 @@ public final class VaultSkin {
         return tex(light() ? name + "_light" : name);
     }
 
-    /** The window: forged frame (border 8), the tier-colour inner edge with its glow, and four corner brackets. */
+    /**
+     * The window. The body is a top-to-bottom gradient with faint plate seams every 16 px, drawn by code: dynamicTex
+     * tiles a nine-slice middle, so a texture can't carry a gradient or lines there. Then the forged frame (border 8,
+     * clear middle), the tier-colour edge in its groove, and four corner caps sitting 3 px outside the corners.
+     */
     public static void window(GuiRender r, double x, double y, double w, double h, int tier) {
+        boolean chaotic = VaultLogic.tier(tier) == VaultLogic.CHAOTIC;
+        int top = light() ? (chaotic ? 0xFFD8CCCC : 0xFFD4D4DA) : (chaotic ? 0xFF24100F : 0xFF262934);
+        int bottom = light() ? (chaotic ? 0xFFB9B0B0 : 0xFFB9B9C0) : (chaotic ? 0xFF16080A : 0xFF1D1F26);
+        r.gradientFillV(x + 1, y + 1, x + w - 1, y + h - 1, top, bottom);
+        for (double sy = y + 8; sy + 16 <= y + h - 8; sy += 16) {
+            r.rect(x + 8, sy, w - 16, 1, light() ? 0x28FFFFFF : 0x0DFFFFFF);
+            r.rect(x + 8, sy + 15, w - 16, 1, light() ? 0x14000000 : 0x30000000);
+        }
         r.dynamicTex(themed("frame"), (int) x, (int) y, (int) w, (int) h, 8, 8, 8, 8);
-        r.dynamicTex(tex("frame_edge"), (int) x, (int) y, (int) w, (int) h, 8, 8, 8, 8, alpha(accent(tier), tier == VaultLogic.CHAOTIC ? 255 : 200));
+        r.dynamicTex(tex("frame_edge"), (int) x, (int) y, (int) w, (int) h, 8, 8, 8, 8, alpha(accent(tier), chaotic ? 255 : 220));
         int c = accent(tier);
-        r.texRect(tex("corner"), 0, x + 1, y + 1, 14, 14, c);
-        r.texRect(tex("corner"), 1, x + w - 15, y + 1, 14, 14, c);
-        r.texRect(tex("corner"), 2, x + w - 15, y + h - 15, 14, 14, c);
-        r.texRect(tex("corner"), 3, x + 1, y + h - 15, 14, 14, c);
+        r.texRect(tex("corner"), 0, x - 3, y - 3, 14, 14, c);
+        r.texRect(tex("corner"), 1, x + w - 11, y - 3, 14, 14, c);
+        r.texRect(tex("corner"), 2, x + w - 11, y + h - 11, 14, 14, c);
+        r.texRect(tex("corner"), 3, x - 3, y + h - 11, 14, 14, c);
     }
 
     /** A riveted inset plate (border 6) behind the grid, the inventory, the model and the settings cards. */
