@@ -10,3 +10,6 @@ libs/
 !gradle/wrapper/gradle-wrapper.jar
 *.zip
 out/
+
+# Python byte code (tools/)
+__pycache__/
