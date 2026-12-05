@@ -219,7 +219,7 @@ Each run builds and tests green on its own. Bump to 1.8.0 in run 1. Each run add
 - `en_us.json`: every run.
 
 ## Risks
-- **H1:** the filter depends on MA's recipe codec encoding to JSON (the type-id fallback covers a failure) and on the reflection field name. In game, check the log line and JEI. With MA absent, the Farmer recipe shape is only assumed.
+- **H1:** the filter depends on MA's recipe codec encoding to JSON (the type-id fallback covers a failure) and on the reflection field name. Follow-up: a recipe whose codec can't write it (about 1,000 in Eli's pack) is tried again without registry context, then by its recipe-book display, then by a bounded walk of its fields (`ChaosObjectScan`); the log line counts them and debug.log names each. In game, check the log line and JEI. With MA absent, the Farmer recipe shape is only assumed.
 - **M3:** changes `plan()`'s signature, which is core Rift maths. Keep the old crystal-to-crystal results identical in the tests.
 - **M5:** the island-evidence threshold may refuse genuinely small islands. Make the threshold a constant and log refusals.
 - **M7:** a 36-chunk per-player cap can surprise hold-open users. It's a config key.
