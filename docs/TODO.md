@@ -32,6 +32,8 @@ Written 2026-12-05. Order: bugs, then graphics, then features. Update this file 
 
 ## 4. Features
 
+- [ ] Job 19 runs 2f + 2g (`docs/jobs/19-run-2f-2g.md`, mockup `docs/mockups/rift-vault-2g.html`): screen redesign,
+      per-tier channels, double vaults, upgrade cards. Sent to the builder 2026-12-05 (plan step first).
 - [ ] Job 19 part 2: Rift Tablet + Rift Terminal (plan step first).
 - [ ] Job 19 part 3: upgrades (stack, filter, void, compacting), quests, wiki card.
 - [ ] Rift Vault open points: colour key material (placeholder Draconium Ingot + dye), remote-open energy cost,
@@ -42,6 +44,11 @@ Written 2026-12-05. Order: bugs, then graphics, then features. Update this file 
 ## 5. Test automation
 
 - [ ] Job 22: test bot upgrades + Rift Vault bot script (session on this PC), GameTests (DA Builder).
+  Bot fixes pushed (devbridge `50c15ed` on the restjack fork, runner `1a61d7b`); 1 clean 576/576 run, the 3-in-a-row
+  check is still owed.
+- [ ] Parked (2026-12-05): run the bot on the Unraid Win11 VM (10.0.0.63, `ssh testvm`, key login works). Needs
+  8 vCPU / 16 GB, JDK 25, Python, Mesa (no GPU), console autologon, and a scheduled task in the user session (the
+  GitHub runner there is DisplayForge's service; leave it alone).
 
 ## 6. Wiki
 
