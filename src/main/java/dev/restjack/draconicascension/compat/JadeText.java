@@ -12,8 +12,8 @@ public final class JadeText {
     public static final int MAX_CHARS = 45;
     /** Budget for a name (player or channel) shown after a short label such as "Owner: ". */
     public static final int NAME_CHARS = 28;
-    /** Side order shown to players: up, down, north, south, west, east (3D data values). */
-    private static final int[] SIDE_ORDER = {1, 0, 2, 3, 4, 5};
+    /** Side order shown to players: front, back, left, right, top, bottom (the vault's relative sides, run 2f). */
+    private static final int[] SIDE_ORDER = {0, 1, 2, 3, 4, 5};
 
     /** {@code text} cut to {@code max} characters, ending in "…" when it was cut. */
     public static String fit(String text, int max) {

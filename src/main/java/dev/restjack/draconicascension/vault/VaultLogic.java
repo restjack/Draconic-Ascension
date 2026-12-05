@@ -24,8 +24,8 @@ public final class VaultLogic {
     public static final long DEFAULT_CHANNEL_BYTES = 1 << 20, DEFAULT_ITEM_BYTES = 64 << 10;
     /** Columns in the screen's grid; slot counts are whole rows of it. */
     public static final int COLUMNS = 15;
-    /** Most items on a vault's insert whitelist. */
-    public static final int WHITELIST_MAX = 18;
+    /** Item boxes and tag/mod chips on a vault's filter (run 2f; was the 18-item insert whitelist). */
+    public static final int FILTER_ITEMS = VaultFilter.ITEMS, FILTER_CHIPS = VaultFilter.CHIPS;
     /**
      * Most slots a channel file may have (run 2d, audit finding 9). The config allows 600; a saved slot index at or above
      * this is a corrupt entry, never a reason to grow the channel (a huge index would run the server out of memory).
@@ -53,43 +53,58 @@ public final class VaultLogic {
 
     // ------------------------------------------------------------------ side I/O
 
-    /** Side modes: what pipes on that side may do. */
+    /**
+     * Side modes: what pipes on that side may do. Run 2f: Off, In, Out, Both (the screen draws In as a blue arrow into the
+     * vault, Out orange out of it, Both green both ways, Off a grey cross). The export switch is gone: the sides alone
+     * decide, so a Personal or Team vault starts with every side on In (the protection export-off gave).
+     */
     public static final int OFF = 0, INSERT = 1, EXTRACT = 2, BOTH = 3, MODES = 4;
     public static final String[] MODE_NAMES = {"off", "insert", "extract", "both"};
-    /** Default side mode: both ways, so a hopper works on a fresh vault. */
-    public static final int DEFAULT_MODE = BOTH;
+    /** Mode for a side value that is out of range (an old or broken save): Off, the safe one. */
+    public static final int DEFAULT_MODE = OFF;
 
     public static int mode(int m) {
         return m >= 0 && m < MODES ? m : DEFAULT_MODE;
     }
 
+    /** Off -> In -> Out -> Both -> Off (back: the other way). */
     public static int nextMode(int m, boolean back) {
         return Math.floorMod(mode(m) + (back ? -1 : 1), MODES);
     }
 
-    /** Pipes may put this item in through a side: the side takes input and the item is on the whitelist (or it is empty). */
-    public static boolean mayInsert(int mode, boolean whitelistAllows) {
-        int m = mode(mode);
-        return (m == INSERT || m == BOTH) && whitelistAllows;
+    /**
+     * A new vault's mode on every side (run 2f, Eli 2026-12-05): Both for Public; In for Team and Personal, so a hopper or
+     * pipe someone puts against it can feed it but never empty it until the owner sets a side to Out or Both.
+     */
+    public static int defaultMode(VaultKey.Scope scope) {
+        return scope == VaultKey.Scope.PUBLIC ? BOTH : INSERT;
     }
 
-    /** Pipes may take items out through a side: the side gives output and the vault's export switch is on. */
-    public static boolean mayExtract(int mode, boolean exportOn) {
+    /** Pipes may put this item in through a side: the side takes input and the vault's filter lets the item in. */
+    public static boolean mayInsert(int mode, boolean filterAllows) {
         int m = mode(mode);
-        return (m == EXTRACT || m == BOTH) && exportOn;
+        return (m == INSERT || m == BOTH) && filterAllows;
+    }
+
+    /** Pipes may take items out through a side: the side gives output (pinned slots are skipped by the caller). */
+    public static boolean mayExtract(int mode) {
+        int m = mode(mode);
+        return m == EXTRACT || m == BOTH;
     }
 
     /**
-     * Export's default for a new vault (run 2d, audit finding 6): on only for Public. A Personal or Team vault starts with
-     * export off, so a hopper or pipe someone puts under it can't take its items out until the owner turns it on.
+     * A side saved before run 2f, with the old export switch: export off took away every side's output, so Both
+     * becomes In and Out becomes Off (the same protection as before); export on keeps the mode.
      */
-    public static boolean exportDefault(VaultKey.Scope scope) {
-        return scope == VaultKey.Scope.PUBLIC;
+    public static int migrateMode(int oldMode, boolean exportOn) {
+        int m = mode(oldMode);
+        if (exportOn) return m;
+        return m == BOTH ? INSERT : m == EXTRACT ? OFF : m;
     }
 
-    /** The whitelist allows an item: an empty list allows everything. */
-    public static boolean whitelistAllows(boolean listEmpty, boolean onList) {
-        return listEmpty || onList;
+    /** Export's old default (before run 2f), for migrating saves that never stored it: on only for Public. */
+    public static boolean oldExportDefault(VaultKey.Scope scope) {
+        return scope == VaultKey.Scope.PUBLIC;
     }
 
     // ------------------------------------------------------------------ access
@@ -130,10 +145,10 @@ public final class VaultLogic {
         COLOURS,
         /** A side's I/O mode. */
         SIDE,
-        /** The export switch. */
-        EXPORT,
-        /** The insert whitelist. */
-        WHITELIST,
+        /** The filter (allow or block list, items, tag and mod chips). */
+        FILTER,
+        /** Paste copied settings, or reset to defaults (sides and filter). */
+        SETTINGS,
         /** Become the owner of a Team vault whose owner left. */
         TAKE_OVER
     }

@@ -57,18 +57,22 @@ public final class VaultGameTests {
     public static List<DAGameTests.Test> tests() {
         String air = DAGameTests.AIR_5x4x5;
         return List.of(
-                new DAGameTests.Test("vault_hopper_both", air, 600, h -> hopper(h, VaultLogic.BOTH, true)),
-                new DAGameTests.Test("vault_hopper_insert", air, 600, h -> hopper(h, VaultLogic.INSERT, true)),
-                new DAGameTests.Test("vault_hopper_extract", air, 600, h -> hopper(h, VaultLogic.EXTRACT, true)),
-                new DAGameTests.Test("vault_hopper_off", air, 600, h -> hopper(h, VaultLogic.OFF, true)),
-                new DAGameTests.Test("vault_hopper_both_export_off", air, 600, h -> hopper(h, VaultLogic.BOTH, false)),
+                new DAGameTests.Test("vault_hopper_both", air, 600, h -> hopper(h, VaultLogic.BOTH, false)),
+                new DAGameTests.Test("vault_hopper_insert", air, 600, h -> hopper(h, VaultLogic.INSERT, false)),
+                new DAGameTests.Test("vault_hopper_extract", air, 600, h -> hopper(h, VaultLogic.EXTRACT, false)),
+                new DAGameTests.Test("vault_hopper_off", air, 600, h -> hopper(h, VaultLogic.OFF, false)),
+                // run 2f: the export switch is gone; an old save with Both sides and export off reads back as In (same protection)
+                new DAGameTests.Test("vault_hopper_both_export_off", air, 600, h -> hopper(h, VaultLogic.BOTH, true)),
                 new DAGameTests.Test("vault_comparator", air, 400, VaultGameTests::comparator),
                 new DAGameTests.Test("vault_break_drop_replace", air, 100, VaultGameTests::breakDropReplace),
                 new DAGameTests.Test("vault_rekey_moves_no_items", air, 100, VaultGameTests::rekey),
                 new DAGameTests.Test("vault_sort_keeps_items", air, 100, VaultGameTests::sort),
                 new DAGameTests.Test("vault_random_insert_extract", air, 100, VaultGameTests::randomOps),
                 new DAGameTests.Test("vault_save_and_reload", air, 100, VaultGameTests::saveAndReload),
-                new DAGameTests.Test("vault_data_limit_refuses", air, 100, VaultGameTests::dataLimit));
+                new DAGameTests.Test("vault_data_limit_refuses", air, 100, VaultGameTests::dataLimit),
+                // run 2f
+                new DAGameTests.Test("vault_pipe_skips_pins", air, 400, VaultGameTests::pipeSkipsPins),
+                new DAGameTests.Test("vault_filter_tag", air, 600, VaultGameTests::filterTag));
     }
 
     // ------------------------------------------------------------------ helpers
@@ -160,32 +164,45 @@ public final class VaultGameTests {
         if (!expected.equals(actual)) h.fail(what + ": expected " + expected + " but found " + actual);
     }
 
-    /** Sets a side's mode and the export switch through the screen's change path. */
+    /** Sets a world side's mode through the screen's change path (which takes the side relative to the latch, run 2f). */
     static void sideMode(VaultTile t, ServerPlayer p, Direction side, int mode) {
-        t.change(p, VaultLogic.Change.SIDE, side.get3DDataValue(), mode, "");
+        t.change(p, VaultLogic.Change.SIDE, VaultSides.relative(side.get3DDataValue(), t.facing()), mode, "");
     }
 
-    static void export(VaultTile t, ServerPlayer p, boolean on) {
-        t.change(p, VaultLogic.Change.EXPORT, on ? 1 : 0, 0, "");
+    /**
+     * Reads the vault's settings back from a save in the old format (before run 2f): world sides all {@code mode}, the
+     * export switch off. Key, channel and owner stay.
+     */
+    static void oldSave(VaultTile t, int mode) {
+        CompoundTag old = t.data(false);
+        old.remove("rsides");
+        old.putIntArray("sides", new int[]{mode, mode, mode, mode, mode, mode});
+        old.putBoolean("export", false);
+        t.readData(old, false);
     }
 
     // ------------------------------------------------------------------ 1. hoppers per side mode
 
     /**
      * A hopper above the vault (it inserts through the top) and one below (it pulls through the bottom). The top hopper
-     * starts with 16 cobblestone, the channel with 8 stone. Both faces get {@code mode}; export is set to {@code exportOn}.
+     * starts with 16 cobblestone, the channel with 8 stone. Both faces get {@code mode}; with {@code oldExportOff} the
+     * vault instead reads an old save (every side {@code mode}, export off), which run 2f migrates.
      * Every tick: no cobble or stone is made or lost, and a flow the mode forbids never starts. Then each case waits
      * for its end state (or, when nothing may move, checks for 100 ticks that nothing does).
      */
-    static void hopper(GameTestHelper h, int mode, boolean exportOn) {
+    static void hopper(GameTestHelper h, int requested, boolean oldExportOff) {
         ServerPlayer p = player(h);
         BlockPos vaultPos = new BlockPos(2, 2, 2), topPos = vaultPos.above(), bottomPos = vaultPos.below();
         VaultTile t = placeFresh(h, p, vaultPos);
-        sideMode(t, p, Direction.UP, mode);
-        sideMode(t, p, Direction.DOWN, mode);
-        export(t, p, exportOn);
+        h.assertValueEqual(t.sideMode(Direction.UP), VaultLogic.INSERT, "a new Personal vault's side mode");
+        int mode = oldExportOff ? VaultLogic.migrateMode(requested, false) : requested;
+        if (oldExportOff) oldSave(t, requested);
+        else {
+            sideMode(t, p, Direction.UP, mode);
+            sideMode(t, p, Direction.DOWN, mode);
+        }
         h.assertValueEqual(t.sideMode(Direction.UP), mode, "top side mode");
-        h.assertValueEqual(t.export(), exportOn, "export");
+        h.assertValueEqual(t.sideMode(Direction.DOWN), mode, "bottom side mode");
         VaultStorage st = storage(h, t.channelId());
         ItemResource cobble = ItemResource.of(Items.COBBLESTONE), stone = ItemResource.of(Items.STONE);
         h.assertValueEqual(insert(st, stone, 8), 8, "stone put in the channel");
@@ -196,7 +213,7 @@ public final class VaultGameTests {
         HopperBlockEntity bottom = h.getBlockEntity(bottomPos, HopperBlockEntity.class);
         top.setItem(0, new ItemStack(Items.COBBLESTONE, 16));
 
-        boolean mayIn = VaultLogic.mayInsert(mode, true), mayOut = VaultLogic.mayExtract(mode, exportOn);
+        boolean mayIn = VaultLogic.mayInsert(mode, true), mayOut = VaultLogic.mayExtract(mode);
         h.onEachTick(() -> {
             Map<ItemResource, Long> c = contents(st);
             long cob = top.countItem(Items.COBBLESTONE) + bottom.countItem(Items.COBBLESTONE) + count(c, cobble);
@@ -412,7 +429,7 @@ public final class VaultGameTests {
         ItemResource[] noSortKey = new ItemResource[3];
         int[] noSortCount = new int[3];
         for (int i = 0; i < 3; i++) {
-            h.assertTrue(st.setNoSort(noSort[i], true), "no-sort refused");
+            h.assertTrue(st.setPinned(noSort[i], true), "no-sort refused");
             noSortKey[i] = st.key(noSort[i]);
             noSortCount[i] = st.count(noSort[i]);
             h.assertTrue(noSortKey[i] != null, "no-sort slot is empty");
@@ -440,7 +457,7 @@ public final class VaultGameTests {
     static final int RANDOM_STEPS = 2000;
 
     /**
-     * 2,000 seeded random steps through the vault's top-side handler (the capability pipes get), export on. Each step
+     * 2,000 seeded random steps through the vault's top-side handler (the capability pipes get), the side on Both. Each step
      * is a root transaction with 1-3 operations (insert or extract, any slot or one slot), some inside a nested
      * transaction; about a quarter of the nested and root transactions are aborted. A plain map model runs beside it.
      * After every operation and every step: the handler shows exactly the model; inserts and extracts never report
@@ -449,7 +466,7 @@ public final class VaultGameTests {
     static void randomOps(GameTestHelper h) {
         ServerPlayer p = player(h);
         VaultTile t = placeFresh(h, p, new BlockPos(2, 1, 2));
-        export(t, p, true);
+        sideMode(t, p, Direction.UP, VaultLogic.BOTH); // run 2f: a new Personal vault's sides are In
         ResourceHandler<ItemResource> handler = t.handler(Direction.UP);
         h.assertTrue(handler != null, "no handler on the top side");
         h.assertTrue(handler == h.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK,
@@ -541,7 +558,7 @@ public final class VaultGameTests {
         h.assertValueEqual(insert(st, damaged(Items.IRON_SWORD, 99), 1), 1, "worn sword put in");
         int memorySlot = st.size() - 1;
         h.assertTrue(st.setMemory(memorySlot, ItemResource.of(Items.ENDER_PEARL)), "slot memory refused");
-        h.assertTrue(st.setNoSort(0, true), "no-sort refused");
+        h.assertTrue(st.setPinned(0, true), "no-sort refused");
         st.changed();
         VaultNetwork.index(s).changed();
 
@@ -569,11 +586,11 @@ public final class VaultGameTests {
             h.assertValueEqual(disk.count(i), live.count(i), "count in slot " + i);
             h.assertValueEqual(disk.isLocked(i), live.isLocked(i), "lock of slot " + i);
             same(h, disk.memory(i), live.memory(i), "memory of slot " + i);
-            h.assertValueEqual(disk.noSort(i), live.noSort(i), "no-sort of slot " + i);
+            h.assertValueEqual(disk.pinned(i), live.pinned(i), "no-sort of slot " + i);
         }
         h.assertValueEqual(disk.totals(), live.totals(), "items on disk");
         h.assertValueEqual(disk.memory(memorySlot), ItemResource.of(Items.ENDER_PEARL), "kept slot on disk");
-        h.assertTrue(disk.noSort(0), "no-sort slot on disk");
+        h.assertTrue(disk.pinned(0), "no-sort slot on disk");
 
         Path indexFile = VaultData.TYPE.id().withSuffix(".dat").resolveAgainst(s.getWorldPath(net.minecraft.world.level.storage.LevelResource.DATA));
         try {
@@ -640,5 +657,76 @@ public final class VaultGameTests {
         h.assertValueEqual(model.itemLimit(), itemLimit, "item limit put back");
         h.assertValueEqual(insert(handler, dirt, 5), 5, "dirt put in after the limits are back");
         h.succeed();
+    }
+
+    // ------------------------------------------------------------------ run 2f: pins and the filter
+
+    /**
+     * Pipe vs pin: the channel holds 32 cobblestone in a pinned slot and 16 in a plain one; a hopper under the vault
+     * (bottom side Out) pulls. It gets the 16 and never one from the pinned slot (checked every tick, then for 60 more
+     * ticks). A player's hand still takes from the pinned slot.
+     */
+    static void pipeSkipsPins(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        BlockPos vaultPos = new BlockPos(2, 2, 2), bottomPos = vaultPos.below();
+        VaultTile t = placeFresh(h, p, vaultPos);
+        sideMode(t, p, Direction.DOWN, VaultLogic.EXTRACT);
+        VaultStorage st = storage(h, t.channelId());
+        ItemResource cobble = ItemResource.of(Items.COBBLESTONE);
+        try (Transaction tx = Transaction.openRoot()) {
+            h.assertValueEqual(st.insert(0, cobble, 32, tx), 32, "cobble in slot 1");
+            h.assertValueEqual(st.insert(1, cobble, 16, tx), 16, "cobble in slot 2");
+            tx.commit();
+        }
+        h.assertTrue(st.setPinned(0, true), "pin refused");
+        h.setBlock(bottomPos, Blocks.HOPPER);
+        HopperBlockEntity bottom = h.getBlockEntity(bottomPos, HopperBlockEntity.class);
+        h.onEachTick(() -> {
+            h.assertValueEqual(st.count(0), 32, "the pinned slot");
+            h.assertValueEqual(bottom.countItem(Items.COBBLESTONE) + st.count(1), 16, "cobble made or lost");
+        });
+        Runnable end = () -> {
+            h.assertValueEqual(bottom.countItem(Items.COBBLESTONE), 16, "cobble the hopper pulled");
+            h.assertValueEqual(st.count(0), 32, "the pinned slot");
+        };
+        h.startSequence().thenWaitUntil(end).thenExecuteFor(60, end).thenExecute(() -> {
+            // by hand (no side, no pipe rules): the pinned slot still gives
+            try (Transaction tx = Transaction.openRoot()) {
+                h.assertValueEqual(st.extract(0, cobble, 5, tx), 5, "a hand takes from a pinned slot");
+                tx.commit();
+            }
+        }).thenSucceed();
+    }
+
+    /**
+     * The filter with a tag: a hopper above the vault (top side In) holds 8 oak logs and 8 cobblestone. Allow list
+     * {@code #minecraft:logs}: the logs go in, the cobble stays. Then a Block list of the same tag: the cobble goes in.
+     */
+    static void filterTag(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        BlockPos vaultPos = new BlockPos(2, 1, 2), topPos = vaultPos.above();
+        VaultTile t = placeFresh(h, p, vaultPos);
+        sideMode(t, p, Direction.UP, VaultLogic.INSERT);
+        VaultFilter allowLogs = new VaultFilter(false, List.of(), List.of("#minecraft:logs"));
+        t.setFilter(allowLogs);
+        h.assertTrue(t.filterAllows(ItemResource.of(Items.OAK_LOG)), "allow list: oak log");
+        h.assertFalse(t.filterAllows(ItemResource.of(Items.COBBLESTONE)), Component.literal("allow list: cobble"));
+        VaultStorage st = storage(h, t.channelId());
+        ItemResource log = ItemResource.of(Items.OAK_LOG), cobble = ItemResource.of(Items.COBBLESTONE);
+        h.setBlock(topPos, Blocks.HOPPER);
+        HopperBlockEntity top = h.getBlockEntity(topPos, HopperBlockEntity.class);
+        top.setItem(0, new ItemStack(Items.COBBLESTONE, 8));
+        top.setItem(1, new ItemStack(Items.OAK_LOG, 8));
+        h.onEachTick(() -> {
+            Map<ItemResource, Long> c = contents(st);
+            h.assertValueEqual(top.countItem(Items.COBBLESTONE) + count(c, cobble), 8L, "cobble made or lost");
+            h.assertValueEqual(top.countItem(Items.OAK_LOG) + count(c, log), 8L, "logs made or lost");
+        });
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertValueEqual(count(contents(st), log), 8L, "logs in the vault"))
+                .thenExecuteFor(40, () -> h.assertValueEqual(top.countItem(Items.COBBLESTONE), 8, "cobble held back by the allow list"))
+                .thenExecute(() -> t.setFilter(allowLogs.withBlock(true)))
+                .thenWaitUntil(() -> h.assertValueEqual(count(contents(st), cobble), 8L, "cobble in the vault (block list)"))
+                .thenSucceed();
     }
 }

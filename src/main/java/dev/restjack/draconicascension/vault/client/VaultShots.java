@@ -81,7 +81,7 @@ public final class VaultShots {
             }
         }
         int[] sides = {VaultLogic.EXTRACT, VaultLogic.INSERT, VaultLogic.BOTH, VaultLogic.BOTH, VaultLogic.OFF, VaultLogic.BOTH};
-        VaultMenu.View view = new VaultMenu.View(1, 14, 11, 1, "Base storage", "Dragon Riders", tier, slots, used, total, sides, true,
+        VaultMenu.View view = new VaultMenu.View(1, 14, 11, 1, "Base storage", "Dragon Riders", tier, slots, used, total, sides, dev.restjack.draconicascension.vault.VaultSides.NORTH,
                 true, "Builder", true, false, false, false);
         Inventory inv = ScreenExport.noPlayerInventory();
         VaultMenu menu = VaultMenu.sample(inv, CHANNEL, slots, mult, tier, atBlock, view);
@@ -139,9 +139,8 @@ public final class VaultShots {
 
     private static void whitelist(VaultScreen.Screen s) {
         ScreenExport.setField(provider(s), VaultScreen.class, "whitelistView", true);
-        List<ItemResource> wl = new ArrayList<>();
-        for (Item k : new Item[]{Items.COBBLESTONE, Items.OAK_LOG, Items.IRON_INGOT, Items.DIAMOND, Items.REDSTONE})
-            if (k.builtInRegistryHolder().areComponentsBound()) wl.add(ItemResource.of(k));
-        s.getMenu().whitelist = List.copyOf(wl);
+        s.getMenu().filter = new dev.restjack.draconicascension.vault.VaultFilter(false,
+                List.of("minecraft:cobblestone", "minecraft:oak_log", "minecraft:iron_ingot", "minecraft:diamond", "minecraft:redstone"),
+                List.of("#c:ores", "@minecraft"));
     }
 }

@@ -12,7 +12,6 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -37,9 +36,11 @@ import java.util.UUID;
 
 /**
  * A placed Rift Vault (job 19). It holds a key, never items: the items are in its channel's {@link VaultStorage}.
- * It also holds its owner (who placed it; pipes act as this player), side I/O, the export switch and the insert
- * whitelist. Breaking it drops a vault that keeps the key, the channel, the sides and the whitelist; the channel keeps
- * its items.
+ * It also holds its owner (who placed it; pipes act as this player), side I/O and the pipe filter. Run 2f: the sides
+ * are saved relative to the latch ({@link VaultSides}: Front, Back, Left, Right, Top, Bottom), the export switch is
+ * gone (the sides alone decide) and the insert whitelist became an Allow/Block {@link VaultFilter}; older saves are
+ * migrated when read. Breaking it drops a vault that keeps the key, the channel, the sides, the filter and its anvil
+ * name; the channel keeps its items.
  * <p>
  * Membership: it joins its channel when placed or loaded, and leaves it only in {@link #preRemoveSideEffects} (not in
  * setRemoved, which a chunk unload also calls). Any re-key invalidates its capabilities, so pipes look again.
@@ -50,12 +51,12 @@ public class VaultTile extends TileBCore implements IInteractTile {
     private @Nullable UUID channelId;
     private @Nullable UUID owner;
     private String ownerName = "";
-    private final int[] sides = new int[6];
-    /** Off by default for Personal and Team vaults (run 2d, audit finding 6): a hopper under one can't empty it. */
-    private boolean export = false;
-    /** The insert whitelist as saved (decoded on use: it needs the level's registries). */
-    private ListTag whitelistTag = new ListTag();
-    private @Nullable List<ItemResource> whitelist;
+    /** Side modes by relative side ({@link VaultSides}: Front, Back, Left, Right, Top, Bottom). */
+    private final int[] sides = new int[VaultSides.COUNT];
+    /** The pipe filter (run 2f). */
+    private VaultFilter filter = VaultFilter.EMPTY;
+    /** The vault's own name, from an anvil (shown in the "Vaults on this channel" list). */
+    private String vaultName = "";
     /** The channel's name, kept for the client (Jade, item tooltip). */
     private String channelName = "";
     private int comparator = -1;
@@ -77,7 +78,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
     public VaultTile(BlockPos pos, BlockState state) {
         super(RiftVaults.TILE.get(), pos, state);
         tier = state.getBlock() instanceof VaultBlock b ? b.tier : VaultLogic.DRAKE;
-        Arrays.fill(sides, VaultLogic.DEFAULT_MODE);
+        Arrays.fill(sides, VaultLogic.defaultMode(VaultKey.Scope.PERSONAL));
     }
 
     public int tier() {
@@ -100,16 +101,28 @@ public class VaultTile extends TileBCore implements IInteractTile {
         return ownerName;
     }
 
+    /** Side modes by relative side ({@link VaultSides}). */
     public int[] sides() {
         return sides.clone();
     }
 
-    public int sideMode(Direction side) {
-        return VaultLogic.mode(sides[side.get3DDataValue()]);
+    /** The latch's side (the block's facing) as a 3D data value. */
+    public int facing() {
+        BlockState st = getBlockState();
+        return st.hasProperty(VaultBlock.FACING) ? st.getValue(VaultBlock.FACING).get3DDataValue() : VaultSides.NORTH;
     }
 
-    public boolean export() {
-        return export;
+    /** The mode of a world side. */
+    public int sideMode(Direction side) {
+        return VaultLogic.mode(sides[VaultSides.relative(side.get3DDataValue(), facing())]);
+    }
+
+    public VaultFilter filter() {
+        return filter;
+    }
+
+    public String vaultName() {
+        return vaultName;
     }
 
     public String channelName() {
@@ -165,7 +178,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
         if (key == null) {
             key = owner != null ? new VaultKey(VaultKey.Scope.PERSONAL, owner, 0, 0, 0) : VaultKey.ofPublic(0, 0, 0);
             channelId = null;
-            export = exportDefault(key);
+            System.arraycopy(VaultSides.defaults(key.scope()), 0, sides, 0, VaultSides.COUNT);
         }
         attach();
         afterChange();
@@ -193,11 +206,6 @@ public class VaultTile extends TileBCore implements IInteractTile {
     public void onChunkUnloaded() {
         if (level instanceof ServerLevel && channelId != null) VaultNetwork.unloaded(this, channelId);
         super.onChunkUnloaded();
-    }
-
-    /** Export's default: on for a Public vault, off for Personal and Team (run 2d, audit finding 6). */
-    static boolean exportDefault(@Nullable VaultKey key) {
-        return VaultLogic.exportDefault(key == null ? VaultKey.Scope.PUBLIC : key.scope());
     }
 
     /** Re-key: this vault leaves its channel and joins {@code target}. No items move. */
@@ -294,66 +302,33 @@ public class VaultTile extends TileBCore implements IInteractTile {
     }
 
     /**
-     * Pipes may insert this item (the whitelist: empty lets everything in). It matches by item, never by components
-     * (run 2d, audit finding 12): a whitelisted sword lets in every sword, worn or enchanted.
+     * Pipes may insert this item: the filter (run 2f) by item id, tag or mod. It never looks at components: a listed
+     * sword lets in every sword, worn or enchanted (run 2d, audit finding 12).
      */
-    boolean whitelistAllows(ItemResource r) {
-        List<ItemResource> wl = whitelist();
-        return VaultLogic.whitelistAllows(wl.isEmpty(), onWhitelist(wl, r));
+    boolean filterAllows(ItemResource r) {
+        if (filter.isEmpty()) return true;
+        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(r.getItem());
+        Iterable<String> tags = filter.usesTags() ? r.typeHolder().tags().map(t -> t.location().toString()).toList() : List.of();
+        return filter.allows(id.toString(), id.getNamespace(), tags);
     }
 
-    private static boolean onWhitelist(List<ItemResource> wl, ItemResource r) {
-        for (ItemResource w : wl) if (w.getItem() == r.getItem()) return true;
-        return false;
-    }
-
-    /**
-     * The whitelist: bare items (no components), each once. An entry saved with components (before run 2d) loses them
-     * here, so whitelist entries cost a few bytes each in the data sent to the screen (audit finding 4).
-     */
-    List<ItemResource> whitelist() {
-        if (whitelist != null) return whitelist;
-        if (whitelistTag.isEmpty()) return whitelist = List.of();
-        if (level == null) return List.of();
-        var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-        List<ItemResource> out = new ArrayList<>();
-        for (Tag t : whitelistTag) {
-            ItemResource r = ItemResource.CODEC.parse(ops, t).result().orElse(null);
-            if (r != null && !r.isEmpty() && !onWhitelist(out, r) && out.size() < VaultLogic.WHITELIST_MAX) out.add(ItemResource.of(r.getItem()));
-        }
-        return whitelist = List.copyOf(out);
-    }
-
-    /**
-     * Sets whitelist entry {@code index} to {@code r}, or clears it (null). The menu has checked rule A and access. An
-     * item already on the list is not added twice. Returns the status line's message.
-     */
-    Component setWhitelist(int index, @Nullable ItemResource r) {
-        String k = "vault.draconicascension.msg.";
-        if (level == null || index < 0 || index >= VaultLogic.WHITELIST_MAX) return Component.translatable(k + "busy");
-        List<ItemResource> list = new ArrayList<>(whitelist());
-        if (r != null) r = ItemResource.of(r.getItem());
-        if (r != null && onWhitelist(list, r)) return Component.translatable(k + "whitelist_have", r.toStack(1).getHoverName());
-        if (r == null) {
-            if (index >= list.size()) return Component.translatable(k + "whitelist_empty");
-            ItemResource gone = list.remove(index);
-            writeWhitelist(list);
-            return Component.translatable(k + "whitelist_removed", gone.toStack(1).getHoverName());
-        }
-        if (index < list.size()) list.set(index, r);
-        else if (list.size() < VaultLogic.WHITELIST_MAX) list.add(r);
-        else return Component.translatable(k + "whitelist_full", VaultLogic.WHITELIST_MAX);
-        writeWhitelist(list);
-        return Component.translatable(k + "whitelist_added", r.toStack(1).getHoverName(), list.size(), VaultLogic.WHITELIST_MAX);
-    }
-
-    private void writeWhitelist(List<ItemResource> list) {
-        var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-        ListTag t = new ListTag();
-        for (ItemResource r : list) ItemResource.CODEC.encodeStart(ops, r).result().ifPresent(t::add);
-        whitelistTag = t;
-        whitelist = null;
+    /** A new filter from the screen; the menu has checked rule A and access. Saved, sent, pipes look again. */
+    void setFilter(VaultFilter f) {
+        filter = f == null ? VaultFilter.EMPTY : f;
         afterChange();
+    }
+
+    /** Paste: sides and filter copied from another vault (never colours, scope or name). */
+    void paste(int[] relSides, VaultFilter f) {
+        int[] c = VaultSides.clean(relSides);
+        System.arraycopy(c, 0, sides, 0, VaultSides.COUNT);
+        setFilter(f);
+    }
+
+    /** Reset to defaults: sides by scope, an empty Allow filter. Colours, scope, name, items (and, later, cards) stay. */
+    void resetSettings() {
+        System.arraycopy(VaultSides.defaults(key == null ? VaultKey.Scope.PERSONAL : key.scope()), 0, sides, 0, VaultSides.COUNT);
+        setFilter(VaultFilter.EMPTY);
     }
 
     // ------------------------------------------------------------------ the look (run 2b): lid, viewers, burst, remote shimmer
@@ -491,16 +466,11 @@ public class VaultTile extends TileBCore implements IInteractTile {
         String k = "vault.draconicascension.msg.";
         switch (kind) {
             case SIDE -> {
-                if (a < 0 || a >= 6) return null;
+                if (a < 0 || a >= VaultSides.COUNT) return null;
                 sides[a] = VaultLogic.mode(b);
                 afterChange();
-                return Component.translatable(k + "side", Component.translatable("vault.draconicascension.side." + Direction.from3DDataValue(a).getName()),
+                return Component.translatable(k + "side", Component.translatable("vault.draconicascension.side." + VaultSides.NAMES[a]),
                         Component.translatable("vault.draconicascension.mode." + VaultLogic.MODE_NAMES[sides[a]]));
-            }
-            case EXPORT -> {
-                export = a != 0;
-                afterChange();
-                return Component.translatable(k + (export ? "export_on" : "export_off"));
             }
             case NAME -> {
                 String clean = cleanName(name);
@@ -568,9 +538,10 @@ public class VaultTile extends TileBCore implements IInteractTile {
         CompoundTag t = new CompoundTag();
         if (key != null) t.putString("key", key.asString());
         if (channelId != null) t.putString("channel", channelId.toString());
-        t.put("sides", new IntArrayTag(sides.clone()));
-        t.putBoolean("export", export);
-        if (!whitelistTag.isEmpty()) t.put("whitelist", whitelistTag.copy());
+        // run 2f: sides by relative side (Front, Back, Left, Right, Top, Bottom); "sides" and "export" are the old format
+        t.put("rsides", new IntArrayTag(sides.clone()));
+        if (!filter.isEmpty()) t.put("filter", filterTag(filter));
+        if (!vaultName.isEmpty()) t.putString("vault_name", vaultName);
         if (!channelName.isEmpty()) t.putString("name", channelName);
         t.putInt("tier", tier);
         if (!forItem) {
@@ -584,16 +555,55 @@ public class VaultTile extends TileBCore implements IInteractTile {
         VaultKey k = VaultKey.parse(t.getStringOr("key", ""));
         if (k != null) key = k;
         channelId = uuid(t.getStringOr("channel", ""));
-        int[] s = t.getIntArray("sides").orElse(new int[0]);
-        for (int i = 0; i < 6; i++) sides[i] = i < s.length ? VaultLogic.mode(s[i]) : VaultLogic.DEFAULT_MODE;
-        export = t.getBooleanOr("export", exportDefault(key));
-        whitelistTag = t.getList("whitelist").map(ListTag::copy).orElseGet(ListTag::new);
-        whitelist = null;
+        VaultKey.Scope scope = key == null ? VaultKey.Scope.PERSONAL : key.scope();
+        int[] rel = t.getIntArray("rsides").orElse(null);
+        int[] side;
+        if (rel != null) side = VaultSides.clean(rel);
+        else if (t.contains("sides"))
+            side = VaultSides.migrate(t.getIntArray("sides").orElse(new int[0]), t.getBooleanOr("export", VaultLogic.oldExportDefault(scope)), facing());
+        else side = VaultSides.defaults(scope);
+        System.arraycopy(side, 0, sides, 0, VaultSides.COUNT);
+        if (t.contains("filter")) filter = readFilter(t.getCompoundOrEmpty("filter"));
+        else if (t.contains("whitelist")) filter = VaultFilter.fromWhitelist(whitelistIds(t.getList("whitelist").orElseGet(ListTag::new)));
+        else filter = VaultFilter.EMPTY;
+        vaultName = t.getStringOr("vault_name", vaultName);
         channelName = t.getStringOr("name", "");
         if (!fromItem) {
             owner = uuid(t.getStringOr("owner", ""));
             ownerName = t.getStringOr("owner_name", "");
         }
+    }
+
+    static CompoundTag filterTag(VaultFilter f) {
+        CompoundTag t = new CompoundTag();
+        t.putBoolean("block", f.block);
+        ListTag items = new ListTag();
+        for (String id : f.items) items.add(net.minecraft.nbt.StringTag.valueOf(id));
+        t.put("items", items);
+        ListTag chips = new ListTag();
+        for (String c : f.chips) chips.add(net.minecraft.nbt.StringTag.valueOf(c));
+        t.put("chips", chips);
+        return t;
+    }
+
+    static VaultFilter readFilter(CompoundTag t) {
+        List<String> items = new ArrayList<>(), chips = new ArrayList<>();
+        for (Tag e : t.getList("items").orElseGet(ListTag::new)) e.asString().ifPresent(items::add);
+        for (Tag e : t.getList("chips").orElseGet(ListTag::new)) e.asString().ifPresent(chips::add);
+        return new VaultFilter(t.getBooleanOr("block", false), items, chips);
+    }
+
+    /**
+     * The item ids of a whitelist saved before run 2f (ItemResource entries: a compound with an "id", or a bare id
+     * string). No registry is needed: an id whose mod is gone stays on the list and matches nothing.
+     */
+    static List<String> whitelistIds(ListTag list) {
+        List<String> out = new ArrayList<>();
+        for (Tag e : list) {
+            String id = e instanceof CompoundTag c ? c.getStringOr("id", "") : e.asString().orElse("");
+            if (!id.isEmpty()) out.add(id);
+        }
+        return out;
     }
 
     static @Nullable UUID uuid(String s) {
@@ -644,11 +654,14 @@ public class VaultTile extends TileBCore implements IInteractTile {
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         if (key != null) components.set(RiftVaults.VAULT_DATA.get(), CustomData.of(data(true)));
+        if (!vaultName.isEmpty()) components.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(vaultName));
     }
 
     @Override
     protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
+        Component custom = components.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+        if (custom != null) vaultName = cleanName(custom.getString());
         CustomData d = components.get(RiftVaults.VAULT_DATA.get());
         if (d != null) readData(d.copyTag(), true);
     }

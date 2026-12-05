@@ -362,7 +362,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             r.rect(x - 1, y - 1, 4, 1, 0xFFFFAA00);
             r.rect(x - 1, y - 1, 1, 4, 0xFFFFAA00);
         }
-        if (menu.noSort(i)) {
+        if (menu.pinned(i)) {
             r.rect(x + 13, y - 1, 4, 1, 0xFF55DDFF);
             r.rect(x + 16, y - 1, 1, 4, 0xFF55DDFF);
         }
@@ -445,33 +445,24 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 .constrain(WIDTH, literal(lw - 5)).constrain(HEIGHT, literal(10));
         for (int i = 0; i < 6; i++) {
             Direction d = SIDE_ORDER[i];
-            int idx = d.get3DDataValue();
+            int idx = i; // relative side (run 2f); this tab is rebuilt below
             GuiButton b = TOOLKIT.createFlat3DButton(box, () -> Component.literal(sideLetter(d) + ": ").append(mode(view().sides()[idx], true)))
-                    .setTooltip(() -> List.of(tr("side", sideName(d)), mode(view().sides()[idx], false).copy().withStyle(ChatFormatting.GOLD),
+                    .setTooltip(() -> List.of(tr("side", Component.translatable("vault.draconicascension.side." + dev.restjack.draconicascension.vault.VaultSides.NAMES[idx])), mode(view().sides()[idx], false).copy().withStyle(ChatFormatting.GOLD),
                             tr("side.info").withStyle(ChatFormatting.GRAY), tr("cycle").withStyle(ChatFormatting.DARK_GRAY)))
                     .onPress(() -> sendSide(idx, false), GuiButton.LEFT_CLICK)
                     .onPress(() -> sendSide(idx, true), GuiButton.RIGHT_CLICK);
             place(b, box, lw + i * 50, 18, 48, 14);
         }
 
-        // Row 2: export, scope, take over, whitelist.
-        GuiButton export = toggle(box, () -> view().export(), () -> {
-            boolean to = !view().export();
-            menu.sendPacketToServer(VaultMenu.PKT_EXPORT, b -> b.writeBoolean(to));
-            show(tr(to ? "export.on" : "export.off"));
-        }, "export");
-        place(export, box, 5, 38, 16, 16);
-        int exportW = font.width(tr("export.label")) + 2;
-        new Label(box, () -> tr("export.label"), () -> TEXT).constrain(LEFT, relative(export.get(RIGHT), 3)).constrain(TOP, relative(box.get(TOP), 42))
-                .constrain(WIDTH, literal(exportW)).constrain(HEIGHT, literal(10));
-        int x2 = Math.max(lw, 5 + 16 + 3 + exportW + 8);
+        // Row 2: scope, take over, filter.
+        int x2 = lw;
         GuiButton scope = TOOLKIT.createFlat3DButton(box, () -> tr("scope.button", VaultNetwork.scopeName(view().scopeEnum())))
                 .setTooltip(() -> scopeTooltip())
                 .onPress(() -> sendScope(false), GuiButton.LEFT_CLICK)
                 .onPress(() -> sendScope(true), GuiButton.RIGHT_CLICK);
         scope.setDisabled(() -> !view().mayScope());
         place(scope, box, x2, 39, 110, 14);
-        GuiButton wlOpen = TOOLKIT.createFlat3DButton(box, () -> tr("whitelist.button", menu.whitelist.size(), VaultLogic.WHITELIST_MAX))
+        GuiButton wlOpen = TOOLKIT.createFlat3DButton(box, () -> tr("whitelist.button", menu.filter.items.size(), VaultLogic.FILTER_ITEMS))
                 .setTooltip(() -> List.of(tr("whitelist"), tr("whitelist.info").withStyle(ChatFormatting.GRAY)))
                 .onPress(() -> {
                     whitelistView = true;
@@ -688,7 +679,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 show(tr("tool.no_slot"));
                 return true;
             }
-            menu.sendPacketToServer(tool == Tool.MEMORY ? VaultMenu.PKT_MEMORY : VaultMenu.PKT_NO_SORT, b -> b.writeVarInt(slot));
+            menu.sendPacketToServer(tool == Tool.MEMORY ? VaultMenu.PKT_MEMORY : VaultMenu.PKT_PIN, b -> b.writeVarInt(slot));
             show(tr(tool == Tool.MEMORY ? "memory.sent" : "no_sort.sent", slot + 1));
             return true;
         }
@@ -708,8 +699,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             setTooltip(() -> {
                 int i = cell(mx, my);
                 List<Component> l = new ArrayList<>();
-                if (i >= 0 && i < menu.whitelist.size()) {
-                    l.add(menu.whitelist.get(i).toStack(1).getHoverName());
+                if (i >= 0 && i < menu.filter.items.size()) {
+                    l.add(VaultMenu.itemName(menu.filter.items.get(i)));
                     l.add(tr("whitelist.remove").withStyle(ChatFormatting.GRAY));
                 } else {
                     l.add(tr("whitelist"));
@@ -732,14 +723,14 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             mx = mouseX;
             my = mouseY;
             double x = xMin(), y = yMin();
-            r.drawString(tr("whitelist.title", menu.whitelist.size(), VaultLogic.WHITELIST_MAX).getString(), x + 5, y + 18, TEXT, false);
+            r.drawString(tr("whitelist.title", menu.filter.items.size(), VaultLogic.FILTER_ITEMS).getString(), x + 5, y + 18, TEXT, false);
             int hover = isMouseOver() ? cell(mouseX, mouseY) : -1;
-            for (int i = 0; i < VaultLogic.WHITELIST_MAX; i++) {
+            for (int i = 0; i < VaultLogic.FILTER_ITEMS; i++) {
                 double cx = x + 5 + (i % 9) * 20, cy = y + 30 + (i / 9) * 20;
-                r.borderRect(cx, cy, 18, 18, 1, i == hover ? 0xFF3A3A3A : 0xFF262626, i < menu.whitelist.size() ? GOLD : EDGE);
-                if (i < menu.whitelist.size()) r.renderItem(menu.whitelist.get(i).toStack(1), cx + 1, cy + 1);
+                r.borderRect(cx, cy, 18, 18, 1, i == hover ? 0xFF3A3A3A : 0xFF262626, i < menu.filter.items.size() ? GOLD : EDGE);
+                if (i < menu.filter.items.size()) r.renderItem(VaultItemIcons.stack(menu.filter.items.get(i)), cx + 1, cy + 1);
             }
-            String line = tr(menu.whitelist.isEmpty() ? "whitelist.empty" : "whitelist.active").getString();
+            String line = tr(menu.filter.isEmpty() ? "whitelist.empty" : "whitelist.active").getString();
             r.drawString(fit(r.font(), line, (int) xSize() - 10), x + 5, y + 74, DIM, false);
         }
 
@@ -750,12 +741,12 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             if (i < 0) return false;
             ItemStack carried = menu.getCarried();
             if (!carried.isEmpty()) {
-                int at = Math.min(i, menu.whitelist.size());
-                menu.sendPacketToServer(VaultMenu.PKT_WHITELIST, b -> b.writeByte(at).writeBoolean(true));
+                int at = Math.min(i, menu.filter.items.size());
+                menu.sendPacketToServer(VaultMenu.PKT_FILTER, b -> b.writeByte(VaultMenu.F_HELD).writeByte(at));
                 show(tr("whitelist.adding", carried.getHoverName()));
-            } else if (i < menu.whitelist.size()) {
-                menu.sendPacketToServer(VaultMenu.PKT_WHITELIST, b -> b.writeByte(i).writeBoolean(false));
-                show(tr("whitelist.removing", menu.whitelist.get(i).toStack(1).getHoverName()));
+            } else if (i < menu.filter.items.size()) {
+                menu.sendPacketToServer(VaultMenu.PKT_FILTER, b -> b.writeByte(VaultMenu.F_REMOVE).writeByte(i));
+                show(tr("whitelist.removing", VaultMenu.itemName(menu.filter.items.get(i))));
             } else show(tr("whitelist.hold"));
             return true;
         }

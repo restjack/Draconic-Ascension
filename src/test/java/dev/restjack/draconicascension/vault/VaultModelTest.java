@@ -239,7 +239,7 @@ class VaultModelTest {
                     case 10 -> {
                         int slot = r.nextInt(m.size());
                         if (r.nextBoolean()) m.setMemory(slot, r.nextBoolean() ? null : m.key(slot) != null ? m.key(slot) : k);
-                        else m.setNoSort(slot, r.nextBoolean());
+                        else m.setPinned(slot, r.nextBoolean());
                     }
                     default -> {
                         if (r.nextBoolean()) m.grow(m.size() + r.nextInt(5));
@@ -266,7 +266,7 @@ class VaultModelTest {
         m.insert(1, "dirt", 64, false);
         m.insert(2, "stone", 30, false);
         m.insert(3, "gold", 5, false);   // no-sort
-        m.setNoSort(3, true);
+        m.setPinned(3, true);
         m.insert(4, "dirt", 3, false);   // memory: kept for dirt
         m.setMemory(4, "dirt");
         m.insert(6, "sword", 1, false);
@@ -370,10 +370,28 @@ class VaultModelTest {
         assertTrue(m.setMemory(0, "stone"));
         assertTrue(m.setMemory(0, null));
         assertNull(m.memory(0));
-        m.setNoSort(1, true);
-        assertTrue(m.noSort(1));
+        m.setPinned(1, true);
+        assertTrue(m.pinned(1));
         m.grow(4);
-        assertTrue(m.noSort(1), "grow keeps the slot settings");
-        assertFalse(m.noSort(3));
+        assertTrue(m.pinned(1), "grow keeps the slot settings");
+        assertFalse(m.pinned(3));
+    }
+
+    /** Run 2f: pipes never take from a pinned slot; a player's hand (extract without the flag) still may. */
+    @Test
+    void pipesSkipPinnedSlots() {
+        VaultModel<String> m = new VaultModel<>(new VaultModel.Items<>() {
+            @Override public int maxStack(String k) { return 64; }
+            @Override public long bytes(String k) { return 1; }
+        }, 4, 1, 1 << 20, 1 << 16);
+        m.set(0, "stone", 10);
+        m.set(1, "stone", 20);
+        m.setPinned(1, true);
+        assertEquals(10, m.extract("stone", 50, true, true), "simulated: only the unpinned slot");
+        assertEquals(10, m.extract("stone", 50, false, true));
+        assertEquals(20, m.count(1), "the pinned slot is untouched");
+        assertEquals(0, m.extract("stone", 5, false, true), "only pinned stone left");
+        assertEquals(5, m.extract("stone", 5, false), "by hand it still comes out");
+        assertEquals(15, m.count(1));
     }
 }

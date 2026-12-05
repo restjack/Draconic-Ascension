@@ -63,20 +63,40 @@ class VaultLogicTest {
 
     @Test
     void sideTable() {
-        // mode x export x whitelist
+        // mode x filter (run 2f: no export switch, the sides alone decide)
         for (int mode = 0; mode < VaultLogic.MODES; mode++)
-            for (boolean wl : new boolean[]{true, false}) {
+            for (boolean f : new boolean[]{true, false}) {
                 boolean in = mode == VaultLogic.INSERT || mode == VaultLogic.BOTH;
-                assertEquals(in && wl, VaultLogic.mayInsert(mode, wl), "insert " + mode + " " + wl);
-                boolean out = mode == VaultLogic.EXTRACT || mode == VaultLogic.BOTH;
-                assertEquals(out && wl, VaultLogic.mayExtract(mode, wl), "extract " + mode + " export " + wl);
+                assertEquals(in && f, VaultLogic.mayInsert(mode, f), "insert " + mode + " " + f);
             }
-        assertTrue(VaultLogic.whitelistAllows(true, false), "empty list lets all in");
-        assertTrue(VaultLogic.whitelistAllows(false, true));
-        assertFalse(VaultLogic.whitelistAllows(false, false));
-        assertEquals(VaultLogic.DEFAULT_MODE, VaultLogic.mode(99));
+        for (int mode = 0; mode < VaultLogic.MODES; mode++)
+            assertEquals(mode == VaultLogic.EXTRACT || mode == VaultLogic.BOTH, VaultLogic.mayExtract(mode), "extract " + mode);
+        assertEquals(VaultLogic.OFF, VaultLogic.mode(99), "a broken side value is Off");
+        assertEquals(VaultLogic.DEFAULT_MODE, VaultLogic.mode(-1));
         assertEquals(VaultLogic.OFF, VaultLogic.nextMode(VaultLogic.BOTH, false));
         assertEquals(VaultLogic.BOTH, VaultLogic.nextMode(VaultLogic.OFF, true));
+        // Off -> In -> Out -> Both
+        assertEquals(VaultLogic.INSERT, VaultLogic.nextMode(VaultLogic.OFF, false));
+        assertEquals(VaultLogic.EXTRACT, VaultLogic.nextMode(VaultLogic.INSERT, false));
+        assertEquals(VaultLogic.BOTH, VaultLogic.nextMode(VaultLogic.EXTRACT, false));
+    }
+
+    @Test
+    void newVaultDefaultsAndExportMigration() {
+        assertEquals(VaultLogic.BOTH, VaultLogic.defaultMode(VaultKey.Scope.PUBLIC));
+        assertEquals(VaultLogic.INSERT, VaultLogic.defaultMode(VaultKey.Scope.TEAM));
+        assertEquals(VaultLogic.INSERT, VaultLogic.defaultMode(VaultKey.Scope.PERSONAL));
+        // export off took every side's output away: Both -> In, Out -> Off; In and Off stay
+        assertEquals(VaultLogic.INSERT, VaultLogic.migrateMode(VaultLogic.BOTH, false));
+        assertEquals(VaultLogic.OFF, VaultLogic.migrateMode(VaultLogic.EXTRACT, false));
+        assertEquals(VaultLogic.INSERT, VaultLogic.migrateMode(VaultLogic.INSERT, false));
+        assertEquals(VaultLogic.OFF, VaultLogic.migrateMode(VaultLogic.OFF, false));
+        for (int m = 0; m < VaultLogic.MODES; m++) {
+            assertEquals(m, VaultLogic.migrateMode(m, true), "export on keeps " + m);
+            assertFalse(VaultLogic.mayExtract(VaultLogic.migrateMode(m, false)), "export off never gives output: " + m);
+        }
+        assertTrue(VaultLogic.oldExportDefault(VaultKey.Scope.PUBLIC));
+        assertFalse(VaultLogic.oldExportDefault(VaultKey.Scope.PERSONAL));
     }
 
     @Test

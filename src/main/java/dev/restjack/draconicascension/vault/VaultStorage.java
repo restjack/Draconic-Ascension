@@ -20,7 +20,7 @@ public final class VaultStorage extends SnapshotJournal<VaultModel.Snapshot> imp
     private final MinecraftServer server;
     /** Bumped when the slots change (resize) or the channel goes away: open menus see it and close. */
     private int generation;
-    /** Bumped when slot memory or no-sort changes: open menus send the new settings. */
+    /** Bumped when slot memory or a pin changes: open menus send the new settings. */
     private int slotSettings;
     private boolean dead;
 
@@ -125,6 +125,14 @@ public final class VaultStorage extends SnapshotJournal<VaultModel.Snapshot> imp
         return items.model.extract(resource, amount, false);
     }
 
+    /** Pipes (run 2f): as {@link #extract(ItemResource, int, TransactionContext)}, but pinned slots give nothing. */
+    int extractUnpinned(ItemResource resource, int amount, TransactionContext tx) {
+        if (resource.isEmpty() || amount <= 0 || !mayChange()) return 0;
+        if (items.model.extract(resource, amount, true, true) <= 0) return 0;
+        updateSnapshots(tx);
+        return items.model.extract(resource, amount, false, true);
+    }
+
     @Override
     protected VaultModel.Snapshot createSnapshot() {
         return items.model.snapshot();
@@ -184,7 +192,7 @@ public final class VaultStorage extends SnapshotJournal<VaultModel.Snapshot> imp
 
     /**
      * Sorts the whole channel at once, on the server thread, never while a transaction on it is open (so a pipe's
-     * pending change can't be rolled back over a sorted layout). Memory, no-sort and locked slots stay put.
+     * pending change can't be rolled back over a sorted layout). Memory, pinned and locked slots stay put.
      */
     boolean sort(java.util.Comparator<ItemResource> order) {
         if (!mayChange() || isInTransaction()) return false;
@@ -213,9 +221,9 @@ public final class VaultStorage extends SnapshotJournal<VaultModel.Snapshot> imp
         return true;
     }
 
-    boolean setNoSort(int slot, boolean on) {
+    boolean setPinned(int slot, boolean on) {
         if (!mayChange() || slot < 0 || slot >= size()) return false;
-        items.model.setNoSort(slot, on);
+        items.model.setPinned(slot, on);
         items.changed();
         slotSettings++;
         return true;
@@ -229,8 +237,8 @@ public final class VaultStorage extends SnapshotJournal<VaultModel.Snapshot> imp
         return items.model.memory(slot);
     }
 
-    public boolean noSort(int slot) {
-        return items.model.noSort(slot);
+    public boolean pinned(int slot) {
+        return items.model.pinned(slot);
     }
 
     void changed() {

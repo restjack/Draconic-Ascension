@@ -154,7 +154,7 @@ public final class VaultItems extends SavedData {
         });
         int version = tag.getIntOr("version", 1);
         if (version > VERSION) DraconicAscension.LOG.warn("Rift Vault channel {} is version {}, newer than this mod's {}; reading what it knows", id, version, VERSION);
-        // version 2: slot memory and no-sort slots (settings, not items)
+        // version 2: slot memory and no-sort slots, which run 2f calls pins (settings, not items)
         tag.getList("memory").ifPresent(l -> {
             for (int i = 0; i < l.size(); i++) {
                 CompoundTag e = l.getCompoundOrEmpty(i);
@@ -172,7 +172,7 @@ public final class VaultItems extends SavedData {
                 if (r == null || r.isEmpty() || !model.setMemory(slot, r)) rawMemory.put(slot, e.copy());
             }
         });
-        for (int slot : tag.getIntArray("no_sort").orElse(new int[0])) model.setNoSort(slot, true);
+        for (int slot : tag.getIntArray("no_sort").orElse(new int[0])) model.setPinned(slot, true); // run 2f: the old no-sort marks are pins (same key)
     }
 
     private CompoundTag save(HolderLookup.Provider registries) {
@@ -223,7 +223,7 @@ public final class VaultItems extends SavedData {
         ListTag mem = new ListTag();
         java.util.List<Integer> noSort = new java.util.ArrayList<>();
         for (int i = 0; i < model.size(); i++) {
-            if (model.noSort(i)) noSort.add(i);
+            if (model.pinned(i)) noSort.add(i);
             ItemResource m = model.memory(i);
             if (m == null) {
                 CompoundTag e = rawMemory.get(i);

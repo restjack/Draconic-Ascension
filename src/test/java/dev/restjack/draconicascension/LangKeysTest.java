@@ -45,7 +45,8 @@ class LangKeysTest {
             "vault.draconicascension.mode.", new String[]{"both", "both.short", "extract", "extract.short", "insert", "insert.short",
                     "off", "off.short"},
             "vault.draconicascension.side.", new String[]{"down", "down.short", "east", "east.short", "north", "north.short", "south",
-                    "south.short", "up", "up.short", "west", "west.short"},
+                    "south.short", "up", "up.short", "west", "west.short", "front", "front.short", "back", "back.short", "left",
+                    "left.short", "right", "right.short", "top", "top.short", "bottom", "bottom.short"},
             "vault.draconicascension.scope.", new String[]{"personal", "public", "team"},
             "vault.draconicascension.tier.", new String[]{"chaotic", "draconic", "drake", "wyvern"});
 
