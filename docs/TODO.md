@@ -39,6 +39,10 @@ Written 2026-12-05. Order: bugs, then graphics, then features. Update this file 
 - [ ] Low priority, still off: injectorKits, soulbound, looting, sensor.
 - [ ] Section D: Crystal Network Map and progression guide pages (no brief yet).
 
-## 5. Wiki
+## 5. Test automation
+
+- [ ] Job 22: test bot upgrades + Rift Vault bot script (session on this PC), GameTests (DA Builder).
+
+## 6. Wiki
 
 - [ ] Update for 1.7.4, the Rift Vault and 1.8.0.
