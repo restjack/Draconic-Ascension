@@ -447,7 +447,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             String line1 = name != null ? name : tierTitle().getString();
             String fitted = fit(font, line1, t.w() - 22);
             double tx = x + t.x(), ty = y + VaultLayout.TITLE_Y;
-            r.drawString(fitted, tx, ty, VaultSkin.text(), false);
+            r.drawString(fitted, tx, ty, VaultSkin.text(), !VaultSkin.light());
             double dx = tx + font.width(fitted) + 4;
             for (int i = 0; i < 3; i++) r.borderRect(dx + i * 6, ty + 2, 5, 5, 1, dyeRgb(colour(i)), 0xFF000000);
             hit(tx, ty - 1, font.width(fitted) + 22, 10, () -> {
@@ -470,7 +470,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             double fx = x + f.x(), fy = y + f.y();
             r.dynamicTex(VaultSkin.tex("fill_bar"), (int) fx, (int) fy, f.w(), f.h(), 1, 1, 1, 1);
             int filled = v.slots() <= 0 ? 0 : (int) Math.round((f.w() - 2) * Math.min(1.0, v.used() / (double) v.slots()));
-            if (filled > 0) r.gradientFillH(fx + 1, fy + 1, filled, f.h() - 2, VaultSkin.accent(tier()), VaultSkin.accent2(tier()));
+            if (filled > 0) r.gradientFillH(fx + 1, fy + 1, fx + 1 + filled, fy + f.h() - 1, VaultSkin.accent(tier()), VaultSkin.accent2(tier()));
             hit(fx, fy - 2, f.w(), f.h() + 4, () -> List.of(fillLine(), tr("fill.items", VaultLogic.num(v.items())).withStyle(ChatFormatting.GRAY),
                     tr("fill.why").withStyle(ChatFormatting.DARK_GRAY)), b -> show(fillLine()));
             // who's viewing (their initials on a colour; the names are in the tooltip)

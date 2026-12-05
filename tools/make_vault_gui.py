@@ -100,73 +100,92 @@ def rivet(im, x, y, light=(150, 150, 160), dark=(28, 28, 34)):
 
 
 # ------------------------------------------------------------------ frame, plates, corners
+#
+# Brandon's Core's dynamicTex TILES the middle of a nine-slice part (and the edge strips along their length). So every
+# line and highlight must sit inside the border, and the middle must be one flat colour (or clear), or it repeats as a
+# grid. The window body (a top-to-bottom gradient with faint plate seams) is drawn by code in VaultSkin.window.
+
+def ring(im, d, col, size):
+    """Paint the square ring d px in from the edge of a size x size image."""
+    for i in range(d, size - d):
+        for (x, y) in ((i, d), (i, size - 1 - d), (d, i), (size - 1 - d, i)):
+            put(im, x, y, col)
+
 
 def frame(light=False):
-    """32x32, nine-slice border 8: thick forged frame, dark centre fill (the window body)."""
-    base = (196, 196, 204) if light else (38, 39, 46)
-    im = metal(32, 32, base, 11 if not light else 12, grain=5, seams=(3, 27))
-    outer = (20, 20, 24, 255) if not light else (70, 70, 78, 255)
-    hi = shade(base, 1.45) if not light else (240, 240, 245, 255)
-    lo = shade(base, 0.55)
-    for i in range(32):
-        put(im, i, 0, outer)
-        put(im, i, 31, outer)
-        put(im, 0, i, outer)
-        put(im, 31, i, outer)
-    bevel(im, 1, 1, 30, 30, hi, lo)
-    # inner groove at 6 px where the edge glow sits
-    bevel(im, 6, 6, 25, 25, lo, hi)
-    # centre: a little darker and calmer than the frame
-    body = (30, 31, 37) if not light else (178, 178, 186)
-    r = random.Random(13)
-    for y in range(8, 24):
-        for x in range(8, 24):
-            n = r.uniform(-2, 2)
-            put(im, x, y, tuple(clamp(v + n) for v in body) + (255,))
-    for (x, y) in ((2, 2), (28, 2), (2, 28), (28, 28)):
-        rivet(im, x, y)
+    """32x32, nine-slice border 8, clear middle: black outline, a 3 px forged rim (lit top/left), then a dark groove
+    where the tier edge sits (frame_edge) and a soft inner shadow. The body behind is VaultSkin's gradient."""
+    im = img(32, 32)
+    edge = (13, 14, 18, 255) if not light else (55, 55, 60, 255)
+    rim = (58, 56, 66) if not light else (150, 150, 158)
+    ring(im, 0, edge, 32)
+    ring(im, 1, shade(rim, 1.55), 32)
+    ring(im, 2, rim + (255,), 32)
+    ring(im, 3, shade(rim, 0.6), 32)
+    ring(im, 4, (8, 8, 10, 255) if not light else (60, 60, 66, 255), 32)
+    ring(im, 5, (0, 0, 0, 120 if not light else 60), 32)
+    ring(im, 6, (0, 0, 0, 60 if not light else 30), 32)
+    ring(im, 7, (0, 0, 0, 25 if not light else 12), 32)
+    # lit top and left of the rim, dark bottom and right (raised)
+    for i in range(1, 31):
+        put(im, i, 31 - 1, shade(rim, 0.7))
+        put(im, 31 - 1, i, shade(rim, 0.7))
     return im
 
 
 def frame_edge():
-    """32x32, border 8, tinted: the inner tier-colour edge (bright line) and its glow inwards, transparent elsewhere."""
+    """32x32, border 8, tinted: the tier-colour line in the groove (4 px in) and a short glow inwards. Clear middle."""
     im = img(32, 32)
-    for i in range(6, 26):
-        for (x, y) in ((i, 6), (i, 25), (6, i), (25, i)):
-            put(im, x, y, (255, 255, 255, 230))
-    for d, a in ((1, 110), (2, 60), (3, 28)):
-        for i in range(6 + d, 26 - d):
-            for (x, y) in ((i, 6 + d), (i, 25 - d), (6 + d, i), (25 - d, i)):
-                put(im, x, y, (255, 255, 255, a))
+    ring(im, 4, (255, 255, 255, 255), 32)
+    ring(im, 5, (255, 255, 255, 90), 32)
+    ring(im, 6, (255, 255, 255, 30), 32)
     return im
 
 
 def corner():
-    """14x14, tinted: an L bracket with a bevel and one rivet hole (top-left; flipped for the other corners)."""
+    """14x14, tinted: a forged corner cap cut on the diagonal (top-left; flipped for the others), bright at the tip,
+    darker inwards, with a rivet. Drawn 3 px outside the window corner."""
     im = img(14, 14)
+    def inside(x, y):
+        # the mockup's shape: M0 0 h6 l8 8 v6 h-6 L0 6 z
+        return x + 0.5 <= 14 and y + 0.5 <= 14 and (y + 0.5) - (x + 0.5) <= 6 and (x + 0.5) - (y + 0.5) <= 6
     for y in range(14):
         for x in range(14):
-            if (x < 4 and y < 14) or (y < 4 and x < 14):
-                edge = x == 0 or y == 0
-                put(im, x, y, (255, 255, 255, 255) if edge else (200, 200, 200, 255) if (x < 3 and y < 3) or x == 3 or y == 3 else (170, 170, 170, 255))
-    for x in range(14):
-        put(im, x, 3, (110, 110, 110, 255))
+            if inside(x, y):
+                t = (x + y) / 26.0
+                v = clamp(255 - 200 * t)
+                put(im, x, y, (v, v, v, 255))
     for y in range(14):
-        put(im, 3, y, (110, 110, 110, 255))
-    put(im, 1, 1, (60, 60, 60, 255))
-    put(im, 2, 2, (235, 235, 235, 255))
+        for x in range(14):
+            if inside(x, y) and not all(inside(x + dx, y + dy) and 0 <= x + dx < 14 and 0 <= y + dy < 14
+                                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                put(im, x, y, (40, 40, 40, 255))
+    put(im, 3, 3, (30, 30, 30, 255))
+    put(im, 4, 3, (90, 90, 90, 255))
+    put(im, 3, 4, (90, 90, 90, 255))
+    put(im, 4, 4, (255, 255, 255, 255))
     return im
 
 
 def plate(light=False):
-    """24x24, nine-slice border 6: a riveted inset plate (recessed edge, four rivets, fine grain)."""
-    base = (24, 25, 31) if not light else (160, 160, 168)
-    im = metal(24, 24, base, 21 if not light else 22, grain=4)
-    dark = (10, 10, 14, 255) if not light else (90, 90, 98, 255)
-    hi = shade(base, 1.6) if not light else (220, 220, 226, 255)
-    bevel(im, 0, 0, 23, 23, dark, hi)
-    for (x, y) in ((2, 2), (20, 2), (2, 20), (20, 20)):
-        rivet(im, x, y)
+    """24x24, nine-slice border 6: a sunken see-through plate (dark wash over the body), black lip, lit bottom edge,
+    four rivets. Flat middle so it tiles clean."""
+    im = img(24, 24)
+    wash = (0, 0, 0, 85) if not light else (255, 255, 255, 60)
+    for y in range(24):
+        for x in range(24):
+            put(im, x, y, wash)
+    ring(im, 0, (0, 0, 0, 170) if not light else (40, 40, 46, 150), 24)
+    for i in range(1, 23):
+        put(im, i, 1, (0, 0, 0, 150) if not light else (0, 0, 0, 70))      # inner top shadow
+        put(im, 1, i, (0, 0, 0, 110) if not light else (0, 0, 0, 50))
+        put(im, i, 23, (255, 255, 255, 30) if not light else (255, 255, 255, 140))  # lit lower lip
+        put(im, 23, i, (255, 255, 255, 18) if not light else (255, 255, 255, 110))
+    for (x, y) in ((3, 3), (19, 3), (3, 19), (19, 19)):
+        put(im, x, y, (216, 210, 196, 255))
+        put(im, x + 1, y, (150, 146, 136, 255))
+        put(im, x, y + 1, (150, 146, 136, 255))
+        put(im, x + 1, y + 1, (40, 38, 34, 255))
     return im
 
 
@@ -182,14 +201,27 @@ def hexagon(im, cx, cy, rad, col):
 
 
 def slot(light=False):
-    """18x18: a recessed socket (dark top/left lip, light bottom/right), dark floor, a faint hexagon."""
+    """18x18: a rounded recessed socket. Shadow along the top and left, lit lower lip, a soft lighter middle and a
+    barely-there hexagon."""
     im = img(18, 18)
-    floor = (20, 21, 26) if not light else (139, 139, 139)
+    base = (44, 47, 58) if not light else (139, 139, 139)
     for y in range(18):
         for x in range(18):
-            put(im, x, y, floor + (255,))
-    bevel(im, 0, 0, 17, 17, (8, 8, 10, 255) if not light else (55, 55, 55, 255), (78, 80, 92, 255) if not light else (255, 255, 255, 255))
-    hexagon(im, 8.5, 8.5, 6.2, (40, 42, 52, 255) if not light else (125, 125, 125, 255))
+            d = math.hypot(x - 8.5, y - 7.5) / 9.0
+            put(im, x, y, shade(base, 1.12 - 0.14 * d))
+    hexagon(im, 8.5, 8.5, 5.5, shade(base, 1.18))
+    dark = (10, 10, 14, 255) if not light else (55, 55, 55, 255)
+    for i in range(18):
+        put(im, i, 0, dark)
+        put(im, 0, i, dark)
+        put(im, i, 17, shade(base, 1.7) if not light else (255, 255, 255, 255))
+        put(im, 17, i, shade(base, 1.35) if not light else (230, 230, 230, 255))
+    for i in range(1, 17):
+        put(im, i, 1, shade(base, 0.55))
+        put(im, 1, i, shade(base, 0.7))
+        put(im, i, 2, shade(base, 0.8))
+    for (x, y) in ((0, 0), (17, 0), (0, 17), (17, 17)):
+        put(im, x, y, (0, 0, 0, 0))
     return im
 
 
@@ -220,22 +252,29 @@ def slot_lock():
 
 
 def button(state):
-    """18x18 raised metal stud. hover: brighter rim. on: grey face to be tinted (lit in the tier colour)."""
+    """18x18 forged stud: rounded, black outline, top-lit gradient face, lit top edge, dark bottom lip.
+    hover: brighter face. on: a light grey face, tinted with the tier colour at draw time."""
     im = img(18, 18)
-    face = {"off": (64, 66, 76), "hover": (84, 86, 98), "on": (200, 200, 200)}[state]
-    r = random.Random(31)
+    top, bot = {"off": ((78, 74, 88), (36, 34, 42)), "hover": ((104, 100, 116), (50, 48, 58)),
+                "on": ((255, 255, 255), (190, 190, 190))}[state]
     for y in range(1, 17):
+        t = (y - 1) / 15.0
+        c = tuple(clamp(a + (b - a) * t) for a, b in zip(top, bot))
         for x in range(1, 17):
-            v = 1.15 - 0.3 * (y / 17)
-            put(im, x, y, tuple(clamp(c * v + r.uniform(-3, 3)) for c in face) + (255,))
+            put(im, x, y, c + (255,))
     for i in range(18):
-        put(im, i, 0, (12, 12, 14, 255))
-        put(im, i, 17, (12, 12, 14, 255))
-        put(im, 0, i, (12, 12, 14, 255))
-        put(im, 17, i, (12, 12, 14, 255))
-    bevel(im, 1, 1, 16, 16, shade(face, 1.5), shade(face, 0.5))
-    if state == "hover":
-        bevel(im, 1, 1, 16, 16, (180, 180, 190, 255), (110, 110, 120, 255))
+        put(im, i, 0, (6, 6, 8, 255))
+        put(im, i, 17, (6, 6, 8, 255))
+        put(im, 0, i, (6, 6, 8, 255))
+        put(im, 17, i, (6, 6, 8, 255))
+    for i in range(2, 16):
+        put(im, i, 1, shade(top, 1.35))
+        put(im, i, 16, shade(bot, 0.55))
+        put(im, i, 15, shade(bot, 0.75))
+    for (x, y) in ((0, 0), (17, 0), (0, 17), (17, 17)):
+        put(im, x, y, (0, 0, 0, 0))
+    for (x, y) in ((1, 1), (16, 1), (1, 16), (16, 16)):
+        put(im, x, y, (6, 6, 8, 255))
     return im
 
 
