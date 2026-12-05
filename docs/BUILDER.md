@@ -22,6 +22,23 @@ cd /work/Draconic-Ascension
 bash ./gradlew build --no-daemon          # compiles + runs the unit tests (~2 min; first run longer)
 ```
 
+### GameTests (job 22; branches that have `src/gametest`)
+
+```bash
+cd /work/Draconic-Ascension
+bash ./gradlew build runGameTestServer --no-daemon -Pgametest_de_dir=/work/jars/de-1.43-31e1cda8
+```
+
+- `runGameTestServer` starts a headless server with DA, DE, BC, CCL, Quack, MA and Cucumber, runs every
+  `draconicascension:*` GameTest and fails on any failed test (about half a minute on Tower). It is not part of `build`.
+- DE: compiling always uses the DE jar in `libs/`; the GameTest server loads the one `Draconic-Evolution-*.jar` in
+  `gametest_de_dir` (default `libs/`). On Tower that is a local DE build in `/work/jars/<de-version>-<commit>/` (never
+  committed). The log line `runGameTestServer: Draconic Evolution from ...` shows which jar ran.
+- Counts for the report: `bash ./gradlew testCounts --no-daemon` prints one line, e.g.
+  `Unit tests: 401 run, 0 failed. GameTests: 13 run, 0 failed.` Unit tests come from `build/test-results/test/TEST-*.xml`,
+  GameTests from `build/gametest/report.xml`. Copy that line into the report's "tests run / failed" line.
+- On a branch without `src/gametest`, run `build` only and write "GameTests: not on this branch".
+
 After a fork change: `cd /work/Draconic-Evolution && git pull && python3 gradle/build-port.py assemble`, then copy the
 three jars (DE, Brandon's Core, CodeChicken Lib) into DA's `libs/` again. Paths are in the main `README.md`, "Getting
 Draconic Evolution for 26.1.2".
