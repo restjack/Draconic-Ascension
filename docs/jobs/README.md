@@ -33,6 +33,7 @@ One file per builder job, written by the hub. Builder rules: `docs/BUILDER.md`.
 | 17 | (plan `docs/jobs/17-plan.md` on the branch) | Chaos Crop, Pedestal, Tablet, Scythe to 100% (tests, tuning sync, tooltips, guides, pedestal distance cut-off) | dev | built 2026-12-03, `f72b595` on `feat/complete-four` (on top of 16; 337 tests); merged to `main` `53ddf19` 2026-12-03; tested in game 2026-12-03, released in 1.7.4 |
 | 18 | `18-export-fixes.md` | Fix the two render export failures (portal pane shapes, Draconic/Chaotic generator shots) | dev | built 2026-12-03, `dd68588` on `fix/export-failures` (on `53ddf19`; 341 tests); not merged, re-export pending |
 | 19 | `19-rift-vault.md` (on `main`) | Rift Vault, Rift Tablet, Rift Terminal (3 parts: vault + channels, tablet + terminal, upgrades + docs) | D | queued 2026-12-03, from `main` `9e75e91`; step 1 (plan) of part 1 first |
+| 22 | `22-test-automation.md` (on `main`) | Less manual testing: Part C GameTests (builder); Parts A+B test bot upgrades + Rift Vault bot script (session on Eli's PC) | dev | queued 2026-12-05 from `main` `1a196e3`; Part C step 1 (plan) first |
 
 Section D: job 19 (Rift Vault). Crystal Network Map and progression guide pages have no brief yet.
 
