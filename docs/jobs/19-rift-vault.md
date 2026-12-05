@@ -119,6 +119,32 @@ Run 2e, hide the channel box (Eli, 2026-12-05, built with the hub's defaults):
 
 - A 7th button "i" at the bottom of the button column, a lit toggle like the others; hidden, the screen is `INFO_W + GAP` (148 px) narrower and hovering "i" lists the box's lines. Saved per player in the CLIENT config `riftVault.showInfo` (default shown), the same for every vault. While the settings tab is open the box's room comes back (the page needs 418 px); while the crafting 3x3 shows the window is at least 368 wide so the 3x3 fits. The button column is now 7 x 18 = 126 high, so Drake and Wyvern screens are 14 px taller.
 
+## Changes from runs 2f and 2g (Eli, 2026-12-05; `docs/jobs/19-run-2f-2g.md`)
+
+These replace the points above where they clash (the 2f/2g brief's "Decided" section, decision 19):
+
+- **Per-tier channels** replace "one network for all tiers": the key becomes scope + 3 colours + tier, so Red/Red/Blue
+  Drake and Red/Red/Blue Wyvern are different stores. Existing channels migrate to the tier they have now. Upgrading a
+  vault moves its channel's items and cards up a tier, after a confirm. *Planned for run 2g.*
+- **Upgrade cards** replace the per-tier stack multipliers (part 1 decision 2, x2 / x4 / x8 / x16) and their config:
+  the tier sets the slots and the card slots, a stack card sets the stack size. *Planned for run 2g.*
+- **Upgrades move into part 1** (`feat/rift-vault`) instead of part 3 (`feat/rift-vault-upgrades`). Part 3 keeps the
+  quests, the wiki and the later cards. *Cards planned for run 2g.*
+- **The filter is a vault setting**, not an upgrade: an Allow or Block list of 18 items plus tag and mod chips, in the
+  settings page. *Built in run 2f* (the old insert whitelist reads back as an Allow list).
+- **The export switch is removed everywhere** (`Change.EXPORT`, `mayExtract`, Jade, lang, tests). The sides alone
+  decide; new Team and Personal vaults start with every side on In, Public on Both. Run 2a choice 2 and the run 2d
+  audit fix 6 (export off for Personal and Team) are covered by that In default; old saves with export off migrate
+  Both to In and Out to Off. *Built in run 2f.*
+- **Sides are named from the latch** (Front, Back, Left, Right, Top, Bottom) and saved that way, so a vault keeps its
+  layout when it is picked up and placed facing another way. *Built in run 2f.*
+- **No-sort marks are pins:** Sort leaves them alone and pipes never take from them. *Built in run 2f.*
+- **Rule A covers cards:** only a player who may change the vault's settings, at the vault itself, may move cards (a
+  Rift Tablet screen can't). *Planned for run 2g.*
+- **`/rift vault move` takes a tier.** *Planned for run 2g.*
+- **An admin move to Public refuses or ejects cards** (Public channels can't hold cards); the same for any re-key of a
+  channel that holds cards. *Planned for run 2g.*
+
 ## Not decided yet (propose numbers in step 1)
 
 1. Slots per tier (research proposal: Drake 54, Wyvern 108, Draconic 162, Chaotic 260) and stack multiplier per tier,

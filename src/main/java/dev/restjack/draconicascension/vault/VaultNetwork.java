@@ -48,7 +48,12 @@ public final class VaultNetwork {
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
     private static final Map<UUID, String> TEAM_NAMES = new HashMap<>();
     /** Open screens per channel (run 2b: the inlays pulse while someone else has the channel open). */
-    private static final Map<UUID, Integer> VIEWERS = new HashMap<>();
+    /** Open screens per channel: player id to name (run 2f: the screen shows who else is viewing). */
+    private static final Map<UUID, Map<UUID, String>> VIEWERS = new HashMap<>();
+    /** Pinged vaults and the server tick their shimmer stops (run 2f). */
+    private static final Map<VaultTile, Integer> PINGS = new HashMap<>();
+    /** How long a ping shimmers, and how often it sends one shimmer. */
+    static final int PING_TICKS = 200, PING_EVERY = 20;
     private static int nonces;
 
     static void register() {
@@ -67,6 +72,7 @@ public final class VaultNetwork {
         PENDING.clear();
         TEAM_NAMES.clear();
         VIEWERS.clear();
+        PINGS.clear();
     }
 
     static VaultData index(MinecraftServer s) {
@@ -162,6 +168,11 @@ public final class VaultNetwork {
                 if (tiles != null) for (VaultTile t : List.copyOf(tiles)) t.updateComparator();
             }
         }
+        if (!PINGS.isEmpty() && s.getTickCount() % PING_EVERY == 0) {
+            int now = s.getTickCount();
+            PINGS.entrySet().removeIf(e -> e.getKey().isRemoved() || now >= e.getValue());
+            for (VaultTile t : List.copyOf(PINGS.keySet())) t.lookEvent(VaultTile.EV_REMOTE);
+        }
         if (!PENDING.isEmpty() && s.getTickCount() % 100 == 0)
             PENDING.values().removeIf(p -> !VaultLogic.confirmValid(p.askedTick, s.getTickCount()));
     }
@@ -251,17 +262,100 @@ public final class VaultNetwork {
     // ------------------------------------------------------------------ viewers (run 2b)
 
     public static int viewers(UUID id) {
-        return id == null ? 0 : VIEWERS.getOrDefault(id, 0);
+        Map<UUID, String> m = id == null ? null : VIEWERS.get(id);
+        return m == null ? 0 : m.size();
     }
 
-    /** A screen on channel {@code id} opened (+1) or closed (-1): every loaded vault of the channel is told the new count. */
-    static void viewerChange(UUID id, int delta) {
-        if (id == null) return;
-        int n = Math.max(0, viewers(id) + delta);
+    /** A player with the channel's screen open. */
+    public record Viewer(UUID id, String name) {}
+
+    /** Everyone else with channel {@code id} open (by name), for the heads in the screen's header. */
+    static List<Viewer> viewerList(UUID id, UUID me) {
+        Map<UUID, String> m = id == null ? null : VIEWERS.get(id);
+        if (m == null) return List.of();
+        List<Viewer> out = new ArrayList<>();
+        m.forEach((k, v) -> {
+            if (!k.equals(me)) out.add(new Viewer(k, v));
+        });
+        out.sort(java.util.Comparator.comparing(Viewer::name));
+        return out;
+    }
+
+    /** A screen on channel {@code id} opened or closed: every loaded vault of the channel is told the new count. */
+    static void viewerChange(UUID id, net.minecraft.world.entity.player.Player p, boolean open) {
+        if (id == null || p == null) return;
+        Map<UUID, String> m = VIEWERS.computeIfAbsent(id, k -> new java.util.LinkedHashMap<>());
+        if (open) m.put(p.getUUID(), p.getGameProfile().name());
+        else m.remove(p.getUUID());
+        int n = m.size();
         if (n == 0) VIEWERS.remove(id);
-        else VIEWERS.put(id, n);
         Set<VaultTile> tiles = LOADED.get(id);
         if (tiles != null) for (VaultTile t : List.copyOf(tiles)) t.viewersChanged(n);
+    }
+
+    // ------------------------------------------------------------------ the vaults on a channel (run 2f)
+
+    /**
+     * One row of the settings page's "Vaults on this channel": the vault's anvil name ("" when it has none or is not
+     * loaded), dimension and position. On a Public channel the position of a vault the viewer doesn't own is hidden
+     * ({@code hasPos} false): a stranger's base is not shown to everyone (Eli, 2026-12-05).
+     */
+    public record VaultEntry(String member, String name, String dimension, boolean hasPos, int x, int y, int z, boolean loaded) {
+        void write(net.minecraft.network.RegistryFriendlyByteBuf b) {
+            b.writeUtf(member, 512).writeUtf(name, 64).writeUtf(dimension, 256).writeBoolean(hasPos);
+            if (hasPos) b.writeVarInt(x).writeVarInt(y).writeVarInt(z);
+            b.writeBoolean(loaded);
+        }
+
+        static VaultEntry read(net.minecraft.network.RegistryFriendlyByteBuf b) {
+            String member = b.readUtf(512), name = b.readUtf(64), dim = b.readUtf(256);
+            boolean has = b.readBoolean();
+            int x = has ? b.readVarInt() : 0, y = has ? b.readVarInt() : 0, z = has ? b.readVarInt() : 0;
+            return new VaultEntry(member, name, dim, has, x, y, z, b.readBoolean());
+        }
+    }
+
+    static List<VaultEntry> vaultsOn(ServerPlayer viewer, UUID id) {
+        VaultData.Channel ch = index == null || id == null ? null : index.channel(id);
+        if (ch == null) return List.of();
+        Map<String, VaultTile> loaded = new HashMap<>();
+        Set<VaultTile> tiles = LOADED.get(id);
+        if (tiles != null) for (VaultTile t : tiles) if (t.getLevel() != null) loaded.put(t.member(), t);
+        boolean pub = ch.key.scope() == VaultKey.Scope.PUBLIC;
+        List<VaultEntry> out = new ArrayList<>();
+        for (String m : ch.members) {
+            String[] p = m.split("\\|");
+            if (p.length != 4) continue;
+            VaultTile t = loaded.get(m);
+            boolean mine = t != null && viewer.getUUID().equals(t.owner());
+            boolean show = !pub || mine || op(viewer);
+            int x = 0, y = 0, z = 0;
+            try {
+                x = Integer.parseInt(p[1]);
+                y = Integer.parseInt(p[2]);
+                z = Integer.parseInt(p[3]);
+            } catch (NumberFormatException e) {
+                show = false;
+            }
+            out.add(new VaultEntry(m, t == null ? "" : t.vaultName(), p[0], show, show ? x : 0, show ? y : 0, show ? z : 0, t != null));
+        }
+        return out;
+    }
+
+    /**
+     * Ping: the vault shimmers for 10 s so it can be found. Only a vault of the player's own channel; the position is
+     * never sent back. Returns the screen's message.
+     */
+    static Component ping(ServerPlayer p, UUID id, String member) {
+        VaultData.Channel ch = index == null || id == null ? null : index.channel(id);
+        if (ch == null || !ch.members.contains(member)) return Component.translatable("vault.draconicascension.msg.ping_gone");
+        Set<VaultTile> tiles = LOADED.get(id);
+        if (tiles != null) for (VaultTile t : tiles) if (t.getLevel() != null && t.member().equals(member)) {
+            PINGS.put(t, server.getTickCount() + PING_TICKS);
+            t.lookEvent(VaultTile.EV_REMOTE);
+            return Component.translatable("vault.draconicascension.msg.ping");
+        }
+        return Component.translatable("vault.draconicascension.msg.ping_unloaded");
     }
 
     /**

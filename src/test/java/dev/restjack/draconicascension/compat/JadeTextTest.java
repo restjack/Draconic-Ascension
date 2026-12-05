@@ -29,7 +29,7 @@ class JadeTextTest {
         return lang.get(key).getAsString();
     }
 
-    private static final String[] DIRS = {"down", "up", "north", "south", "west", "east"};
+    private static final String[] DIRS = {"front", "back", "left", "right", "top", "bottom"};
     private static final String[] MODES = {"off", "insert", "extract", "both"};
     private static final int[] GROUPS = {3, 1, 2, 0};
 
@@ -43,10 +43,10 @@ class JadeTextTest {
 
     @Test
     void sidesAreGroupedByMode() {
-        // by 3D data value: down, up, north, south, west, east
+        // by relative side (run 2f): front, back, left, right, top, bottom
         assertEquals("Sides: Both (all)", sides(3, 3, 3, 3, 3, 3));
-        assertEquals("Sides: Both U D · In N · Out S W · Off E", sides(3, 3, 1, 2, 2, 0));
-        assertEquals("Sides: Both U · In D", sides(1, 3));
+        assertEquals("Sides: Both F B · In L · Out R T · Off Bot", sides(3, 3, 1, 2, 2, 0));
+        assertEquals("Sides: Both B · In F", sides(1, 3));
         assertEquals("Sides: Off (all)", sides(0, 0, 0, 0, 0, 0));
     }
 
@@ -84,8 +84,7 @@ class JadeTextTest {
             String s = String.format(tr(k), args);
             if (s.length() > JadeText.MAX_CHARS) wide.add(s.length() + " " + s);
         });
-        for (String k : new String[]{"jade.draconicascension.rift_vault.owner_left", "jade.draconicascension.rift_vault.broken",
-                "vault.draconicascension.msg.export_on", "vault.draconicascension.msg.export_off"})
+        for (String k : new String[]{"jade.draconicascension.rift_vault.owner_left", "jade.draconicascension.rift_vault.broken"})
             if (tr(k).length() > JadeText.MAX_CHARS) wide.add(tr(k));
         assertTrue(wide.isEmpty(), "too wide for Jade:\n" + String.join("\n", wide));
     }

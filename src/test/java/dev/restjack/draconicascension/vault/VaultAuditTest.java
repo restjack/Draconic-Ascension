@@ -100,16 +100,16 @@ class VaultAuditTest {
         assertTrue(VaultLogic.MAX_SLOTS > 15 * 40, "above the config's largest channel");
     }
 
-    // ------------------------------------------------------------------ finding 6: export default
+    // ------------------------------------------------------------------ finding 6: export default (run 2f: the In default)
 
     @Test
-    void exportStartsOffForPersonalAndTeam() {
-        assertTrue(VaultLogic.exportDefault(VaultKey.Scope.PUBLIC));
-        assertFalse(VaultLogic.exportDefault(VaultKey.Scope.PERSONAL));
-        assertFalse(VaultLogic.exportDefault(VaultKey.Scope.TEAM));
-        // a hopper under a new Personal vault (side mode Both) can't take out; it can still put in
-        assertFalse(VaultLogic.mayExtract(VaultLogic.DEFAULT_MODE, VaultLogic.exportDefault(VaultKey.Scope.PERSONAL)));
-        assertTrue(VaultLogic.mayInsert(VaultLogic.DEFAULT_MODE, true));
+    void newPersonalAndTeamVaultsCantBeEmptiedByPipes() {
+        // the export switch is gone (run 2f): new Personal and Team vaults start with every side on In instead
+        for (VaultKey.Scope s : new VaultKey.Scope[]{VaultKey.Scope.PERSONAL, VaultKey.Scope.TEAM}) {
+            assertFalse(VaultLogic.mayExtract(VaultLogic.defaultMode(s)), s + ": a hopper under it can't take out");
+            assertTrue(VaultLogic.mayInsert(VaultLogic.defaultMode(s), true), s + ": it can still put in");
+        }
+        assertTrue(VaultLogic.mayExtract(VaultLogic.defaultMode(VaultKey.Scope.PUBLIC)));
     }
 
     // ------------------------------------------------------------------ finding 11: the look's clock

@@ -37,17 +37,25 @@ import java.util.UUID;
  * Rule A: {@link #atBlock} is set by the server when the screen was opened at the vault itself. Every settings change
  * checks it on the server; a screen opened remotely (the Rift Tablet, part 2) only views and moves items.
  * <p>
- * Packets up ({@link #sendPacketToServer}): side mode, export, scope, name, colour, take over; run 2b adds sort, fill
- * existing, slot memory, no-sort and the whitelist. Down: the screen's state ({@link View}) when it changes, a status
- * message for the status line, the slot settings (memory and no-sort) and the whitelist.
+ * Packets up ({@link #sendPacketToServer}): side mode, scope, name, colour, take over; run 2b adds sort, fill existing,
+ * slot memory and pins; run 2f adds the sort order, Deposit, Restock, Ctrl+Shift-click (every stack of one item), the
+ * scroll wheel's one item, the filter, copy/paste/reset and ping (the export switch is gone). The player's locked slots
+ * (their own client setting) travel with every packet that could move them. Down: the screen's state ({@link View})
+ * when it changes, a status message (a pop-up hint or the status line), the slot settings (memory and pins), the
+ * filter, who else is viewing and the vaults on the channel.
+ * <p>
+ * Run 2f: the player's armour (4 working slots) and offhand are slots here too, like the survival inventory.
  * <p>
  * Run 2b also adds a crafting 3x3 that belongs to this open screen only, like a crafting table: it is never stored in
  * the channel, and what is left in it goes back to the player when the screen closes.
  */
 public class VaultMenu extends ModularGuiContainerMenu {
-    public static final int PKT_SIDE = 1, PKT_EXPORT = 2, PKT_SCOPE = 3, PKT_NAME = 4, PKT_COLOUR = 5, PKT_TAKE_OVER = 6;
-    public static final int PKT_SORT = 7, PKT_FILL = 8, PKT_MEMORY = 9, PKT_NO_SORT = 12, PKT_WHITELIST = 13;
-    public static final int PKT_STATE = 10, PKT_MSG = 11, PKT_SLOTS = 20, PKT_WL = 21;
+    public static final int PKT_SIDE = 1, PKT_SCOPE = 3, PKT_NAME = 4, PKT_COLOUR = 5, PKT_TAKE_OVER = 6;
+    public static final int PKT_SORT = 7, PKT_FILL = 8, PKT_MEMORY = 9, PKT_PIN = 12, PKT_FILTER = 13, PKT_DEPOSIT = 14, PKT_RESTOCK = 15,
+            PKT_MOVE_ALL = 16, PKT_WHEEL = 17, PKT_PASTE = 18, PKT_RESET = 19, PKT_PING = 22;
+    public static final int PKT_STATE = 10, PKT_MSG = 11, PKT_SLOTS = 20, PKT_FILTER_STATE = 21, PKT_VIEWERS = 23, PKT_VAULTS = 24;
+    /** Filter changes (the first byte of {@link #PKT_FILTER}). */
+    public static final int F_MODE = 0, F_HELD = 1, F_ID = 2, F_REMOVE = 3, F_CHIP = 4, F_UNCHIP = 5;
     public static final int NAME_MAX = 32;
 
     public final SlotGroup main = createSlotGroup(0, 1);
@@ -55,6 +63,9 @@ public class VaultMenu extends ModularGuiContainerMenu {
     public final SlotGroup vault = createSlotGroup(1, 0);
     public final SlotGroup craft = createSlotGroup(2, 0);
     public final SlotGroup craftResult = createSlotGroup(3, 0);
+    /** Run 2f: armour (4) and offhand. Their own zone, so a shift-click out of the vault never fills them. */
+    public final SlotGroup armor = createSlotGroup(4, 1);
+    public final SlotGroup offhand = createSlotGroup(4, 1);
     /** The crafting 3x3 and its result: this screen's own, never the channel's. */
     public final TransientCraftingContainer craftSlots = new TransientCraftingContainer(this, 3, 3);
     public final ResultContainer resultSlots = new ResultContainer();
@@ -78,7 +89,10 @@ public class VaultMenu extends ModularGuiContainerMenu {
     private boolean closed;
     /** This screen was counted as a viewer (lid, inlay pulse): on the first sync, so a menu that never opened is never counted. */
     private boolean counted;
-    private @Nullable List<ItemResource> sentWhitelist;
+    private @Nullable VaultFilter sentFilter;
+    private @Nullable List<VaultNetwork.Viewer> sentViewers;
+    private @Nullable List<VaultNetwork.VaultEntry> sentVaults;
+    private int vaultsAge;
 
     // client
     private final @Nullable VaultModel<ItemResource> local;
@@ -95,19 +109,28 @@ public class VaultMenu extends ModularGuiContainerMenu {
     public boolean gridHidden;
     /** Client: the crafting panel is shown (its slots take clicks only then). */
     public boolean craftShown;
-    /** Client: the vault's insert whitelist, from the server. */
-    public List<ItemResource> whitelist = List.of();
+    /** Client: the vault's filter, from the server. */
+    public VaultFilter filter = VaultFilter.EMPTY;
+    /** Client: other players with the channel open (name and UUID, for the heads). */
+    public List<VaultNetwork.Viewer> viewers = List.of();
+    /** Client: the vaults on this channel (the settings page's list). */
+    public List<VaultNetwork.VaultEntry> vaults = List.of();
 
     /** The screen's state: what the settings tab and the status line show. */
+    /**
+     * @param sides  side modes by relative side ({@link VaultSides})
+     * @param facing the latch's world side (3D value), for the compass names next to Front, Back...
+     */
     public record View(int scope, int c1, int c2, int c3, String name, String keyOwner, int tier, int slots, int used, long items,
-                       int[] sides, boolean export, boolean vaultOwner, String vaultOwnerName, boolean mayScope, boolean ownerLeft,
+                       int[] sides, int facing, boolean vaultOwner, String vaultOwnerName, boolean mayScope, boolean ownerLeft,
                        boolean mayTakeOver, boolean op) {
         public void write(RegistryFriendlyByteBuf b) {
             b.writeByte(scope).writeByte(c1).writeByte(c2).writeByte(c3);
             b.writeUtf(name, 256).writeUtf(keyOwner, 256);
             b.writeByte(tier).writeVarInt(slots).writeVarInt(used).writeVarLong(items);
             for (int s : sides) b.writeByte(s);
-            b.writeBoolean(export).writeBoolean(vaultOwner).writeUtf(vaultOwnerName, 256).writeBoolean(mayScope).writeBoolean(ownerLeft)
+            b.writeByte(facing);
+            b.writeBoolean(vaultOwner).writeUtf(vaultOwnerName, 256).writeBoolean(mayScope).writeBoolean(ownerLeft)
                     .writeBoolean(mayTakeOver).writeBoolean(op);
         }
 
@@ -116,9 +139,10 @@ public class VaultMenu extends ModularGuiContainerMenu {
             String name = b.readUtf(256), keyOwner = b.readUtf(256);
             int tier = b.readByte(), slots = b.readVarInt(), used = b.readVarInt();
             long items = b.readVarLong();
-            int[] sides = new int[6];
-            for (int i = 0; i < 6; i++) sides[i] = VaultLogic.mode(b.readByte());
-            return new View(scope, c1 & 15, c2 & 15, c3 & 15, name, keyOwner, VaultLogic.tier(tier), slots, used, items, sides, b.readBoolean(),
+            int[] sides = new int[VaultSides.COUNT];
+            for (int i = 0; i < VaultSides.COUNT; i++) sides[i] = VaultLogic.mode(b.readByte());
+            int facing = VaultSides.facing(b.readByte());
+            return new View(scope, c1 & 15, c2 & 15, c3 & 15, name, keyOwner, VaultLogic.tier(tier), slots, used, items, sides, facing,
                     b.readBoolean(), b.readUtf(256), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean());
         }
 
@@ -130,7 +154,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
         public boolean equals(Object o) {
             return o instanceof View v && scope == v.scope && c1 == v.c1 && c2 == v.c2 && c3 == v.c3 && name.equals(v.name)
                     && keyOwner.equals(v.keyOwner) && tier == v.tier && slots == v.slots && used == v.used && items == v.items
-                    && Arrays.equals(sides, v.sides) && export == v.export && vaultOwner == v.vaultOwner && vaultOwnerName.equals(v.vaultOwnerName)
+                    && Arrays.equals(sides, v.sides) && facing == v.facing && vaultOwner == v.vaultOwner && vaultOwnerName.equals(v.vaultOwnerName)
                     && mayScope == v.mayScope && ownerLeft == v.ownerLeft && mayTakeOver == v.mayTakeOver && op == v.op;
         }
 
@@ -200,11 +224,11 @@ public class VaultMenu extends ModularGuiContainerMenu {
         }
     }
 
-    /** Client (screen export): sets a slot's memory and no-sort mark on the local copy. */
-    public void sampleSlotSettings(int slot, @Nullable ItemResource memory, boolean noSort) {
+    /** Client (screen export): sets a slot's memory and pin on the local copy. */
+    public void sampleSlotSettings(int slot, @Nullable ItemResource memory, boolean pinned) {
         if (local == null) return;
         local.setMemory(slot, memory);
-        local.setNoSort(slot, noSort);
+        local.setPinned(slot, pinned);
     }
 
     /** What the client constructor reads. */
@@ -230,6 +254,10 @@ public class VaultMenu extends ModularGuiContainerMenu {
         resultSlot = new VaultCraftSlot(inv.player, craftSlots, resultSlots);
         resultSlot.setEnabled(this::craftActive);
         craftResult.addSlot(resultSlot);
+        armor.addPlayerArmor(inv);
+        offhand.addPlayerOffhand(inv);
+        for (var s : armor.slots()) s.setEnabled(() -> storage != null || !gridHidden);
+        for (var s : offhand.slots()) s.setEnabled(() -> storage != null || !gridHidden);
     }
 
     /**
@@ -261,9 +289,20 @@ public class VaultMenu extends ModularGuiContainerMenu {
         return local == null ? null : local.memory(slot);
     }
 
-    public boolean noSort(int slot) {
-        if (storage != null) return storage.noSort(slot);
-        return local != null && local.noSort(slot);
+    public boolean pinned(int slot) {
+        if (storage != null) return storage.pinned(slot);
+        return local != null && local.pinned(slot);
+    }
+
+    /** Client: the slot's item and count as the screen shows it (for the channel totals in item tooltips). */
+    public @Nullable ItemResource slotKey(int slot) {
+        if (storage != null) return storage.key(slot);
+        return local == null ? null : local.key(slot);
+    }
+
+    public int slotCount(int slot) {
+        if (storage != null) return storage.count(slot);
+        return local == null ? 0 : local.count(slot);
     }
 
     public List<Slot> vaultSlots() {
@@ -311,10 +350,10 @@ public class VaultMenu extends ModularGuiContainerMenu {
         boolean ownerLeft = tile != null && key.scope() == VaultKey.Scope.TEAM && !VaultNetwork.ownerMayUse(s, tile.owner(), key);
         boolean inTeam = key.scope() == VaultKey.Scope.TEAM && dev.restjack.draconicascension.rift.RiftTeams.inTeam(s, p.getUUID(), key.owner());
         boolean takeOver = tile != null && VaultLogic.mayTakeOver(key.scope(), inTeam, !ownerLeft, isOwner);
-        int[] sides = tile != null ? tile.sides() : new int[6];
+        int[] sides = tile != null ? tile.sides() : new int[VaultSides.COUNT];
         return new View(key.scope().ordinal(), key.c1(), key.c2(), key.c3(), ch != null ? ch.name : "", ch != null ? ch.ownerName : "",
-                ch != null ? ch.tier : tier, storage.size(), storage.usedSlots(), storage.totalItems(), sides, tile == null || tile.export(),
-                isOwner, tile != null ? tile.ownerName() : "", isOwner || op, ownerLeft, takeOver, op);
+                ch != null ? ch.tier : tier, storage.size(), storage.usedSlots(), storage.totalItems(), sides,
+                tile != null ? tile.facing() : VaultSides.NORTH, isOwner, tile != null ? tile.ownerName() : "", isOwner || op, ownerLeft, takeOver, op);
     }
 
     @Override
@@ -325,7 +364,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
             counted = true;
             if (atBlock && tile != null) tile.viewerOpened();
             else VaultNetwork.remoteOpened(channelId);
-            VaultNetwork.viewerChange(channelId, 1);
+            VaultNetwork.viewerChange(channelId, inventory.player, true);
         }
         // an in-place change no setChanged() followed (setSelectedBundleItemIndex, another mod): written back before it
         // is synced, so what the player sees is what the channel holds
@@ -346,23 +385,42 @@ public class VaultMenu extends ModularGuiContainerMenu {
                 sentSlotSettings = storage.slotSettings();
                 sendPacketToClient(PKT_SLOTS, this::writeSlotSettings);
             }
-            List<ItemResource> wl = tile != null ? tile.whitelist() : List.of();
-            if (!wl.equals(sentWhitelist)) {
-                sentWhitelist = wl;
-                sendPacketToClient(PKT_WL, b -> {
-                    b.writeVarInt(wl.size());
-                    for (ItemResource r : wl) ItemResource.STREAM_CODEC.encode(b, r);
+            VaultFilter f = tile != null ? tile.filter() : VaultFilter.EMPTY;
+            if (!f.equals(sentFilter)) {
+                sentFilter = f;
+                sendPacketToClient(PKT_FILTER_STATE, b -> writeFilter(b, f));
+            }
+            List<VaultNetwork.Viewer> vs = VaultNetwork.viewerList(channelId, sp.getUUID());
+            if (!vs.equals(sentViewers)) {
+                sentViewers = vs;
+                sendPacketToClient(PKT_VIEWERS, b -> {
+                    b.writeVarInt(vs.size());
+                    for (VaultNetwork.Viewer v : vs) {
+                        b.writeUUID(v.id());
+                        b.writeUtf(v.name(), 64);
+                    }
                 });
+            }
+            if (sentVaults == null || ++vaultsAge >= 40) {
+                vaultsAge = 0;
+                List<VaultNetwork.VaultEntry> list = VaultNetwork.vaultsOn(sp, channelId);
+                if (!list.equals(sentVaults)) {
+                    sentVaults = list;
+                    sendPacketToClient(PKT_VAULTS, b -> {
+                        b.writeVarInt(list.size());
+                        for (VaultNetwork.VaultEntry e : list) e.write(b);
+                    });
+                }
             }
         }
     }
 
-    /** Memory: count, then (slot, item) pairs; no-sort: count, then slots. */
+    /** Memory: count, then (slot, item) pairs; pins: count, then slots. */
     private void writeSlotSettings(RegistryFriendlyByteBuf b) {
         List<Integer> mem = new ArrayList<>(), ns = new ArrayList<>();
         for (int i = 0; i < storage.size(); i++) {
             if (storage.memory(i) != null) mem.add(i);
-            if (storage.noSort(i)) ns.add(i);
+            if (storage.pinned(i)) ns.add(i);
         }
         b.writeVarInt(mem.size());
         for (int i : mem) {
@@ -377,7 +435,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
         if (local == null) return;
         for (int i = 0; i < local.size(); i++) {
             local.setMemory(i, null);
-            local.setNoSort(i, false);
+            local.setPinned(i, false);
         }
         int n = b.readVarInt();
         for (int j = 0; j < n; j++) {
@@ -393,7 +451,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
             }
         }
         int m = b.readVarInt();
-        for (int j = 0; j < m; j++) local.setNoSort(b.readVarInt(), true);
+        for (int j = 0; j < m; j++) local.setPinned(b.readVarInt(), true);
     }
 
     void say(Component c) {
@@ -404,11 +462,17 @@ public class VaultMenu extends ModularGuiContainerMenu {
     public void handlePacketFromServer(RegistryFriendlyByteBuf packet, IPayloadContext ctx, int packetId) {
         if (packetId == PKT_STATE) view = View.read(packet);
         else if (packetId == PKT_SLOTS) readSlotSettings(packet);
-        else if (packetId == PKT_WL) {
-            int n = Math.min(packet.readVarInt(), VaultLogic.WHITELIST_MAX);
-            List<ItemResource> l = new ArrayList<>();
-            for (int i = 0; i < n; i++) l.add(ItemResource.STREAM_CODEC.decode(packet));
-            whitelist = List.copyOf(l);
+        else if (packetId == PKT_FILTER_STATE) filter = readFilter(packet);
+        else if (packetId == PKT_VIEWERS) {
+            int n = Math.min(packet.readVarInt(), 64);
+            List<VaultNetwork.Viewer> l = new ArrayList<>();
+            for (int i = 0; i < n; i++) l.add(new VaultNetwork.Viewer(packet.readUUID(), packet.readUtf(64)));
+            viewers = List.copyOf(l);
+        } else if (packetId == PKT_VAULTS) {
+            int n = Math.min(packet.readVarInt(), 4096);
+            List<VaultNetwork.VaultEntry> l = new ArrayList<>();
+            for (int i = 0; i < n; i++) l.add(VaultNetwork.VaultEntry.read(packet));
+            vaults = List.copyOf(l);
         }
         else if (packetId == PKT_MSG) {
             message = ComponentSerialization.TRUSTED_STREAM_CODEC.decode(packet);
@@ -416,58 +480,110 @@ public class VaultMenu extends ModularGuiContainerMenu {
         } else super.handlePacketFromServer(packet, ctx, packetId);
     }
 
-    /** A settings change from the screen. Rule A and every other check happen here, on the server. */
+    /** Filter as sent down to the screen (and up, for paste): mode, item ids, chips. */
+    public static void writeFilter(RegistryFriendlyByteBuf b, VaultFilter f) {
+        b.writeBoolean(f.block);
+        b.writeVarInt(f.items.size());
+        for (String id : f.items) b.writeUtf(id, 256);
+        b.writeVarInt(f.chips.size());
+        for (String c : f.chips) b.writeUtf(c, VaultFilter.CHIP_MAX);
+    }
+
+    public static VaultFilter readFilter(RegistryFriendlyByteBuf b) {
+        boolean block = b.readBoolean();
+        int n = Math.min(b.readVarInt(), VaultFilter.ITEMS);
+        List<String> items = new ArrayList<>();
+        for (int i = 0; i < n; i++) items.add(b.readUtf(256));
+        int m = Math.min(b.readVarInt(), VaultFilter.CHIPS);
+        List<String> chips = new ArrayList<>();
+        for (int i = 0; i < m; i++) chips.add(b.readUtf(VaultFilter.CHIP_MAX));
+        return new VaultFilter(block, items, chips);
+    }
+
+    /** One packet from the screen, read on the network thread. */
+    private record Request(int id, int a, int b, long mask, String text, int[] sides, @Nullable VaultFilter filter) {}
+
+    /** A change or a move from the screen. Rule A and every other check happen here, on the server. */
     @Override
     public void handlePacketFromClient(RegistryFriendlyByteBuf packet, IPayloadContext ctx, int packetId) {
         if (!(ctx.player() instanceof ServerPlayer p) || storage == null) return;
         int a = 0, b = 0;
-        String name = "";
+        long mask = 0;
+        String text = "";
+        int[] sides = null;
+        VaultFilter f = null;
         switch (packetId) {
             case PKT_SIDE, PKT_COLOUR -> {
                 a = packet.readByte();
                 b = packet.readByte();
             }
-            case PKT_EXPORT -> a = packet.readBoolean() ? 1 : 0;
-            case PKT_SCOPE -> a = packet.readByte();
-            case PKT_NAME -> name = packet.readUtf(NAME_MAX * 4);
-            case PKT_TAKE_OVER, PKT_SORT, PKT_FILL -> {}
-            case PKT_MEMORY, PKT_NO_SORT -> a = packet.readVarInt();
-            case PKT_WHITELIST -> {
-                a = packet.readByte();
+            case PKT_SCOPE, PKT_SORT -> a = packet.readByte();
+            case PKT_NAME -> text = packet.readUtf(NAME_MAX * 4);
+            case PKT_TAKE_OVER, PKT_RESTOCK, PKT_RESET -> {}
+            case PKT_FILL, PKT_DEPOSIT -> mask = packet.readLong();
+            case PKT_MEMORY, PKT_PIN -> a = packet.readVarInt();
+            case PKT_MOVE_ALL -> {
+                a = packet.readVarInt();
+                mask = packet.readLong();
+            }
+            case PKT_WHEEL -> {
+                a = packet.readVarInt();
                 b = packet.readBoolean() ? 1 : 0;
             }
+            case PKT_FILTER -> {
+                a = packet.readByte();
+                b = packet.readByte();
+                if (a == F_ID || a == F_CHIP) text = packet.readUtf(256);
+            }
+            case PKT_PASTE -> {
+                sides = new int[VaultSides.COUNT];
+                for (int i = 0; i < VaultSides.COUNT; i++) sides[i] = packet.readByte();
+                f = readFilter(packet);
+            }
+            case PKT_PING -> text = packet.readUtf(512);
             default -> {
                 super.handlePacketFromClient(packet, ctx, packetId);
                 return;
             }
         }
-        int fa = a, fb = b;
-        String fname = name;
+        Request r = new Request(packetId, a, b, mask, text, sides, f);
         MinecraftServer s = p.level().getServer();
-        if (s.isSameThread()) change(p, packetId, fa, fb, fname);
-        else s.execute(() -> change(p, packetId, fa, fb, fname));
+        if (s.isSameThread()) handle(p, r);
+        else s.execute(() -> handle(p, r));
     }
 
-    private void change(ServerPlayer p, int packetId, int a, int b, String name) {
+    private void handle(ServerPlayer p, Request r) {
         if (p.containerMenu != this || !usable(p) || tile == null && atBlock) return;
-        if (packetId == PKT_SORT || packetId == PKT_FILL || packetId == PKT_MEMORY || packetId == PKT_NO_SORT) {
+        int id = r.id();
+        if (id == PKT_SORT || id == PKT_FILL || id == PKT_MEMORY || id == PKT_PIN || id == PKT_DEPOSIT || id == PKT_RESTOCK
+                || id == PKT_MOVE_ALL || id == PKT_WHEEL || id == PKT_PING) {
             // the channel's own slots: anyone who may use the channel (stillValid checks access), at the vault or not
             if (!stillValid(p)) return;
-            say(switch (packetId) {
-                case PKT_SORT -> sort();
-                case PKT_FILL -> fillExisting(p);
-                case PKT_MEMORY -> toggleMemory(a);
-                default -> toggleNoSort(a);
-            });
+            if (id != PKT_WHEEL && id != PKT_PING && !storage.mayClick()) {
+                say(Component.translatable(MSG + "busy"));
+                return;
+            }
+            Component c = switch (id) {
+                case PKT_SORT -> sort(p, VaultSort.Order.of(r.a()));
+                case PKT_FILL -> moved(VaultInventoryOps.fillExisting(player(p), store(), r.mask()), "filled", "filled_none");
+                case PKT_DEPOSIT -> moved(VaultInventoryOps.deposit(player(p), store(), r.mask()), "deposited", "deposited_none");
+                case PKT_RESTOCK -> moved(VaultInventoryOps.restock(player(p), store()), "restocked", "restocked_none");
+                case PKT_MEMORY -> toggleMemory(r.a());
+                case PKT_PIN -> togglePin(r.a());
+                case PKT_MOVE_ALL -> moveAll(p, r.a(), r.mask());
+                case PKT_WHEEL -> wheel(p, r.a(), r.b() != 0);
+                default -> VaultNetwork.ping(p, channelId, r.text());
+            };
+            if (c != null) say(c);
             return;
         }
-        VaultLogic.Change kind = switch (packetId) {
+        VaultLogic.Change kind = switch (id) {
             case PKT_SIDE -> VaultLogic.Change.SIDE;
-            case PKT_EXPORT -> VaultLogic.Change.EXPORT;
             case PKT_SCOPE -> VaultLogic.Change.SCOPE;
             case PKT_NAME -> VaultLogic.Change.NAME;
             case PKT_COLOUR -> VaultLogic.Change.COLOURS;
-            case PKT_WHITELIST -> VaultLogic.Change.WHITELIST;
+            case PKT_FILTER -> VaultLogic.Change.FILTER;
+            case PKT_PASTE, PKT_RESET -> VaultLogic.Change.SETTINGS;
             default -> VaultLogic.Change.TAKE_OVER;
         };
         // Rule A: the server's own flag, and the vault must still be there and in reach
@@ -478,44 +594,158 @@ public class VaultMenu extends ModularGuiContainerMenu {
             say(Component.translatable("vault.draconicascension.msg." + why));
             return;
         }
-        Component done = kind == VaultLogic.Change.WHITELIST ? whitelist(a, b != 0) : tile.change(p, kind, a, b, name);
+        Component done = switch (id) {
+            case PKT_FILTER -> filter(r);
+            case PKT_PASTE -> {
+                tile.paste(r.sides(), r.filter() == null ? VaultFilter.EMPTY : r.filter());
+                yield Component.translatable(MSG + "pasted");
+            }
+            case PKT_RESET -> {
+                tile.resetSettings();
+                yield Component.translatable(MSG + "reset");
+            }
+            default -> tile.change(p, kind, r.a(), r.b(), r.text());
+        };
         if (done != null) say(done);
         lastSent = null;
     }
 
-    // ------------------------------------------------------------------ run 2b: sort, fill, memory, no-sort, whitelist (server)
+    // ------------------------------------------------------------------ run 2b/2f: sort, moves, memory, pins, filter (server)
 
     private static final String MSG = "vault.draconicascension.msg.";
 
-    /** Sort order: by item id, then by the components' text, so the same kinds always land in the same order. */
+    /** Item id order, then the components' text (the GameTests' fixed order). */
     static final java.util.Comparator<ItemResource> ORDER = java.util.Comparator
             .comparing((ItemResource r) -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(r.getItem()).toString())
             .thenComparing(r -> r.getComponentsPatch().toString());
 
-    private Component sort() {
+    /** The sort's view of an item: its (server, so English) name, its mod, and its id plus components for ties. */
+    static final VaultSort.Info<ItemResource> SORT_INFO = new VaultSort.Info<>() {
+        @Override public String name(ItemResource r) { return r.toStack(1).getHoverName().getString(); }
+        @Override public String mod(ItemResource r) { return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(r.getItem()).getNamespace(); }
+        @Override public String id(ItemResource r) {
+            return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(r.getItem()) + "|" + r.getComponentsPatch();
+        }
+    };
+
+    private Component sort(ServerPlayer p, VaultSort.Order order) {
         if (storage.isInTransaction()) return Component.translatable(MSG + "busy");
-        return Component.translatable(MSG + (storage.sort(ORDER) ? "sorted" : "already_sorted"));
+        var cmp = VaultSort.comparator(order, SORT_INFO, storage.model().totals());
+        return Component.translatable(MSG + (storage.sort(cmp) ? "sorted" : "already_sorted"),
+                Component.translatable("screen.draconicascension.rift_vault.sort." + order.id));
     }
 
-    /** Moves items from the player's main inventory (not the hotbar) into slots that already hold them. */
-    private Component fillExisting(ServerPlayer p) {
+    private static Component moved(long n, String done, String none) {
+        return n > 0 ? Component.translatable(MSG + done, VaultLogic.num(n)) : Component.translatable(MSG + none);
+    }
+
+    /** The player's 36 inventory slots for {@link VaultInventoryOps}. */
+    private static VaultInventoryOps.Player<ItemResource> player(ServerPlayer p) {
         Inventory inv = p.getInventory();
-        long moved = 0;
-        for (int i = Inventory.getSelectionSize(); i < Inventory.INVENTORY_SIZE; i++) {
-            ItemStack s = inv.getItem(i);
-            if (s.isEmpty()) continue;
-            int n;
-            try (Transaction tx = Transaction.openRoot()) {
-                n = storage.insertExisting(ItemResource.of(s), s.getCount(), tx);
-                tx.commit();
+        return new VaultInventoryOps.Player<>() {
+            @Override public @Nullable ItemResource key(int slot) {
+                ItemStack s = inv.getItem(slot);
+                return s.isEmpty() ? null : ItemResource.of(s);
             }
-            if (n > 0) {
-                s.shrink(n);
-                inv.setItem(i, s.isEmpty() ? ItemStack.EMPTY : s);
-                moved += n;
+            @Override public int count(int slot) { return inv.getItem(slot).getCount(); }
+            @Override public int maxStack(ItemResource k) { return k.getMaxStackSize(); }
+            @Override public void set(int slot, @Nullable ItemResource k, int count) {
+                inv.setItem(slot, k == null || count <= 0 ? ItemStack.EMPTY : k.toStack(count));
             }
+        };
+    }
+
+    /** The channel for {@link VaultInventoryOps}: each call is its own committed transaction. */
+    private VaultInventoryOps.Store<ItemResource> store() {
+        return new VaultInventoryOps.Store<>() {
+            @Override public int insert(ItemResource k, int amount, boolean existingOnly) {
+                try (Transaction tx = Transaction.openRoot()) {
+                    int n = existingOnly ? storage.insertExisting(k, amount, tx) : storage.insert(k, amount, tx);
+                    tx.commit();
+                    return n;
+                }
+            }
+            @Override public int extract(ItemResource k, int amount) {
+                try (Transaction tx = Transaction.openRoot()) {
+                    int n = storage.extract(k, amount, tx);
+                    tx.commit();
+                    return n;
+                }
+            }
+        };
+    }
+
+    /** The player inventory index (0-35) of a menu slot, or -1 (vault, crafting, armour, offhand). */
+    private int playerIndex(int menuSlot) {
+        if (menuSlot < 0 || menuSlot >= slots.size()) return -1;
+        Slot s = slots.get(menuSlot);
+        if (!(s.container instanceof Inventory) || !(main.slots().contains(s) || hotBar.slots().contains(s))) return -1;
+        int i = s.getContainerSlot();
+        return i >= 0 && i < VaultInventoryOps.SLOTS ? i : -1;
+    }
+
+    /** Ctrl+Shift-click: every stack of the clicked item moves across (vault to player or player to vault). */
+    private Component moveAll(ServerPlayer p, int menuSlot, long mask) {
+        if (menuSlot < 0 || menuSlot >= slots.size()) return Component.translatable(MSG + "busy");
+        Slot s = slots.get(menuSlot);
+        if (s instanceof VaultSlot vs) {
+            ItemResource k = storage.key(vs.channelSlot);
+            if (k == null) return Component.translatable(MSG + "move_all_nothing");
+            long n = VaultInventoryOps.moveAllOut(player(p), store(), k);
+            return n > 0 ? Component.translatable(MSG + "move_all_out", VaultLogic.num(n), k.toStack(1).getHoverName())
+                    : Component.translatable(MSG + "move_all_no_room");
         }
-        return moved > 0 ? Component.translatable(MSG + "filled", VaultLogic.num(moved)) : Component.translatable(MSG + "filled_none");
+        int pi = playerIndex(menuSlot);
+        if (pi < 0) return Component.translatable(MSG + "move_all_nothing");
+        ItemStack st = p.getInventory().getItem(pi);
+        if (st.isEmpty()) return Component.translatable(MSG + "move_all_nothing");
+        ItemResource k = ItemResource.of(st);
+        long n = VaultInventoryOps.moveAllIn(player(p), store(), k, mask);
+        return n > 0 ? Component.translatable(MSG + "move_all_in", VaultLogic.num(n), k.toStack(1).getHoverName())
+                : Component.translatable(MSG + "move_all_full");
+    }
+
+    /**
+     * The scroll wheel over a slot (run 2f): up sends one item across, down pulls one back. Over a vault slot: up = one
+     * to the player, down = one of that item from the player into this slot. Over a player slot: up = one into the
+     * vault, down = one more from the vault. Returns null (no message: a wheel gives many clicks a second) unless refused.
+     */
+    private @Nullable Component wheel(ServerPlayer p, int menuSlot, boolean up) {
+        if (menuSlot < 0 || menuSlot >= slots.size() || !storage.mayClick()) return null;
+        Slot s = slots.get(menuSlot);
+        var pl = player(p);
+        if (s instanceof VaultSlot vs) {
+            int i = vs.channelSlot;
+            ItemResource k = storage.key(i);
+            if (up) {
+                if (k == null || VaultInventoryOps.room(pl, k) <= 0) return null;
+                int n;
+                try (Transaction tx = Transaction.openRoot()) {
+                    n = storage.extract(i, k, 1, tx);
+                    tx.commit();
+                }
+                if (n > 0) VaultInventoryOps.give(pl, k, n);
+                return null;
+            }
+            ItemResource want = k != null ? k : storage.memory(i);
+            if (want == null) return null;
+            for (int j = VaultInventoryOps.SLOTS - 1; j >= 0; j--) {
+                if (!want.equals(pl.key(j))) continue;
+                int n;
+                try (Transaction tx = Transaction.openRoot()) {
+                    n = storage.insert(i, want, 1, tx);
+                    tx.commit();
+                }
+                if (n > 0) pl.set(j, pl.count(j) > 1 ? want : null, pl.count(j) - 1);
+                return null;
+            }
+            return null;
+        }
+        int pi = playerIndex(menuSlot);
+        if (pi < 0) return null;
+        if (up) VaultInventoryOps.oneIn(pl, store(), pi);
+        else VaultInventoryOps.oneOut(pl, store(), pi);
+        return null;
     }
 
     private @Nullable ItemResource slotItem(int slot) {
@@ -538,20 +768,69 @@ public class VaultMenu extends ModularGuiContainerMenu {
                 : Component.translatable(MSG + "busy");
     }
 
-    private Component toggleNoSort(int slot) {
+    private Component togglePin(int slot) {
         if (slot < 0 || slot >= storage.size()) return Component.translatable(MSG + "busy");
-        boolean on = !storage.noSort(slot);
-        storage.setNoSort(slot, on);
-        return Component.translatable(MSG + (on ? "no_sort_on" : "no_sort_off"), slot + 1);
+        boolean on = !storage.pinned(slot);
+        storage.setPinned(slot, on);
+        return Component.translatable(MSG + (on ? "pin_on" : "pin_off"), slot + 1);
     }
 
-    /** Whitelist entry {@code index}: the item on the cursor (set), or cleared. Rule A was checked by the caller. */
-    private Component whitelist(int index, boolean set) {
-        if (tile == null || index < 0 || index >= VaultLogic.WHITELIST_MAX) return Component.translatable(MSG + "busy");
-        // by item (run 2d, audit finding 12): the whitelist ignores components, so only the item is kept
-        ItemResource r = set && !getCarried().isEmpty() ? ItemResource.of(getCarried().getItem()) : null;
-        if (set && r == null) return Component.translatable(MSG + "whitelist_hold");
-        return tile.setWhitelist(index, r);
+    /** A filter change. Rule A was checked by the caller. Entries are markers: nothing held is used up. */
+    private Component filter(Request r) {
+        VaultFilter f = tile.filter();
+        int idx = r.b();
+        switch (r.a()) {
+            case F_MODE -> {
+                tile.setFilter(f.withBlock(idx != 0));
+                return Component.translatable(MSG + (idx != 0 ? "filter_block" : "filter_allow"));
+            }
+            case F_HELD, F_ID -> {
+                String id;
+                if (r.a() == F_HELD) {
+                    if (getCarried().isEmpty()) return Component.translatable(MSG + "filter_hold");
+                    id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(getCarried().getItem()).toString();
+                } else {
+                    var parsed = net.minecraft.resources.Identifier.tryParse(r.text());
+                    if (parsed == null || net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(parsed).isEmpty())
+                        return Component.translatable(MSG + "busy");
+                    id = parsed.toString();
+                }
+                Component name = itemName(id);
+                if (f.items.contains(id)) return Component.translatable(MSG + "filter_have", name);
+                if (idx >= f.items.size() && f.items.size() >= VaultFilter.ITEMS) return Component.translatable(MSG + "filter_full", VaultFilter.ITEMS);
+                VaultFilter n = f.withItem(idx, id);
+                tile.setFilter(n);
+                return Component.translatable(MSG + "filter_added", name, n.items.size(), VaultFilter.ITEMS);
+            }
+            case F_REMOVE -> {
+                if (idx < 0 || idx >= f.items.size()) return Component.translatable(MSG + "filter_empty");
+                Component name = itemName(f.items.get(idx));
+                tile.setFilter(f.withoutItem(idx));
+                return Component.translatable(MSG + "filter_removed", name);
+            }
+            case F_CHIP -> {
+                String c = VaultFilter.chip(r.text());
+                if (c == null) return Component.translatable(MSG + "chip_bad", r.text());
+                if (f.chips.contains(c)) return Component.translatable(MSG + "chip_have", c);
+                if (f.chips.size() >= VaultFilter.CHIPS) return Component.translatable(MSG + "chip_full", VaultFilter.CHIPS);
+                tile.setFilter(f.withChip(c));
+                return Component.translatable(MSG + "chip_added", c);
+            }
+            default -> {
+                if (idx < 0 || idx >= f.chips.size()) return Component.translatable(MSG + "filter_empty");
+                String c = f.chips.get(idx);
+                tile.setFilter(f.withoutChip(idx));
+                return Component.translatable(MSG + "chip_removed", c);
+            }
+        }
+    }
+
+    /** An item's name from its id (the id itself when its mod is gone). */
+    public static Component itemName(String id) {
+        var parsed = net.minecraft.resources.Identifier.tryParse(id);
+        var item = parsed == null ? java.util.Optional.<net.minecraft.core.Holder.Reference<net.minecraft.world.item.Item>>empty()
+                : net.minecraft.core.registries.BuiltInRegistries.ITEM.get(parsed);
+        return item.isPresent() ? new ItemStack(item.get()).getHoverName() : Component.literal(id);
     }
 
     // ------------------------------------------------------------------ crafting 3x3
@@ -585,7 +864,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
                 closed = true;
                 if (counted) {
                     if (atBlock && tile != null) tile.viewerClosed();
-                    VaultNetwork.viewerChange(channelId, -1);
+                    VaultNetwork.viewerChange(channelId, player, false);
                 }
             }
         }

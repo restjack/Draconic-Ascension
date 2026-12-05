@@ -16,7 +16,7 @@
     {
       "type": "patchouli:text",
       "title": "Colours and settings",
-      "text": "Right-click one of the three inlays on its front with a $(item)Rift Colour Key$() to set that colour (the key is never used up), or use the settings tab. Scope, name, colours and sides change only at the vault itself; scope only by its owner.$(br2)A new key moves the vault, never items. It asks first when a channel with items is left or joined."
+      "text": "Right-click one of the three inlays on its front with a $(item)Rift Colour Key$() to set that colour (the key is never used up), or use the settings page. Scope, name, colours, sides and the filter change only at the vault itself; scope only by its owner.$(br2)A new key moves the vault, never items. It asks first when a channel with items is left or joined."
     },
     {
       "type": "patchouli:text",
@@ -26,17 +26,22 @@
     {
       "type": "patchouli:text",
       "title": "The screen",
-      "text": "The search box dims slots that don't match: words match the name, $(l)@mod$() the mod, $(l)#tag$() a tag. $(thing)Sort$() tidies the whole channel; $(thing)Fill$() moves your items into stacks it already has.$(br2)The slot tools keep a slot for one item (slot memory, gold corner) or keep Sort away from it (blue corner). The crafting grid gives back what you leave in it when you close the screen."
+      "text": "Search dims slots that don't match ($(l)@mod$(), $(l)#tag$()) and follows JEI's search. Right-click $(thing)Sort$() to pick the order. $(thing)Fill$() tops up stacks the vault has; $(thing)Deposit$() moves your inventory in; $(thing)Restock$() fills your hotbar stacks.$(br2)$(thing)Pin$() mode: pinned slots are never sorted and pipes never take from them."
     },
     {
       "type": "patchouli:text",
-      "title": "Insert whitelist",
-      "text": "In the settings tab: up to 18 items. Pipes and hoppers may only put these into this vault; an empty list lets everything in. It matches the item only, so damage, enchantments and names don't matter. Your own clicks are never limited. Like the sides, it changes only at the vault itself."
+      "title": "Quick moves",
+      "text": "$(l)Ctrl+Shift-click$() moves every stack of an item, either way. The $(l)mouse wheel$() over a slot sends one item across (up) or pulls one back (down); with Shift it scrolls.$(br2)$(l)Alt-click$() one of your slots to lock it: Deposit, Fill and Ctrl+Shift-click leave it alone. Your armour and offhand are on the screen too."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Filter",
+      "text": "In settings: an $(thing)Allow$() or $(thing)Block$() list of up to 18 items, plus tags ($(l)#c:ores$()) and mods ($(l)@mekanism$()). Drag items from JEI or click with one held; nothing is used up. It matches the item only, so damage, enchantments and names don't matter. Only pipes are filtered, never your own clicks."
     },
     {
       "type": "patchouli:text",
       "title": "Pipes",
-      "text": "Each side can be Off, Insert, Extract or Both; the Export switch turns taking out off for all sides. Export starts off on Personal and Team vaults (on for Public), so a hopper under someone's vault can't empty it. Pipes act as the vault's owner: if the owner leaves a Team channel's team, its pipes stop until a member presses $(thing)Take over$().$(br2)A comparator reads how many of the channel's slots are in use."
+      "text": "Each side can be Off, In, Out or Both, named from the latch (Front, Back, Left, Right, Top, Bottom). New Personal and Team vaults start on In (Public on Both), so a hopper under someone's vault can't empty it. Pipes act as the vault's owner: if the owner leaves the team, its pipes stop until a member presses $(thing)Take over$().$(br2)A comparator reads the slots in use."
     },
     {
       "type": "draconicevolution:fusion",

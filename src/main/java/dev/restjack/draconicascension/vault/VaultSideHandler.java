@@ -8,7 +8,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * What pipes see on one side of a Rift Vault (job 19): the channel's one {@link VaultStorage}, filtered by the side's
- * mode, the export switch, the insert whitelist and the vault owner's access (pipes act as the owner). Pipes keep this
+ * mode (run 2f: the sides alone decide, the export switch is gone), the vault's filter (Allow or Block list) and the
+ * vault owner's access (pipes act as the owner). Pinned slots never give items to pipes (run 2f). Pipes keep this
  * object, so it looks the channel up again on every call; a re-key also invalidates the capability. A null side (a mod
  * looking without a side, such as an info overlay) can read a Public vault but never move items; it sees nothing of a
  * Personal or Team vault.
@@ -32,11 +33,11 @@ final class VaultSideHandler implements ResourceHandler<ItemResource> {
     }
 
     private boolean mayInsert(ItemResource r) {
-        return side != null && VaultLogic.mayInsert(tile.sideMode(side), tile.whitelistAllows(r));
+        return side != null && VaultLogic.mayInsert(tile.sideMode(side), tile.filterAllows(r));
     }
 
     private boolean mayExtract() {
-        return side != null && VaultLogic.mayExtract(tile.sideMode(side), tile.export());
+        return side != null && VaultLogic.mayExtract(tile.sideMode(side));
     }
 
     @Override
@@ -86,7 +87,7 @@ final class VaultSideHandler implements ResourceHandler<ItemResource> {
     @Override
     public int extract(int index, ItemResource resource, int amount, TransactionContext tx) {
         VaultStorage st = st();
-        if (st == null || index < 0 || index >= st.size() || !mayExtract()) return 0;
+        if (st == null || index < 0 || index >= st.size() || !mayExtract() || st.pinned(index)) return 0;
         return st.extract(index, resource, amount, tx);
     }
 
@@ -94,6 +95,6 @@ final class VaultSideHandler implements ResourceHandler<ItemResource> {
     public int extract(ItemResource resource, int amount, TransactionContext tx) {
         VaultStorage st = st();
         if (st == null || !mayExtract()) return 0;
-        return st.extract(resource, amount, tx);
+        return st.extractUnpinned(resource, amount, tx);
     }
 }

@@ -25,7 +25,8 @@ import java.util.Objects;
  * (run 2d, audit finding 4): it is sent to every viewer, like the items.</li>
  * <li>A menu click replaces a slot through {@link #put}, which applies the same capacity, memory and budget rules as
  * an insert and says how much it took (run 2d, audit finding 2). {@link #set} is only for loading a saved file.</li>
- * <li>No-sort slots (run 2b): {@link #sort} leaves them alone (it also leaves memory and locked slots alone).</li>
+ * <li>Pinned slots (run 2b's no-sort marks, run 2f): {@link #sort} leaves them alone (it also leaves memory and locked
+ * slots alone), and pipes never take from them ({@link #extract(Object, int, boolean, boolean)}).</li>
  * </ul>
  * Not thread-safe: the game only touches it on the server thread.
  */
@@ -51,7 +52,7 @@ public final class VaultModel<K> {
     private Object[] memory;
     /** What each slot's memory costs in the data budget. */
     private long[] memoryBytes;
-    private boolean[] noSort;
+    private boolean[] pinned;
     private int multiplier;
     private long channelLimit, itemLimit;
 
@@ -64,7 +65,7 @@ public final class VaultModel<K> {
         locked = new boolean[n];
         memory = new Object[n];
         memoryBytes = new long[n];
-        noSort = new boolean[n];
+        pinned = new boolean[n];
         setLimits(multiplier, channelLimit, itemLimit);
     }
 
@@ -92,7 +93,7 @@ public final class VaultModel<K> {
         locked = Arrays.copyOf(locked, n);
         memory = Arrays.copyOf(memory, n);
         memoryBytes = Arrays.copyOf(memoryBytes, n);
-        noSort = Arrays.copyOf(noSort, n);
+        pinned = Arrays.copyOf(pinned, n);
         return true;
     }
 
@@ -111,7 +112,7 @@ public final class VaultModel<K> {
         return end;
     }
 
-    // ------------------------------------------------------------------ slot memory and no-sort
+    // ------------------------------------------------------------------ slot memory and pins
 
     /** The item this slot is kept for, or null. */
     @SuppressWarnings("unchecked")
@@ -141,12 +142,12 @@ public final class VaultModel<K> {
         return budgetRefusal(key, memoryBytes[slot]);
     }
 
-    public boolean noSort(int slot) {
-        return valid(slot) && noSort[slot];
+    public boolean pinned(int slot) {
+        return valid(slot) && pinned[slot];
     }
 
-    public void setNoSort(int slot, boolean on) {
-        if (valid(slot)) noSort[slot] = on;
+    public void setPinned(int slot, boolean on) {
+        if (valid(slot)) pinned[slot] = on;
     }
 
     /** May {@code key} go into this slot as far as its memory goes (no memory, or the same item)? */
@@ -293,10 +294,18 @@ public final class VaultModel<K> {
 
     /** Takes up to {@code amount} of {@code key} from any slots, last slot first. */
     public int extract(K key, int amount, boolean simulate) {
+        return extract(key, amount, simulate, false);
+    }
+
+    /**
+     * As {@link #extract(Object, int, boolean)}; {@code skipPinned}: pinned slots give nothing (run 2f: pipes never pull
+     * from a pinned slot, a player's hand still may).
+     */
+    public int extract(K key, int amount, boolean simulate, boolean skipPinned) {
         if (key == null || amount <= 0) return 0;
         int left = amount;
         for (int i = keys.length - 1; i >= 0 && left > 0; i--)
-            if (!locked[i] && keys[i] != null && keys[i].equals(key)) {
+            if (!locked[i] && !(skipPinned && pinned[i]) && keys[i] != null && keys[i].equals(key)) {
                 int n = Math.min(left, counts[i]);
                 if (!simulate) {
                     counts[i] -= n;
@@ -406,8 +415,7 @@ public final class VaultModel<K> {
     }
 
     /**
-     * Sorts the channel in one go: every item in the sortable slots (not locked, not kept by slot memory, not marked
-     * no-sort) is gathered by kind, merged and laid out again in {@code order}, filling those same slots from the first.
+     * Sorts the channel in one go: every item in the sortable slots (not locked, not kept by slot memory, not pinned) is gathered by kind, merged and laid out again in {@code order}, filling those same slots from the first.
      * Each kind ends up in as few slots as it can (a slot holds its capacity, or more when it already held more after a
      * config change), so it always fits. Nothing else moves. Returns true when the layout changed.
      */
@@ -416,7 +424,7 @@ public final class VaultModel<K> {
         List<Integer> slots = new ArrayList<>();
         Map<K, long[]> kinds = new LinkedHashMap<>(); // total, biggest slot
         for (int i = 0; i < keys.length; i++) {
-            if (locked[i] || memory[i] != null || noSort[i]) continue;
+            if (locked[i] || memory[i] != null || pinned[i]) continue;
             slots.add(i);
             if (keys[i] == null) continue;
             long[] t = kinds.computeIfAbsent((K) keys[i], k -> new long[2]);

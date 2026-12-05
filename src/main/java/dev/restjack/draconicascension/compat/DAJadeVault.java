@@ -8,6 +8,7 @@ import dev.restjack.draconicascension.vault.VaultKey;
 import dev.restjack.draconicascension.vault.VaultLogic;
 import dev.restjack.draconicascension.vault.VaultMenu;
 import dev.restjack.draconicascension.vault.VaultNetwork;
+import dev.restjack.draconicascension.vault.VaultSides;
 import dev.restjack.draconicascension.vault.VaultStorage;
 import dev.restjack.draconicascension.vault.VaultTile;
 import net.minecraft.ChatFormatting;
@@ -66,8 +67,9 @@ final class DAJadeVault {
                 t.putInt("mult", st.multiplier());
             } else t.putBoolean("broken", true);
             t.putString("owner", v.ownerName());
-            t.put("sides", new IntArrayTag(v.sides()));
-            t.putBoolean("export", v.export());
+            t.put("sides", new IntArrayTag(v.sides())); // run 2f: relative (Front, Back, Left, Right, Top, Bottom)
+            if (!v.filter().isEmpty())
+                t.putIntArray("filter", new int[]{v.filter().block ? 1 : 0, v.filter().items.size(), v.filter().chips.size()});
             t.putBoolean("left", key.scope() == VaultKey.Scope.TEAM && !VaultNetwork.ownerMayUse(server, v.owner(), key));
             data.put(KEY, t);
         }
@@ -114,8 +116,9 @@ final class DAJadeVault {
                 tooltip.add(Component.translatable("jade.draconicascension.rift_vault.owner_left").withStyle(ChatFormatting.RED));
             if (accessor.showDetails()) {
                 tooltip.add(Component.literal(sidesLine(t.getIntArray("sides").orElse(new int[0]))).withStyle(ChatFormatting.DARK_GRAY));
-                tooltip.add(Component.translatable(t.getBooleanOr("export", true) ? "vault.draconicascension.msg.export_on" : "vault.draconicascension.msg.export_off")
-                        .withStyle(ChatFormatting.DARK_GRAY));
+                int[] f = t.getIntArray("filter").orElse(new int[0]);
+                if (f.length == 3) tooltip.add(Component.translatable(f[0] != 0 ? "jade.draconicascension.rift_vault.filter.block"
+                        : "jade.draconicascension.rift_vault.filter.allow", f[1], f[2]).withStyle(ChatFormatting.DARK_GRAY));
                 String owner = t.getStringOr("owner", "");
                 if (!owner.isEmpty())
                     tooltip.add(Component.translatable("jade.draconicascension.rift_vault.owner", JadeText.fit(owner, JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
@@ -129,7 +132,7 @@ final class DAJadeVault {
             for (int i = 0; i < n; i++) modes[i] = VaultLogic.mode(raw[i]);
             String[] letters = new String[6];
             for (int i = 0; i < 6; i++)
-                letters[i] = Component.translatable("vault.draconicascension.side." + Direction.from3DDataValue(i).getName() + ".short").getString();
+                letters[i] = Component.translatable("vault.draconicascension.side." + VaultSides.NAMES[i] + ".short").getString();
             String[] words = new String[VaultLogic.MODES];
             for (int m = 0; m < VaultLogic.MODES; m++)
                 words[m] = Component.translatable("vault.draconicascension.mode." + VaultLogic.MODE_NAMES[m] + ".short").getString();

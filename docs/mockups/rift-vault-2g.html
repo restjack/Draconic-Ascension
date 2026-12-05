@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rift Vault screen mockup (run 2g ideas)</title>
+<style>
+  :root { --u: 2px; } /* 1 GUI px */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #14161c radial-gradient(circle at 50% 30%, #23283a, #0c0d12); color: #ddd;
+         font: 13px/1.3 system-ui, sans-serif; min-height: 100vh; }
+  .bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 16px; background: #0008;
+         border-bottom: 1px solid #333; position: sticky; top: 0; z-index: 20; }
+  .bar label { display: flex; gap: 6px; align-items: center; }
+  .bar select, .bar input { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px; padding: 3px 6px; }
+  .bar .note { color: #888; font-size: 12px; margin-left: auto; }
+  .stage { display: flex; justify-content: center; padding: 28px 10px 60px; }
+
+  /* ---------- window ---------- */
+  .win { --acc: #e8892b; --acc2: #ffb35c; --bg: #1d1f26; --bg2: #262934; --slot: #2c2f3a; --slotHi: #3a3e4c;
+         --edge: #0d0e12; --txt: #e9e9ee; --dim: #9aa0b0;
+         position: relative; background: linear-gradient(180deg, var(--bg2), var(--bg)); color: var(--txt);
+         border: calc(var(--u)*1) solid var(--edge); border-radius: calc(var(--u)*4);
+         box-shadow: 0 0 0 calc(var(--u)*1) var(--acc), 0 0 calc(var(--u)*14) -2px var(--acc), 0 20px 40px #0009;
+         padding: calc(var(--u)*6); font-family: "Consolas", "Lucida Console", monospace; font-size: calc(var(--u)*6.5);
+         image-rendering: pixelated; user-select: none; }
+  .win.light { --bg: #b9b9c0; --bg2: #d4d4da; --slot: #8b8b8b; --slotHi: #a5a5a5; --edge: #373737; --txt: #2b2b2b; --dim: #555; }
+  .win[data-tier=wyvern]   { --acc: #9b59ff; --acc2: #c9a2ff; }
+  .win[data-tier=draconic] { --acc: #f2b632; --acc2: #ffe08a; }
+  .win[data-tier=chaotic]  { --acc: #e0303a; --acc2: #ff7a5c; --bg: #16080a; --bg2: #24100f; }
+  .win.light[data-tier=chaotic] { --bg: #b9b0b0; --bg2: #d8cccc; }
+
+  .head { display: flex; align-items: center; gap: calc(var(--u)*4); height: calc(var(--u)*16); margin-bottom: calc(var(--u)*4); }
+  .title { font-weight: bold; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .title small { color: var(--acc2); font-weight: normal; margin-left: calc(var(--u)*3); }
+  .tbox { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(var(--u)*2); }
+  .hfill { position: relative; height: calc(var(--u)*3); max-width: calc(var(--u)*120); border-radius: 99px; background: #0006; cursor: help; }
+  .light .hfill { background: #0002; }
+  .hfill i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--acc), var(--acc2)); box-shadow: 0 0 6px var(--acc); }
+  .hfill:hover::after { content: attr(data-tip); position: absolute; left: 0; top: 160%; background: #111e; color: #fff; padding: 4px 8px;
+         border-radius: 4px; border: 1px solid var(--acc); white-space: nowrap; font-size: 12px; z-index: 5; font-family: system-ui, sans-serif; }
+  .owner { color: var(--dim); font-size: .85em; }
+  .pips { display: inline-flex; gap: calc(var(--u)*1.5); vertical-align: middle; margin-left: calc(var(--u)*3); }
+  .pip { width: calc(var(--u)*5); height: calc(var(--u)*5); border-radius: 50%; border: 1px solid #0008; box-shadow: 0 0 4px currentColor; }
+
+  .search { position: relative; width: calc(var(--u)*140); height: calc(var(--u)*13); }
+  .search input { width: 100%; height: 100%; padding: 0 calc(var(--u)*4) 0 calc(var(--u)*13); font: inherit; color: var(--txt);
+                  background: linear-gradient(90deg, #0006, #0003); border: calc(var(--u)*1) solid color-mix(in srgb, var(--acc) 55%, #000);
+                  border-radius: calc(var(--u)*6); outline: none; transition: box-shadow .15s, border-color .15s; }
+  .light .search input { background: #fff8; }
+  .search input::placeholder { color: color-mix(in srgb, var(--acc2) 60%, var(--dim)); }
+  .search input:focus { border-color: var(--acc2); box-shadow: 0 0 0 1px var(--acc2), 0 0 calc(var(--u)*6) var(--acc); }
+  .search svg { position: absolute; left: calc(var(--u)*4); top: 50%; transform: translateY(-50%); width: calc(var(--u)*7); fill: var(--acc2); }
+  .search .hits { position: absolute; right: calc(var(--u)*5); top: 50%; transform: translateY(-50%); color: var(--acc2); font-size: .85em; }
+
+  .body { display: flex; gap: calc(var(--u)*4); }
+  .grid { display: grid; gap: 0; align-content: start; }
+  .slot { width: calc(var(--u)*18); height: calc(var(--u)*18); background: var(--slot); position: relative;
+          border: calc(var(--u)*1) solid; border-color: #0007 #fff2 #fff2 #0007; display: grid; place-items: center; }
+  .slot:hover { background: var(--slotHi); }
+  .slot .it { width: 72%; height: 72%; border-radius: 18%; display: grid; place-items: center; font-size: calc(var(--u)*7);
+              font-weight: bold; color: #fff; text-shadow: 1px 1px #000; box-shadow: inset 0 -3px 0 #0004, inset 0 2px 0 #fff3; }
+  .slot .n { position: absolute; right: 2px; bottom: 0; font-size: calc(var(--u)*5.5); color: #fff; text-shadow: 1px 1px #000; }
+  .slot.dimmed .it { opacity: .15; filter: grayscale(1); }
+  .slot.mem::after { content: ""; position: absolute; inset: 2px; border: 1px dashed var(--acc2); border-radius: 3px; opacity: .8; }
+  .slot.nosort { background: repeating-linear-gradient(45deg, var(--slot) 0 4px, color-mix(in srgb, var(--acc) 25%, var(--slot)) 4px 8px); }
+  .slot .ghost { opacity: .3; }
+  #cursor { position: fixed; pointer-events: none; z-index: 50; width: calc(var(--u)*18); height: calc(var(--u)*18); display: none; place-items: center; }
+  #cursor .it { width: calc(var(--u)*13); height: calc(var(--u)*13); border-radius: 18%; display: grid; place-items: center; font: bold calc(var(--u)*7) monospace;
+                color: #fff; text-shadow: 1px 1px #000; box-shadow: 0 4px 10px #0008; }
+  #cursor .n { position: absolute; right: 0; bottom: 0; font: calc(var(--u)*5.5) monospace; color: #fff; text-shadow: 1px 1px #000; }
+
+
+  .btns { display: flex; flex-direction: column; gap: calc(var(--u)*1); }
+  .btn { width: calc(var(--u)*18); height: calc(var(--u)*18); border-radius: calc(var(--u)*3); cursor: pointer; display: grid; place-items: center;
+         background: linear-gradient(180deg, #ffffff22, #00000033), var(--slot); border: 1px solid #0008; color: var(--txt);
+         font-size: calc(var(--u)*9); position: relative; }
+  .btn:hover { box-shadow: 0 0 0 1px var(--acc2); }
+  .btn.on { background: linear-gradient(180deg, var(--acc2), var(--acc)); color: #111; }
+  .btn[data-tip]:hover::after { content: attr(data-tip); position: absolute; right: 115%; top: 50%; transform: translateY(-50%);
+         background: #111e; color: #fff; padding: 4px 8px; border-radius: 4px; border: 1px solid var(--acc); white-space: nowrap;
+         font-size: 12px; z-index: 5; }
+
+  .status { margin-top: calc(var(--u)*4); height: calc(var(--u)*12); padding: 0 calc(var(--u)*4); display: flex; align-items: center;
+            background: #0004; border-radius: calc(var(--u)*2); color: var(--dim); }
+
+  /* survival-style lower half */
+  .lower { display: flex; gap: calc(var(--u)*6); margin-top: calc(var(--u)*6); align-items: flex-start; }
+  .equip { display: flex; gap: calc(var(--u)*3); }
+  .col { display: flex; flex-direction: column; }
+  .doll { width: calc(var(--u)*52); height: calc(var(--u)*72); border-radius: calc(var(--u)*3); background: #0006;
+          border: 1px solid #0008; position: relative; overflow: hidden; }
+  .light .doll { background: #0003; }
+  .doll svg { position: absolute; inset: 8% 18%; width: 64%; height: 84%; }
+  .slot.empty-armour::before { content: attr(data-g); color: var(--dim); opacity: .5; font-size: calc(var(--u)*9); }
+  .inv .lbl, .craft .lbl { color: var(--dim); margin-bottom: calc(var(--u)*2); }
+  .hotbar { margin-top: calc(var(--u)*4); }
+  .craft { display: flex; flex-direction: column; }
+  .craftrow { display: flex; align-items: center; gap: calc(var(--u)*5); }
+  .arrow { color: var(--acc2); font-size: calc(var(--u)*12); }
+  .slot.big { width: calc(var(--u)*26); height: calc(var(--u)*26); }
+
+  /* settings page */
+  .settings { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u)*5); align-content: start; }
+  .card { background: #0003; border: 1px solid color-mix(in srgb, var(--acc) 35%, transparent); border-radius: calc(var(--u)*4);
+          padding: calc(var(--u)*5) calc(var(--u)*6); }
+  .light .card { background: #fff6; }
+  .card h3 { margin: 0 0 calc(var(--u)*4); font-size: 1em; color: var(--acc2); letter-spacing: .05em; display: flex; align-items: center; gap: 6px; }
+  .light .card h3 { color: color-mix(in srgb, var(--acc) 75%, #000); }
+  .card h3::before { content: ""; width: calc(var(--u)*3); height: calc(var(--u)*8); background: var(--acc); border-radius: 2px; }
+  .card.wide { grid-column: 1 / -1; }
+  .row { display: flex; align-items: center; gap: calc(var(--u)*4); margin: calc(var(--u)*3) 0; flex-wrap: wrap; }
+  .row > .k { width: calc(var(--u)*40); color: var(--dim); }
+  .sw { --w: calc(var(--u)*20); width: var(--w); height: calc(var(--u)*10); border-radius: 99px; background: #0006; position: relative;
+        cursor: pointer; transition: background .15s; border: 1px solid #0008; flex: none; }
+  .sw::after { content: ""; position: absolute; top: 1px; left: 1px; width: calc(var(--u)*8); height: calc(var(--u)*8 - 2px);
+               border-radius: 50%; background: #ccc; transition: left .15s; }
+  .sw.on { background: var(--acc); } .sw.on::after { left: calc(var(--w) - var(--u)*8 - 3px); background: #fff; }
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u)*3) calc(var(--u)*8); }
+  .toggles label { display: flex; align-items: center; gap: calc(var(--u)*4); cursor: pointer; }
+  .seg { display: inline-flex; border-radius: 99px; overflow: hidden; border: 1px solid #0008; }
+  .seg button { font: inherit; border: 0; padding: calc(var(--u)*2) calc(var(--u)*6); background: #0004; color: var(--txt); cursor: pointer; }
+  .light .seg button { background: #fff6; }
+  .seg button.on { background: var(--acc); color: #fff; }
+  .sides { display: grid; grid-template-columns: repeat(6, 1fr); gap: calc(var(--u)*2); flex: 1; }
+  .side { font: inherit; border: 1px solid #0008; border-radius: calc(var(--u)*3); padding: calc(var(--u)*2) 0; cursor: pointer; color: #fff;
+          text-shadow: 1px 1px #0008; display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+  .side small { opacity: .85; font-size: .8em; }
+  .side.Off { background: #555; } .side.In { background: #2f7fd6; } .side.Out { background: #d68a2f; } .side.Both { background: #3a9a4c; }
+  .swatch { width: calc(var(--u)*22); height: calc(var(--u)*14); border-radius: calc(var(--u)*3); border: 2px solid #0009; cursor: pointer;
+            box-shadow: inset 0 -3px 0 #0003; position: relative; }
+  .swatch:hover { outline: 2px solid var(--acc2); }
+  .swatch span { position: absolute; top: 115%; left: 50%; transform: translateX(-50%); font-size: .75em; color: var(--dim); white-space: nowrap; }
+  .txt { font: inherit; color: var(--txt); background: #0005; border: 1px solid #0008; border-radius: calc(var(--u)*3);
+         padding: calc(var(--u)*2) calc(var(--u)*4); flex: 1; min-width: 0; }
+  .light .txt { background: #fff9; }
+  .pill { font: inherit; border: 1px solid #0008; border-radius: 99px; padding: calc(var(--u)*2) calc(var(--u)*7); cursor: pointer;
+          background: linear-gradient(180deg, #ffffff22, #0002), var(--slot); color: var(--txt); }
+  .pill.acc { background: linear-gradient(180deg, var(--acc2), var(--acc)); color: #111; font-weight: bold; }
+  .pill.danger { background: #7a1f24; color: #fff; }
+  .hint { color: var(--dim); font-size: .85em; }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: calc(var(--u)*5); }
+
+  .auto { display: flex; gap: calc(var(--u)*8); align-items: flex-start; }
+  .cube { width: calc(var(--u)*150); flex: none; overflow: visible; }
+  .cube .cface, .cube .carrow { cursor: pointer; }
+  .cube .cface:hover { fill-opacity: .55; }
+  .cube .carrow:hover { filter: drop-shadow(0 0 3px #fff); }
+  .cube .clab { font: bold 10px system-ui, sans-serif; fill: var(--txt); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+  .autor { flex: 1; min-width: 0; }
+  .slist { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u)*2); }
+  .srow { font: inherit; display: flex; align-items: center; gap: calc(var(--u)*3); padding: calc(var(--u)*2) calc(var(--u)*4); border-radius: calc(var(--u)*3);
+          background: #0004; border: 1px solid #0006; color: var(--txt); cursor: pointer; text-align: left; }
+  .light .srow { background: #fff6; }
+  .srow:hover { box-shadow: 0 0 0 1px var(--acc2); }
+  .srow .dot { width: calc(var(--u)*5); height: calc(var(--u)*5); border-radius: 50%; }
+  .srow .mode { margin-left: auto; font-weight: bold; }
+  .legend { display: flex; flex-wrap: wrap; gap: calc(var(--u)*2) calc(var(--u)*8); margin: calc(var(--u)*4) 0 calc(var(--u)*2); font-size: .8em; color: var(--dim); }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+  .modal.wlm { inset: calc(var(--u)*22) calc(var(--u)*6) auto; background: none; }
+  .wlm .card { background: var(--bg2); box-shadow: 0 10px 30px #000c; }
+  .wls { background: color-mix(in srgb, var(--acc) 12%, var(--slot)); }
+  .wls.over { box-shadow: inset 0 0 0 2px var(--acc2); }
+  .ghost2 { opacity: .7; outline: 1px dashed #fff8; }
+  .stage { gap: 18px; align-items: flex-start; }
+  .jei { width: 190px; background: #0007; border: 1px solid #333; border-radius: 6px; padding: 8px; font: 12px system-ui, sans-serif; color: #bbb;
+         --slot: #2c2f3a; --slotHi: #3a3e4c; --u: 1.6px; }
+  .jeihead { margin-bottom: 6px; color: #8cf; }
+  .jeigrid { display: grid; grid-template-columns: repeat(6, auto); justify-content: start; }
+  .jeit { cursor: grab; }
+  .jeiq { margin-top: 8px; width: 100%; background: #111; border: 1px solid #555; color: #eee; padding: 4px 6px; border-radius: 3px; }
+  .slot.locked::after { content: "🔒"; position: absolute; left: 1px; top: -2px; font-size: calc(var(--u)*5.5); }
+  .slot.locked { box-shadow: inset 0 0 0 1px var(--acc2); }
+  .btn .badge { position: absolute; right: 1px; bottom: 0; font: bold calc(var(--u)*5) monospace; color: var(--acc2); }
+  .btn.on .badge { color: #111; }
+  .viewers { display: inline-flex; align-items: center; gap: 3px; font-size: .8em; color: var(--dim); margin-left: auto; }
+  .tbox { position: relative; }
+  .viewers .head { width: calc(var(--u)*6); height: calc(var(--u)*6); border-radius: 2px; border: 1px solid #0008; }
+  .chip { display: inline-flex; gap: 4px; align-items: center; background: color-mix(in srgb, var(--acc) 30%, #0005); padding: 2px 8px; border-radius: 99px; }
+  .chip b { cursor: pointer; opacity: .7; } .chip b:hover { opacity: 1; }
+  .vrow { display: grid; grid-template-columns: 1.2fr 2fr 1.4fr auto; gap: calc(var(--u)*4); align-items: center; padding: calc(var(--u)*2) 0;
+          border-bottom: 1px solid #fff1; }
+  .vrow .tag { color: var(--acc2); font-size: .85em; }
+  .pill:disabled { opacity: .4; cursor: default; }
+  .tabs { display: flex; gap: calc(var(--u)*2); align-items: center; margin-bottom: calc(var(--u)*2); }
+  .tab { font: inherit; border: 1px solid #0008; border-radius: calc(var(--u)*3) calc(var(--u)*3) 0 0; padding: calc(var(--u)*1) calc(var(--u)*6);
+         background: #0004; color: var(--dim); cursor: pointer; }
+  .tab.on { background: var(--acc); color: #fff; }
+  .smenu { position: absolute; right: 115%; top: 0; background: #111f; border: 1px solid var(--acc); border-radius: 6px; padding: 4px; z-index: 30;
+           font: 12px system-ui, sans-serif; white-space: nowrap; }
+  .sopt { padding: 4px 10px; border-radius: 4px; color: #ddd; }
+  .sopt:hover { background: #fff2; } .sopt.on { color: var(--acc2); font-weight: bold; }
+  .vlist { max-height: calc(var(--u)*62); overflow-y: auto; padding-right: 6px; scrollbar-color: var(--acc) #0004; scrollbar-width: thin; }
+
+  /* ---------- "Forged" skin: hand-drawn plate look (our own, inspired by BDCraft-style GUIs) ---------- */
+  .corner { display: none; }
+  .win.tex { --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    border-radius: calc(var(--u)*2); border: calc(var(--u)*3) solid #08070a; padding: calc(var(--u)*9) calc(var(--u)*9) calc(var(--u)*8);
+    background:
+      var(--noise),
+      repeating-linear-gradient(180deg, #ffffff0d 0 calc(var(--u)*1), transparent calc(var(--u)*1) calc(var(--u)*15), #0000004d calc(var(--u)*15) calc(var(--u)*16)),
+      linear-gradient(180deg, var(--bg2), var(--bg));
+    box-shadow: inset 0 0 0 calc(var(--u)*1) color-mix(in srgb, var(--acc) 70%, #000), inset 0 0 0 calc(var(--u)*2) #0009,
+                inset 0 calc(var(--u)*3) 0 calc(var(--u)*1) #ffffff14, 0 0 calc(var(--u)*14) -2px var(--acc), 0 20px 40px #000a; }
+  .win.tex .corner { display: block; position: absolute; width: calc(var(--u)*14); height: calc(var(--u)*14); background: linear-gradient(135deg, var(--acc2), var(--acc) 60%, #000);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M0 0h6l8 8v6h-6L0 6z' /%3E%3Ccircle cx='3.5' cy='3.5' r='1.6' fill='%23000'/%3E%3C/svg%3E") center/100% no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M0 0h6l8 8v6h-6L0 6z'/%3E%3C/svg%3E") center/100% no-repeat;
+    filter: drop-shadow(0 1px 0 #000); pointer-events: none; z-index: 4; }
+  .win.tex .corner.tl { left: calc(var(--u)*-5); top: calc(var(--u)*-5); }
+  .win.tex .corner.tr { right: calc(var(--u)*-5); top: calc(var(--u)*-5); transform: scaleX(-1); }
+  .win.tex .corner.bl { left: calc(var(--u)*-5); bottom: calc(var(--u)*-5); transform: scaleY(-1); }
+  .win.tex .corner.br { right: calc(var(--u)*-5); bottom: calc(var(--u)*-5); transform: scale(-1); }
+  /* inset plates with rivets behind the grid, inventory and cards */
+  .win.tex .body > div:first-child > .grid, .win.tex .inv, .win.tex .doll, .win.tex .card, .win.tex .craft {
+    position: relative; padding: calc(var(--u)*4); border-radius: calc(var(--u)*3);
+    background:
+      radial-gradient(circle at calc(var(--u)*3) calc(var(--u)*3), #d8d2c4 0 calc(var(--u)*0.9), #0000 calc(var(--u)*1.2)),
+      radial-gradient(circle at calc(100% - var(--u)*3) calc(var(--u)*3), #d8d2c4 0 calc(var(--u)*0.9), #0000 calc(var(--u)*1.2)),
+      radial-gradient(circle at calc(var(--u)*3) calc(100% - var(--u)*3), #d8d2c4 0 calc(var(--u)*0.9), #0000 calc(var(--u)*1.2)),
+      radial-gradient(circle at calc(100% - var(--u)*3) calc(100% - var(--u)*3), #d8d2c4 0 calc(var(--u)*0.9), #0000 calc(var(--u)*1.2)),
+      var(--noise), linear-gradient(180deg, #00000066, #00000033);
+    border: 1px solid #000a; box-shadow: inset 0 1px 0 #ffffff1a, inset 0 -1px 0 #0008, 0 1px 0 #ffffff12; }
+  .win.tex.light .body > div:first-child > .grid, .win.tex.light .inv, .win.tex.light .card, .win.tex.light .craft { background-color: #fff3; }
+  .win.tex .card h3 { text-shadow: 0 1px 0 #000; }
+  /* slots: recessed sockets with a faint rift hexagon */
+  .win.tex .slot { border: 0; border-radius: calc(var(--u)*2); margin: calc(var(--u)*0.5);
+    width: calc(var(--u)*17); height: calc(var(--u)*17);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 3l6 3.5v7L10 17l-6-3.5v-7z' fill='%23ffffff' fill-opacity='.07' stroke='%23ffffff' stroke-opacity='.06'/%3E%3C/svg%3E") center/70% no-repeat,
+                radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--slot) 80%, #fff 6%), var(--slot));
+    box-shadow: inset 0 calc(var(--u)*1.2) calc(var(--u)*1.5) #000c, inset 0 -1px 0 #ffffff1f; }
+  .win.tex .slot:hover { background-color: var(--slotHi); box-shadow: inset 0 calc(var(--u)*1.2) calc(var(--u)*1.5) #000c, 0 0 0 1px var(--acc2); }
+  .win.tex .slot.nosort { background: repeating-linear-gradient(45deg, var(--slot) 0 4px, color-mix(in srgb, var(--acc) 30%, var(--slot)) 4px 8px); }
+  .win.tex .slot .it { border-radius: 22%; box-shadow: inset 0 -3px 0 #0005, inset 0 2px 0 #fff4, 0 2px 2px #0008; }
+  /* buttons: forged studs */
+  .win.tex .btn { border-radius: calc(var(--u)*3); border: 1px solid #000;
+    background: var(--noise), linear-gradient(180deg, color-mix(in srgb, var(--acc) 25%, #4a4652), #24222a);
+    box-shadow: inset 0 1px 0 #ffffff33, inset 0 -2px 0 #0008, 0 2px 0 #0009; text-shadow: 0 1px 0 #000; }
+  .win.tex .btn.on { background: linear-gradient(180deg, var(--acc2), var(--acc)); color: #111; text-shadow: none; }
+  .win.tex .search input { border-radius: calc(var(--u)*2); background: var(--noise), linear-gradient(180deg, #000a, #0006);
+    box-shadow: inset 0 2px 3px #000c, 0 1px 0 #ffffff14; }
+  .win.tex .pill { border-radius: calc(var(--u)*3); box-shadow: inset 0 1px 0 #ffffff33, inset 0 -2px 0 #0007, 0 1px 0 #0008; }
+  .win.tex .title { text-shadow: 0 1px 0 #000, 0 0 6px color-mix(in srgb, var(--acc) 50%, transparent); }
+  .win.tex .hfill { box-shadow: inset 0 1px 2px #000; }
+  .cards { display: flex; align-items: center; gap: calc(var(--u)*3); margin-top: calc(var(--u)*4); flex-wrap: wrap; }
+  .clbl { color: var(--acc2); font-weight: bold; margin-right: calc(var(--u)*2); }
+  .csock { width: calc(var(--u)*20); height: calc(var(--u)*20); border-radius: calc(var(--u)*3); display: grid; place-items: center; cursor: pointer;
+           background: repeating-linear-gradient(135deg, #0005 0 3px, #0003 3px 6px); border: 1px dashed color-mix(in srgb, var(--acc) 70%, #000);
+           box-shadow: inset 0 2px 3px #000a; }
+  .csock:hover { border-style: solid; box-shadow: inset 0 2px 3px #000a, 0 0 0 1px var(--acc2); }
+  .csock.locked { cursor: default; opacity: .45; border-color: #555; flex-direction: column; font-size: calc(var(--u)*6); line-height: 1; }
+  .csock.locked small { font-size: calc(var(--u)*4.5); color: var(--dim); }
+  .card-it { width: 82%; height: 92%; border-radius: 3px; display: grid; place-items: center; color: #fff; font-weight: bold; font-size: calc(var(--u)*6);
+             text-shadow: 1px 1px #000; border: 1px solid #fff5; box-shadow: inset 0 -3px 0 #0005, 0 2px 3px #0008;
+             background-image: linear-gradient(160deg, #fff3, transparent 50%) !important; }
+  .csock.sel { border-style: solid; box-shadow: inset 0 2px 3px #000a, 0 0 0 2px var(--acc2); }
+  .cards.pub .csock { opacity: .4; }
+  .cpanel { margin-top: calc(var(--u)*4); padding: calc(var(--u)*4) calc(var(--u)*5); border-radius: calc(var(--u)*3); background: #0004; border: 1px solid color-mix(in srgb, var(--acc) 40%, transparent); }
+  .warn { color: #ff8a5c; }
+  .vq { display: inline-flex; align-items: center; gap: calc(var(--u)*3); cursor: pointer; margin-right: calc(var(--u)*6); }
+  .slot.tray { box-shadow: inset 0 0 0 1px #ff8a5c66; }
+  .fill { height: calc(var(--u)*4); border-radius: 3px; background: #0005; overflow: hidden; }
+  .fill i { display: block; height: 100%; background: linear-gradient(90deg, var(--acc), var(--acc2)); }
+  .gscroll { overflow-y: auto; overflow-x: hidden; padding-right: calc(var(--u)*3); scrollbar-color: var(--acc) #0005; scrollbar-width: thin; }
+  .toast { position: absolute; left: 50%; bottom: calc(var(--u)*6); transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+           background: #111e; color: #fff; border: 1px solid var(--acc); padding: calc(var(--u)*3) calc(var(--u)*7); border-radius: 99px;
+           transition: all .2s; white-space: nowrap; z-index: 10; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .modal { position: absolute; inset: 0; background: #0009; display: none; place-items: center; border-radius: inherit; z-index: 15; }
+  .modal.show { display: grid; }
+  .modal .card { background: var(--bg2); max-width: 70%; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <label>Tier <select id="tier">
+    <option value="drake">Drake (15x4)</option><option value="wyvern">Wyvern (15x6)</option>
+    <option value="draconic">Draconic (15x9)</option><option value="chaotic" selected>Chaotic (18x10)</option></select></label>
+  <label>Scale <select id="scale"><option>1.5</option><option selected>2</option><option>2.5</option><option>3</option></select></label>
+  <label>Look <select id="skin"><option value="forged" selected>Forged (textured)</option><option value="flat">Flat</option></select></label>
+  <label><input type="checkbox" id="double"> Double vault</label>
+  <label>Vault faces <select id="facing"><option value="N">North</option><option value="E">East</option><option value="S">South</option><option value="W">West</option></select></label>
+  <span class="note">Mockup (2g). Click, right-click, Shift-click, 1-9, Ctrl+Shift-click = all of an item, scroll wheel = one item, Alt-click your inventory = lock. Right-click ⇅ = sort menu. 📌 = pin slots.</span>
+</div>
+<div class="stage"><div class="win" id="win"></div><div class="jei" id="jei"></div></div>
+
+<script>
+const TIERS = { drake: [15,4], wyvern: [15,6], draconic: [15,9], chaotic: [18,10] };
+const STACK = { drake: 2, wyvern: 4, draconic: 8, chaotic: 16 };
+const DYES = [["White","#f0f0f0"],["Orange","#f9801d"],["Magenta","#c74ebd"],["Light Blue","#3ab3da"],["Yellow","#fed83d"],["Lime","#80c71f"],
+  ["Pink","#f38baa"],["Gray","#474f52"],["Light Gray","#9d9d97"],["Cyan","#169c9c"],["Purple","#8932b8"],["Blue","#3c44aa"],
+  ["Brown","#835432"],["Green","#5e7c16"],["Red","#b02e26"],["Black","#1d1d21"]];
+const DEF = { sides: ["Both","Both","Both","Both","Both","Both"], exp: false, wl: Array(18).fill(null), wlMode: "Allow", wlTags: [], showViewers: true, showName: true, craft: false, mem: false, status: false, light: false, toasts: true };
+// ---- items: key -> [name, colour, glyph, max stack] ----
+const IT = { cobble:["Cobblestone","#7d7d7d","C",64], diamond:["Diamond","#4ee6dd","D",64], drac:["Draconium Ingot","#7a4fd6","Dr",64],
+  log:["Oak Log","#9c7a46","L",64], red:["Redstone","#c4161c","R",64], chaos:["Chaos Shard","#ff3b3b","Ch",64], iron:["Iron Ingot","#d8d8d8","Fe",64],
+  sword:["Diamond Sword","#4ee6dd","⚔",1], pearl:["Ender Pearl","#1f7a6b","E",16], glow:["Glowstone Dust","#f5d35b","G",64],
+  awak:["Awakened Draconium","#ff8a1d","A",64], bread:["Bread","#d9a64a","B",64], helm:["Draconic Helm","#f2b632","H",1],
+  chest:["Draconic Chest","#f2b632","C",1], boots:["Wyvern Boots","#9b59ff","B",1], pick:["Wyvern Pick","#9b59ff","P",1],
+  torch:["Torch","#f0a020","T",64], disl:["Dislocator","#66aaff","⌖",1], shield:["Shield","#8a6a3a","🛡",1],
+  c_s1:["Drake Stack Card","#e8892b","×4",1], c_s2:["Wyvern Stack Card","#9b59ff","×16",1], c_s3:["Draconic Stack Card","#f2b632","×64",1],
+  c_s4:["Chaotic Stack Card","#e0303a","×1k",1], c_void:["Void Card","#444","∅",1], ihelm:["Iron Helmet","#cfcfcf","⛑",1], bow:["Bow","#8a6a3a","🏹",1],
+  lboots:["Leather Boots","#8b5a2b","👢",1], gsword:["Golden Sword","#f5d35b","⚔",1], flesh:["Rotten Flesh","#8a4b3a","F",64],
+  c_comp:["Compacting Card","#7d7d7d","▦",1], c_push:["Push / Pull Card","#3fb35a","⇄",1], c_range:["Remote Range Card","#66aaff","📡",1] };
+const TIER_ORDER = ["drake", "wyvern", "draconic", "chaotic"];
+const CARDS = { c_s1: { stack: 4, tier: 0, d: "Each slot holds 4 stacks" }, c_s2: { stack: 16, tier: 1, d: "Each slot holds 16 stacks" },
+  c_s3: { stack: 64, tier: 2, d: "Each slot holds 64 stacks" }, c_s4: { stack: 1024, tier: 3, d: "Each slot holds 1,024 stacks" },
+  c_void: { d: "Destroys listed items: always (e.g. mob-farm armour) or only when the channel is full (e.g. quarry cobble)" },
+  c_comp: { d: "Turns 9 ingots / gems into blocks automatically" }, c_push: { d: "Out sides push items into the block next to them; In sides pull" },
+  c_range: { d: "Rift Tablet can open this channel from further away and other dimensions" } };
+const cardSlots = () => TIER_ORDER.indexOf(tier()) + 1;
+const stackMult = () => Math.max(1, ...S.cards.slice(0, cardSlots()).filter(Boolean).map(id => CARDS[id].stack || 1));
+const st = (id, n) => ({ id, n });
+const DRAC = new Set(["drac","chaos","awak","helm","chest","boots","pick","disl"]);
+const mod = id => DRAC.has(id) ? "draconic" : "minecraft";
+const SORTS = [["name",1,"Name A → Z","A↓"],["name",-1,"Name Z → A","Z↓"],["count",-1,"Count high → low","9↓"],["count",1,"Count low → high","1↓"],["mod",1,"Mod A → Z","@↓"],["mod",-1,"Mod Z → A","@↑"]];
+const dbl = () => $("#double").checked;
+const pageSize = () => TIERS[tier()][0] * TIERS[tier()][1];
+const chanSize = () => pageSize() * (dbl() ? 2 : 1);
+function layout() { const [c, r] = TIERS[tier()]; const all = dbl() ? r * 2 : r; return { cols: c, rows: all, view: Math.min(all, 10), pages: 1 }; }
+const S0 = Object.assign({ facing: "N", page: "grid", scope: 2, cols: [0,0,0], name: "Base storage", query: "", nosort: false, cur: null, hover: null,
+  v: Array(360).fill(null), p: Array(36).fill(null), a: [st("helm",1), st("chest",1), null, st("boots",1)], o: st("shield",1),
+  c: Array(9).fill(null), ns: new Set(), memo: {}, lock: new Set([0]), cards: ["c_s4", "c_push", "c_void", null], cardSel: null, power: "rift", cardCfg: { c_push: { here: true }, c_void: { list: ["flesh", null, null, null, null, null, null, null, null], mode: "always", tags: ["#c:armors"], unstack: true, damaged: false, keepEnch: true, tray: ["ihelm", "bow", "lboots", "gsword", null, null, null, null, null], count: 1284 } }, sortMode: 0, pg: 0, sortMenu: false, recent: ["diamond", "@draconic", "#c:ingots"], clip: null }, structuredClone(DEF));
+const S = S0; S.sides = Array(6).fill("In");
+[["cobble",1024],["diamond",87],["drac",256],["log",512],["red",640],["chaos",12],["iron",300],["sword",1],["sword",1],["pearl",48],["glow",200],["awak",32],["bread",64]]
+  .forEach(([id,n],i) => S.v[i*2] = st(id, n));
+[["pick",1],["bread",24],["torch",48],["disl",1]].forEach(([id,n],i) => S.p[i] = st(id,n));
+[[9,"cobble",64],[14,"iron",40],[20,"diamond",12],[27,"log",64],[33,"red",30],[30,"c_s2",1],[31,"c_s3",1],[32,"c_comp",1],[34,"c_s1",1],[35,"c_range",1]].forEach(([i,id,n]) => S.p[i] = st(id,n));
+
+const $ = s => document.querySelector(s);
+const win = $("#win");
+const tier = () => $("#tier").value;
+const tierName = () => tier()[0].toUpperCase() + tier().slice(1) + " Rift Vault";
+let toastT;
+function toast(msg) { if (!S.toasts) return; setTimeout(() => { const t = $("#toast"); if (!t) return; t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => { const u = $("#toast"); u && u.classList.remove("show"); }, 2200); }, 0); }
+
+// ---- slot model ----
+const arr = k => ({ v: S.v, p: S.p, a: S.a, c: S.c, o: null }[k]);
+const get = ([k, i]) => k === "o" ? S.o : arr(k)[i];
+const set = ([k, i], x) => { x = x && x.n > 0 ? x : null; if (k === "o") S.o = x; else arr(k)[i] = x; };
+const cap = (k, id) => k === "v" ? (IT[id][3] === 1 ? 1 : IT[id][3] * stackMult()) : (k === "a" || k === "o") ? 1 : IT[id][3];
+const take = (k, id) => Math.min(IT[id][3], k === "v" ? IT[id][3] : 999);   // a vault slot gives one stack at a time
+const fmt = n => n >= 1000 ? (n/1000).toFixed(n % 1000 ? 1 : 0) + "k" : n;
+window.used = () => S.v.slice(0, chanSize()).filter(Boolean).length;
+
+function slot(ref, cls = "") {
+  const x = get(ref), key = ref.join(":");
+  if (ref[0] === "p" && S.lock.has(ref[1])) cls += " locked";
+  if (!x) return `<div class="slot ${cls}" data-s="${key}"></div>`;
+  const [name, col, g] = IT[x.id];
+  let tip = `${name} ×${x.n}`;
+  if (ref[0] === "v") { const all = S.v.filter(y => y && y.id === x.id); tip += ` · channel total ${all.reduce((a, y) => a + y.n, 0).toLocaleString()} in ${all.length} slot${all.length > 1 ? "s" : ""}`; }
+  if (ref[0] === "p" && S.lock.has(ref[1])) tip += " · locked (Alt-click to unlock)";
+  return `<div class="slot ${cls}" data-s="${key}" title="${tip}"><div class="it" style="background:${col}">${g}</div>${x.n > 1 ? `<span class="n">${fmt(x.n)}</span>` : ""}</div>`;
+}
+function vaultGrid(cols, rows, off = 0) {
+  const q = S.query.toLowerCase().replace(/^[@#]/, ""); let html = "", hits = 0;
+  for (let i = off; i < off + cols * rows; i++) {
+    const x = S.v[i]; let cls = "";
+    if (x && q) { const raw = S.query.trim().toLowerCase(), ok = raw.startsWith("@") ? mod(x.id).startsWith(q) : raw.startsWith("#") ? (q.includes("ingot") ? /ingot/i.test(IT[x.id][0]) : IT[x.id][0].toLowerCase().includes(q.replace(/^c:/, ""))) : IT[x.id][0].toLowerCase().includes(q);
+      if (ok) hits++; else cls += " dimmed"; }
+    if (S.ns.has(i)) cls += " nosort";
+    if (S.mem && S.memo[i]) cls += " mem";
+    html += (S.mem && !x && S.memo[i]) ? `<div class="slot mem" data-s="v:${i}"><div class="it ghost" style="background:${IT[S.memo[i]][1]}">${IT[S.memo[i]][2]}</div></div>` : slot(["v", i], cls);
+  }
+  return { html: `<div class="grid" style="grid-template-columns:repeat(${cols},auto)">${html}</div>`, hits };
+}
+const doll = `<svg viewBox="0 0 16 32" shape-rendering="crispEdges"><rect x="4" y="0" width="8" height="8" fill="#6b4a2f"/><rect x="5" y="3" width="6" height="4" fill="#d9a77c"/>
+<rect x="6" y="4" width="1" height="1" fill="#222"/><rect x="9" y="4" width="1" height="1" fill="#222"/><rect x="4" y="8" width="8" height="12" fill="#2c3e8f"/>
+<rect x="0" y="8" width="4" height="12" fill="#2c3e8f"/><rect x="12" y="8" width="4" height="12" fill="#2c3e8f"/><rect x="0" y="18" width="4" height="2" fill="#d9a77c"/>
+<rect x="12" y="18" width="4" height="2" fill="#d9a77c"/><rect x="4" y="20" width="4" height="12" fill="#3b3b52"/><rect x="8" y="20" width="4" height="12" fill="#33334a"/></svg>`;
+
+function cardsRow() {
+  const n = cardSlots(), names = ["Drake", "Wyvern", "Draconic", "Chaotic"];
+  const sock = i => { if (i >= n) return `<div class="csock locked" title="Needs a ${names[i]} vault">🔒<small>${names[i]}</small></div>`;
+    const id = S.cards[i]; return `<div class="csock ${S.cardSel === i ? "sel" : ""}" data-card="${i}" title="${id ? IT[id][0] + ": " + CARDS[id].d : "Empty card slot: click with a card"}">${id ? `<div class="card-it" style="background:${IT[id][1]}">${IT[id][2]}</div>` : ""}</div>`; };
+  const pub = S.scope === 0;
+  return `<div class="cards ${pub ? "pub" : ""}">${[0,1,2,3].map(sock).join("")}
+    <span class="hint">${pub ? "Public channels can't hold cards: switch scope to Team or Personal." : `${n} of 4 slots (${tierName().replace(" Rift Vault", "")}) · shared by every vault on this channel · one stack card at a time<br>Click an empty slot holding a card to insert it. Click a card to set it up or take it out.`}</span></div>`;
+}
+function cardClick(i, ev) {
+  const id = S.cards[i], c = S.cur;
+  if (S.scope === 0) { toast("Public channels can't hold cards"); return; }
+  if (!c) { S.cardSel = id ? (S.cardSel === i ? null : i) : null; return; }
+  if (c) { if (!CARDS[c.id]) { toast("Only upgrade cards go here"); return; }
+    const cd = CARDS[c.id];
+    if (cd.stack && cd.tier > TIER_ORDER.indexOf(tier())) { toast(`${IT[c.id][0]} needs a ${["Drake","Wyvern","Draconic","Chaotic"][cd.tier]} vault or higher`); return; }
+    if (cd.stack && S.cards.some((x, j) => j !== i && x && CARDS[x].stack)) { toast("Only one stack card per channel: swap it in the same slot"); return; }
+    if (S.cards.some((x, j) => j !== i && x === c.id)) { toast("That card is already in"); return; }
+    if (id && CARDS[id].stack && !cd.stack && !canDrop(1)) return;
+    if (id && CARDS[id].stack && cd.stack && !canDrop(cd.stack)) return;
+    S.cards[i] = c.id; S.cur = id ? st(id, 1) : null; toast(`${IT[c.id][0]} in: ${cd.d}`); return; }
+}
+function takeOut(i) {
+  const id = S.cards[i]; if (!id || S.cur) { if (S.cur) toast("Empty your hand first"); return; }
+  if (CARDS[id].stack && !canDrop(1)) return;
+  S.cards[i] = null; S.cur = st(id, 1); S.cardSel = null; toast(`${IT[id][0]} taken out`);
+}
+const POWERED = new Set(["c_push"]);
+function cardPanel() {
+  const i = S.cardSel; if (i === null || !S.cards[i]) return "";
+  const id = S.cards[i], cfg = S.cardCfg[id] || {};
+  let body = `<div class="hint">${CARDS[id].d}</div>`;
+  if (cfg.here !== undefined) body += `<div class="row"><span class="k">Works at</span><span class="seg">
+      <button data-here="1" class="${cfg.here ? "on" : ""}">Here only</button><button data-here="0" class="${cfg.here ? "" : "on"}">Every vault</button></span>
+      <span class="hint">${cfg.here ? "Only this vault (Overworld 120, 64, -40)" : "All 3 vaults on the channel: strong, costs more power"}</span></div>`;
+  if (POWERED.has(id)) body += `<div class="row"><span class="k">Power</span><span class="seg">${[["rift","Rift channel"],["cable","Cable"],["none","None"]].map(([k, l]) =>
+      `<button data-pw="${k}" class="${S.power === k ? "on" : ""}">${l}</button>`).join("")}</span>
+      ${S.power === "rift" ? `<span class="hint">OP from Rift channel "Base grid" · 40 OP/t while moving items (same as a Rift Magnet)</span>`
+        : S.power === "cable" ? `<span class="hint">Cable into any side · 40 OP/t while moving items</span>`
+        : `<span class="warn">No power: link a Rift channel or run a cable. The card waits until it has power.</span>`}</div>`;
+  if (cfg.list) {
+    const sw = (k, l) => `<label class="vq"><div class="sw ${cfg[k] ? "on" : ""}" data-vq="${k}"></div>${l}</label>`;
+    body += `<div class="row"><span class="k">When</span><span class="seg">
+        <button data-vmode="always" class="${cfg.mode === "always" ? "on" : ""}">Always</button><button data-vmode="full" class="${cfg.mode === "full" ? "on" : ""}">Only when full</button></span>
+        <span class="hint">${cfg.mode === "always" ? "Listed items are destroyed as soon as pipes or hoppers bring them in" : "Listed items are destroyed only when they no longer fit"}</span></div>
+      <div class="row"><span class="k">Items</span><div class="grid" style="grid-template-columns:repeat(9,auto)">${cfg.list.map((x, j) =>
+        `<div class="slot wls" data-vl="${j}">${x ? `<div class="it ghost2" style="background:${IT[x][1]}">${IT[x][2]}</div>` : ""}</div>`).join("")}</div></div>
+      <div class="row"><span class="k">Tags / mods</span>${cfg.tags.map((t, i) => `<span class="chip">${t}<b data-vtagx="${i}">✕</b></span>`).join("")}
+        <input class="txt" id="vtagin" placeholder="#c:armors, #minecraft:swords, @minecraft … Enter" style="max-width:calc(var(--u)*130)"></div>
+      <div class="row"><span class="k">Quick picks</span>${sw("unstack", "Anything that doesn't stack")}${sw("damaged", "Damaged items")}</div>
+      <div class="row"><span class="k">Safety</span>${sw("keepEnch", "Keep enchanted items")}<span class="hint">Items you put in by hand are never destroyed.</span></div>
+      <div class="row"><span class="k">Recently destroyed</span><div class="grid" style="grid-template-columns:repeat(9,auto)">${cfg.tray.map((x, j) =>
+        `<div class="slot tray" data-tray="${j}" title="${x ? IT[x][0] + ": click to take it back" : ""}">${x ? `<div class="it" style="background:${IT[x][1]}">${IT[x][2]}</div>` : ""}</div>`).join("")}</div>
+        <span class="hint">Last 9, kept 5 min (not saved on restart). Click one to take it back.</span></div>
+      <div class="hint">Destroyed today: <b style="color:var(--acc2)">${cfg.count.toLocaleString()}</b> items. Drag items from JEI or click with an item; right-click clears.</div>`;
+  }
+  return `<div class="cpanel"><div class="row" style="margin-top:0"><b style="color:var(--acc2)">${IT[id][0]}</b><span style="flex:1"></span><button class="pill" id="ctake">Take out</button><button class="pill" id="cclose">Close</button></div>${body}</div>`;
+}
+function canDrop(newMult) {
+  const bad = S.v.slice(0, chanSize()).find(x => x && IT[x.id][3] > 1 && x.n > IT[x.id][3] * newMult);
+  if (bad) { toast(`Can't: ${IT[bad.id][0]} slot holds ${bad.n.toLocaleString()}, more than ${(IT[bad.id][3] * newMult).toLocaleString()} without this card`); return false; }
+  return true;
+}
+function lower() {
+  const glyph = ["⛑","👕","👖","👢"];
+  const armour = [0,1,2,3].map(i => S.a[i] ? slot(["a", i]) : `<div class="slot empty-armour" data-g="${glyph[i]}" data-s="a:${i}"></div>`).join("");
+  const main = Array.from({ length: 27 }, (_, i) => slot(["p", i + 9])).join("");
+  const hot = Array.from({ length: 9 }, (_, i) => slot(["p", i])).join("");
+  const craft = S.craft ? `<div class="craft"><div class="lbl">Crafting</div><div class="craftrow">
+      <div class="grid" style="grid-template-columns:repeat(3,auto)">${Array.from({length:9},(_,i)=>slot(["c", i])).join("")}</div>
+      <span class="arrow">➜</span><div class="slot big"></div></div></div>` : "";
+  return `<div class="lower">
+    <div class="equip"><div class="col">${armour}</div><div class="doll">${doll}</div><div class="col" style="justify-content:flex-end">${slot(["o", 0])}</div></div>
+    <div class="inv"><div class="lbl">Inventory</div><div class="grid" style="grid-template-columns:repeat(9,auto)">${main}</div>
+      <div class="grid hotbar" style="grid-template-columns:repeat(9,auto)">${hot}</div></div>${craft}</div>`;
+}
+
+// ---- moving items (vanilla rules + "a vault slot gives one stack at a time") ----
+function leftClick(ref) {
+  const [k] = ref, x = get(ref), c = S.cur;
+  if (!c) { if (!x) return; const n = Math.min(x.n, take(k, x.id)); S.cur = st(x.id, n); set(ref, st(x.id, x.n - n));
+    if (k === "v" && x.n > n) toast(`Took one stack (${n}); ${fmt(x.n - n)} left in the slot`); return; }
+  if (!x || x.id === c.id) { const room = cap(k, c.id) - (x ? x.n : 0), n = Math.min(room, c.n);
+    if (n <= 0) return; set(ref, st(c.id, (x ? x.n : 0) + n)); S.cur = c.n - n ? st(c.id, c.n - n) : null;
+    if (k === "v" && S.mem) S.memo[ref[1]] = c.id; return; }
+  if (x.n > IT[x.id][3]) { toast("That slot holds more than one stack: empty your cursor first"); return; }
+  if (c.n > cap(k, c.id)) return;
+  set(ref, c); S.cur = x;
+}
+function rightClick(ref) {
+  const [k] = ref, x = get(ref), c = S.cur;
+  if (!c) { if (!x) return; const n = Math.min(Math.ceil(Math.min(x.n, take(k, x.id)) / 2), x.n); S.cur = st(x.id, n); set(ref, st(x.id, x.n - n)); return; }
+  if (!x || (x.id === c.id && x.n < cap(k, c.id))) { set(ref, st(c.id, (x ? x.n : 0) + 1)); S.cur = c.n > 1 ? st(c.id, c.n - 1) : null; }
+}
+function insert(list, k, x) { // merge then empty slots; returns leftover
+  let n = x.n;
+  for (const i of list) { const y = arr(k)[i]; if (y && y.id === x.id) { const m = Math.min(cap(k, x.id) - y.n, n); if (m > 0) { y.n += m; n -= m; } } if (!n) return 0; }
+  for (const i of list) if (!arr(k)[i]) { const m = Math.min(cap(k, x.id), n); arr(k)[i] = st(x.id, m); n -= m; if (!n) return 0; }
+  return n;
+}
+const vaultIdx = () => [...Array(chanSize()).keys()];
+const invIdx = [...Array(27).keys()].map(i => i + 9).concat([...Array(9).keys()]);
+function shiftClick(ref) {
+  const [k, i] = ref, x = get(ref); if (!x) return;
+  if (k === "v") { const n = Math.min(x.n, IT[x.id][3]); const left = insert(invIdx, "p", st(x.id, n)); set(ref, st(x.id, x.n - n + left));
+    if (left === n) toast("Inventory full"); return; }
+  const left = insert(vaultIdx(), "v", x); set(ref, left ? st(x.id, left) : null); if (left) toast("Vault full");
+}
+function numberKey(ref, h) {
+  const [k] = ref, x = get(ref), y = S.p[h];
+  if (k === "p" && ref[1] === h) return;
+  if (k === "v" && x && x.n > IT[x.id][3]) { if (y) { toast("Hotbar slot busy and this vault slot holds more than a stack"); return; }
+    S.p[h] = st(x.id, IT[x.id][3]); set(ref, st(x.id, x.n - IT[x.id][3])); return; }
+  if (y && cap(k, y.id) < y.n) return;
+  set(ref, y); S.p[h] = x;
+}
+function sortVault() {
+  const idx = vaultIdx().filter(i => !S.ns.has(i)), items = idx.map(i => S.v[i]).filter(Boolean);
+  const merged = {}; items.forEach(x => merged[x.id] = (merged[x.id] || 0) + x.n);
+  idx.forEach(i => S.v[i] = null);
+  const out = []; Object.keys(merged).sort((a, b) => SORTS[S.sortMode][1] * (SORTS[S.sortMode][0] === "count" ? merged[a] - merged[b] : SORTS[S.sortMode][0] === "mod" ? (mod(a) + IT[a][0]).localeCompare(mod(b) + IT[b][0]) : IT[a][0].localeCompare(IT[b][0]))).forEach(id => { let n = merged[id]; while (n > 0) { const m = Math.min(n, cap("v", id)); out.push(st(id, m)); n -= m; } });
+  out.forEach((x, j) => S.v[idx[j]] = x);
+}
+function depositAll() {
+  let moved = 0;
+  for (let i = 9; i < 36; i++) { const x = S.p[i]; if (!x || S.lock.has(i)) continue; const left = insert(vaultIdx(), "v", x); moved += x.n - left; S.p[i] = left ? st(x.id, left) : null; }
+  return moved;
+}
+function restock() {
+  let moved = 0;
+  for (let h = 0; h < 9; h++) { const x = S.p[h]; if (!x || x.n >= IT[x.id][3]) continue;
+    for (const j of vaultIdx()) { const y = S.v[j]; if (!y || y.id !== x.id) continue; const m = Math.min(IT[x.id][3] - x.n, y.n); x.n += m; moved += m; set(["v", j], st(y.id, y.n - m)); if (x.n >= IT[x.id][3]) break; } }
+  return moved;
+}
+function moveAll(ref) {
+  const x = get(ref); if (!x) return; const id = x.id; let moved = 0;
+  if (ref[0] === "v") { for (const j of vaultIdx()) { const y = S.v[j]; if (!y || y.id !== id) continue;
+      const left = insert(invIdx.filter(i => !S.lock.has(i)), "p", st(id, y.n)); moved += y.n - left; set(["v", j], st(id, left)); if (left) break; }
+    toast(`Moved ${moved} ${IT[id][0]} to your inventory`); return; }
+  for (const i of invIdx) { const y = S.p[i]; if (!y || y.id !== id || S.lock.has(i)) continue; const left = insert(vaultIdx(), "v", y); moved += y.n - left; S.p[i] = left ? st(id, left) : null; }
+  toast(`Moved ${moved} ${IT[id][0]} to the vault`);
+}
+function wheel(ref, up) {
+  const x = get(ref);
+  if (up) { if (!x) return; const one = st(x.id, 1);
+    const left = ref[0] === "v" ? insert(invIdx, "p", one) : insert(vaultIdx(), "v", one); if (!left) set(ref, st(x.id, x.n - 1)); return; }
+  if (!x) return; const other = ref[0] === "v" ? ["p", invIdx] : ["v", vaultIdx()];
+  if (x.n >= cap(ref[0], x.id)) return;
+  for (const j of other[1]) { const y = arr(other[0])[j]; if (y && y.id === x.id) { set([other[0], j], st(y.id, y.n - 1)); x.n++; return; } }
+}
+function fillExisting() {
+  let moved = 0;
+  invIdx.forEach(i => { const x = S.p[i]; if (!x || S.lock.has(i)) return; if (!S.v.some(y => y && y.id === x.id)) return;
+    const before = x.n, list = vaultIdx().filter(j => S.v[j] && S.v[j].id === x.id), left = insert(list, "v", x); moved += before - left; S.p[i] = left ? st(x.id, left) : null; });
+  return moved;
+}
+
+function bindSlots() {
+  win.querySelectorAll("[data-s]").forEach(e => {
+    const ref = e.dataset.s.split(":"); ref[1] = +ref[1];
+    e.onmouseenter = () => S.hover = ref; e.onmouseleave = () => { if (S.hover === ref) S.hover = null; };
+    e.oncontextmenu = ev => ev.preventDefault();
+    if (ref[0] === "v" || ref[0] === "p") e.addEventListener("wheel", ev => { ev.preventDefault(); wheel(ref, ev.deltaY < 0); render(); }, { passive: false });
+    e.onmousedown = ev => {
+      ev.preventDefault();
+      if (S.nosort && ref[0] === "v") { S.ns.has(ref[1]) ? S.ns.delete(ref[1]) : S.ns.add(ref[1]); render(); return; }
+      if (ev.altKey && ref[0] === "p") { S.lock.has(ref[1]) ? S.lock.delete(ref[1]) : S.lock.add(ref[1]); render(); toast(S.lock.has(ref[1]) ? "Slot locked: ⤓, Fill and Ctrl+Shift-click skip it" : "Slot unlocked"); return; }
+      if (ev.button === 2) rightClick(ref); else if (ev.shiftKey && (ev.ctrlKey || ev.metaKey)) moveAll(ref); else if (ev.shiftKey) shiftClick(ref); else leftClick(ref);
+      render(); cursorAt(ev.clientX, ev.clientY);
+    };
+  });
+}
+const cur = document.createElement("div"); cur.id = "cursor"; document.body.appendChild(cur);
+function cursorAt(x, y) { cur.style.left = x + 6 + "px"; cur.style.top = y + 6 + "px"; }
+function drawCursor() {
+  const c = S.cur; cur.style.display = c ? "block" : "none"; if (!c) return;
+  const [n, col, g] = IT[c.id]; cur.innerHTML = `<div class="it" style="background:${col}">${g}</div>${c.n > 1 ? `<span class="n">${c.n}</span>` : ""}`;
+}
+document.addEventListener("mousemove", e => cursorAt(e.clientX, e.clientY));
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (/^[1-9]$/.test(e.key) && S.hover && !S.cur) { numberKey(S.hover, +e.key - 1); render(); }
+});
+
+const MODE_COL = { Off: "#6b6b6b", In: "#3b8fe8", Out: "#f0962e", Both: "#3fb35a" };
+const MODE_TXT = { Off: "Off: nothing goes in or out", In: "In: pipes and hoppers can insert", Out: "Out: pipes can pull items out", Both: "Both: insert and pull" };
+const DIRS = ["U","D","N","S","W","E"], CW = { N: "E", E: "S", S: "W", W: "N" }, OPP = { N: "S", S: "N", E: "W", W: "E" };
+const DNAME = { U: "Up", D: "Down", N: "North", S: "South", W: "West", E: "East" };
+function relSides() { // relative name -> world dir, for a vault whose front (latch) faces S.facing
+  const f = S.facing; return { Top: "U", Bottom: "D", Front: f, Back: OPP[f], Left: CW[f], Right: OPP[CW[f]] };
+}
+function cubeSvg() {
+  const W = dbl() ? 1 : .5, c = dbl() ? [100, 84] : [100, 92], s = dbl() ? 40 : 52, ex = [0.866, 0.5], ez = [-0.866, 0.5], ey = [0, -1];
+  const P = (x, y, z) => [c[0] + (x*ex[0] + z*ez[0] + y*ey[0]) * s, c[1] + (x*ex[1] + z*ez[1] + y*ey[1]) * s];
+  const poly = pts => pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ");
+  const R = relSides(), mode = rel => S.sides[DIRS.indexOf(R[rel])];
+  const face = (rel, pts, shade) => `<polygon points="${poly(pts)}" data-rel="${rel}" class="cface" fill="${MODE_COL[mode(rel)]}" fill-opacity=".28" stroke="var(--acc)" stroke-width="${tier() === "chaotic" ? 2.2 : 1.4}"/>
+     <polygon points="${poly(pts)}" fill="#000" fill-opacity="${shade}" pointer-events="none"/>`;
+  const top = [P(-W,.5,-.5), P(W,.5,-.5), P(W,.5,.5), P(-W,.5,.5)];
+  const front = [P(-W,.5,.5), P(W,.5,.5), P(W,-.5,.5), P(-W,-.5,.5)];
+  const right = [P(W,.5,.5), P(W,.5,-.5), P(W,-.5,-.5), P(W,-.5,.5)];
+  const seam = dbl() ? `<polyline points="${poly([P(0,.5,-.5), P(0,.5,.5), P(0,-.5,.5)])}" fill="none" stroke="var(--acc)" stroke-dasharray="3 2" pointer-events="none"/>` : "";
+  const latch = [P(-.08,.12,.5), P(.08,.12,.5), P(.08,-.08,.5), P(-.08,-.08,.5)];
+  const lid = [P(-W,.22,.5), P(W,.22,.5), P(W,.22,-.5)];
+  const pips = [-.25, 0, .25].map((x, i) => { const q = P(x, .5, 0); return `<ellipse cx="${q[0]}" cy="${q[1]}" rx="5" ry="3" fill="${DYES[S.cols[i]][1]}" stroke="#0008"/>`; }).join("");
+  // arrows: [rel, face centre, normal (screen), hidden?]
+  const N = (v) => v; const add = (a, b, k) => [a[0] + b[0]*k, a[1] + b[1]*k];
+  const nrm = { Top: ey, Bottom: [0, 1], Front: ez, Back: [-ez[0], -ez[1]], Right: ex, Left: [-ex[0], -ex[1]] };
+  const ctr = { Top: P(0,.5,0), Bottom: P(0,-.5,0), Front: P(0,0,.5), Back: P(0,0,-.5), Right: P(W,0,0), Left: P(-W,0,0) };
+  const hidden = { Back: 1, Left: 1, Bottom: 1 };
+  const arrows = Object.keys(nrm).map(rel => {
+    const m = mode(rel), col = MODE_COL[m], n = nrm[rel], a = add(ctr[rel], n, s*0.45), b = add(ctr[rel], n, s*1.0), lab = add(ctr[rel], n, s*1.28);
+    const head = (tip, dir) => { const L = 9, W = 6, bx = tip[0] - dir[0]*L, by = tip[1] - dir[1]*L, px = -dir[1], py = dir[0];
+      return `<polygon points="${tip[0]},${tip[1]} ${bx + px*W},${by + py*W} ${bx - px*W},${by - py*W}" fill="${col}"/>`; };
+    const inward = [-n[0], -n[1]];
+    let g = m === "Off" ? `<text x="${b[0]}" y="${b[1] + 4}" text-anchor="middle" font-size="13" fill="${col}">✕</text>`
+      : `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col}" stroke-width="4" stroke-linecap="round" ${hidden[rel] ? 'stroke-dasharray="5 4"' : ""}/>`
+        + (m === "In" || m === "Both" ? head(a, inward) : "") + (m === "Out" || m === "Both" ? head(b, n) : "");
+    return `<g class="carrow" data-rel="${rel}">${g}<text x="${lab[0]}" y="${lab[1] + 4}" text-anchor="middle" class="clab">${rel}</text></g>`;
+  }).join("");
+  return `<svg class="cube" viewBox="0 0 200 190">${face("Top", top, 0)}${face("Front", front, .18)}${face("Right", right, .32)}
+    <polyline points="${poly(lid)}" fill="none" stroke="var(--acc2)" stroke-width="1.5" pointer-events="none"/>
+    <polygon points="${poly(latch)}" fill="var(--acc2)" pointer-events="none"/>${seam}${pips}${arrows}
+    ${dbl() ? `<text x="0" y="8" class="clab" style="font-size:8px">Double vault: one setting for both halves</text>` : ""}</svg>`;
+}
+function automationCard() {
+  const R = relSides();
+  const rows = ["Front","Back","Left","Right","Top","Bottom"].map(rel => { const d = R[rel], m = S.sides[DIRS.indexOf(d)];
+    return `<button class="srow" data-rel="${rel}"><span class="dot" style="background:${MODE_COL[m]}"></span><b>${rel}</b><span class="hint">${DNAME[d]}</span><span class="mode" style="color:${MODE_COL[m]}">${m}</span></button>`; }).join("");
+  return `<div class="card wide"><h3>AUTOMATION</h3><div class="auto">
+     ${cubeSvg()}
+     <div class="autor"><div class="hint" style="margin-bottom:4px">Click a side (on the vault or in the list) to cycle Off → In → Out → Both. Front = the latch side.</div>
+       <div class="slist">${rows}</div>
+       <div class="legend">${Object.keys(MODE_COL).map(m => `<span><i style="background:${MODE_COL[m]}"></i>${MODE_TXT[m]}</span>`).join("")}</div>
+       <div class="hint">New Team and Personal vaults start with every side on In, so pipes can't pull items out until you set a side to Out or Both.</div>
+       <div class="row"><span class="k">Filter</span><button class="pill" id="wl">${S.wlMode} · ${S.wl.filter(Boolean).length} items, ${S.wlTags.length} tags · Edit</button></div></div></div></div>`;
+}
+function wlEditor() {
+  const slots = S.wl.map((id, i) => `<div class="slot wls" data-wl="${i}">${id ? `<div class="it ghost2" style="background:${IT[id][1]}">${IT[id][2]}</div>` : ""}</div>`).join("");
+  return `<div class="modal show wlm"><div class="card" style="max-width:none"><h3>INSERT FILTER</h3>
+    <div class="row"><span class="seg">${["Allow","Block"].map(m => `<button data-wlm="${m}" class="${S.wlMode === m ? "on" : ""}">${m} list</button>`).join("")}</span>
+      <span class="hint">${S.wlMode === "Allow" ? "Pipes may only insert these. Empty = anything." : "Pipes may insert anything except these."} Hand inserts are never filtered.</span></div>
+    <div class="row"><span class="k">Tags / mods</span>${S.wlTags.map((t, i) => `<span class="chip">${t}<b data-tagx="${i}">✕</b></span>`).join("")}
+      <input class="txt" id="tagin" placeholder="#c:ores or @mekanism, then Enter" style="max-width:calc(var(--u)*110)"></div>
+    <div class="hint" style="margin-bottom:6px">
+    Drag items from JEI (right) or click a slot while holding an item. Right-click a slot to clear it. No items are used up.</div>
+    <div class="grid" style="grid-template-columns:repeat(9,auto);justify-content:center">${slots}</div>
+    <div class="foot"><button class="pill" id="wlclear">Clear all</button><span class="hint">${S.wl.filter(Boolean).length} / 18 items · ${S.wlTags.length} tags</span><button class="pill acc" id="wlclose">Done</button></div></div></div>`;
+}
+function jeiPanel() {
+  const q = (S.jq || "").toLowerCase();
+  const ids = Object.keys(IT).filter(id => IT[id][0].toLowerCase().includes(q));
+  $("#jei").innerHTML = `<div class="jeihead">JEI (mock) · search synced with the vault</div><div class="jeigrid">${ids.map(id => `<div class="slot jeit" draggable="true" data-jei="${id}" title="${IT[id][0]}"><div class="it" style="background:${IT[id][1]}">${IT[id][2]}</div></div>`).join("")}</div>
+    <input class="jeiq" id="jq" placeholder="JEI search" value="${S.jq || ""}">`;
+  document.querySelectorAll("[data-jei]").forEach(e => e.ondragstart = ev => { ev.dataTransfer.setData("text/plain", e.dataset.jei); ev.dataTransfer.effectAllowed = "copy"; });
+  const jq = $("#jq"); jq.oninput = () => { S.jq = jq.value; S.query = jq.value; render(); const p = jq.selectionStart; jeiPanel(); const n = $("#jq"); n.focus(); n.setSelectionRange(p, p); };
+}
+function bindWl() {
+  document.querySelectorAll("[data-wl]").forEach(e => {
+    const i = +e.dataset.wl;
+    e.ondragover = ev => { ev.preventDefault(); e.classList.add("over"); };
+    e.ondragleave = () => e.classList.remove("over");
+    e.ondrop = ev => { ev.preventDefault(); const id = ev.dataTransfer.getData("text/plain"); if (!IT[id]) return;
+      if (S.wl.includes(id)) { toast(`${IT[id][0]} is already on the list`); render(); return; } S.wl[i] = id; render(); };
+    e.oncontextmenu = ev => { ev.preventDefault(); S.wl[i] = null; render(); };
+    e.onmousedown = ev => { if (ev.button !== 0) return; ev.stopPropagation(); if (!S.cur) return; if (S.wl.includes(S.cur.id)) { toast("Already on the list"); return; } S.wl[i] = S.cur.id; render(); };
+  });
+}
+function settingsPage(cols, rows) {
+  return `<div class="settings" style="width:calc(var(--u)*${cols*18});min-height:calc(var(--u)*${rows*18})">
+   <div class="card"><h3>CHANNEL</h3>
+     <div class="row"><span class="k">Name</span><input class="txt" id="nm" placeholder="Name this channel" value="${S.name}"><button class="pill acc" id="setnm">Set</button></div>
+     <div class="row" style="margin-bottom:calc(var(--u)*9)"><span class="k">Colours</span>${S.cols.map((c,i)=>`<div class="swatch" data-c="${i}" style="background:${DYES[c][1]}"><span>${DYES[c][0]}</span></div>`).join("")}</div>
+     <div class="row"><span class="k">Scope</span><span class="seg">${["Public","Team","Personal"].map((s,i)=>`<button data-scope="${i}" class="${S.scope===i?"on":""}">${s}</button>`).join("")}</span><span class="owner">${["Anyone","Team: Dragonforge","Owner: Eli"][S.scope]}</span></div>
+     <div class="hint">Colours and scope move this vault to another channel. Items never move.</div></div>
+   <div class="card"><h3>SCREEN</h3><div class="toggles" style="grid-template-columns:1fr">
+     ${[["craft","Crafting grid (3x3)"],["mem","Slot memory"],["showName","Channel name in title"],["showViewers","Show who else is viewing"],["status","Status line"],["toasts","Pop-up hints"],["light","Light theme"]]
+       .map(([k,l])=>`<label><div class="sw ${S[k]?"on":""}" data-t="${k}"></div>${l}</label>`).join("")}</div></div>
+   ${automationCard()}
+   <div class="card wide"><h3>UPGRADE CARDS</h3>${cardsRow()}${cardPanel()}</div>
+   <div class="card wide"><h3>VAULTS ON THIS CHANNEL</h3>
+     <div class="hint" style="margin-bottom:4px">Only ${tierName()}s with these colours and scope share this channel.</div><div class="vlist">${[["This vault","Overworld","120, 64, -40",1],["Mine outpost","Overworld","-912, 12, 305",0],["Nether hub","The Nether","41, 70, 12",0],["Farm","Overworld","388, 70, 96",0],["End island","The End","1020, 60, -14",0],["Mekanism lab","Overworld","64, 40, -220",0],["Spawn shop","Overworld","0, 72, 0",0]].map(([n,d,c,me]) =>
+       `<div class="vrow"><b>${n}</b><span class="hint">${d} · ${c}</span><span class="hint">${tierName()}</span>${me ? `<span class="tag">you are here</span>` : `<button class="pill" data-ping="${n}">Ping</button>`}</div>`).join("")}</div>
+   </div>
+   <div class="foot wide" style="grid-column:1/-1"><span>
+       <button class="pill" id="copy">Copy settings</button> <button class="pill" id="paste" ${S.clip ? "" : "disabled"}>Paste settings</button></span>
+     <span><span class="hint">Reset keeps colours, scope, name and items. </span><button class="pill danger" id="reset">Reset to defaults</button></span></div>
+  </div>`;
+}
+
+function render() {
+  const L = layout(), cols = L.cols, rows = L.rows; if (S.pg >= L.pages) S.pg = 0;
+  win.classList.toggle("tex", $("#skin").value === "forged");
+  win.dataset.tier = $("#tier").value; win.classList.toggle("light", S.light);
+  document.documentElement.style.setProperty("--u", $("#scale").value + "px");
+  const g = vaultGrid(cols, rows, S.pg * cols * rows); const used = window.used(); const size = chanSize();
+  const tabs = "";
+  const title = (S.showName && S.name) ? `${S.name}<small>${tierName()}${dbl() ? " · double" : ""}</small>` : tierName() + (dbl() ? " · double" : "");
+  const main = S.page === "settings" ? settingsPage(cols, L.view) : (L.rows > L.view ? `<div class="gscroll" style="max-height:calc(var(--u)*${L.view * 18 + 10})">${g.html}</div><div class="hint">Double vault: ${size} slots · scroll for more</div>` : g.html);
+  win.innerHTML = `
+   <div class="head"><div class="tbox"><div class="title">${title}<span class="pips">${S.cols.map(c=>`<i class="pip" style="background:${DYES[c][1]};color:${DYES[c][1]}"></i>`).join("")}</span></div>
+     ${S.showViewers ? `<div class="viewers" title="Also viewing: Alex, Kai"><span class="head" style="background:#c98b4a"></span><span class="head" style="background:#4a8bc9"></span>2 viewing</div>` : ""}
+     <div class="hfill" data-tip="${used} / ${size} slots used · up to ${(64*stackMult()).toLocaleString()} per slot (stack card x${stackMult()}) · ${Math.round(used*100/size)}%"><i style="width:${used*100/size}%"></i></div></div>
+     <label class="search"><svg viewBox="0 0 16 16"><path d="M6.5 1a5.5 5.5 0 0 1 4.4 8.8l3.6 3.6-1.4 1.4-3.6-3.6A5.5 5.5 0 1 1 6.5 1zm0 2a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>
+       <input id="q" list="recent" placeholder="Search  ·  @mod  #tag" value="${S.query}"><datalist id="recent">${S.recent.map(r => `<option value="${r}">`).join("")}</datalist>${S.query ? `<span class="hits">${g.hits}</span>` : ""}</label></div>
+   <div class="body"><div>${main}</div>
+     <div class="btns">
+       <div class="btn ${S.page==="settings"?"on":""}" id="b-set" data-tip="Settings">⚙</div>
+       ${S.page==="grid" ? `<div class="btn" id="b-sort" data-tip="Sort: ${SORTS[S.sortMode][2]} (right-click: change)">⇅<span class="badge">${SORTS[S.sortMode][3]}</span>
+         ${S.sortMenu ? `<div class="smenu">${SORTS.map((o, i) => `<div class="sopt ${S.sortMode === i ? "on" : ""}" data-sort="${i}">${o[2]}</div>`).join("")}</div>` : ""}</div>
+       <div class="btn" id="b-fill" data-tip="Fill existing stacks">⇪</div>
+       <div class="btn" id="b-dep" data-tip="Move inventory to the vault (hotbar and locked slots stay)">⤓</div>
+       <div class="btn" id="b-rest" data-tip="Restock hotbar from the vault">⤒</div>
+       <div class="btn ${S.nosort?"on":""}" id="b-ns" data-tip="Pin slots: never sorted, pipes never pull from them">📌</div>` : ""}
+     </div></div>
+   ${S.status ? `<div class="status">Shift-click moves a stack. A slot gives one stack at a time.</div>` : ""}
+   ${lower()}
+   <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+   <div class="toast" id="toast"></div>
+   ${S.wlOpen ? wlEditor() : ""}
+   <div class="modal" id="modal"><div class="card"><h3>RESET TO DEFAULTS?</h3>
+     <div>Sides, export, whitelist and screen options go back to defaults.<br>Colours, scope, name and items stay.</div>
+     <div class="foot"><button class="pill" id="no">Cancel</button><button class="pill danger" id="yes">Reset</button></div></div></div>`;
+  const q = $("#q"); q.oninput = () => { S.query = q.value; S.jq = S.query.replace(/^[@#]/, ""); jeiPanel(); const p = q.selectionStart; render(); const n = $("#q"); n.focus(); n.setSelectionRange(p, p); };
+  q.onkeydown = ev => { if (ev.key === "Enter" && q.value.trim()) { S.recent = [q.value.trim(), ...S.recent.filter(r => r !== q.value.trim())].slice(0, 5); render(); } };
+  bind();
+}
+
+function bind() {
+  const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
+  on("b-set", () => { S.page = S.page === "settings" ? "grid" : "settings"; render(); });
+  on("b-sort", () => { if (S.sortMenu) return; sortVault(); render(); toast(`Sorted: ${SORTS[S.sortMode][2]} (pinned slots skipped)`); });
+  document.querySelectorAll("[data-sort]").forEach(e => e.onclick = ev => { ev.stopPropagation(); S.sortMode = +e.dataset.sort; S.sortMenu = false; sortVault(); render(); toast(`Sorted: ${SORTS[S.sortMode][2]}`); });
+  document.querySelectorAll("[data-pg]").forEach(e => e.onclick = () => { S.pg = +e.dataset.pg; render(); });
+  on("b-dep", () => { const m = depositAll(); render(); toast(m ? `Moved ${m} items to the vault; hotbar kept` : "Nothing to move"); });
+  on("b-rest", () => { const m = restock(); render(); toast(m ? `Topped up hotbar with ${m} items` : "Hotbar already full"); });
+  { const b = document.getElementById("b-sort"); if (b) b.oncontextmenu = ev => { ev.preventDefault(); S.sortMenu = !S.sortMenu; render(); }; }
+  on("b-fill", () => { const m = fillExisting(); render(); toast(m ? `Moved ${m} items into existing stacks` : "Nothing to fill"); });
+  on("b-ns", () => { S.nosort = !S.nosort; render(); toast(S.nosort ? "Click vault slots to pin them: sort and pipes leave them alone" : "Pin edit off"); });
+  on("setnm", () => { S.name = $("#nm").value.trim(); render(); toast(S.name ? "Channel named" : "Name cleared"); });
+  on("wl", () => { S.wlOpen = true; render(); });
+  on("wlclose", () => { S.wlOpen = false; render(); });
+  on("wlclear", () => { S.wl = Array(18).fill(null); render(); });
+  on("copy", () => { S.clip = structuredClone({ sides: S.sides, wl: S.wl, wlMode: S.wlMode, wlTags: S.wlTags, craft: S.craft, mem: S.mem, status: S.status, toasts: S.toasts, light: S.light }); render(); toast("Settings copied: sides, filter, screen options"); });
+  on("paste", () => { if (!S.clip) return; Object.assign(S, structuredClone(S.clip)); render(); toast("Settings pasted (colours, scope and name untouched)"); });
+  document.querySelectorAll("[data-ping]").forEach(e => e.onclick = () => toast(`${e.dataset.ping} shimmers for 10 s`));
+  document.querySelectorAll("[data-wlm]").forEach(e => e.onclick = () => { S.wlMode = e.dataset.wlm; render(); });
+  document.querySelectorAll("[data-tagx]").forEach(e => e.onclick = () => { S.wlTags.splice(+e.dataset.tagx, 1); render(); });
+  { const t = document.getElementById("tagin"); if (t) t.onkeydown = ev => { if (ev.key !== "Enter") return; const v = t.value.trim();
+      if (!/^[#@]\S+$/.test(v)) { toast("Start with # for a tag or @ for a mod"); return; } if (!S.wlTags.includes(v)) S.wlTags.push(v); render(); const n = document.getElementById("tagin"); n && n.focus(); }; }
+  on("reset", () => $("#modal").classList.add("show"));
+  on("no", () => $("#modal").classList.remove("show"));
+  on("yes", () => { Object.assign(S, structuredClone(DEF)); S.sides = Array(6).fill(S.scope ? "In" : "Both"); render(); toast("Defaults restored"); });
+  document.querySelectorAll("[data-t]").forEach(e => e.onclick = () => { const k = e.dataset.t; S[k] = !S[k]; render(); });
+  document.querySelectorAll("[data-scope]").forEach(e => e.onclick = () => { S.scope = +e.dataset.scope; render(); toast("Would ask: leave this channel (30 items)?"); });
+  document.querySelectorAll("[data-rel]").forEach(e => e.onclick = () => { const m = ["Off","In","Out","Both"], i = DIRS.indexOf(relSides()[e.dataset.rel]); S.sides[i] = m[(m.indexOf(S.sides[i]) + 1) % 4]; render(); });
+  document.querySelectorAll("[data-side]").forEach(e => e.onclick = () => { const m = ["Off","In","Out","Both"]; const i = +e.dataset.side; S.sides[i] = m[(m.indexOf(S.sides[i]) + 1) % 4]; render(); });
+  document.querySelectorAll("[data-c]").forEach(e => e.onclick = ev => { const i = +e.dataset.c; S.cols[i] = (S.cols[i] + (ev.shiftKey ? 15 : 1)) % 16; render(); });
+  document.querySelectorAll("[data-card]").forEach(e => { e.onmousedown = ev => { ev.preventDefault(); cardClick(+e.dataset.card, ev); render(); cursorAt(ev.clientX, ev.clientY); }; e.oncontextmenu = ev => ev.preventDefault(); });
+  on("ctake", () => { takeOut(S.cardSel); render(); });
+  on("cclose", () => { S.cardSel = null; render(); });
+  const V = S.cardCfg.c_void;
+  document.querySelectorAll("[data-vmode]").forEach(e => e.onclick = () => { V.mode = e.dataset.vmode; render(); });
+  document.querySelectorAll("[data-vq]").forEach(e => e.onclick = () => { V[e.dataset.vq] = !V[e.dataset.vq]; render(); });
+  document.querySelectorAll("[data-vtagx]").forEach(e => e.onclick = () => { V.tags.splice(+e.dataset.vtagx, 1); render(); });
+  { const t = document.getElementById("vtagin"); if (t) t.onkeydown = ev => { if (ev.key !== "Enter") return; const v = t.value.trim();
+      if (!/^[#@]\S+$/.test(v)) { toast("Start with # for a tag or @ for a mod"); return; } if (!V.tags.includes(v)) V.tags.push(v); render(); document.getElementById("vtagin")?.focus(); }; }
+  document.querySelectorAll("[data-tray]").forEach(e => e.onmousedown = ev => { ev.preventDefault(); const j = +e.dataset.tray, x = V.tray[j];
+      if (!x) return; if (S.cur) { toast("Empty your hand first"); return; } S.cur = st(x, 1); V.tray[j] = null; render(); cursorAt(ev.clientX, ev.clientY); toast(`${IT[x][0]} taken back`); });
+  document.querySelectorAll("[data-pw]").forEach(e => e.onclick = () => { S.power = e.dataset.pw; render(); });
+  document.querySelectorAll("[data-here]").forEach(e => e.onclick = () => { S.cardCfg[S.cards[S.cardSel]].here = e.dataset.here === "1"; render(); });
+  document.querySelectorAll("[data-vl]").forEach(e => { const j = +e.dataset.vl, L = () => S.cardCfg.c_void.list;
+    e.ondragover = ev => { ev.preventDefault(); e.classList.add("over"); }; e.ondragleave = () => e.classList.remove("over");
+    e.ondrop = ev => { ev.preventDefault(); const id = ev.dataTransfer.getData("text/plain"); if (IT[id] && !L().includes(id)) L()[j] = id; render(); };
+    e.oncontextmenu = ev => { ev.preventDefault(); L()[j] = null; render(); };
+    e.onmousedown = ev => { if (ev.button || !S.cur) return; if (!L().includes(S.cur.id)) L()[j] = S.cur.id; render(); }; });
+  bindSlots(); bindWl(); drawCursor();
+}
+["tier","scale","double","skin"].forEach(id => $("#"+id).onchange = render);
+$("#facing").onchange = () => { S.facing = $("#facing").value; render(); };
+jeiPanel();
+render();
+</script>
+</body>
+</html>

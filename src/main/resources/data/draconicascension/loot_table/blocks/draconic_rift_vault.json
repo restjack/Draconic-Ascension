@@ -16,7 +16,8 @@
             {
               "function": "minecraft:copy_components",
               "include": [
-                "draconicascension:rift_vault_data"
+                "draconicascension:rift_vault_data",
+                "minecraft:custom_name"
               ],
               "source": "block_entity"
             }

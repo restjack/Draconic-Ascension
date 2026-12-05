@@ -1,18 +1,13 @@
 package dev.restjack.draconicascension.vault.client;
 
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiEntityRenderer;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
-import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
-import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.SliderState;
 import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
@@ -20,9 +15,10 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGu
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
-import dev.restjack.draconicascension.ScreenKit;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Position;
 import dev.restjack.draconicascension.vault.RiftVaults;
 import dev.restjack.draconicascension.vault.VaultClientConfig;
+import dev.restjack.draconicascension.vault.VaultInventoryOps;
 import dev.restjack.draconicascension.vault.VaultKey;
 import dev.restjack.draconicascension.vault.VaultLayout;
 import dev.restjack.draconicascension.vault.VaultLogic;
@@ -30,192 +26,171 @@ import dev.restjack.draconicascension.vault.VaultMenu;
 import dev.restjack.draconicascension.vault.VaultNetwork;
 import dev.restjack.draconicascension.vault.VaultSearch;
 import dev.restjack.draconicascension.vault.VaultSlot;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Position;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import dev.restjack.draconicascension.vault.VaultSort;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.Font;
-import net.minecraft.core.Direction;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
-import static dev.restjack.draconicascension.vault.VaultLayout.BUTTON;
-import static dev.restjack.draconicascension.vault.VaultLayout.CRAFT_H;
-import static dev.restjack.draconicascension.vault.VaultLayout.CRAFT_W;
-import static dev.restjack.draconicascension.vault.VaultLayout.CRAFT_X;
-import static dev.restjack.draconicascension.vault.VaultLayout.GRID_X;
-import static dev.restjack.draconicascension.vault.VaultLayout.GRID_Y;
 
 /**
- * Rift Vault screen (job 19). Run 2c: sized from the channel, like Draconic's 260-slot chest, so every slot shows at
- * once: Drake 60 = 15x4, Wyvern 90 = 15x6, Draconic 135 = 15x9, Chaotic 180 = 18x10 ({@link VaultLogic#grid}). Beside the
- * grid: the channel box, then a column of buttons (settings, sort, fill existing stacks, the crafting 3x3, the two slot
- * tools, the channel box toggle). Run 2e: the "i" button hides the channel box (each player's own CLIENT setting,
- * {@link VaultClientConfig}); the window is then narrower and hovering "i" shows the same lines. Positions come from
- * {@link VaultLayout}. Below: the status line, the player's inventory and the crafting 3x3. The rows scroll (bar and mouse wheel)
- * only when the window doesn't fit at the current GUI scale; a resize lays it out again. The settings tab covers the
- * grid and the channel box. Style rule: a tooltip on every control, a status message on every click, toggles green
- * when on and grey with a red corner when off.
- * <p>
- * Rule A: settings change only when the screen was opened at the vault. Opened remotely, the settings tab says so and
- * shows no controls; the server refuses such changes anyway.
- * <p>
- * Search (in the header) is a view filter: slots that don't match are dimmed, nothing moves. The slot tools make a
- * click on a slot toggle its memory or no-sort mark instead of moving items. The settings tab has the vault's insert
- * whitelist (18 boxes).
+ * Rift Vault screen (job 19). Run 2f redesign ("Forged" skin, docs/jobs/19-run-2f-2g.md, positions from
+ * {@link VaultLayout}):
+ * <ul>
+ *     <li>Header: the channel name (or the tier) with three colour dots, the tier in the accent colour under it, a thin
+ *     fill bar (tooltip: slots used, per-slot limit, multiplier, percent), the others viewing, the search box (search
+ *     icon, tier-coloured border, glow when focused, hit count; synced both ways with JEI's search; Enter saves it, the
+ *     last 5 drop down while the box is focused and empty).</li>
+ *     <li>The grid at full width (the info panel is gone) and 6 buttons: Settings, Sort (right-click: the order menu;
+ *     the badge shows the order), Fill existing, Deposit, Restock, Pin (lights in the tier colour while on).</li>
+ *     <li>Messages are pop-up hints at the bottom (about 2 s), or the status line, by the player's choice.</li>
+ *     <li>The player area as in survival: armour, model, offhand, 3x9 and hotbar; the crafting 3x3 on the right.</li>
+ *     <li>Clicks: Ctrl+Shift-click moves every stack of that item; the wheel over a slot sends one item across (up) or
+ *     pulls one back (down), over the scroll bar, a gap, or with Shift it scrolls; Alt-click locks a player slot.</li>
+ * </ul>
+ * The settings page ({@link VaultSettingsPage}) covers the grid. Rule A: settings change only when the screen was
+ * opened at the vault (the server checks again).
  */
 public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
-    private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift_vault");
-    private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE;
-    private static final Direction[] SIDE_ORDER = {Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
-    /** Screen export only (set before the screen is built): lay out as if the window were this size, to show the scrolling fallback. */
+    static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift_vault");
+    /** Screen export only (set before the screen is built): lay out as if the window were this size. */
     private int[] forcedScreen;
 
-    private VaultMenu menu;
+    VaultMenu menu;
     private ModularGui gui;
     private VaultLogic.Grid grid = new VaultLogic.Grid(VaultLogic.COLUMNS, 1, 1);
-    private VaultLayout.Layout lay = VaultLayout.of(grid, true, false, false);
-    private int width = 320, height = 240;
-    /** Show the channel box: the player's own setting, read when the screen is made (screen export sets it after). */
-    private boolean info = VaultClientConfig.showInfo();
-    private Supplier<Component> flash;
-    private long flashUntil;
-    private boolean settings;
-    private String nameText = "";
-    /** Slot tools: a click on a slot toggles its memory or no-sort instead of moving items. */
-    private enum Tool {NONE, MEMORY, NO_SORT}
-    private Tool tool = Tool.NONE;
-    private boolean craft, whitelistView;
+    VaultLayout.Layout lay = VaultLayout.of(grid, 0, false, false);
+    boolean settings;
+    boolean craft = VaultClientConfig.craft();
+    /** Pin mode: a click on a vault slot pins or unpins it (the Pin button). */
+    boolean pinMode;
+    boolean sortMenu;
     private String query = "";
     private VaultSearch.Query parsed = VaultSearch.EMPTY;
     private final Map<ItemResource, Boolean> matchCache = new HashMap<>();
+    private GuiTextField searchField;
+    /** Two-way JEI sync: the text both showed after the last sync. */
+    private String lastSynced = "";
+    /** Messages: the newest first, each with the time it came. */
+    private final Deque<Message> messages = new ArrayDeque<>();
+    private long lastServerMessage;
+    private VaultSettingsPage settingsPage;
+
+    record Message(Component text, long at) {}
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
         GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-        GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-        Constraints.bind(bg, root.getContentElement());
+        GuiElement<?> content = root.getContentElement();
+        Background bg = new Background(content);
+        bg.constrain(LEFT, match(content.get(LEFT))).constrain(TOP, match(content.get(TOP)))
+                .constrain(WIDTH, match(content.get(WIDTH))).constrain(HEIGHT, match(content.get(HEIGHT)));
         return root;
     }
 
-    private void show(Component c) {
-        show(() -> c);
-    }
-
-    private void show(Supplier<Component> c) {
-        flash = c;
-        flashUntil = System.currentTimeMillis() + 2500;
-    }
-
-    private static MutableComponent tr(String key, Object... args) {
+    static MutableComponent tr(String key, Object... args) {
         return TOOLKIT.translate(key, args);
     }
 
-    private VaultMenu.View view() {
+    VaultMenu.View view() {
         return menu.view;
     }
 
-    private boolean controls() {
+    int tier() {
+        return view().tier();
+    }
+
+    boolean controls() {
         return VaultLogic.showsControl(VaultLogic.Change.NAME, menu.atBlock);
+    }
+
+    // ------------------------------------------------------------------ messages
+
+    /** A click's answer: a pop-up hint and the status line (whichever the player shows). */
+    void show(Component c) {
+        messages.addFirst(new Message(c, System.currentTimeMillis()));
+        while (messages.size() > 4) messages.removeLast();
+    }
+
+    /** The newest message still on screen (pop-ups last about 2 s, the status line keeps one for 5 s). */
+    @Nullable Message latest(long keepMs) {
+        Message m = messages.peekFirst();
+        return m != null && System.currentTimeMillis() - m.at() < keepMs ? m : null;
     }
 
     // ------------------------------------------------------------------ layout
 
-    /** Works out the grid for this window and GUI scale, and the window's size and parts ({@link VaultLayout}). */
     private void layout() {
         int sw = forcedScreen != null ? forcedScreen[0] : gui.scaledScreenWidth();
         int sh = forcedScreen != null ? forcedScreen[1] : gui.scaledScreenHeight();
-        // the window is never narrower than 15 columns' worth (the settings tab), so only wider grids give way;
-        // counted with the channel box's room while the settings tab may need it, so the grid doesn't change under it
-        int maxCols = VaultLayout.maxColumns(sw, info || settings);
-        grid = VaultLogic.grid(menu.slotCount, maxCols, VaultLayout.maxRows(sh));
+        boolean status = VaultClientConfig.statusLine();
+        grid = VaultLogic.grid(menu.slotCount, VaultLayout.maxColumns(sw), VaultLayout.maxRows(sh, status));
         menu.columns = grid.columns();
         menu.visibleRows = grid.visibleRows();
         menu.scroll = Math.max(0, Math.min(grid.maxScroll(), menu.scroll));
-        lay = VaultLayout.of(grid, info, settings, craft);
-        width = lay.width();
-        height = lay.height();
-        gui.initStandardGui(width, height);
+        int band = Math.max(VaultLayout.SIDE_H, grid.visibleRows() * 18);
+        lay = VaultLayout.of(grid, settings ? VaultLayout.settingsH(band, sh, status) : 0, status, craft);
+        gui.initStandardGui(lay.width(), lay.height());
     }
 
-    /** Lays the window out again after a toggle that changes its size (channel box, settings tab, crafting 3x3). */
-    private void relayout() {
+    /** Lays the window out again after a change of its size (settings page, crafting grid, status line). */
+    void relayout() {
         layout();
         gui.getRoot().clearGeometryCache();
     }
 
-    private static double x(VaultLayout.Rect r) {
-        return r == null ? 0 : r.x();
-    }
-
-    private static <E extends GuiElement<?>> E place(E e, GuiElement<?> parent, double x, double y, double w, double h) {
-        e.constrain(LEFT, relative(parent.get(LEFT), x)).constrain(TOP, relative(parent.get(TOP), y))
-                .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
+    static <E extends GuiElement<?>> E at(E e, GuiElement<?> parent, Supplier<VaultLayout.Rect> rect) {
+        e.constrain(LEFT, relative(parent.get(LEFT), () -> (double) rect.get().x())).constrain(TOP, relative(parent.get(TOP), () -> (double) rect.get().y()))
+                .constrain(WIDTH, dynamic(() -> (double) rect.get().w())).constrain(HEIGHT, dynamic(() -> (double) rect.get().h()));
         return e;
     }
 
-    /** Placed by the layout: each value is read again when the window is laid out anew (a resize). */
-    private static <E extends GuiElement<?>> E at(E e, GuiElement<?> parent, Supplier<Double> x, Supplier<Double> y, Supplier<Double> w, Supplier<Double> h) {
-        e.constrain(LEFT, relative(parent.get(LEFT), x)).constrain(TOP, relative(parent.get(TOP), y))
-                .constrain(WIDTH, dynamic(w)).constrain(HEIGHT, dynamic(h));
-        return e;
-    }
-
-    private static Supplier<Double> d(double v) {
-        return () -> v;
-    }
+    private static final VaultLayout.Rect NONE = new VaultLayout.Rect(0, 0, 0, 0);
 
     @Override
-    public void buildGui(ModularGui gui, ContainerScreenAccess<VaultMenu> screenAccess) {
+    public void buildGui(ModularGui gui, ContainerScreenAccess<VaultMenu> access) {
         this.gui = gui;
-        menu = screenAccess.getMenu();
+        menu = access.getMenu();
+        menu.craftShown = craft;
         layout();
         gui.onResize(this::layout);
-        nameText = view().name();
         GuiElement<?> root = gui.getRoot();
-        Component title = gui.getGuiTitle();
 
-        // Header: title, search, theme.
-        at(new Label(root, () -> title, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text), root, d(GRID_X), d(4),
-                () -> (double) lay.title().w(), d(10))
-                .setTooltip(() -> List.of(title.copy(), tr("title.info").withStyle(ChatFormatting.GRAY)));
-        GuiTextField.TextField search = TOOLKIT.createTextField(root);
-        at(search.container(), root, () -> (double) lay.search().x(), d(2), d(VaultLayout.SEARCH_W), d(12));
-        search.field().setMaxLength(64).setSuggestion(tr("search.hint"))
-                .setTextState(TextState.create(() -> query, this::setQuery));
-        search.container().setTooltip(() -> List.of(tr("search"), tr("search.info").withStyle(ChatFormatting.GRAY),
-                tr("search.info2").withStyle(ChatFormatting.DARK_GRAY)));
-        GuiButton theme = ScreenKit.themeButton(TOOLKIT, root, this::show);
-        at(theme, root, () -> (double) lay.theme().x(), d(3), d(12), d(12));
+        at(new Header(root), root, () -> new VaultLayout.Rect(0, 0, lay.width(), VaultLayout.GRID_Y - 2));
+        buildSearch(root);
 
-        // Grid: one element per channel slot, placed from the grid (columns, scroll); rows off screen are hidden and take no clicks.
+        // Grid: one element per channel slot; rows off screen are hidden and take no clicks.
         for (int i = 0; i < menu.slotCount; i++) {
             int slot = i;
-            GuiSlots one = new GuiSlots(root, screenAccess, menu.vault, slot, 1, 1)
-                    .setSlotTexture(st -> BCGuiTextures.getThemed("slot"))
+            GuiSlots one = new GuiSlots(root, access, menu.vault, slot, 1, 1)
+                    .setSlotTexture(st -> VaultSkin.slot())
                     .setSlotOverlay(this::slotOverlay)
                     .setEnabled(() -> !settings && visible(slot));
-            one.constrain(LEFT, relative(root.get(LEFT), () -> (double) (GRID_X + slot % grid.columns() * 18)))
-                    .constrain(TOP, relative(root.get(TOP), () -> (double) (GRID_Y + (grid.row(slot) - menu.scroll) * 18)));
+            one.constrain(LEFT, relative(root.get(LEFT), () -> (double) (lay.grid().x() + slot % grid.columns() * 18)))
+                    .constrain(TOP, relative(root.get(TOP), () -> (double) (lay.grid().y() + (grid.row(slot) - menu.scroll) * 18)));
         }
-        at(new GridWheel(root), root, d(GRID_X), d(GRID_Y), () -> (double) (grid.columns() * 18), () -> (double) (grid.visibleRows() * 18))
-                .setEnabled(() -> !settings);
-
         var bar = TOOLKIT.vanillaScrollBar(root, Axis.Y);
-        at(bar.container(), root, () -> (double) (GRID_X + grid.columns() * 18 + 2), d(GRID_Y), d(8), () -> (double) (grid.visibleRows() * 18));
+        at(bar.container(), root, () -> lay.bar() == null ? NONE : lay.bar());
         bar.container().setEnabled(() -> !settings && grid.scrolls());
         bar.slider().setSliderState(SliderState.forScrollBar(() -> grid.maxScroll() == 0 ? 0D : menu.scroll / (double) grid.maxScroll(),
                 p -> menu.scroll = (int) Math.round(Math.max(0, Math.min(1, p)) * grid.maxScroll()),
@@ -223,75 +198,35 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         bar.container().setTooltip(() -> List.of(tr("scroll"), tr("scroll.info", menu.scroll + 1, Math.min(grid.rows(), menu.scroll + grid.visibleRows()),
                 grid.rows()).withStyle(ChatFormatting.GRAY), tr("scroll.why").withStyle(ChatFormatting.DARK_GRAY)));
 
-        // Beside the grid: the channel box (unless hidden), then the buttons.
-        InfoBox box = new InfoBox(root);
-        at(box, root, () -> x(lay.infoRect()), d(GRID_Y), d(VaultLayout.INFO_W), () -> (double) lay.topH());
-        box.setEnabled(() -> lay.info());
+        at(new Buttons(root), root, () -> lay.buttons());
 
-        GuiButton tab = TOOLKIT.createFlat3DButton(root, () -> Component.literal(settings ? "▦" : "⚙"))
-                .setTooltip(() -> List.of(tr(settings ? "tab.grid" : "tab.settings"), tr("tab.info").withStyle(ChatFormatting.GRAY)))
-                .onPress(() -> {
-                    settings = !settings;
-                    whitelistView = false;
-                    menu.gridHidden = settings;
-                    relayout();
-                    show(tr(settings ? "tab.settings.done" : "tab.grid.done"));
-                });
-        button(tab, root, 0);
-        GuiButton sort = TOOLKIT.createFlat3DButton(root, () -> Component.literal("↕"))
-                .setTooltip(() -> List.of(tr("sort"), tr("sort.info").withStyle(ChatFormatting.GRAY), tr("sort.info2").withStyle(ChatFormatting.DARK_GRAY)))
-                .onPress(() -> {
-                    menu.sendPacketToServer(VaultMenu.PKT_SORT, b -> {});
-                    show(tr("sort.sent"));
-                });
-        sort.setEnabled(() -> !settings);
-        button(sort, root, 1);
-        GuiButton fill = TOOLKIT.createFlat3DButton(root, () -> Component.literal("⇧"))
-                .setTooltip(() -> List.of(tr("fill"), tr("fill.info").withStyle(ChatFormatting.GRAY)))
-                .onPress(() -> {
-                    menu.sendPacketToServer(VaultMenu.PKT_FILL, b -> {});
-                    show(tr("fill.sent"));
-                });
-        fill.setEnabled(() -> !settings);
-        button(fill, root, 2);
-        GuiButton craftB = labelToggle(root, "#", () -> craft, () -> {
-            craft = !craft;
-            menu.craftShown = craft;
-            relayout();
-            show(tr(craft ? "craft.on" : "craft.off"));
-        }, "craft");
-        craftB.setEnabled(() -> !settings);
-        button(craftB, root, 3);
-        GuiButton mem = labelToggle(root, "◆", () -> tool == Tool.MEMORY, () -> setTool(Tool.MEMORY), "memory");
-        mem.setEnabled(() -> !settings);
-        button(mem, root, 4);
-        GuiButton ns = labelToggle(root, "✕", () -> tool == Tool.NO_SORT, () -> setTool(Tool.NO_SORT), "no_sort");
-        ns.setEnabled(() -> !settings);
-        button(ns, root, 5);
-        // Run 2e: show or hide the channel box; while hidden, hovering this shows the box's lines.
-        GuiButton infoB = labelToggle(root, "i", () -> info, () -> {
-            info = !info;
-            VaultClientConfig.setShowInfo(info);
-            relayout();
-            show(tr(info ? "info_panel.on" : "info_panel.off"));
-        }, "info_panel");
-        infoB.setTooltip(this::infoButtonTooltip);
-        infoB.setEnabled(() -> !settings);
-        button(infoB, root, 6);
+        settingsPage = new VaultSettingsPage(this, root);
+        at(settingsPage.container(), root, () -> lay.settings());
+        settingsPage.container().setEnabled(() -> settings);
 
-        buildSettings(root);
+        // Player area: armour, model, offhand, 3x9, hotbar; the crafting 3x3.
+        at(new InvLabel(root), root, () -> lay.invLabel());
+        GuiSlots armour = new GuiSlots(root, access, menu.armor, 1).setSlotTexture(st -> VaultSkin.slot()).setEmptyIconI(i -> GuiSlots.ARMOR_SLOTS[i]);
+        armour.constrain(LEFT, relative(root.get(LEFT), () -> (double) lay.armour().x())).constrain(TOP, relative(root.get(TOP), () -> (double) lay.armour().y()));
+        if (Minecraft.getInstance().player != null) {
+            GuiEntityRenderer model = new GuiEntityRenderer(root).setEntity(Minecraft.getInstance().player).setTrackMouse(true);
+            at(model, root, () -> new VaultLayout.Rect(lay.model().x() + 6, lay.model().y() + 4, lay.model().w() - 12, lay.model().h() - 8));
+        }
+        GuiSlots off = GuiSlots.singleSlot(root, access, menu.offhand).setSlotTexture(st -> VaultSkin.slot()).setEmptyIcon(GuiSlots.OFF_HAND_SLOT);
+        off.constrain(LEFT, relative(root.get(LEFT), () -> (double) lay.offhand().x())).constrain(TOP, relative(root.get(TOP), () -> (double) lay.offhand().y()));
+        GuiSlots main = new GuiSlots(root, access, menu.main, 9).setSlotTexture(st -> VaultSkin.slot()).setSlotOverlay(this::playerOverlay);
+        main.constrain(LEFT, relative(root.get(LEFT), () -> (double) lay.inventory().x())).constrain(TOP, relative(root.get(TOP), () -> (double) lay.inventory().y()));
+        GuiSlots hot = new GuiSlots(root, access, menu.hotBar, 9).setSlotTexture(st -> VaultSkin.slot()).setSlotOverlay(this::playerOverlay);
+        hot.constrain(LEFT, relative(root.get(LEFT), () -> (double) lay.hotbar().x())).constrain(TOP, relative(root.get(TOP), () -> (double) lay.hotbar().y()));
+        buildCraft(root, access);
 
-        // Below: the status line, the player's inventory, the crafting 3x3.
-        at(new StatusLine(root), root, d(GRID_X), () -> (double) lay.statusY(), () -> (double) lay.status().w(), d(VaultLayout.STATUS_H));
-        var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
-        playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
-        playInv.container().constrain(LEFT, relative(root.get(LEFT), GRID_X)).constrain(TOP, relative(root.get(TOP), () -> (double) (lay.bottomY() + 11)));
-        TOOLKIT.playerInvTitle(playInv.container());
-        buildCraft(root, screenAccess);
-    }
-
-    private void button(GuiButton b, GuiElement<?> root, int index) {
-        at(b, root, () -> (double) lay.buttons().x(), d(GRID_Y + index * BUTTON), d(BUTTON), d(BUTTON));
+        at(new StatusLine(root), root, () -> lay.status() == null ? NONE : lay.status()).setEnabled(() -> lay.status() != null);
+        // on top of everything: the click and wheel rules, the pop-ups, the sort menu and the search history
+        at(new Input(root), root, () -> new VaultLayout.Rect(0, 0, lay.width(), lay.height()));
+        at(new Toasts(root), root, () -> lay.toast());
+        Popups pop = new Popups(root);
+        at(pop, root, () -> new VaultLayout.Rect(0, 0, lay.width(), lay.height()));
+        pop.setEnabled(pop::open);
     }
 
     private boolean visible(int slot) {
@@ -299,16 +234,50 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         return row >= menu.scroll && row - menu.scroll < grid.visibleRows();
     }
 
-    // ------------------------------------------------------------------ search, slot tools, crafting
+    // ------------------------------------------------------------------ toggles
 
-    private void setQuery(String q) {
+    void toggleSettings() {
+        settings = !settings;
+        sortMenu = false;
+        menu.gridHidden = settings;
+        relayout();
+        show(tr(settings ? "tab.settings.done" : "tab.grid.done"));
+    }
+
+    void setCraft(boolean on) {
+        craft = on;
+        menu.craftShown = on;
+        VaultClientConfig.setCraft(on);
+        relayout();
+    }
+
+    // ------------------------------------------------------------------ search
+
+    private void buildSearch(GuiElement<?> root) {
+        SearchBox box = new SearchBox(root);
+        at(box, root, () -> lay.search());
+        searchField = new GuiTextField(box);
+        searchField.constrain(LEFT, relative(box.get(LEFT), 14)).constrain(TOP, relative(box.get(TOP), 3))
+                .constrain(RIGHT, relative(box.get(RIGHT), -22)).constrain(HEIGHT, literal(9));
+        searchField.setMaxLength(64).setSuggestion(() -> tr("search.hint"))
+                .setSuggestionColour(() -> VaultSkin.alpha(VaultSkin.accent2(tier()), 0xC0))
+                .setTextColor(VaultSkin::text).setShadow(false)
+                .setTextState(TextState.create(() -> query, this::setQuery))
+                .setEnterPressed(() -> {
+                    if (!query.isBlank()) {
+                        VaultClientConfig.addRecent(query);
+                        show(tr("search.saved", query.trim()));
+                    }
+                });
+    }
+
+    void setQuery(String q) {
         query = q == null ? "" : q;
         parsed = VaultSearch.parse(query);
         matchCache.clear();
         if (parsed.isEmpty() || !grid.scrolls()) return;
-        // scrolling: jump to the first row with a match
         for (int i = 0; i < menu.slotCount; i++) {
-            if (matches(i)) {
+            if (!menu.vault.getSlot(i).getItem().isEmpty() && matches(i)) {
                 menu.scroll = Math.min(grid.maxScroll(), grid.row(i));
                 return;
             }
@@ -318,14 +287,13 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     /** Does channel slot {@code i} match the search (an empty slot kept for an item matches by that item)? */
     private boolean matches(int i) {
         if (parsed.isEmpty()) return true;
-        Slot s = menu.vault.getSlot(i);
-        ItemStack st = s.getItem();
+        ItemStack st = menu.vault.getSlot(i).getItem();
         ItemResource r = st.isEmpty() ? menu.memory(i) : ItemResource.of(st);
         if (r == null) return false;
         return matchCache.computeIfAbsent(r, k -> parsed.matches(entry(k)));
     }
 
-    private int matchCount() {
+    int matchCount() {
         int n = 0;
         for (int i = 0; i < menu.slotCount; i++) if (!menu.vault.getSlot(i).getItem().isEmpty() && matches(i)) n++;
         return n;
@@ -347,7 +315,26 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         };
     }
 
-    /** Over each channel slot: the kept item's ghost, the memory and no-sort marks, and the search dimming. */
+    /** Every frame: JEI's search and ours follow each other; a new server message becomes a pop-up. */
+    private void sync() {
+        String jei = VaultJeiBridge.jeiText();
+        if (jei != null) {
+            String both = VaultJeiBridge.sync(query, jei, lastSynced);
+            if (both != null) {
+                if (!both.equals(query)) setQuery(both);
+                if (!both.equals(jei)) VaultJeiBridge.setJei(both);
+                lastSynced = both;
+            }
+        }
+        if (menu.message != null && menu.messageAt != lastServerMessage) {
+            lastServerMessage = menu.messageAt;
+            show(menu.message);
+        }
+    }
+
+    // ------------------------------------------------------------------ slots
+
+    /** Over each channel slot: the kept item's ghost, memory corner, the pin stripes and the search dimming. */
     private void slotOverlay(Slot slot, Position pos, GuiRender r) {
         if (!(slot instanceof VaultSlot vs)) return;
         int i = vs.channelSlot;
@@ -357,320 +344,75 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             r.renderItem(mem.toStack(1), x, y);
             r.rect(x, y, 16, 16, 0x90303030);
         }
+        if (menu.pinned(i)) r.texRect(VaultSkin.tex("slot_pin"), x - 1, y - 1, 18, 18, VaultSkin.accent(tier()));
         if (!matches(i)) r.rect(x, y, 16, 16, 0xD0101010);
         if (mem != null) {
             r.rect(x - 1, y - 1, 4, 1, 0xFFFFAA00);
             r.rect(x - 1, y - 1, 1, 4, 0xFFFFAA00);
         }
-        if (menu.noSort(i)) {
-            r.rect(x + 13, y - 1, 4, 1, 0xFF55DDFF);
-            r.rect(x + 16, y - 1, 1, 4, 0xFF55DDFF);
-        }
     }
 
-    private void setTool(Tool t) {
-        tool = tool == t ? Tool.NONE : t;
-        show(tr(switch (tool) {
-            case MEMORY -> "memory.on";
-            case NO_SORT -> "no_sort.on";
-            default -> "tool.off";
-        }));
-    }
-
-    /** A labelled toggle: green bar along the bottom when on, grey with a red corner when off. */
-    private GuiButton labelToggle(GuiElement<?> parent, String label, Supplier<Boolean> state, Runnable press, String key) {
-        GuiButton b = TOOLKIT.createFlat3DButton(parent, () -> Component.literal(label))
-                .setTooltip(() -> List.of(tr(key).append(": ").append(tr(state.get() ? "on" : "off")), tr(key + ".info").withStyle(ChatFormatting.GRAY)))
-                .onPress(press)
-                .setToggleMode(state);
-        new GuiRectangle(b).fill(0xE040C040).setEnabled(state)
-                .constrain(LEFT, relative(b.get(LEFT), 1)).constrain(RIGHT, relative(b.get(RIGHT), -1))
-                .constrain(BOTTOM, relative(b.get(BOTTOM), -1)).constrain(HEIGHT, literal(2));
-        new GuiRectangle(b).fill(0xFFD03030).setEnabled(() -> !state.get())
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1))
-                .constrain(WIDTH, literal(3)).constrain(HEIGHT, literal(3));
-        return b;
+    /** Over player slots: the lock badge of a locked slot. */
+    private void playerOverlay(Slot slot, Position pos, GuiRender r) {
+        if (!(slot.container instanceof Inventory)) return;
+        if (VaultInventoryOps.locked(VaultClientConfig.locked(), slot.getContainerSlot()))
+            r.texRect(VaultSkin.tex("slot_lock"), pos.x() + 9, pos.y() - 1, 8, 8);
     }
 
     /** The crafting 3x3, right of the inventory. It is this screen's own: closing the screen gives it back. */
     private void buildCraft(GuiElement<?> root, ContainerScreenAccess<VaultMenu> access) {
-        GuiRectangle panel = new GuiRectangle(root).rectangle(BG, EDGE);
-        at(panel, root, d(CRAFT_X), () -> (double) lay.bottomY(), d(CRAFT_W), d(CRAFT_H));
+        CraftPanel panel = new CraftPanel(root);
+        at(panel, root, () -> lay.craft());
         panel.setEnabled(() -> craft);
-        panel.setTooltip(() -> List.of(tr("craft"), tr("craft.info").withStyle(ChatFormatting.GRAY), tr("craft.safe").withStyle(ChatFormatting.GREEN)));
-        new Label(panel, () -> tr("craft"), () -> GOLD).constrain(LEFT, relative(panel.get(LEFT), 4)).constrain(TOP, relative(panel.get(TOP), 3))
-                .constrain(WIDTH, literal(CRAFT_W - 8)).constrain(HEIGHT, literal(10));
-        GuiSlots grid3 = new GuiSlots(panel, access, menu.craft, 3).setSlotTexture(slot -> BCGuiTextures.getThemed("slot"));
-        grid3.constrain(LEFT, relative(panel.get(LEFT), 8)).constrain(TOP, relative(panel.get(TOP), 16));
-        new Label(panel, () -> Component.literal("→"), () -> TEXT).constrain(LEFT, relative(panel.get(LEFT), 70)).constrain(TOP, relative(panel.get(TOP), 38))
-                .constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(10));
-        GuiSlots out = GuiSlots.singleSlot(panel, access, menu.craftResult).setSlotTexture(slot -> BCGuiTextures.getThemed("slot"));
-        out.constrain(LEFT, relative(panel.get(LEFT), 90)).constrain(TOP, relative(panel.get(TOP), 34));
-        new Label(panel, () -> tr("craft.back"), () -> DIM).constrain(LEFT, relative(panel.get(LEFT), 4)).constrain(TOP, relative(panel.get(TOP), 76))
-                .constrain(WIDTH, literal(CRAFT_W - 8)).constrain(HEIGHT, literal(10));
+        GuiSlots grid3 = new GuiSlots(panel, access, menu.craft, 3).setSlotTexture(slot -> VaultSkin.slot());
+        grid3.constrain(LEFT, relative(panel.get(LEFT), 6)).constrain(TOP, relative(panel.get(TOP), 20));
+        GuiSlots out = GuiSlots.singleSlot(panel, access, menu.craftResult).setSlotTexture(slot -> VaultSkin.slot());
+        out.constrain(LEFT, relative(panel.get(LEFT), 84)).constrain(TOP, relative(panel.get(TOP), 38));
     }
 
-    // ------------------------------------------------------------------ settings tab
-
-    /**
-     * The settings tab: over the grid zone and the channel box's room (at least 418 x 126; with the box hidden the room
-     * comes back while the tab is open, {@link VaultLayout#panelArea}). Its rows' labels are sized to their text.
-     */
-    private void buildSettings(GuiElement<?> root) {
-        GuiRectangle page = new GuiRectangle(root).rectangle(BG, EDGE);
-        at(page, root, d(GRID_X), d(GRID_Y), () -> (double) lay.settings().w(), () -> (double) lay.topH());
-        page.setEnabled(() -> settings);
-        page.setOpaque(true);
-        Font font = gui.font();
-        int lw = 5 + 6 + Math.max(Math.max(font.width(tr("sides")), font.width(tr("name"))), font.width(tr("colours")));
-
-        new Label(page, () -> tr(controls() ? "settings.title" : "settings.remote"), () -> controls() ? GOLD : 0xFFE05555)
-                .constrain(LEFT, relative(page.get(LEFT), 5)).constrain(TOP, relative(page.get(TOP), 4))
-                .constrain(RIGHT, relative(page.get(RIGHT), -5)).constrain(HEIGHT, literal(10));
-        GuiElement<?> box = new GuiRectangle(page).setEnabled(() -> controls() && !whitelistView);
-        WhitelistPanel wl = new WhitelistPanel(page);
-        Constraints.bind(wl, page);
-        wl.setEnabled(() -> controls() && whitelistView);
-        GuiButton wlBack = TOOLKIT.createFlat3DButton(wl, () -> tr("whitelist.back"))
-                .setTooltip(() -> List.of(tr("whitelist.back"), tr("whitelist.back.info").withStyle(ChatFormatting.GRAY)))
-                .onPress(() -> {
-                    whitelistView = false;
-                    show(tr("tab.settings.done"));
-                });
-        place(wlBack, wl, 5, 92, 56, 14);
-        Constraints.bind(box, page);
-
-        // Row 1: side I/O, six buttons.
-        new Label(box, () -> tr("sides"), () -> TEXT).constrain(LEFT, relative(box.get(LEFT), 5)).constrain(TOP, relative(box.get(TOP), 21))
-                .constrain(WIDTH, literal(lw - 5)).constrain(HEIGHT, literal(10));
-        for (int i = 0; i < 6; i++) {
-            Direction d = SIDE_ORDER[i];
-            int idx = d.get3DDataValue();
-            GuiButton b = TOOLKIT.createFlat3DButton(box, () -> Component.literal(sideLetter(d) + ": ").append(mode(view().sides()[idx], true)))
-                    .setTooltip(() -> List.of(tr("side", sideName(d)), mode(view().sides()[idx], false).copy().withStyle(ChatFormatting.GOLD),
-                            tr("side.info").withStyle(ChatFormatting.GRAY), tr("cycle").withStyle(ChatFormatting.DARK_GRAY)))
-                    .onPress(() -> sendSide(idx, false), GuiButton.LEFT_CLICK)
-                    .onPress(() -> sendSide(idx, true), GuiButton.RIGHT_CLICK);
-            place(b, box, lw + i * 50, 18, 48, 14);
-        }
-
-        // Row 2: export, scope, take over, whitelist.
-        GuiButton export = toggle(box, () -> view().export(), () -> {
-            boolean to = !view().export();
-            menu.sendPacketToServer(VaultMenu.PKT_EXPORT, b -> b.writeBoolean(to));
-            show(tr(to ? "export.on" : "export.off"));
-        }, "export");
-        place(export, box, 5, 38, 16, 16);
-        int exportW = font.width(tr("export.label")) + 2;
-        new Label(box, () -> tr("export.label"), () -> TEXT).constrain(LEFT, relative(export.get(RIGHT), 3)).constrain(TOP, relative(box.get(TOP), 42))
-                .constrain(WIDTH, literal(exportW)).constrain(HEIGHT, literal(10));
-        int x2 = Math.max(lw, 5 + 16 + 3 + exportW + 8);
-        GuiButton scope = TOOLKIT.createFlat3DButton(box, () -> tr("scope.button", VaultNetwork.scopeName(view().scopeEnum())))
-                .setTooltip(() -> scopeTooltip())
-                .onPress(() -> sendScope(false), GuiButton.LEFT_CLICK)
-                .onPress(() -> sendScope(true), GuiButton.RIGHT_CLICK);
-        scope.setDisabled(() -> !view().mayScope());
-        place(scope, box, x2, 39, 110, 14);
-        GuiButton wlOpen = TOOLKIT.createFlat3DButton(box, () -> tr("whitelist.button", menu.whitelist.size(), VaultLogic.WHITELIST_MAX))
-                .setTooltip(() -> List.of(tr("whitelist"), tr("whitelist.info").withStyle(ChatFormatting.GRAY)))
-                .onPress(() -> {
-                    whitelistView = true;
-                    show(tr("whitelist.opened"));
-                });
-        place(wlOpen, box, x2 + 114, 39, 100, 14);
-        GuiButton take = TOOLKIT.createFlat3DButton(box, () -> tr("take_over"))
-                .setTooltip(() -> List.of(tr("take_over"), tr("take_over.info").withStyle(ChatFormatting.GRAY)))
-                .onPress(() -> {
-                    menu.sendPacketToServer(VaultMenu.PKT_TAKE_OVER, b -> {});
-                    show(tr("take_over.sent"));
-                });
-        take.setEnabled(() -> view().mayTakeOver());
-        place(take, box, x2 + 218, 39, 80, 14);
-
-        // Row 3: name.
-        new Label(box, () -> tr("name"), () -> TEXT).constrain(LEFT, relative(box.get(LEFT), 5)).constrain(TOP, relative(box.get(TOP), 62))
-                .constrain(WIDTH, literal(lw - 5)).constrain(HEIGHT, literal(10));
-        GuiTextField.TextField field = TOOLKIT.createTextField(box);
-        place(field.container(), box, lw, 59, 200, 14);
-        field.field().setMaxLength(VaultMenu.NAME_MAX).setSuggestion(tr("name.hint"))
-                .setTextState(TextState.create(() -> nameText, v -> nameText = v))
-                .setEnterPressed(this::sendName);
-        field.container().setTooltip(() -> List.of(tr("name.tip"), tr("name.info").withStyle(ChatFormatting.GRAY)));
-        GuiButton set = TOOLKIT.createFlat3DButton(box, () -> tr("name.set"))
-                .setTooltip(() -> List.of(tr("name.set"), tr("name.info").withStyle(ChatFormatting.GRAY)))
-                .onPress(this::sendName);
-        place(set, box, lw + 204, 59, 56, 14);
-
-        // Row 4: the three colours.
-        new Label(box, () -> tr("colours"), () -> TEXT).constrain(LEFT, relative(box.get(LEFT), 5)).constrain(TOP, relative(box.get(TOP), 82))
-                .constrain(WIDTH, literal(lw - 5)).constrain(HEIGHT, literal(10));
-        for (int i = 0; i < 3; i++) {
-            int inlay = i;
-            GuiButton b = TOOLKIT.createFlat3DButton(box, () -> Component.literal("   ").append(VaultNetwork.colourName(colour(inlay))))
-                    .setTooltip(() -> List.of(tr("colour", inlay + 1, VaultNetwork.colourName(colour(inlay))), tr("colour.info").withStyle(ChatFormatting.GRAY),
-                            tr("cycle").withStyle(ChatFormatting.DARK_GRAY)))
-                    .onPress(() -> sendColour(inlay, false), GuiButton.LEFT_CLICK)
-                    .onPress(() -> sendColour(inlay, true), GuiButton.RIGHT_CLICK);
-            place(b, box, lw + i * 94, 79, 90, 14);
-            new Swatch(b, () -> colour(inlay)).constrain(LEFT, relative(b.get(LEFT), 3)).constrain(TOP, relative(b.get(TOP), 3))
-                    .constrain(WIDTH, literal(8)).constrain(HEIGHT, literal(8));
-        }
-        // Row 5: what a colour or scope change does (wraps if a language needs two lines).
-        new Wrapped(box, () -> tr("settings.note"), () -> DIM).constrain(LEFT, relative(box.get(LEFT), 5)).constrain(TOP, relative(box.get(TOP), 98))
-                .constrain(RIGHT, relative(box.get(RIGHT), -5)).constrain(BOTTOM, relative(box.get(BOTTOM), -1))
-                .setTooltip(() -> List.of(tr("settings.note")));
-        // Remote: where to change things.
-        new Wrapped(page, () -> tr("settings.remote.info"), () -> DIM).setEnabled(() -> !controls())
-                .constrain(LEFT, relative(page.get(LEFT), 5)).constrain(TOP, relative(page.get(TOP), 20))
-                .constrain(RIGHT, relative(page.get(RIGHT), -5)).constrain(HEIGHT, literal(30));
+    static @Nullable Slot hoveredSlot() {
+        return Minecraft.getInstance().screen instanceof AbstractContainerScreen<?> s ? s.getSlotUnderMouse() : null;
     }
 
-    private int colour(int inlay) {
+    // ------------------------------------------------------------------ text
+
+    MutableComponent tierTitle() {
+        return tr("tier_title", RiftVaults.tierName(tier()));
+    }
+
+    /** The channel's name when it has one and the player shows names in the title, else null. */
+    @Nullable String titleName() {
+        return VaultClientConfig.nameInTitle() && !view().name().isEmpty() ? view().name() : null;
+    }
+
+    Component scopeLine() {
+        VaultMenu.View v = view();
+        VaultKey.Scope scope = v.scopeEnum();
+        return scope == VaultKey.Scope.PUBLIC || v.keyOwner().isEmpty() ? VaultNetwork.scopeName(scope)
+                : VaultNetwork.scopeName(scope).append(": " + v.keyOwner());
+    }
+
+    int colour(int inlay) {
         VaultMenu.View v = view();
         return inlay == 0 ? v.c1() : inlay == 1 ? v.c2() : v.c3();
     }
 
-    private List<Component> scopeTooltip() {
-        List<Component> l = new ArrayList<>();
-        l.add(tr("scope", VaultNetwork.scopeName(view().scopeEnum())));
-        l.add(tr("scope." + view().scopeEnum().id() + ".info").withStyle(ChatFormatting.GRAY));
-        l.add(tr(view().mayScope() ? "scope.info" : "scope.owner_only", view().vaultOwnerName()).withStyle(ChatFormatting.DARK_GRAY));
-        return l;
+    static int dyeRgb(int colour) {
+        return VaultLogic.inlayColour(DyeColor.byId(colour).getTextureDiffuseColor(), 1);
     }
 
-    private static String sideLetter(Direction d) {
-        return d.getName().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+    Component fillLine() {
+        VaultMenu.View v = view();
+        return tr("fill.bar", v.used(), v.slots(), VaultLogic.num(64L * menu.multiplier), menu.multiplier, VaultLogic.fillText(v.used(), v.slots()));
     }
 
-    private static Component sideName(Direction d) {
-        return Component.translatable("vault.draconicascension.side." + d.getName());
-    }
+    // ------------------------------------------------------------------ parts
 
-    private static Component mode(int m, boolean shortName) {
-        return Component.translatable("vault.draconicascension.mode." + VaultLogic.MODE_NAMES[VaultLogic.mode(m)] + (shortName ? ".short" : ""));
-    }
-
-    private void sendSide(int idx, boolean back) {
-        int to = VaultLogic.nextMode(view().sides()[idx], back);
-        menu.sendPacketToServer(VaultMenu.PKT_SIDE, b -> b.writeByte(idx).writeByte(to));
-        show(tr("side.set", sideName(Direction.from3DDataValue(idx)), mode(to, false)));
-    }
-
-    private void sendScope(boolean back) {
-        if (!view().mayScope()) {
-            show(tr("scope.owner_only", view().vaultOwnerName()));
-            return;
-        }
-        int to = Math.floorMod(view().scope() + (back ? -1 : 1), VaultKey.Scope.values().length);
-        menu.sendPacketToServer(VaultMenu.PKT_SCOPE, b -> b.writeByte(to));
-        show(tr("scope.sent", VaultNetwork.scopeName(VaultKey.Scope.of(to))));
-    }
-
-    private void sendName() {
-        String n = nameText.trim();
-        menu.sendPacketToServer(VaultMenu.PKT_NAME, b -> b.writeUtf(n, VaultMenu.NAME_MAX * 4));
-        show(tr(n.isEmpty() ? "name.clearing" : "name.sent", n));
-    }
-
-    private void sendColour(int inlay, boolean back) {
-        int to = Math.floorMod(colour(inlay) + (back ? -1 : 1), VaultKey.COLOURS);
-        menu.sendPacketToServer(VaultMenu.PKT_COLOUR, b -> b.writeByte(inlay).writeByte(to));
-        show(tr("colour.sent", inlay + 1, VaultNetwork.colourName(to)));
-    }
-
-    private GuiButton toggle(GuiElement<?> parent, Supplier<Boolean> state, Runnable press, String key) {
-        GuiButton b = TOOLKIT.createFlat3DButton(parent, null)
-                .setTooltip(() -> List.of(tr(key).append(": ").append(tr(state.get() ? "on" : "off")), tr(key + ".info").withStyle(ChatFormatting.GRAY)))
-                .onPress(press)
-                .setToggleMode(state);
-        new GuiRectangle(b).fill(0xB040C040).setEnabled(state)
-                .constrain(LEFT, relative(b.get(LEFT), 1)).constrain(TOP, relative(b.get(TOP), 1))
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1));
-        new GuiRectangle(b).fill(0xFFD03030).setEnabled(() -> !state.get())
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1))
-                .constrain(WIDTH, literal(3)).constrain(HEIGHT, literal(3));
-        return b;
-    }
-
-    // ------------------------------------------------------------------ panels
-
-    private abstract static class Panel extends GuiElement<Panel> implements BackgroundRender {
-        Panel(@NotNull GuiParent<?> parent) {
+    /** The window: forged frame, plates behind the grid and the player area. */
+    private class Background extends VaultPanel {
+        Background(@NotNull GuiParent<?> parent) {
             super(parent);
-        }
-
-        static String fit(Font font, String s, int w) {
-            if (font.width(s) <= w) return s;
-            while (s.length() > 1 && font.width(s + "...") > w) s = s.substring(0, s.length() - 1);
-            return s + "...";
-        }
-    }
-
-    /** One line of text. */
-    private static class Label extends Panel {
-        private final Supplier<Component> text;
-        private final Supplier<Integer> colour;
-
-        Label(@NotNull GuiParent<?> parent, Supplier<Component> text, Supplier<Integer> colour) {
-            super(parent);
-            this.text = text;
-            this.colour = colour;
-        }
-
-        @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            r.drawString(fit(r.font(), text.get().getString(), (int) xSize()), xMin(), yMin() + 1, colour.get(), false);
-        }
-    }
-
-    /** Text that wraps to the element's width; lines that don't fit its height are left out (the tooltip has it all). */
-    private static class Wrapped extends Panel {
-        private final Supplier<Component> text;
-        private final Supplier<Integer> colour;
-
-        Wrapped(@NotNull GuiParent<?> parent, Supplier<Component> text, Supplier<Integer> colour) {
-            super(parent);
-            this.text = text;
-            this.colour = colour;
-        }
-
-        @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            double y = yMin() + 1;
-            for (var line : r.font().split(text.get(), (int) xSize())) {
-                if (y + 8 > yMax() + 1) break;
-                r.drawString(line, xMin(), y, colour.get(), false);
-                y += 10;
-            }
-        }
-    }
-
-    /** A colour square on a colour button: the inlay's own lit colour, as on the block. */
-    private static class Swatch extends Panel {
-        private final Supplier<Integer> colour;
-
-        Swatch(@NotNull GuiParent<?> parent, Supplier<Integer> colour) {
-            super(parent);
-            this.colour = colour;
-        }
-
-        @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            r.borderRect(xMin(), yMin(), xSize(), ySize(), 1, VaultLogic.inlayColour(DyeColor.byId(colour.get()).getTextureDiffuseColor(), 1), 0xFF000000);
-        }
-    }
-
-    /** Invisible, over the grid: the mouse wheel scrolls the rows. */
-    private class GridWheel extends GuiElement<GridWheel> {
-        GridWheel(@NotNull GuiParent<?> parent) {
-            super(parent);
-        }
-
-        @Override
-        public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-            if (!isMouseOver() || scrollY == 0) return false;
-            menu.scroll = Math.max(0, Math.min(grid.maxScroll(), menu.scroll - (int) Math.signum(scrollY)));
-            return true;
+            setTooltip((java.util.function.Supplier<java.util.List<net.minecraft.network.chat.Component>>) null);
         }
 
         @Override
@@ -678,194 +420,471 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             return false;
         }
 
-        /** With a slot tool on, a click on a slot toggles its setting and moves nothing. */
+        @Override
+        protected void draw(GuiRender r, double x, double y, double w, double h) {
+            sync();
+            VaultSkin.window(r, x, y, w, h, tier());
+            if (!settings) VaultSkin.plate(r, x + lay.grid().x() - 3, y + lay.grid().y() - 3,
+                    lay.grid().w() + 6 + (lay.bar() != null ? VaultLayout.BAR : 0), lay.grid().h() + 6);
+            VaultSkin.plate(r, x + lay.armour().x() - 3, y + lay.armour().y() - 3, lay.hotbar().right() - lay.armour().x() + 6,
+                    lay.hotbar().bottom() - lay.armour().y() + 6);
+            VaultLayout.Rect m = lay.model();
+            r.rect(x + m.x(), y + m.y(), m.w(), m.h(), VaultSkin.light() ? 0x30000000 : 0x60000000);
+        }
+    }
+
+    /** Title, tier line, colour dots, fill bar, who's viewing. */
+    private class Header extends VaultPanel {
+        Header(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        protected void draw(GuiRender r, double x, double y, double w, double h) {
+            var font = r.font();
+            VaultLayout.Rect t = lay.title();
+            String name = titleName();
+            String line1 = name != null ? name : tierTitle().getString();
+            String fitted = fit(font, line1, t.w() - 22);
+            double tx = x + t.x(), ty = y + VaultLayout.TITLE_Y;
+            r.drawString(fitted, tx, ty, VaultSkin.text(), false);
+            double dx = tx + font.width(fitted) + 4;
+            for (int i = 0; i < 3; i++) r.borderRect(dx + i * 6, ty + 2, 5, 5, 1, dyeRgb(colour(i)), 0xFF000000);
+            hit(tx, ty - 1, font.width(fitted) + 22, 10, () -> {
+                List<Component> l = new ArrayList<>();
+                l.add(Component.literal(line1));
+                l.add(tierTitle().withStyle(ChatFormatting.GOLD));
+                l.add(Component.empty().append(VaultNetwork.colourName(colour(0))).append(" / ").append(VaultNetwork.colourName(colour(1)))
+                        .append(" / ").append(VaultNetwork.colourName(colour(2))).withStyle(ChatFormatting.GRAY));
+                l.add(scopeLine().copy().withStyle(ChatFormatting.AQUA));
+                if (view().ownerLeft()) l.add(tr("info.owner_left").withStyle(ChatFormatting.RED));
+                else if (!menu.atBlock) l.add(tr("info.remote").withStyle(ChatFormatting.GRAY));
+                l.add(tr("title.info").withStyle(ChatFormatting.DARK_GRAY));
+                return l;
+            }, b -> show(tr("title.click")));
+            Component line2 = name != null ? tierTitle() : scopeLine();
+            r.drawString(fit(font, line2.getString(), t.w()), tx, y + VaultLayout.TIER_Y, name != null ? VaultSkin.accent2(tier()) : VaultSkin.dim(), false);
+            // fill bar
+            VaultLayout.Rect f = lay.fill();
+            VaultMenu.View v = view();
+            double fx = x + f.x(), fy = y + f.y();
+            r.dynamicTex(VaultSkin.tex("fill_bar"), (int) fx, (int) fy, f.w(), f.h(), 1, 1, 1, 1);
+            int filled = v.slots() <= 0 ? 0 : (int) Math.round((f.w() - 2) * Math.min(1.0, v.used() / (double) v.slots()));
+            if (filled > 0) r.gradientFillH(fx + 1, fy + 1, filled, f.h() - 2, VaultSkin.accent(tier()), VaultSkin.accent2(tier()));
+            hit(fx, fy - 2, f.w(), f.h() + 4, () -> List.of(fillLine(), tr("fill.items", VaultLogic.num(v.items())).withStyle(ChatFormatting.GRAY),
+                    tr("fill.why").withStyle(ChatFormatting.DARK_GRAY)), b -> show(fillLine()));
+            // who's viewing (their initials on a colour; the names are in the tooltip)
+            if (VaultClientConfig.viewers() && !menu.viewers.isEmpty()) {
+                VaultLayout.Rect vr = lay.viewers();
+                String label = tr("viewers", menu.viewers.size()).getString();
+                int lw = font.width(label);
+                double hx = x + vr.right() - lw, hy = y + vr.y();
+                r.drawString(label, hx, hy + 1, VaultSkin.dim(), false);
+                int heads = Math.min(3, menu.viewers.size());
+                for (int i = 0; i < heads; i++) {
+                    double px = hx - 3 - (heads - i) * 11;
+                    var vw = menu.viewers.get(i);
+                    int c = 0xFF303030 + (vw.id().hashCode() & 0x9F9F9F);
+                    r.rect(px + 1, hy + 1, 8, 8, c | 0xFF000000);
+                    String init = vw.name().isEmpty() ? "?" : vw.name().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+                    r.drawString(init, px + 5 - font.width(init) / 2.0, hy + 1, 0xFFFFFFFF, true);
+                    r.texRect(VaultSkin.tex("head_frame"), px, hy, 10, 10);
+                }
+                hit(hx - 3 - heads * 11, hy, lw + 3 + heads * 11, 10, () -> {
+                    List<Component> l = new ArrayList<>();
+                    l.add(tr("viewers.title"));
+                    for (var vw : menu.viewers) l.add(Component.literal(vw.name()).withStyle(ChatFormatting.GRAY));
+                    l.add(tr("viewers.info").withStyle(ChatFormatting.DARK_GRAY));
+                    return l;
+                }, b -> show(tr("viewers", menu.viewers.size())));
+            }
+        }
+    }
+
+    /** The search box's look: icon, tier-coloured border, glow when focused, hit count. The text field sits inside. */
+    private class SearchBox extends VaultPanel {
+        SearchBox(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        protected List<Component> defaultTip() {
+            return List.of(tr("search"), tr("search.info").withStyle(ChatFormatting.GRAY), tr("search.info2").withStyle(ChatFormatting.DARK_GRAY),
+                    tr("search.recent").withStyle(ChatFormatting.DARK_GRAY));
+        }
+
+        @Override
+        protected void draw(GuiRender r, double x, double y, double w, double h) {
+            boolean focus = searchField != null && searchField.isFocused();
+            int acc = VaultSkin.accent(tier());
+            if (focus) for (int g = 3; g >= 1; g--) r.borderRect(x - g, y - g, w + 2 * g, h + 2 * g, 1, 0, VaultSkin.alpha(acc, 0x30 * (4 - g)));
+            r.dynamicTex(VaultSkin.tex("search_box"), (int) x, (int) y, (int) w, (int) h, 3, 3, 3, 3,
+                    focus ? VaultSkin.accent2(tier()) : VaultSkin.darker(acc, 0.8F));
+            r.texRect(VaultSkin.tex("icon_search"), x + 3, y + 3, 9, 9, VaultSkin.accent2(tier()));
+            if (!parsed.isEmpty()) {
+                String n = String.valueOf(matchCount());
+                r.drawString(n, x + w - 4 - r.font().width(n), y + 3, VaultSkin.accent2(tier()), false);
+            }
+        }
+
+        /** Right-click clears the search. */
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            if (tool == Tool.NONE || !isMouseOver()) return false;
-            int col = (int) Math.floor((mouseX - xMin()) / 18), row = (int) Math.floor((mouseY - yMin()) / 18);
-            int slot = grid.slotAt(menu.scroll, col, row, menu.slotCount);
-            if (slot < 0) {
-                show(tr("tool.no_slot"));
+            if (isMouseOver() && button == 1) {
+                setQuery("");
+                show(tr("search.cleared"));
                 return true;
             }
-            menu.sendPacketToServer(tool == Tool.MEMORY ? VaultMenu.PKT_MEMORY : VaultMenu.PKT_NO_SORT, b -> b.writeVarInt(slot));
-            show(tr(tool == Tool.MEMORY ? "memory.sent" : "no_sort.sent", slot + 1));
+            return false;
+        }
+    }
+
+    /** The 6 buttons. */
+    private class Buttons extends VaultPanel {
+        private GuiRender renderer;
+
+        Buttons(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        private void button(int i, String icon, boolean lit, Supplier<List<Component>> tip, IntConsumer click) {
+            double x = xMin(), y = yMin() + i * VaultLayout.BUTTON_STEP;
+            VaultSkin.button(renderer, x, y, 18, 18, hover(x, y, 18, 18), lit, tier());
+            renderer.texRect(VaultSkin.tex("icon_" + icon), x + 3, y + 3, 12, 12, lit ? 0xFF181818 : 0xFFFFFFFF);
+            hit(x, y, 18, 18, tip, click);
+        }
+
+        @Override
+        protected void draw(GuiRender r, double x, double y, double w, double h) {
+            renderer = r;
+            button(0, "settings", false, () -> List.of(tr(settings ? "tab.grid" : "tab.settings"), tr("tab.info").withStyle(ChatFormatting.GRAY)),
+                    b -> toggleSettings());
+            if (settings) return;
+            VaultSort.Order order = VaultClientConfig.sort();
+            button(1, "sort", false, () -> List.of(tr("sort").append(": ").append(tr("sort." + order.id)), tr("sort.info").withStyle(ChatFormatting.GRAY),
+                    tr("sort.info2").withStyle(ChatFormatting.DARK_GRAY)), b -> {
+                if (b == 1) {
+                    sortMenu = !sortMenu;
+                    show(tr(sortMenu ? "sort.menu" : "sort.menu_closed"));
+                } else sort(order);
+            });
+            // the order's badge, half size, in the button's corner
+            String badge = order.badge;
+            double by = y + VaultLayout.BUTTON_STEP + 12;
+            r.pose().pushPose();
+            r.pose().translate((float) (x + 17 - r.font().width(badge) * 0.5F), (float) by, 0);
+            r.pose().scale(0.5F, 0.5F, 1F);
+            r.drawString(badge, 0, 0, VaultSkin.accent2(tier()), true);
+            r.pose().popPose();
+            button(2, "fill", false, () -> List.of(tr("fill"), tr("fill.info").withStyle(ChatFormatting.GRAY)), b -> {
+                menu.sendPacketToServer(VaultMenu.PKT_FILL, p -> p.writeLong(VaultClientConfig.locked()));
+                show(tr("fill.sent"));
+            });
+            button(3, "deposit", false, () -> List.of(tr("deposit"), tr("deposit.info").withStyle(ChatFormatting.GRAY)), b -> {
+                menu.sendPacketToServer(VaultMenu.PKT_DEPOSIT, p -> p.writeLong(VaultClientConfig.locked()));
+                show(tr("deposit.sent"));
+            });
+            button(4, "restock", false, () -> List.of(tr("restock"), tr("restock.info").withStyle(ChatFormatting.GRAY)), b -> {
+                menu.sendPacketToServer(VaultMenu.PKT_RESTOCK, p -> {});
+                show(tr("restock.sent"));
+            });
+            button(5, "pin", pinMode, () -> List.of(tr("pin").append(": ").append(tr(pinMode ? "on" : "off")), tr("pin.info").withStyle(ChatFormatting.GRAY)), b -> {
+                pinMode = !pinMode;
+                show(tr(pinMode ? "pin.on" : "pin.off"));
+            });
+        }
+    }
+
+    void sort(VaultSort.Order order) {
+        menu.sendPacketToServer(VaultMenu.PKT_SORT, p -> p.writeByte(order.ordinal()));
+        show(tr("sort.sent", tr("sort." + order.id)));
+    }
+
+    /** "Inventory" over the 3x9, with the lock hint. */
+    private class InvLabel extends VaultPanel {
+        InvLabel(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        protected void draw(GuiRender r, double x, double y, double w, double h) {
+            double ix = gui.getRoot().xMin() + lay.inventory().x();
+            String s = tr("inventory").getString();
+            r.drawString(s, ix, y + 1, VaultSkin.dim(), false);
+            hit(ix, y, r.font().width(s), 9, () -> List.of(tr("inventory"), tr("inventory.info").withStyle(ChatFormatting.GRAY),
+                    tr("inventory.lock").withStyle(ChatFormatting.DARK_GRAY)), b -> show(tr("inventory.lock")));
+        }
+    }
+
+    private class CraftPanel extends VaultPanel {
+        CraftPanel(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        protected List<Component> defaultTip() {
+            return List.of(tr("craft"), tr("craft.info").withStyle(ChatFormatting.GRAY), tr("craft.safe").withStyle(ChatFormatting.GREEN));
+        }
+
+        @Override
+        protected void draw(GuiRender r, double x, double y, double w, double h) {
+            VaultSkin.plate(r, x, y, w, h);
+            r.drawString(tr("craft").getString(), x + 6, y + 7, VaultSkin.accent2(tier()), false);
+            r.drawString("→", x + 66, y + 43, VaultSkin.text(), false);
+            wrap(r, tr("craft.back"), x + 6, y + 76, (int) w - 12, VaultSkin.dim(), 1);
+        }
+
+        @Override
+        protected boolean consumesClicks() {
+            return true;
+        }
+    }
+
+    /** The status line (when the player shows it): the newest message, else a hint. */
+    private class StatusLine extends VaultPanel {
+        StatusLine(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        private Component current() {
+            Message m = latest(5000);
+            if (m != null) return m.text();
+            if (!settings && !parsed.isEmpty()) return tr("search.matches", matchCount(), query.trim());
+            if (!settings && pinMode) return tr("pin.hint");
+            if (!settings && VaultClientConfig.memory()) return tr("memory.hint");
+            return tr(settings ? "hint.settings" : "hint");
+        }
+
+        @Override
+        protected List<Component> defaultTip() {
+            return List.of(tr("status"), current().copy().withStyle(ChatFormatting.WHITE), tr("status.info").withStyle(ChatFormatting.GRAY),
+                    tr("hint.marks").withStyle(ChatFormatting.DARK_GRAY));
+        }
+
+        @Override
+        protected void draw(GuiRender r, double x, double y, double w, double h) {
+            r.rect(x, y, w, h, VaultSkin.light() ? 0x30000000 : 0x50000000);
+            r.drawString(fit(r.font(), current().getString(), (int) w - 6), x + 3, y + 2, latest(5000) != null ? VaultSkin.text() : VaultSkin.dim(), false);
+        }
+    }
+
+    /** Pop-up hints: the newest message for about 2 s, centred at the bottom. Never takes the mouse. */
+    private class Toasts extends VaultPanel {
+        Toasts(@NotNull GuiParent<?> parent) {
+            super(parent);
+            setTooltip((java.util.function.Supplier<java.util.List<net.minecraft.network.chat.Component>>) null);
+        }
+
+        @Override
+        public boolean blockMouseOver(GuiElement<?> target, double mouseX, double mouseY) {
+            return false;
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            return false;
+        }
+
+        @Override
+        protected void draw(GuiRender r, double x, double y, double w, double h) {
+            if (!VaultClientConfig.popups()) return;
+            Message m = latest(2200);
+            if (m == null) return;
+            String s = fit(r.font(), m.text().getString(), (int) w - 16);
+            int tw = r.font().width(s) + 14;
+            long age = System.currentTimeMillis() - m.at();
+            int a = age > 1800 ? (int) Math.max(0, 255 - (age - 1800) * 255 / 400) : 255;
+            double tx = x + (w - tw) / 2;
+            r.dynamicTex(VaultSkin.tex("toast"), (int) tx, (int) y, tw, (int) h, 4, 4, 4, 4, VaultSkin.alpha(VaultSkin.accent(tier()), a));
+            if (a > 20) r.drawString(s, tx + 7, y + 3, VaultSkin.alpha(0xFFFFFF, a), false);
+        }
+    }
+
+    /** The sort menu and the search history, drawn over everything. */
+    private class Popups extends VaultPanel {
+        Popups(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public boolean blockMouseOver(GuiElement<?> target, double mouseX, double mouseY) {
+            return false;
+        }
+
+        private boolean history() {
+            return searchField != null && searchField.isFocused() && query.isEmpty() && !VaultClientConfig.recent().isEmpty();
+        }
+
+        boolean open() {
+            return sortMenu && !settings || history();
+        }
+
+        @Override
+        protected void draw(GuiRender r, double x, double y, double w, double h) {
+            var font = r.font();
+            if (sortMenu && !settings) {
+                VaultLayout.Rect b = lay.button(1);
+                int mw = 0;
+                for (VaultSort.Order o : VaultSort.Order.values()) mw = Math.max(mw, font.width(tr("sort." + o.id).getString()) + 24);
+                int n = VaultSort.Order.values().length;
+                double mx0 = x + b.x() - mw - 2, my0 = y + b.y();
+                // a click anywhere else closes it (added first: the options below win)
+                hit(x, y, w, h, () -> null, btn -> {
+                    sortMenu = false;
+                    show(tr("sort.menu_closed"));
+                });
+                r.dynamicTex(VaultSkin.tex("menu"), (int) mx0, (int) my0, mw, n * 11 + 4, 3, 3, 3, 3);
+                VaultSort.Order cur = VaultClientConfig.sort();
+                for (VaultSort.Order o : VaultSort.Order.values()) {
+                    double oy = my0 + 2 + o.ordinal() * 11;
+                    if (hover(mx0, oy, mw, 11)) r.rect(mx0 + 1, oy, mw - 2, 11, VaultSkin.alpha(VaultSkin.accent(tier()), 0x60));
+                    r.drawString(o.badge, mx0 + 4, oy + 2, VaultSkin.accent2(tier()), false);
+                    r.drawString(tr("sort." + o.id).getString(), mx0 + 20, oy + 2, o == cur ? VaultSkin.accent2(tier()) : 0xFFE0E0E0, false);
+                    hit(mx0, oy, mw, 11, () -> List.of(tr("sort." + o.id), tr("sort.pick").withStyle(ChatFormatting.GRAY)), btn -> {
+                        VaultClientConfig.setSort(o);
+                        sortMenu = false;
+                        sort(o);
+                    });
+                }
+            }
+            if (history()) {
+                VaultLayout.Rect s = lay.search();
+                List<String> recent = VaultClientConfig.recent();
+                double hx = x + s.x(), hy = y + s.bottom() + 1;
+                r.dynamicTex(VaultSkin.tex("menu"), (int) hx, (int) hy, s.w(), recent.size() * 11 + 4, 3, 3, 3, 3);
+                for (int i = 0; i < recent.size(); i++) {
+                    String q = recent.get(i);
+                    double oy = hy + 2 + i * 11;
+                    if (hover(hx, oy, s.w(), 11)) r.rect(hx + 1, oy, s.w() - 2, 11, VaultSkin.alpha(VaultSkin.accent(tier()), 0x60));
+                    r.drawString(fit(font, q, s.w() - 8), hx + 4, oy + 2, 0xFFE0E0E0, false);
+                    hit(hx, oy, s.w(), 11, () -> List.of(tr("search.recent.pick", q)), btn -> {
+                        setQuery(q);
+                        show(tr("search.recent.picked", q));
+                    });
+                }
+            }
+        }
+
+
+    }
+
+    /**
+     * The click and wheel rules over the slots (run 2f). Only eats what it handles; everything else passes on to the
+     * slots and the other parts.
+     */
+    private class Input extends GuiElement<Input> {
+        Input(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public boolean blockMouseOver(GuiElement<?> target, double mouseX, double mouseY) {
+            return false;
+        }
+
+        private boolean playerSlot(Slot s) {
+            return s.container instanceof Inventory && s.getContainerSlot() >= 0 && s.getContainerSlot() < VaultInventoryOps.SLOTS
+                    && (menu.main.slots().contains(s) || menu.hotBar.slots().contains(s));
+        }
+
+        /** What a click on this slot does with the keys held now: 0 nothing special, 1 move all, 2 lock, 3 pin, 4 memory. */
+        private int action(@Nullable Slot s) {
+            if (s == null) return 0;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.hasControlDown() && mc.hasShiftDown() && (s instanceof VaultSlot || playerSlot(s))) return 1;
+            if (mc.hasAltDown() && playerSlot(s)) return 2;
+            if (s instanceof VaultSlot && !settings && pinMode) return 3;
+            if (s instanceof VaultSlot && !settings && VaultClientConfig.memory()) return 4;
+            return 0;
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            Slot s = hoveredSlot();
+            int act = action(s);
+            if (act == 0 || button != 0 && button != 1) return false;
+            switch (act) {
+                case 1 -> {
+                    int idx = menu.slots.indexOf(s);
+                    menu.sendPacketToServer(VaultMenu.PKT_MOVE_ALL, p -> p.writeVarInt(idx).writeLong(VaultClientConfig.locked()));
+                    show(tr("move_all.sent", s.getItem().getHoverName()));
+                }
+                case 2 -> {
+                    int i = s.getContainerSlot();
+                    boolean on = !VaultInventoryOps.locked(VaultClientConfig.locked(), i);
+                    VaultClientConfig.setLocked(VaultInventoryOps.lock(VaultClientConfig.locked(), i, on));
+                    show(tr(on ? "lock.on" : "lock.off"));
+                }
+                default -> {
+                    int slot = ((VaultSlot) s).channelSlot;
+                    boolean pin = act == 3;
+                    menu.sendPacketToServer(pin ? VaultMenu.PKT_PIN : VaultMenu.PKT_MEMORY, p -> p.writeVarInt(slot));
+                    show(tr(pin ? "pin.sent" : "memory.sent", slot + 1));
+                }
+            }
             return true;
         }
 
         @Override
         public boolean mouseReleased(double mouseX, double mouseY, int button) {
-            return tool != Tool.NONE && isMouseOver();
-        }
-    }
-
-    /** The vault's insert whitelist: 18 boxes. Hold an item and click a box to add it; click with an empty hand to remove. */
-    private class WhitelistPanel extends Panel {
-        private double mx, my;
-
-        WhitelistPanel(@NotNull GuiParent<?> parent) {
-            super(parent);
-            setTooltip(() -> {
-                int i = cell(mx, my);
-                List<Component> l = new ArrayList<>();
-                if (i >= 0 && i < menu.whitelist.size()) {
-                    l.add(menu.whitelist.get(i).toStack(1).getHoverName());
-                    l.add(tr("whitelist.remove").withStyle(ChatFormatting.GRAY));
-                } else {
-                    l.add(tr("whitelist"));
-                    l.add(tr("whitelist.info").withStyle(ChatFormatting.GRAY));
-                    l.add(tr("whitelist.add").withStyle(ChatFormatting.DARK_GRAY));
-                }
-                return l;
-            });
+            return action(hoveredSlot()) != 0;
         }
 
-        private int cell(double x, double y) {
-            int col = (int) Math.floor((x - xMin() - 5) / 20), row = (int) Math.floor((y - yMin() - 30) / 20);
-            if (col < 0 || col >= 9 || row < 0 || row >= 2) return -1;
-            double cx = x - xMin() - 5 - col * 20, cy = y - yMin() - 30 - row * 20;
-            return cx < 18 && cy < 18 ? row * 9 + col : -1;
-        }
-
+        /** Over a slot: one item across (up) or back (down). Over the grid's gaps or bar, or with Shift: scroll. */
         @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            mx = mouseX;
-            my = mouseY;
-            double x = xMin(), y = yMin();
-            r.drawString(tr("whitelist.title", menu.whitelist.size(), VaultLogic.WHITELIST_MAX).getString(), x + 5, y + 18, TEXT, false);
-            int hover = isMouseOver() ? cell(mouseX, mouseY) : -1;
-            for (int i = 0; i < VaultLogic.WHITELIST_MAX; i++) {
-                double cx = x + 5 + (i % 9) * 20, cy = y + 30 + (i / 9) * 20;
-                r.borderRect(cx, cy, 18, 18, 1, i == hover ? 0xFF3A3A3A : 0xFF262626, i < menu.whitelist.size() ? GOLD : EDGE);
-                if (i < menu.whitelist.size()) r.renderItem(menu.whitelist.get(i).toStack(1), cx + 1, cy + 1);
+        public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+            if (scrollY == 0) return false;
+            Minecraft mc = Minecraft.getInstance();
+            Slot s = hoveredSlot();
+            if (!mc.hasShiftDown() && s != null && (s instanceof VaultSlot || playerSlot(s))) {
+                int idx = menu.slots.indexOf(s);
+                boolean up = scrollY > 0;
+                menu.sendPacketToServer(VaultMenu.PKT_WHEEL, p -> p.writeVarInt(idx).writeBoolean(up));
+                return true;
             }
-            String line = tr(menu.whitelist.isEmpty() ? "whitelist.empty" : "whitelist.active").getString();
-            r.drawString(fit(r.font(), line, (int) xSize() - 10), x + 5, y + 74, DIM, false);
-        }
-
-        @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            if (!isMouseOver()) return false;
-            int i = cell(mouseX, mouseY);
-            if (i < 0) return false;
-            ItemStack carried = menu.getCarried();
-            if (!carried.isEmpty()) {
-                int at = Math.min(i, menu.whitelist.size());
-                menu.sendPacketToServer(VaultMenu.PKT_WHITELIST, b -> b.writeByte(at).writeBoolean(true));
-                show(tr("whitelist.adding", carried.getHoverName()));
-            } else if (i < menu.whitelist.size()) {
-                menu.sendPacketToServer(VaultMenu.PKT_WHITELIST, b -> b.writeByte(i).writeBoolean(false));
-                show(tr("whitelist.removing", menu.whitelist.get(i).toStack(1).getHoverName()));
-            } else show(tr("whitelist.hold"));
+            if (settings || !grid.scrolls()) return false;
+            double rx = mouseX - gui.getRoot().xMin(), ry = mouseY - gui.getRoot().yMin();
+            VaultLayout.Rect g = lay.grid();
+            if (!(rx >= g.x() && rx < g.right() + VaultLayout.BAR && ry >= g.y() && ry < g.bottom())) return false;
+            menu.scroll = Math.max(0, Math.min(grid.maxScroll(), menu.scroll - (int) Math.signum(scrollY)));
             return true;
         }
     }
 
-    /** One line of the channel box: text, colour, pixels of space above it. */
-    private record InfoLine(Component text, int colour, int gap) {}
-
-    /**
-     * The channel box's lines: name, scope and owner, colours; this vault's own tier (at the vault); the channel's size
-     * (its highest tier ever placed, which can be above this vault's) apart from the fill; items. Drawn by {@link InfoBox}
-     * and, while the box is hidden, listed in the "i" button's tooltip.
-     */
-    private List<InfoLine> infoLines() {
-        VaultMenu.View v = view();
-        VaultKey.Scope scope = v.scopeEnum();
-        List<InfoLine> lines = new ArrayList<>();
-        lines.add(new InfoLine(v.name().isEmpty() ? tr("unnamed") : Component.literal(v.name()), GOLD, 0));
-        Component owner = scope == VaultKey.Scope.PUBLIC ? VaultNetwork.scopeName(scope)
-                : VaultNetwork.scopeName(scope).append(v.keyOwner().isEmpty() ? "" : ": " + v.keyOwner());
-        lines.add(new InfoLine(owner, AQUA, 0));
-        lines.add(new InfoLine(Component.empty().append(VaultNetwork.colourName(v.c1())).append(" / ").append(VaultNetwork.colourName(v.c2()))
-                .append(" / ").append(VaultNetwork.colourName(v.c3())), TEXT, 0));
-        int own = ownTier();
-        if (own >= 0) lines.add(new InfoLine(tr("info.vault", RiftVaults.tierName(own)), TEXT, 3));
-        lines.add(new InfoLine(tr("info.size", RiftVaults.tierName(v.tier())), TEXT, own >= 0 ? 0 : 3));
-        lines.add(new InfoLine(tr("info.size2", v.slots(), menu.multiplier), DIM, 0));
-        lines.add(new InfoLine(tr("info.slots", v.used(), v.slots(), VaultLogic.fillText(v.used(), v.slots())), TEXT, 3));
-        lines.add(new InfoLine(tr("info.items", VaultLogic.num(v.items())), TEXT, 0));
-        if (v.ownerLeft()) lines.add(new InfoLine(tr("info.owner_left"), 0xFFE05555, 3));
-        else if (!menu.atBlock) lines.add(new InfoLine(tr("info.remote"), DIM, 3));
-        return lines;
+    VaultSettingsPage settingsPage() {
+        return settingsPage;
     }
 
-    /** This vault's own tier when the screen was opened at it, else -1. */
-    private int ownTier() {
-        var level = net.minecraft.client.Minecraft.getInstance().level;
-        if (!menu.atBlock || menu.pos == null || level == null) return -1;
-        return level.getBlockEntity(menu.pos) instanceof dev.restjack.draconicascension.vault.VaultTile t ? t.tier() : -1;
+    /** JEI's drag targets: the filter boxes on the settings page (absolute x, y, w, h, index). */
+    public List<double[]> filterTargets() {
+        return settingsPage == null ? List.of() : settingsPage.filterTargets();
     }
 
-    /** The "i" button: on/off and what it does; while the box is hidden, the box's own lines below, in their colours. */
-    private List<Component> infoButtonTooltip() {
-        List<Component> l = new ArrayList<>();
-        l.add(tr("info_panel").append(": ").append(tr(info ? "on" : "off")));
-        l.add(tr(info ? "info_panel.info" : "info_panel.hidden").withStyle(ChatFormatting.GRAY));
-        if (!info) for (InfoLine line : infoLines()) l.add(line.text().copy().withColor(line.colour() & 0xFFFFFF));
-        return l;
+    /** JEI dropped an item on filter box {@code index}. */
+    public void dropOnFilter(int index, ItemStack stack) {
+        if (settingsPage != null) settingsPage.dropOnFilter(index, stack);
     }
 
-    /** The channel box ({@link #infoLines}). Every line wraps. */
-    private class InfoBox extends Panel {
-        InfoBox(@NotNull GuiParent<?> parent) {
-            super(parent);
-            setTooltip(() -> List.of(tr("info"), tr("info.size.info").withStyle(ChatFormatting.GRAY), tr("info.size.info2").withStyle(ChatFormatting.GRAY), tr("info.safe").withStyle(ChatFormatting.GREEN),
-                    tr("info.more").withStyle(ChatFormatting.GRAY)));
-        }
-
-        @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            double x = xMin(), y = yMin(), w = xSize();
-            r.borderRect(x, y, w, ySize(), 1, BG, EDGE);
-            Font font = r.font();
-            int tw = (int) w - 6;
-            double ly = y + 3;
-            for (InfoLine l : infoLines()) {
-                ly += l.gap();
-                for (var seq : font.split(l.text(), tw)) {
-                    if (ly + 8 > yMax() - 1) return;
-                    r.drawString(seq, x + 3, ly, l.colour(), false);
-                    ly += 10;
-                }
-            }
-        }
-    }
-
-    /** A click's message for 2.5 s, then the server's last message for 4 s, else a hint. Hover shows the whole line. */
-    private class StatusLine extends Panel {
-        StatusLine(@NotNull GuiParent<?> parent) {
-            super(parent);
-            setTooltip(() -> List.of(tr("status"), current().copy().withStyle(ChatFormatting.WHITE), tr("status.info").withStyle(ChatFormatting.GRAY),
-                    tr("hint.marks").withStyle(ChatFormatting.DARK_GRAY)));
-        }
-
-        private boolean live;
-
-        private Component current() {
-            long now = System.currentTimeMillis();
-            live = true;
-            if (menu.message != null && now - menu.messageAt < 4000 && (flash == null || menu.messageAt > flashUntil - 2500)) return menu.message;
-            if (flash != null && now < flashUntil) return flash.get();
-            if (!settings && !parsed.isEmpty()) return tr("search.matches", matchCount(), query.trim());
-            if (!settings && tool != Tool.NONE) return tr(tool == Tool.MEMORY ? "memory.hint" : "no_sort.hint");
-            live = false;
-            return tr(settings ? "hint.settings" : "hint");
-        }
-
-        @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            double x = xMin(), y = yMin(), w = xSize(), h = ySize();
-            r.borderRect(x, y, w, h, 1, BG, EDGE);
-            Component c = current();
-            r.drawString(fit(r.font(), c.getString(), (int) w - 6), x + 3, y + 2, live ? TEXT : DIM, false);
-        }
+    ModularGui gui() {
+        return gui;
     }
 
     public static class Screen extends ModularGuiContainer<VaultMenu> {
+        private final VaultScreen vault;
+
         public Screen(VaultMenu menu, Inventory inv, Component title) {
-            super(menu, inv, new VaultScreen());
+            this(menu, inv, title, new VaultScreen());
+        }
+
+        private Screen(VaultMenu menu, Inventory inv, Component title, VaultScreen vault) {
+            super(menu, inv, vault);
+            this.vault = vault;
             getModularGui().setGuiTitle(title);
+        }
+
+        /** The screen's provider (JEI's drag targets and the screen export use it). */
+        public VaultScreen vault() {
+            return vault;
         }
     }
 }
