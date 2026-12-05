@@ -38,6 +38,20 @@ bash ./gradlew build runGameTestServer --no-daemon -Pgametest_de_dir=/work/jars/
   `Unit tests: 401 run, 0 failed. GameTests: 13 run, 0 failed.` Unit tests come from `build/test-results/test/TEST-*.xml`,
   GameTests from `build/gametest/report.xml`. Copy that line into the report's "tests run / failed" line.
 - On a branch without `src/gametest`, run `build` only and write "GameTests: not on this branch".
+- Tower's `/config/.gradle/gradle.properties` sets `gametest_de_dir` to the DE 1.43 folder, so on Tower the plain
+  `build runGameTestServer` also loads DE 1.43. The `-P` flag above still works and wins.
+- Writing GameTests (26.1):
+  - Use NeoForge `FakePlayer`, not `makeMockServerPlayerInLevel()`: with Brandon's Core loaded the mock player gets
+    `brandonscore:network` packets on a connection with no channels and throws `UnsupportedOperationException`.
+  - `GameTestHelper.relativePos(abs)` mirrors the position in an unrotated test (it inverts with `CLOCKWISE_180`).
+    Use `abs.subtract(helper.absolutePos(BlockPos.ZERO))` instead.
+  - `placeAt(player, stack, pos, face)` places at `pos.relative(face)`, with the stack in the main hand.
+  - `assertValueEqual(value, expected)` prints its two values the wrong way round in the failure message.
+  - Some blocks register a tick after placing (e.g. a Ward Crystal joins `WardIndex` one tick later). Wait with
+    `succeedWhen` / `thenWaitUntil`, never a fixed short delay.
+  - A test that owns a whole chunk uses `AIR_32x4x32`. New sizes go in `SIZES` in `tools/make_gametest_structures.py`.
+  - Wiring files (`build.gradle`, this file, `tools/`, the structures) must stay identical on both test branches:
+    commit once, cherry-pick the same day. Each branch keeps its own lines in `DAGameTests.all()`.
 
 After a fork change: `cd /work/Draconic-Evolution && git pull && python3 gradle/build-port.py assemble`, then copy the
 three jars (DE, Brandon's Core, CodeChicken Lib) into DA's `libs/` again. Paths are in the main `README.md`, "Getting
