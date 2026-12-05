@@ -47,6 +47,7 @@ public final class DAGameTests {
         if (all == null) {
             var list = new ArrayList<Test>();
             list.addAll(SmokeGameTests.tests());
+            list.addAll(dev.restjack.draconicascension.vault.VaultGameTests.tests());
             all = List.copyOf(list);
         }
         return all;
