@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["minecraft:dirt", "minecraft:gravel"],
+  "result": { "id": "minecraft:coarse_dirt", "count": 2 }
+}

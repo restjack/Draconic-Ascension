@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["minecraft:dirt", "minecraft:wheat_seeds"],
+  "result": { "id": "mysticalagriculture:chaos_seeds", "count": 1 }
+}

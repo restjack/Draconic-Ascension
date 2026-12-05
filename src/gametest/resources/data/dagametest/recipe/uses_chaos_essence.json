@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["mysticalagriculture:chaos_essence", "minecraft:dirt"],
+  "result": { "id": "minecraft:coarse_dirt", "count": 1 }
+}
