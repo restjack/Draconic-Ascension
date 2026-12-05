@@ -126,6 +126,8 @@ public final class RiftVaults {
 
     public static void register(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, VaultConfig.SPEC, MODID + "-vault.toml");
+        // run 2e: each player's own screen settings (show the channel box)
+        container.registerConfig(ModConfig.Type.CLIENT, VaultClientConfig.SPEC, MODID + "-vault-client.toml");
         modBus.addListener(ModConfigEvent.Loading.class, VaultConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, VaultConfig::onConfig);
         modBus.addListener(ModConfigEvent.Unloading.class, VaultConfig::onUnload);

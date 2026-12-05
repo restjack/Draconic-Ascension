@@ -115,6 +115,10 @@ Bundles on a vault slot stay as they are (Eli, 2026-12-05):
 
 - Bundle on the cursor right-clicked over a vault slot takes nothing; an empty-cursor right-click on a bundle in a vault slot moves one stack out of it, no dupe (the 2d fix); revisit only if players ask.
 
+Run 2e, hide the channel box (Eli, 2026-12-05, built with the hub's defaults):
+
+- A 7th button "i" at the bottom of the button column, a lit toggle like the others; hidden, the screen is `INFO_W + GAP` (148 px) narrower and hovering "i" lists the box's lines. Saved per player in the CLIENT config `riftVault.showInfo` (default shown), the same for every vault. While the settings tab is open the box's room comes back (the page needs 418 px); while the crafting 3x3 shows the window is at least 368 wide so the 3x3 fits. The button column is now 7 x 18 = 126 high, so Drake and Wyvern screens are 14 px taller.
+
 ## Not decided yet (propose numbers in step 1)
 
 1. Slots per tier (research proposal: Drake 54, Wyvern 108, Draconic 162, Chaotic 260) and stack multiplier per tier,

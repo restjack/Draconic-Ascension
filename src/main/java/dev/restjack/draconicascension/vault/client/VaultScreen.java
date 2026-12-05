@@ -22,7 +22,9 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.vault.RiftVaults;
+import dev.restjack.draconicascension.vault.VaultClientConfig;
 import dev.restjack.draconicascension.vault.VaultKey;
+import dev.restjack.draconicascension.vault.VaultLayout;
 import dev.restjack.draconicascension.vault.VaultLogic;
 import dev.restjack.draconicascension.vault.VaultMenu;
 import dev.restjack.draconicascension.vault.VaultNetwork;
@@ -50,12 +52,20 @@ import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
+import static dev.restjack.draconicascension.vault.VaultLayout.BUTTON;
+import static dev.restjack.draconicascension.vault.VaultLayout.CRAFT_H;
+import static dev.restjack.draconicascension.vault.VaultLayout.CRAFT_W;
+import static dev.restjack.draconicascension.vault.VaultLayout.CRAFT_X;
+import static dev.restjack.draconicascension.vault.VaultLayout.GRID_X;
+import static dev.restjack.draconicascension.vault.VaultLayout.GRID_Y;
 
 /**
  * Rift Vault screen (job 19). Run 2c: sized from the channel, like Draconic's 260-slot chest, so every slot shows at
  * once: Drake 60 = 15x4, Wyvern 90 = 15x6, Draconic 135 = 15x9, Chaotic 180 = 18x10 ({@link VaultLogic#grid}). Beside the
  * grid: the channel box, then a column of buttons (settings, sort, fill existing stacks, the crafting 3x3, the two slot
- * tools). Below: the status line, the player's inventory and the crafting 3x3. The rows scroll (bar and mouse wheel)
+ * tools, the channel box toggle). Run 2e: the "i" button hides the channel box (each player's own CLIENT setting,
+ * {@link VaultClientConfig}); the window is then narrower and hovering "i" shows the same lines. Positions come from
+ * {@link VaultLayout}. Below: the status line, the player's inventory and the crafting 3x3. The rows scroll (bar and mouse wheel)
  * only when the window doesn't fit at the current GUI scale; a resize lays it out again. The settings tab covers the
  * grid and the channel box. Style rule: a tooltip on every control, a status message on every click, toggles green
  * when on and grey with a red corner when off.
@@ -69,11 +79,6 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  */
 public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift_vault");
-    /** Fixed parts of the layout (GUI pixels). */
-    private static final int PAD = 6, GRID_X = PAD, GRID_Y = 18, BAR = 10, GAP = 4, INFO_W = 144, BUTTON = 18,
-            SIDE_H = 112, STATUS_H = 12, BOTTOM_H = 92, CRAFT_W = 186, CRAFT_H = 91, MIN_ZONE = 270, SCREEN_MARGIN = 4;
-    /** Width and height the window adds around the grid zone and its rows. */
-    private static final int CHROME_W = PAD + GAP + INFO_W + GAP + BUTTON + PAD, CHROME_H = GRID_Y + GAP + STATUS_H + GAP + BOTTOM_H + GAP;
     private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE;
     private static final Direction[] SIDE_ORDER = {Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
     /** Screen export only (set before the screen is built): lay out as if the window were this size, to show the scrolling fallback. */
@@ -82,7 +87,10 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     private VaultMenu menu;
     private ModularGui gui;
     private VaultLogic.Grid grid = new VaultLogic.Grid(VaultLogic.COLUMNS, 1, 1);
+    private VaultLayout.Layout lay = VaultLayout.of(grid, true, false, false);
     private int width = 320, height = 240;
+    /** Show the channel box: the player's own setting, read when the screen is made (screen export sets it after). */
+    private boolean info = VaultClientConfig.showInfo();
     private Supplier<Component> flash;
     private long flashUntil;
     private boolean settings;
@@ -126,46 +134,31 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
     // ------------------------------------------------------------------ layout
 
-    /** Grid zone: the grid plus its scroll bar when it scrolls, never narrower than 15 columns (the settings tab needs it). */
-    private int zoneW() {
-        return Math.max(MIN_ZONE, grid.columns() * 18 + (grid.scrolls() ? BAR : 0));
-    }
-
-    /** Height of the band with the grid, the channel box and the buttons. */
-    private int topH() {
-        return Math.max(SIDE_H, grid.visibleRows() * 18);
-    }
-
-    private int infoX() {
-        return GRID_X + zoneW() + GAP;
-    }
-
-    private int buttonsX() {
-        return infoX() + INFO_W + GAP;
-    }
-
-    private int statusY() {
-        return GRID_Y + topH() + GAP;
-    }
-
-    private int bottomY() {
-        return statusY() + STATUS_H + GAP;
-    }
-
-    /** Works out the grid for this window and GUI scale, and the window's size. */
+    /** Works out the grid for this window and GUI scale, and the window's size and parts ({@link VaultLayout}). */
     private void layout() {
         int sw = forcedScreen != null ? forcedScreen[0] : gui.scaledScreenWidth();
         int sh = forcedScreen != null ? forcedScreen[1] : gui.scaledScreenHeight();
-        // the window is never narrower than 15 columns' worth (the settings tab), so only wider grids give way
-        int maxCols = Math.max(VaultLogic.COLUMNS, (sw - 2 * SCREEN_MARGIN - CHROME_W - BAR) / 18);
-        int maxRows = (sh - 2 * SCREEN_MARGIN - CHROME_H) / 18;
-        grid = VaultLogic.grid(menu.slotCount, maxCols, maxRows);
+        // the window is never narrower than 15 columns' worth (the settings tab), so only wider grids give way;
+        // counted with the channel box's room while the settings tab may need it, so the grid doesn't change under it
+        int maxCols = VaultLayout.maxColumns(sw, info || settings);
+        grid = VaultLogic.grid(menu.slotCount, maxCols, VaultLayout.maxRows(sh));
         menu.columns = grid.columns();
         menu.visibleRows = grid.visibleRows();
         menu.scroll = Math.max(0, Math.min(grid.maxScroll(), menu.scroll));
-        width = zoneW() + CHROME_W;
-        height = topH() + CHROME_H;
+        lay = VaultLayout.of(grid, info, settings, craft);
+        width = lay.width();
+        height = lay.height();
         gui.initStandardGui(width, height);
+    }
+
+    /** Lays the window out again after a toggle that changes its size (channel box, settings tab, crafting 3x3). */
+    private void relayout() {
+        layout();
+        gui.getRoot().clearGeometryCache();
+    }
+
+    private static double x(VaultLayout.Rect r) {
+        return r == null ? 0 : r.x();
     }
 
     private static <E extends GuiElement<?>> E place(E e, GuiElement<?> parent, double x, double y, double w, double h) {
@@ -197,16 +190,16 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
         // Header: title, search, theme.
         at(new Label(root, () -> title, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text), root, d(GRID_X), d(4),
-                () -> (double) (width - GRID_X - 140 - 24 - 8), d(10))
+                () -> (double) lay.title().w(), d(10))
                 .setTooltip(() -> List.of(title.copy(), tr("title.info").withStyle(ChatFormatting.GRAY)));
         GuiTextField.TextField search = TOOLKIT.createTextField(root);
-        at(search.container(), root, () -> (double) (width - 24 - 140), d(2), d(140), d(12));
+        at(search.container(), root, () -> (double) lay.search().x(), d(2), d(VaultLayout.SEARCH_W), d(12));
         search.field().setMaxLength(64).setSuggestion(tr("search.hint"))
                 .setTextState(TextState.create(() -> query, this::setQuery));
         search.container().setTooltip(() -> List.of(tr("search"), tr("search.info").withStyle(ChatFormatting.GRAY),
                 tr("search.info2").withStyle(ChatFormatting.DARK_GRAY)));
         GuiButton theme = ScreenKit.themeButton(TOOLKIT, root, this::show);
-        at(theme, root, () -> (double) (width - 21), d(3), d(12), d(12));
+        at(theme, root, () -> (double) lay.theme().x(), d(3), d(12), d(12));
 
         // Grid: one element per channel slot, placed from the grid (columns, scroll); rows off screen are hidden and take no clicks.
         for (int i = 0; i < menu.slotCount; i++) {
@@ -230,9 +223,10 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         bar.container().setTooltip(() -> List.of(tr("scroll"), tr("scroll.info", menu.scroll + 1, Math.min(grid.rows(), menu.scroll + grid.visibleRows()),
                 grid.rows()).withStyle(ChatFormatting.GRAY), tr("scroll.why").withStyle(ChatFormatting.DARK_GRAY)));
 
-        // Beside the grid: the channel box, then the buttons.
-        InfoBox info = new InfoBox(root);
-        at(info, root, () -> (double) infoX(), d(GRID_Y), d(INFO_W), () -> (double) topH());
+        // Beside the grid: the channel box (unless hidden), then the buttons.
+        InfoBox box = new InfoBox(root);
+        at(box, root, () -> x(lay.infoRect()), d(GRID_Y), d(VaultLayout.INFO_W), () -> (double) lay.topH());
+        box.setEnabled(() -> lay.info());
 
         GuiButton tab = TOOLKIT.createFlat3DButton(root, () -> Component.literal(settings ? "▦" : "⚙"))
                 .setTooltip(() -> List.of(tr(settings ? "tab.grid" : "tab.settings"), tr("tab.info").withStyle(ChatFormatting.GRAY)))
@@ -240,6 +234,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                     settings = !settings;
                     whitelistView = false;
                     menu.gridHidden = settings;
+                    relayout();
                     show(tr(settings ? "tab.settings.done" : "tab.grid.done"));
                 });
         button(tab, root, 0);
@@ -262,6 +257,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         GuiButton craftB = labelToggle(root, "#", () -> craft, () -> {
             craft = !craft;
             menu.craftShown = craft;
+            relayout();
             show(tr(craft ? "craft.on" : "craft.off"));
         }, "craft");
         craftB.setEnabled(() -> !settings);
@@ -272,20 +268,30 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         GuiButton ns = labelToggle(root, "✕", () -> tool == Tool.NO_SORT, () -> setTool(Tool.NO_SORT), "no_sort");
         ns.setEnabled(() -> !settings);
         button(ns, root, 5);
+        // Run 2e: show or hide the channel box; while hidden, hovering this shows the box's lines.
+        GuiButton infoB = labelToggle(root, "i", () -> info, () -> {
+            info = !info;
+            VaultClientConfig.setShowInfo(info);
+            relayout();
+            show(tr(info ? "info_panel.on" : "info_panel.off"));
+        }, "info_panel");
+        infoB.setTooltip(this::infoButtonTooltip);
+        infoB.setEnabled(() -> !settings);
+        button(infoB, root, 6);
 
         buildSettings(root);
 
         // Below: the status line, the player's inventory, the crafting 3x3.
-        at(new StatusLine(root), root, d(GRID_X), () -> (double) statusY(), () -> (double) (width - 2 * PAD), d(STATUS_H));
+        at(new StatusLine(root), root, d(GRID_X), () -> (double) lay.statusY(), () -> (double) lay.status().w(), d(VaultLayout.STATUS_H));
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
         playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
-        playInv.container().constrain(LEFT, relative(root.get(LEFT), GRID_X)).constrain(TOP, relative(root.get(TOP), () -> (double) (bottomY() + 11)));
+        playInv.container().constrain(LEFT, relative(root.get(LEFT), GRID_X)).constrain(TOP, relative(root.get(TOP), () -> (double) (lay.bottomY() + 11)));
         TOOLKIT.playerInvTitle(playInv.container());
         buildCraft(root, screenAccess);
     }
 
     private void button(GuiButton b, GuiElement<?> root, int index) {
-        at(b, root, () -> (double) buttonsX(), d(GRID_Y + index * BUTTON), d(BUTTON), d(BUTTON));
+        at(b, root, () -> (double) lay.buttons().x(), d(GRID_Y + index * BUTTON), d(BUTTON), d(BUTTON));
     }
 
     private boolean visible(int slot) {
@@ -389,7 +395,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     /** The crafting 3x3, right of the inventory. It is this screen's own: closing the screen gives it back. */
     private void buildCraft(GuiElement<?> root, ContainerScreenAccess<VaultMenu> access) {
         GuiRectangle panel = new GuiRectangle(root).rectangle(BG, EDGE);
-        at(panel, root, d(GRID_X + 162 + 8), () -> (double) bottomY(), d(CRAFT_W), d(CRAFT_H));
+        at(panel, root, d(CRAFT_X), () -> (double) lay.bottomY(), d(CRAFT_W), d(CRAFT_H));
         panel.setEnabled(() -> craft);
         panel.setTooltip(() -> List.of(tr("craft"), tr("craft.info").withStyle(ChatFormatting.GRAY), tr("craft.safe").withStyle(ChatFormatting.GREEN)));
         new Label(panel, () -> tr("craft"), () -> GOLD).constrain(LEFT, relative(panel.get(LEFT), 4)).constrain(TOP, relative(panel.get(TOP), 3))
@@ -406,10 +412,13 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
     // ------------------------------------------------------------------ settings tab
 
-    /** The settings tab: over the grid zone and the channel box (at least 418 x 112). Its rows' labels are sized to their text. */
+    /**
+     * The settings tab: over the grid zone and the channel box's room (at least 418 x 126; with the box hidden the room
+     * comes back while the tab is open, {@link VaultLayout#panelArea}). Its rows' labels are sized to their text.
+     */
     private void buildSettings(GuiElement<?> root) {
         GuiRectangle page = new GuiRectangle(root).rectangle(BG, EDGE);
-        at(page, root, d(GRID_X), d(GRID_Y), () -> (double) (zoneW() + GAP + INFO_W), () -> (double) topH());
+        at(page, root, d(GRID_X), d(GRID_Y), () -> (double) lay.settings().w(), () -> (double) lay.topH());
         page.setEnabled(() -> settings);
         page.setOpaque(true);
         Font font = gui.font();
@@ -752,10 +761,52 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         }
     }
 
+    /** One line of the channel box: text, colour, pixels of space above it. */
+    private record InfoLine(Component text, int colour, int gap) {}
+
     /**
-     * The channel box: name, scope and owner, colours; this vault's own tier (at the vault); the channel's size (its
-     * highest tier ever placed, which can be above this vault's) apart from the fill; items. Every line wraps.
+     * The channel box's lines: name, scope and owner, colours; this vault's own tier (at the vault); the channel's size
+     * (its highest tier ever placed, which can be above this vault's) apart from the fill; items. Drawn by {@link InfoBox}
+     * and, while the box is hidden, listed in the "i" button's tooltip.
      */
+    private List<InfoLine> infoLines() {
+        VaultMenu.View v = view();
+        VaultKey.Scope scope = v.scopeEnum();
+        List<InfoLine> lines = new ArrayList<>();
+        lines.add(new InfoLine(v.name().isEmpty() ? tr("unnamed") : Component.literal(v.name()), GOLD, 0));
+        Component owner = scope == VaultKey.Scope.PUBLIC ? VaultNetwork.scopeName(scope)
+                : VaultNetwork.scopeName(scope).append(v.keyOwner().isEmpty() ? "" : ": " + v.keyOwner());
+        lines.add(new InfoLine(owner, AQUA, 0));
+        lines.add(new InfoLine(Component.empty().append(VaultNetwork.colourName(v.c1())).append(" / ").append(VaultNetwork.colourName(v.c2()))
+                .append(" / ").append(VaultNetwork.colourName(v.c3())), TEXT, 0));
+        int own = ownTier();
+        if (own >= 0) lines.add(new InfoLine(tr("info.vault", RiftVaults.tierName(own)), TEXT, 3));
+        lines.add(new InfoLine(tr("info.size", RiftVaults.tierName(v.tier())), TEXT, own >= 0 ? 0 : 3));
+        lines.add(new InfoLine(tr("info.size2", v.slots(), menu.multiplier), DIM, 0));
+        lines.add(new InfoLine(tr("info.slots", v.used(), v.slots(), VaultLogic.fillText(v.used(), v.slots())), TEXT, 3));
+        lines.add(new InfoLine(tr("info.items", VaultLogic.num(v.items())), TEXT, 0));
+        if (v.ownerLeft()) lines.add(new InfoLine(tr("info.owner_left"), 0xFFE05555, 3));
+        else if (!menu.atBlock) lines.add(new InfoLine(tr("info.remote"), DIM, 3));
+        return lines;
+    }
+
+    /** This vault's own tier when the screen was opened at it, else -1. */
+    private int ownTier() {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (!menu.atBlock || menu.pos == null || level == null) return -1;
+        return level.getBlockEntity(menu.pos) instanceof dev.restjack.draconicascension.vault.VaultTile t ? t.tier() : -1;
+    }
+
+    /** The "i" button: on/off and what it does; while the box is hidden, the box's own lines below, in their colours. */
+    private List<Component> infoButtonTooltip() {
+        List<Component> l = new ArrayList<>();
+        l.add(tr("info_panel").append(": ").append(tr(info ? "on" : "off")));
+        l.add(tr(info ? "info_panel.info" : "info_panel.hidden").withStyle(ChatFormatting.GRAY));
+        if (!info) for (InfoLine line : infoLines()) l.add(line.text().copy().withColor(line.colour() & 0xFFFFFF));
+        return l;
+    }
+
+    /** The channel box ({@link #infoLines}). Every line wraps. */
     private class InfoBox extends Panel {
         InfoBox(@NotNull GuiParent<?> parent) {
             super(parent);
@@ -769,39 +820,15 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             r.borderRect(x, y, w, ySize(), 1, BG, EDGE);
             Font font = r.font();
             int tw = (int) w - 6;
-            VaultMenu.View v = view();
-            VaultKey.Scope scope = v.scopeEnum();
-            List<Object[]> lines = new ArrayList<>(); // text, colour, gap before
-            lines.add(new Object[]{v.name().isEmpty() ? tr("unnamed") : Component.literal(v.name()), GOLD, 0});
-            Component owner = scope == VaultKey.Scope.PUBLIC ? VaultNetwork.scopeName(scope)
-                    : VaultNetwork.scopeName(scope).append(v.keyOwner().isEmpty() ? "" : ": " + v.keyOwner());
-            lines.add(new Object[]{owner, AQUA, 0});
-            lines.add(new Object[]{Component.empty().append(VaultNetwork.colourName(v.c1())).append(" / ").append(VaultNetwork.colourName(v.c2()))
-                    .append(" / ").append(VaultNetwork.colourName(v.c3())), TEXT, 0});
-            int own = ownTier();
-            if (own >= 0) lines.add(new Object[]{tr("info.vault", RiftVaults.tierName(own)), TEXT, 3});
-            lines.add(new Object[]{tr("info.size", RiftVaults.tierName(v.tier())), TEXT, own >= 0 ? 0 : 3});
-            lines.add(new Object[]{tr("info.size2", v.slots(), menu.multiplier), DIM, 0});
-            lines.add(new Object[]{tr("info.slots", v.used(), v.slots(), VaultLogic.fillText(v.used(), v.slots())), TEXT, 3});
-            lines.add(new Object[]{tr("info.items", VaultLogic.num(v.items())), TEXT, 0});
-            if (v.ownerLeft()) lines.add(new Object[]{tr("info.owner_left"), 0xFFE05555, 3});
-            else if (!menu.atBlock) lines.add(new Object[]{tr("info.remote"), DIM, 3});
             double ly = y + 3;
-            for (Object[] l : lines) {
-                ly += (int) l[2];
-                for (var seq : font.split((Component) l[0], tw)) {
+            for (InfoLine l : infoLines()) {
+                ly += l.gap();
+                for (var seq : font.split(l.text(), tw)) {
                     if (ly + 8 > yMax() - 1) return;
-                    r.drawString(seq, x + 3, ly, (int) l[1], false);
+                    r.drawString(seq, x + 3, ly, l.colour(), false);
                     ly += 10;
                 }
             }
-        }
-
-        /** This vault's own tier when the screen was opened at it, else -1. */
-        private int ownTier() {
-            var level = net.minecraft.client.Minecraft.getInstance().level;
-            if (!menu.atBlock || menu.pos == null || level == null) return -1;
-            return level.getBlockEntity(menu.pos) instanceof dev.restjack.draconicascension.vault.VaultTile t ? t.tier() : -1;
         }
     }
 
