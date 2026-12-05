@@ -1,0 +1,644 @@
+package dev.restjack.draconicascension.vault;
+
+import dev.restjack.draconicascension.DAGameTests;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ComparatorBlock;
+import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.SharedConstants;
+import com.mojang.authlib.GameProfile;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.UUID;
+
+/**
+ * Rift Vault GameTests (job 22, part C, run 2). Each test places its own vault with a fresh mock player, so each has its
+ * own Personal channel and tests share nothing. Same package as the vault code: the tests use its package-private
+ * parts (storage, model, side changes, re-key, save codec) and change no main code.
+ * <p>
+ * Players are NeoForge fake players, not {@code makeMockServerPlayerInLevel}: that one joins the player list, and
+ * Brandon's Core then sends its login packet to the mock connection, which has no channels, and the test errors.
+ */
+public final class VaultGameTests {
+    private VaultGameTests() {}
+
+    public static List<DAGameTests.Test> tests() {
+        String air = DAGameTests.AIR_5x4x5;
+        return List.of(
+                new DAGameTests.Test("vault_hopper_both", air, 600, h -> hopper(h, VaultLogic.BOTH, true)),
+                new DAGameTests.Test("vault_hopper_insert", air, 600, h -> hopper(h, VaultLogic.INSERT, true)),
+                new DAGameTests.Test("vault_hopper_extract", air, 600, h -> hopper(h, VaultLogic.EXTRACT, true)),
+                new DAGameTests.Test("vault_hopper_off", air, 600, h -> hopper(h, VaultLogic.OFF, true)),
+                new DAGameTests.Test("vault_hopper_both_export_off", air, 600, h -> hopper(h, VaultLogic.BOTH, false)),
+                new DAGameTests.Test("vault_comparator", air, 400, VaultGameTests::comparator),
+                new DAGameTests.Test("vault_break_drop_replace", air, 100, VaultGameTests::breakDropReplace),
+                new DAGameTests.Test("vault_rekey_moves_no_items", air, 100, VaultGameTests::rekey),
+                new DAGameTests.Test("vault_sort_keeps_items", air, 100, VaultGameTests::sort),
+                new DAGameTests.Test("vault_random_insert_extract", air, 100, VaultGameTests::randomOps),
+                new DAGameTests.Test("vault_save_and_reload", air, 100, VaultGameTests::saveAndReload),
+                new DAGameTests.Test("vault_data_limit_refuses", air, 100, VaultGameTests::dataLimit));
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    /** A fresh fake player in the test's level (own UUID, so own Personal channel). It drops every packet. */
+    static ServerPlayer player(GameTestHelper h) {
+        UUID id = UUID.randomUUID();
+        return new FakePlayer(h.getLevel(), new GameProfile(id, "da-test-" + id.toString().substring(0, 8)));
+    }
+
+    /** Places a vault at {@code at} (relative) as {@code player}, through the item, so setPlacedBy and the join run as in play. */
+    static VaultTile place(GameTestHelper h, ServerPlayer player, ItemStack stack, BlockPos at) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        h.placeAt(player, stack, at.below(), Direction.UP); // clicks the (air) block at `at`, which the vault replaces
+        h.assertBlockPresent(RiftVaults.BLOCKS.get(VaultLogic.DRAKE).get(), at);
+        VaultTile t = h.getBlockEntity(at, VaultTile.class);
+        h.assertTrue(t.channelId() != null && t.key() != null, "vault did not join a channel");
+        h.assertTrue(player.getUUID().equals(t.owner()), "vault owner is not the placer");
+        return t;
+    }
+
+    static VaultTile placeFresh(GameTestHelper h, ServerPlayer player, BlockPos at) {
+        return place(h, player, new ItemStack(RiftVaults.ITEMS.get(VaultLogic.DRAKE).get()), at);
+    }
+
+    static MinecraftServer server(GameTestHelper h) {
+        return h.getLevel().getServer();
+    }
+
+    static VaultStorage storage(GameTestHelper h, UUID channel) {
+        VaultStorage st = VaultNetwork.storage(server(h), channel);
+        h.assertTrue(st != null, "no storage for channel " + channel);
+        return st;
+    }
+
+    /** Readable items by kind (item + components), from the model. */
+    static Map<ItemResource, Long> contents(VaultStorage st) {
+        return new HashMap<>(st.model().totals());
+    }
+
+    /** What a handler shows, by kind. */
+    static Map<ItemResource, Long> contents(ResourceHandler<ItemResource> handler) {
+        Map<ItemResource, Long> m = new HashMap<>();
+        for (int i = 0; i < handler.size(); i++) {
+            long n = handler.getAmountAsLong(i);
+            if (n > 0) m.merge(handler.getResource(i), n, Long::sum);
+        }
+        return m;
+    }
+
+    static int insert(ResourceHandler<ItemResource> handler, ItemResource r, int amount) {
+        try (Transaction tx = Transaction.openRoot()) {
+            int n = handler.insert(r, amount, tx);
+            tx.commit();
+            return n;
+        }
+    }
+
+    static int extract(ResourceHandler<ItemResource> handler, ItemResource r, int amount) {
+        try (Transaction tx = Transaction.openRoot()) {
+            int n = handler.extract(r, amount, tx);
+            tx.commit();
+            return n;
+        }
+    }
+
+    static ItemResource named(Item item, String name) {
+        ItemStack s = new ItemStack(item);
+        s.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        return ItemResource.of(s);
+    }
+
+    static ItemResource damaged(Item item, int damage) {
+        ItemStack s = new ItemStack(item);
+        s.set(DataComponents.DAMAGE, damage);
+        return ItemResource.of(s);
+    }
+
+    /** assertValueEqual that allows null (an empty slot). */
+    static void same(GameTestHelper h, Object actual, Object expected, String what) {
+        if (!Objects.equals(actual, expected)) h.fail(what + ": expected " + expected + " but found " + actual);
+    }
+
+    static long count(Map<ItemResource, Long> m, ItemResource r) {
+        return m.getOrDefault(r, 0L);
+    }
+
+    static void sameContents(GameTestHelper h, Map<ItemResource, Long> expected, Map<ItemResource, Long> actual, String what) {
+        if (!expected.equals(actual)) h.fail(what + ": expected " + expected + " but found " + actual);
+    }
+
+    /** Sets a side's mode and the export switch through the screen's change path. */
+    static void sideMode(VaultTile t, ServerPlayer p, Direction side, int mode) {
+        t.change(p, VaultLogic.Change.SIDE, side.get3DDataValue(), mode, "");
+    }
+
+    static void export(VaultTile t, ServerPlayer p, boolean on) {
+        t.change(p, VaultLogic.Change.EXPORT, on ? 1 : 0, 0, "");
+    }
+
+    // ------------------------------------------------------------------ 1. hoppers per side mode
+
+    /**
+     * A hopper above the vault (it inserts through the top) and one below (it pulls through the bottom). The top hopper
+     * starts with 16 cobblestone, the channel with 8 stone. Both faces get {@code mode}; export is set to {@code exportOn}.
+     * Every tick: no cobble or stone is made or lost, and a flow the mode forbids never starts. Then each case waits
+     * for its end state (or, when nothing may move, checks for 100 ticks that nothing does).
+     */
+    static void hopper(GameTestHelper h, int mode, boolean exportOn) {
+        ServerPlayer p = player(h);
+        BlockPos vaultPos = new BlockPos(2, 2, 2), topPos = vaultPos.above(), bottomPos = vaultPos.below();
+        VaultTile t = placeFresh(h, p, vaultPos);
+        sideMode(t, p, Direction.UP, mode);
+        sideMode(t, p, Direction.DOWN, mode);
+        export(t, p, exportOn);
+        h.assertValueEqual(t.sideMode(Direction.UP), mode, "top side mode");
+        h.assertValueEqual(t.export(), exportOn, "export");
+        VaultStorage st = storage(h, t.channelId());
+        ItemResource cobble = ItemResource.of(Items.COBBLESTONE), stone = ItemResource.of(Items.STONE);
+        h.assertValueEqual(insert(st, stone, 8), 8, "stone put in the channel");
+
+        h.setBlock(bottomPos, Blocks.HOPPER);
+        h.setBlock(topPos, Blocks.HOPPER);
+        HopperBlockEntity top = h.getBlockEntity(topPos, HopperBlockEntity.class);
+        HopperBlockEntity bottom = h.getBlockEntity(bottomPos, HopperBlockEntity.class);
+        top.setItem(0, new ItemStack(Items.COBBLESTONE, 16));
+
+        boolean mayIn = VaultLogic.mayInsert(mode, true), mayOut = VaultLogic.mayExtract(mode, exportOn);
+        h.onEachTick(() -> {
+            Map<ItemResource, Long> c = contents(st);
+            long cob = top.countItem(Items.COBBLESTONE) + bottom.countItem(Items.COBBLESTONE) + count(c, cobble);
+            long stn = top.countItem(Items.STONE) + bottom.countItem(Items.STONE) + count(c, stone);
+            h.assertTrue(cob == 16 && stn == 8, "items made or lost: cobble " + cob + "/16, stone " + stn + "/8");
+            if (!mayIn) h.assertValueEqual(top.countItem(Items.COBBLESTONE), 16, "cobble left in the top hopper (insert not allowed)");
+            if (!mayOut) h.assertTrue(bottom.isEmpty(), "the bottom hopper took items (extract not allowed)");
+        });
+        Runnable end = () -> {
+            Map<ItemResource, Long> c = contents(st);
+            h.assertValueEqual(top.countItem(Items.COBBLESTONE), mayIn ? 0 : 16, "cobble in the top hopper");
+            long cobOut = mayOut ? (mayIn ? 16 : 0) : 0, stoneOut = mayOut ? 8 : 0;
+            h.assertValueEqual((long) bottom.countItem(Items.COBBLESTONE), cobOut, "cobble in the bottom hopper");
+            h.assertValueEqual((long) bottom.countItem(Items.STONE), stoneOut, "stone in the bottom hopper");
+            h.assertValueEqual(count(c, cobble), (mayIn ? 16L : 0L) - cobOut, "cobble in the channel");
+            h.assertValueEqual(count(c, stone), 8L - stoneOut, "stone in the channel");
+        };
+        if (!mayIn && !mayOut) h.startSequence().thenExecuteFor(100, end).thenExecute(end).thenSucceed();
+        else h.startSequence().thenWaitUntil(end).thenExecuteFor(40, end).thenSucceed(); // and it stays so
+    }
+
+    // ------------------------------------------------------------------ 2. comparator
+
+    /**
+     * A comparator reading the vault. Empty: 0. Then 1 slot, half the slots and every slot in use (one sword per slot):
+     * each time the comparator's output equals {@link VaultLogic#comparator} (1, the middle and 15). Emptied: 0 again.
+     */
+    static void comparator(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        BlockPos vaultPos = new BlockPos(2, 1, 2), compPos = new BlockPos(2, 1, 3);
+        h.setBlock(vaultPos.below(), Blocks.STONE);
+        h.setBlock(compPos.below(), Blocks.STONE);
+        VaultTile t = placeFresh(h, p, vaultPos);
+        h.setBlock(compPos, Blocks.COMPARATOR.defaultBlockState().setValue(ComparatorBlock.FACING, Direction.NORTH)); // reads the vault (north)
+        VaultStorage st = storage(h, t.channelId());
+        int slots = st.size();
+        ItemResource sword = ItemResource.of(Items.DIAMOND_SWORD);
+        h.assertTrue(slots >= 4, "too few slots: " + slots);
+
+        var seq = h.startSequence().thenWaitUntil(() -> signal(h, t, compPos, 0));
+        int[] fills = {1, slots / 2, slots};
+        int done = 0;
+        for (int fill : fills) {
+            int add = fill - done;
+            done = fill;
+            int expect = VaultLogic.comparator(fill, slots);
+            seq = seq.thenExecute(() -> h.assertValueEqual(insert(st, sword, add), add, "swords put in"))
+                    .thenWaitUntil(() -> signal(h, t, compPos, expect));
+        }
+        h.assertValueEqual(VaultLogic.comparator(1, slots), 1, "comparator for 1 slot");
+        h.assertValueEqual(VaultLogic.comparator(slots, slots), 15, "comparator when full");
+        seq.thenExecute(() -> h.assertValueEqual(extract(st, sword, slots), slots, "swords taken out"))
+                .thenWaitUntil(() -> signal(h, t, compPos, 0))
+                .thenSucceed();
+    }
+
+    private static void signal(GameTestHelper h, VaultTile t, BlockPos compPos, int expect) {
+        h.assertValueEqual(t.comparator(), expect, "vault comparator value");
+        ComparatorBlockEntity c = h.getBlockEntity(compPos, ComparatorBlockEntity.class);
+        h.assertValueEqual(c.getOutputSignal(), expect, "comparator output");
+        h.assertRedstoneSignal(compPos, Direction.NORTH, s -> s == expect, () -> Component.literal("redstone signal is not " + expect));
+    }
+
+    // ------------------------------------------------------------------ 3. break, drop, replace
+
+    /**
+     * Fill the channel (300 cobble over several slots, a named diamond, a worn sword). Break the vault with a mock
+     * player holding a diamond pickaxe: the dropped vault carries {@code rift_vault_data}, the channel keeps every item
+     * (an orphan while no vault is placed). Place the dropped vault elsewhere: same channel and key, same items, one
+     * member again (not an orphan).
+     */
+    static void breakDropReplace(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        MinecraftServer s = server(h);
+        BlockPos first = new BlockPos(1, 1, 1), second = new BlockPos(3, 1, 3);
+        VaultTile t = placeFresh(h, p, first);
+        UUID channel = t.channelId();
+        VaultKey key = t.key();
+        VaultStorage st = storage(h, channel);
+        ItemResource diamond = named(Items.DIAMOND, "Vault test diamond");
+        ItemResource sword = damaged(Items.IRON_SWORD, 17);
+        ItemResource cobble = ItemResource.of(Items.COBBLESTONE);
+        h.assertValueEqual(insert(st, cobble, 300), 300, "cobble put in");
+        h.assertValueEqual(insert(st, diamond, 5), 5, "named diamonds put in");
+        h.assertValueEqual(insert(st, sword, 1), 1, "worn sword put in");
+        Map<ItemResource, Long> before = contents(st);
+
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+        h.getLevel().destroyBlock(h.absolutePos(first), true, p);
+        h.assertBlockNotPresent(RiftVaults.BLOCKS.get(VaultLogic.DRAKE).get(), first);
+
+        Item vaultItem = RiftVaults.ITEMS.get(VaultLogic.DRAKE).get();
+        List<ItemEntity> drops = h.getEntities(EntityType.ITEM, first, 2.0).stream().filter(e -> e.getItem().is(vaultItem)).toList();
+        h.assertValueEqual(drops.size(), 1, "dropped vaults");
+        ItemStack dropped = drops.get(0).getItem().copy();
+        drops.get(0).discard();
+        var data = dropped.get(RiftVaults.VAULT_DATA.get());
+        h.assertTrue(data != null, "the dropped vault has no rift_vault_data");
+        CompoundTag tag = data.copyTag();
+        h.assertValueEqual(tag.getStringOr("channel", ""), channel.toString(), "channel on the dropped vault");
+        h.assertValueEqual(tag.getStringOr("key", ""), key.asString(), "key on the dropped vault");
+
+        VaultData.Channel ch = VaultNetwork.index(s).channel(channel);
+        h.assertTrue(ch != null, "the channel was removed when its vault broke");
+        h.assertTrue(ch.members.isEmpty(), "a broken vault is still a member: " + ch.members);
+        sameContents(h, before, contents(storage(h, channel)), "channel after the break");
+
+        VaultTile again = place(h, p, dropped, second);
+        h.assertValueEqual(again.channelId(), channel, "channel of the placed-again vault");
+        h.assertValueEqual(again.key(), key, "key of the placed-again vault");
+        sameContents(h, before, contents(storage(h, channel)), "channel after placing again");
+        h.assertValueEqual(ch.members.size(), 1, "members after placing again");
+        h.assertTrue(ch.members.contains(again.member()), "the new vault is not a member");
+        h.assertFalse(ch.orphan(), Component.literal("the channel is still an orphan"));
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ 4. re-key
+
+    /**
+     * A vault with items is re-keyed to a new colour (the confirm step is asked, because it leaves a channel with items;
+     * the answer is "yes"). The vault is now on a new, empty channel; the old channel still holds exactly the same items
+     * and is an orphan. No item was copied or lost.
+     */
+    static void rekey(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        MinecraftServer s = server(h);
+        BlockPos pos = new BlockPos(2, 1, 2);
+        VaultTile t = placeFresh(h, p, pos);
+        BlockPos abs = h.absolutePos(pos);
+        p.snapTo(abs.getX() + 0.5, abs.getY() + 1, abs.getZ() + 2.5); // in reach: the answer checks distance
+        UUID oldChannel = t.channelId();
+        VaultKey oldKey = t.key();
+        VaultStorage oldSt = storage(h, oldChannel);
+        h.assertValueEqual(insert(oldSt, ItemResource.of(Items.GOLD_INGOT), 200), 200, "gold put in");
+        h.assertValueEqual(insert(oldSt, named(Items.EMERALD, "Re-key emerald"), 3), 3, "emeralds put in");
+        Map<ItemResource, Long> before = contents(oldSt);
+
+        VaultKey to = oldKey.withColour(0, (oldKey.c1() + 1) % VaultKey.COLOURS);
+        h.assertTrue(VaultNetwork.index(s).byKey(to) == null, "the new key already has a channel");
+        VaultNetwork.requestRekey(p, t, to, VaultNetwork.Via.SCREEN, -1);
+        h.assertValueEqual(t.channelId(), oldChannel, "channel before the answer (the confirm step must wait)");
+        VaultNetwork.Pending pending = pending(h, p);
+        h.assertTrue(pending != null, "no confirm step was asked for a vault with items");
+        VaultNetwork.answer(p, pending.nonce(), true);
+
+        UUID newChannel = t.channelId();
+        h.assertTrue(newChannel != null && !newChannel.equals(oldChannel), "the vault did not move to a new channel");
+        h.assertValueEqual(t.key(), to, "key after the re-key");
+        VaultData.Channel oldCh = VaultNetwork.index(s).channel(oldChannel);
+        h.assertTrue(oldCh != null, "the old channel was removed");
+        h.assertValueEqual(oldCh.key, oldKey, "old channel's key");
+        h.assertTrue(!oldCh.members.contains(t.member()), "the vault is still a member of the old channel");
+        sameContents(h, before, contents(storage(h, oldChannel)), "old channel after the re-key");
+        h.assertTrue(contents(storage(h, newChannel)).isEmpty(), "items appeared on the new channel");
+        h.assertTrue(VaultNetwork.index(s).channel(newChannel).members.contains(t.member()), "the vault is not a member of the new channel");
+        h.succeed();
+    }
+
+    /** The re-key waiting for this player's answer (read by reflection: the map is private to VaultNetwork). */
+    @SuppressWarnings("unchecked")
+    private static VaultNetwork.Pending pending(GameTestHelper h, ServerPlayer p) {
+        try {
+            var f = VaultNetwork.class.getDeclaredField("PENDING");
+            f.setAccessible(true);
+            return ((Map<UUID, VaultNetwork.Pending>) f.get(null)).get(p.getUUID());
+        } catch (ReflectiveOperationException e) {
+            h.fail("cannot read VaultNetwork.PENDING: " + e);
+            return null;
+        }
+    }
+
+    // ------------------------------------------------------------------ 5. sort
+
+    /**
+     * 44 kinds (40 plain from the item registry, plus a named diamond, a named stick, a worn sword and a named shield),
+     * eight of them split over two slots, laid out in shuffled slots; three filled slots are marked no-sort. After the
+     * storage sort (the screen's order): the multiset of (item, components, count) is the same, the no-sort slots did
+     * not change, and each kind sits in as few slots as before or fewer.
+     */
+    static void sort(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        VaultTile t = placeFresh(h, p, new BlockPos(2, 1, 2));
+        VaultStorage st = storage(h, t.channelId());
+        List<ItemResource> kinds = new ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (kinds.size() >= 40) break;
+            if (item == Items.AIR || item.getDefaultMaxStackSize() != 64 || item == RiftVaults.ITEMS.get(VaultLogic.DRAKE).get()) continue;
+            kinds.add(ItemResource.of(item));
+        }
+        kinds.add(named(Items.DIAMOND, "Sort diamond"));
+        kinds.add(named(Items.STICK, "Sort stick"));
+        kinds.add(damaged(Items.DIAMOND_SWORD, 40));
+        kinds.add(named(Items.SHIELD, "Sort shield"));
+        int slots = st.size();
+        h.assertTrue(slots >= kinds.size() + 8, "too few slots: " + slots);
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < slots; i++) order.add(i);
+        Random rnd = new Random(0x50E7L);
+        java.util.Collections.shuffle(order, rnd);
+        int next = 0;
+        for (int k = 0; k < kinds.size(); k++) {
+            ItemResource r = kinds.get(k);
+            int pieces = k < 8 ? 2 : 1;
+            for (int piece = 0; piece < pieces; piece++) {
+                int max = r.getMaxStackSize();
+                int n = max <= 1 ? 1 : 1 + rnd.nextInt(max);
+                int slot = order.get(next++);
+                h.assertValueEqual(st.putDirect(slot, r, n), n, "items put in slot " + slot);
+            }
+        }
+        int[] noSort = {order.get(3), order.get(20), order.get(45)};
+        ItemResource[] noSortKey = new ItemResource[3];
+        int[] noSortCount = new int[3];
+        for (int i = 0; i < 3; i++) {
+            h.assertTrue(st.setNoSort(noSort[i], true), "no-sort refused");
+            noSortKey[i] = st.key(noSort[i]);
+            noSortCount[i] = st.count(noSort[i]);
+            h.assertTrue(noSortKey[i] != null, "no-sort slot is empty");
+        }
+        Map<ItemResource, Long> before = contents(st);
+        long total = st.totalItems();
+        int used = st.usedSlots();
+        h.assertValueEqual(before.size(), kinds.size(), "kinds before the sort");
+
+        h.assertTrue(st.sort(VaultMenu.ORDER), "the sort moved nothing");
+        sameContents(h, before, contents(st), "items after the sort");
+        h.assertValueEqual(st.totalItems(), total, "item total after the sort");
+        h.assertTrue(st.usedSlots() <= used, "the sort used more slots (" + st.usedSlots() + " > " + used + ")");
+        for (int i = 0; i < 3; i++) {
+            same(h, st.key(noSort[i]), noSortKey[i], "item in no-sort slot " + noSort[i]);
+            h.assertValueEqual(st.count(noSort[i]), noSortCount[i], "count in no-sort slot " + noSort[i]);
+        }
+        h.assertTrue(!st.sort(VaultMenu.ORDER), "a second sort moved items again");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ 6. random insert/extract against a model
+
+    static final long RANDOM_SEED = 0x22_5EEDL;
+    static final int RANDOM_STEPS = 2000;
+
+    /**
+     * 2,000 seeded random steps through the vault's top-side handler (the capability pipes get), export on. Each step
+     * is a root transaction with 1-3 operations (insert or extract, any slot or one slot), some inside a nested
+     * transaction; about a quarter of the nested and root transactions are aborted. A plain map model runs beside it.
+     * After every operation and every step: the handler shows exactly the model; inserts and extracts never report
+     * more than asked or more than was there; an aborted transaction changes nothing. The seed is in every failure.
+     */
+    static void randomOps(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        VaultTile t = placeFresh(h, p, new BlockPos(2, 1, 2));
+        export(t, p, true);
+        ResourceHandler<ItemResource> handler = t.handler(Direction.UP);
+        h.assertTrue(handler != null, "no handler on the top side");
+        h.assertTrue(handler == h.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK,
+                h.absolutePos(new BlockPos(2, 1, 2)), Direction.UP), "the capability is not the vault's side handler");
+        List<ItemResource> kinds = List.of(ItemResource.of(Items.COBBLESTONE), ItemResource.of(Items.DIRT), ItemResource.of(Items.ENDER_PEARL),
+                ItemResource.of(Items.DIAMOND_SWORD), damaged(Items.DIAMOND_SWORD, 3), named(Items.DIAMOND, "Random diamond"),
+                ItemResource.of(Items.STONE));
+        Random rnd = new Random(RANDOM_SEED);
+        Map<ItemResource, Long> model = new HashMap<>();
+        long inserted = 0, extracted = 0;
+        for (int step = 0; step < RANDOM_STEPS; step++) {
+            String where = " (seed " + Long.toHexString(RANDOM_SEED) + ", step " + step + ")";
+            Map<ItemResource, Long> rootModel = new HashMap<>(model);
+            long[] moved = new long[2];
+            try (Transaction root = Transaction.openRoot()) {
+                int ops = 1 + rnd.nextInt(3);
+                for (int op = 0; op < ops; op++) {
+                    if (rnd.nextInt(4) == 0) {
+                        Map<ItemResource, Long> nestedModel = new HashMap<>(rootModel);
+                        long[] nestedMoved = new long[2];
+                        try (Transaction nested = Transaction.open(root)) {
+                            randomOp(h, rnd, handler, kinds, nested, nestedModel, nestedMoved, where);
+                            if (rnd.nextInt(4) != 0) {
+                                nested.commit();
+                                rootModel = nestedModel;
+                                moved[0] += nestedMoved[0];
+                                moved[1] += nestedMoved[1];
+                            }
+                        }
+                        sameContents(h, rootModel, contents(handler), "after a nested transaction" + where);
+                    } else {
+                        randomOp(h, rnd, handler, kinds, root, rootModel, moved, where);
+                    }
+                }
+                if (rnd.nextInt(4) != 0) {
+                    root.commit();
+                    model = rootModel;
+                    inserted += moved[0];
+                    extracted += moved[1];
+                }
+            }
+            sameContents(h, model, contents(handler), "after the step" + where);
+        }
+        long total = model.values().stream().mapToLong(Long::longValue).sum();
+        h.assertValueEqual(total, inserted - extracted, "items in = inserted - extracted");
+        h.assertTrue(inserted > 1000 && extracted > 1000, "the sequence moved too little: in " + inserted + ", out " + extracted);
+        h.succeed();
+    }
+
+    private static void randomOp(GameTestHelper h, Random rnd, ResourceHandler<ItemResource> handler, List<ItemResource> kinds,
+                                 TransactionContext tx, Map<ItemResource, Long> model, long[] moved, String where) {
+        boolean insert = rnd.nextBoolean();
+        boolean oneSlot = rnd.nextInt(3) == 0;
+        int slot = rnd.nextInt(handler.size());
+        ItemResource r = oneSlot && !insert && rnd.nextBoolean() && !handler.getResource(slot).isEmpty()
+                ? handler.getResource(slot) : kinds.get(rnd.nextInt(kinds.size()));
+        int amount = r.getMaxStackSize() <= 1 ? 1 + rnd.nextInt(3) : 1 + rnd.nextInt(300);
+        long had = count(model, r);
+        long slotHad = handler.getResource(slot).equals(r) ? handler.getAmountAsLong(slot) : 0;
+        int n;
+        if (insert) n = oneSlot ? handler.insert(slot, r, amount, tx) : handler.insert(r, amount, tx);
+        else n = oneSlot ? handler.extract(slot, r, amount, tx) : handler.extract(r, amount, tx);
+        String what = (insert ? "insert " : "extract ") + amount + " " + r + (oneSlot ? " at slot " + slot : "") + " gave " + n + where;
+        h.assertTrue(n >= 0 && n <= amount, "more than asked: " + what);
+        if (!insert) h.assertTrue(n <= (oneSlot ? slotHad : had), "took more than was there: " + what);
+        if (n > 0) model.put(r, had + (insert ? n : -n));
+        if (model.getOrDefault(r, 0L) == 0) model.remove(r);
+        moved[insert ? 0 : 1] += n;
+        sameContents(h, model, contents(handler), what);
+    }
+
+    // ------------------------------------------------------------------ 7. save and reload
+
+    /**
+     * Fill a channel (cobble over several slots, a named diamond, a worn sword), keep an empty slot for ender pearls
+     * (slot memory) and mark a filled slot no-sort. Force a save, read the channel's .dat file from disk and decode it
+     * with the same SavedDataType codec: every slot (item, components, count, lock), memory and no-sort equal the live
+     * ones. The index file on disk has the channel with its key and this vault as a member. (A real restart is not
+     * possible inside one GameTest server.)
+     */
+    static void saveAndReload(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        MinecraftServer s = server(h);
+        VaultTile t = placeFresh(h, p, new BlockPos(2, 1, 2));
+        UUID id = t.channelId();
+        VaultStorage st = storage(h, id);
+        h.assertValueEqual(insert(st, ItemResource.of(Items.COBBLESTONE), 300), 300, "cobble put in");
+        h.assertValueEqual(insert(st, named(Items.DIAMOND, "Saved diamond"), 7), 7, "named diamonds put in");
+        h.assertValueEqual(insert(st, damaged(Items.IRON_SWORD, 99), 1), 1, "worn sword put in");
+        int memorySlot = st.size() - 1;
+        h.assertTrue(st.setMemory(memorySlot, ItemResource.of(Items.ENDER_PEARL)), "slot memory refused");
+        h.assertTrue(st.setNoSort(0, true), "no-sort refused");
+        st.changed();
+        VaultNetwork.index(s).changed();
+
+        s.getDataStorage().saveAndJoin();
+
+        HolderLookup.Provider regs = s.registryAccess();
+        var ops = regs.createSerializationContext(NbtOps.INSTANCE);
+        int version = SharedConstants.getCurrentVersion().dataVersion().version();
+        Path file = VaultItems.file(s, id);
+        h.assertTrue(Files.exists(file), "no channel file at " + file);
+        VaultModel<ItemResource> live = st.model();
+        VaultModel<ItemResource> disk;
+        try {
+            Tag data = s.getDataStorage().readTagFromDisk(file, null, version).get("data");
+            h.assertTrue(data != null, "the channel file has no data");
+            var type = VaultItems.type(id, new VaultItems.Items(regs), regs, s.getFixerUpper());
+            disk = type.codecFactory().create(null).parse(ops, data).getOrThrow().model;
+        } catch (java.io.IOException e) {
+            h.fail("cannot read " + file + ": " + e);
+            return;
+        }
+        h.assertValueEqual(disk.size(), live.size(), "slots on disk");
+        for (int i = 0; i < live.size(); i++) {
+            same(h, disk.key(i), live.key(i), "item in slot " + i);
+            h.assertValueEqual(disk.count(i), live.count(i), "count in slot " + i);
+            h.assertValueEqual(disk.isLocked(i), live.isLocked(i), "lock of slot " + i);
+            same(h, disk.memory(i), live.memory(i), "memory of slot " + i);
+            h.assertValueEqual(disk.noSort(i), live.noSort(i), "no-sort of slot " + i);
+        }
+        h.assertValueEqual(disk.totals(), live.totals(), "items on disk");
+        h.assertValueEqual(disk.memory(memorySlot), ItemResource.of(Items.ENDER_PEARL), "kept slot on disk");
+        h.assertTrue(disk.noSort(0), "no-sort slot on disk");
+
+        Path indexFile = VaultData.TYPE.id().withSuffix(".dat").resolveAgainst(s.getWorldPath(net.minecraft.world.level.storage.LevelResource.DATA));
+        try {
+            Tag data = s.getDataStorage().readTagFromDisk(indexFile, null, version).get("data");
+            VaultData index = VaultData.TYPE.codecFactory().create(null).parse(ops, data).getOrThrow();
+            VaultData.Channel ch = index.channel(id);
+            h.assertTrue(ch != null, "the index file has no channel " + id);
+            h.assertValueEqual(ch.key, t.key(), "channel key in the index file");
+            h.assertTrue(ch.members.contains(t.member()), "the vault is not a member in the index file");
+        } catch (java.io.IOException e) {
+            h.fail("cannot read " + indexFile + ": " + e);
+        }
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ 8. data limit
+
+    /**
+     * Shrink the channel's data limits ({@link VaultStorage#resize}). Item limit just above a plain item's size: a
+     * shulker box full of named stacks is refused (insert gives 0, nothing changes); cobble goes in. Channel limit set to
+     * what is used now: a new kind (dirt) is refused, more cobble still fits its slot. The limits are put back after.
+     */
+    static void dataLimit(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        MinecraftServer s = server(h);
+        VaultTile t = placeFresh(h, p, new BlockPos(2, 1, 2));
+        VaultStorage st = storage(h, t.channelId());
+        ResourceHandler<ItemResource> handler = t.handler(Direction.UP);
+        VaultModel<ItemResource> model = st.model();
+        int size = st.size(), mult = model.multiplier();
+        long channelLimit = model.channelLimit(), itemLimit = model.itemLimit();
+
+        List<ItemStack> inside = new ArrayList<>();
+        for (int i = 0; i < 27; i++) {
+            ItemStack is = new ItemStack(Items.WRITABLE_BOOK);
+            is.set(DataComponents.CUSTOM_NAME, Component.literal("Data limit test book number " + i + " with a long name"));
+            inside.add(is);
+        }
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(inside));
+        ItemResource big = ItemResource.of(box);
+        ItemResource cobble = ItemResource.of(Items.COBBLESTONE), dirt = ItemResource.of(Items.DIRT);
+        VaultItems.Items sizes = new VaultItems.Items(s.registryAccess());
+        long plainBytes = Math.max(sizes.bytes(cobble), sizes.bytes(dirt)), bigBytes = sizes.bytes(big);
+        h.assertTrue(bigBytes > plainBytes + 64, "the big item is not big: " + bigBytes + " vs " + plainBytes);
+        try {
+            // with the normal limits the big item would fit: the refusal below is the limit's doing
+            h.assertTrue(model.budgetRefusal(big) == null, "the big item is refused even with the normal limits");
+            st.resize(size, mult, channelLimit, plainBytes + 16);
+            h.assertValueEqual(model.budgetRefusal(big), "item_too_big", "refusal of the big item");
+            h.assertValueEqual(insert(handler, big, 1), 0, "big items put in");
+            h.assertTrue(contents(st).isEmpty(), "the refused insert changed the channel");
+            h.assertValueEqual(insert(handler, cobble, 10), 10, "cobble put in");
+
+            st.resize(size, mult, model.bytesUsed(), itemLimit);
+            h.assertValueEqual(model.budgetRefusal(dirt), "channel_full_data", "refusal of a new kind");
+            h.assertValueEqual(insert(handler, dirt, 5), 0, "dirt put in with the channel's data full");
+            h.assertValueEqual(insert(handler, cobble, 5), 5, "cobble added to its slot with the channel's data full");
+            sameContents(h, Map.of(cobble, 15L), contents(st), "channel after the refusals");
+        } finally {
+            st.resize(size, mult, channelLimit, itemLimit);
+        }
+        h.assertValueEqual(model.channelLimit(), channelLimit, "channel limit put back");
+        h.assertValueEqual(model.itemLimit(), itemLimit, "item limit put back");
+        h.assertValueEqual(insert(handler, dirt, 5), 5, "dirt put in after the limits are back");
+        h.succeed();
+    }
+}
