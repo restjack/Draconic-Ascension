@@ -68,6 +68,8 @@ final class DAJadeVault {
             } else t.putBoolean("broken", true);
             t.putString("owner", v.ownerName());
             t.put("sides", new IntArrayTag(v.sides())); // run 2f: relative (Front, Back, Left, Right, Top, Bottom)
+            if (!v.filter().isEmpty())
+                t.putIntArray("filter", new int[]{v.filter().block ? 1 : 0, v.filter().items.size(), v.filter().chips.size()});
             t.putBoolean("left", key.scope() == VaultKey.Scope.TEAM && !VaultNetwork.ownerMayUse(server, v.owner(), key));
             data.put(KEY, t);
         }
@@ -114,6 +116,9 @@ final class DAJadeVault {
                 tooltip.add(Component.translatable("jade.draconicascension.rift_vault.owner_left").withStyle(ChatFormatting.RED));
             if (accessor.showDetails()) {
                 tooltip.add(Component.literal(sidesLine(t.getIntArray("sides").orElse(new int[0]))).withStyle(ChatFormatting.DARK_GRAY));
+                int[] f = t.getIntArray("filter").orElse(new int[0]);
+                if (f.length == 3) tooltip.add(Component.translatable(f[0] != 0 ? "jade.draconicascension.rift_vault.filter.block"
+                        : "jade.draconicascension.rift_vault.filter.allow", f[1], f[2]).withStyle(ChatFormatting.DARK_GRAY));
                 String owner = t.getStringOr("owner", "");
                 if (!owner.isEmpty())
                     tooltip.add(Component.translatable("jade.draconicascension.rift_vault.owner", JadeText.fit(owner, JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));

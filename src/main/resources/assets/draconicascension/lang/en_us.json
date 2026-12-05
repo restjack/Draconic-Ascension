@@ -3747,6 +3747,8 @@
   "jade.draconicascension.rift_vault.broken": "Channel file locked: see the server log",
   "jade.draconicascension.rift_vault.sides": "Sides:",
   "jade.draconicascension.rift_vault.sides.all": "(all)",
+  "jade.draconicascension.rift_vault.filter.allow": "Filter: allow %s items, %s tags",
+  "jade.draconicascension.rift_vault.filter.block": "Filter: block %s items, %s tags",
   "jade.draconicascension.rift_vault.owner": "Owner: %s",
   "screen.draconicascension.rift_vault.scroll": "Scroll",
   "screen.draconicascension.rift_vault.scroll.info": "Rows %s to %s of %s. The wheel over a gap or the bar scrolls; over a slot it moves items (Shift+wheel scrolls).",

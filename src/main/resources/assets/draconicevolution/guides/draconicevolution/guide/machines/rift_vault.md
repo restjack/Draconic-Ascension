@@ -27,17 +27,30 @@ A **Rift Vault** is a chest whose items live on a **channel**, not in the block.
 
 ## Colours and settings
 
-Right-click one of the three inlays on its front with a **Rift Colour Key** to give it that colour; the key is never used up. The settings tab (the gear button) sets the colours too, and the scope, the channel's name, the sides and Export. These change only when the screen was opened at the vault itself, and the scope only by the vault's owner.
+Right-click one of the three inlays on its front with a **Rift Colour Key** to give it that colour; the key is never used up. The settings page (the gear button) sets the colours too, and the scope, the channel's name, the sides and the filter. These change only when the screen was opened at the vault itself, and the scope only by the vault's owner.
 
 A new colour or scope moves the vault, never items. When the vault leaves a channel that holds items, or joins one, it asks first.
 
 ## The screen
 
-- **Search** dims the slots that don't match: words match the name, `@mod` the mod, `#tag` a tag. Nothing moves.
-- **Sort** tidies the whole channel, merging part stacks. **Fill** moves items from your inventory (not the hotbar) into stacks the channel already has.
-- The **slot memory** tool keeps a slot for one item (gold corner); the **no-sort** tool keeps Sort away from a slot (blue corner).
-- The **crafting grid** is yours while the screen is open; what you leave in it comes back to you when you close it.
-- The settings tab has the **insert whitelist**: up to 18 items. Pipes and hoppers may only put these in; an empty list lets everything in. It matches the item only, so damage, enchantments and names don't matter. It changes only at the vault itself.
+The title is the channel's name (the tier is under it) or the tier, with the three colours as dots. The thin bar under it shows how full the channel is; hover it for the numbers. Messages pop up at the bottom for a moment (Settings can show a status line instead).
+
+- **Search** dims the slots that don't match: words match the name, `@mod` the mod, `#tag` a tag. Nothing moves. It follows JEI's search both ways. Enter saves a search; click the empty box for your last 5.
+- **Sort** tidies the whole channel, merging part stacks. Right-click it to pick the order: name, count or mod, either way. The button's badge shows the order.
+- **Fill** moves items from your inventory (not the hotbar) into stacks the channel already has. **Deposit** moves all 27 inventory slots in. **Restock** tops up your hotbar stacks from the vault.
+- **Pin** mode: click vault slots to pin them (stripes). Sort leaves a pinned slot alone and pipes never take from it; your hand still can.
+- **Ctrl+Shift-click** moves every stack of that item, either way. The **mouse wheel** over a slot sends one item across (up) or pulls one back (down); over a gap or the scroll bar, or with Shift, it scrolls.
+- **Alt-click** one of your inventory slots to lock it (padlock): Deposit, Fill and Ctrl+Shift-click leave it alone.
+- Your armour, offhand and the 3x3 **crafting grid** are on the screen too. What you leave in the crafting grid comes back to you when you close the screen.
+
+## Settings
+
+- **Channel:** name, the three colours (click for the next, Shift-click for the one before) and the scope.
+- **Screen:** your own switches, the same for every vault: crafting grid, slot memory, channel name in title, who's viewing, status line, pop-up hints and the light theme.
+- **Automation:** a drawing of the vault with an arrow per side. Click a side to go Off, In, Out, Both. Sides are named as seen standing at the latch (Front, Back, Left, Right, Top, Bottom), so a vault keeps its sides when you move it.
+- **Filter:** an Allow list or a Block list of up to 18 items, plus tags (`#c:ores`) and mods (`@mekanism`). Drag items from JEI or click with one held; nothing is used up. It matches the item only, so damage, enchantments and names don't matter. Only pipes are filtered, never your own clicks.
+- **Vaults on this channel:** every vault on it, with **Ping** to make one shimmer for 10 seconds. On a Public channel, other players' vaults show only their dimension.
+- **Copy / Paste settings** copies the sides and the filter to another vault. **Reset to defaults** asks first and keeps colours, scope, name and items.
 
 ## Tiers
 
@@ -54,7 +67,7 @@ A new colour or scope moves the vault, never items. When the vault leaves a chan
 
 - Breaking a vault never drops the channel's items. The vault keeps its key, and the items wait in the channel.
 - The last vault removed keeps the channel; an op finds it with `/rift vault orphans` and gets a vault for it with `/rift vault recover`.
-- Each side can be Off, Insert, Extract or Both; Export off stops all taking out. Export starts off on Personal and Team vaults (on for Public), so a hopper under someone's vault can't empty it; the owner turns it on at the vault. Pipes act as the vault's owner: if the owner leaves a Team channel's team, its pipes stop until a team member presses **Take over**.
+- Each side can be Off, In, Out or Both. New Personal and Team vaults start with every side on In (Public on Both), so a hopper under someone's vault can't empty it; the owner sets a side to Out or Both at the vault. Pipes act as the vault's owner: if the owner leaves a Team channel's team, its pipes stop until a team member presses **Take over**.
 - A comparator reads how many of the channel's slots are in use.
 
 ## Recipes
