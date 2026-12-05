@@ -45,15 +45,20 @@ neoForge {
 neoForge.addModdingDependenciesTo(sourceSets.gametest)
 
 repositories { mavenCentral() }
+// The folder holding the one Draconic Evolution jar the GameTest server loads: -Pgametest_de_dir=<folder> (absolute,
+// or relative to this project). Default libs/, the same jar DA compiles against.
+def gametestDeDir = file(providers.gradleProperty('gametest_de_dir').getOrElse('libs'))
 dependencies {
     // Draconic Evolution, Brandon's Core, CCL, copied from the instance's mods folder into libs/ (not shipped inside ours).
     compileOnly fileTree('libs') { include '*.jar' }
     // Only the GameTest server loads these mods (DA requires DE + BC; CCL and Quack are their libraries; MA + Cucumber
     // for the Chaos filter test). JEI, Jade, CC, AgriTech and FTB stay out: DA treats them as soft.
     gametestRuntimeOnly fileTree('libs') {
-        include 'Draconic-Evolution-*.jar', 'BrandonsCore-*.jar', 'codechickenlib-*.jar', 'Quack-*.jar',
-                'MysticalAgriculture-*.jar', 'Cucumber-*.jar'
+        include 'BrandonsCore-*.jar', 'codechickenlib-*.jar', 'Quack-*.jar', 'MysticalAgriculture-*.jar', 'Cucumber-*.jar'
     }
+    // DE for the GameTest run only, from gametest_de_dir (default libs/). Compiling always uses the DE in libs/, the
+    // oldest DE we support, so DA never calls an API that DE lacks; the run can load a newer local DE build.
+    gametestRuntimeOnly fileTree(gametestDeDir) { include 'Draconic-Evolution-*.jar' }
     testImplementation platform('org.junit:junit-bom:5.12.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -105,7 +110,12 @@ tasks.named('runGameTestServer') {
     mainClass = 'net.neoforged.fml.startup.GameTestServer'
     def programArgsFile = layout.buildDirectory.file('moddev/gameTestServerRunProgramArgs.txt')
     def report = gameTestReport
+    def deDir = gametestDeDir
     doFirst {
+        def de = (deDir.listFiles() ?: []).findAll { it.name.startsWith('Draconic-Evolution-') && it.name.endsWith('.jar') }
+        if (de.size() != 1)
+            throw new GradleException("gametest_de_dir ${deDir} must hold exactly one Draconic-Evolution-*.jar, found ${de*.name}")
+        logger.lifecycle("runGameTestServer: Draconic Evolution from ${de[0]}")
         def lines = programArgsFile.get().asFile.readLines().findAll { it.trim() && !it.startsWith('#') }
         if (lines.first() != mainClass.get())
             throw new GradleException("GameTest main class changed to ${lines.first()}; update runGameTestServer in build.gradle")
