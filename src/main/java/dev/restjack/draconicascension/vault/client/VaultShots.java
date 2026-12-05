@@ -40,7 +40,15 @@ public final class VaultShots {
                 new Shot("rift_vault_craft", () -> screen(VaultLogic.DRACONIC, true, false, VaultShots::craft), s -> {}),
                 new Shot("rift_vault_settings", () -> screen(VaultLogic.DRACONIC, true, true), s -> {}),
                 new Shot("rift_vault_whitelist", () -> screen(VaultLogic.DRACONIC, true, true, VaultShots::whitelist), s -> {}),
-                new Shot("rift_vault_remote", () -> screen(VaultLogic.WYVERN, false, true), s -> {}));
+                new Shot("rift_vault_remote", () -> screen(VaultLogic.WYVERN, false, true), s -> {}),
+                // run 2e: the channel box hidden (narrower), with the crafting 3x3 (the window widens to fit it), and the settings tab
+                new Shot("rift_vault_no_info", () -> screen(VaultLogic.DRAKE, true, false, VaultShots::noInfo), s -> {}),
+                new Shot("rift_vault_no_info_chaotic", () -> screen(VaultLogic.CHAOTIC, true, false, VaultShots::noInfo), s -> {}),
+                new Shot("rift_vault_no_info_craft", () -> screen(VaultLogic.DRAKE, true, false, s -> {
+                    noInfo(s);
+                    craft(s);
+                }), s -> {}),
+                new Shot("rift_vault_no_info_settings", () -> screen(VaultLogic.DRAKE, true, true, VaultShots::noInfo), s -> {}));
     }
 
     /** An item only when its components are bound (always in a world; at the title screen only after ScreenExport binds them). */
@@ -122,6 +130,11 @@ public final class VaultShots {
         }
         ItemStack sticks = item(Items.STICK, 4);
         if (!sticks.isEmpty()) m.resultSlots.setItem(0, sticks);
+    }
+
+    /** The channel box hidden for this screen only (the player's setting is not touched). */
+    private static void noInfo(VaultScreen.Screen s) {
+        ScreenExport.setField(provider(s), VaultScreen.class, "info", false);
     }
 
     private static void whitelist(VaultScreen.Screen s) {
