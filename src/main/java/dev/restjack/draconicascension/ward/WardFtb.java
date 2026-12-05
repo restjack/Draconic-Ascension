@@ -53,7 +53,16 @@ public final class WardFtb {
         }
     }
 
+    /** Test hook (GameTests only, FTB Chunks can't load there): when set, it answers every claim lookup. Null in play. */
+    interface ClaimOverride {
+        Optional<Claim> claim(Level level, int chunkX, int chunkZ);
+    }
+
+    static volatile ClaimOverride claimOverride;
+
     public static Optional<Claim> claim(Level level, int chunkX, int chunkZ) {
+        ClaimOverride test = claimOverride;
+        if (test != null) return test.claim(level, chunkX, chunkZ);
         if (!CHUNKS) return Optional.empty();
         try {
             return Impl.claim(level, chunkX, chunkZ);
