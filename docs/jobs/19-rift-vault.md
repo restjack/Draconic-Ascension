@@ -111,6 +111,10 @@ Run 2a's six choices, approved as built (Eli, 2026-12-03):
 5. A number-key swap of two different items with a vault slot does nothing.
 6. `/rift vault move` always takes an owner, with `-` for Public.
 
+Bundles on a vault slot stay as they are (Eli, 2026-12-05):
+
+- Bundle on the cursor right-clicked over a vault slot takes nothing; an empty-cursor right-click on a bundle in a vault slot moves one stack out of it, no dupe (the 2d fix); revisit only if players ask.
+
 ## Not decided yet (propose numbers in step 1)
 
 1. Slots per tier (research proposal: Drake 54, Wyvern 108, Draconic 162, Chaotic 260) and stack multiplier per tier,

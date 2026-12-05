@@ -138,6 +138,26 @@ class VaultSlotCacheTest {
             }
             setChanged(i);
         }
+
+        /**
+         * doClick, PICKUP, right-click (SECONDARY) with a bundle on the cursor over a filled vault slot, in vanilla's order.
+         * The carried bundle's overrideStackedOnOther only acts on SECONDARY over an empty slot, and a slot bundle's
+         * overrideOtherStackedOnMe only on SECONDARY with an empty cursor, so both return false; then the plain click:
+         * mayPickup, a different item that mayPlace refuses (no swap), and not the same item (no take). Last setChanged().
+         */
+        void carriedBundleRightClick(int i) {
+            Stack clicked = slot(i).get();
+            Stack carried = cursor;
+            slot(i).get(); // the tutorial hook
+            assertEquals("bundle", carried.item);
+            assertFalse(clicked.isEmpty(), "a filled slot");
+            Key ck = STACKS.key(carried);
+            if (slot(i).hasItem()) {
+                if (model.mayPlace(i, ck)) fail("the vault would take the carried bundle: not the case under test");
+                assertNotEquals(ck, STACKS.key(clicked), "not the same item and components: no take");
+            }
+            setChanged(i);
+        }
     }
 
     @Test
@@ -166,6 +186,32 @@ class VaultSlotCacheTest {
         assertEquals(1, r.model.count(0));
         assertEquals(64, r.diamonds(), "no dupe");
         assertTrue(r.givenBack.isEmpty());
+    }
+
+    /**
+     * Eli's decision (2026-12-05): a right-click with a bundle on the cursor over a filled vault slot takes nothing. The
+     * slot's item, the bundle's contents and the totals stay as they were; nothing is given back.
+     */
+    @Test
+    void carriedBundleRightClickOnFilledSlotTakesNothing() {
+        Rig r = new Rig(4, 2);
+        r.model.put(0, new Key("diamond", 0), 100);
+        r.model.put(1, new Key("bundle", 64), 1);
+        for (int slot : new int[] {0, 1}) {
+            Key before = r.model.key(slot);
+            int count = r.model.count(slot);
+            r.cursor = new Stack("bundle", 10, 1);
+            long total = r.diamonds();
+            r.carriedBundleRightClick(slot);
+            assertEquals(before, r.model.key(slot), "the slot's item is unchanged");
+            assertEquals(count, r.model.count(slot));
+            assertEquals(new Key("bundle", 10), STACKS.key(r.cursor), "the carried bundle's contents are unchanged");
+            assertEquals(1, r.cursor.count);
+            assertEquals(total, r.diamonds(), "nothing made or lost");
+            assertTrue(r.givenBack.isEmpty(), "nothing given back");
+            assertFalse(r.slot(slot).pending(), "no in-place change waiting");
+        }
+        assertEquals(164, r.model.count(0) + (long) r.model.key(1).inside());
     }
 
     /** The loss: left-click a vault bundle while holding a stack. */
