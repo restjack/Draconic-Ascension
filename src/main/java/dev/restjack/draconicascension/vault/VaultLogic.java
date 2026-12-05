@@ -218,6 +218,26 @@ public final class VaultLogic {
         return (Math.max(0, slots) + COLUMNS - 1) / COLUMNS;
     }
 
+    // ------------------------------------------------------------------ the screen's own settings (run 2f, VaultClientConfig)
+
+    /**
+     * The status line and the pop-up hints after a change, {status line, pop-ups}: one of them always shows (Eli,
+     * 2026-12-05), so turning both off brings the pop-ups back.
+     */
+    public static boolean[] messageSwitches(boolean status, boolean popups) {
+        if (!status && !popups) return new boolean[]{false, true};
+        return new boolean[]{status, popups};
+    }
+
+    /** Search history: {@code q} first, then the older ones without it, at most {@code max}; a blank search is not kept. */
+    public static java.util.List<String> withRecent(java.util.List<String> old, String q, int max) {
+        String t = q == null ? "" : q.trim();
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (!t.isEmpty()) out.add(t);
+        for (String s : old) if (!s.equals(t) && out.size() < max) out.add(s);
+        return out;
+    }
+
     // ------------------------------------------------------------------ the screen's grid (run 2c)
 
     /** Most rows the screen shows before it would rather widen the grid; fewest and most columns; fewest rows shown. */

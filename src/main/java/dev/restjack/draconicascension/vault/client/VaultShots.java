@@ -1,11 +1,11 @@
 package dev.restjack.draconicascension.vault.client;
 
-import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.monitor.client.ScreenExport.Shot;
 import dev.restjack.draconicascension.vault.VaultLogic;
 import dev.restjack.draconicascension.vault.VaultMenu;
-import dev.restjack.draconicascension.vault.VaultSearch;
+import dev.restjack.draconicascension.vault.VaultFilter;
+import dev.restjack.draconicascension.vault.VaultNetwork;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -36,19 +36,19 @@ public final class VaultShots {
                 new Shot("rift_vault_chaotic", () -> screen(VaultLogic.CHAOTIC, true, false), s -> {}),
                 // the fallback: laid out for a 480 x 270 window (GUI scale 4 at 1080p), so Chaotic drops to 15 columns and scrolls
                 new Shot("rift_vault_chaotic_small", () -> small(screen(VaultLogic.CHAOTIC, true, false)), s -> {}),
-                new Shot("rift_vault_search", () -> screen(VaultLogic.WYVERN, true, false, s -> query(s, "@minecraft #logs")), s -> {}),
+                new Shot("rift_vault_search", () -> screen(VaultLogic.WYVERN, true, false, s -> s.vault().setQuery("@minecraft #logs")), s -> {}),
                 new Shot("rift_vault_craft", () -> screen(VaultLogic.DRACONIC, true, false, VaultShots::craft), s -> {}),
-                new Shot("rift_vault_settings", () -> screen(VaultLogic.DRACONIC, true, true), s -> {}),
-                new Shot("rift_vault_whitelist", () -> screen(VaultLogic.DRACONIC, true, true, VaultShots::whitelist), s -> {}),
-                new Shot("rift_vault_remote", () -> screen(VaultLogic.WYVERN, false, true), s -> {}),
-                // run 2e: the channel box hidden (narrower), with the crafting 3x3 (the window widens to fit it), and the settings tab
-                new Shot("rift_vault_no_info", () -> screen(VaultLogic.DRAKE, true, false, VaultShots::noInfo), s -> {}),
-                new Shot("rift_vault_no_info_chaotic", () -> screen(VaultLogic.CHAOTIC, true, false, VaultShots::noInfo), s -> {}),
-                new Shot("rift_vault_no_info_craft", () -> screen(VaultLogic.DRAKE, true, false, s -> {
-                    noInfo(s);
-                    craft(s);
+                // run 2f: the sort menu, pin mode with a pop-up, the settings page at the top, the middle and the bottom
+                new Shot("rift_vault_sort_menu", () -> screen(VaultLogic.DRACONIC, true, false, s -> s.vault().sortMenu = true), s -> {}),
+                new Shot("rift_vault_pin_toast", () -> screen(VaultLogic.WYVERN, true, false, s -> {
+                    s.vault().pinMode = true;
+                    s.vault().show(Component.literal("Click vault slots to pin them: Sort and pipes leave them alone"));
                 }), s -> {}),
-                new Shot("rift_vault_no_info_settings", () -> screen(VaultLogic.DRAKE, true, true, VaultShots::noInfo), s -> {}));
+                new Shot("rift_vault_settings", () -> screen(VaultLogic.DRACONIC, true, true), s -> {}),
+                new Shot("rift_vault_settings_filter", () -> screen(VaultLogic.DRACONIC, true, true, VaultShots::filter), s -> scrollSettings((VaultScreen.Screen) s, 0.55)),
+                new Shot("rift_vault_settings_end", () -> screen(VaultLogic.CHAOTIC, true, true, VaultShots::filter), s -> scrollSettings((VaultScreen.Screen) s, 1)),
+                new Shot("rift_vault_settings_drake", () -> screen(VaultLogic.DRAKE, true, true), s -> {}),
+                new Shot("rift_vault_remote", () -> screen(VaultLogic.WYVERN, false, true), s -> {}));
     }
 
     /** An item only when its components are bound (always in a world; at the title screen only after ScreenExport binds them). */
@@ -80,21 +80,26 @@ public final class VaultShots {
                 total += count;
             }
         }
-        int[] sides = {VaultLogic.EXTRACT, VaultLogic.INSERT, VaultLogic.BOTH, VaultLogic.BOTH, VaultLogic.OFF, VaultLogic.BOTH};
+        // Front, Back, Left, Right, Top, Bottom
+        int[] sides = {VaultLogic.EXTRACT, VaultLogic.INSERT, VaultLogic.BOTH, VaultLogic.INSERT, VaultLogic.INSERT, VaultLogic.OFF};
         VaultMenu.View view = new VaultMenu.View(1, 14, 11, 1, "Base storage", "Dragon Riders", tier, slots, used, total, sides, dev.restjack.draconicascension.vault.VaultSides.NORTH,
                 true, "Builder", true, false, false, false);
         Inventory inv = ScreenExport.noPlayerInventory();
         VaultMenu menu = VaultMenu.sample(inv, CHANNEL, slots, mult, tier, atBlock, view);
         for (int i = 0; i < content.size(); i++) if (!content.get(i).isEmpty()) menu.vault.getSlot(i).set(content.get(i));
-        // two kept slots (one empty, showing its ghost) and a no-sort slot
+        // two kept slots (one empty, showing its ghost) and a pinned slot
         ItemStack pearl = item(Items.ENDER_PEARL, 1);
         if (!pearl.isEmpty() && filled + 1 < slots) menu.sampleSlotSettings(filled + 1, ItemResource.of(pearl), false);
         if (!content.isEmpty() && !content.get(0).isEmpty()) menu.sampleSlotSettings(0, ItemResource.of(content.get(0)), false);
         if (content.size() > 3) menu.sampleSlotSettings(3, null, true);
         Component title = Component.literal("Base storage");
         VaultScreen.Screen s = new VaultScreen.Screen(menu, inv, title);
+        menu.vaults = List.of(new VaultNetwork.VaultEntry("minecraft:overworld|0|64|0", "", "minecraft:overworld", true, 0, 64, 0, true),
+                new VaultNetwork.VaultEntry("minecraft:overworld|100|40|-20", "Mine outpost", "minecraft:overworld", true, 100, 40, -20, true),
+                new VaultNetwork.VaultEntry("minecraft:the_nether|8|70|8", "Nether hub", "minecraft:the_nether", true, 8, 70, 8, false));
+        menu.viewers = List.of(new VaultNetwork.Viewer(new UUID(1, 2), "Alex"), new VaultNetwork.Viewer(new UUID(3, 4), "Kai"));
         if (settings) {
-            ScreenExport.setField(provider(s), VaultScreen.class, "settings", true);
+            s.vault().settings = true;
             menu.gridHidden = true;
         }
         extra.accept(s);
@@ -103,24 +108,21 @@ public final class VaultShots {
 
     /** Lays the screen out for a small window (ScreenExport builds it after this). */
     private static VaultScreen.Screen small(VaultScreen.Screen s) {
-        ScreenExport.setField(provider(s), VaultScreen.class, "forcedScreen", new int[]{480, 270});
+        ScreenExport.setField(s.vault(), VaultScreen.class, "forcedScreen", new int[]{480, 270});
         s.getMenu().scroll = 2;
         return s;
     }
 
-    private static Object provider(VaultScreen.Screen s) {
-        return ScreenExport.getField(s.getModularGui(), ModularGui.class, "provider");
-    }
-
-    private static void query(VaultScreen.Screen s, String q) {
-        Object p = provider(s);
-        ScreenExport.setField(p, VaultScreen.class, "query", q);
-        ScreenExport.setField(p, VaultScreen.class, "parsed", VaultSearch.parse(q));
+    /** Scrolls the settings page to {@code pos} (0 top, 1 bottom) once the screen is built. */
+    private static void scrollSettings(VaultScreen.Screen s, double pos) {
+        Object scroll = ScreenExport.getField(s.vault().settingsPage(), VaultSettingsPage.class, "scroll");
+        ((com.brandon3055.brandonscore.client.gui.modular.elements.GuiScrolling) scroll)
+                .scrollState(com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis.Y).setPos(pos);
     }
 
     /** The crafting grid with planks in it and sticks in the result. Set straight on the containers (no server). */
     private static void craft(VaultScreen.Screen s) {
-        ScreenExport.setField(provider(s), VaultScreen.class, "craft", true);
+        s.vault().craft = true;
         VaultMenu m = s.getMenu();
         m.craftShown = true;
         ItemStack plank = item(Items.OAK_PLANKS, 1);
@@ -132,14 +134,9 @@ public final class VaultShots {
         if (!sticks.isEmpty()) m.resultSlots.setItem(0, sticks);
     }
 
-    /** The channel box hidden for this screen only (the player's setting is not touched). */
-    private static void noInfo(VaultScreen.Screen s) {
-        ScreenExport.setField(provider(s), VaultScreen.class, "info", false);
-    }
-
-    private static void whitelist(VaultScreen.Screen s) {
-        ScreenExport.setField(provider(s), VaultScreen.class, "whitelistView", true);
-        s.getMenu().filter = new dev.restjack.draconicascension.vault.VaultFilter(false,
+    /** A sample filter: a Block list of five items and two chips. */
+    private static void filter(VaultScreen.Screen s) {
+        s.getMenu().filter = new VaultFilter(true,
                 List.of("minecraft:cobblestone", "minecraft:oak_log", "minecraft:iron_ingot", "minecraft:diamond", "minecraft:redstone"),
                 List.of("#c:ores", "@minecraft"));
     }
