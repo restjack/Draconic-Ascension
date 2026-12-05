@@ -127,7 +127,7 @@ final class DAJadeGadgets {
                 tooltip.add(Component.translatable("jade.draconicascension.rift_magnet.box", t.getStringOr("size", "?"), op(t.getLongOr("upkeep", 0))).withStyle(ChatFormatting.GRAY));
             if (accessor.showDetails() || t.getBooleanOr("haschan", false))
                 tooltip.add(t.getBooleanOr("haschan", false)
-                        ? Component.translatable("jade.draconicascension.rift_magnet.channel", t.getStringOr("chan", "?")).withStyle(ChatFormatting.LIGHT_PURPLE)
+                        ? Component.translatable("jade.draconicascension.rift_magnet.channel", JadeText.fit(t.getStringOr("chan", "?"), JadeText.NAME_CHARS)).withStyle(ChatFormatting.LIGHT_PURPLE)
                         : Component.translatable("jade.draconicascension.rift_magnet.cable").withStyle(ChatFormatting.DARK_GRAY));
         }
 

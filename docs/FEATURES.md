@@ -32,6 +32,14 @@ A feature is **100%** when all of this holds. It may be switched on at **80%** (
 
 Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can't be judged from the repo (needs an in-game check), **-** doesn't apply. Point 4 is split out in the next table. Point 8 shows the Jade part only; for items, which have no Jade line (`tablet`, `scythe`), it shows the names and tooltips, which `LangKeysTest` checks. Tested in game: the Solar Crystal (Eli, 2026-11-30); the Pedestal, Tablet, Mob Grinder, Compact Generator, Celestial Manipulator, Chaos Summoning Crystal, Drake gear and Scythes in the DA Test instance, then switched on at 80% (Eli, 2026-12-02); the Chaos Crop the same way, with Mystical Agradditions and AgriTech (Eli, 2026-12-02); the Chaos Crux and Chaos Feeder look and the Tablet icon, both final (Eli, 2026-12-03).
 
+Job 19, part 1, run 2a (2026-12-03) for `riftVault`: the storage, blocks, items, recipes and a plain screen. Point 1 is N (no renderer: the colours are not shown on the block yet; run 2b), 3 is N (placeholder art), 6 is Y (new block, no old worlds), 8 is Y (Jade lines, tooltips, `LangKeysTest`), 9 is Y (`OptionalModsTest`: Jade only in `DAJadeVault`, FTB only through `RiftTeams`). Left: the 2b screen (search, sort, fill, slot memory, crafting grid, whitelist screen), the renderer and sounds, quests, the wiki, every in-game check.
+
+Run 2b (2026-12-03): the full screen (search, sort, fill existing stacks, slot memory, no-sort slots, crafting 3x3, insert whitelist), the renderer, the item colour code, sounds, the kit burst, the remote-open shimmer hook and `VaultShots`. 45%: part 1 is built but nothing is tested in game yet, and parts 2 (Rift Tablet, Rift Terminal) and 3 (upgrades, quests, wiki) are not built. Point 1 is ? (the renderer and item model are there, untested in game), 3 is Y (Eli's approved look, 2026-12-03, `docs/jobs/19-vault-design.md`; the sounds are vanilla events behind DA names), 10 is ? (42 quads a vault, 8 more while open, body and inlays only past 24 blocks). Left: every in-game check, parts 2 and 3, quests, the wiki.
+
+Run 2c (2026-12-03), fixes from Eli's first in-game test of the 3f71685 jar: stacks x2 / x4 / x8 / x16 (Drake 7,680 items to Chaotic 184,320; the Drake vault must not hold less than the Draconium Chest it is made from from Wyvern up), a screen sized from the channel so every slot shows (15x4 to 18x10, scrolling only when the window doesn't fit), no cut-off text, the swirl drawn additively (it flickered), inlays truly full-bright (they were normal-shaded) with dark dyes lifted, the vault item's display transforms spelled out, Jade's channel size apart from the fill, and "<1%". Still 45%: nothing of 2c is tested in game yet. Point 1 stays ? (renderer fixes untested), 8 is Y (Jade wording), 10 is ? (4 swirl quads now, not 8; up to 180 slot elements on the screen).
+
+Run 2d (2026-12-04), the 13 fixes from the hub's audit of 4957612 (`docs/jobs/19-audit-fixes.md`): a vault slot hands its menu one stack and writes in-place changes back through the channel's rules (the bundle dupe and loss), refused items go back to the player, no new stack per slot per tick, one normal stack per shift-click, slot memories in the data budget, Export off by default on Personal and Team vaults, unencodable items kept, the item data fixer on load, corrupt slot indexes capped, server-only unload, a steady look clock, whitelist by item, and no leaked viewer count. Unit-tested in the pure model (`VaultSlotCacheTest` replays vanilla's bundle click order); no GameTest. Still 45%: none of it is tested in game, and parts 2 and 3 are not built. Point 6 stays Y (channel files go to version 3 and still read 1 and 2; old whitelists lose their components on read).
+
 Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 is Y because there has been no public release yet, so there are no old worlds to load (Eli). Point 9 is Y from `OptionalModsTest` and `SoftDependencyTest`. What is left is in-game checks, at roughly 2-3% each, and the wiki (point 4, owned by the hub): `chaosCrop` 90 (left: 1, 10, wiki), `pedestal`, `tablet` and `scythe` 85 (left: 1, 2, 5, 7, 10, wiki). The check list is in `docs/jobs/17-plan.md`.
 
 | Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
@@ -57,6 +65,7 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `tablet` | `tablet/`: Draconic Tablets | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | on | 80 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
 | `scythe` | `scythe/`: Draconic Scythes | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
+| `riftVault` | `rift_vault/`: Rift Vaults (Drake to Chaotic), Rift Colour Keys, Upgrade Kits | off | 45 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | N |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
 
@@ -85,6 +94,7 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `tablet` | Y | Y | Y | ? |
 | `drakeGear` | Y | Y | Y | ? |
 | `scythe` | Y | Y | Y | ? |
+| `riftVault` | Y (short) | N | Y | ? |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests (Wyvern, Draconic and Chaotic injector kits, Wyvern Soulbound) are invisible until the feature goes on.
 

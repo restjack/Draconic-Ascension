@@ -392,7 +392,7 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
     @Override
     public void onChunkUnloaded() {
         super.onChunkUnloaded();
-        RiftEngine.INSTANCE.unindex(this);
+        if (level instanceof ServerLevel) RiftEngine.INSTANCE.unindex(this); // server only: the client copy must not touch it (singleplayer)
     }
 
     @Override

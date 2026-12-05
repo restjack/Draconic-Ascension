@@ -1,0 +1,83 @@
+{
+  "block.rift_vault.open": {
+    "subtitle": "subtitles.draconicascension.block.rift_vault.open",
+    "sounds": [
+      {
+        "name": "minecraft:block.ender_chest.open",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rift_vault.whoosh": {
+    "subtitle": "subtitles.draconicascension.block.rift_vault.whoosh",
+    "sounds": [
+      {
+        "name": "minecraft:entity.enderman.teleport",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rift_vault.close": {
+    "subtitle": "subtitles.draconicascension.block.rift_vault.close",
+    "sounds": [
+      {
+        "name": "minecraft:block.ender_chest.close",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rift_vault.chime": {
+    "subtitle": "subtitles.draconicascension.block.rift_vault.chime",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rift_vault.hum": {
+    "subtitle": "subtitles.draconicascension.block.rift_vault.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rift_vault.remote": {
+    "subtitle": "subtitles.draconicascension.block.rift_vault.remote",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rift_vault.upgrade": {
+    "subtitle": "subtitles.draconicascension.block.rift_vault.upgrade",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.power_select",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rift_vault.upgrade_fill": {
+    "subtitle": "subtitles.draconicascension.block.rift_vault.upgrade_fill",
+    "sounds": [
+      {
+        "name": "minecraft:block.end_portal_frame.fill",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rift_vault.colour": {
+    "subtitle": "subtitles.draconicascension.block.rift_vault.colour",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event"
+      }
+    ]
+  }
+}

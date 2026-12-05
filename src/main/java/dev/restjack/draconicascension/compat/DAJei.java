@@ -14,6 +14,7 @@ import mezz.jei.api.recipe.types.IRecipeHolderType;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import mezz.jei.api.registration.ISubtypeRegistration;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -51,6 +52,13 @@ public class DAJei implements IModPlugin {
                 return null;
             }
         }, FUSION);
+    }
+
+    /** The Rift Colour Key's 16 colours are one item with a colour component: show each as its own entry. */
+    @Override
+    public void registerItemSubtypes(ISubtypeRegistration registration) {
+        registration.registerSubtypeInterpreter(dev.restjack.draconicascension.vault.RiftVaults.COLOUR_KEY.get(),
+                (stack, ctx) -> dev.restjack.draconicascension.vault.ColourKeyItem.colourOf(stack));
     }
 
     @Override

@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "draconicascension:block/rift_vault/drake",
+    "model": {
+      "type": "draconicascension:rift_vault",
+      "tier": 0
+    }
+  }
+}

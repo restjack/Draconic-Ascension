@@ -73,6 +73,44 @@ Ender Storage and Sophisticated Storage; names, textures and code are our own.
 - JEI: colour key recipe + channel info page. GuideME + Patchouli pages. Quest(s) in the DA chapter (invisible while
   the switch is off, `QuestFilesTest` rules). Wiki card.
 
+## Decided (part 1) (Eli, 2026-12-03)
+
+The step 1 plan is `docs/jobs/19-plan.md`. All six of its open points were answered yes:
+
+1. **Storage:** one SavedData file per channel (`rift_vault/<uuid>`) plus a small index (`draconicascension:rift_vault`).
+2. **Slots and stack multiplier per tier:** Drake 60 slots x2, Wyvern 90 x4, Draconic 135 x8, Chaotic 180 x16, so a
+   slot holds 128 / 256 / 512 / 1,024 of a 64-stack item and a channel 7,680 / 23,040 / 69,120 / 184,320.
+   Unstackable items stay at 1 per slot. (First built as x1 / x2 / x4 / x8; raised after Eli's first in-game test,
+   2026-12-03, because the Drake vault is fused from a Draconium Chest, 260 x 64 = 16,640 items, so from Wyvern up a
+   vault must not feel like a downgrade. Slot counts unchanged.)
+3. **Lock gem:** visual only. Scope is set in the settings tab.
+4. **In-place tier-up:** kit items, made by fusion.
+5. **Limits,** both in the config: 1 MB per channel, 64 KB per item.
+6. **Guide:** a short guide page in part 1.
+
+The plan's other proposals stand: the colour key (one item, 16 dye colours, Draconium Ingot + dye makes 2, never used
+up), the team-leave rule, the ids and the `/rift vault` commands.
+
+Two additions:
+
+- **A. Change only at the vault.** Scope, name and colours can be changed only when the vault screen was opened at
+  the block. The menu carries an opened-at-block flag that the server sets and checks on every change action. When
+  the screen is opened remotely (the Rift Tablet, part 2) those controls are hidden or disabled, and the server refuses
+  the change anyway. Built in part 1 so part 2 needs no rework; unit-tested in the pure logic.
+- **B. OP costs.** 1,024M OP for the Chaotic kit is too steep: vault and kit fusion costs follow DA's other tier
+  fusion recipes.
+
+Part 1 is built in two runs: 2a "safe storage" and 2b "screen and look" (the plan's section 6).
+
+Run 2a's six choices, approved as built (Eli, 2026-12-03):
+
+1. A new vault starts on the placer's Personal white/white/white channel.
+2. Side I/O and export follow rule A, so they change only at the vault.
+3. Vaults always drop (no `survives_explosion`) and are blast resistant.
+4. White keys carry no component and stack.
+5. A number-key swap of two different items with a vault slot does nothing.
+6. `/rift vault move` always takes an owner, with `-` for Public.
+
 ## Not decided yet (propose numbers in step 1)
 
 1. Slots per tier (research proposal: Drake 54, Wyvern 108, Draconic 162, Chaotic 260) and stack multiplier per tier,

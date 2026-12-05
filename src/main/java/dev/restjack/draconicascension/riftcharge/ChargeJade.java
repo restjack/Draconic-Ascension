@@ -4,6 +4,7 @@ import com.brandon3055.brandonscore.utils.Utils;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.compat.JadeText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -58,12 +59,12 @@ public class ChargeJade implements IWailaPlugin {
                 tooltip.add(Component.translatable(k + "cards", o.get("cards").getAsInt(), o.get("ccap").getAsInt()).withStyle(ChatFormatting.LIGHT_PURPLE));
             String ch = o.get("ch").getAsString();
             tooltip.add(ch.isEmpty() ? Component.translatable(k + "no_channel").withStyle(ChatFormatting.GRAY)
-                    : Component.translatable(k + "channel", ch).withStyle(ChatFormatting.AQUA));
+                    : Component.translatable(k + "channel", JadeText.fit(ch, JadeText.NAME_CHARS)).withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.translatable(k + "rate", Utils.formatNumber(o.get("sec").getAsLong() / 20)).withStyle(ChatFormatting.GOLD));
             if (!o.get("paid").getAsBoolean()) tooltip.add(Component.translatable(k + "no_upkeep", Utils.formatNumber(o.get("upk").getAsLong())).withStyle(ChatFormatting.RED));
             if (accessor.showDetails()) {
                 tooltip.add(Component.translatable(k + "upkeep", Utils.formatNumber(o.get("upk").getAsLong())).withStyle(ChatFormatting.DARK_GRAY));
-                if (!o.get("owner").getAsString().isEmpty()) tooltip.add(Component.translatable(k + "owner", o.get("owner").getAsString()).withStyle(ChatFormatting.DARK_GRAY));
+                if (!o.get("owner").getAsString().isEmpty()) tooltip.add(Component.translatable(k + "owner", JadeText.fit(o.get("owner").getAsString(), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 

@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "riftVault"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "draconicascension:rift_colour_key",
+  "ingredients": [
+    "draconicevolution:draconium_ingot",
+    "minecraft:red_dye"
+  ],
+  "result": {
+    "count": 2,
+    "id": "draconicascension:rift_colour_key",
+    "components": {
+      "draconicascension:rift_colour": 14
+    }
+  }
+}

@@ -167,6 +167,22 @@
     {
       "id": "draconicascension:chaotic_dislocator_pedestal",
       "required": false
+    },
+    {
+      "id": "draconicascension:drake_rift_vault",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_rift_vault",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_rift_vault",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_rift_vault",
+      "required": false
     }
   ]
 }
