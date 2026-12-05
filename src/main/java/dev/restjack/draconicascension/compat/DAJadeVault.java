@@ -6,6 +6,7 @@ import dev.restjack.draconicascension.vault.VaultBlock;
 import dev.restjack.draconicascension.vault.VaultData;
 import dev.restjack.draconicascension.vault.VaultKey;
 import dev.restjack.draconicascension.vault.VaultLogic;
+import dev.restjack.draconicascension.vault.VaultMenu;
 import dev.restjack.draconicascension.vault.VaultNetwork;
 import dev.restjack.draconicascension.vault.VaultStorage;
 import dev.restjack.draconicascension.vault.VaultTile;
@@ -85,14 +86,21 @@ final class DAJadeVault {
             VaultKey key = VaultKey.parse(t.getStringOr("key", ""));
             if (key == null) return;
             String name = t.getStringOr("name", "");
-            tooltip.add(Component.translatable("jade.draconicascension.rift_vault.channel", name.isEmpty() ? VaultNetwork.colours(key) : Component.literal(name))
-                    .withStyle(ChatFormatting.AQUA));
-            MutableComponent scope = VaultNetwork.scopeName(key.scope());
-            String keyOwner = t.getStringOr("key_owner", "");
-            if (key.scope() != VaultKey.Scope.PUBLIC && !keyOwner.isEmpty()) scope = scope.append(" (" + keyOwner + ")");
-            tooltip.add(Component.translatable("jade.draconicascension.rift_vault.key", VaultNetwork.colours(key), scope).withStyle(ChatFormatting.DARK_AQUA));
+            // every line stays within JadeText.MAX_CHARS: Jade draws one row per line, and a wide one spills across the HUD
+            tooltip.add(Component.translatable("jade.draconicascension.rift_vault.channel",
+                    name.isEmpty() ? VaultNetwork.colours(key) : Component.literal(JadeText.fit(name, VaultMenu.NAME_MAX))).withStyle(ChatFormatting.AQUA));
+            String keyOwner = JadeText.fit(t.getStringOr("key_owner", ""), JadeText.NAME_CHARS);
+            boolean showKeyOwner = key.scope() != VaultKey.Scope.PUBLIC && !keyOwner.isEmpty();
+            MutableComponent keyLine = Component.translatable("jade.draconicascension.rift_vault.key", VaultNetwork.colours(key),
+                    VaultNetwork.scopeName(key.scope()).append(showKeyOwner ? " (" + keyOwner + ")" : ""));
+            if (showKeyOwner && keyLine.getString().length() > JadeText.MAX_CHARS) {
+                // long colour names plus a long owner name: the owner gets a line of its own
+                tooltip.add(Component.translatable("jade.draconicascension.rift_vault.key", VaultNetwork.colours(key), VaultNetwork.scopeName(key.scope()))
+                        .withStyle(ChatFormatting.DARK_AQUA));
+                tooltip.add(Component.translatable("jade.draconicascension.rift_vault.key_owner", keyOwner).withStyle(ChatFormatting.DARK_AQUA));
+            } else tooltip.add(keyLine.withStyle(ChatFormatting.DARK_AQUA));
             if (t.getBooleanOr("broken", false)) {
-                tooltip.add(Component.translatable("vault.draconicascension.msg.broken").withStyle(ChatFormatting.RED));
+                tooltip.add(Component.translatable("jade.draconicascension.rift_vault.broken").withStyle(ChatFormatting.RED));
                 return;
             }
             // the channel's size is its highest tier ever placed, which can be above this vault's own (the block name):
@@ -105,18 +113,32 @@ final class DAJadeVault {
             if (t.getBooleanOr("left", false))
                 tooltip.add(Component.translatable("jade.draconicascension.rift_vault.owner_left").withStyle(ChatFormatting.RED));
             if (accessor.showDetails()) {
-                int[] sides = t.getIntArray("sides").orElse(new int[0]);
-                MutableComponent line = Component.translatable("jade.draconicascension.rift_vault.sides");
-                for (int i = 0; i < Math.min(6, sides.length); i++)
-                    line.append(" ").append(Component.translatable("vault.draconicascension.side." + Direction.from3DDataValue(i).getName()))
-                            .append(":").append(Component.translatable("vault.draconicascension.mode." + VaultLogic.MODE_NAMES[VaultLogic.mode(sides[i])]));
-                tooltip.add(line.withStyle(ChatFormatting.DARK_GRAY));
+                tooltip.add(Component.literal(sidesLine(t.getIntArray("sides").orElse(new int[0]))).withStyle(ChatFormatting.DARK_GRAY));
                 tooltip.add(Component.translatable(t.getBooleanOr("export", true) ? "vault.draconicascension.msg.export_on" : "vault.draconicascension.msg.export_off")
                         .withStyle(ChatFormatting.DARK_GRAY));
                 String owner = t.getStringOr("owner", "");
-                if (!owner.isEmpty()) tooltip.add(Component.translatable("jade.draconicascension.rift_vault.owner", owner).withStyle(ChatFormatting.DARK_GRAY));
+                if (!owner.isEmpty())
+                    tooltip.add(Component.translatable("jade.draconicascension.rift_vault.owner", JadeText.fit(owner, JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
+
+        /** "Sides: Both U D · In N · Out S W · Off E" with the short words; the long ones stay in the vault screen's tooltips. */
+        private static String sidesLine(int[] raw) {
+            int n = Math.min(6, raw.length);
+            int[] modes = new int[n];
+            for (int i = 0; i < n; i++) modes[i] = VaultLogic.mode(raw[i]);
+            String[] letters = new String[6];
+            for (int i = 0; i < 6; i++)
+                letters[i] = Component.translatable("vault.draconicascension.side." + Direction.from3DDataValue(i).getName() + ".short").getString();
+            String[] words = new String[VaultLogic.MODES];
+            for (int m = 0; m < VaultLogic.MODES; m++)
+                words[m] = Component.translatable("vault.draconicascension.mode." + VaultLogic.MODE_NAMES[m] + ".short").getString();
+            return JadeText.compactSides(Component.translatable("jade.draconicascension.rift_vault.sides").getString(), modes, letters, words,
+                    SIDE_GROUPS, Component.translatable("jade.draconicascension.rift_vault.sides.all").getString());
+        }
+
+        /** Groups in this order: both ways first, then in, out, off. */
+        private static final int[] SIDE_GROUPS = {VaultLogic.BOTH, VaultLogic.INSERT, VaultLogic.EXTRACT, VaultLogic.OFF};
 
         @Override
         public Identifier getUid() { return UID; }

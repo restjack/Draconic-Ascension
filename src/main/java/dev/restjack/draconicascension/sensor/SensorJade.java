@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.sensor;
 
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.compat.JadeText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -76,10 +77,10 @@ public class SensorJade implements IWailaPlugin {
                     watch, f.getLongOr("v", 0), Component.translatable(k + (f.getLongOr("v", 0) > 0 ? "yes" : "no"))).withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.translatable(k + "signal", f.getIntOr("out", 0)).withStyle(f.getIntOr("out", 0) > 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
             if (f.contains("seen")) tooltip.add(Component.translatable(k + "seen",
-                    SensorTile.seenName(f.getStringOr("seen", ""), f.getBooleanOr("lit", false))).withStyle(ChatFormatting.LIGHT_PURPLE));
+                    Component.literal(JadeText.fit(SensorTile.seenName(f.getStringOr("seen", ""), f.getBooleanOr("lit", false)).getString(), JadeText.NAME_CHARS))).withStyle(ChatFormatting.LIGHT_PURPLE));
             if (accessor.showDetails()) {
-                if (f.contains("ch")) tooltip.add(Component.translatable(k + "channel", f.getStringOr("ch", "")).withStyle(ChatFormatting.DARK_AQUA));
-                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(Component.translatable(k + "owner", f.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
+                if (f.contains("ch")) tooltip.add(Component.translatable(k + "channel", JadeText.fit(f.getStringOr("ch", ""), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_AQUA));
+                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(Component.translatable(k + "owner", JadeText.fit(f.getStringOr("owner", ""), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 
