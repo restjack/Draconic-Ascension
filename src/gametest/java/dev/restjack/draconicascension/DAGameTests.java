@@ -36,6 +36,8 @@ public final class DAGameTests {
     public static final String AIR_5x4x5 = "gametest/air_5x4x5";
     public static final String AIR_9x5x9 = "gametest/air_9x5x9";
     public static final String AIR_20x4x5 = "gametest/air_20x4x5";
+    /** 32 x 32 always holds one whole chunk column, so a test can own a chunk (wards, claims) no other test shares. */
+    public static final String AIR_32x4x32 = "gametest/air_32x4x32";
 
     /** One test: its name, the air structure it stands in, its tick limit and its code. */
     public record Test(String name, String structure, int maxTicks, Consumer<GameTestHelper> code) {}
