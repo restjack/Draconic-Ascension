@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import static dev.restjack.draconicascension.drakegear.DrakeStats.*;
 
 /**
- * Drake gear numbers, server config ({@code serverconfig/draconicascension-drake-gear.toml}; NeoForge sends it to the
+ * Drake gear numbers, server config ({@code config/draconicascension-drake-gear.toml}; NeoForge sends it to the
  * clients, so tooltips match). Every value is read when it is used, so a change applies without a restart (a piece in
  * hand picks it up on its next tick).
  */

@@ -22,8 +22,9 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Draconic's own model type ({@code draconicevolution:modular_tool}) only accepts tiers 1-3, so the Drake items use
  * {@code draconicascension:drake_tool}, which bakes Draconic's model at tier 0 (Draconium). Its renderers then load the
  * textures {@code draconicevolution:textures/item/equipment/draconium_<tool>.png} and {@code shader_fallback_draconium.png},
- * which DA ships (drawn for DA). The worn chestpiece is drawn by Draconic's model; the dummy render properties stop the
- * vanilla armour layer from drawing under it, as Draconic does for its own chestpieces.
+ * which DA ships (our own, from {@code tools/make_drake_gear_art.py}). The worn chestpiece is drawn by Draconic's
+ * model with the same skin; the dummy render properties stop the vanilla armour layer from drawing under it, as
+ * Draconic does for its own chestpieces.
  */
 public final class DrakeGearClient {
     private DrakeGearClient() {}

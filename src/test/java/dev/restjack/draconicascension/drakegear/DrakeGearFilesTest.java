@@ -48,4 +48,25 @@ class DrakeGearFilesTest {
         exists("assets/draconicevolution/textures/item/equipment/shader_fallback_draconium.png");
         assertTrue(lang.contains("\"tooltip.draconicascension.drake_gear\""));
     }
+
+    /** PNG width and height from the IHDR chunk. */
+    private static int[] size(String path) throws Exception {
+        try (InputStream in = DrakeGearFilesTest.class.getClassLoader().getResourceAsStream(path)) {
+            assertNotNull(in, "missing " + path);
+            byte[] h = in.readNBytes(24);
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(h);
+            return new int[]{b.getInt(16), b.getInt(20)};
+        }
+    }
+
+    /** tools/make_drake_gear_art.py: 16x16 icons (and the bow's three drawing frames), 32x32 skins Draconic's models read. */
+    @Test
+    void artSizes() throws Exception {
+        for (String p : PIECES) assertArrayEquals(new int[]{16, 16}, size("assets/draconicascension/textures/item/drake_" + p + ".png"), p);
+        for (int i = 0; i < 3; i++)
+            assertArrayEquals(new int[]{16, 16}, size("assets/draconicascension/textures/item/drake_bow_pulling_" + i + ".png"), "pulling " + i);
+        for (String p : new String[]{"pickaxe", "sword", "bow", "chestpeice"})
+            assertArrayEquals(new int[]{32, 32}, size("assets/draconicevolution/textures/item/equipment/draconium_" + p + ".png"), p);
+        assertArrayEquals(new int[]{32, 32}, size("assets/draconicevolution/textures/item/equipment/shader_fallback_draconium.png"));
+    }
 }

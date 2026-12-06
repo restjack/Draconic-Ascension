@@ -1,20 +1,18 @@
 """Item art from the 2026-12-02 redesign picks (mockups/redesign-5.html): D3 + S4.
 
-D3: Drake gear inventory icons = Draconic's own Wyvern 2D icons with the purples moved to Drake blue
-    (the 3D held model is Draconic's, see DrakeGearClient). Source: the DE fork's 2d_item_models pack.
+D3 (Drake gear icons recoloured from Draconic's Wyvern icons) is gone: tools/make_drake_gear_art.py draws our own
+    Drake icons and model skins now (issue #4 art pass).
 S4: "Rift Edge" scythes. 16x16 icon per tier with an animated rune shimmer (8 frames), plus a held model
     built from the icon pixels (blade 1px, handle 2px thick, runes glow).
 
-Run from the repo root:  python tools/make_redesign_items.py [path to Draconic-Evolution checkout]
+Run from the repo root:  python tools/make_redesign_items.py
 """
-import colorsys, json, math, sys
+import json, math
 from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "src/main/resources/assets/draconicascension"
-DE = Path(sys.argv[1] if len(sys.argv) > 1 else "E:/Modding/Draconic-Evolution")
-DE2D = DE / "src/main/resources/2d_item_models/assets/draconicevolution/textures/item/tools"
 
 TIERS = {  # c, lite, dark: same as the mockup and the rest of DA's tier art
     "drake": ((37, 167, 252), (170, 222, 255), (6, 30, 64)),
@@ -27,21 +25,6 @@ RIFT, RIFTL, OUTLINE = (255, 95, 174), (255, 190, 225), (16, 12, 22)
 
 def mix(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
-
-
-# ---------------- D3: Drake icons ----------------
-def drake_icons():
-    for piece in ("pickaxe", "sword", "bow", "chestpiece"):
-        im = Image.open(DE2D / f"wyvern_{piece}.png").convert("RGBA")
-        px = im.load()
-        for y in range(im.height):
-            for x in range(im.width):
-                r, g, b, a = px[x, y]
-                h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
-                if a and s > .2 and 240 < h * 360 < 320:
-                    nr, ng, nb = colorsys.hls_to_rgb(203 / 360, min(.85, l * 1.45 + .04), min(1, s * 1.2))
-                    px[x, y] = (round(nr * 255), round(ng * 255), round(nb * 255), a)
-        im.save(ASSETS / f"textures/item/drake_{piece}.png")
 
 
 # ---------------- S4: Rift Edge scythes ----------------
@@ -143,7 +126,6 @@ def held_model(tier, m):
 
 
 if __name__ == "__main__":
-    drake_icons()
     for t in TIERS:
         px = scythe_pixels(t)
         scythe_texture(t, px)

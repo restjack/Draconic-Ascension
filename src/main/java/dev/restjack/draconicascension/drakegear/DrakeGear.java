@@ -258,9 +258,11 @@ public final class DrakeGear {
      * {@link #getDefaultAttributeModifiers} when that component is empty; then the numbers come live from the config.
      */
     public static final class Chestpiece extends ModularChestpiece {
-        private ItemAttributeModifiers cached;
-        private int cachedArmor = -1;
-        private double cachedToughness = -1, cachedKnockback = -1;
+        /** The numbers the modifiers were built from, and the modifiers. One object, so the client and the server thread
+         *  of a single-player game (both call this) never see one thread's numbers with the other's modifiers. */
+        private record Built(int armor, double toughness, double knockback, ItemAttributeModifiers modifiers) {}
+
+        private volatile Built built;
 
         Chestpiece(TechProperties p) {
             super(p);
@@ -270,17 +272,16 @@ public final class DrakeGear {
         public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
             int armor = DrakeConfig.get(DrakeConfig.CHESTPIECE_ARMOR);
             double tough = DrakeConfig.get(DrakeConfig.CHESTPIECE_TOUGHNESS), kb = DrakeConfig.get(DrakeConfig.CHESTPIECE_KNOCKBACK);
-            if (cached == null || armor != cachedArmor || tough != cachedToughness || kb != cachedKnockback) {
+            Built b = built;
+            if (b == null || armor != b.armor() || tough != b.toughness() || kb != b.knockback()) {
                 ArmorMaterial de = DEArmorMaterials.MODULAR_CHESTPIECE;
                 Map<ArmorType, Integer> defense = new EnumMap<>(ArmorType.class);
                 defense.put(ArmorType.CHESTPLATE, armor);
-                cached = new ArmorMaterial(de.durability(), defense, de.enchantmentValue(), de.equipSound(), (float) tough, (float) kb,
-                        de.repairIngredient(), de.assetId()).createAttributes(ArmorType.CHESTPLATE);
-                cachedArmor = armor;
-                cachedToughness = tough;
-                cachedKnockback = kb;
+                b = new Built(armor, tough, kb, new ArmorMaterial(de.durability(), defense, de.enchantmentValue(), de.equipSound(), (float) tough,
+                        (float) kb, de.repairIngredient(), de.assetId()).createAttributes(ArmorType.CHESTPLATE));
+                built = b;
             }
-            return cached;
+            return b.modifiers();
         }
 
         /** Draconic's chestpiece host (speed and jump settings) on a 2x2 Draconium grid. */
