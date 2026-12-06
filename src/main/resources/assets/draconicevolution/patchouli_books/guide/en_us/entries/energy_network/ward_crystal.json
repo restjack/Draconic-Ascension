@@ -18,7 +18,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "The map zooms with the mouse wheel and pans with middle-drag. A chunk another crystal already wards can't be painted. $(thing)Locate$() outlines a crystal in the world for 30 seconds. The $(thing)Wards$() page lists your team's crystals with copy, paste and reset.$(br2)Breaking a crystal keeps its settings on the item; placed again, its chunk pattern follows it. Upgraded by Fusion; see JEI."
+      "text": "The map zooms with the mouse wheel and pans with middle-drag. A chunk another crystal already wards can't be painted. $(thing)Locate$() outlines a crystal in the world for 30 seconds. The $(thing)Wards$() page lists your team's crystals with copy, paste and reset. $(thing)Sharing$(): Personal, Team (default) or Team views (look only); the Owner lock keeps everyone but the owner out.$(br2)Breaking a crystal keeps its settings on the item; placed again, its chunk pattern follows it. Upgraded by Fusion; see JEI."
     }
   ]
 }

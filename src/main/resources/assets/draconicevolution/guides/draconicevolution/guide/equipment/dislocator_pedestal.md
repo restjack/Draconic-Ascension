@@ -90,7 +90,7 @@ The 10,000,000 OP buffer fills from cables, a **Crystal Binder** link from any D
 
 ## Who can use it
 
-**Private** (only you), **Team** (default) or **Public**. Only the owner, their team or an op can change the settings. Someone who may not use the pedestal can't walk through its portals either.
+**Personal** (only you), **Team** (default) or **Public**. Only the owner, their team or an op can change the settings. Someone who may not use the pedestal can't walk through its portals either.
 
 ## Redstone and computers
 

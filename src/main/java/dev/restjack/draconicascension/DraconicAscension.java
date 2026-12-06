@@ -44,6 +44,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.ward.WardCrystals.register(modBus); // Ward Crystal (1.2.0)
         DAContent.register(modBus); // Fusion Conductor + Core Monitor
         Dismantle.register(); // sneak + wrench picks up our blocks
+        dev.restjack.draconicascension.team.TeamProtection.register(container); // owner / team rules (issue #14)
         DATab.register(modBus); // our own creative tab
         dev.restjack.draconicascension.rift.RiftContent.register(container, modBus); // Rift (1.4.0)
         dev.restjack.draconicascension.riftcharge.RiftCharge.register(modBus, container); // Rift charging (1.4.0)

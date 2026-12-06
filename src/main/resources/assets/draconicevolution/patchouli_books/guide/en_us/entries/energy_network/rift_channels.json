@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "A channel belongs to a player or a team and lives on the server. $(thing)Private$(): owner and the allow list. $(thing)Team$(): your team too. $(thing)Public$(): anyone may join."
+      "text": "A channel belongs to a player or a team and lives on the server. $(thing)Personal$(): owner and the allow list. $(thing)Team$(): your team too. $(thing)Public$(): anyone may join."
     },
     {
       "type": "patchouli:text",

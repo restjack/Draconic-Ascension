@@ -50,8 +50,7 @@ public final class ChargeNet {
         if (msg.get("a").getAsString().equals("open")) {
             if (edit) player.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> new RiftSlotsMenu(id, inv, tile),
                     tile.getBlockState().getBlock().getName()), pos);
-            else player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("msg.draconicascension.rift.no_edit")
-                    .withStyle(net.minecraft.ChatFormatting.RED));
+            else player.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(tile.ownerName())); // issue #14
             return;
         }
         JsonObject out = tile.slotState();

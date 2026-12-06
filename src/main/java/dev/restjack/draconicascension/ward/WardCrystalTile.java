@@ -11,6 +11,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.Config;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
+import dev.restjack.draconicascension.team.TeamAccess;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
@@ -52,7 +53,7 @@ import java.util.UUID;
  * state and its WardIndex entry, and keeps its chunk tickets in line. The hooks in WardEvents ask {@link #active()},
  * {@link #opts()} and the filters below.
  */
-public class WardCrystalTile extends TileCrystalBase {
+public class WardCrystalTile extends TileCrystalBase implements dev.restjack.draconicascension.team.Owned {
     private static final int MOBS_MAX = 256;
 
     // Settings (saved; the ones the renderer needs are synced through the update tag)
@@ -179,8 +180,8 @@ public class WardCrystalTile extends TileCrystalBase {
 
     /** Is {@code w} owned by the viewer's team (privacy rule: other teams' wards show no position, owner or locate)? */
     private static boolean sameTeam(WardCrystalTile w, UUID viewer) {
-        UUID t = WardFtb.teamOf(w.owner);
-        return t != null && t.equals(WardFtb.teamOf(viewer));
+        // issue #14: the shared team rule (FTB Teams, scoreboard team or /rift party), not FTB Teams alone
+        return w.owner != null && TeamAccess.sameTeam(w.level == null ? null : w.level.getServer(), w.owner, viewer);
     }
 
     // ------------------------------------------------------------------ settings that travel (item component, copy / paste)
@@ -452,7 +453,7 @@ public class WardCrystalTile extends TileCrystalBase {
                 WardLogic.secondsLeft(opStorage.getEnergyStored(), draw)).withStyle(ChatFormatting.GOLD);
         for (ServerPlayer p : sl.players()) {
             if (p.distanceToSqr(worldPosition.getCenter()) > 64 * 64) continue;
-            if (p.getUUID().equals(owner) || WardFtb.sameTeam(owner, p.getUUID())) p.sendOverlayMessage(msg);
+            if (TeamAccess.sameTeam(sl.getServer(), owner, p.getUUID())) p.sendOverlayMessage(msg);
         }
     }
 
@@ -527,7 +528,7 @@ public class WardCrystalTile extends TileCrystalBase {
     public InteractionResult onBlockUse(BlockState blockState, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
             if (player instanceof ServerPlayer sp && hand == InteractionHand.MAIN_HAND) {
-                if (!canEdit(sp)) sp.sendOverlayMessage(Component.translatable("msg.draconicascension.ward_crystal.reset_denied").withStyle(ChatFormatting.RED));
+                if (!canEdit(sp)) sp.sendOverlayMessage(refusal());
                 else {
                     resetSettings();
                     sp.sendOverlayMessage(Component.translatable("msg.draconicascension.ward_crystal.reset").withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -563,10 +564,31 @@ public class WardCrystalTile extends TileCrystalBase {
         return owner;
     }
 
+    /** Issue #14: ops, the owner, and the owner's team when sharing is Team and the owner lock is off. */
     public boolean canEdit(ServerPlayer p) {
-        if (p.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) return true;
+        if (TeamAccess.isOp(p)) return true;
         boolean isOwner = owner == null || owner.equals(p.getUUID());
-        return WardLogic.canEdit(isOwner, WardFtb.sameTeam(owner, p.getUUID()), share, ownerLock);
+        return WardLogic.canEdit(isOwner, TeamAccess.sameTeam(p, owner), share, ownerLock);
+    }
+
+    @Override
+    public UUID accessOwner() {
+        return owner;
+    }
+
+    @Override
+    public String accessOwnerName() {
+        return ownerName;
+    }
+
+    @Override
+    public boolean allowsEdit(ServerPlayer p) {
+        return canEdit(p);
+    }
+
+    /** The refusal line: the owner's team when sharing lets the team edit, else the owner alone (issue #14). */
+    public Component refusal() {
+        return share == WardLogic.SHARE_TEAM_EDIT && !ownerLock ? TeamAccess.blocked(ownerName) : TeamAccess.blockedPersonal(ownerName);
     }
 
     public JsonObject screenState(ServerPlayer viewer) {
@@ -800,8 +822,8 @@ public class WardCrystalTile extends TileCrystalBase {
     public String action(ServerPlayer player, JsonObject msg) {
         String a = msg.get("a").getAsString();
         if (a.equals("get") || a.equals("map") || a.equals("wards")) return null;
-        boolean gm = player.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
-        boolean team = owner == null || owner.equals(player.getUUID()) || WardFtb.sameTeam(owner, player.getUUID());
+        boolean gm = TeamAccess.isOp(player);
+        boolean team = owner == null || TeamAccess.sameTeam(player, owner);
         if (a.equals("copy")) {
             if (!team && !gm) return "copy_other_team";
             copyTo(player);
@@ -895,11 +917,11 @@ public class WardCrystalTile extends TileCrystalBase {
             case "list" -> listMode = Math.floorMod(listMode + msg.get("d").getAsInt(), 3);
             case "red" -> redstone = Math.floorMod(redstone + msg.get("d").getAsInt(), 3);
             case "share" -> {
-                if (owner != null && !owner.equals(player.getUUID())) return "owner_only";
+                if (owner != null && !owner.equals(player.getUUID()) && !gm) return "owner_only"; // issue #14: ops too
                 share = Math.floorMod(share + msg.get("d").getAsInt(), 3);
             }
             case "lock" -> {
-                if (owner != null && !owner.equals(player.getUUID())) return "owner_only";
+                if (owner != null && !owner.equals(player.getUUID()) && !gm) return "owner_only"; // issue #14: ops too
                 ownerLock = !ownerLock;
             }
             case "mob" -> {

@@ -79,7 +79,7 @@ import java.util.UUID;
  * Kills are made by a fake player holding a copy of the weapon (or a stick when the slot is empty) with Looting raised
  * to the tier's level; the real weapon then loses one point of durability per hit (never breaking, as DE's).
  */
-public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener {
+public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, dev.restjack.draconicascension.team.Owned {
     public static final int CHARGE_SLOT = 0, WEAPON_SLOT = 1;
     /**
      * Packet ids: 0 = entity filter (both ways), 1 = XP take / store (to server) and the sword throw (to clients),
@@ -161,6 +161,10 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     public void onTilePlaced(net.minecraft.world.item.context.BlockPlaceContext context, BlockState state) {
         owner.placed(context.getPlayer());
     }
+
+    // issue #14: the shared owner model (settings: owner.edit, which also claims an unowned machine)
+    @Override public java.util.UUID accessOwner() { return owner.get(); }
+    @Override public String accessOwnerName() { return owner.name(); }
 
     /** May this player change settings (the menu's redstone switch too)? Claims an unowned grinder. */
     public boolean mayEdit(ServerPlayer player) {

@@ -9,7 +9,6 @@ import com.brandon3055.draconicevolution.items.equipment.IModularMiningTool;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic.Group;
-import dev.restjack.draconicascension.ward.WardFtb;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -387,7 +386,7 @@ public final class ChargeService {
         UUID owner = t != null ? t.owner : e.chargerOwner();
         boolean show = t != null ? t.showLocation : e.showLocation();
         // privacy (#48): owner, same team, or the owner turned "show location" on
-        boolean visible = p.getUUID().equals(owner) || WardFtb.sameTeam(owner, p.getUUID()) || show;
+        boolean visible = show || owner != null && dev.restjack.draconicascension.team.TeamAccess.seesAll(owner, p); // issue #14: owner, team or an op
         r.addProperty("at", at);
         r.addProperty("dim", dim);
         if (visible) {

@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.rift;
 
 import com.google.gson.JsonArray;
+import dev.restjack.draconicascension.team.TeamAccess;
 import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -31,7 +32,7 @@ public final class RiftUi {
 
     /** Owner, owner's team, a channel manager, or an admin may change a block's settings. */
     public static boolean canEdit(RiftNode n, ServerPlayer p) {
-        if (RiftTeams.mayEdit(n.riftOwner(), p)) return true;
+        if (TeamAccess.mayEdit(n.riftOwner(), p)) return true;
         RiftChannel ch = eng().channel(n.riftChannel());
         return ch != null && eng().roleFor(ch, p).manage;
     }
@@ -48,7 +49,7 @@ public final class RiftUi {
      * A channel manager may change settings and switch members on or off, but not take a crystal off its channel.
      */
     static boolean move(RiftNode n, ServerPlayer p) {
-        if (!RiftTeams.mayEdit(n.riftOwner(), p)) return false;
+        if (!TeamAccess.mayEdit(n.riftOwner(), p)) return false;
         if (n.riftOwner() == null) n.riftClaim(p);
         return true;
     }
@@ -499,7 +500,7 @@ public final class RiftUi {
         long pos = BlockPos.asLong(num(m, "x"), num(m, "y"), num(m, "z"));
         RiftChannel.Member mem = ch.members.get(RiftChannel.key(dim, pos));
         if (mem == null) return new Reply("member_gone");
-        boolean mine = p.getUUID().equals(mem.ownerId) || RiftTeams.same(eng().server(), mem.ownerId, p.getUUID());
+        boolean mine = p.getUUID().equals(mem.ownerId) || TeamAccess.sameTeam(eng().server(), mem.ownerId, p.getUUID());
         if (!mine && !eng().roleFor(ch, p).manage) return new Reply("not_yours");
         RiftNode node = eng().node(ch.id, dim, pos);
         switch (a) {

@@ -11,7 +11,6 @@ import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import dev.restjack.draconicascension.rift.api.RiftApi;
 import dev.restjack.draconicascension.riftmagnet.MagnetLogic;
-import dev.restjack.draconicascension.ward.WardFtb;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentGetter;
@@ -50,7 +49,7 @@ import java.util.UUID;
  * player and makes the chosen ones {@link #pay}. Paired cards cost an upkeep while their owner is online; pad and area
  * charging only cost the power delivered plus the fee.
  */
-public class ChargerTile extends TileBCore implements MenuProvider, IInteractTile, com.brandon3055.draconicevolution.api.energy.ICrystalLink {
+public class ChargerTile extends TileBCore implements MenuProvider, IInteractTile, com.brandon3055.draconicevolution.api.energy.ICrystalLink, dev.restjack.draconicascension.team.Owned {
     public final int tier;
     public final int chargeSlot = 0, dischargeSlot = 1;
     public final ManagedItemHandler items;
@@ -167,7 +166,8 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     /** May this player be charged here (accept mode: owner / team / anyone)? */
     boolean allows(UUID player) {
         if (owner == null) return true;
-        return ChargeLogic.accepts(accept, owner.equals(player), WardFtb.sameTeam(owner, player));
+        // issue #14: the shared Personal / Team / Public rule and team source; ops are not charged by others' pads
+        return ChargeLogic.accepts(accept, owner.equals(player), dev.restjack.draconicascension.team.TeamAccess.sameTeam(level == null ? null : level.getServer(), owner, player));
     }
 
     /** On the pad or inside the area (no card needed). */
@@ -440,7 +440,17 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
 
     /** The shared edit rule (owner, owner's team or an op; unowned = first editor claims it, see action). */
     public boolean canEdit(Player p) {
-        return p instanceof ServerPlayer sp && dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, sp);
+        return p instanceof ServerPlayer sp && dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, sp);
+    }
+
+    @Override
+    public UUID accessOwner() {
+        return owner;
+    }
+
+    @Override
+    public String accessOwnerName() {
+        return ownerName;
     }
 
     @Override
@@ -534,7 +544,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         var server = viewer.level().getServer();
         o.addProperty("ncards", cards.size());
         // who paired and their codes: the owner, their team or an op only (audit L6); others see the count
-        if (dev.restjack.draconicascension.rift.RiftTeams.seesAll(owner, viewer)) for (Paired c : cards) {
+        if (dev.restjack.draconicascension.team.TeamAccess.seesAll(owner, viewer)) for (Paired c : cards) {
             JsonObject s = new JsonObject();
             ServerPlayer p = server.getPlayerList().getPlayer(c.owner);
             s.addProperty("u", c.owner.toString());

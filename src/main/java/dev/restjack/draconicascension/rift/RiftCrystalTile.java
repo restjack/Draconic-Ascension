@@ -44,7 +44,7 @@ import java.util.UUID;
  * like a relay (#16, Crystal Binder), works its six faces (push / pull / off, #11) and an adjacent Energy Core (#55), and
  * the {@link RiftEngine} moves its buffer to and from the channel once a tick. Settings travel with the item (#20).
  */
-public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
+public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.restjack.draconicascension.team.Owned {
     // settings (saved, travel with the item)
     private UUID channel;
     private int mode = RiftLogic.MODE_IN;
@@ -137,6 +137,11 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
 
     @Override public UUID riftChannel() { return channel; }
     @Override public UUID riftOwner() { return owner; }
+
+    // issue #14: the shared owner model (settings: RiftUi.canEdit, which adds channel managers)
+    @Override public UUID accessOwner() { return owner; }
+    @Override public String accessOwnerName() { return ownerName; }
+    @Override public boolean allowsEdit(ServerPlayer p) { return RiftUi.canEdit(this, p); }
     @Override public int riftKind() { return RiftLogic.KIND_CRYSTAL; }
     @Override public int riftTier() { return tier(); }
     @Override public int riftMode() { return mode; }
@@ -882,7 +887,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode {
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
             if (player instanceof ServerPlayer sp && hand == InteractionHand.MAIN_HAND) {
-                if (!RiftUi.canEdit(this, sp)) sp.sendOverlayMessage(Component.translatable("msg.draconicascension.rift.no_edit").withStyle(ChatFormatting.RED));
+                if (!RiftUi.canEdit(this, sp)) sp.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName)); // issue #14
                 else {
                     resetSettings();
                     sp.sendOverlayMessage(Component.translatable("msg.draconicascension.rift.reset").withStyle(ChatFormatting.LIGHT_PURPLE));

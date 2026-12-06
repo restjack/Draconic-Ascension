@@ -58,7 +58,7 @@ import static dev.restjack.draconicascension.generator.GeneratorLogic.*;
  * pipes, buckets in slot 0 (empties come out in slot 1) or a right-click with a bucket. Pushes OP into every
  * neighbour that takes it; slot 4 charges an item. Items and fluid go in on every side.
  */
-public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener {
+public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, dev.restjack.draconicascension.team.Owned {
     public static final int CHARGE_SLOT = 4, BUCKET_IN = 0, BUCKET_OUT = 1;
     /** Client to server packet: set the mode. */
     public static final int PKT_MODE = 40;
@@ -410,6 +410,10 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
     public void onTilePlaced(net.minecraft.world.item.context.BlockPlaceContext context, BlockState state) {
         owner.placed(context.getPlayer());
     }
+
+    // issue #14: the shared owner model (settings: owner.edit, which also claims an unowned machine)
+    @Override public java.util.UUID accessOwner() { return owner.get(); }
+    @Override public String accessOwnerName() { return owner.name(); }
 
     /** May this player change settings? Claims an unowned generator. */
     public boolean mayEdit(ServerPlayer player) {

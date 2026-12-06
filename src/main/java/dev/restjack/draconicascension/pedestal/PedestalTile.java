@@ -63,7 +63,7 @@ import java.util.UUID;
  * return portal there while this one is open.
  */
 public class PedestalTile extends TileBCore implements IInteractTile, ITilePlaceListener, GadgetNet.Screen,
-        com.brandon3055.draconicevolution.api.energy.ICrystalLink {
+        com.brandon3055.draconicevolution.api.energy.ICrystalLink, dev.restjack.draconicascension.team.Owned {
     public static final int LOADING = 0, OPEN = 1, CLOSING = 2;
     private static final int RISE_TICKS = 4, SINK_TICKS = 3, AVG_TICKS = 100, RETURN_TIMEOUT = 40;
 
@@ -215,12 +215,25 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         PedestalData.Entry e = entry();
         if (e == null || player == null) return false;
         if (e.owner == null) return true;
-        return PedestalLogic.mayUse(e.access, e.owner.equals(player), RiftTeams.same(level.getServer(), e.owner, player));
+        // issue #14: an operator who is online may use any pedestal (they may change its access anyway)
+        ServerPlayer online = level.getServer() == null ? null : level.getServer().getPlayerList().getPlayer(player);
+        if (online != null && dev.restjack.draconicascension.team.TeamAccess.isOp(online)) return true;
+        return PedestalLogic.mayUse(e.access, e.owner.equals(player), dev.restjack.draconicascension.team.TeamAccess.sameTeam(level.getServer(), e.owner, player));
     }
 
     public boolean mayEdit(ServerPlayer p) {
-        return RiftTeams.mayEdit(owner(), p);
+        return dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner(), p);
     }
+
+    /** The shared refusal line for this pedestal's access (issue #14). */
+    Component useRefusal() {
+        PedestalData.Entry e = entry();
+        return dev.restjack.draconicascension.team.TeamAccess.blocked(dev.restjack.draconicascension.team.TeamRules.Scope.of(e == null ? PedestalLogic.TEAM : e.access), ownerName());
+    }
+
+    @Override public UUID accessOwner() { return owner(); }
+    @Override public String accessOwnerName() { return ownerName(); }
+    @Override public boolean allowsEdit(ServerPlayer p) { return mayEdit(p); }
 
     // ------------------------------------------------------------------ spots
 
@@ -864,7 +877,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 long now = level.getGameTime();
                 if (now - refusedAt.getOrDefault(p.getUUID(), -100L) > 40) {
                     refusedAt.put(p.getUUID(), now);
-                    p.sendOverlayMessage(Component.translatable("msg.draconicascension.dislocator_pedestal.no_use").withStyle(ChatFormatting.RED));
+                    p.sendOverlayMessage(useRefusal());
                 }
                 return;
             }
@@ -949,7 +962,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             if (now - refusedAt.getOrDefault(who, -100L) > 40) {
                 refusedAt.put(who, now);
                 String key = blocked && farMayUse && (!o.ret || originMayUse) ? "walk_blocked" : "no_use";
-                sp.sendOverlayMessage(Component.translatable("msg.draconicascension.dislocator_pedestal." + key).withStyle(ChatFormatting.RED));
+                sp.sendOverlayMessage(key.equals("no_use") ? useRefusal() : Component.translatable("msg.draconicascension.dislocator_pedestal." + key).withStyle(ChatFormatting.RED));
             }
         }
         en.setPortalCooldown();
@@ -1130,7 +1143,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         String k = "msg.draconicascension.dislocator_pedestal.";
         if (dislocator || capacitor) {
             if (!mayEdit(sp)) {
-                sp.sendOverlayMessage(Component.translatable(k + "not_owner", ownerName()).withStyle(ChatFormatting.RED));
+                sp.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName())); // issue #14
                 return InteractionResult.CONSUME;
             }
             if (dislocator) importDislocator(sp, held); // the Dislocator stays in the hand ("handed back")

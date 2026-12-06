@@ -14,8 +14,6 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedString;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedTextComponent;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedUUID;
 import dev.restjack.draconicascension.DraconicAscension;
-import dev.restjack.draconicascension.rift.RiftEngine;
-import dev.restjack.draconicascension.rift.RiftTeams;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -54,7 +52,7 @@ import static dev.restjack.draconicascension.celestial.CelestialLogic.*;
  * redstone mode (Off, Pulse, Strength, Night), Draconic+ weather lock and longer skips, Chaotic time speed (the
  * Overworld clock's rate). Who may use it follows the tier's rule in the config. Every reply lands in {@link #status}.
  */
-public class CelestialTile extends TileBCore implements MenuProvider, IInteractTile {
+public class CelestialTile extends TileBCore implements MenuProvider, IInteractTile, dev.restjack.draconicascension.team.Owned {
     /** Client to server: run an action (byte; -2 = Stop). */
     public static final int PKT_ACTION = 50;
     /** Client to server: change a setting (byte which, int value). */
@@ -478,22 +476,27 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
 
     static boolean isOp(ServerPlayer p) {
         MinecraftServer s = p.level().getServer();
-        return RiftEngine.admin(p) || (s != null && s.isSingleplayerOwner(p.nameAndId()));
+        return dev.restjack.draconicascension.team.TeamAccess.isOp(p) || (s != null && s.isSingleplayerOwner(p.nameAndId()));
     }
 
     /** The tier's rule (config) plus the owner lock. */
     public boolean mayUse(ServerPlayer p) {
         UUID o = owner.get();
         MinecraftServer s = p.level().getServer();
-        return CelestialLogic.mayUse(rule(), ownerOnly.get(), isOp(p), o != null, p.getUUID().equals(o), o != null && s != null && RiftTeams.same(s, o, p.getUUID()));
+        return CelestialLogic.mayUse(rule(), ownerOnly.get(), isOp(p), o != null, p.getUUID().equals(o), dev.restjack.draconicascension.team.TeamAccess.sameTeam(s, o, p.getUUID()));
     }
 
     /** Owner, the owner's team or an operator (who may change the owner lock). */
     private boolean isOwnerOrTeam(ServerPlayer p) {
         UUID o = owner.get();
         MinecraftServer s = p.level().getServer();
-        return CelestialLogic.mayUse(RULE_TEAM, true, isOp(p), o != null, p.getUUID().equals(o), o != null && s != null && RiftTeams.same(s, o, p.getUUID()));
+        return CelestialLogic.mayUse(RULE_TEAM, true, isOp(p), o != null, p.getUUID().equals(o), dev.restjack.draconicascension.team.TeamAccess.sameTeam(s, o, p.getUUID()));
     }
+
+    // issue #14: the shared owner model; settings (the lock) follow isOwnerOrTeam, which also lets the single-player host in
+    @Override public UUID accessOwner() { return owner.get(); }
+    @Override public String accessOwnerName() { return ownerName.get(); }
+    @Override public boolean allowsEdit(ServerPlayer p) { return isOwnerOrTeam(p); }
 
     public void setOwner(@Nullable Player player) {
         owner.set(player == null ? null : player.getUUID());
@@ -501,8 +504,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
     }
 
     private void lockedStatus() {
-        String key = rule() == RULE_OP ? "msg.draconicascension.celestial.ops_only" : "msg.draconicascension.celestial.locked";
-        setStatus(Component.translatable(key, ownerName.get().isEmpty() ? "?" : ownerName.get()).withStyle(ChatFormatting.RED));
+        setStatus(rule() == RULE_OP ? dev.restjack.draconicascension.team.TeamAccess.opsOnly() : dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14: the shared lines
     }
 
     // ------------------------------------------------------------------ packets, redstone, menu

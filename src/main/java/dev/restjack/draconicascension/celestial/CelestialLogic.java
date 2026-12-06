@@ -246,8 +246,10 @@ public final class CelestialLogic {
     public static boolean mayUse(int rule, boolean lockOn, boolean op, boolean hasOwner, boolean isOwner, boolean sameTeam) {
         if (op) return true;
         if (rule == RULE_OP) return false;
-        if (rule == RULE_ANYONE && !lockOn) return true;
-        return !hasOwner || isOwner || sameTeam;
+        if (!hasOwner) return true;
+        // issue #14: the shared scopes; ANYONE is Public, the owner lock (or the TEAM rule) makes it Team
+        var scope = rule == RULE_ANYONE && !lockOn ? dev.restjack.draconicascension.team.TeamRules.Scope.PUBLIC : dev.restjack.draconicascension.team.TeamRules.Scope.TEAM;
+        return dev.restjack.draconicascension.team.TeamRules.allows(scope, false, isOwner, sameTeam);
     }
 
     public static int ruleOf(String name) {

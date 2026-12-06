@@ -27,7 +27,7 @@ import java.util.UUID;
  * redstone and an optional bell when the channel store runs low, a member goes offline, no source is left or the flow
  * drops below a set amount. The Relay and Alarm blocks of the first 1.4.0 builds load as Meters.
  */
-public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon3055.brandonscore.lib.IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener {
+public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon3055.brandonscore.lib.IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, dev.restjack.draconicascension.team.Owned {
     private UUID channel, owner;
     private String ownerName = "";
     private int redstone = RiftLogic.RS_IGNORE, cmpMode;
@@ -51,6 +51,11 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
 
     @Override public UUID riftChannel() { return channel; }
     @Override public UUID riftOwner() { return owner; }
+
+    // issue #14: the shared owner model (settings: RiftUi.canEdit, which adds channel managers)
+    @Override public UUID accessOwner() { return owner; }
+    @Override public String accessOwnerName() { return ownerName; }
+    @Override public boolean allowsEdit(ServerPlayer p) { return RiftUi.canEdit(this, p); }
     @Override public int riftKind() { return kind(); }
     @Override public int riftTier() { return 0; }
     @Override public int riftMode() { return 0; }

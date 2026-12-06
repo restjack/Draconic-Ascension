@@ -128,7 +128,7 @@ public final class RiftContent {
             if (!(e.getItemStack().getItem() instanceof com.brandon3055.draconicevolution.api.energy.ICrystalBinder)) return;
             if (!(e.getLevel().getBlockEntity(e.getPos()) instanceof RiftCrystalTile t) || RiftUi.canEdit(t, p)) return;
             e.setCanceled(true);
-            p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("msg.draconicascension.rift.no_edit").withStyle(net.minecraft.ChatFormatting.RED));
+            p.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(t.ownerName())); // issue #14
         });
     }
 

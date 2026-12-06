@@ -294,7 +294,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             return false;
         }
         if (!bool(s, "edit")) {
-            flash.show(TOOLKIT.translate("err.no_edit").withStyle(good(false)));
+            flash.show(dev.restjack.draconicascension.team.TeamAccess.blocked(str("owner"))); // issue #14: the shared line
             return false;
         }
         return true;
@@ -310,7 +310,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         if (nameText.strip().equals(str("name"))) return;
         if (!bool(s, "edit")) {
             nameText = str("name");
-            flash.show(TOOLKIT.translate("err.no_edit").withStyle(good(false)));
+            flash.show(dev.restjack.draconicascension.team.TeamAccess.blocked(str("owner"))); // issue #14: the shared line
             return;
         }
         s.addProperty("name", nameText.strip());

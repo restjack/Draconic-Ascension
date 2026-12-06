@@ -23,4 +23,6 @@ With chunk loading on, a ward keeps its own chunk loaded for 10 minutes after it
 
 The map zooms with the mouse wheel and pans with middle-drag. A chunk another crystal already wards can't be painted. **Locate** outlines a crystal in the world for 30 seconds. The **Wards** page lists your team's crystals with copy, paste and reset.
 
+**Sharing**: **Personal** (only the owner changes it), **Team** (the owner's team too, the default) or **Team views** (the team only looks). The **Owner lock** keeps everyone but the owner out. Anyone may look; operators may always change it.
+
 Breaking a crystal keeps its settings on the item; placed again, its chunk pattern follows it. Upgraded by Fusion; see JEI.

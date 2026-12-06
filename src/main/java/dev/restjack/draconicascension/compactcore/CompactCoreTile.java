@@ -30,7 +30,6 @@ import dev.restjack.draconicascension.rift.RiftEngine;
 import dev.restjack.draconicascension.rift.RiftLogic;
 import dev.restjack.draconicascension.rift.RiftMembers;
 import dev.restjack.draconicascension.rift.RiftStore;
-import dev.restjack.draconicascension.rift.RiftTeams;
 import dev.restjack.draconicascension.rift.api.RiftApi;
 import net.minecraft.server.level.ServerLevel;
 
@@ -42,7 +41,7 @@ import java.util.UUID;
  * upgrade to the next tier carries both over. "Channel storage" (it replaced the Rift Cell) puts it on a Rift channel as
  * that channel's battery: the channel fills it with what is left over and drains it when the crystals run dry.
  */
-public class CompactCoreTile extends TileBCore implements IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, GadgetNet.Screen, RiftStore {
+public class CompactCoreTile extends TileBCore implements IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, GadgetNet.Screen, RiftStore, dev.restjack.draconicascension.team.Owned {
     private final int tier;
     public final OPStorage energy;
     private final IOTrackerSelfTimed tracker = new IOTrackerSelfTimed(20);
@@ -197,7 +196,7 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
         storage = on;
         channel = ch;
         if (after != null && !after.equals(before)) {
-            if (actor != null && RiftTeams.mayEdit(owner, actor)) { // never hands the core to someone who may not edit it
+            if (actor != null && dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, actor)) { // never hands the core to someone who may not edit it
                 owner = actor.getUUID();
                 ownerName = actor.getGameProfile().name();
             }
@@ -227,6 +226,10 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
             ownerName = context.getPlayer().getGameProfile().name();
         }
     }
+
+    // issue #14: the shared owner model (dev.restjack.draconicascension.team)
+    @Override public java.util.UUID accessOwner() { return owner; }
+    @Override public String accessOwnerName() { return ownerName; }
 
     @Override
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -259,7 +262,7 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
         }
         o.add("sides", s);
         o.add("near", n);
-        o.addProperty("edit", RiftTeams.mayEdit(owner, viewer));
+        o.addProperty("edit", dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, viewer));
         o.addProperty("store", storage);
         o.addProperty("son", online);
         o.addProperty("sowner", ownerName);
@@ -283,7 +286,7 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
     public void action(ServerPlayer player, JsonObject msg) {
         String a = msg.get("a").getAsString();
         if (!java.util.Set.of("side", "all", "red", "store", "chan").contains(a)) return; // "get" and unknown: state only
-        if (!RiftTeams.mayEdit(owner, player)) return; // owner, owner's team or an op (audit #1); the screen says so
+        if (!dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, player)) return; // owner, owner's team or an op (audit #1); the screen says so
         if (owner == null) { // no owner yet (placed by a machine or an old save): the first editor claims it
             owner = player.getUUID();
             ownerName = player.getGameProfile().name();

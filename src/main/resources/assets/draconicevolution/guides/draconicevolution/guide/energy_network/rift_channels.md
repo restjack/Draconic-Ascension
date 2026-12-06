@@ -10,7 +10,7 @@ item_ids:
 
 # Rift Channels
 
-A channel belongs to a player or a team and lives on the server. **Private**: owner and the allow list. **Team**: your team too. **Public**: anyone may join.
+A channel belongs to a player or a team and lives on the server. **Personal**: owner and the allow list. **Team**: your team too. **Public**: anyone may join.
 
 Roles: **Owner**, **Manager** and **Member**. Managers change the name, colour, sigil, visibility, balancing and the allow list. **Blocked** keeps one player off, even on a Team or Public channel. A channel lists at most 256 players with a role.
 

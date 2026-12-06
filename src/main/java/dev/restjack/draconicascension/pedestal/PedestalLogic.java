@@ -299,12 +299,8 @@ public final class PedestalLogic {
 
     /** May a player walk through / open this pedestal's portals? */
     public static boolean mayUse(int access, boolean isOwner, boolean sameTeam) {
-        if (isOwner) return true;
-        return switch (clamp(access, PRIVATE, PUBLIC)) {
-            case PUBLIC -> true;
-            case TEAM -> sameTeam;
-            default -> false;
-        };
+        // issue #14: the shared scopes (PRIVATE is Personal); ops are let in by PedestalTile.mayUse
+        return dev.restjack.draconicascension.team.TeamRules.allows(dev.restjack.draconicascension.team.TeamRules.Scope.of(clamp(access, PRIVATE, PUBLIC)), false, isOwner, sameTeam);
     }
 
     /**

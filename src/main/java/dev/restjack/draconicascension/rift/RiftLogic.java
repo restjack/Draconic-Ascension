@@ -644,7 +644,7 @@ public final class RiftLogic {
     }
 
     public static boolean mayEdit(boolean admin, UUID owner, UUID player, boolean sameTeam) {
-        return admin || owner == null || owner.equals(player) || sameTeam;
+        return dev.restjack.draconicascension.team.TeamRules.mayEdit(admin, owner, player, sameTeam); // issue #14: one rule
     }
 
     /**

@@ -34,7 +34,7 @@ import java.util.Map;
  * world overlay asked within the last 2 s) or a redstone output needs it (then every 2 s; the comparator always reads
  * the last result). Nothing ever loads a chunk.
  */
-public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter {
+public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter, dev.restjack.draconicascension.team.Owned {
     private static final int FRESH = 20, WATCH_TIMEOUT = 40, IDLE_RATE = 40;
 
     private int redstoneMode = CatalystLogic.RS_OFF;
@@ -156,16 +156,21 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter {
 
     /** Full network view (positions, kinds, the overlay): owner, team or op (audit L6). */
     boolean seesAll(net.minecraft.server.level.ServerPlayer p) {
-        return dev.restjack.draconicascension.rift.RiftTeams.seesAll(owner, p);
+        return dev.restjack.draconicascension.team.TeamAccess.seesAll(owner, p);
     }
 
     boolean mayEdit(net.minecraft.server.level.ServerPlayer p) {
-        return dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, p);
+        return dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, p);
     }
+
+    // issue #14: the shared owner model (dev.restjack.draconicascension.team)
+    @Override public java.util.UUID accessOwner() { return owner; }
+    @Override public String accessOwnerName() { return ownerName; }
+
 
     /** May this player change the Catalyst? An unowned one (machine-placed, old save) is claimed by its first editor. */
     boolean edit(net.minecraft.server.level.ServerPlayer p) {
-        if (!dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, p)) return false;
+        if (!dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, p)) return false;
         if (owner == null) {
             owner = p.getUUID();
             ownerName = p.getGameProfile().name();

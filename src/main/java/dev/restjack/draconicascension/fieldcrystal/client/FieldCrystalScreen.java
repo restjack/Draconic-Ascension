@@ -472,7 +472,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
 
         private void send(String action, JsonObject msg) {
             if (!action.equals("get") && loaded && s.has("edit") && !s.get("edit").getAsBoolean()) {
-                say("locked", s.get("owner").getAsString()); // not ours: say so and fetch the real state back
+                say(dev.restjack.draconicascension.team.TeamAccess.blocked(s.get("owner").getAsString())); // not ours: say so (issue #14 wording) and fetch the real state back
                 action = "get";
                 msg = new JsonObject();
             }

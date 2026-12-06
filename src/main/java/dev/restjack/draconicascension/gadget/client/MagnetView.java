@@ -317,7 +317,7 @@ final class MagnetView extends GadgetView {
     private boolean editable() {
         if (!ready()) return false;
         if (!b("edit")) {
-            say("locked", str("owner"));
+            say(dev.restjack.draconicascension.team.TeamAccess.blocked(str("owner"))); // issue #14: the shared line
             return false;
         }
         return true;
