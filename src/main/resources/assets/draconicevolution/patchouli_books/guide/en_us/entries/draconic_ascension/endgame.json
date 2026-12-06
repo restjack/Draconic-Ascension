@@ -1,0 +1,35 @@
+{
+  "name": "Endgame: what DA adds",
+  "icon": "draconicascension:chaos_summoning_crystal",
+  "category": "draconicevolution:draconic_ascension",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "What Draconic Ascension adds to Draconic's $(thing)Endgame$() section, and what it changes there.$(br2)A switch is the key in the $(l)[features]$() section of $(l)draconicascension-common.toml$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)$(l:endgame/guardian_respawn)Respawn the Chaos Guardian$(/l): four Chaos Summoning Crystals regrow a beaten island's Chaos Crystal. ($(l)guardianRespawn$(), on)$(li)$(l:endgame/chaos_crop)Chaos Crop$(/l): grow Chaos Shards with Mystical Agriculture: Chaos Seeds, Chaos Crux, Chaos Feeder. ($(l)chaosCrop$(), on)",
+      "title": "Added"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A Chaotic $(l:machines/draconic_sensor)Draconic Sensor$(/l) can read a Draconic Reactor next to it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Changes to Draconic",
+      "text": "A beaten Chaos Island can be fought again. Draconic's fight resets and gives the same reward, with a 24 hour cooldown per island.$(br2)With the Chaos Crop on, other mods' recipes that take Chaos Seeds or make Chaos Essence are removed."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Our pack sets Draconic's $(l)chaosIslandSeparation$() to 2000. This only happens with $(l)packInstaller = true$() in $(l)config/draconicascension-startup.toml$() (off unless the pack ships it).$(br2)The Draconic Reactor and the Chaos Guardian fight itself are unchanged."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Off by default",
+      "text": "Harder repeat fights: $(l)scaleRepeatFights$() in $(l)config/draconicascension-guardian.toml$() (+25% health and shield each fight, up to +100%). The Draconic Sensor (switch $(l)sensor$())."
+    }
+  ]
+}

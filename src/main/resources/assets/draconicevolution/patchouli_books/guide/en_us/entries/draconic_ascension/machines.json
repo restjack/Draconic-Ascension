@@ -1,0 +1,35 @@
+{
+  "name": "Machines: what DA adds",
+  "icon": "draconicascension:draconic_mob_grinder",
+  "category": "draconicevolution:draconic_ascension",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "What Draconic Ascension adds to Draconic's $(thing)Machines$() section, and what it changes there.$(br2)A switch is the key in the $(l)[features]$() section of $(l)draconicascension-common.toml$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)$(l:machines/mob_grinder_tiers)Mob Grinder Tiers$(/l): bigger zone, Looting, faster kills, a bigger XP tank. ($(l)mobGrinder$(), on)$(li)$(l:machines/celestial_tiers)Celestial Manipulator Tiers$(/l): redstone modes, weather lock, longer skips, time speed. ($(l)celestial$(), on)$(li)$(l:machines/draconic_sensor)Draconic Sensor$(/l): redstone from weather, time, mobs, items or energy. ($(l)sensor$(), off)",
+      "title": "Added"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)$(l:machines/rift_vault)Vaults$(/l), Rift Tablet, Rift Terminal: chests whose items live on a channel; open them from afar. ($(l)riftVault$(), on)"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "The vault page also covers the Rift Colour Key, the Vault Upgrade Kits and the upgrade cards."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Changes to Draconic",
+      "text": "Draconic's own Mob Grinder and Celestial Manipulator work as before. They are the first tier: fusion turns them into the Wyvern tier, and the grinder keeps its XP, filter and weapon.$(br2)Draconic's Rain Sensor and Entity Detectors are unchanged. The Draconic Sensor is made from them."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Off by default",
+      "text": "The Draconic Sensor (switch $(l)sensor$(); the Chaotic one also needs $(l)rift$())."
+    }
+  ]
+}

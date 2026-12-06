@@ -1,0 +1,165 @@
+# What Draconic Ascension adds and changes (wiki source)
+
+Source text for the wiki (gh-pages is the wiki session's job). The in-game pages are the **Draconic Ascension** section of Draconic's guide: `assets/draconicevolution/guides/draconicevolution/guide/draconic_ascension/` (GuideME) and `patchouli_books/guide/en_us/entries/draconic_ascension/` (Patchouli). Defaults are from `Features.java` and `docs/FEATURES.md`.
+
+Draconic Ascension (DA) is an add-on for this port. It adds blocks and items to every part of Draconic Evolution, mostly in the same four tiers: Drake, Wyvern, Draconic and Chaotic. Each part below lists what DA adds to one section of Draconic's guide, what it changes in Draconic's own blocks (very little), and what is switched off.
+
+## Off by default
+
+Features still being tested can't be crafted yet: their recipes don't load and JEI doesn't show them. Server owners can switch one on: set its key to `true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
+
+- `injectorKits`: Injector Upgrade Kits
+- `soulbound`: Soulbound Module
+- `looting`: Looting Modules for the scythe
+- `sensor`: Draconic Sensors
+
+## Everywhere
+
+- Draconium ore is added once to chunks made before Draconic Evolution was installed.
+- Draconium ore works in other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech): switch `crusherOreRecipes`, on, at the top of `config/draconicascension-common.toml`.
+- Mystical Agriculture's Draconium ore infusion recipe is fixed.
+- Sneak + right-click any DA block with a wrench to pick it up with its settings and energy.
+- In our pack: a Draconic Evolution quest chapter and a Draconic Ascension chapter that follows The Tier Ladder.
+
+## Fusion Crafting
+
+What Draconic Ascension adds to Draconic's **Fusion Crafting** section, and what it changes there. "Switch" is the key in the `[features]` section of `config/draconicascension-common.toml`.
+
+### Added
+
+| Block or item | Tiers | What it does | Switch |
+|---|---|---|---|
+| Fusion Conductor | - | Sits on a Fusion Crafting Core and runs it from pipes | `machines` (on) |
+| Injector Upgrade Kits | Wyvern, Draconic, Chaotic | Raises a placed injector one tier | `injectorKits` (**off**) |
+
+The Tier Ladder shows how DE and DA share the four tiers. Most DA blocks climb them by fusion: the block itself is the catalyst and keeps its settings.
+
+### Changes to Draconic
+
+None. Fusion crafting, the core and the injectors work as in Draconic. DA only adds recipes.
+
+### Off by default
+
+Injector Upgrade Kits (switch `injectorKits`).
+
+## Energy Core
+
+What Draconic Ascension adds to Draconic's **Energy Core** section, and what it changes there. "Switch" is the key in the `[features]` section of `config/draconicascension-common.toml`.
+
+### Added
+
+| Block or item | Tiers | What it does | Switch |
+|---|---|---|---|
+| Compact Energy Core | Wyvern, Draconic, Chaotic | A one-block energy store, no stabilizers; can be a Rift channel's store | `gadgets` (on) |
+| Core Monitor | - | A wall screen, 1x1 to 4x4, with a core's numbers from anywhere | `machines` (on) |
+
+A Chaotic Draconic Sensor gives redstone by a linked core's energy level.
+
+### Changes to Draconic
+
+None. Draconic's Energy Core, pylons and stabilizers work as before. The monitor and the sensor only read them.
+
+### Off by default
+
+The Draconic Sensor (switch `sensor`). Everything else on this page is on.
+
+## Energy Transport
+
+What Draconic Ascension adds to Draconic's **Energy Transport** section, and what it changes there. "Switch" is the key in the `[features]` section of `config/draconicascension-common.toml`.
+
+### Added
+
+| Block or item | Tiers | What it does | Switch |
+|---|---|---|---|
+| Rift Crystal | Drake to Chaotic, Creative | Wireless power over channels, across dimensions at Chaotic | `rift` (on) |
+| Rift Meter, Rift Dimensional Upgrade | - | A channel's flow, store and alarm; lets a lower tier cross dimensions | `rift` (on) |
+| Rift Charger, Rift Link Card | Drake to Chaotic | Charges players' armour, tools and Curios | `riftCharging` (on) |
+| Rift Magnet | Wyvern, Draconic, Chaotic | Pulls items and XP into a buffer | `gadgets` (on) |
+| Field Crystal | Drake to Chaotic | Powers every machine in a box from a crystal network | `fieldCrystal` (on) |
+| Ward Crystal | Drake to Chaotic | Protects the chunks you paint on its map | `wardCrystal` (on) |
+| Crystal Catalyst | - | Shows where a crystal network's power goes | `machines` (on) |
+| Solar Crystal | Drake to Chaotic | Power from sunlight | `solarCrystal` (on) |
+| Compact Generator | Drake to Chaotic | A fuel generator well above Draconic's own | `compactGenerator` (on) |
+| Creative Rift Void Crystal | - | Destroys power, for testing; no recipe | - |
+
+Channels and roles: Rift Channels. The member list: Rift Network Page.
+
+### Changes to Draconic
+
+None. Draconic's crystals, relays and the Crystal Binder work as before. DA blocks link to Draconic's relay, wireless and I/O crystals with the same **Crystal Binder** and take power from them.
+
+### Off by default
+
+No feature on this page is off. A Ward Crystal's own chunk loading starts off on each ward until you turn it on.
+
+## Tools, Armour & Modules
+
+What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, and what it changes there. "Switch" is the key in the `[features]` section of `config/draconicascension-common.toml`.
+
+### Added
+
+| Block or item | Tiers | What it does | Switch |
+|---|---|---|---|
+| Drake Gear | Pickaxe, sword, bow, chestpiece | A step between Netherite and Wyvern, with a 2x2 module grid | `drakeGear` (on) |
+| Draconic Scythe | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
+| Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (**off**) |
+| Soulbound Module | Wyvern | The piece stays with you when you die | `soulbound` (**off**) |
+| Advanced Dislocator Pedestal | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |
+| Draconic Tablet | Drake to Chaotic | A handheld pedestal: a portal in front of you | `tablet` (on) |
+
+### Changes to Draconic
+
+- Draconic's Wyvern, Draconic and Chaotic tools, swords, staffs and chestpieces can take vanilla enchantments, for example from enchanted books on an anvil.
+- Draconic's modules, module grids, Dislocators and portals are unchanged. The pedestal and the tablet read a Dislocator's saved points.
+
+### Off by default
+
+Looting Modules (switch `looting`) and the Soulbound Module (switch `soulbound`).
+
+## Machines
+
+What Draconic Ascension adds to Draconic's **Machines** section, and what it changes there. "Switch" is the key in the `[features]` section of `config/draconicascension-common.toml`.
+
+### Added
+
+| Block or item | Tiers | What it does | Switch |
+|---|---|---|---|
+| Mob Grinder Tiers | Wyvern, Draconic, Chaotic | Bigger zone, Looting, faster kills, a bigger XP tank | `mobGrinder` (on) |
+| Celestial Manipulator Tiers | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
+| Draconic Sensor | Drake to Chaotic | Redstone from weather, time, mobs, items or energy | `sensor` (**off**) |
+| Vaults, Rift Tablet, Rift Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
+
+The vault page also covers the Rift Colour Key, the Vault Upgrade Kits and the upgrade cards.
+
+### Changes to Draconic
+
+- Draconic's own Mob Grinder and Celestial Manipulator work as before. They are the first tier: fusion turns them into the Wyvern tier, and the grinder keeps its XP, filter and weapon.
+- Draconic's Rain Sensor and Entity Detectors are unchanged. The Draconic Sensor is made from them.
+
+### Off by default
+
+The Draconic Sensor (switch `sensor`; the Chaotic one also needs `rift`).
+
+## Endgame
+
+What Draconic Ascension adds to Draconic's **Endgame** section, and what it changes there. "Switch" is the key in the `[features]` section of `config/draconicascension-common.toml`.
+
+### Added
+
+| Block or item | Tiers | What it does | Switch |
+|---|---|---|---|
+| Respawn the Chaos Guardian | - | Four Chaos Summoning Crystals regrow a beaten island's Chaos Crystal | `guardianRespawn` (on) |
+| Chaos Crop | - | Grow Chaos Shards with Mystical Agriculture: Chaos Seeds, Chaos Crux, Chaos Feeder | `chaosCrop` (on) |
+
+A Chaotic Draconic Sensor can read a Draconic Reactor next to it.
+
+### Changes to Draconic
+
+- A beaten Chaos Island can be fought again. Draconic's fight resets and gives the same reward, with a 24 hour cooldown per island.
+- With the Chaos Crop on, other mods' recipes that take Chaos Seeds or make Chaos Essence are removed.
+- Our pack sets Draconic's `chaosIslandSeparation` to 2000. This only happens with `packInstaller = true` in `config/draconicascension-startup.toml` (off unless the pack ships it).
+- The Draconic Reactor and the Chaos Guardian fight itself are unchanged.
+
+### Off by default
+
+Harder repeat fights: `scaleRepeatFights` in `config/draconicascension-guardian.toml` (+25% health and shield each fight, up to +100%). The Draconic Sensor (switch `sensor`).

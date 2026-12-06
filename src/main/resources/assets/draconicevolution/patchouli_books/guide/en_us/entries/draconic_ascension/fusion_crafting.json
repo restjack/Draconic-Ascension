@@ -1,0 +1,31 @@
+{
+  "name": "Fusion Crafting: what DA adds",
+  "icon": "draconicascension:fusion_conductor",
+  "category": "draconicevolution:draconic_ascension",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "What Draconic Ascension adds to Draconic's $(thing)Fusion Crafting$() section, and what it changes there.$(br2)A switch is the key in the $(l)[features]$() section of $(l)draconicascension-common.toml$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)$(l:fusion_crafting/conductor)Fusion Conductor$(/l): sits on a Fusion Crafting Core and runs it from pipes. ($(l)machines$(), on)$(li)$(l:fusion_crafting/injector_kits)Injector Upgrade Kits$(/l): raises a placed injector one tier. ($(l)injectorKits$(), off)",
+      "title": "Added"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l:fusion_crafting/tier_ladder)The Tier Ladder$(/l) shows how DE and DA share the four tiers. Most DA blocks climb them by fusion: the block itself is the catalyst and keeps its settings."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Changes to Draconic",
+      "text": "None. Fusion crafting, the core and the injectors work as in Draconic. DA only adds recipes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Off by default",
+      "text": "Injector Upgrade Kits (switch $(l)injectorKits$())."
+    }
+  ]
+}
