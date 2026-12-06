@@ -148,7 +148,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         menu.columns = grid.columns();
         menu.visibleRows = grid.visibleRows();
         menu.scroll = Math.max(0, Math.min(grid.maxScroll(), menu.scroll));
-        int band = Math.max(VaultLayout.SIDE_H, grid.visibleRows() * 18);
+        int band = grid.visibleRows() * 18;
         lay = VaultLayout.of(grid, settings ? VaultLayout.settingsH(band, sh, status) : 0, status, craft);
         gui.initStandardGui(lay.width(), lay.height());
     }
@@ -205,7 +205,6 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         settingsPage.container().setEnabled(() -> settings);
 
         // Player area: armour, model, offhand, 3x9, hotbar; the crafting 3x3.
-        at(new InvLabel(root), root, () -> lay.invLabel());
         GuiSlots armour = new GuiSlots(root, access, menu.armor, 1).setSlotTexture(st -> VaultSkin.slot()).setEmptyIconI(i -> GuiSlots.ARMOR_SLOTS[i]);
         armour.constrain(LEFT, relative(root.get(LEFT), () -> (double) lay.armour().x())).constrain(TOP, relative(root.get(TOP), () -> (double) lay.armour().y()));
         if (Minecraft.getInstance().player != null) {
@@ -257,11 +256,11 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         SearchBox box = new SearchBox(root);
         at(box, root, () -> lay.search());
         searchField = new GuiTextField(box);
-        searchField.constrain(LEFT, relative(box.get(LEFT), 14)).constrain(TOP, relative(box.get(TOP), 3))
+        searchField.constrain(LEFT, relative(box.get(LEFT), 12)).constrain(TOP, relative(box.get(TOP), 2))
                 .constrain(RIGHT, relative(box.get(RIGHT), -22)).constrain(HEIGHT, literal(9));
         searchField.setMaxLength(64).setSuggestion(() -> tr("search.hint"))
-                .setSuggestionColour(() -> VaultSkin.alpha(VaultSkin.accent2(tier()), 0xC0))
-                .setTextColor(VaultSkin::text).setShadow(false)
+                .setSuggestionColour(() -> 0xFF808080)
+                .setTextColor(() -> 0xFFE0E0E0).setShadow(false)
                 .setTextState(TextState.create(() -> query, this::setQuery))
                 .setEnterPressed(() -> {
                     if (!query.isBlank()) {
@@ -424,12 +423,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         protected void draw(GuiRender r, double x, double y, double w, double h) {
             sync();
             VaultSkin.window(r, x, y, w, h, tier());
-            if (!settings) VaultSkin.plate(r, x + lay.grid().x() - 3, y + lay.grid().y() - 3,
-                    lay.grid().w() + 6 + (lay.bar() != null ? VaultLayout.BAR : 0), lay.grid().h() + 6);
-            VaultSkin.plate(r, x + lay.armour().x() - 3, y + lay.armour().y() - 3, lay.hotbar().right() - lay.armour().x() + 6,
-                    lay.hotbar().bottom() - lay.armour().y() + 6);
             VaultLayout.Rect m = lay.model();
-            r.rect(x + m.x(), y + m.y(), m.w(), m.h(), VaultSkin.light() ? 0x30000000 : 0x60000000);
+            r.rect(x + m.x(), y + m.y(), m.w(), m.h(), 0xFF000000);
         }
     }
 
@@ -463,7 +458,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 return l;
             }, b -> show(tr("title.click")));
             Component line2 = name != null ? tierTitle() : scopeLine();
-            r.drawString(fit(font, line2.getString(), t.w()), tx, y + VaultLayout.TIER_Y, name != null ? VaultSkin.accent2(tier()) : VaultSkin.dim(), false);
+            double lx = dx + 22;
+            if (t.right() + x - lx > 20) r.drawString(fit(font, line2.getString(), (int) (x + t.right() - lx)), lx, ty, VaultSkin.accent2(tier()), false);
             // fill bar
             VaultLayout.Rect f = lay.fill();
             VaultMenu.View v = view();
@@ -516,14 +512,11 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         @Override
         protected void draw(GuiRender r, double x, double y, double w, double h) {
             boolean focus = searchField != null && searchField.isFocused();
-            int acc = VaultSkin.accent(tier());
-            if (focus) for (int g = 3; g >= 1; g--) r.borderRect(x - g, y - g, w + 2 * g, h + 2 * g, 1, 0, VaultSkin.alpha(acc, 0x30 * (4 - g)));
-            r.dynamicTex(VaultSkin.tex("search_box"), (int) x, (int) y, (int) w, (int) h, 3, 3, 3, 3,
-                    focus ? VaultSkin.accent2(tier()) : VaultSkin.darker(acc, 0.8F));
-            r.texRect(VaultSkin.tex("icon_search"), x + 3, y + 3, 9, 9, VaultSkin.accent2(tier()));
+            VaultSkin.field(r, x, y, w, h, focus);
+            r.texRect(VaultSkin.tex("icon_search"), x + 2, y + 2, 8, 8, VaultSkin.accent(tier()));
             if (!parsed.isEmpty()) {
                 String n = String.valueOf(matchCount());
-                r.drawString(n, x + w - 4 - r.font().width(n), y + 3, VaultSkin.accent2(tier()), false);
+                r.drawString(n, x + w - 4 - r.font().width(n), y + 2, VaultSkin.accent(tier()), false);
             }
         }
 
@@ -548,7 +541,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         }
 
         private void button(int i, String icon, boolean lit, Supplier<List<Component>> tip, IntConsumer click) {
-            double x = xMin(), y = yMin() + i * VaultLayout.BUTTON_STEP;
+            VaultLayout.Rect b = lay.button(i);
+            double x = xMin() + b.x() - lay.buttons().x(), y = yMin() + b.y() - lay.buttons().y();
             VaultSkin.button(renderer, x, y, 18, 18, hover(x, y, 18, 18), lit, tier());
             renderer.texRect(VaultSkin.tex("icon_" + icon), x + 3, y + 3, 12, 12, lit ? 0xFF181818 : 0xFFFFFFFF);
             hit(x, y, 18, 18, tip, click);
@@ -570,9 +564,10 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             });
             // the order's badge, half size, in the button's corner
             String badge = order.badge;
-            double by = y + VaultLayout.BUTTON_STEP + 12;
+            VaultLayout.Rect sb = lay.button(1);
+            double bx = x + sb.x() - lay.buttons().x(), by = y + sb.y() - lay.buttons().y() + 12;
             r.pose().pushPose();
-            r.pose().translate((float) (x + 17 - r.font().width(badge) * 0.5F), (float) by, 0);
+            r.pose().translate((float) (bx + 17 - r.font().width(badge) * 0.5F), (float) by, 0);
             r.pose().scale(0.5F, 0.5F, 1F);
             r.drawString(badge, 0, 0, VaultSkin.accent2(tier()), true);
             r.pose().popPose();
@@ -598,22 +593,6 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     void sort(VaultSort.Order order) {
         menu.sendPacketToServer(VaultMenu.PKT_SORT, p -> p.writeByte(order.ordinal()));
         show(tr("sort.sent", tr("sort." + order.id)));
-    }
-
-    /** "Inventory" over the 3x9, with the lock hint. */
-    private class InvLabel extends VaultPanel {
-        InvLabel(@NotNull GuiParent<?> parent) {
-            super(parent);
-        }
-
-        @Override
-        protected void draw(GuiRender r, double x, double y, double w, double h) {
-            double ix = gui.getRoot().xMin() + lay.inventory().x();
-            String s = tr("inventory").getString();
-            r.drawString(s, ix, y + 1, VaultSkin.dim(), false);
-            hit(ix, y, r.font().width(s), 9, () -> List.of(tr("inventory"), tr("inventory.info").withStyle(ChatFormatting.GRAY),
-                    tr("inventory.lock").withStyle(ChatFormatting.DARK_GRAY)), b -> show(tr("inventory.lock")));
-        }
     }
 
     private class CraftPanel extends VaultPanel {
@@ -727,7 +706,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 int mw = 0;
                 for (VaultSort.Order o : VaultSort.Order.values()) mw = Math.max(mw, font.width(tr("sort." + o.id).getString()) + 24);
                 int n = VaultSort.Order.values().length;
-                double mx0 = x + b.x() - mw - 2, my0 = y + b.y();
+                double mx0 = x + b.right() - mw, my0 = y + b.y() - 2 - (n * 11 + 4);
                 // a click anywhere else closes it (added first: the options below win)
                 hit(x, y, w, h, () -> null, btn -> {
                     sortMenu = false;
