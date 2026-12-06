@@ -19,7 +19,7 @@ import java.util.List;
 
 /** The magnet: a plinth with an antenna mast (block model; the selection box is the plinth only), one block entity type for all three tiers. */
 public class MagnetBlock extends EntityBlockBCore {
-    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 10, 15);
+    private static final VoxelShape SHAPE = net.minecraft.world.phys.shapes.Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(1, 5, 1, 15, 10, 15));
     public final int tier;
 
     public MagnetBlock(Properties properties, int tier) {

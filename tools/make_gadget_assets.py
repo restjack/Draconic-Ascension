@@ -350,30 +350,6 @@ def frame(px, rim_light=(0x6C, 0x6C, 0x78)):
             px[x, y] = c + (255,)
 
 
-def core_texture(tier, top):
-    img = Image.new("RGBA", (16, 16))
-    px = img.load()
-    frame(px)
-    col = TIER_RGB[tier]
-    # window 4..11 with a glowing core (radial gradient), recessed edge
-    for y in range(3, 13):
-        for x in range(3, 13):
-            if x in (3, 12) or y in (3, 12):
-                px[x, y] = (0x1A, 0x1A, 0x20, 255)
-                continue
-            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5 / 5.0
-            c = mix(mix((0xFF, 0xF4, 0xE0), col, min(1, d * 1.6)), (0x10, 0x06, 0x14), max(0, d - 0.55) * 1.6)
-            px[x, y] = c + (255,)
-    if top:  # four tier pips in the corners
-        for x, y in [(2, 2), (13, 2), (13, 13), (2, 13)]:
-            px[x, y] = col + (255,)
-    else:  # energy gauge ticks on the side
-        for x in (5, 7, 8, 10):
-            px[x, 1] = mix(col, (0xFF, 0xFF, 0xFF), 0.3) + (255,)
-            px[x, 14] = mix(col, (0x00, 0x00, 0x00), 0.3) + (255,)
-    return img
-
-
 def magnet_texture(tier, part):
     img = Image.new("RGBA", (16, 16))
     px = img.load()
@@ -432,13 +408,11 @@ def main():
     blocks = os.path.join(ASSETS, "textures", "block")
     magnet_texture("wyvern", "bottom").save(os.path.join(blocks, "rift_magnet_bottom.png"))
     for tier in TIERS:
-        core_texture(tier, False).save(os.path.join(blocks, f"compact_core_side_{tier}.png"))
-        core_texture(tier, True).save(os.path.join(blocks, f"compact_core_top_{tier}.png"))
         magnet_texture(tier, "side").save(os.path.join(blocks, f"rift_magnet_side_{tier}.png"))
         magnet_texture(tier, "top").save(os.path.join(blocks, f"rift_magnet_top_{tier}.png"))
-        for name, model in ((f"{tier}_compact_energy_core", {"parent": "minecraft:block/cube_bottom_top", "textures": {
-                "side": f"{MOD}:block/compact_core_side_{tier}", "top": f"{MOD}:block/compact_core_top_{tier}",
-                "bottom": f"{MOD}:block/compact_core_top_{tier}"}}), (f"{tier}_rift_magnet", magnet_model(tier))):
+        for name, model in ((f"{tier}_compact_energy_core", {"parent": f"{MOD}:block/field_crystal", "textures": {  # the Ward Crystal's slab and base
+                "side": f"{MOD}:block/field_crystal_side_{tier}", "top": f"{MOD}:block/field_crystal_top_{tier}",
+                "bottom": f"{MOD}:block/crystal_bottom_{tier}", "particle": "#side"}}), (f"{tier}_rift_magnet", magnet_model(tier))):
             write_json(os.path.join(ASSETS, "models", "block", name + ".json"), model)
             write_json(os.path.join(ASSETS, "blockstates", name + ".json"), {"variants": {"": {"model": f"{MOD}:block/{name}"}}})
             write_json(os.path.join(ASSETS, "items", name + ".json"), {"model": {"type": "minecraft:model", "model": f"{MOD}:block/{name}"}})

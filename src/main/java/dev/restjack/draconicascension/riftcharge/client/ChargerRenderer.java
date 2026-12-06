@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
  * up around them with sparkles.
  */
 public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, ChargerRenderer.State> {
-    private static final float PAD = 4F / 16F;
+    private static final float PAD = 5F / 16F;
     private static final String[] LOOKS = {"drake", "wyvern", "draconic", "chaotic"};
 
     public ChargerRenderer(BlockEntityRendererProvider.Context context) {}

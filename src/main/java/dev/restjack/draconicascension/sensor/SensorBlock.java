@@ -24,7 +24,7 @@ import java.util.List;
  */
 public class SensorBlock extends EntityBlockBCore {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 3, 16), Block.box(5, 3, 5, 11, 7, 11));
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(5, 5, 5, 11, 9, 11));
     public final int tier;
 
     public SensorBlock(Properties properties, int tier) {

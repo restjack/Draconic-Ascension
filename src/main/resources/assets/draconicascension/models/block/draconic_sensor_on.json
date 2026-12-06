@@ -1,10 +1,10 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "draconicascension:block/sensor_side_draconic",
-    "side": "draconicascension:block/sensor_side_draconic",
-    "top": "draconicascension:block/sensor_top_draconic",
-    "bottom": "draconicascension:block/sensor_bottom_draconic",
+    "particle": "#wside",
+    "wside": "draconicascension:block/field_crystal_side_draconic",
+    "wtop": "draconicascension:block/field_crystal_top_draconic",
+    "bottom": "draconicascension:block/crystal_bottom_draconic",
     "eye": "draconicascension:block/sensor_eye_on"
   },
   "display": {
@@ -35,63 +35,68 @@
       ],
       "to": [
         16,
-        3,
+        5,
         16
       ],
       "faces": {
         "north": {
-          "texture": "#side",
+          "texture": "#wside",
           "uv": [
             0,
-            13,
+            11,
             16,
             16
-          ]
+          ],
+          "cullface": "north"
         },
         "south": {
-          "texture": "#side",
+          "texture": "#wside",
           "uv": [
             0,
-            13,
+            11,
             16,
             16
-          ]
+          ],
+          "cullface": "south"
         },
         "east": {
-          "texture": "#side",
+          "texture": "#wside",
           "uv": [
             0,
-            13,
+            11,
             16,
             16
-          ]
+          ],
+          "cullface": "east"
         },
         "west": {
-          "texture": "#side",
+          "texture": "#wside",
           "uv": [
             0,
-            13,
+            11,
             16,
             16
-          ]
+          ],
+          "cullface": "west"
         },
         "up": {
-          "texture": "#top"
+          "texture": "#wtop"
         },
         "down": {
-          "texture": "#bottom"
+          "texture": "#bottom",
+          "cullface": "down"
         }
       }
     },
     {
       "from": [
         5,
-        3,
+        5,
         5
       ],
       "to": [
         11,
-        7,
+        9,
         11
       ],
       "faces": {

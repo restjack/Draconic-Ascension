@@ -675,7 +675,8 @@ public class VaultTile extends TileBCore implements IInteractTile {
     /** Opens the screen at the vault (rule A: atBlock). */
     void open(ServerPlayer p) {
         MinecraftServer s = p.level().getServer();
-        if (key == null || channelId == null) attach();
+        if (key == null) placedBy(null); // set by a command, a structure or another mod: no player placed it, so Public white
+        else if (channelId == null) attach();
         if (key == null || channelId == null) return;
         if (!VaultNetwork.mayUse(p, key)) {
             p.level().playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.CHEST_LOCKED, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
