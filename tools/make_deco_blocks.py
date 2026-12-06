@@ -469,7 +469,7 @@ def light(t):
 RAINBOW = "rainbow"
 RAINBOW_IDS = {"light": "rainbow_crystal_light", "inv_light": "rainbow_inverted_crystal_light"}  # DecoIds.rainbowIds()
 HUES = 12        # frames: one per 30 degrees of hue
-HUE_TICKS = 40   # two seconds per frame, blended (interpolate): a 24 second cycle
+HUE_TICKS = 80   # four seconds per frame, blended (interpolate): a 48 second cycle, slow enough to barely notice
 
 
 def rainbow_textures(V, state, lit):
