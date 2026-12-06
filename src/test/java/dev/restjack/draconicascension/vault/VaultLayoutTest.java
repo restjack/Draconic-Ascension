@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Run 2f: the Rift Vault screen's layout (no info panel, 6 buttons, survival-style player area, settings page). */
+/** The Rift Vault screen's compact layout: one header line, the grid, one bottom row (player area + 3x2 buttons). */
 class VaultLayoutTest {
     /** Window sizes in GUI pixels: GUI scale 2 and 3 at 1080p, scale 4 at 1080p, scale 2 at 1440p. */
     private static final int[][] SCREENS = {{960, 540}, {640, 360}, {480, 270}, {1280, 720}};
@@ -20,7 +20,7 @@ class VaultLayoutTest {
     @Test
     void sizesAtGuiScale2() {
         int[] screen = SCREENS[0];
-        int[] widths = {308, 308, 308, 362};
+        int[] widths = {328, 328, 328, 338};
         for (int t = 0; t < VaultLogic.TIERS; t++) {
             VaultLogic.Grid g = grid(VaultLogic.DEFAULT_SLOTS[t], screen, false);
             Layout l = VaultLayout.of(g, 0, false, false);
@@ -28,8 +28,7 @@ class VaultLayoutTest {
             assertFalse(g.scrolls(), VaultLogic.TIER_NAMES[t] + " shows every slot at GUI scale 2");
             assertEquals(VaultLayout.GRID_Y + l.topH() + VaultLayout.GAP + VaultLayout.BOTTOM_H + VaultLayout.PAD, l.height());
         }
-        assertEquals(113, VaultLayout.SIDE_H);
-        assertEquals(VaultLayout.MIN_ZONE + VaultLayout.CHROME_W, VaultLayout.MIN_W);
+        assertEquals(VaultLayout.BOTTOM_RIGHT + VaultLayout.PAD, VaultLayout.MIN_W);
     }
 
     @Test
@@ -40,7 +39,7 @@ class VaultLayoutTest {
                     for (boolean craft : new boolean[]{false, true})
                         for (boolean settings : new boolean[]{false, true}) {
                             VaultLogic.Grid g = grid(VaultLogic.DEFAULT_SLOTS[t], screen, status);
-                            int band = Math.max(VaultLayout.SIDE_H, g.visibleRows() * 18);
+                            int band = g.visibleRows() * 18;
                             Layout l = VaultLayout.of(g, settings ? VaultLayout.settingsH(band, screen[1], status) : 0, status, craft);
                             check(l, g, status, craft, settings, screen[0] + "x" + screen[1] + " " + VaultLogic.TIER_NAMES[t]
                                     + (status ? " status" : "") + (craft ? " craft" : "") + (settings ? " settings" : ""));
@@ -50,30 +49,32 @@ class VaultLayoutTest {
     private static void check(Layout l, VaultLogic.Grid g, boolean status, boolean craft, boolean settings, String at) {
         int w = l.width(), h = l.height();
         List<Rect> all = new ArrayList<>(List.of(l.title(), l.fill(), l.search(), l.viewers(), l.buttons(), l.armour(), l.model(), l.offhand(),
-                l.inventory(), l.hotbar(), l.invLabel()));
+                l.inventory(), l.hotbar()));
         all.add(settings ? l.settings() : l.grid());
         if (!settings && l.bar() != null) all.add(l.bar());
         if (status) all.add(l.status());
         if (craft) all.add(l.craft());
         for (Rect r : all) assertTrue(r.inside(w, h), at + ": " + r + " outside " + w + "x" + h);
-        // pairs that must not overlap (the label row spans the player area on purpose; the toast floats)
+        // no two parts overlap (the toast floats)
         List<Rect> solid = new ArrayList<>(all);
-        solid.remove(l.invLabel());
-        solid.remove(l.fill()); // inside the title column, under the two text rows
         for (int i = 0; i < solid.size(); i++)
             for (int j = i + 1; j < solid.size(); j++)
                 assertFalse(solid.get(i).overlaps(solid.get(j)), at + ": " + solid.get(i) + " overlaps " + solid.get(j));
         assertFalse(l.fill().overlaps(l.search()), at + ": fill bar under the search");
-        assertTrue(l.fill().y() >= VaultLayout.TIER_Y + 9, at + ": fill bar below the tier line");
+        assertTrue(l.fill().y() >= l.title().bottom(), at + ": fill bar below the title line");
         // the frame (8 px) is kept clear
         for (Rect r : all) {
             assertTrue(r.x() >= VaultLayout.PAD - 2 && r.right() <= w - VaultLayout.PAD + 2, at + ": side pads " + r);
             assertTrue(r.bottom() <= h - VaultLayout.PAD + 2, at + ": bottom pad " + r);
         }
-        for (int i = 0; i < VaultLayout.BUTTONS; i++) assertTrue(l.button(i).bottom() <= VaultLayout.GRID_Y + l.topH(), at + ": button " + i);
-        assertEquals(l.buttons().right(), l.search().right(), at + ": search lines up with the buttons");
+        for (int i = 0; i < VaultLayout.BUTTONS; i++) {
+            Rect b = l.button(i);
+            assertTrue(b.y() >= l.bottomY() && b.x() >= l.hotbar().right() && b.inside(w, h) && l.buttons().contains(b.x(), b.y()), at + ": button " + i);
+        }
+        assertEquals(w - VaultLayout.PAD, l.search().right(), at + ": search on the right edge");
         if (settings) assertTrue(l.settings().h() >= Math.min(VaultLayout.SETTINGS_MIN_H, l.topH()), at);
         if (craft) assertEquals(Math.max(VaultLayout.CRAFT_RIGHT, l.zoneW() + VaultLayout.CHROME_W), w, at + ": the window widens for the 3x3");
+        else assertEquals(Math.max(VaultLayout.MIN_W, l.zoneW() + VaultLayout.CHROME_W), w, at + ": no wasted width");
         assertTrue(l.grid().right() + (l.bar() != null ? VaultLayout.BAR : 0) <= VaultLayout.PAD + l.zoneW(), at + ": grid in its zone");
         assertTrue(l.toast().inside(w, h), at + ": toast");
         // the player area as in survival: armour, model, offhand left of the 3x9; hotbar under it
