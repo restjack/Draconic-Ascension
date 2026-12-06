@@ -523,6 +523,14 @@
     {
       "id": "draconicascension:chaotic_inverted_rift_lamp",
       "required": false
+    },
+    {
+      "id": "draconicascension:rainbow_crystal_light",
+      "required": false
+    },
+    {
+      "id": "draconicascension:rainbow_inverted_crystal_light",
+      "required": false
     }
   ]
 }

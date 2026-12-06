@@ -112,6 +112,14 @@ public final class Deco {
             PEDESTALS.add(block(id.get("pedestal"), TrophyPedestalBlock::new, () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.DEEPSLATE).strength(2F, 6F).noOcclusion().sound(SoundType.METAL).lightLevel(s -> 7), "pedestal"));
         }
+        // Rainbow: the crystal light and inverted light again, with a texture whose colour fades through the hues
+        var rainbow = DecoIds.rainbowIds();
+        LIGHTS.add(block(rainbow.get("light"), CrystalLightBlock::new, () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK)
+                .strength(1F).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.DESTROY)
+                .lightLevel(s -> s.getValue(CrystalLightBlock.POWERED) ? 0 : 14), "light"));
+        INVERTED_LIGHTS.add(block(rainbow.get("inv_light"), CrystalLightBlock::new, () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK)
+                .strength(1F).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.DESTROY)
+                .lightLevel(s -> s.getValue(CrystalLightBlock.POWERED) ? 14 : 0), "inv_light"));
     }
 
     @SuppressWarnings("unchecked")

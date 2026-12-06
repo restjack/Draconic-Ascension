@@ -9,6 +9,20 @@ public final class DecoIds {
 
     public static final String[] TIERS = {"drake", "wyvern", "draconic", "chaotic"};
 
+    /** The rainbow crystal lights: only the light and the inverted light, whose colour fades through the hues. */
+    public static final String RAINBOW = "rainbow";
+
+    /** Every tier the crystal lights come in: the four tiers, then rainbow. */
+    public static final String[] LIGHT_TIERS = {"drake", "wyvern", "draconic", "chaotic", RAINBOW};
+
+    /** The rainbow block ids, by family ("light", "inv_light"). */
+    public static Map<String, String> rainbowIds() {
+        var m = new LinkedHashMap<String, String>();
+        m.put("light", RAINBOW + "_crystal_light");
+        m.put("inv_light", RAINBOW + "_inverted_crystal_light");
+        return m;
+    }
+
     /** The block ids of one tier, by family. Same names as tools/make_deco_blocks.py's ids(). */
     public static Map<String, String> ids(String t) {
         var m = new LinkedHashMap<String, String>();

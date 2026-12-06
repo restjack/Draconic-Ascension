@@ -1,0 +1,265 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:block_state",
+    "block_state_property": "shape",
+    "cases": [
+      {
+        "when": "0",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/socket_spire_off"
+        }
+      },
+      {
+        "when": "1",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/caged_crystal_off"
+        }
+      },
+      {
+        "when": "2",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/flush_lens_off"
+        }
+      },
+      {
+        "when": "3",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/floating_crystal_off"
+        }
+      },
+      {
+        "when": "4",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/shard_ring_off"
+        }
+      },
+      {
+        "when": "5",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/io_octahedron_off"
+        }
+      },
+      {
+        "when": "6",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/io_prism_off"
+        }
+      },
+      {
+        "when": "7",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/io_cluster_off"
+        }
+      },
+      {
+        "when": "8",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/pedion_off"
+        }
+      },
+      {
+        "when": "9",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/pinacoid_off"
+        }
+      },
+      {
+        "when": "10",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/dome_off"
+        }
+      },
+      {
+        "when": "11",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/sphenoid_off"
+        }
+      },
+      {
+        "when": "12",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/ditrigonal_prism_off"
+        }
+      },
+      {
+        "when": "13",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/hexagonal_prism_off"
+        }
+      },
+      {
+        "when": "14",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/tetragonal_pyramid_off"
+        }
+      },
+      {
+        "when": "15",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/ditetragonal_pyramid_off"
+        }
+      },
+      {
+        "when": "16",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/hexagonal_dipyramid_off"
+        }
+      },
+      {
+        "when": "17",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/trigonal_trapezohedron_off"
+        }
+      },
+      {
+        "when": "18",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/hexagonal_scalenohedron_off"
+        }
+      },
+      {
+        "when": "19",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/rhombohedron_off"
+        }
+      },
+      {
+        "when": "20",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/tetragonal_disphenoid_off"
+        }
+      },
+      {
+        "when": "21",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/cube_off"
+        }
+      },
+      {
+        "when": "22",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/octahedron_off"
+        }
+      },
+      {
+        "when": "23",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/dodecahedron_off"
+        }
+      },
+      {
+        "when": "24",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/tetrahexahedron_off"
+        }
+      },
+      {
+        "when": "25",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/trapezohedron_off"
+        }
+      },
+      {
+        "when": "26",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/trisoctahedron_off"
+        }
+      },
+      {
+        "when": "27",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/hexoctahedron_off"
+        }
+      },
+      {
+        "when": "28",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/tetrahedron_off"
+        }
+      },
+      {
+        "when": "29",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/tristetrahedron_off"
+        }
+      },
+      {
+        "when": "30",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/deltahedron_off"
+        }
+      },
+      {
+        "when": "31",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/hextetrahedron_off"
+        }
+      },
+      {
+        "when": "32",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/gyroid_off"
+        }
+      },
+      {
+        "when": "33",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/pyritohedron_off"
+        }
+      },
+      {
+        "when": "34",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/diploid_off"
+        }
+      },
+      {
+        "when": "35",
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:block/deco/light/rainbow/tetartoid_off"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "draconicascension:block/deco/light/rainbow/cube_off"
+    }
+  }
+}

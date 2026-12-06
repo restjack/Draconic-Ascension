@@ -25,6 +25,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import make_deco_mockups as M  # noqa: E402
+import model_faces as MF  # noqa: E402
 
 RES = os.path.join(HERE, "..", "src", "main", "resources")
 A = os.path.join(RES, "assets", "draconicascension")
@@ -77,7 +78,7 @@ def write_json(path, data):
     written.append(path)
 
 
-def save_png(img, name, frames=None, frametime=3):
+def save_png(img, name, frames=None, frametime=3, interpolate=False):
     path = os.path.join(A, "textures", TEX, name + ".png")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if frames:
@@ -86,7 +87,10 @@ def save_png(img, name, frames=None, frametime=3):
             strip.paste(f, (0, 16 * i))
         img = strip
         with open(path + ".mcmeta", "w", encoding="utf-8", newline="\n") as f:
-            json.dump({"animation": {"frametime": frametime}}, f, indent=2)
+            anim = {"frametime": frametime}
+            if interpolate:
+                anim["interpolate"] = True  # the game blends each frame into the next: a smooth fade
+            json.dump({"animation": anim}, f, indent=2)
             f.write("\n")
     # alpha 254 marks emissive pixels in the mockup drawings; in game they are plain opaque pixels
     img = img.copy()
@@ -142,7 +146,7 @@ def el(frm, to, tex, emit=0, faces=FACES, cull=False, oy=0):
 def model(name, textures, elements=None, parent="minecraft:block/block", extra=None):
     data = {"parent": parent, "textures": textures}
     if elements is not None:
-        data["elements"] = elements
+        data["elements"] = MF.fix_overlaps(elements)  # no coplanar faces that flicker (ModelOverlapTest)
     if extra:
         data.update(extra)
     write_json(os.path.join(A, "models", TEX, name + ".json"), data)
@@ -401,7 +405,7 @@ def shape_models():
     global SHAPES
     SHAPES = light_shapes()
     for key, _name, make in SHAPES:
-        els = _round(make())
+        els = MF.fix_overlaps(_round(make()))
         for state in ("", "_off"):
             out = []
             for e in els:
@@ -417,11 +421,12 @@ def light(t):
     import make_deco_lights_v2 as V
     if SHAPES is None:
         shape_models()
-    i = ids(t)["light"]
+    rainbow = t == RAINBOW
+    i = (RAINBOW_IDS if rainbow else ids(t))["light"]
     tex = {}
     for state, lit in (("", True), ("_off", False)):
-        imgs = V.textures(t, lit)
-        tex[state] = {k: save_png(imgs[k], f"light/{k}_{t}{state}") for k in ("crystal", "crystal_top", "accent", "plinth")}
+        imgs = V.textures(TIERS[0] if rainbow else t, lit)  # rainbow: only its metal (no tier colour) is used
+        tex[state] = {k: save_png(imgs[k], f"light/{k}_{t}{state}") for k in ("crystal", "crystal_top", "accent", "plinth")}             if not rainbow else rainbow_textures(V, state, lit)
         tex[state]["metal"] = save_png(imgs["metal"], "light/metal")
         tex[state]["graphite"] = save_png(M.noise(M.GRAPH, "pl"), "graphite")
     children = {}
@@ -449,13 +454,35 @@ def light(t):
     item_def(i, False)
     shape_loot(i)
     tag("block", "mineable/pickaxe", i)
-    shaped(i, [" A ", "AMA", " S "], {"A": "minecraft:amethyst_shard", "M": MATERIAL[t], "S": f"{MOD}:{ids(t)['polished_slab']}"}, i, 4)
+    if rainbow:  # one light of each tier makes four rainbow ones
+        shapeless(i, [f"{MOD}:{ids(x)['light']}" for x in TIERS], i, 4)
+    else:
+        shaped(i, [" A ", "AMA", " S "], {"A": "minecraft:amethyst_shard", "M": MATERIAL[t], "S": f"{MOD}:{ids(t)['polished_slab']}"}, i, 4)
     # the inverted light: same models, dark until it gets a signal; its item shows the dark look (as placed, no signal)
-    v = ids(t)["inv_light"]
+    v = (RAINBOW_IDS if rainbow else ids(t))["inv_light"]
     blockstate(v, states(True))
     inverted(v, None, i)
     item_def(v, True)
     shape_loot(v)
+
+
+RAINBOW = "rainbow"
+RAINBOW_IDS = {"light": "rainbow_crystal_light", "inv_light": "rainbow_inverted_crystal_light"}  # DecoIds.rainbowIds()
+HUES = 12        # frames: one per 30 degrees of hue
+HUE_TICKS = 20   # a second per frame, blended (interpolate): a 12 second cycle
+
+
+def rainbow_textures(V, state, lit):
+    """The light textures, once per hue, as interpolated animations: the colour fades from one hue into the next."""
+    import colorsys
+    frames = {k: [] for k in ("crystal", "crystal_top", "accent", "plinth")}
+    for n in range(HUES):
+        M.TIERS[RAINBOW] = tuple(round(c * 255) for c in colorsys.hsv_to_rgb(n / HUES, 0.7, 1.0))
+        imgs = V.textures(RAINBOW, lit)
+        for k in frames:
+            frames[k].append(imgs[k])
+    del M.TIERS[RAINBOW]
+    return {k: save_png(None, f"light/{k}_{RAINBOW}{state}", frames=f, frametime=HUE_TICKS, interpolate=True) for k, f in frames.items()}
 
 
 def shape_loot(id_):
@@ -593,7 +620,7 @@ def fences(t):
     ms = {}
     for wall_, dy in (("", 0), ("_wall", -3)):
         ms["closed" + wall_] = model(gate + wall_, texs, [
-            el((0, 2 + dy, 7), (16, 14 + dy, 9), "#gate", oy=-dy),
+            el((2, 2 + dy, 7), (14, 14 + dy, 9), "#gate", oy=-dy),  # between the end posts: no shared top face
             el((-0.01, 2 + dy, 6.99), (2, 14 + dy, 9.01), "#top", oy=-dy), el((14, 2 + dy, 6.99), (16.01, 14 + dy, 9.01), "#top", oy=-dy)])
         ms["open" + wall_] = model(gate + wall_ + "_open", texs, [
             el((0, 2 + dy, 7), (2, 14 + dy, 16), "#gate", oy=-dy), el((14, 2 + dy, 7), (16, 14 + dy, 16), "#gate", oy=-dy)])
@@ -683,11 +710,14 @@ def write_lang():
     for t in TIERS:
         for fam, id_ in ids(t).items():
             lang[f"block.{MOD}.{id_}"] = names(t)[fam]
+    lang[f"block.{MOD}.{RAINBOW_IDS['light']}"] = "Rainbow Crystal Light"
+    lang[f"block.{MOD}.{RAINBOW_IDS['inv_light']}"] = "Inverted Rainbow Crystal Light"
     lang[f"tooltip.{MOD}.deco.light"] = "Glows like a torch. A redstone signal turns it off."
     lang[f"tooltip.{MOD}.deco.lamp"] = "Lights up with a redstone signal."
     lang[f"tooltip.{MOD}.deco.inv_light"] = "Dark until it gets a redstone signal, then glows like a torch."
     lang[f"tooltip.{MOD}.deco.shape"] = "Shape: %s"
     lang[f"tooltip.{MOD}.deco.shape_hint"] = "Sneak + use to pick one of 36 shapes."
+    lang[f"config.jade.plugin_{MOD}.light_shape"] = "Crystal light shape"
     lang[f"screen.{MOD}.light_shape"] = "Crystal Light Shape"
     lang[f"screen.{MOD}.light_shape.hint"] = "Click a shape. Sneak + use a placed light with an empty hand to change it."
     for key, label, _make in SHAPES:
@@ -728,6 +758,7 @@ if __name__ == "__main__":
         lantern(t)
         fences(t)
         pedestal(t)
+    light(RAINBOW)
     write_tags()
     write_lang()
     print("wrote %d files" % len(written))

@@ -27,7 +27,7 @@
     {
       "type": "patchouli:text",
       "title": "Lights",
-      "text": "$(item)Crystal Light$(): a crystal for floors, walls and ceilings, in 36 shapes: sneak + use to pick one. Light 14; a redstone signal turns it off.$(br2)$(item)Rift Lamp$(): a full block that lights up with redstone, like a Redstone Lamp. Light 15.$(br2)$(item)Inverted$() light and lamp: the other way round (craft with a Redstone Torch; alone to turn back).$(br2)$(item)Crystal Lantern$(): stands on a block or hangs under one. Light 15."
+      "text": "$(item)Crystal Light$(): a crystal for floors, walls and ceilings, in 36 shapes: sneak + use to pick one. Light 14; a redstone signal turns it off.$(br2)$(item)Rainbow Crystal Light$(): one light of each tier make 4; its colour fades through the rainbow.$(br2)$(item)Rift Lamp$(): a full block that lights up with redstone, like a Redstone Lamp. Light 15.$(br2)$(item)Inverted$() light and lamp: the other way round (craft with a Redstone Torch; alone to turn back).$(br2)$(item)Crystal Lantern$(): stands on a block or hangs under one. Light 15."
     },
     {
       "type": "patchouli:crafting",

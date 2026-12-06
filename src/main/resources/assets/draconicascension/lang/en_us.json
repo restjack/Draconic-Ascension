@@ -4407,5 +4407,8 @@
   "shape.draconicascension.light.gyroid": "Gyroid",
   "shape.draconicascension.light.pyritohedron": "Pyritohedron",
   "shape.draconicascension.light.diploid": "Diploid",
-  "shape.draconicascension.light.tetartoid": "Tetartoid"
+  "shape.draconicascension.light.tetartoid": "Tetartoid",
+  "block.draconicascension.rainbow_crystal_light": "Rainbow Crystal Light",
+  "block.draconicascension.rainbow_inverted_crystal_light": "Inverted Rainbow Crystal Light",
+  "config.jade.plugin_draconicascension.light_shape": "Crystal light shape"
 }

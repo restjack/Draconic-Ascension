@@ -30,6 +30,7 @@ class DecoFilesTest {
     private static List<String> ids() {
         List<String> out = new ArrayList<>();
         for (String t : DecoIds.TIERS) out.addAll(DecoIds.ids(t).values());
+        out.addAll(DecoIds.rainbowIds().values());
         return out;
     }
 
@@ -40,8 +41,8 @@ class DecoFilesTest {
 
     @Test
     void twentyOneBlocksPerTier() {
-        assertEquals(84, ids().size());
-        assertEquals(84, new HashSet<>(ids()).size(), "duplicate ids");
+        assertEquals(86, ids().size(), "21 per tier and the two rainbow lights");
+        assertEquals(86, new HashSet<>(ids()).size(), "duplicate ids");
     }
 
     @Test
@@ -110,6 +111,18 @@ class DecoFilesTest {
         assertTrue(missing.isEmpty(), "missing:\n" + String.join("\n", missing));
     }
 
+    /** The rainbow light's colour fades: its crystal textures are animated, interpolated between frames. */
+    @Test
+    void rainbowTexturesFade() throws IOException {
+        for (String name : List.of("crystal", "crystal_top", "accent", "plinth"))
+            for (String state : List.of("", "_off")) {
+                Path png = ASSETS.resolve("textures/block/deco/light/" + name + "_rainbow" + state + ".png");
+                assertTrue(Files.exists(png), "missing " + png);
+                JsonObject anim = JsonParser.parseString(read(Path.of(png + ".mcmeta"))).getAsJsonObject().getAsJsonObject("animation");
+                assertTrue(anim.get("interpolate").getAsBoolean(), png + " fades");
+            }
+    }
+
     /** Emissive overlays need their own element: the glowing parts of a model carry light_emission 15. */
     @Test
     void glowingPartsAreEmissive() throws IOException {
@@ -138,8 +151,9 @@ class DecoFilesTest {
         assertEquals("14", LightShapes.label(LightShapes.DEFAULT), "the cube is form 14 in the mockups");
         assertEquals("A", LightShapes.label(0));
         String lang = read(ASSETS.resolve("lang/en_us.json"));
-        for (String t : DecoIds.TIERS) {
-            for (String light : List.of(DecoIds.ids(t).get("light"), DecoIds.ids(t).get("inv_light"))) {
+        for (String t : DecoIds.LIGHT_TIERS) {
+            var id = t.equals(DecoIds.RAINBOW) ? DecoIds.rainbowIds() : DecoIds.ids(t);
+            for (String light : List.of(id.get("light"), id.get("inv_light"))) {
                 String states = read(ASSETS.resolve("blockstates/" + light + ".json"));
                 String item = read(ASSETS.resolve("items/" + light + ".json"));
                 assertTrue(read(DATA.resolve("draconicascension/loot_table/blocks/" + light + ".json")).contains("minecraft:copy_state"), light + " loot keeps the shape");
