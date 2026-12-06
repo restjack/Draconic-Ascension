@@ -56,7 +56,7 @@ public final class VaultSkin {
     }
 
     public static int text() {
-        return light() ? 0xFF2B2B2B : 0xFFE9E9EE;
+        return light() ? 0xFF404040 : 0xFFE9E9EE;
     }
 
     public static int dim() {
@@ -109,6 +109,11 @@ public final class VaultSkin {
         chest(r, x, y + b, b, h - 2 * b, 0, 8, b, 1);
         chest(r, x + w - b, y + b, b, h - 2 * b, 172, 8, b, 1);
         chest(r, x + b, y + b, w - 2 * b, h - 2 * b, 8, 8, 1, 1);
+    }
+
+    /** The window's plain middle, to paint over a seam. */
+    public static void middle(GuiRender r, double x, double y, double w, double h) {
+        chest(r, x, y, w, h, 8, 8, 1, 1);
     }
 
     /** An inset panel (settings cards, the crafting panel): vanilla's slot bevel, dark top-left and light bottom-right. */
