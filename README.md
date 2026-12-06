@@ -345,7 +345,14 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
-- **1.8.0** (unreleased: job 21 audit fixes, runs 1-4 (complete))
+- **1.8.0** (2026-12-05)
+  - Needs Draconic Evolution fork build `3.1.4-unofficial-1.43` and Brandon's Core `port.6` (JEI's item list shows
+    beside every Brandon's Core screen again). Network version changed: server and players update together.
+  - New, **off by default** (`riftVault = true` in `[features]` of `config/draconicascension-common.toml` to try it):
+    Vaults (Drake to Chaotic) that share storage over Rift channels, Rift Colour Keys, Vault Upgrade Kits, upgrade cards
+    (Stack, Void, Compacting, Push / Pull), double vaults and `/rift vault` for ops. The Rift Tablet and Terminal come
+    later.
+  - Jade: every DA provider has its own name in Jade's config.
   - Chaos Crop: other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer) are
     removed when recipes load, so the crop's OP cost, Crux timer and planter cap can't be skipped.
   - Rift Magnet: the per-magnet "respect claims" switch is gone; the server key `respectClaims` (was
