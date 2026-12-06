@@ -81,6 +81,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     private VaultLogic.Grid grid = new VaultLogic.Grid(VaultLogic.COLUMNS, 1, 1);
     VaultLayout.Layout lay = VaultLayout.of(grid, 0, false, false);
     boolean settings;
+    /** Set when the settings page re-keys the vault: the screen the server opens next starts on the settings page. */
+    static long reopenSettingsUntil;
     boolean craft = VaultClientConfig.craft();
     /** Pin mode: a click on a vault slot pins or unpins it (the Pin button). */
     boolean pinMode;
@@ -173,6 +175,11 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         this.gui = gui;
         menu = access.getMenu();
         menu.craftShown = craft;
+        if (System.currentTimeMillis() < reopenSettingsUntil) {
+            reopenSettingsUntil = 0;
+            settings = true;
+            menu.gridHidden = true;
+        }
         layout();
         gui.onResize(this::layout);
         GuiElement<?> root = gui.getRoot();
@@ -431,10 +438,12 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             sync();
             VaultLayout.Rect t = lay.tab(), lo = lay.lower();
             VaultSkin.window(r, x + t.x(), y + t.y(), t.w(), t.h(), tier());
-            VaultSkin.window(r, x + lo.x(), y + lo.y(), lo.w(), lo.h(), tier());
-            VaultSkin.window(r, x, y, lay.panelW(), lay.topPanelH(), tier());
-            // open the seam between the two panels
-            VaultSkin.middle(r, x + lo.x() + 4, y + lo.y(), lo.w() - 8, 4);
+            if (lo.x() <= 0) VaultSkin.window(r, x, y, lay.panelW(), h, tier());
+            else {
+                VaultSkin.window(r, x + lo.x(), y + lo.y(), lo.w(), lo.h(), tier());
+                VaultSkin.window(r, x, y, lay.panelW(), lay.topPanelH(), tier());
+                VaultSkin.seam(r, x + lo.x(), y + lay.topPanelH(), x + lo.right());
+            }
             // the player's inventory label, where a vanilla chest has it
             VaultLayout.Rect inv = lay.inventory();
             r.drawString(Minecraft.getInstance().player != null ? Minecraft.getInstance().player.getInventory().getDisplayName().getString() : "",

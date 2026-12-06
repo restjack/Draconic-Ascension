@@ -99,7 +99,8 @@ class VaultLayoutTest {
         // the tab: right of the panel, inside the window, every button in it
         assertEquals(w, l.tab().right(), at);
         assertTrue(l.tab().inside(w, h) && l.tab().x() < pw, at + ": tab tucked under the panel edge");
-        for (int i = 0; i < VaultLayout.BUTTONS; i++) {
+        assertEquals(settings ? 1 : VaultLayout.BUTTONS, l.shownButtons(), at);
+        for (int i = 0; i < l.shownButtons(); i++) {
             Rect b = l.button(i);
             assertTrue(b.x() >= pw && b.right() <= w - VaultLayout.TAB_PAD + 1 && b.y() >= l.tab().y() && b.bottom() <= l.tab().bottom(), at + ": button " + i);
         }

@@ -60,7 +60,36 @@ public final class VaultSkin {
     }
 
     public static int dim() {
-        return light() ? 0xFF555555 : 0xFF9AA0B0;
+        return light() ? 0xFF606060 : 0xFF9AA0B0;
+    }
+
+    /** Settings page colours: light cards with a grey edge, and list rows that alternate. */
+    public static final int CARD = 0xFFE6E6E6, CARD_EDGE = 0xFF8E8E8E, ROW = 0xFFF5F5F5, ROW_ALT = 0xFFECECEC;
+
+    /** A settings card: light fill, grey edge, a white highlight along the top. */
+    public static void card(GuiRender r, double x, double y, double w, double h) {
+        r.borderRect(x, y, w, h, 1, CARD, CARD_EDGE);
+        r.rect(x + 1, y + 1, w - 2, 1, 0xFFFFFFFF);
+    }
+
+    /** A vanilla button in its greyed-out state. */
+    public static void buttonOff(GuiRender r, double x, double y, double w, double h) {
+        sprite(r, BUTTON_OFF, x, y, w, h);
+    }
+
+    /** A selected segment (scope, allow / block): the tier colour, a darker edge. */
+    public static void segmentOn(GuiRender r, double x, double y, double w, double h, int tier) {
+        r.borderRect(x, y, w, h, 1, accent(tier), darker(accent(tier), 0.55F));
+        r.rect(x + 1, y + 1, w - 2, 1, 0x40FFFFFF);
+    }
+
+    /** A sunken track (the fill bar): vanilla's slot bevel. */
+    public static void track(GuiRender r, double x, double y, double w, double h) {
+        r.rect(x, y, w, h, 0xFF8B8B8B);
+        r.rect(x, y, w, 1, 0xFF373737);
+        r.rect(x, y, 1, h, 0xFF373737);
+        r.rect(x + 1, y + h - 1, w - 1, 1, 0xFFFFFFFF);
+        r.rect(x + w - 1, y + 1, 1, h - 1, 0xFFFFFFFF);
     }
 
     public static int darker(int argb, float f) {
@@ -79,7 +108,8 @@ public final class VaultSkin {
     private static final Identifier CHEST = Identifier.withDefaultNamespace("textures/gui/container/generic_54.png");
     private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button"),
             BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted"),
-            FIELD = Identifier.withDefaultNamespace("widget/text_field"), FIELD_FOCUS = Identifier.withDefaultNamespace("widget/text_field_highlighted");
+            BUTTON_OFF = Identifier.withDefaultNamespace("widget/button_disabled"),
+        FIELD = Identifier.withDefaultNamespace("widget/text_field"), FIELD_FOCUS = Identifier.withDefaultNamespace("widget/text_field_highlighted");
     /** From the GUI sprite atlas by its texture path: AtlasManager looks atlases up by texture, not by the "minecraft:gui" id. */
     private static final Material SLOT = Material.fromAtlas(Sheets.GUI_SHEET, "minecraft:container/slot");
 
@@ -111,9 +141,20 @@ public final class VaultSkin {
         chest(r, x + b, y + b, w - 2 * b, h - 2 * b, 8, 8, 1, 1);
     }
 
-    /** The window's plain middle, to paint over a seam. */
-    public static void middle(GuiRender r, double x, double y, double w, double h) {
-        chest(r, x, y, w, h, 8, 8, 1, 1);
+    /**
+     * Joins a narrower panel under a wider one: opens the wider panel's bottom border over the narrow one and draws the
+     * two inner (concave) corners in vanilla's frame colours (1 px black, 2 px light on the left, 2 px shadow on the
+     * right). {@code left}/{@code right} are the narrow panel's outer edges, {@code top} the wide panel's bottom.
+     */
+    public static void seam(GuiRender r, double left, double top, double right) {
+        int light = 0xFFFFFFFF, shadow = 0xFF555555, black = 0xFF000000, mid = 0xFFC6C6C6;
+        chest(r, left + 3, top - 3, right - left - 6, 3, 8, 8, 1, 1);
+        // left: the wide panel's shadow stops short, its black line turns down into the narrow panel's left edge
+        r.rect(left + 1, top - 3, 2, 2, mid);
+        r.rect(left + 1, top - 1, 2, 1, light);
+        // right: the shadow rows turn down into the narrow panel's right shadow, the black line into its edge
+        r.rect(right - 3, top - 1, 2, 1, shadow);
+        r.rect(right - 1, top - 1, 1, 1, black);
     }
 
     /** An inset panel (settings cards, the crafting panel): vanilla's slot bevel, dark top-left and light bottom-right. */

@@ -50,7 +50,7 @@ import java.util.UUID;
 public class VaultMenu extends ModularGuiContainerMenu {
     public static final int PKT_SIDE = 1, PKT_SCOPE = 3, PKT_NAME = 4, PKT_COLOUR = 5, PKT_TAKE_OVER = 6;
     public static final int PKT_SORT = 7, PKT_FILL = 8, PKT_MEMORY = 9, PKT_PIN = 12, PKT_FILTER = 13, PKT_DEPOSIT = 14, PKT_RESTOCK = 15,
-            PKT_MOVE_ALL = 16, PKT_WHEEL = 17, PKT_PASTE = 18, PKT_RESET = 19, PKT_PING = 22;
+            PKT_MOVE_ALL = 16, PKT_WHEEL = 17, PKT_PASTE = 18, PKT_RESET = 19, PKT_PING = 22, PKT_COLOURS = 27;
     public static final int PKT_STATE = 10, PKT_MSG = 11, PKT_SLOTS = 20, PKT_FILTER_STATE = 21, PKT_VIEWERS = 23, PKT_VAULTS = 24;
     /** Run 2g: a card change up ({@link #C_INSERT}...), and the cards' state down. */
     public static final int PKT_CARD = 25, PKT_CARDS = 26;
@@ -655,6 +655,10 @@ public class VaultMenu extends ModularGuiContainerMenu {
                 mask = packet.readByte() & 0xFF | (packet.readByte() & 0xFFL) << 8;
                 text = packet.readUtf(256);
             }
+            case PKT_COLOURS -> {
+                sides = new int[3];
+                for (int i = 0; i < 3; i++) sides[i] = packet.readByte();
+            }
             default -> {
                 super.handlePacketFromClient(packet, ctx, packetId);
                 return;
@@ -702,7 +706,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
             case PKT_SIDE -> VaultLogic.Change.SIDE;
             case PKT_SCOPE -> VaultLogic.Change.SCOPE;
             case PKT_NAME -> VaultLogic.Change.NAME;
-            case PKT_COLOUR -> VaultLogic.Change.COLOURS;
+            case PKT_COLOUR, PKT_COLOURS -> VaultLogic.Change.COLOURS;
             case PKT_FILTER -> VaultLogic.Change.FILTER;
             case PKT_PASTE, PKT_RESET -> VaultLogic.Change.SETTINGS;
             default -> VaultLogic.Change.TAKE_OVER;
@@ -717,6 +721,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
         }
         Component done = switch (id) {
             case PKT_FILTER -> filter(r);
+            case PKT_COLOURS -> tile.rekeyColours(p, r.sides());
             case PKT_PASTE -> {
                 tile.paste(r.sides(), r.filter() == null ? VaultFilter.EMPTY : r.filter());
                 yield Component.translatable(MSG + "pasted");
