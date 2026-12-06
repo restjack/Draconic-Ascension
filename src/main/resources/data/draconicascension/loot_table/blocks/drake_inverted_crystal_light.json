@@ -6,7 +6,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "draconicascension:drake_inverted_crystal_light"
+          "name": "draconicascension:drake_inverted_crystal_light",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "draconicascension:drake_inverted_crystal_light",
+              "properties": [
+                "shape"
+              ]
+            }
+          ]
         }
       ],
       "rolls": 1.0,

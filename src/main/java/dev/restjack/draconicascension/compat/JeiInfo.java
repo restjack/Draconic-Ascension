@@ -9,7 +9,7 @@ import java.util.List;
  */
 public final class JeiInfo {
     public static final String KEY = "jei.draconicascension.info.";
-    private static final List<String> TIERS = List.of("drake_", "wyvern_", "draconic_", "chaotic_", "creative_");
+    private static final List<String> TIERS = List.of("drake_", "wyvern_", "draconic_", "chaotic_", "creative_", "rainbow_");
     private static final List<String> DRAKE_GEAR = List.of("bow", "chestpiece", "pickaxe", "sword");
 
     private JeiInfo() {}

@@ -1,0 +1,11 @@
+{
+  "parent": "draconicascension:block/deco/light/caged_crystal_off",
+  "textures": {
+    "crystal": "draconicascension:block/deco/light/crystal_rainbow_off",
+    "crystal_top": "draconicascension:block/deco/light/crystal_top_rainbow_off",
+    "accent": "draconicascension:block/deco/light/accent_rainbow_off",
+    "plinth": "draconicascension:block/deco/light/plinth_rainbow_off",
+    "metal": "draconicascension:block/deco/light/metal",
+    "graphite": "draconicascension:block/deco/graphite"
+  }
+}

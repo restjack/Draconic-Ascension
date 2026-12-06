@@ -3332,6 +3332,38 @@
     },
     {
       "icon": {
+        "id": "draconicascension:rainbow_crystal_light",
+        "count": 1
+      },
+      "x": 15.75,
+      "y": 20.0,
+      "dependencies": [
+        "691605B6B17E8768"
+      ],
+      "size": 1.0,
+      "invisible": true,
+      "id": "5C619762FE62B5FB",
+      "tasks": [
+        {
+          "id": "0A5EE46820805DE3",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:rainbow_crystal_light",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6984AC36A8E27A64",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "icon": {
         "id": "draconicascension:drake_sensor",
         "count": 1
       },

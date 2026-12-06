@@ -1,0 +1,11 @@
+{
+  "parent": "draconicascension:block/deco/light/ditetragonal_pyramid",
+  "textures": {
+    "crystal": "draconicascension:block/deco/light/crystal_rainbow",
+    "crystal_top": "draconicascension:block/deco/light/crystal_top_rainbow",
+    "accent": "draconicascension:block/deco/light/accent_rainbow",
+    "plinth": "draconicascension:block/deco/light/plinth_rainbow",
+    "metal": "draconicascension:block/deco/light/metal",
+    "graphite": "draconicascension:block/deco/graphite"
+  }
+}

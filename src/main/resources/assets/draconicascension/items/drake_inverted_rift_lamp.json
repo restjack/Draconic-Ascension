@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "draconicascension:block/deco/drake_rift_lamp"
+    "model": "draconicascension:block/deco/drake_rift_lamp_on"
   }
 }

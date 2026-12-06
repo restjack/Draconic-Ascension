@@ -114,6 +114,7 @@ class QuestFilesTest {
             feature.put("draconicascension:" + tier + "_celestial_manipulator", "celestial");
             feature.put("draconicascension:" + tier + "_mob_grinder", "mobGrinder");
         }
+        feature.put("draconicascension:rainbow_crystal_light", "decorative"); // issue #67
         for (String gear : List.of("bow", "sword", "pickaxe", "chestpiece")) feature.put("draconicascension:drake_" + gear, "drakeGear");
         for (String item : List.of("rift_colour_key", "rift_terminal", "drake_stack_card", "wyvern_rift_vault_kit", "remote_range_card"))
             feature.put("draconicascension:" + item, "riftVault");
@@ -134,7 +135,7 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(58, checked, "the feature-switch quests");
+        assertEquals(59, checked, "the feature-switch quests");
     }
 
     @Test

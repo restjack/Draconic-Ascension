@@ -89,6 +89,8 @@ item_ids:
   - draconicascension:chaotic_inverted_rift_lamp
   - draconicascension:chaotic_crystal_lantern
   - draconicascension:chaotic_trophy_pedestal
+  - draconicascension:rainbow_crystal_light
+  - draconicascension:rainbow_inverted_crystal_light
 ---
 
 # Decorative Blocks
@@ -111,12 +113,15 @@ Thick graphite posts with a glowing band and a crystal on top, joined by solid p
 
 ## Lights
 
-- **Crystal Light:** a cluster of tier crystals on a plate. Place it on a floor, wall or ceiling like a torch. Light 14. A redstone signal turns it off.
+- **Crystal Light:** a tier crystal in one of 36 shapes (a cube to start with). Sneak and use it in your hand to pick a shape from a picture list; sneak and use a placed light with an empty hand to change it. Place it on a floor, wall or ceiling like a torch. Light 14. A redstone signal turns it off.
+- **Rainbow Crystal Light:** one Crystal Light of each tier make 4. Its colour fades slowly through the rainbow. Same 36 shapes; there is an inverted one too.
 - **Rift Lamp:** a full block with a glowing core that pulses slowly. On with a redstone signal, like a Redstone Lamp. Light 15.
 - **Inverted Crystal Light** and **Inverted Rift Lamp:** the other way round: the light is dark until it gets a signal, the lamp is lit until it gets one. Craft the plain one with a Redstone Torch; craft the inverted one alone to turn it back.
 - **Crystal Lantern:** a slim glass pillar with a crystal on top. Stands on a block or hangs under one. Light 15.
 
 <Recipe id="draconicascension:deco/draconic_crystal_light" fallbackText="This recipe is switched off on this server." />
+
+<Recipe id="draconicascension:deco/rainbow_crystal_light" fallbackText="This recipe is switched off on this server." />
 
 ## Rift Rune Stone and Energy Trim
 

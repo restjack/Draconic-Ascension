@@ -1,14 +1,24 @@
 package dev.restjack.draconicascension.deco.client;
 
 import dev.restjack.draconicascension.deco.Deco;
+import dev.restjack.draconicascension.deco.LightShapeNet;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/** Client half of the decorative blocks: only the trophy pedestal needs a renderer (its item). */
+/** Client half of the decorative blocks: the trophy pedestal's item renderer and the crystal light shape picker. */
 public final class DecoClient {
     private DecoClient() {}
 
     public static void register(IEventBus modBus) {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerBlockEntityRenderer(Deco.PEDESTAL_TILE.get(), TrophyPedestalRenderer::new));
+        LightShapeNet.opener = (hand, pos, current) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null) return;
+            ItemStack icon = hand != null ? mc.player.getItemInHand(hand).copyWithCount(1)
+                    : new ItemStack(mc.level.getBlockState(pos).getBlock().asItem());
+            mc.setScreen(new LightShapeScreen(icon, hand, pos, current));
+        };
     }
 }

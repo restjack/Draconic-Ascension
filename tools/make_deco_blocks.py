@@ -25,6 +25,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import make_deco_mockups as M  # noqa: E402
+import model_faces as MF  # noqa: E402
 
 RES = os.path.join(HERE, "..", "src", "main", "resources")
 A = os.path.join(RES, "assets", "draconicascension")
@@ -77,7 +78,7 @@ def write_json(path, data):
     written.append(path)
 
 
-def save_png(img, name, frames=None, frametime=3):
+def save_png(img, name, frames=None, frametime=3, interpolate=False):
     path = os.path.join(A, "textures", TEX, name + ".png")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if frames:
@@ -86,7 +87,10 @@ def save_png(img, name, frames=None, frametime=3):
             strip.paste(f, (0, 16 * i))
         img = strip
         with open(path + ".mcmeta", "w", encoding="utf-8", newline="\n") as f:
-            json.dump({"animation": {"frametime": frametime}}, f, indent=2)
+            anim = {"frametime": frametime}
+            if interpolate:
+                anim["interpolate"] = True  # the game blends each frame into the next: a smooth fade
+            json.dump({"animation": anim}, f, indent=2)
             f.write("\n")
     # alpha 254 marks emissive pixels in the mockup drawings; in game they are plain opaque pixels
     img = img.copy()
@@ -142,7 +146,7 @@ def el(frm, to, tex, emit=0, faces=FACES, cull=False, oy=0):
 def model(name, textures, elements=None, parent="minecraft:block/block", extra=None):
     data = {"parent": parent, "textures": textures}
     if elements is not None:
-        data["elements"] = elements
+        data["elements"] = MF.fix_overlaps(elements)  # no coplanar faces that flicker (ModelOverlapTest)
     if extra:
         data.update(extra)
     write_json(os.path.join(A, "models", TEX, name + ".json"), data)
@@ -367,52 +371,167 @@ def trim(t):
                                "R": "minecraft:redstone"}, i, 16)
 
 
+# ---------------------------------------------------------------- crystal light shapes (round 3, 2026-12-06)
+# One crystal light per tier (and its inverted twin) with a `shape` block state property: 8 designs (A-H, from
+# docs/mockups/deco-lights-v2.html) and the 28 crystal forms (docs/mockups/deco-light-forms.html). Eli picked
+# "build them all", sneak + use to pick a shape; cube is the default. Keys must match deco/LightShapes.java.
+def light_shapes():
+    import make_deco_lights_v2 as V
+    import make_deco_light_forms as F
+    keys = ["socket_spire", "caged_crystal", "flush_lens", "floating_crystal", "shard_ring", "io_octahedron", "io_prism", "io_cluster"]
+    out = [(k, f"{d[0]}: {d[1]}", d[2]) for k, d in zip(keys, V.DESIGNS)]
+    for n, (name, _blurb, make) in enumerate(F.FORMS, 1):
+        out.append((name.replace(" ", "_"), f"{n}. {name.title()}", (lambda m=make: V.io_mount() + m())))
+    return out
+
+
+SHAPES = None
+DEFAULT_SHAPE = "cube"
+
+
+def _round(v):
+    if isinstance(v, float):
+        r = round(v, 3)
+        return int(r) if r == int(r) else r
+    if isinstance(v, list):
+        return [_round(x) for x in v]
+    if isinstance(v, dict):
+        return {k: _round(x) for k, x in v.items()}
+    return v
+
+
+def shape_models():
+    """Shared parent models, two per shape: lit (crystal elements emit light 15) and off. Textures are variables."""
+    global SHAPES
+    SHAPES = light_shapes()
+    for key, _name, make in SHAPES:
+        els = MF.fix_overlaps(_round(make()))
+        for state in ("", "_off"):
+            out = []
+            for e in els:
+                e = json.loads(json.dumps(e))
+                if state:
+                    e.pop("light_emission", None)
+                out.append(e)
+            write_json(os.path.join(A, "models", TEX, "light", key + state + ".json"),
+                       {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": {"particle": "#crystal"}, "elements": out})
+
+
 def light(t):
-    i = ids(t)["light"]
-    a = M.TIERS[t]
-    facet = M.facet(t)
-    lit = save_png(facet, f"cluster_{t}")
-    # the unlit cluster: same facets at a third of the brightness
-    off_img = facet.copy()
-    off_img.putdata([(r // 3 + 10, g // 3 + 10, b // 3 + 14, 255) for (r, g, b, _a) in facet.get_flattened_data()])
-    off = save_png(off_img, f"cluster_off_{t}")
-    side = M.noise(M.GRAPH, "pl")
-    M.rect(side, 0, 14, 15, 14, M.C(a, 0.9))  # a plate side samples rows 14-15 (y 0-2)
-    band = save_png(side, f"cluster_plate_{t}")
-    plate = save_png(M.noise(M.GRAPH, "pl"), "graphite")
-    models = {}
-    for state, tex, emit in (("lit", lit, 15), ("off", off, 0)):
-        els = [el((2, 0, 2), (14, 2, 14), "#plate_side", faces=("north", "south", "east", "west")),
-               el((2, 0, 2), (14, 2, 14), "#plate", faces=("up", "down"))]
-        for x, z, w, h, (lx, lz) in ((6, 6, 4, 12, (0, 0)), (3, 4, 3, 9, (-1, -1)), (9, 8, 3, 8, (1, 1)),
-                                     (4, 10, 2, 6, (-1, 1)), (10, 3, 2, 7, (1, -1))):
-            for (bx, by, bz, bw, bh, bd, *_r) in M.shard(x, 2, z, w, h, lx, lz, facet):
-                els.append(el((bx, by, bz), (bx + bw, by + bh, bz + bd), "#crystal", emit=emit))
-        models[state] = model(f"{i}_{state}" if state == "off" else i,
-                              {"crystal": tex, "plate": plate, "plate_side": band, "particle": tex}, els)
-    variants = {}
-    for facing, rot in FACING_ROT.items():
-        for powered in ("false", "true"):
-            variants[f"facing={facing},powered={powered},waterlogged=false"] = {"model": models["lit" if powered == "false" else "off"], **rot}
-            variants[f"facing={facing},powered={powered},waterlogged=true"] = {"model": models["lit" if powered == "false" else "off"], **rot}
-    blockstate(i, {"variants": variants})
-    item(i, models["lit"])
-    loot(i)
+    import make_deco_lights_v2 as V
+    if SHAPES is None:
+        shape_models()
+    rainbow = t == RAINBOW
+    i = (RAINBOW_IDS if rainbow else ids(t))["light"]
+    tex = {}
+    for state, lit in (("", True), ("_off", False)):
+        imgs = V.textures(TIERS[0] if rainbow else t, lit)  # rainbow: only its metal (no tier colour) is used
+        tex[state] = {k: save_png(imgs[k], f"light/{k}_{t}{state}") for k in ("crystal", "crystal_top", "accent", "plinth")}             if not rainbow else rainbow_textures(V, state, lit)
+        tex[state]["metal"] = save_png(imgs["metal"], "light/metal")
+        tex[state]["graphite"] = save_png(M.noise(M.GRAPH, "pl"), "graphite")
+    children = {}
+    for key, _name, _make in SHAPES:
+        for state in ("", "_off"):
+            children[key + state] = model(f"light/{t}/{key}{state}", dict(tex[state]), parent=f"{MOD}:{TEX}light/{key}{state}")
+
+    def states(inverted):
+        variants = {}
+        for n, (key, _name, _make) in enumerate(SHAPES):
+            for facing, rot in FACING_ROT.items():
+                for powered in ("false", "true"):
+                    dark = (powered == "true") != inverted
+                    variants[f"facing={facing},powered={powered},shape={n}"] = {"model": children[key + ("_off" if dark else "")], **rot}
+        return {"variants": variants}
+
+    def item_def(id_, dark):
+        cases = [{"when": str(n), "model": {"type": "minecraft:model", "model": children[key + ("_off" if dark else "")]}}
+                 for n, (key, _name, _make) in enumerate(SHAPES)]
+        write_json(os.path.join(A, "items", id_ + ".json"), {"model": {
+            "type": "minecraft:select", "property": "minecraft:block_state", "block_state_property": "shape", "cases": cases,
+            "fallback": {"type": "minecraft:model", "model": children[DEFAULT_SHAPE + ("_off" if dark else "")]}}})
+
+    blockstate(i, states(False))
+    item_def(i, False)
+    shape_loot(i)
     tag("block", "mineable/pickaxe", i)
-    shaped(i, [" A ", "AMA", " S "], {"A": "minecraft:amethyst_shard", "M": MATERIAL[t], "S": f"{MOD}:{ids(t)['polished_slab']}"}, i, 4)
-    # the inverted light: same models, dark until it gets a signal; its item shows the dark look to tell them apart
-    v = ids(t)["inv_light"]
-    blockstate(v, {"variants": {k: {**m, "model": models["off" if m["model"] == models["lit"] else "lit"]} for k, m in variants.items()}})
-    inverted(v, models["off"], i)
+    if rainbow:  # one light of each tier makes four rainbow ones
+        shapeless(i, [f"{MOD}:{ids(x)['light']}" for x in TIERS], i, 4)
+    else:
+        shaped(i, [" A ", "AMA", " S "], {"A": "minecraft:amethyst_shard", "M": MATERIAL[t], "S": f"{MOD}:{ids(t)['polished_slab']}"}, i, 4)
+    # the inverted light: same models, dark until it gets a signal; its item shows the dark look (as placed, no signal)
+    v = (RAINBOW_IDS if rainbow else ids(t))["inv_light"]
+    blockstate(v, states(True))
+    inverted(v, None, i)
+    item_def(v, True)
+    shape_loot(v)
+
+
+RAINBOW = "rainbow"
+RAINBOW_IDS = {"light": "rainbow_crystal_light", "inv_light": "rainbow_inverted_crystal_light"}  # DecoIds.rainbowIds()
+HUES = 12        # frames: one per 30 degrees of hue
+HUE_TICKS = 80   # four seconds per frame, blended (interpolate): a 48 second cycle, slow enough to barely notice
+
+
+def rainbow_textures(V, state, lit):
+    """The light textures, once per hue, as interpolated animations: the colour fades from one hue into the next."""
+    import colorsys
+    frames = {k: [] for k in ("crystal", "crystal_top", "accent", "plinth")}
+    for n in range(HUES):
+        M.TIERS[RAINBOW] = tuple(round(c * 255) for c in colorsys.hsv_to_rgb(n / HUES, 0.7, 1.0))
+        imgs = V.textures(RAINBOW, lit)
+        for k in frames:
+            frames[k].append(imgs[k])
+    del M.TIERS[RAINBOW]
+    return {k: save_png(None, f"light/{k}_{RAINBOW}{state}", frames=f, frametime=HUE_TICKS, interpolate=True) for k, f in frames.items()}
+
+
+def shape_loot(id_):
+    """Like loot(), but the dropped item keeps the light's shape (copy_state into the block_state component)."""
+    loot(id_)
+    path = os.path.join(D, MOD, "loot_table", "blocks", id_ + ".json")
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    data["pools"][0]["entries"][0]["functions"] = [{"function": "minecraft:copy_state", "block": f"{MOD}:{id_}", "properties": ["shape"]}]
+    write_json(path, data)
 
 
 def inverted(v, item_model, plain):
-    """Files of an inverted block: item, loot, tag, and recipes both ways (plain + redstone torch, and back)."""
-    item(v, item_model)
+    """Files of an inverted block: item (unless None: written by the caller), loot, tag, and recipes both ways."""
+    if item_model:
+        item(v, item_model)
     loot(v)
     tag("block", "mineable/pickaxe", v)
     shapeless(v, [f"{MOD}:{plain}", "minecraft:redstone_torch"], v)
     shapeless(f"{plain}_from_{v}", [f"{MOD}:{v}"], plain)
+
+
+# crystal texture: a column band per face width (1-4 px), so every face of a shard reads as one facet with a light
+# left edge and a dark right edge; rows brighten towards the top; columns 12-15 are the pale tops.
+CRYSTAL_COLS = {1: (0, ["m"]), 2: (1, ["l", "d"]), 3: (3, ["l", "m", "d"]), 4: (6, ["l", "m", "m", "d"])}
+
+
+def crystal_tex(t):
+    a = M.TIERS[t]
+    tone = {"l": M.mix(a, M.WHITE, 0.3), "m": a, "d": M.mix(a, (0, 0, 0), 0.3)}
+    im = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        k = 1.0 - 0.3 * max(0, y - 2) / 13  # 1 at the top rows, 0.7 at the bottom
+        for start, cols in CRYSTAL_COLS.values():
+            for j, c in enumerate(cols):
+                im.putpixel((start + j, y), M.C(tone[c], k))
+        for x in range(12, 16):
+            im.putpixel((x, y), M.C(M.mix(a, M.WHITE, 0.4)))
+    return im
+
+
+def crystal_el(frm, to, emit):
+    """A shard box: sides take the band for their width at their real height, top and bottom the pale tip colour."""
+    e = el(frm, to, "#crystal", emit=emit)
+    w = to[0] - frm[0]
+    start = CRYSTAL_COLS[w][0]
+    for f, face in e["faces"].items():
+        face["uv"] = [12, 0, 16, 4] if f in ("up", "down") else [start, 16 - to[1], start + w, 16 - frm[1]]
+    return e
 
 
 def lamp(t):
@@ -425,14 +544,14 @@ def lamp(t):
                 [el((0, 0, 0), (16, 16, 16), "#base", cull=True), el((0, 0, 0), (16, 16, 16), "#glow", emit=15, cull=True)])
     unlit = model(i, {"all": off}, parent="minecraft:block/cube_all")
     blockstate(i, {"variants": {"lit=false": {"model": unlit}, "lit=true": {"model": lit}}})
-    item(i, lit)
+    item(i, unlit)  # placed with no signal it is off
     loot(i)
     tag("block", "mineable/pickaxe", i)
     shapeless(i, ["minecraft:redstone_lamp", MATERIAL[t]], i)
     # the inverted lamp: lit while it gets no signal (LIT still means "powered", so the models swap)
     v = ids(t)["inv_lamp"]
     blockstate(v, {"variants": {"lit=false": {"model": lit}, "lit=true": {"model": unlit}}})
-    inverted(v, unlit, i)
+    inverted(v, lit, i)  # placed with no signal it is on
 
 
 def lantern(t):
@@ -501,7 +620,7 @@ def fences(t):
     ms = {}
     for wall_, dy in (("", 0), ("_wall", -3)):
         ms["closed" + wall_] = model(gate + wall_, texs, [
-            el((0, 2 + dy, 7), (16, 14 + dy, 9), "#gate", oy=-dy),
+            el((2, 2 + dy, 7), (14, 14 + dy, 9), "#gate", oy=-dy),  # between the end posts: no shared top face
             el((-0.01, 2 + dy, 6.99), (2, 14 + dy, 9.01), "#top", oy=-dy), el((14, 2 + dy, 6.99), (16.01, 14 + dy, 9.01), "#top", oy=-dy)])
         ms["open" + wall_] = model(gate + wall_ + "_open", texs, [
             el((0, 2 + dy, 7), (2, 14 + dy, 16), "#gate", oy=-dy), el((14, 2 + dy, 7), (16, 14 + dy, 16), "#gate", oy=-dy)])
@@ -591,9 +710,18 @@ def write_lang():
     for t in TIERS:
         for fam, id_ in ids(t).items():
             lang[f"block.{MOD}.{id_}"] = names(t)[fam]
+    lang[f"block.{MOD}.{RAINBOW_IDS['light']}"] = "Rainbow Crystal Light"
+    lang[f"block.{MOD}.{RAINBOW_IDS['inv_light']}"] = "Inverted Rainbow Crystal Light"
     lang[f"tooltip.{MOD}.deco.light"] = "Glows like a torch. A redstone signal turns it off."
     lang[f"tooltip.{MOD}.deco.lamp"] = "Lights up with a redstone signal."
     lang[f"tooltip.{MOD}.deco.inv_light"] = "Dark until it gets a redstone signal, then glows like a torch."
+    lang[f"tooltip.{MOD}.deco.shape"] = "Shape: %s"
+    lang[f"tooltip.{MOD}.deco.shape_hint"] = "Sneak + use to pick one of 36 shapes."
+    lang[f"config.jade.plugin_{MOD}.light_shape"] = "Crystal light shape"
+    lang[f"screen.{MOD}.light_shape"] = "Crystal Light Shape"
+    lang[f"screen.{MOD}.light_shape.hint"] = "Click a shape. Sneak + use a placed light with an empty hand to change it."
+    for key, label, _make in SHAPES:
+        lang[f"shape.{MOD}.light.{key}"] = label.split(": ", 1)[1] if ": " in label else label.split(". ", 1)[1]
     lang[f"tooltip.{MOD}.deco.inv_lamp"] = "Lit until it gets a redstone signal, which turns it off."
     lang[f"tooltip.{MOD}.deco.trim"] = "Place on floors, walls or ceilings. Joins up with the trim next to it."
     lang[f"tooltip.{MOD}.deco.pedestal"] = "Use with an item to show it. Use with an empty hand to take it back."
@@ -605,9 +733,9 @@ def write_lang():
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one.",
         "rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6.",
         "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up. You can walk through it.",
-        "crystal_light": "A crystal cluster that glows like a torch (light 14). Place it on any face. A redstone signal turns it off.",
+        "crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. A redstone signal turns it off. 36 shapes: sneak + use it in your hand to pick one, or sneak + use a placed light with an empty hand to change it.",
         "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal.",
-        "inverted_crystal_light": "A Crystal Light the other way round: dark until it gets a redstone signal, then light 14. Craft a Crystal Light with a Redstone Torch; craft it alone to turn it back.",
+        "inverted_crystal_light": "A Crystal Light the other way round: dark until it gets a redstone signal, then light 14. Same 36 shapes. Craft a Crystal Light with a Redstone Torch; craft it alone to turn it back.",
         "inverted_rift_lamp": "A Rift Lamp the other way round: light 15 until it gets a redstone signal. Craft a Rift Lamp with a Redstone Torch; craft it alone to turn it back.",
         "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one.",
         "trophy_pedestal": "Shows one item floating over it. Use it with an item to put the item on, with an empty hand to take it back. A comparator reads 15 while it holds something.",
@@ -630,6 +758,7 @@ if __name__ == "__main__":
         lantern(t)
         fences(t)
         pedestal(t)
+    light(RAINBOW)
     write_tags()
     write_lang()
     print("wrote %d files" % len(written))

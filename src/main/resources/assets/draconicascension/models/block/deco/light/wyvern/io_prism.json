@@ -1,0 +1,11 @@
+{
+  "parent": "draconicascension:block/deco/light/io_prism",
+  "textures": {
+    "crystal": "draconicascension:block/deco/light/crystal_wyvern",
+    "crystal_top": "draconicascension:block/deco/light/crystal_top_wyvern",
+    "accent": "draconicascension:block/deco/light/accent_wyvern",
+    "plinth": "draconicascension:block/deco/light/plinth_wyvern",
+    "metal": "draconicascension:block/deco/light/metal",
+    "graphite": "draconicascension:block/deco/graphite"
+  }
+}

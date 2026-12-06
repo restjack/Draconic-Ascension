@@ -656,6 +656,12 @@
     "",
     "Guide page: &3Decorative Blocks&r."
   ],
+  "quest.5C619762FE62B5FB.title": "&aRainbow Light",
+  "quest.5C619762FE62B5FB.quest_desc": [
+    "One &3Crystal Light&r of each tier (Drake, Wyvern, Draconic and Chaotic) make 4 &3Rainbow Crystal Lights&r. Their colour fades slowly through the rainbow. Same 36 shapes, and an inverted one with a Redstone Torch.",
+    "",
+    "Guide page: &3Decorative Blocks&r."
+  ],
   "quest.2B293C5764BAE2A8.title": "&aDrake Looting Module",
   "quest.2B293C5764BAE2A8.quest_desc": [
     "Gives a scythe &aLooting I&r on every kill, the sweep's kills included. It fits any scythe: one per scythe, one grid cell.",
