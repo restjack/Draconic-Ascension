@@ -1,12 +1,12 @@
 {
-  "name": "Rift Vault",
+  "name": "Vaults",
   "icon": "draconicascension:draconic_rift_vault",
   "category": "draconicevolution:machines",
   "sortnum": 30,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "A $(item)Rift Vault$() is a chest whose items live on a $(thing)channel$(), not in the block. Every vault of the same tier with the same scope and three colours opens the same items, in any dimension, also while the others are unloaded.$(br2)Scopes: $(thing)Public$() (anyone), $(thing)Team$() (the owner's team), $(thing)Personal$() (the owner only). A new vault starts on your Personal white/white/white channel."
+      "text": "A $(item)vault$() (Drake, Wyvern, Draconic or Chaotic Vault) is a chest whose items live on a $(thing)channel$(), not in the block. Every vault of the same tier with the same scope and three colours opens the same items, in any dimension, also while the others are unloaded.$(br2)Scopes: $(thing)Public$() (anyone), $(thing)Team$() (the owner's team), $(thing)Personal$() (the owner only). A new vault starts on your Personal white/white/white channel."
     },
     {
       "type": "patchouli:text",
@@ -16,7 +16,7 @@
     {
       "type": "patchouli:text",
       "title": "Colours and settings",
-      "text": "Right-click one of the three inlays on its front with a $(item)Rift Colour Key$() to set that colour (the key is never used up), or use the settings page. Scope, name, colours, sides and the filter change only at the vault itself; scope only by its owner.$(br2)A new key moves the vault, never items. It asks first when a channel with items is left or joined."
+      "text": "Right-click one of the three inlays on its front with a $(item)Rift Colour Key$() (never used up), or pick colours on the settings page and press $(thing)Apply$() ($(thing)Undo$() drops them). Scope, name, colours, sides and the filter change only at the vault; scope only by its owner.$(br2)A new key moves the vault, never items or cards, and keeps its tier; a double splits. It asks first when a channel with items is left or joined."
     },
     {
       "type": "patchouli:text",
@@ -26,12 +26,12 @@
     {
       "type": "patchouli:text",
       "title": "The screen",
-      "text": "Search dims slots that don't match ($(l)@mod$(), $(l)#tag$()) and follows JEI's search. Right-click $(thing)Sort$() to pick the order. $(thing)Fill$() tops up stacks the vault has; $(thing)Deposit$() moves your inventory in; $(thing)Restock$() fills your hotbar stacks.$(br2)$(thing)Pin$() mode: pinned slots are never sorted and pipes never take from them."
+      "text": "Your inventory and hotbar sit in the middle, the 3x3 crafting grid to their right. The buttons are in a tab on the right edge: $(thing)Settings$(), $(thing)Sort$() (right-click for the order), $(thing)Fill$(), $(thing)Deposit$(), $(thing)Restock$(), $(thing)Pin$() and $(thing)Search$(), which opens a field in the header ($(l)@mod$(), $(l)#tag$(); follows JEI).$(br2)Settings starts with $(thing)Storage$(): how full the channel is and its stack card."
     },
     {
       "type": "patchouli:text",
       "title": "Quick moves",
-      "text": "$(l)Ctrl+Shift-click$() moves every stack of an item, either way. The $(l)mouse wheel$() over a slot sends one item across (up) or pulls one back (down); with Shift it scrolls.$(br2)$(l)Alt-click$() one of your slots to lock it: Deposit, Fill and Ctrl+Shift-click leave it alone. Your armour and offhand are on the screen too."
+      "text": "$(l)Ctrl+Shift-click$() moves every stack of an item, either way. The $(l)mouse wheel$() over a slot sends one item across (up) or pulls one back (down); with Shift it scrolls.$(br2)$(l)Alt-click$() one of your slots to lock it: Deposit, Fill and Ctrl+Shift-click leave it alone. Armour and offhand aren't on this screen."
     },
     {
       "type": "patchouli:text",
@@ -170,7 +170,7 @@
     {
       "type": "patchouli:text",
       "title": "Upgrade in place",
-      "text": "A $(item)Rift Vault Upgrade Kit$() raises a placed vault one tier (a double takes 2 kits). It moves to the same colours on the new tier and asks to bring the channel's items and cards; if they don't fit, nothing happens. The stronger stack card stays, you get the other back.$(br2)Colour keys: 1 Draconium Ingot and 1 dye make 2 keys of that colour."
+      "text": "A $(item)Vault Upgrade Kit$() raises a placed vault one tier (a double takes 2 kits). It moves to the same colours on the new tier and asks to bring the channel's items and cards; if they don't fit, nothing happens. The stronger stack card stays, you get the other back.$(br2)Colour keys: 1 Draconium Ingot and 1 dye make 2 keys of that colour."
     },
     {
       "type": "patchouli:crafting",
@@ -179,7 +179,7 @@
     {
       "type": "patchouli:text",
       "title": "Upgrade cards",
-      "text": "Cards belong to the channel: every vault on it shows them. In $(thing)Settings > Upgrade cards$(), click an empty slot with a card on your cursor; click a card to set it up or take it out. Public channels hold none.$(br2)$(item)Stack cards$() (Drake to Chaotic): 4 / 16 / 64 / 1,024 stacks a slot, one per channel, a vault of its tier or higher."
+      "text": "Cards belong to the channel: every vault on it shows them. On the settings page, $(thing)Upgrade cards$(), click an empty slot with a card on your cursor; click a card to set it up or take it out. Public channels hold none.$(br2)$(item)Stack cards$() (Drake to Chaotic): 4 / 16 / 64 / 1,024 stacks a slot, one per channel, a vault of its tier or higher."
     },
     {
       "type": "patchouli:text",

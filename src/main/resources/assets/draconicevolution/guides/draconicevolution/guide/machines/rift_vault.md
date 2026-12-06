@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Rift Vault"
+  title: "Vaults"
   parent: machines/index.md
   icon: draconicascension:draconic_rift_vault
   position: 30
@@ -22,11 +22,11 @@ item_ids:
   - draconicascension:push_pull_card
 ---
 
-# Rift Vault
+# Vaults
 
 **Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `riftVault = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
 
-A **Rift Vault** is a chest whose items live on a **channel**, not in the block. Every vault of the same tier with the same scope and the same three colours opens the same items, in any dimension, also while the other vaults are unloaded. Each tier is its own channel: a Red/Red/Blue Drake vault and a Red/Red/Blue Wyvern vault hold different items.
+A **vault** (Drake, Wyvern, Draconic or Chaotic Vault) is a chest whose items live on a **channel**, not in the block. Every vault of the same tier with the same scope and the same three colours opens the same items, in any dimension, also while the other vaults are unloaded. Each tier is its own channel: a Red/Red/Blue Drake vault and a Red/Red/Blue Wyvern vault hold different items.
 
 - **Public:** anyone can open it.
 - **Team:** members of the owner's team.
@@ -34,26 +34,33 @@ A **Rift Vault** is a chest whose items live on a **channel**, not in the block.
 
 ## Colours and settings
 
-Right-click one of the three inlays on its front with a **Rift Colour Key** to give it that colour; the key is never used up. The settings page (the gear button) sets the colours too, and the scope, the channel's name, the sides and the filter. These change only when the screen was opened at the vault itself, and the scope only by the vault's owner.
+Right-click one of the three inlays on its front with a **Rift Colour Key** to give it that colour; the key is never used up. The settings page (the gear button) sets the colours too: click a colour to open its palette (Shift-click a colour there to set all three), then press **Apply** to move the vault, or **Undo**. It also sets the scope, the channel's name, the sides and the filter. These change only when the screen was opened at the vault itself, and the scope only by the vault's owner.
 
-A new colour or scope moves the vault, never items. When the vault leaves a channel that holds items, or joins one, it asks first.
+A new colour or scope moves the vault, never items, and keeps its tier. When the vault leaves a channel that holds items, or joins one, it asks first. The cards stay with the channel they are on. One half of a double vault that gets a new colour or scope leaves its double: both halves become single vaults.
 
 ## The screen
 
-The title is the channel's name (the tier is under it) or the tier, with the three colours as dots. The thin bar under it shows how full the channel is; hover it for the numbers. Messages pop up at the bottom for a moment (Settings can show a status line instead).
+The screen looks like a big vanilla chest. The header shows the title: the channel's name, or the tier ("Draconic Vault", "· double" for a double). Under it is the grid, then your inventory and hotbar in the middle, with the 3x3 **crafting grid** to their right (you can turn it off in Settings). How full the channel is shows on the settings page's **Storage** card. Messages pop up at the bottom for a moment (Settings can show a status line instead).
 
-- **Search** dims the slots that don't match: words match the name, `@mod` the mod, `#tag` a tag. Nothing moves. It follows JEI's search both ways. Enter saves a search; click the empty box for your last 5.
-- **Sort** tidies the whole channel, merging part stacks. Right-click it to pick the order: name, count or mod, either way. The button's badge shows the order.
-- **Fill** moves items from your inventory (not the hotbar) into stacks the channel already has. **Deposit** moves all 27 inventory slots in. **Restock** tops up your hotbar stacks from the vault.
-- **Pin** mode: click vault slots to pin them (stripes). Sort leaves a pinned slot alone and pipes never take from it; your hand still can.
+The buttons are in a column on a tab at the window's right edge, top down:
+
+1. **Settings** (the gear) opens the settings page. While it is open, the tab shows only this button.
+2. **Sort** tidies the whole channel, merging part stacks. Right-click it to pick the order: name, count or mod, either way. The button's badge shows the order.
+3. **Fill** moves items from your inventory (not the hotbar) into stacks the channel already has.
+4. **Deposit** moves all 27 inventory slots in.
+5. **Restock** tops up your hotbar stacks from the vault.
+6. **Pin** mode: click vault slots to pin them (stripes). Sort leaves a pinned slot alone and pipes never take from it; your hand still can.
+7. **Search** opens a search field in the header. It dims the slots that don't match: words match the name, `@mod` the mod, `#tag` a tag. Nothing moves. It follows JEI's search both ways. Enter saves a search; click the empty box for your last 5.
+
 - **Ctrl+Shift-click** moves every stack of that item, either way. The **mouse wheel** over a slot sends one item across (up) or pulls one back (down); over a gap or the scroll bar, or with Shift, it scrolls.
 - **Alt-click** one of your inventory slots to lock it (padlock): Deposit, Fill and Ctrl+Shift-click leave it alone.
-- Your armour, offhand and the 3x3 **crafting grid** are on the screen too. What you leave in the crafting grid comes back to you when you close the screen.
+- What you leave in the crafting grid comes back to you when you close the screen. Your armour and offhand aren't on this screen: use your inventory for those.
 
 ## Settings
 
-- **Channel:** name, the three colours (click for the next, Shift-click for the one before) and the scope.
-- **Screen:** your own switches, the same for every vault: crafting grid, slot memory, channel name in title, who's viewing, status line, pop-up hints and the light theme.
+- **Storage:** how full the channel is. Hover the bar for the numbers: slots used, how much a slot holds and the stack card in use (or none).
+- **Channel:** name, the three colours (pick from the palette, then Apply or Undo) and the scope.
+- **Screen:** your own switches, the same for every vault: crafting grid, slot memory, channel name in title, status line, pop-up hints and the light theme.
 - **Automation:** a drawing of the vault with an arrow per side. Click a side to go Off, In, Out, Both. Sides are named as seen standing at the latch (Front, Back, Left, Right, Top, Bottom), so a vault keeps its sides when you move it.
 - **Filter:** an Allow list or a Block list of up to 18 items, plus tags (`#c:ores`) and mods (`@mekanism`). Drag items from JEI or click with one held; nothing is used up. It matches the item only, so damage, enchantments and names don't matter. Only pipes are filtered, never your own clicks.
 - **Vaults on this channel:** every vault on it, with **Ping** to make one shimmer for 10 seconds. On a Public channel, other players' vaults show only their dimension.
@@ -77,7 +84,7 @@ Place two vaults of the same tier, colours and scope side by side, facing the sa
 
 ## Upgrade cards
 
-Cards belong to the channel: every vault on it shows the same cards. Open **Settings › Upgrade cards**, click an empty slot with a card on your cursor to put it in, and click a card to set it up or take it out. Only players who may change the vault's settings, at the vault, can move cards. Public channels can't hold cards.
+Cards belong to the channel: every vault on it shows the same cards. They live on the settings page: open **Settings › Upgrade cards**, click an empty slot with a card on your cursor to put it in, and click a card to set it up or take it out. Only players who may change the vault's settings, at the vault, can move cards. Public channels can't hold cards.
 
 - **Drake / Wyvern / Draconic / Chaotic Stack card:** 4 / 16 / 64 / 1,024 stacks a slot. One per channel; it needs a vault of its tier or higher. Each is made from the one below, so upgrading wastes nothing. A Chaotic vault with a Chaotic Stack card holds 180 x 65,536, about 11.8 million items (a double, 23.6 million).
 - **Void card:** destroys listed items that pipes or hoppers bring in: **Always** (mob-farm armour) or **Only when full** (quarry cobble). 9 items plus tags and mods, quick picks for items that don't stack and damaged items, and **Keep enchanted items** (on). Items you put in by hand are never destroyed. The last 9 destroyed wait 5 minutes in **Recently destroyed**: click one to take it back.
@@ -88,7 +95,7 @@ You can't take out or swap a stack card while a slot holds more than it could wi
 
 ## Upgrading
 
-A **Rift Vault Upgrade Kit** raises a placed vault one tier in place (a double takes 2 kits, one per half). Since each tier is its own channel, the vault moves to the same colours on the new tier, and it asks to bring the channel's items and cards with it. If the higher channel has items already they merge; if they don't all fit, nothing happens. When both have a stack card, the stronger one stays and you get the other back. The channel's other, lower vaults then show an empty channel until they are upgraded too. A vault upgraded by fusion asks the same when you place it. Placing a vault whose colours have items on a lower tier tells you so.
+A **Vault Upgrade Kit** (Wyvern, Draconic or Chaotic) raises a placed vault one tier in place (a double takes 2 kits, one per half). Since each tier is its own channel, the vault moves to the same colours on the new tier, and it asks to bring the channel's items and cards with it. If the higher channel has items already they merge; if they don't all fit, nothing happens. When both have a stack card, the stronger one stays and you get the other back. The channel's other, lower vaults then show an empty channel until they are upgraded too. A vault upgraded by fusion asks the same when you place it. Placing a vault whose colours have items on a lower tier tells you so.
 
 ## Safe by design
 
@@ -99,7 +106,7 @@ A **Rift Vault Upgrade Kit** raises a placed vault one tier in place (a double t
 
 ## Recipes
 
-The Drake vault is fused from Draconic's Draconium Chest; each tier above from the one below, keeping its key. A **Rift Vault Upgrade Kit** raises a placed vault one tier in place. 1 Draconium Ingot and 1 dye make 2 colour keys.
+The Drake vault is fused from Draconic's Draconium Chest; each tier above from the one below, keeping its key. A **Vault Upgrade Kit** raises a placed vault one tier in place. 1 Draconium Ingot and 1 dye make 2 colour keys.
 
 <Recipe id="draconicascension:rift_vault/drake_rift_vault" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:rift_vault/wyvern_rift_vault" fallbackText="This recipe is switched off on this server." />

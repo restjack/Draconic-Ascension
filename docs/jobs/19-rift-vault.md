@@ -154,6 +154,32 @@ These replace the points above where they clash (the 2f/2g brief's "Decided" sec
 - **Later (not in 2g):** Remote Range card (part 2), Level Emitter, Restock, Feeding, Smelting, Rift Tank and Alarm
   cards, card tiers for other cards, small card icons next to the fill bar.
 
+## Screen redesign (Eli, 2026-12-05; branch `fix/vault-forged-look`, merged into `feat/rift-vault`)
+
+Replaces the 2f screen points above where they clash:
+
+- **Names:** the blocks are the Drake / Wyvern / Draconic / Chaotic **Vault** (ids keep `<tier>_rift_vault`); the kits
+  are Vault Upgrade Kits; the screen title is "%s Vault" (plus " · double"). "Rift" stays in the Rift Colour Key and the
+  Push / Pull card's "Rift channel" power.
+- **Layout (Sophisticated Storage style):** the header shows only the title; the grid under it (at most 10 rows, then a
+  scrollbar); the player 3x9 and hotbar centred at the bottom on a narrower lower panel joined under the top one, with
+  an "Inventory" label and the crafting 3x3 to their right. **No armour slots, offhand or player model.**
+- **Buttons:** one column on a tab past the panel's right edge: Settings, Sort, Fill, Deposit, Restock, Pin, Search
+  (button 6, counting from 0); Search opens its field in the header. While the settings page is open the tab shows
+  only the Settings button.
+- **Settings page** (restyled: light cards, vanilla buttons, title-case headings): **Storage** first (the fill bar; its
+  tooltip shows the slots, the per-slot limit and the stack card, or "no stack card"), then Channel (name, colours,
+  scope), Screen, Automation, **Upgrade cards** (with the Void and Push / Pull panels), Filter, Vaults on this channel.
+- **Colours on the settings page:** click a colour to open a 16-colour palette (Shift-click sets all three); nothing is
+  sent until **Apply**, which re-keys once (same tier; cards stay with their channel; a double splits, as with a colour
+  key); **Undo** drops the picks. The screen reopens on the settings page after the re-key.
+- **Who's viewing** is gone from the screen (the heads and the Screen switch); the client config field and the packet
+  stay.
+- **Upgrade cards stay on the settings page.** Eli decided against a left-side upgrade tab.
+- The window fits 960 x 540 (GUI scale 2 at 1080p) for every tier, single and double: at most 480 x 304 (a Draconic or
+  Chaotic double with the crafting 3x3). At GUI scale 4 the grid gets fewer columns and rows (the crafting 3x3's extra
+  10 px counted).
+
 ## Not decided yet (propose numbers in step 1)
 
 1. Slots per tier (research proposal: Drake 54, Wyvern 108, Draconic 162, Chaotic 260) and stack multiplier per tier,
