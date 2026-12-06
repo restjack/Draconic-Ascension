@@ -1,0 +1,43 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "parent": "draconicascension:tier_drake",
+  "display": {
+    "icon": {
+      "id": "draconicevolution:wyvern_core"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.tier_wyvern.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.tier_wyvern.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "core": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "draconicevolution:wyvern_core"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "core"
+    ]
+  ]
+}

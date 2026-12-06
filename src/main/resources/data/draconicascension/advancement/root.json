@@ -1,0 +1,44 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "display": {
+    "icon": {
+      "id": "draconicascension:drake_rift_crystal"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.root.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.root.description"
+    },
+    "background": "draconicascension:block/rift_terminal_side",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "draconium": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "draconicevolution:draconium_dust",
+              "draconicevolution:draconium_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "draconium"
+    ]
+  ]
+}

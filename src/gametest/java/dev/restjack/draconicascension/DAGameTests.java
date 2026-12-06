@@ -53,6 +53,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.vault.RiftRemoteGameTests.tests()); // job 19 part 2
             list.addAll(dev.restjack.draconicascension.grinder.GrinderGameTests.tests());
             list.addAll(dev.restjack.draconicascension.deco.DecoGameTests.tests()); // issue #67
+            list.addAll(dev.restjack.draconicascension.advancement.AdvancementGameTests.tests()); // issue #13
             all = List.copyOf(list);
         }
         return all;

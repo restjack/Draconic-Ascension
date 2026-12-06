@@ -33,6 +33,7 @@ public final class DraconicAscension {
     public DraconicAscension(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         Config.register(modBus);
+        dev.restjack.draconicascension.advancement.DATriggers.register(modBus); // advancement triggers (issue #13)
         Installer.setup(container, FMLPaths.GAMEDIR.get(), FMLPaths.CONFIGDIR.get()); // audit L33: packInstaller
         Installer.run(FMLPaths.GAMEDIR.get());
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> Installer.applyDraconicRuntime());

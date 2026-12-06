@@ -1,0 +1,43 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "parent": "draconicascension:tier_draconic",
+  "display": {
+    "icon": {
+      "id": "draconicevolution:chaotic_core"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.tier_chaotic.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.tier_chaotic.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "core": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "draconicevolution:chaotic_core"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "core"
+    ]
+  ]
+}
