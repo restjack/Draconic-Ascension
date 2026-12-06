@@ -88,7 +88,7 @@ public final class ChaosRecipeReload extends SimplePreparableReloadListener<Void
     protected void apply(Void nothing, ResourceManager resources, ProfilerFiller profiler) {
         try {
             filter();
-        } catch (RuntimeException ex) {
+        } catch (RuntimeException | StackOverflowError ex) {
             DraconicAscension.LOG.error("Chaos recipe filter failed; recipes left as loaded", ex);
         }
     }
@@ -157,18 +157,11 @@ public final class ChaosRecipeReload extends SimplePreparableReloadListener<Void
 
     /** The recipe as JSON, or null when its codec can't write it ({@code error[0]} gets the reason). */
     private static JsonElement encode(Recipe<?> recipe, DynamicOps<JsonElement> ops, String[] error) {
-        try {
+        return ChaosRecipeFilter.guarded(() -> {
             DataResult<JsonElement> r = Recipe.CODEC.encodeStart(ops, recipe);
-            if (error != null) r.error().ifPresent(e -> error[0] = shorten(e.message()));
+            if (error != null) r.error().ifPresent(e -> error[0] = ChaosRecipeFilter.shorten(e.message()));
             return r.result().orElse(null);
-        } catch (RuntimeException ex) {
-            if (error != null) error[0] = shorten(ex.toString());
-            return null;
-        }
-    }
-
-    private static String shorten(String s) {
-        return s == null ? "" : s.length() > 160 ? s.substring(0, 160) + "..." : s;
+        }, error);
     }
 
     /** True when a recipe-book display of the recipe shows a chaos item as its result. */
@@ -180,7 +173,7 @@ public final class ChaosRecipeReload extends SimplePreparableReloadListener<Void
                     if (ChaosRecipeFilter.ESSENCE.equals(item) || ChaosRecipeFilter.SEEDS.equals(item)) return true;
                 }
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | StackOverflowError ignored) {
             // A display that needs more context (a level): the field check still runs.
         }
         return false;

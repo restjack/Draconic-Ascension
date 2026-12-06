@@ -26,6 +26,24 @@ public final class ChaosRecipeFilter {
     public static final Set<String> OUTPUT_KEYS = Set.of("result", "results", "output", "outputs", "drops");
 
     /**
+     * Runs one recipe write; null (with the reason in {@code error[0]}) when it throws. A StackOverflowError is caught
+     * too: without registry context a registry value is written inline, and some mod data refers back to itself, so the
+     * write never ends (FTB Evolution 2 server, 2026-12-05: "Failed to load datapacks", fixed in 1.8.1).
+     */
+    static <R> R guarded(java.util.function.Supplier<R> write, String[] error) {
+        try {
+            return write.get();
+        } catch (RuntimeException | StackOverflowError ex) {
+            if (error != null) error[0] = shorten(ex.toString());
+            return null;
+        }
+    }
+
+    static String shorten(String s) {
+        return s == null ? "" : s.length() > 160 ? s.substring(0, 160) + "..." : s;
+    }
+
+    /**
      * @param recipeId the recipe's id ({@code namespace:path})
      * @param typeId   the recipe type's id
      * @param json     the recipe encoded as JSON, or null when it could not be encoded

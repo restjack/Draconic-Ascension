@@ -345,6 +345,10 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
+- **1.8.1** (2026-12-05)
+  - Fixed: a server (or single-player world) with some mods' recipes failed to start with `Failed to load datapacks`
+    (`StackOverflowError`): the chaos recipe filter now skips a recipe it can't write and checks its fields instead.
+
 - **1.8.0** (2026-12-05)
   - Needs Draconic Evolution fork build `3.1.4-unofficial-1.43` and Brandon's Core `port.6` (JEI's item list shows
     beside every Brandon's Core screen again). Network version changed: server and players update together.
