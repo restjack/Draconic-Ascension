@@ -341,7 +341,6 @@ final class VaultSettingsPage {
             toggle(c1, top + 18, colW, "craft", () -> s.craft, () -> s.setCraft(!s.craft));
             toggle(c2, top + 18, colW, "memory", VaultClientConfig::memory, () -> VaultClientConfig.setMemory(!VaultClientConfig.memory()));
             toggle(c1, top + 31, colW, "name_in_title", VaultClientConfig::nameInTitle, () -> VaultClientConfig.setNameInTitle(!VaultClientConfig.nameInTitle()));
-            toggle(c2, top + 31, colW, "show_viewers", VaultClientConfig::viewers, () -> VaultClientConfig.setViewers(!VaultClientConfig.viewers()));
             toggle(c1, top + 44, colW, "status_line", VaultClientConfig::statusLine, () -> {
                 VaultClientConfig.setStatusLine(!VaultClientConfig.statusLine());
                 s.relayout();

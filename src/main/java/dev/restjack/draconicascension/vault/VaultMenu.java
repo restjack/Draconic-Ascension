@@ -44,8 +44,6 @@ import java.util.UUID;
  * when it changes, a status message (a pop-up hint or the status line), the slot settings (memory and pins), the
  * filter, who else is viewing and the vaults on the channel.
  * <p>
- * Run 2f: the player's armour (4 working slots) and offhand are slots here too, like the survival inventory.
- * <p>
  * Run 2b also adds a crafting 3x3 that belongs to this open screen only, like a crafting table: it is never stored in
  * the channel, and what is left in it goes back to the player when the screen closes.
  */
@@ -63,9 +61,6 @@ public class VaultMenu extends ModularGuiContainerMenu {
     public final SlotGroup vault = createSlotGroup(1, 0);
     public final SlotGroup craft = createSlotGroup(2, 0);
     public final SlotGroup craftResult = createSlotGroup(3, 0);
-    /** Run 2f: armour (4) and offhand. Their own zone, so a shift-click out of the vault never fills them. */
-    public final SlotGroup armor = createSlotGroup(4, 1);
-    public final SlotGroup offhand = createSlotGroup(4, 1);
     /** The crafting 3x3 and its result: this screen's own, never the channel's. */
     public final TransientCraftingContainer craftSlots = new TransientCraftingContainer(this, 3, 3);
     public final ResultContainer resultSlots = new ResultContainer();
@@ -254,10 +249,6 @@ public class VaultMenu extends ModularGuiContainerMenu {
         resultSlot = new VaultCraftSlot(inv.player, craftSlots, resultSlots);
         resultSlot.setEnabled(this::craftActive);
         craftResult.addSlot(resultSlot);
-        armor.addPlayerArmor(inv);
-        offhand.addPlayerOffhand(inv);
-        for (var s : armor.slots()) s.setEnabled(() -> storage != null || !gridHidden);
-        for (var s : offhand.slots()) s.setEnabled(() -> storage != null || !gridHidden);
     }
 
     /**
