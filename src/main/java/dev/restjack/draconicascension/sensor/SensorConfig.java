@@ -1,10 +1,15 @@
 package dev.restjack.draconicascension.sensor;
 
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * config/draconicascension-sensor.toml (job 09): Draconic Sensor box sizes and scan intervals. The sensor uses no power;
  * these limits are what keep its server cost down. Changes apply when the file is saved, also while the server runs.
+ * <p>
+ * SERVER config (issue #9): NeoForge sends it to every player on login and reload, so item tooltips show the server's
+ * ranges. The numbers are kept in {@link #tuning()} and only rebuilt when the file loads, so a sensor's tick reads no
+ * config values.
  */
 public final class SensorConfig {
     private SensorConfig() {}
@@ -32,9 +37,23 @@ public final class SensorConfig {
 
     public static final ModConfigSpec SPEC = B.build();
 
-    /** The current numbers (defaults until the file is loaded, e.g. item tooltips during start-up). */
+    private static volatile SensorLogic.Tuning tuning = SensorLogic.Tuning.DEFAULT;
+
+    /** The current numbers (defaults until the file is loaded, e.g. item tooltips on the title screen). */
     public static SensorLogic.Tuning tuning() {
-        if (!SPEC.isLoaded()) return SensorLogic.Tuning.DEFAULT;
+        return tuning;
+    }
+
+    static void onConfig(ModConfigEvent e) {
+        if (e.getConfig().getSpec() == SPEC && SPEC.isLoaded()) tuning = read();
+    }
+
+    /** Leaving a world unloads the SERVER config: back to the defaults until the next world sends its numbers. */
+    static void onUnload(ModConfigEvent.Unloading e) {
+        if (e.getConfig().getSpec() == SPEC) tuning = SensorLogic.Tuning.DEFAULT;
+    }
+
+    private static SensorLogic.Tuning read() {
         int[] range = new int[4], min = new int[4];
         for (int t = 0; t < 4; t++) {
             range[t] = t == 0 ? 0 : MAX_RANGE[t].get();

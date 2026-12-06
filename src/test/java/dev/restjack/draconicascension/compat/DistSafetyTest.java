@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class DistSafetyTest {
     private static final Path SRC = Path.of("src/main/java/dev/restjack/draconicascension");
-    private static final List<String> PACKAGES = List.of("generator", "grinder", "celestial", "drakegear", "respawn");
+    private static final List<String> PACKAGES = List.of("generator", "grinder", "celestial", "drakegear", "respawn", "sensor");
     private static final List<String> JADE = List.of("DAJadeGenerator.java", "DAJadeGrinder.java", "DAJadeCelestial.java", "DAJadeSummoning.java");
     private static final Pattern CLIENT = Pattern.compile("net\\.minecraft\\.client\\.|draconicascension\\.\\w+\\.client\\.|Minecraft\\.getInstance");
     /** Package -> the file that registers its config. */
@@ -40,7 +40,8 @@ class DistSafetyTest {
             "grinder", "grinder/MobGrinders.java",
             "celestial", "celestial/Celestials.java",
             "drakegear", "drakegear/DrakeGear.java",
-            "respawn", "respawn/GuardianRespawn.java");
+            "respawn", "respawn/GuardianRespawn.java",
+            "sensor", "sensor/Sensors.java");
     private static final List<String> JEI_FAMILIES = List.of("compact_generator", "mob_grinder", "celestial_manipulator",
             "chaos_summoning_crystal", "drake_gear");
 

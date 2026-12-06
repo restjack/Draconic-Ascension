@@ -87,7 +87,16 @@ public final class RiftEngine implements RiftApi.RiftChannels {
             Set<RiftNode> s = nodes.get(old);
             if (s != null) {
                 s.remove(n);
-                if (s.isEmpty()) nodes.remove(old);
+                if (s.isEmpty()) {
+                    nodes.remove(old);
+                    // the engine no longer visits this channel, so its last wireless signal would stay (issue #9: a
+                    // Chaotic Sensor or Send crystal that was its only loaded member unloads); nothing loaded sends 0
+                    RiftChannel och = old.equals(channel) ? null : channel(old);
+                    if (och != null && och.signal != 0) {
+                        och.signal = 0;
+                        NeoForge.EVENT_BUS.post(new RiftEvent.Signal(och.id, och.name, 0));
+                    }
+                }
             }
         }
         if (channel == null) return;

@@ -81,6 +81,10 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `celestial` | `celestial/`: Celestial Manipulator tiers (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
 | `mobGrinder` | `grinder/`: Mob Grinder tiers (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
 | `sensor` | `sensor/`: Draconic Sensors (the Chaotic one also needs `rift`) | off | 50 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
+| `guardianRespawn` | `guardian/`: Chaos Summoning Crystal | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
+| `celestial` | `celestial/`: Celestial Manipulator tiers | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
+| `mobGrinder` | `grinder/`: Mob Grinder tiers | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
+| `sensor` | `sensor/`: Draconic Sensors (the Chaotic one also needs `rift`) | off | 75 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | N |
 | `pedestal` | `pedestal/`: Advanced Dislocator Pedestals | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `tablet` | `tablet/`: Draconic Tablets | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades (point 3: own icons and model skins from #4, not seen in game yet; point 5: code checked in #4, server test left) | on | 90 | ? | ? | ? | ? | ? | Y | Y | - | Y | ? | Y |
@@ -89,6 +93,8 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `decorative` | `deco/`: decorative blocks (Drake to Chaotic): building set, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals | off | 60 | ? | ? | Y | Y | ? | Y | ? | - | Y | ? | N |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
+
+Issue #9 (2026-12-06, branch `job/issue-9-sensor`, `docs/jobs/issue-9-sensor.md`) for `sensor`: 75%, still off (Eli, 2026-12-02: off until he tests it in game). Fixed: a stranger's screen and Jade no longer show the filter entries, the Seen names, the linked core's position or the channel (run 4a's rule: the owner's team or an op see them); an unloaded Chaotic sensor now drops off its channel's signal with the same "offline" alert as a crystal, and a channel left with no loaded member no longer keeps its last wireless signal (`RiftEngine`); long channel names are trimmed on the screen's button (full in the tooltip), and the stats box's tooltip shows its lines in full. The config is now SERVER (same file, `config/draconicascension-sensor.toml`), so tooltips show the server's ranges, and its numbers are read once per load, not every tick. The energy sources are one reader each (`SensorSources`), ready for issue #15's reactor values. 3 GameTests (`SensorGameTests`): redstone, neighbour, comparator and the lit eye at 0 to 5 counts with On at 2 and Full at 4, Invert, a filter and the Seen list; settings from screen clicks through a save, the item and a stranger's clicks; the wireless link (send, Invert, chunk unload and load). Four quests (Drake to Chaotic Sensor), invisible while off. Point 6 is Y (a new block, no public release), 7 is Y (fusion 8M / 64M / 256M OP, between the Vault's and the Celestial Manipulator's; no power use, scans limited by the config), 8 is Y (Jade on Draconic and Chaotic as the spec says, tooltips, `LangKeysTest`), 9 is Y (`OptionalModsTest`: Jade only in `SensorJade`, CC only through `DAComputers`; `DistSafetyTest` now covers `sensor/`). Point 4: the guide pages (both formats, now with the recipes), the quests and JEI (recipes from DE's fusion category, the info page) are Y; the wiki source is `docs/wiki/sensor.md` (not on gh-pages yet, so it stays ?). Left: 1, 2, 5 and 10 in game, 3 (the textures are a first pass with no `tools/` script), the wiki publish, the switch.
 
 ### Point 4: guides and links
 
@@ -110,7 +116,7 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `guardianRespawn` | Y | Y | Y | Y |
 | `celestial` | Y | Y | Y | Y |
 | `mobGrinder` | Y | Y | Y | Y |
-| `sensor` | Y | N | Y | ? |
+| `sensor` | Y | Y | Y | ? |
 | `pedestal` | Y | Y | Y | Y |
 | `tablet` | Y | Y | Y | Y |
 | `drakeGear` | Y | Y | Y | Y |

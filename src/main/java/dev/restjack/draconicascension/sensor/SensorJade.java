@@ -18,7 +18,8 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade lines for the Draconic Sensor (job 09), Draconic and Chaotic tiers only (the spec): what it watches and the value,
- * the redstone out, the last name it saw; with details the Rift channel and the owner.
+ * the redstone out, the last name it saw; with details the Rift channel and the owner. The last name and the channel go
+ * only to the owner, their team or an op (issue #9).
  */
 @WailaPlugin(DraconicAscension.MODID)
 public class SensorJade implements IWailaPlugin {
@@ -46,11 +47,13 @@ public class SensorJade implements IWailaPlugin {
             tag.putLong("v", t.value());
             tag.putInt("out", t.output());
             tag.putString("st", t.status());
-            if (!t.seen().isEmpty()) {
+            // names and the channel only for the owner, their team or an op (run 4a's rule, issue #9)
+            boolean all = accessor.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp && t.seesAll(sp);
+            if (all && !t.seen().isEmpty()) {
                 tag.putString("seen", t.seen().get(0).text());
                 tag.putBoolean("lit", t.seen().get(0).literal());
             }
-            if (t.channel() != null) dev.restjack.draconicascension.rift.api.RiftApi.channels().view(t.channel())
+            if (all && t.channel() != null) dev.restjack.draconicascension.rift.api.RiftApi.channels().view(t.channel())
                     .ifPresent(v -> tag.putString("ch", v.name()));
             tag.putString("owner", t.ownerName());
             data.put(KEY, tag);
