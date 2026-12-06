@@ -22,9 +22,10 @@ Written 2026-12-05. Order: bugs, then graphics, then features. Update this file 
 
 ## 3. Server (AMP FTBEvolution201)
 
-- [ ] Updated to pack 1.12.0 + DA 1.7.4 on 2026-12-03 but never started. Put the 1.8.0 jar set on it (DA 1.8.0,
-      DE 1.43, BC port.6, CCL port.2; MineColonies unchanged), first start: watch the log, MineColonies has never
-      booted there. Eli tests on the server, then sends players the 2026-12-05 zip.
+- [x] 1.8.0 jar set installed 2026-12-05 (pack 1.12.0, NeoForge 26.1.2.130), server left stopped. Sticky backup
+      "Pre-Draconic rollout 2026-12-05 1746 (pack v1.12.0)"; old jars in AMP trash.
+- [ ] First start when Eli is ready: watch the log (MineColonies has never booted there). Eli tests, then sends
+      players the 2026-12-05 zip.
 
 ## 4. Features
 
