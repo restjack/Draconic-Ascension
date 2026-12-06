@@ -680,10 +680,6 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
 
     @Override
     public InteractionResult onBlockUse(BlockState state, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
-        if (player.isSecondaryUseActive() && player.getItemInHand(hand).isEmpty() && state.hasProperty(FusionConductor.STYLE)) {
-            if (player instanceof ServerPlayer) FusionConductor.cycleStyle(level, worldPosition, state, player);
-            return InteractionResult.SUCCESS;
-        }
         if (player instanceof ServerPlayer) {
             player.openMenu(this, worldPosition);
             return InteractionResult.CONSUME;

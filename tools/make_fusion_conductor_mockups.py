@@ -2,11 +2,10 @@
 (ring band, injector / arc beam, break particle), each shown on a whole-conductor mockup.
 
 Usage: python -I tools/make_fusion_conductor_mockups.py          (mockup sheets)
-       python -I tools/make_fusion_conductor_mockups.py ship     (all 10 sets into the assets, for in-game picking)
-"ship" writes textures/block/fusion/<key>_{ring,beam,particle}.png, one particle-only block model per set and the
-blockstate (style=0..9). The order is FusionConductor.STYLES; set 1 (classic_storm) is the default.
+       python -I tools/make_fusion_conductor_mockups.py ship     (the picked set into the assets)
+Eli picked set 6, Runes, in game (2026-12); the other nine stay as mockups only.
 Writes docs/mockups/art-chaos/fusion/<n>_<name>.png and overview.png.
-Mockups only: nothing ships. Every texture is drawn here from scratch; no DE, Brandon's Core or vanilla file is read.
+The sheets are mockups; only "ship" writes assets. Every texture is drawn here from scratch; no DE, Brandon's Core or vanilla file is read.
 
 Texture shapes follow the renderer: ring 16x16 (wrapped round the band), beam 32x32 with the beam across u 0-0.53
 (columns 0-16) scrolling along v, particle 16x16. The crystal (DE's model + shader, untouched) is a stand-in sketch.
@@ -337,29 +336,13 @@ def main():
     print("wrote", os.path.abspath(OUT))
 
 
-KEYS = ["classic_storm", "draconium", "awakened", "chaos", "tier_bands", "runes", "brass_engine", "lightning", "celestial",
-        "frost_porcelain"]
-
-
 def ship():
-    import json
-    assets = os.path.join(HERE, "..", "src", "main", "resources", "assets", "draconicascension")
-    tdir, mdir = os.path.join(assets, "textures", "block", "fusion"), os.path.join(assets, "models", "block", "fusion_conductor")
-    os.makedirs(tdir, exist_ok=True)
-    os.makedirs(mdir, exist_ok=True)
-    variants = {}
-    for i, (key, fn) in enumerate(zip(KEYS, SETS)):
-        _, _, ring, prof, particle = fn()
-        for k, t in (("ring", ring), ("beam", prof), ("particle", particle)):
-            t.save(os.path.join(tdir, f"{key}_{k}.png"))
-        with open(os.path.join(mdir, key + ".json"), "w", newline="\n") as f:
-            json.dump({"textures": {"particle": f"draconicascension:block/fusion/{key}_particle"}}, f, indent=2)
-            f.write("\n")
-        variants[f"style={i}"] = {"model": f"draconicascension:block/fusion_conductor/{key}"}
-    with open(os.path.join(assets, "blockstates", "fusion_conductor.json"), "w", newline="\n") as f:
-        json.dump({"variants": variants}, f, indent=2)
-        f.write("\n")
-    print("shipped", len(KEYS), "sets")
+    """The picked set (6, Runes) as textures/block/fusion_conductor_{ring,beam,particle}.png."""
+    assets = os.path.join(HERE, "..", "src", "main", "resources", "assets", "draconicascension", "textures", "block")
+    _, _, ring, prof, particle = set6()
+    for k, t in (("ring", ring), ("beam", prof), ("particle", particle)):
+        t.save(os.path.join(assets, f"fusion_conductor_{k}.png"))
+    print("shipped Runes")
 
 
 if __name__ == "__main__" and sys.argv[1:] == ["ship"]:
