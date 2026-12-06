@@ -1,5 +1,34 @@
 {
   "variants": {
-    "": { "model": "draconicascension:block/fusion_conductor" }
+    "style=0": {
+      "model": "draconicascension:block/fusion_conductor/classic_storm"
+    },
+    "style=1": {
+      "model": "draconicascension:block/fusion_conductor/draconium"
+    },
+    "style=2": {
+      "model": "draconicascension:block/fusion_conductor/awakened"
+    },
+    "style=3": {
+      "model": "draconicascension:block/fusion_conductor/chaos"
+    },
+    "style=4": {
+      "model": "draconicascension:block/fusion_conductor/tier_bands"
+    },
+    "style=5": {
+      "model": "draconicascension:block/fusion_conductor/runes"
+    },
+    "style=6": {
+      "model": "draconicascension:block/fusion_conductor/brass_engine"
+    },
+    "style=7": {
+      "model": "draconicascension:block/fusion_conductor/lightning"
+    },
+    "style=8": {
+      "model": "draconicascension:block/fusion_conductor/celestial"
+    },
+    "style=9": {
+      "model": "draconicascension:block/fusion_conductor/frost_porcelain"
+    }
   }
 }

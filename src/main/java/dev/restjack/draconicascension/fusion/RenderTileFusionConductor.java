@@ -41,7 +41,8 @@ import java.util.Map;
 /**
  * Fusion Conductor, "Storm Arc" look (restjack 2026-11-26): ice-white energy crystal with a steel ring that spins faster while
  * working, lightning arcs from the crystal tip to the core frame's top corners (now and then when idle, constantly while
- * crafting), and thin ice-blue beams to each injector it powers. The item icon draws the same crystal and ring
+ * crafting), and thin beams to each injector it powers. Ring and beam textures follow the block's
+ * {@link FusionConductor#STYLE} (10 DA sets, sneak + use to cycle); beam colour comes from the texture, vertices are white. The item icon draws the same crystal and ring
  * ({@link #body}).
  * <p>
  * Job 21 (R1): the block's crystal is built once and turned through the pose, the ring is written straight into the
@@ -49,8 +50,9 @@ import java.util.Map;
  */
 public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusionConductor, RenderTileFusionConductor.State> {
     private static final RenderType CRYSTAL = RenderTileEnergyCrystal.crystalType;
-    private static final RenderType RING = RenderTypes.entitySolid(Identifier.withDefaultNamespace("textures/block/iron_block.png"));
-    private static final RenderType BEAM = RenderTypes.entityTranslucentEmissive(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/particle/energy_beam_basic.png"));
+    /** Ring band and beam per {@link FusionConductor#STYLES} entry (DA textures, textures/block/fusion/). */
+    private static final RenderType[] RING = FusionConductor.STYLES.stream().map(k -> RenderTypes.entitySolid(tex(k, "ring"))).toArray(RenderType[]::new);
+    private static final RenderType[] BEAM = FusionConductor.STYLES.stream().map(k -> RenderTypes.entityTranslucentEmissive(tex(k, "beam"))).toArray(RenderType[]::new);
     private static final int LIGHT = 0xF000F0;
     private static final float CX = 0.5F, CY = 0.5F, CZ = 0.5F;
     /** Shader colour of the Conductor crystal: pale ice white, distinct from every tier colour. */
@@ -67,10 +69,19 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         cache = new CrystalCache(crystal);
     }
 
+    private static Identifier tex(String style, String part) {
+        return Identifier.fromNamespaceAndPath(dev.restjack.draconicascension.DraconicAscension.MODID, "textures/block/fusion/" + style + "_" + part + ".png");
+    }
+
+    private static int style(net.minecraft.world.level.block.state.BlockState state) {
+        return state.hasProperty(FusionConductor.STYLE) ? state.getValue(FusionConductor.STYLE) : 0;
+    }
+
     public static class State extends BlockEntityRenderState {
         ExtractedModel crystal;
         Matrix4f crystalMat;
         float ringDeg, y;
+        int style;
         /** arcs and injector beams; null past the LOD distance */
         ExtractedModel effects;
     }
@@ -100,16 +111,17 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         state.crystalMat = crystalMat(time, CY + bob).toMatrix4f();
         state.ringDeg = tile.ringAngle(partialTicks);
         state.y = CY + bob;
+        state.style = style(tile.getBlockState());
 
         state.effects = null;
         var player = Minecraft.getInstance().player;
         if (player != null && !RenderLod.within(player.distanceToSqr(pos.getCenter()), RenderLod.ANIMATED)) return;
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        VertexConsumer beam = capture.getBuffer(BEAM);
+        VertexConsumer beam = capture.getBuffer(BEAM[state.style]);
         TileFusionCraftingCore core = tile.getCore();
         if (core != null) arcs(beam, pos, core.isCrafting(), time, CY + bob - 0.22F);
         for (BlockPos target : tile.beamTargets()) {
-            beam(beam, new Vector3(CX, CY + bob, CZ), new Vector3(target.getX() - pos.getX() + 0.5, target.getY() - pos.getY() + 0.5, target.getZ() - pos.getZ() + 0.5), 0.035F, time, 150, 215, 255, 220);
+            beam(beam, new Vector3(CX, CY + bob, CZ), new Vector3(target.getX() - pos.getX() + 0.5, target.getY() - pos.getY() + 0.5, target.getZ() - pos.getZ() + 0.5), 0.035F, time, 255, 255, 255, 220);
         }
         state.effects = capture.finish();
     }
@@ -118,7 +130,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         CachedGeo.submit(poseStack, collector, state.crystal, state.crystalMat);
         float deg = state.ringDeg, y = state.y;
-        collector.submitCustomGeometry(poseStack, RING, (pose, vc) -> ring(vc, pose, deg, y));
+        collector.submitCustomGeometry(poseStack, RING[state.style], (pose, vc) -> ring(vc, pose, deg, y));
         if (state.effects != null) state.effects.submit(poseStack, collector);
     }
 
@@ -144,7 +156,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         Matrix4 mat = crystalMat(time, y);
         ccrs.bind(crystalType, buffers);
         DEModelEmission.render(crystal, ccrs, mat);
-        ring(buffers.getBuffer(RING), null, ringDeg, y);
+        ring(buffers.getBuffer(RING[0]), null, ringDeg, y);
     }
 
     /**
@@ -176,8 +188,8 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
                     double amp = Math.sin(Math.PI * t) * 0.18;
                     p.add((r.nextDouble() - 0.5) * amp, (r.nextDouble() - 0.5) * amp * 0.5, (r.nextDouble() - 0.5) * amp);
                 }
-                beam(b, prev, p, 0.035F, time, 140, 210, 255, 110);
-                beam(b, prev, p, 0.012F, time, 235, 250, 255, 255);
+                beam(b, prev, p, 0.035F, time, 255, 255, 255, 110);
+                beam(b, prev, p, 0.012F, time, 255, 255, 255, 255);
                 prev = p;
             }
         }
