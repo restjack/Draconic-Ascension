@@ -5,10 +5,6 @@ import com.brandon3055.brandonscore.lib.IInteractTile;
 import com.brandon3055.brandonscore.lib.IRedstoneEmitter;
 import com.brandon3055.brandonscore.lib.ITilePlaceListener;
 import com.brandon3055.draconicevolution.api.ICoreBinderTarget;
-import com.brandon3055.draconicevolution.blocks.reactor.tileentity.TileReactorComponent;
-import com.brandon3055.draconicevolution.blocks.reactor.tileentity.TileReactorCore;
-import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
-import com.brandon3055.draconicevolution.lib.LoadedLookup;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.gadget.GadgetNet;
@@ -53,7 +49,6 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -139,7 +134,7 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
     }
 
     /** One reading: the value, the strength, then redstone, block state and comparator when something changed. */
-    private void scan() {
+    void scan() {
         int w = watch();
         String st = "running";
         long v = 0;
@@ -155,9 +150,9 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
                 else v = count(boxes, found);
             }
             case SensorLogic.W_ENERGY -> {
-                long pct = energyPercent();
-                if (pct < 0) st = energyStatus;
-                else v = pct;
+                SensorSources.Reading r = SensorSources.read(source, this, (ServerLevel) level);
+                if (r.ok()) v = r.value();
+                else st = r.status();
             }
             default -> {}
         }
@@ -260,54 +255,6 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
         return boxes;
     }
 
-    private String energyStatus = "no_core";
-
-    /** 0..100, or -1 with {@link #energyStatus} saying why there is no reading. */
-    private long energyPercent() {
-        switch (source) {
-            case SensorLogic.SRC_CORE -> {
-                if (core == null) return fail("no_core");
-                ServerLevel target = level.getServer() == null ? null : level.getServer().getLevel(core.dimension());
-                if (target == null || !LoadedLookup.isLoaded(target, core.pos())) return fail("core_unloaded");
-                if (!(LoadedLookup.blockEntity(target, core.pos()) instanceof TileEnergyCore c)) return fail("core_gone");
-                return SensorLogic.percent(c.energy.getOPStored(), c.energy.getMaxOPStored());
-            }
-            case SensorLogic.SRC_REACTOR -> {
-                TileReactorCore r = reactor();
-                if (r == null) return fail("no_reactor");
-                return SensorLogic.percent(r.saturation.get(), r.maxSaturation.get());
-            }
-            default -> {
-                RiftChannel ch = RiftEngine.INSTANCE.channel(channel);
-                if (channel == null) return fail("no_channel");
-                if (ch == null) return fail("channel_gone");
-                if (!RiftEngine.INSTANCE.role(ch, owner).view) return fail("no_access");
-                long[] s = RiftEngine.INSTANCE.store(ch.id);
-                if (s[1] <= 0) return fail("no_store");
-                return SensorLogic.percent(s[0], s[1]);
-            }
-        }
-    }
-
-    private long fail(String why) {
-        energyStatus = why;
-        return -1;
-    }
-
-    /** A reactor core touching the sensor, or the core of a stabilizer / injector touching it. */
-    @Nullable
-    private TileReactorCore reactor() {
-        for (Direction d : Direction.values()) {
-            BlockEntity be = level.getBlockEntity(worldPosition.relative(d));
-            if (be instanceof TileReactorCore r) return r;
-            if (be instanceof TileReactorComponent c) {
-                TileReactorCore r = c.tryGetCore();
-                if (r != null) return r;
-            }
-        }
-        return null;
-    }
-
     // ------------------------------------------------------------------ outputs
 
     public int output() {
@@ -389,10 +336,19 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
         if (level instanceof ServerLevel && riftChannel() != null) RiftEngine.INSTANCE.index(this, riftChannel());
     }
 
+    /**
+     * Chunk unload: off the engine's list, so the channel stops counting this sensor's signal (a Receive crystal then
+     * follows the other senders, or 0), and the channel gets the same "offline" alert as for a crystal. The sensor stays
+     * a member and sends again when its chunk loads. Server only: the client copy must not touch it (singleplayer).
+     */
     @Override
     public void onChunkUnloaded() {
         super.onChunkUnloaded();
-        if (level instanceof ServerLevel) RiftEngine.INSTANCE.unindex(this); // server only: the client copy must not touch it (singleplayer)
+        if (!(level instanceof ServerLevel sl)) return;
+        RiftChannel ch = RiftEngine.INSTANCE.channel(riftChannel());
+        RiftEngine.INSTANCE.unindex(this);
+        if (online && ch != null) RiftEngine.INSTANCE.wentOffline(ch, sl, worldPosition);
+        online = false;
     }
 
     @Override
@@ -472,12 +428,17 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
         o.addProperty("pon", pctOn);
         o.addProperty("pfull", pctFull);
         o.addProperty("cats", cats & SensorLogic.catMask(tier));
+        // run 4a's rule (issue #9): only the owner, their team or an op see player names and positions; others get counts
+        boolean all = seesAll(viewer);
+        o.addProperty("all", all);
         JsonArray f = new JsonArray();
-        filter.forEach(f::add);
+        if (all) filter.forEach(f::add);
         o.add("filter", f);
+        o.addProperty("fn", filter.size());
+        o.addProperty("sn", seen.size());
         JsonArray sn = new JsonArray();
         long now = level.getGameTime();
-        for (SensorLogic.Seen s : seen) {
+        if (all) for (SensorLogic.Seen s : seen) {
             JsonObject e = new JsonObject();
             e.addProperty("n", s.text());
             e.addProperty("lit", s.literal());
@@ -492,8 +453,9 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
         o.addProperty("wards", wardScanned);
         o.addProperty("wardt", wardTotal);
         o.addProperty("src", source);
-        o.addProperty("core", core == null ? "" : core.pos().toShortString());
-        o.addProperty("cdim", core == null ? "" : "(" + core.dimension().identifier().getPath() + ")");
+        o.addProperty("core", core == null || !all ? "" : core.pos().toShortString());
+        o.addProperty("cdim", core == null || !all ? "" : "(" + core.dimension().identifier().getPath() + ")");
+        o.addProperty("clinked", core != null);
         o.addProperty("edit", RiftTeams.mayEdit(owner, viewer));
         o.addProperty("owner", ownerName);
         ItemStack hand = viewer.getMainHandItem();
@@ -609,7 +571,8 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
 
     // ------------------------------------------------------------------ save + item
 
-    private CompoundTag settings() {
+    /** Everything the item and the fusion upgrade carry (not the owner, not the runtime values). */
+    CompoundTag settings() {
         CompoundTag t = new CompoundTag();
         t.putInt("watch", watch);
         t.putBoolean("inv", invert);
@@ -634,7 +597,7 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
         return t;
     }
 
-    private void readSettings(CompoundTag t) {
+    void readSettings(CompoundTag t) {
         watch = SensorLogic.clamp(t.getIntOr("watch", watch), 0, SensorLogic.WATCH_KEYS.length - 1);
         invert = t.getBooleanOr("inv", invert);
         from = Math.floorMod(t.getIntOr("from", from), 24);
@@ -716,6 +679,21 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
 
     public UUID channel() {
         return channel;
+    }
+
+    @Nullable
+    GlobalPos core() {
+        return core;
+    }
+
+    @Nullable
+    UUID owner() {
+        return owner;
+    }
+
+    /** The owner, the owner's team or an op: the full data (core position, filter, Seen names). Others see counts only. */
+    public boolean seesAll(ServerPlayer viewer) {
+        return dev.restjack.draconicascension.rift.RiftTeams.seesAll(owner, viewer);
     }
 
     public String ownerName() {

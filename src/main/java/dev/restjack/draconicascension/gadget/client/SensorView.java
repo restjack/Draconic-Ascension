@@ -76,6 +76,7 @@ final class SensorView extends GadgetView {
         o.add("seen", new JsonArray());
         o.add("chans", new JsonArray());
         o.addProperty("edit", true);
+        o.addProperty("all", true);
         return o;
     }
 
@@ -117,7 +118,7 @@ final class SensorView extends GadgetView {
         src.setEnabled(() -> watch() == SensorLogic.W_ENERGY);
         place(src, root, 6, 34, 146, 14);
         GuiButton unlink = iconButton(root, "clear", this::unlink, () -> List.of(tk.translate("unlink"),
-                tk.translate("unlink.info", str("core").isEmpty() ? tk.translate("core.none") : Component.literal(str("core")), str("cdim")).withStyle(ChatFormatting.GRAY)));
+                tk.translate("unlink.info", coreText(), str("cdim")).withStyle(ChatFormatting.GRAY)));
         unlink.setEnabled(() -> watch() == SensorLogic.W_ENERGY && src() == SensorLogic.SRC_CORE);
         place(unlink, root, 154, 33, 16, 16);
 
@@ -143,10 +144,9 @@ final class SensorView extends GadgetView {
                 .setTooltip(() -> List.of(tk.translate("chan"), tk.translate("chan.locked.info").withStyle(ChatFormatting.GRAY))), root, 6, 123, 164, 9);
 
         // stats
-        GuiRectangle stats = tk.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(() -> List.of(tk.translate("stats"),
-                tk.translate("stats.info").withStyle(ChatFormatting.GRAY)));
-        place(stats, root, 6, 138, 164, 58);
         List<Supplier<Component>> lines = List.of(this::nowLine, this::outLine, this::areaLine, this::nextLine, this::riftLine);
+        GuiRectangle stats = tk.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(() -> statsTip(lines));
+        place(stats, root, 6, 138, 164, 58);
         for (int k = 0; k < lines.size(); k++)
             place(new GuiText(stats, lines.get(k)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
                     stats, 3, 3 + k * 11, 158, 9);
@@ -160,7 +160,7 @@ final class SensorView extends GadgetView {
         Supplier<Boolean> drac = () -> SensorLogic.hasFilters(tier());
         para(root, RX, 18, W - RX - 6, 3, () -> tk.translate("right.locked"), () -> !drac.get());
 
-        place(label(root, () -> tk.translate("filter.head", s.getAsJsonArray("filter").size(), SensorLogic.FILTER_MAX), Align.LEFT).setEnabled(drac)
+        place(label(root, () -> tk.translate("filter.head", s.has("fn") ? i("fn") : s.getAsJsonArray("filter").size(), SensorLogic.FILTER_MAX), Align.LEFT).setEnabled(drac)
                 .setTooltip(() -> List.of(tk.translate("filter"), tk.translate("filter.info").withStyle(ChatFormatting.GRAY),
                         tk.translate("filter.info2").withStyle(ChatFormatting.GRAY))), root, RX, 16, W - RX - 6, 9);
         var tf = tk.createTextField(root);
@@ -183,7 +183,7 @@ final class SensorView extends GadgetView {
         place(frame, root, RX, 45, 123, 68);
         list = new GuiList<Integer>(frame).setDisplayBuilder((parent, idx) -> new EntryRow(parent, idx)).setItemSpacing(0);
         Constraints.bind(list, frame, 1);
-        new GuiText(frame, () -> tk.translate("filter.empty")).setTextColour(DIM).setShadow(false).setWrap(true)
+        new GuiText(frame, () -> tk.translate(seesAll() ? "filter.empty" : "filter.hidden")).setTextColour(DIM).setShadow(false).setWrap(true)
                 .setEnabled(() -> loaded && s.getAsJsonArray("filter").isEmpty())
                 .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(40));
@@ -198,7 +198,7 @@ final class SensorView extends GadgetView {
         GuiRectangle sf = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
         sf.setEnabled(drac);
         place(sf, root, RX, 129, W - RX - 6, 57);
-        new GuiText(sf, () -> tk.translate("seen.none")).setTextColour(DIM).setShadow(false).setWrap(true)
+        new GuiText(sf, () -> seesAll() ? tk.translate("seen.none") : tk.translate("seen.hidden", i("sn"))).setTextColour(DIM).setShadow(false).setWrap(true)
                 .setEnabled(() -> loaded && s.getAsJsonArray("seen").isEmpty())
                 .constrain(LEFT, relative(sf.get(LEFT), 4)).constrain(RIGHT, relative(sf.get(RIGHT), -4))
                 .constrain(TOP, relative(sf.get(TOP), 6)).constrain(HEIGHT, literal(40));
@@ -276,6 +276,26 @@ final class SensorView extends GadgetView {
         return Math.floorMod(i("src"), SensorLogic.SRC_KEYS.length);
     }
 
+    /** The stats box's lines in full (a long line, such as far core coordinates, is trimmed in the box). */
+    private List<Component> statsTip(List<Supplier<Component>> lines) {
+        List<Component> t = new ArrayList<>(List.of(tk.translate("stats"), tk.translate("stats.info").withStyle(ChatFormatting.GRAY)));
+        for (Supplier<Component> l : lines) {
+            Component c = l.get();
+            if (!c.getString().isEmpty()) t.add(c.copy().withStyle(ChatFormatting.AQUA));
+        }
+        return t;
+    }
+
+    /** False for a player outside the owner's team: the server leaves out names and the core's position. */
+    private boolean seesAll() {
+        return !s.has("all") || b("all");
+    }
+
+    private Component coreText() {
+        if (!str("core").isEmpty()) return Component.literal(str("core"));
+        return tk.translate(b("clinked") ? "core.hidden" : "core.none");
+    }
+
     private List<Component> watchTip() {
         List<Component> t = new ArrayList<>();
         t.add(tk.translate("watch"));
@@ -325,7 +345,7 @@ final class SensorView extends GadgetView {
         return switch (watch()) {
             case SensorLogic.W_BOX -> tk.translate("area.box", 2 * i("r") + 1);
             case SensorLogic.W_WARD -> tk.translate("ward.chunks", i("wards"), i("wardt"));
-            case SensorLogic.W_ENERGY -> src() == SensorLogic.SRC_CORE ? tk.translate("area.core", str("core").isEmpty() ? tk.translate("core.none") : Component.literal(str("core")))
+            case SensorLogic.W_ENERGY -> src() == SensorLogic.SRC_CORE ? tk.translate("area.core", coreText())
                     : src() == SensorLogic.SRC_REACTOR ? tk.translate("area.reactor") : tk.translate("area.channel");
             case SensorLogic.W_TIME -> tk.translate("area.time", hour(i("from")), hour(i("to")));
             default -> tk.translate("area.weather");
@@ -397,12 +417,17 @@ final class SensorView extends GadgetView {
         return "?";
     }
 
+    /** Room for the channel name on the 164 px button: its 14 px edges (the colour square) and "Send on: " stay clear. */
+    private static final int CHAN_NAME_W = 164 - 2 * 14 - 46;
+
+    /** The button: a long channel name (up to 32 letters) is trimmed with "...", in full in the tooltip. */
     private Component chanText() {
-        return str("chan").isEmpty() ? tk.translate("chan.none") : tk.translate("chan.button", chanName());
+        return str("chan").isEmpty() ? tk.translate("chan.none") : tk.translate("chan.button", fit(net.minecraft.client.Minecraft.getInstance().font, chanName(), CHAN_NAME_W));
     }
 
     private List<Component> chanTip() {
-        return List.of(tk.translate("chan"), chanText().copy().withStyle(ChatFormatting.GOLD),
+        Component full = str("chan").isEmpty() ? tk.translate("chan.none") : tk.translate("chan.button", chanName());
+        return List.of(tk.translate("chan"), full.copy().withStyle(ChatFormatting.GOLD),
                 tk.translate("chan.info").withStyle(ChatFormatting.GRAY),
                 tk.translate(channels().isEmpty() ? "chan.pick.none" : "chan.pick.info", channels().size()).withStyle(ChatFormatting.GRAY),
                 tk.translate("watch.cycle").withStyle(ChatFormatting.DARK_GRAY));

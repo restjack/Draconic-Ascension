@@ -107,6 +107,7 @@ class QuestFilesTest {
             // job 19: the Vault and the Rift Tablet, one quest per tier
             feature.put("draconicascension:" + tier + "_rift_vault", "riftVault");
             feature.put("draconicascension:" + tier + "_rift_tablet", "riftVault");
+            feature.put("draconicascension:" + tier + "_sensor", "sensor"); // issue #9, invisible while the switch is off
             if (tier.equals("drake")) continue; // Draconic's own Celestial Manipulator and Mob Grinder are the Drake tier
             feature.put("draconicascension:" + tier + "_celestial_manipulator", "celestial");
             feature.put("draconicascension:" + tier + "_mob_grinder", "mobGrinder");
@@ -131,7 +132,7 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(46, checked, "the feature-switch quests");
+        assertEquals(50, checked, "the feature-switch quests");
     }
 
     @Test

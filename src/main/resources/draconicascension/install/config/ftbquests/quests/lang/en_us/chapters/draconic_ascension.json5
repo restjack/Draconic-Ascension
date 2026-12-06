@@ -623,5 +623,31 @@
     "An upgrade card: any Rift Tablet paired with the channel reaches it from any distance and any dimension. The open still costs charge.",
     "",
     "Guide page: &3Vaults&r."
+  ],
+  "quest.082111B67B49A3AE.title": "&aDrake Sensor",
+  "quest.082111B67B49A3AE.quest_desc": [
+    "Redstone from the weather or the clock, with no power: &arain&r, &athunder&r or a &atime window&r (From hour to To hour). It reads the whole dimension's weather, so it works under a roof. &aInvert&r flips the output.",
+    "",
+    "Crafted around Draconic's Rain Sensor with a Clock, redstone, Draconium Ingots and a Draconium Core.",
+    "",
+    "Guide page: &3Draconic Sensor&r."
+  ],
+  "quest.11D40661795545E1.title": "&3Wyvern Sensor",
+  "quest.11D40661795545E1.quest_desc": [
+    "Fusion upgrade of the Drake Sensor with an Entity Detector: it also counts &3mobs and players&r in a box up to &38&r blocks out. \"On at\" gives 1, \"Full at\" gives 15. Settings are kept.",
+    "",
+    "Guide page: &3Draconic Sensor&r."
+  ],
+  "quest.7ABB670AE887614E.title": "&6Draconic Sensor",
+  "quest.7ABB670AE887614E.quest_desc": [
+    "Fusion upgrade with an Advanced Entity Detector: boxes up to &632&r blocks, &6items on the ground&r, a &6filter list&r (players, mobs, items), the &6Seen&r list, a comparator and Jade lines.",
+    "",
+    "Guide page: &3Draconic Sensor&r."
+  ],
+  "quest.2E6449CC8F6D6206.title": "&5Chaotic Sensor",
+  "quest.2E6449CC8F6D6206.quest_desc": [
+    "Fusion upgrade with a Chaotic Core and a Drake Rift Crystal: boxes up to &564&r blocks, a whole &5Ward&r, the &5energy level&r of a linked core, a reactor or a Rift store, and it &5sends its signal on a Rift channel&r to Rift Crystals set to wireless Receive.",
+    "",
+    "Guide page: &3Draconic Sensor&r."
   ]
 }

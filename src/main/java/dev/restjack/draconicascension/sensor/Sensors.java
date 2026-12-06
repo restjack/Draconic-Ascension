@@ -20,6 +20,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -80,7 +81,11 @@ public final class Sensors {
     }
 
     public static void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, SensorConfig.SPEC, MODID + "-sensor.toml");
+        // SERVER (issue #9): synced to every player, so tooltips show the server's ranges. Same file in config/.
+        container.registerConfig(ModConfig.Type.SERVER, SensorConfig.SPEC, MODID + "-sensor.toml");
+        modBus.addListener(ModConfigEvent.Loading.class, SensorConfig::onConfig);
+        modBus.addListener(ModConfigEvent.Reloading.class, SensorConfig::onConfig);
+        modBus.addListener(ModConfigEvent.Unloading.class, SensorConfig::onUnload);
         dev.restjack.draconicascension.DraconicAscension.aliasRenamed(BLOCKS); // old ids from the rename table
         dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         BLOCKS.register(modBus);

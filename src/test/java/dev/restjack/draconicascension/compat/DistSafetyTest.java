@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class DistSafetyTest {
     private static final Path SRC = Path.of("src/main/java/dev/restjack/draconicascension");
-    private static final List<String> PACKAGES = List.of("generator", "grinder", "celestial", "drakegear", "respawn");
+    private static final List<String> PACKAGES = List.of("generator", "grinder", "celestial", "drakegear", "respawn", "sensor");
     private static final Pattern CLIENT = Pattern.compile("net\\.minecraft\\.client\\.|draconicascension\\.\\w+\\.client\\.|Minecraft\\.getInstance");
 
     @Test
