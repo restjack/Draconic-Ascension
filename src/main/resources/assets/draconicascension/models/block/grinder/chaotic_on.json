@@ -1,0 +1,126 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "draconicascension:block/grinder/chaotic_side",
+    "front": "draconicascension:block/grinder/chaotic_front",
+    "top": "draconicascension:block/grinder/chaotic_top",
+    "eyes": "draconicascension:block/grinder/chaotic_eyes",
+    "wside": "draconicascension:block/field_crystal_side_chaotic",
+    "wtop": "draconicascension:block/field_crystal_top_chaotic",
+    "bottom": "draconicascension:block/crystal_bottom_chaotic",
+    "particle": "draconicascension:block/grinder/chaotic_side"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#wtop"
+        },
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        5,
+        1
+      ],
+      "to": [
+        15,
+        15,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        5,
+        0.9
+      ],
+      "to": [
+        14,
+        11,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#eyes"
+        }
+      },
+      "light_emission": 15
+    }
+  ]
+}

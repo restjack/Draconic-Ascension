@@ -20,9 +20,12 @@ import java.util.List;
 
 import static dev.restjack.draconicascension.celestial.CelestialLogic.*;
 
-/** Celestial Manipulator, Wyvern / Draconic / Chaotic: DE's model on a tier plinth. The placer becomes the owner. */
+/**
+ * Celestial Manipulator, Wyvern / Draconic / Chaotic: DA's model (the crystals' tier slab, four posts and a ring around
+ * a tier orb). The placer becomes the owner.
+ */
 public class CelestialBlock extends EntityBlockBCore {
-    private static final VoxelShape SHAPE = Block.box(0.5, 0, 0.5, 15.5, 8.6, 15.5);
+    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 16, 16);
     public final int tier;
 
     public CelestialBlock(Properties properties, int tier) {

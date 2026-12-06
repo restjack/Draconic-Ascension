@@ -1,83 +1,34 @@
 {
-  "multipart": [
-    {
-      "apply": {
-        "model": "draconicevolution:block/generator/generator"
-      },
-      "when": {
-        "facing": "north"
-      }
+  "variants": {
+    "active=false,facing=north": {
+      "model": "draconicascension:block/generator/wyvern"
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/generator/generator_flame"
-      },
-      "when": {
-        "active": "true",
-        "facing": "north"
-      }
+    "active=true,facing=north": {
+      "model": "draconicascension:block/generator/wyvern_on"
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/generator/generator",
-        "y": 180
-      },
-      "when": {
-        "facing": "south"
-      }
+    "active=false,facing=south": {
+      "model": "draconicascension:block/generator/wyvern",
+      "y": 180
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/generator/generator_flame",
-        "y": 180
-      },
-      "when": {
-        "active": "true",
-        "facing": "south"
-      }
+    "active=true,facing=south": {
+      "model": "draconicascension:block/generator/wyvern_on",
+      "y": 180
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/generator/generator",
-        "y": 270
-      },
-      "when": {
-        "facing": "west"
-      }
+    "active=false,facing=west": {
+      "model": "draconicascension:block/generator/wyvern",
+      "y": 270
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/generator/generator_flame",
-        "y": 270
-      },
-      "when": {
-        "active": "true",
-        "facing": "west"
-      }
+    "active=true,facing=west": {
+      "model": "draconicascension:block/generator/wyvern_on",
+      "y": 270
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/generator/generator",
-        "y": 90
-      },
-      "when": {
-        "facing": "east"
-      }
+    "active=false,facing=east": {
+      "model": "draconicascension:block/generator/wyvern",
+      "y": 90
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/generator/generator_flame",
-        "y": 90
-      },
-      "when": {
-        "active": "true",
-        "facing": "east"
-      }
-    },
-    {
-      "apply": {
-        "model": "draconicascension:block/generator/wyvern_band"
-      }
+    "active=true,facing=east": {
+      "model": "draconicascension:block/generator/wyvern_on",
+      "y": 90
     }
-  ]
+  }
 }

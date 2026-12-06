@@ -1,83 +1,34 @@
 {
-  "multipart": [
-    {
-      "apply": {
-        "model": "draconicevolution:block/grinder/grinder"
-      },
-      "when": {
-        "facing": "north"
-      }
+  "variants": {
+    "active=false,facing=north": {
+      "model": "draconicascension:block/grinder/chaotic"
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/grinder/grinder_eyes"
-      },
-      "when": {
-        "active": "true",
-        "facing": "north"
-      }
+    "active=true,facing=north": {
+      "model": "draconicascension:block/grinder/chaotic_on"
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/grinder/grinder",
-        "y": 180
-      },
-      "when": {
-        "facing": "south"
-      }
+    "active=false,facing=south": {
+      "model": "draconicascension:block/grinder/chaotic",
+      "y": 180
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/grinder/grinder_eyes",
-        "y": 180
-      },
-      "when": {
-        "active": "true",
-        "facing": "south"
-      }
+    "active=true,facing=south": {
+      "model": "draconicascension:block/grinder/chaotic_on",
+      "y": 180
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/grinder/grinder",
-        "y": 270
-      },
-      "when": {
-        "facing": "west"
-      }
+    "active=false,facing=west": {
+      "model": "draconicascension:block/grinder/chaotic",
+      "y": 270
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/grinder/grinder_eyes",
-        "y": 270
-      },
-      "when": {
-        "active": "true",
-        "facing": "west"
-      }
+    "active=true,facing=west": {
+      "model": "draconicascension:block/grinder/chaotic_on",
+      "y": 270
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/grinder/grinder",
-        "y": 90
-      },
-      "when": {
-        "facing": "east"
-      }
+    "active=false,facing=east": {
+      "model": "draconicascension:block/grinder/chaotic",
+      "y": 90
     },
-    {
-      "apply": {
-        "model": "draconicevolution:block/grinder/grinder_eyes",
-        "y": 90
-      },
-      "when": {
-        "active": "true",
-        "facing": "east"
-      }
-    },
-    {
-      "apply": {
-        "model": "draconicascension:block/grinder/chaotic_band"
-      }
+    "active=true,facing=east": {
+      "model": "draconicascension:block/grinder/chaotic_on",
+      "y": 90
     }
-  ]
+  }
 }

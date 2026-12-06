@@ -43,8 +43,7 @@ lines starting `Screen export` or `Shape export`) says which shot or model faile
 | Name | What |
 |---|---|
 | `rift_crystal` | Draconic Rift Crystal, online, flow 5, with the portal plane per frame and the beam |
-| `compact_generator` | Compact Generator fan at Normal speed (the block itself is a plain model) |
-| `mob_grinder` | Draconic Mob Grinder: fan at full speed, swords striking a sample mob 2 blocks out; kill zone in `area` |
+| `mob_grinder` | Draconic Mob Grinder: swords striking a sample mob 2 blocks out; kill zone in `area` (the body is a plain model) |
 | `dislocator_pedestal_drake`, `_wyvern`, `_draconic`, `_chaotic` | Dislocator Pedestal (job 14): the orb, claw tips and beams, gauge bar, floor ring and spot markers, filling, idle, default circle (the stepped body is a plain model; the decorative Dislocator and the halo are Draconic's art and left out) |
 | `dislocator_pedestal_draconic_active` | Draconic Dislocator Pedestal with a portal open |
 | `dislocator_pedestal_portal_drake`, `_wyvern`, `_draconic`, `_chaotic` | A Riftglass portal pane at the tier's default width, loading (swirl, no picture), facing +z; 48 frames (the swirl's cycle). Drawn with one fixed vertex layout: the swirl is still (its second layer doesn't scroll; uv and colour are frame 0's), only the loading band sweeps up; a band half at the pane's end is a zero-height quad |
@@ -59,15 +58,14 @@ Every model is 200 frames at 1 tick each (10 s) unless it says otherwise; the lo
   vertex count, uv and colour per vertex), any per-frame arrays (`portalMatrix` for the Rift Crystal), then the rest
   (`portalRadius` and `beam` for the Rift Crystal).
 - The Rift Crystal files keep the exact format the viewer page already reads.
-- The generator's UVs are 0..1 on `generator_2.png`; the file names that texture (`texture`) and gives the fan speed of
-  every mode (`fanSpeed`, radians a tick).
+- The grinder's swords are UVs 0..1 on `sword_draconic.png` (Draconic Ascension's own texture).
 
 ## Licence: what may go on the public site
 
-- **Not public:** `compact_generator`, `mob_grinder` and `rift_crystal` contain Draconic Evolution's models (and the
-  generator's uses its texture). Draconic Evolution's licence does not allow publishing them: use these files in the
-  private viewer only. The public viewer keeps its stand-ins.
-- **Public is fine:** the `dislocator_pedestal_*` files are all Draconic Ascension's own geometry.
+- **Not public:** `rift_crystal` contains Draconic Evolution's models. Draconic Evolution's licence does not allow
+  publishing them: use it in the private viewer only. The public viewer keeps its stand-ins.
+- **Public is fine:** `mob_grinder` (since issue #70 its swords are Draconic Ascension's own) and the
+  `dislocator_pedestal_*` files are all Draconic Ascension's own geometry.
 
 ## Screen export files
 

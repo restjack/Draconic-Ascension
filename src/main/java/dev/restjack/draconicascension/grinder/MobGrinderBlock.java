@@ -20,8 +20,8 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * Mob Grinder tier block: Draconic Evolution's grinder body with a tier band. Same block states as DE's grinder
- * (facing, active), so DE's model and glowing eyes are reused as they are. Faces the player who places it; the kill
+ * Mob Grinder tier block. DA's model: the crystals' tier slab under a steel body whose eyes light while it runs
+ * (facing, active). Faces the player who places it; the kill
  * zone is in front of its face.
  */
 public class MobGrinderBlock extends EntityBlockBCore {

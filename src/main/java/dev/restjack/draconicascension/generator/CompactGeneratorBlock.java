@@ -19,8 +19,8 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import java.util.List;
 
 /**
- * Compact Generator: Draconic Evolution's generator body with a tier band, one block entity type for all four tiers.
- * Same block states as DE's generator (facing, active), so DE's model and flame are reused as they are.
+ * Compact Generator, one block entity type for all four tiers. DA's model: the crystals' tier slab under a steel
+ * furnace; facing turns it, active lights the fire.
  */
 public class CompactGeneratorBlock extends EntityBlockBCore {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;

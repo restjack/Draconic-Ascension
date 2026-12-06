@@ -61,7 +61,6 @@ public final class ShapeExport {
 
     private static final String[] SOURCES = {
             "dev.restjack.draconicascension.rift.client.RiftShapes",
-            "dev.restjack.draconicascension.generator.client.GeneratorShapes",
             "dev.restjack.draconicascension.grinder.client.GrinderShapes",
             "dev.restjack.draconicascension.pedestal.client.PedestalShapes",
     };

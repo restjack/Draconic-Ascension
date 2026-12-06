@@ -120,9 +120,9 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     private int coolDown;
     private int lastComparator = -1;
 
-    /** Client: two swords flying at targets, and the fan. */
+    /** Client: two swords flying at targets. */
     public Entity targetA, targetB;
-    public float animA = 1F, animB = 1F, fanAngle, fanSpeed, areaShown;
+    public float animA = 1F, animB = 1F, areaShown;
     private boolean flip;
 
     public MobGrinderTile(BlockPos pos, BlockState state) {
@@ -312,8 +312,6 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         else targetA = null;
         if (animB < 1) animB = Math.min(1, animB + animSpeed());
         else targetB = null;
-        fanAngle += fanSpeed;
-        fanSpeed = active.get() ? Math.min(fanSpeed + 0.03F, 1F) : Math.max(fanSpeed - 0.08F, 0F);
         float want = showArea.get() ? size.get() : 0.5F;
         areaShown += (want - areaShown) * 0.15F;
     }

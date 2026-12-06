@@ -1,14 +1,7 @@
 {
-  "multipart": [
-    {
-      "apply": {
-        "model": "draconicevolution:block/celestial_manipulator"
-      }
-    },
-    {
-      "apply": {
-        "model": "draconicascension:block/celestial/wyvern_plinth"
-      }
+  "variants": {
+    "": {
+      "model": "draconicascension:block/celestial/wyvern"
     }
-  ]
+  }
 }

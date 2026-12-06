@@ -13,8 +13,8 @@ import net.minecraft.core.Direction;
 import java.util.List;
 
 /**
- * Shape export source (see {@link ShapeExport}): the Draconic Mob Grinder's fan and two swords (Draconic Evolution's
- * models, so private viewer only), facing north, fan at full speed, the swords taking turns to strike one sample mob
+ * Shape export source (see {@link ShapeExport}): the Draconic Mob Grinder's two swords (DA's own, UVs 0..1 on
+ * {@code sword_draconic.png}), facing north, the swords taking turns to strike one sample mob
  * 2 blocks out at the Draconic strike interval (default config). The kill zone at the tier's largest size goes in the
  * meta as {@code area} (block corners, the grinder at 0, 0, 0).
  */
@@ -47,7 +47,6 @@ public final class GrinderShapes {
             meta.addProperty("tier", TIER);
             meta.addProperty("facing", FACING.getSerializedName());
             meta.addProperty("interval", interval);
-            meta.addProperty("fanSpeed", 1F);
             JsonArray target = new JsonArray();
             target.add(TARGET.x);
             target.add(TARGET.y);
@@ -66,9 +65,8 @@ public final class GrinderShapes {
             float a = ShapeWriter.strikeAnim(frame, interval, 0, speed), b = ShapeWriter.strikeAnim(frame, interval, 1, speed);
             PoseStack.Pose pose = new PoseStack().last();
             // a finished animation drops its target (MobGrinderTile.clientTick): the sword rests
-            GrinderRenderer.swords(pose, buffers.getBuffer(GrinderRenderer.SWORD), LIGHT, FACING, CENTRE.copy(),
+            GrinderRenderer.swords(pose, buffers.getBuffer(GrinderRenderer.sword(TIER)), LIGHT, FACING, CENTRE.copy(),
                     a < 1 ? TARGET.copy() : null, a, b < 1 ? TARGET.copy() : null, b);
-            GrinderRenderer.fan(pose, buffers.getBuffer(GrinderRenderer.FAN), LIGHT, FACING, frame * 1.0);
         }
     }
 }
