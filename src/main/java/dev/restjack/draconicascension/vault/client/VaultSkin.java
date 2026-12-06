@@ -6,7 +6,7 @@ import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.vault.VaultLayout;
 import dev.restjack.draconicascension.vault.VaultLogic;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.data.AtlasIds;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -66,7 +66,8 @@ public final class VaultSkin {
     private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button"),
             BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted"),
             FIELD = Identifier.withDefaultNamespace("widget/text_field"), FIELD_FOCUS = Identifier.withDefaultNamespace("widget/text_field_highlighted");
-    private static final Material SLOT = Material.fromAtlas(AtlasIds.GUI, "minecraft:container/slot");
+    /** From the GUI sprite atlas by its texture path: AtlasManager looks atlases up by texture, not by the "minecraft:gui" id. */
+    private static final Material SLOT = Material.fromAtlas(Sheets.GUI_SHEET, "minecraft:container/slot");
 
     /** A region of the chest background (256x256 in vanilla; a bigger pack texture scales with it), stretched. */
     private static void chest(GuiRender r, double x, double y, double w, double h, int u, int v, int uw, int vh) {
