@@ -130,6 +130,27 @@ def gem(tier):
     return im
 
 
+def facet(tier):
+    """Crystal faces: vertical facets (light edge, mid, dark) and a paler tip."""
+    a = TIERS[tier]
+    im = blank()
+    for y in range(16):
+        for x in range(16):
+            k = (0.6 + 0.4 * (1 - y / 15)) if y > 2 else 1.0
+            c = (mix(a, WHITE, 0.55), a, mix(a, (0, 0, 0), 0.35))[x % 3]
+            im.putpixel((x, y), G(mix(c, WHITE, 0.25) if y < 2 else c, k if x % 3 else 1))
+    return im
+
+
+def shard(x, y, z, w, h, lx, lz, tex):
+    """A pointed crystal: body, a narrower neck pushed by the lean, a 1 px tip pushed further."""
+    body = h - 4
+    n = max(1, w - 1)
+    return [(x, y, z, w, body, w, tex, tex),
+            (x + (w - n) // 2 + lx * (w > 2), y + body, z + (w - n) // 2 + lz * (w > 2), n, 2, n, tex, tex),
+            (x + w // 2 - (w % 2 == 0) + lx * (w > 2), y + body + 2, z + w // 2 - (w % 2 == 0) + lz * (w > 2), 1, 2, 1, tex, tex)]
+
+
 def solid(c):
     im = blank()
     rect(im, 0, 0, 15, 15, c)
@@ -317,8 +338,14 @@ def light_boxes(s, tier):
     if s == "A":
         return [(5, 0, 5, 6, 1, 6, st, st), (7, 1, 7, 2, 6, 2, gr, gr), (6, 7, 6, 4, 5, 4, g, g), (7, 12, 7, 2, 2, 2, g, g)]
     if s == "B":
-        return [(3, 0, 3, 10, 2, 10, noise(GRAPH, "pl"), band), (5, 2, 6, 3, 8, 3, g, g), (9, 2, 5, 2, 5, 2, g, g),
-                (7, 2, 10, 2, 4, 2, g, g), (6, 10, 7, 1, 2, 1, g, g)]
+        f = facet(tier)
+        band = strip(12, 2, {0: C(TIERS[tier], 0.9)}, "band")
+        out = [(2, 0, 2, 12, 2, 12, noise(GRAPH, "pl"), band)]
+        # (x, z, width, height, lean): tall centre shard, smaller ones leaning out
+        for x, z, w, h, (lx, lz) in ((6, 6, 4, 12, (0, 0)), (3, 4, 3, 9, (-1, -1)), (9, 8, 3, 8, (1, 1)),
+                                     (4, 10, 2, 6, (-1, 1)), (10, 3, 2, 7, (1, -1))):
+            out += shard(x, 2, z, w, h, lx, lz, f)
+        return out
     return [(4, 0, 4, 8, 1, 8, st, st), (4, 9, 4, 8, 1, 8, st, st)] + \
         [(x, 1, z, 1, 8, 1, st, st) for x in (4, 11) for z in (4, 11)] + \
         [(6, 2, 6, 4, 6, 4, g, g), (7, 10, 7, 2, 1, 2, st, st)]
@@ -894,11 +921,17 @@ def light_icon(tier, s):
             rect(im, 8 - w // 2 - 1, y, 7 + w // 2, y, G(a, 0.9 if y > 4 else 1))
         im.putpixel((7, 3), G(mix(a, WHITE, 0.6)))
     elif s == "B":
-        rect(im, 2, 13, 13, 15, C(GBASE, 1.2))
-        rect(im, 2, 14, 13, 14, C(a, 0.9))
-        for x0, y0, w in ((4, 3, 3), (9, 6, 2), (7, 8, 2)):
-            rect(im, x0, y0, x0 + w - 1, 12, G(a, 0.9))
-            im.putpixel((x0, y0 + 1), G(mix(a, WHITE, 0.6)))
+        rect(im, 1, 13, 14, 15, C(GBASE, 1.2))
+        rect(im, 1, 14, 14, 14, C(a, 0.9))
+        for cx, top, half, lean in ((7, 1, 2, 0), (4, 5, 1, -1), (11, 6, 1, 1), (2, 9, 1, -1), (13, 9, 1, 1)):
+            for y in range(top, 13):
+                t = min(1.0, (y - top) / 3)  # pointed: widens over the first 3 rows
+                hw = max(0, round(half * t))
+                sx = cx + round(lean * (1 - (y - top) / (13 - top)) * 2)
+                for x in range(sx - hw, sx + hw + 1):
+                    c = mix(a, WHITE, 0.5) if x < sx else a if x == sx else mix(a, (0, 0, 0), 0.35)
+                    im.putpixel((x, y), G(c))
+                im.putpixel((sx - hw - 1 if hw else sx, y), C(EDGE)) if hw and sx - hw - 1 >= 0 else None
     else:
         ring(im, 3, 2, 12, 14, C(STEEL[1]))
         rect(im, 4, 2, 11, 2, C(STEEL[3]))
