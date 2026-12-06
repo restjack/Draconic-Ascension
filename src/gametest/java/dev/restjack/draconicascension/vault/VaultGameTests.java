@@ -65,6 +65,7 @@ public final class VaultGameTests {
                 new DAGameTests.Test("vault_hopper_both_export_off", air, 600, h -> hopper(h, VaultLogic.BOTH, true)),
                 new DAGameTests.Test("vault_comparator", air, 400, VaultGameTests::comparator),
                 new DAGameTests.Test("vault_break_drop_replace", air, 100, VaultGameTests::breakDropReplace),
+                new DAGameTests.Test("vault_set_by_command_opens", air, 100, VaultGameTests::setByCommandOpens),
                 new DAGameTests.Test("vault_rekey_moves_no_items", air, 100, VaultGameTests::rekey),
                 new DAGameTests.Test("vault_sort_keeps_items", air, 100, VaultGameTests::sort),
                 new DAGameTests.Test("vault_random_insert_extract", air, 100, VaultGameTests::randomOps),
@@ -290,6 +291,19 @@ public final class VaultGameTests {
      * (an orphan while no vault is placed). Place the dropped vault elsewhere: same channel and key, same items, one
      * member again (not an orphan).
      */
+    /** A vault set with /setblock (no player placed it) opens on the first click, on the Public white channel. */
+    static void setByCommandOpens(GameTestHelper h) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        h.setBlock(pos, RiftVaults.BLOCKS.get(VaultLogic.DRAKE).get());
+        VaultTile t = h.getBlockEntity(pos, VaultTile.class);
+        h.assertTrue(t.key() == null, "a vault set by command starts with no key");
+        ServerPlayer p = player(h);
+        t.open(p);
+        h.assertTrue(t.key() != null && t.channelId() != null, "the first open gave the vault a channel");
+        h.assertValueEqual(t.key().scope(), VaultKey.Scope.PUBLIC, "scope of a vault no player placed");
+        h.succeed();
+    }
+
     static void breakDropReplace(GameTestHelper h) {
         ServerPlayer p = player(h);
         MinecraftServer s = server(h);
