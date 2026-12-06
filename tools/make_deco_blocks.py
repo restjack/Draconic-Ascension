@@ -371,10 +371,11 @@ def light(t):
     i = ids(t)["light"]
     a = M.TIERS[t]
     facet = M.facet(t)
-    lit = save_png(facet, f"cluster_{t}")
+    crystal = crystal_tex(t)
+    lit = save_png(crystal, f"cluster_{t}")
     # the unlit cluster: same facets at a third of the brightness
-    off_img = facet.copy()
-    off_img.putdata([(r // 3 + 10, g // 3 + 10, b // 3 + 14, 255) for (r, g, b, _a) in facet.get_flattened_data()])
+    off_img = crystal.copy()
+    off_img.putdata([(r // 3 + 10, g // 3 + 10, b // 3 + 14, 255) for (r, g, b, _a) in crystal.get_flattened_data()])
     off = save_png(off_img, f"cluster_off_{t}")
     side = M.noise(M.GRAPH, "pl")
     M.rect(side, 0, 14, 15, 14, M.C(a, 0.9))  # a plate side samples rows 14-15 (y 0-2)
@@ -387,7 +388,7 @@ def light(t):
         for x, z, w, h, (lx, lz) in ((6, 6, 4, 12, (0, 0)), (3, 4, 3, 9, (-1, -1)), (9, 8, 3, 8, (1, 1)),
                                      (4, 10, 2, 6, (-1, 1)), (10, 3, 2, 7, (1, -1))):
             for (bx, by, bz, bw, bh, bd, *_r) in M.shard(x, 2, z, w, h, lx, lz, facet):
-                els.append(el((bx, by, bz), (bx + bw, by + bh, bz + bd), "#crystal", emit=emit))
+                els.append(crystal_el((bx, by, bz), (bx + bw, by + bh, bz + bd), emit))
         models[state] = model(f"{i}_{state}" if state == "off" else i,
                               {"crystal": tex, "plate": plate, "plate_side": band, "particle": tex}, els)
     variants = {}
@@ -403,7 +404,7 @@ def light(t):
     # the inverted light: same models, dark until it gets a signal; its item shows the dark look to tell them apart
     v = ids(t)["inv_light"]
     blockstate(v, {"variants": {k: {**m, "model": models["off" if m["model"] == models["lit"] else "lit"]} for k, m in variants.items()}})
-    inverted(v, models["off"], i)
+    inverted(v, models["off"], i)  # placed with no signal it is dark
 
 
 def inverted(v, item_model, plain):
@@ -413,6 +414,35 @@ def inverted(v, item_model, plain):
     tag("block", "mineable/pickaxe", v)
     shapeless(v, [f"{MOD}:{plain}", "minecraft:redstone_torch"], v)
     shapeless(f"{plain}_from_{v}", [f"{MOD}:{v}"], plain)
+
+
+# crystal texture: a column band per face width (1-4 px), so every face of a shard reads as one facet with a light
+# left edge and a dark right edge; rows brighten towards the top; columns 12-15 are the pale tops.
+CRYSTAL_COLS = {1: (0, ["m"]), 2: (1, ["l", "d"]), 3: (3, ["l", "m", "d"]), 4: (6, ["l", "m", "m", "d"])}
+
+
+def crystal_tex(t):
+    a = M.TIERS[t]
+    tone = {"l": M.mix(a, M.WHITE, 0.3), "m": a, "d": M.mix(a, (0, 0, 0), 0.3)}
+    im = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        k = 1.0 - 0.3 * max(0, y - 2) / 13  # 1 at the top rows, 0.7 at the bottom
+        for start, cols in CRYSTAL_COLS.values():
+            for j, c in enumerate(cols):
+                im.putpixel((start + j, y), M.C(tone[c], k))
+        for x in range(12, 16):
+            im.putpixel((x, y), M.C(M.mix(a, M.WHITE, 0.4)))
+    return im
+
+
+def crystal_el(frm, to, emit):
+    """A shard box: sides take the band for their width at their real height, top and bottom the pale tip colour."""
+    e = el(frm, to, "#crystal", emit=emit)
+    w = to[0] - frm[0]
+    start = CRYSTAL_COLS[w][0]
+    for f, face in e["faces"].items():
+        face["uv"] = [12, 0, 16, 4] if f in ("up", "down") else [start, 16 - to[1], start + w, 16 - frm[1]]
+    return e
 
 
 def lamp(t):
@@ -425,14 +455,14 @@ def lamp(t):
                 [el((0, 0, 0), (16, 16, 16), "#base", cull=True), el((0, 0, 0), (16, 16, 16), "#glow", emit=15, cull=True)])
     unlit = model(i, {"all": off}, parent="minecraft:block/cube_all")
     blockstate(i, {"variants": {"lit=false": {"model": unlit}, "lit=true": {"model": lit}}})
-    item(i, lit)
+    item(i, unlit)  # placed with no signal it is off
     loot(i)
     tag("block", "mineable/pickaxe", i)
     shapeless(i, ["minecraft:redstone_lamp", MATERIAL[t]], i)
     # the inverted lamp: lit while it gets no signal (LIT still means "powered", so the models swap)
     v = ids(t)["inv_lamp"]
     blockstate(v, {"variants": {"lit=false": {"model": lit}, "lit=true": {"model": unlit}}})
-    inverted(v, unlit, i)
+    inverted(v, lit, i)  # placed with no signal it is on
 
 
 def lantern(t):
