@@ -378,6 +378,20 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
     - Fixed: a Mob Grinder config reload could run before the config was loaded.
     - Drake gear has our own art: icons, bow drawing frames, and the held and worn 3D model skins (graphite and
       Drake blue), made by `tools/make_drake_gear_art.py`. The old recoloured Wyvern icons are gone.
+  - Teams: every owned block uses one Personal / Team / Public rule (FTB Teams, a scoreboard team or `/rift party`),
+    one "This belongs to <owner>'s team." line, ops always allowed. Wording: Private is now Personal; the charger's
+    Only mine / My team / Anyone is Personal / Team / Public; Celestial's Owner lock is Team lock. New optional
+    `protectOwnedBlocks` in `config/draconicascension-teams.toml` (off): only the owner, their team or an op can
+    break or wrench an owned block.
+  - New: a Draconic Ascension advancement tab with 10 milestones; each loads only when its feature is on.
+  - New: a "Draconic Ascension" section in Draconic's guide (GuideME and Patchouli), one page per Draconic section.
+  - New tiered block bases (our own art) for crystals, Compact Energy Core, Rift Magnet, Rift Charger, Sensor and
+    Vaults, made by `tools/make_block_bases.py`.
+  - New, off by default (`decorative`): 84 decorative blocks in four tiers (stone set, rune stone, energy trim, crystal
+    fences, gates and walls, crystal lights, Rift lamps, lanterns, trophy pedestal; inverted lights and lamps).
+  - Still off, now at 75%: Injector Upgrade Kits (adventure mode can't upgrade; the client no longer swings on a
+    refused kit), Soulbound (fake players skipped), Looting modules (GameTests and quests), Draconic Sensor (team
+    privacy on screen and in Jade, "offline" alert on unload, a channel with no loaded member reads 0, server config).
   - Config path: NeoForge 26.1 keeps server configs in the instance's `config/` folder
     (`config/draconicascension-*.toml`), not only in `<world>/serverconfig/` (a copy there still overrides it for that
     world). The README and the five features' guide pages and config comments now say so.
