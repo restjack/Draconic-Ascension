@@ -1,0 +1,31 @@
+---
+navigation:
+  title: "Machines: what DA adds"
+  parent: draconic_ascension/index.md
+  icon: draconicascension:draconic_mob_grinder
+  position: 5
+---
+
+# Machines: what DA adds
+
+What Draconic Ascension adds to Draconic's **Machines** section, and what it changes there. "Switch" is the key in the `[features]` section of `config/draconicascension-common.toml`.
+
+## Added
+
+| Block or item | Tiers | What it does | Switch |
+|---|---|---|---|
+| [Mob Grinder Tiers](../machines/mob_grinder_tiers.md) | Wyvern, Draconic, Chaotic | Bigger zone, Looting, faster kills, a bigger XP tank | `mobGrinder` (on) |
+| [Celestial Manipulator Tiers](../machines/celestial_tiers.md) | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
+| [Draconic Sensor](../machines/draconic_sensor.md) | Drake to Chaotic | Redstone from weather, time, mobs, items or energy | `sensor` (**off**) |
+| [Vaults](../machines/rift_vault.md), Rift Tablet, Rift Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
+
+The vault page also covers the Rift Colour Key, the Vault Upgrade Kits and the upgrade cards.
+
+## Changes to Draconic
+
+- Draconic's own Mob Grinder and Celestial Manipulator work as before. They are the first tier: fusion turns them into the Wyvern tier, and the grinder keeps its XP, filter and weapon.
+- Draconic's Rain Sensor and Entity Detectors are unchanged. The Draconic Sensor is made from them.
+
+## Off by default
+
+The Draconic Sensor (switch `sensor`; the Chaotic one also needs `rift`).
