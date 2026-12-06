@@ -327,17 +327,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     }
 
     /** Every frame: JEI's search and ours follow each other; a new server message becomes a pop-up. */
-    private int frames;
-
     private void sync() {
-        if (++frames == 40) {
-            try {
-                var d = VaultJeiBridge.describe;
-                if (d != null) dev.restjack.draconicascension.DraconicAscension.LOG.info("[vault-jei] {}", d.apply(Minecraft.getInstance().screen));
-            } catch (RuntimeException e) {
-                dev.restjack.draconicascension.DraconicAscension.LOG.info("[vault-jei] failed", e);
-            }
-        }
         String jei = VaultJeiBridge.jeiText();
         if (jei != null) {
             String both = VaultJeiBridge.sync(query, jei, lastSynced);
