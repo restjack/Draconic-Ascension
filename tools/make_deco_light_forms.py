@@ -51,6 +51,21 @@ def blk(wx, wy, wz, cy=10, rot=None):
     return [V.box((CX - wx / 2, cy - wy / 2, CZ - wz / 2), (CX + wx / 2, cy + wy / 2, CZ + wz / 2), "crystal", True, rot)]
 
 
+def rhombic_dodecahedron(R=3.5, cy=10):
+    """The chart's (rhombic) dodecahedron: three square prisms, each turned 45 degrees about its own axis (x, y, z) so
+    it shows a diamond end, all 2R long. Their union keeps the twelve rhombic faces flat (no stair steps) and gives the
+    six-sided outline of the chart's drawing. Each face is one tone (the band's middle column), shaded by its angle."""
+    s, o = R * 2 ** 0.5, (CX, cy, CZ)
+    L = 2 * R
+    els = [V.box((CX - L / 2, cy - s / 2, CZ - s / 2), (CX + L / 2, cy + s / 2, CZ + s / 2), "crystal", True, ("x", 45, o)),
+           V.box((CX - s / 2, cy - s / 2, CZ - L / 2), (CX + s / 2, cy + s / 2, CZ + L / 2), "crystal", True, ("z", 45, o)),
+           V.box((CX - s / 2, cy - L / 2, CZ - s / 2), (CX + s / 2, cy + L / 2, CZ + s / 2), "crystal", True, ("y", 45, o))]
+    for e in els:
+        for f in e["faces"].values():
+            f.update(uv=[12, 2, 13, 12], texture="#crystal")
+    return els
+
+
 SQ, DI, OCT, DODEC = (0,), (45,), (0, 45), (0, 22.5, -22.5)
 OCT2 = (22.5, -22.5)  # an octagon turned half a step
 
@@ -70,7 +85,7 @@ FORMS = [
     ("tetragonal disphenoid", "a wedge that turns as it rises", lambda: stack(5.5, [(6, 1), (5, 2), (4, 3), (3, 4), (2, 5), (1, 6)], SQ, 1.5)),
     ("cube", "a cube", lambda: blk(5, 5, 5, 10)),
     ("octahedron", "two square pyramids base to base", lambda: stack(5.5, [1, 2, 3, 4, 5, 4, 3, 2, 1], SQ)),
-    ("dodecahedron", "twelve rhombic faces: a round gem", lambda: stack(6, [2, 4, 5, 5, 5, 4, 2], OCT)),
+    ("dodecahedron", "twelve rhombic faces: three crossed diamond prisms, 3 elements", rhombic_dodecahedron),
     ("tetrahexahedron", "a cube with a low pyramid on every face", lambda: blk(4, 4, 4, 10) + blk(2, 6, 2) + blk(6, 2, 2) + blk(2, 2, 6)),
     ("trapezohedron", "24 kite faces: a twisted ball", lambda: stack(6, [(2, 2, SQ), (4, 4, DI), (5, 5, SQ), (5, 5, DI), (5, 5, SQ), (4, 4, DI), (2, 2, SQ)])),
     ("trisoctahedron", "an octahedron with a low pyramid on each face", lambda: stack(5.5, [1, 3, 4, 5, 6, 5, 4, 3, 1], OCT)),
