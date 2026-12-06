@@ -53,6 +53,9 @@ final class VaultSettingsPage {
     /** The filter's 18 boxes as last drawn (absolute), for JEI's drag targets. */
     private final List<double[]> filterBoxes = new ArrayList<>();
     private long resetAsked;
+    /** Colours picked on this page but not applied yet (null: none), and the inlay whose palette is open (-1: none). */
+    private int[] pending;
+    private int palette = -1;
     /** Copied settings (this computer only, until the game closes): sides and filter. */
     private static int[] clipSides;
     private static VaultFilter clipFilter;
@@ -140,10 +143,29 @@ final class VaultSettingsPage {
         s.show(tr("side.set", sideName(rel), modeName(to, false)));
     }
 
-    private void sendColour(int inlay, boolean back) {
-        int to = Math.floorMod(s.colour(inlay) + (back ? -1 : 1), VaultKey.COLOURS);
-        s.menu.sendPacketToServer(VaultMenu.PKT_COLOUR, b -> b.writeByte(inlay).writeByte(to));
-        s.show(tr("colour.sent", inlay + 1, VaultNetwork.colourName(to)));
+    /** The colour inlay {@code i} shows on this page: the picked one, else the vault's. */
+    private int shownColour(int i) {
+        return pending != null ? pending[i] : s.colour(i);
+    }
+
+    /** Picks a colour without sending it: every change goes in one re-key when the player presses Apply. */
+    private void pick(int inlay, int colour, boolean all) {
+        if (pending == null) pending = new int[]{s.colour(0), s.colour(1), s.colour(2)};
+        if (all) java.util.Arrays.fill(pending, colour);
+        else pending[inlay] = colour;
+        if (pending[0] == s.colour(0) && pending[1] == s.colour(1) && pending[2] == s.colour(2)) pending = null;
+    }
+
+    private void applyColours() {
+        if (pending == null) return;
+        int[] c = pending.clone();
+        pending = null;
+        palette = -1;
+        VaultScreen.reopenSettingsUntil = System.currentTimeMillis() + 5000;
+        s.menu.sendPacketToServer(VaultMenu.PKT_COLOURS, b -> {
+            for (int v : c) b.writeByte(v);
+        });
+        s.show(tr("colours.sent", VaultNetwork.colourName(c[0]), VaultNetwork.colourName(c[1]), VaultNetwork.colourName(c[2])));
     }
 
     private void sendScope(int to) {
@@ -155,6 +177,7 @@ final class VaultSettingsPage {
             s.show(tr("scope.same", VaultNetwork.scopeName(VaultKey.Scope.of(to))));
             return;
         }
+        VaultScreen.reopenSettingsUntil = System.currentTimeMillis() + 5000;
         s.menu.sendPacketToServer(VaultMenu.PKT_SCOPE, b -> b.writeByte(to));
         s.show(tr("scope.sent", VaultNetwork.scopeName(VaultKey.Scope.of(to))));
     }
@@ -304,7 +327,8 @@ final class VaultSettingsPage {
         private void channelCard(double x, double w) {
             VaultMenu.View v = s.view();
             int noteLines = lines(r.font(), tr("settings.note"), (int) w - 14);
-            double top = card(x, w, 80 + noteLines * 10 + 4, "card.channel");
+            double po = palette >= 0 ? 28 : 0;
+            double top = card(x, w, 80 + po + noteLines * 10 + 4, "card.channel");
             double kx = x + 7, vx = x + 50;
             // name
             label("name", kx, top + 18);
@@ -314,21 +338,45 @@ final class VaultSettingsPage {
             nameW = w - 7 - setW - 4 - (vx - x);
             textBox(vx, top + 18, nameW);
             pill(vx + nameW + 4, top + 18, tr("name.set"), true, false, () -> List.of(tr("name.set"), tr("name.info").withStyle(ChatFormatting.GRAY)), b -> sendName());
-            // colours
+            // colours: click a swatch to open its palette; nothing changes until Apply
             label("colours", kx, top + 34);
             for (int i = 0; i < 3; i++) {
                 int inlay = i;
                 double sx = vx + i * 26;
-                boolean hv = hover(sx, top + 34, 22, 12);
-                r.borderRect(sx, top + 34, 22, 12, 1, VaultScreen.dyeRgb(s.colour(i)), hv ? VaultSkin.accent(s.tier()) : 0xFF373737);
+                boolean hv = hover(sx, top + 34, 22, 12), open = palette == i;
+                r.borderRect(sx, top + 34, 22, 12, 1, VaultScreen.dyeRgb(shownColour(i)), open || hv ? VaultSkin.accent(s.tier()) : 0xFF373737);
                 r.rect(sx + 1, top + 35, 20, 1, 0x50FFFFFF);
-                hit(sx, top + 34, 22, 12, () -> List.of(tr("colour", inlay + 1, VaultNetwork.colourName(s.colour(inlay))),
-                        tr("colour.info").withStyle(ChatFormatting.GRAY), tr("cycle").withStyle(ChatFormatting.DARK_GRAY)),
-                        b -> sendColour(inlay, b == 1 || Minecraft.getInstance().hasShiftDown()));
+                if (open) r.rect(sx + 9, top + 46, 4, 2, VaultSkin.accent(s.tier()));
+                hit(sx, top + 34, 22, 12, () -> List.of(tr("colour", inlay + 1, VaultNetwork.colourName(shownColour(inlay))),
+                        tr("colour.pick").withStyle(ChatFormatting.GRAY)), b -> palette = palette == inlay ? -1 : inlay);
             }
-            String names = VaultNetwork.colourName(v.c1()).getString() + " / " + VaultNetwork.colourName(v.c2()).getString() + " / "
-                    + VaultNetwork.colourName(v.c3()).getString();
-            r.drawString(fit(r.font(), names, (int) (x + w - 7 - (vx + 80))), vx + 80, top + 36, VaultSkin.dim(), false);
+            double ax = vx + 80;
+            if (pending != null) {
+                ax += pill(ax, top + 34, tr("colours.apply"), true, false, () -> List.of(tr("colours.apply"), tr("colours.apply.info").withStyle(ChatFormatting.GRAY)),
+                        b -> applyColours()) + 3;
+                pill(ax, top + 34, tr("colours.undo"), true, false, () -> List.of(tr("colours.undo")), b -> {
+                    pending = null;
+                    palette = -1;
+                });
+            } else {
+                String names = VaultNetwork.colourName(v.c1()).getString() + " / " + VaultNetwork.colourName(v.c2()).getString() + " / "
+                        + VaultNetwork.colourName(v.c3()).getString();
+                r.drawString(fit(r.font(), names, (int) (x + w - 7 - ax)), ax, top + 36, VaultSkin.dim(), false);
+            }
+            // the palette: 16 colours in two rows; shift-click sets all three inlays
+            if (palette >= 0) {
+                for (int c = 0; c < VaultKey.COLOURS; c++) {
+                    int colour = c;
+                    double px = vx + (c % 8) * 18, py = top + 49 + (c / 8) * 12;
+                    boolean hv = hover(px, py, 16, 10), on = shownColour(palette) == c;
+                    r.borderRect(px, py, 16, 10, 1, VaultScreen.dyeRgb(c), on ? 0xFFFFFFFF : hv ? VaultSkin.accent(s.tier()) : 0xFF373737);
+                    hit(px, py, 16, 10, () -> List.of(VaultNetwork.colourName(colour), tr("colour.palette.info").withStyle(ChatFormatting.GRAY)), b -> {
+                        pick(palette, colour, Minecraft.getInstance().hasShiftDown());
+                        palette = -1;
+                    });
+                }
+            }
+            top += po;
             // scope: one segmented control
             label("scope.label", kx, top + 50);
             double sx = vx;

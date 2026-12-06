@@ -81,6 +81,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     private VaultLogic.Grid grid = new VaultLogic.Grid(VaultLogic.COLUMNS, 1, 1);
     VaultLayout.Layout lay = VaultLayout.of(grid, 0, false, false);
     boolean settings;
+    /** Set when the settings page re-keys the vault: the screen the server opens next starts on the settings page. */
+    static long reopenSettingsUntil;
     boolean craft = VaultClientConfig.craft();
     /** Pin mode: a click on a vault slot pins or unpins it (the Pin button). */
     boolean pinMode;
@@ -173,6 +175,11 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         this.gui = gui;
         menu = access.getMenu();
         menu.craftShown = craft;
+        if (System.currentTimeMillis() < reopenSettingsUntil) {
+            reopenSettingsUntil = 0;
+            settings = true;
+            menu.gridHidden = true;
+        }
         layout();
         gui.onResize(this::layout);
         GuiElement<?> root = gui.getRoot();
@@ -320,7 +327,17 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     }
 
     /** Every frame: JEI's search and ours follow each other; a new server message becomes a pop-up. */
+    private int frames;
+
     private void sync() {
+        if (++frames == 40) {
+            try {
+                var d = VaultJeiBridge.describe;
+                if (d != null) dev.restjack.draconicascension.DraconicAscension.LOG.info("[vault-jei] {}", d.apply(Minecraft.getInstance().screen));
+            } catch (RuntimeException e) {
+                dev.restjack.draconicascension.DraconicAscension.LOG.info("[vault-jei] failed", e);
+            }
+        }
         String jei = VaultJeiBridge.jeiText();
         if (jei != null) {
             String both = VaultJeiBridge.sync(query, jei, lastSynced);
