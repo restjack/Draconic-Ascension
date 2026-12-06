@@ -75,4 +75,21 @@ class RiftTabletLogicTest {
         List<String> order = RiftTabletLogic.ordered(List.of(a, b, c, d)).stream().map(RiftTabletLogic.Pair::channel).toList();
         assertEquals(List.of("c", "b", "a", "d"), order, "favourites, then recent, then pair order");
     }
+
+    @Test
+    void lastOpened() {
+        var a = new RiftTabletLogic.Pair<>("a", true, 10, 0);
+        var b = new RiftTabletLogic.Pair<>("b", false, 50, 1);
+        var c = new RiftTabletLogic.Pair<>("c", false, 0, 2);
+        assertEquals("b", RiftTabletLogic.last(List.of(a, b, c)), "the last opened, favourite or not");
+        assertNull(RiftTabletLogic.last(List.of(c)), "never opened: show the list");
+        assertNull(RiftTabletLogic.last(List.<RiftTabletLogic.Pair<String>>of()));
+    }
+
+    @Test
+    void filter() {
+        assertTrue(RiftTabletLogic.shows("all", "public"));
+        assertTrue(RiftTabletLogic.shows("team", "team"));
+        assertFalse(RiftTabletLogic.shows("personal", "public"));
+    }
 }

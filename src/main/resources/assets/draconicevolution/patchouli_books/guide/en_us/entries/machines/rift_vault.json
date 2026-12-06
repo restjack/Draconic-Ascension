@@ -238,7 +238,7 @@
     {
       "type": "patchouli:text",
       "title": "Rift Tablet",
-      "text": "Opens paired vaults from afar; not the Draconic Tablet. $(l)Sneak + right-click$() a vault to pair it (free). Right-click the tablet or press $(l)Alt+V$() (in hand or a charm slot) for its list; Alt+V again closes. Click a row to open it, the star for a favourite, $(l)hold a row 1 s$() to unpair. Each open costs $(l)20,000 OP$(), x4 to another dimension. From afar you move items only: settings change at the vault."
+      "text": "Opens paired vaults from afar; not the Draconic Tablet. $(l)Sneak + right-click$() a vault to pair it (free). Right-click the tablet to reopen the vault opened last; $(l)sneak + right-click$() it or press $(l)Alt+V$() (in hand or a charm slot) for its list; Alt+V again closes. Click a row to open it, the star for a favourite, $(l)hold a row 1 s$() to unpair. Each open costs $(l)20,000 OP$(), x4 to another dimension. From afar you move items only: settings change at the vault."
     },
     {
       "type": "patchouli:text",
@@ -302,7 +302,7 @@
     {
       "type": "patchouli:text",
       "title": "Rift Terminal",
-      "text": "A panel for a wall. Right-click it to list your Personal and your team's Team channels with a vault in its dimension (and lost ones); click one to open it, items only. Holds no items. Needs cable power (OP or FE): $(l)100 OP/t$() per open screen, nothing per open. Stay within 8 blocks."
+      "text": "A panel for a wall. Right-click it to list Public channels and your Personal and your team's Team channels with a vault in its dimension (and lost ones); click one to open it, items only. Holds no items. Needs cable power (OP or FE): $(l)100 OP/t$() per open screen, nothing per open. Stay within 8 blocks."
     }
   ]
 }

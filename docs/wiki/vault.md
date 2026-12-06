@@ -35,8 +35,9 @@ On the settings page; they belong to the channel. Public channels can't hold car
 ## Rift Tablet
 
 Opens paired vaults from afar (not the Draconic Tablet). Sneak + right-click a vault to pair it (free). Right-click the
-tablet or press **Alt+V** (in a hand or a Curios charm slot) for the list; Alt+V again closes. Click a row to open,
-star a favourite, hold a row 1 s to unpair. Each open costs **20,000 OP** (x4 into another dimension). A screen opened
+tablet to reopen the vault it opened last; sneak + right-click it or press **Alt+V** (in a hand or a Curios charm slot)
+for the list; Alt+V again closes. Click a row to open, filter All / Public / Team / Personal, star a favourite, hold a
+row 1 s to unpair. Each open costs **20,000 OP** (x4 into another dimension). A screen opened
 from afar moves items only; settings change at the vault.
 
 | Tier | Pairs | Reach | Charge |
@@ -52,5 +53,5 @@ Ops: `/rift vault tablets <player>`, `/rift vault tablet restore <player> <id>` 
 
 ## Rift Terminal
 
-A wall panel. Lists your Personal and your team's Team channels with a vault in its dimension, and opens one (items
+A wall panel. Lists Public channels and your and your team's Personal and Team channels with a vault in its dimension, and opens one (items
 only). Holds no items. Cable power (OP or FE): 100 OP/t per open screen, nothing per open. Stay within 8 blocks.

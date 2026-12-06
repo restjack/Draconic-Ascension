@@ -103,6 +103,18 @@ public final class RiftTabletLogic {
         return out;
     }
 
+    /** Right-click (Eli, 2026-12-05): the pair opened last, or null when none was ever opened (show the list). */
+    public static <T> T last(List<Pair<T>> pairs) {
+        Pair<T> best = null;
+        for (Pair<T> p : pairs) if (p.lastOpen() > 0 && (best == null || p.lastOpen() > best.lastOpen())) best = p;
+        return best == null ? null : best.channel();
+    }
+
+    /** The list's visibility filter: all, or one scope ({@code public}, {@code team}, {@code personal}). */
+    public static boolean shows(String filter, String scope) {
+        return filter.equals("all") || filter.equals(scope);
+    }
+
     /** Ticks a row must be held for an unpair (the long press). */
     public static final int LONG_PRESS_TICKS = 20;
 

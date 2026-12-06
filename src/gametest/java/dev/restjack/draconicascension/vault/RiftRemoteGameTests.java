@@ -67,6 +67,11 @@ public final class RiftRemoteGameTests {
         var list = RiftRemote.listing(p, held(tab));
         h.assertValueEqual(list.getAsJsonArray("rows").size(), 1, "the list shows the pair");
         h.assertValueEqual(list.getAsJsonArray("rows").get(0).getAsJsonObject().get("why").getAsString(), "", "openable in the list");
+        // right-click reopens the vault opened last (another 20,000 OP); sneaking shows the list (free)
+        RiftRemote.rightClick(p, tab, VaultLogic.DRAKE, false);
+        h.assertValueEqual(TabletEnergy.stored(tab), 2_000_000L - 40_000L, "right-click reopens the last vault");
+        RiftRemote.rightClick(p, tab, VaultLogic.DRAKE, true);
+        h.assertValueEqual(TabletEnergy.stored(tab), 2_000_000L - 40_000L, "sneak + right-click only lists");
         p.closeContainer();
         h.succeed();
     }

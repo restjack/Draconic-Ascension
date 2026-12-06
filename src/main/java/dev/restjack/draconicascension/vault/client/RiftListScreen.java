@@ -33,8 +33,20 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * team's lost channels (items, no vault) so they can be emptied. Everything comes from the server ({@link RiftRemote}).
  */
 public final class RiftListScreen implements GuiProvider {
-    static final int W = 260, ROW = 22, HEAD = 34, MAX_ROWS = 9;
+    static final int ROW = 22, HEAD = 46;
     private static final String K = "screen.draconicascension.rift_list.";
+    /** The visibility filter (Eli, 2026-12-05): all, public, team or personal; kept while the game runs. */
+    static final String[] FILTERS = {"all", "public", "team", "personal"};
+    static String filter = "all";
+
+    /** Width and row count from the screen size (the list was a fixed 260 px with 9 rows). */
+    static int width() {
+        return Math.max(260, Math.min(340, Minecraft.getInstance().getWindow().getGuiScaledWidth() - 40));
+    }
+
+    static int maxRows() {
+        return Math.max(4, Math.min(12, (Minecraft.getInstance().getWindow().getGuiScaledHeight() - 40 - HEAD - 8) / ROW));
+    }
 
     JsonObject state;
     private int scroll;
@@ -70,20 +82,25 @@ public final class RiftListScreen implements GuiProvider {
         ClientPacketDistributor.sendToServer(new RiftRemote.Up(o.toString()));
     }
 
-    /** The rows, the lost channels after a heading row (null). */
+    /** The rows that pass the filter, the lost channels after a heading row (null). */
     List<JsonObject> rows() {
         List<JsonObject> out = new ArrayList<>();
-        for (JsonElement e : state.getAsJsonArray("rows")) out.add(e.getAsJsonObject());
-        JsonArray lost = state.has("lost") ? state.getAsJsonArray("lost") : new JsonArray();
+        for (JsonElement e : state.getAsJsonArray("rows")) if (passes(e.getAsJsonObject())) out.add(e.getAsJsonObject());
+        List<JsonObject> lost = new ArrayList<>();
+        if (state.has("lost")) for (JsonElement e : state.getAsJsonArray("lost")) if (passes(e.getAsJsonObject())) lost.add(e.getAsJsonObject());
         if (!lost.isEmpty()) {
             out.add(null);
-            for (JsonElement e : lost) out.add(e.getAsJsonObject());
+            out.addAll(lost);
         }
         return out;
     }
 
+    private static boolean passes(JsonObject row) {
+        return !row.has("scope") || RiftTabletLogic.shows(filter, row.get("scope").getAsString());
+    }
+
     int height() {
-        int n = Math.max(1, Math.min(MAX_ROWS, rows().size()));
+        int n = Math.max(1, Math.min(maxRows(), rows().size()));
         return HEAD + n * ROW + 8;
     }
 
@@ -94,7 +111,7 @@ public final class RiftListScreen implements GuiProvider {
 
     @Override
     public void buildGui(ModularGui gui) {
-        gui.initStandardGui(W, height());
+        gui.initStandardGui(width(), height());
         gui.setPauseScreen(false);
         GuiElement<?> root = gui.getRoot();
         Panel p = new Panel(root);
@@ -119,8 +136,29 @@ public final class RiftListScreen implements GuiProvider {
                 .append(Component.translatable("color.minecraft." + VaultLogic.COLOUR_NAMES[r.get("c3").getAsInt()]));
     }
 
-    private static String shortDim(String d) {
-        return d.contains(":") ? d.substring(d.indexOf(':') + 1) : d;
+    /** "minecraft:the_nether" to "The Nether": the path, words capitalised. */
+    static String dimName(String d) {
+        String path = d.contains(":") ? d.substring(d.indexOf(':') + 1) : d;
+        StringBuilder b = new StringBuilder();
+        for (String w : path.split("[_/]")) {
+            if (w.isEmpty()) continue;
+            if (!b.isEmpty()) b.append(' ');
+            b.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        }
+        return b.toString();
+    }
+
+    /** 128,000,000 to 128M; 2,500 to 2.5k. */
+    static String shortNum(long v) {
+        if (v >= 1_000_000_000L) return trim(v / 1e9) + "G";
+        if (v >= 1_000_000L) return trim(v / 1e6) + "M";
+        if (v >= 10_000L) return trim(v / 1e3) + "k";
+        return VaultLogic.num(v);
+    }
+
+    private static String trim(double d) {
+        String s = String.format(java.util.Locale.ROOT, "%.1f", d);
+        return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
     }
 
     private final class Panel extends VaultPanel {
@@ -140,22 +178,36 @@ public final class RiftListScreen implements GuiProvider {
             int text = VaultSkin.text(), dim = VaultSkin.dim();
             Component title = terminal() ? Component.translatable("block.draconicascension.rift_terminal")
                     : Component.translatable("item.draconicascension." + VaultLogic.TIER_NAMES[(int) l(state, "tier")] + "_rift_tablet");
-            r.drawString(title.getString(), x + 8, y + 6, text, false);
-            // the charge (tablet) or power (terminal), and the pair count
+            // line 1: the title, the charge or power bar on the right; line 2: the OP left, the pair count or use right
+            r.drawString(fit(r.font(), title.getString(), (int) w - 80), x + 8, y + 6, text, false);
             long op = l(state, "op"), cap = Math.max(1, l(state, "cap"));
-            Component line = terminal() ? tr("power", VaultLogic.num(op), VaultLogic.num(cap), VaultLogic.num(l(state, "use")))
-                    : tr("charge", VaultLogic.num(op), VaultLogic.num(cap), l(state, "paired"), l(state, "max"));
-            r.drawString(line.getString(), x + 8, y + 18, dim, false);
-            VaultSkin.track(r, x + w - 58, y + 7, 50, 5);
-            r.rect(x + w - 57, y + 8, 48.0 * op / cap, 3, 0xFF3FA8E0);
-            hit(x + w - 58, y + 5, 50, 9, () -> List.of(line), null);
+            Component full = terminal() ? tr("power", VaultLogic.num(op), VaultLogic.num(cap)) : tr("charge", VaultLogic.num(op), VaultLogic.num(cap));
+            Component left = terminal() ? tr("power", shortNum(op), shortNum(cap)) : tr("charge", shortNum(op), shortNum(cap));
+            Component right = terminal() ? tr("use", VaultLogic.num(l(state, "use"))) : tr("paired", l(state, "paired"), l(state, "max"));
+            int rtw = r.font().width(right.getString());
+            r.drawString(right.getString(), x + w - 8 - rtw, y + 18, dim, false);
+            r.drawString(fit(r.font(), left.getString(), (int) w - 24 - rtw), x + 8, y + 18, dim, false);
+            VaultSkin.track(r, x + w - 66, y + 6, 58, 5);
+            r.rect(x + w - 65, y + 7, 56.0 * Math.min(1, op / (double) cap), 3, 0xFF3FA8E0);
+            hit(x + 8, y + 4, w - 16, 22, () -> List.of(full, right), null);
+            // line 3: the visibility filter
+            double fx = x + 8;
+            for (String f : FILTERS) {
+                Component label = f.equals("all") ? tr("filter.all") : Component.translatable("vault.draconicascension.scope." + f);
+                int bw = r.font().width(label.getString()) + 10;
+                boolean on = f.equals(filter), hv = hover(fx, y + 30, bw, 12);
+                r.rect(fx, y + 30, bw, 12, on ? VaultSkin.accent(0) : hv ? 0xFFFFFFFF : VaultSkin.ROW);
+                r.drawString(label.getString(), fx + 5, y + 32, on ? 0xFFFFFFFF : text, false);
+                hit(fx, y + 30, bw, 12, () -> List.of(tr("filter." + f + ".info")), b -> setFilter(f));
+                fx += bw + 3;
+            }
 
             List<JsonObject> rows = rows();
-            int visible = Math.min(MAX_ROWS, Math.max(1, rows.size()));
+            int visible = Math.min(maxRows(), Math.max(1, rows.size()));
             scroll = Math.max(0, Math.min(scroll, rows.size() - visible));
             rowRects.clear();
             if (rows.isEmpty()) {
-                wrap(r, tr(terminal() ? "empty.terminal" : "empty.tablet"), x + 8, y + HEAD + 4, (int) w - 16, dim, 2);
+                wrap(r, tr(!filter.equals("all") ? "empty.filter" : terminal() ? "empty.terminal" : "empty.tablet"), x + 8, y + HEAD + 4, (int) w - 16, dim, 2);
                 return;
             }
             for (int i = 0; i < visible; i++) {
@@ -213,9 +265,12 @@ public final class RiftListScreen implements GuiProvider {
             long slots = Math.max(1, l(row, "slots"));
             double bx = rx + rw - 66;
             VaultSkin.track(r, bx, ry + 4, 60, 4);
-            r.rect(bx + 1, ry + 5, 58.0 * Math.min(1, l(row, "used") / (double) slots), 2, VaultSkin.accent(tier));
+            long used = l(row, "used");
+            double fw = 58.0 * Math.min(1, used / (double) slots);
+            if (used > 0) fw = Math.max(2, fw);
+            r.rect(bx + 1, ry + 5, fw, 2, VaultSkin.accent(tier));
             Component where = !ok ? tr("why." + why) : lost ? tr("no_vault")
-                    : row.has("dist") ? tr("dist", VaultLogic.num(l(row, "dist"))) : Component.literal(shortDim(s(row, "dim")));
+                    : row.has("dist") ? tr("dist", VaultLogic.num(l(row, "dist"))) : Component.literal(dimName(s(row, "dim")));
             String ws = fit(r.font(), where.getString(), 62);
             r.drawString(ws, rx + rw - 4 - r.font().width(ws), ry + 11, ok ? VaultSkin.dim() : 0xFFB03030, false);
             rowRects.add(new Object[]{ch, rx + (pairRow ? 16 : 0), ry, rw - (pairRow ? 16 : 0), (double) ROW - 2, pairRow});
@@ -228,13 +283,24 @@ public final class RiftListScreen implements GuiProvider {
             if (row.has("tier")) l.add(Component.translatable("vault.draconicascension.tier." + VaultLogic.TIER_NAMES[VaultLogic.tier(row.get("tier").getAsInt())])
                     .append(" ").append(Component.translatable("vault.draconicascension.scope." + s(row, "scope")))
                     .append(s(row, "owner").isEmpty() ? "" : " " + s(row, "owner")).withStyle(ChatFormatting.GRAY));
-            if (row.has("items")) l.add(tr("items", VaultLogic.num(l(row, "items")), l(row, "used"), l(row, "slots"), l(row, "vaults")).withStyle(ChatFormatting.GRAY));
-            if (row.has("dim") && !s(row, "dim").isEmpty()) l.add(tr("dim", s(row, "dim")).withStyle(ChatFormatting.GRAY));
+            if (row.has("items")) {
+                l.add(tr("items", VaultLogic.num(l(row, "items"))).withStyle(ChatFormatting.GRAY));
+                l.add(tr("slots", VaultLogic.num(l(row, "used")), VaultLogic.num(l(row, "slots"))).withStyle(ChatFormatting.GRAY));
+                l.add(tr("vaults", l(row, "vaults")).withStyle(ChatFormatting.GRAY));
+            }
+            if (row.has("dim") && !s(row, "dim").isEmpty()) l.add(tr("dim", dimName(s(row, "dim"))).withStyle(ChatFormatting.GRAY));
             if (row.has("cost")) l.add(tr("cost", VaultLogic.num(l(row, "cost"))).withStyle(ChatFormatting.AQUA));
             String why = s(row, "why");
             if (!why.isEmpty()) l.add(tr("why." + why).withStyle(ChatFormatting.RED));
             l.add(tr(pairRow ? "hint.tablet" : "hint.open").withStyle(ChatFormatting.DARK_GRAY));
             return l;
+        }
+
+        private void setFilter(String f) {
+            if (f.equals(filter)) return;
+            filter = f;
+            scroll = 0;
+            getModularGui().initStandardGui(width(), height());
         }
 
         private Object[] rowAt(double mx, double my) {
@@ -314,7 +380,7 @@ public final class RiftListScreen implements GuiProvider {
             if (mc.screen instanceof Screen s && s.list.sameSource(o)) {
                 int before = s.list.height();
                 s.list.state = o;
-                if (s.list.height() != before) s.getModularGui().initStandardGui(W, s.list.height());
+                if (s.list.height() != before) s.getModularGui().initStandardGui(width(), s.list.height());
                 return;
             }
             mc.setScreen(new Screen(new RiftListScreen(o)));

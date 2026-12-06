@@ -155,6 +155,24 @@ public final class RiftRemote {
         }
     }
 
+    /**
+     * Right-click the tablet (Eli, 2026-12-05): reopen the vault it opened last. Sneaking, with none opened yet, or
+     * when that open is refused (the refusal shows), the list instead.
+     */
+    static void rightClick(ServerPlayer p, ItemStack stack, int tier, boolean sneak) {
+        claim(p, stack, tier);
+        UUID id = RiftTabletItem.id(stack);
+        Source src = new Source(new Held(stack, id, () -> {}), null);
+        if (!sneak) {
+            List<RiftTabletLogic.Pair<UUID>> pairs = new ArrayList<>();
+            for (RiftTabletData.Pair pr : RiftTabletData.get(p.level().getServer()).tablet(id).pairs)
+                pairs.add(new RiftTabletLogic.Pair<>(pr.channel, pr.favourite, pr.lastOpen, 0));
+            UUID last = RiftTabletLogic.last(pairs);
+            if (last != null && open(p, last, src)) return;
+        }
+        JsonNet.send(p, new Down(listing(p, src).toString()));
+    }
+
     /** Shift + right-click on a vault: pair its channel, or say why not. */
     static void pair(ServerPlayer p, ItemStack stack, int tier, VaultTile tile) {
         claim(p, stack, tier);
@@ -234,6 +252,11 @@ public final class RiftRemote {
         };
     }
 
+    /** May this player see a channel on a terminal: any Public one, and their own and their team's. */
+    static boolean visible(MinecraftServer s, ServerPlayer p, VaultKey key) {
+        return key.scope() == VaultKey.Scope.PUBLIC || listed(s, p, key);
+    }
+
     // ------------------------------------------------------------------ the list
 
     static JsonObject listing(ServerPlayer p, Source src) {
@@ -295,7 +318,7 @@ public final class RiftRemote {
             o.addProperty("cap", term.energy.getMaxOPStored());
             o.addProperty("use", t.terminalUse());
             for (VaultData.Channel ch : index.all()) {
-                if (!listed(s, p, ch.key) || ch.members.isEmpty() && ch.items == 0) continue;
+                if (!visible(s, p, ch.key) || ch.members.isEmpty() && ch.items == 0) continue;
                 JsonObject row = row(ch, ch.id);
                 String why = RiftTabletLogic.terminalRefusal(t, VaultNetwork.mayUse(p, ch.key), inDimension(ch, dim), term.energy.getOPStored());
                 row.addProperty("why", why == null ? "" : why);
@@ -348,7 +371,7 @@ public final class RiftRemote {
             why = RiftTabletLogic.tabletRefusal(t, tier(src.tablet.stack), may, w.anyVault(), w.sameDim(), w.distance(), rangeCard(ch),
                     TabletEnergy.stored(src.tablet.stack));
         } else if (src.terminal != null) {
-            if (!listed(s, p, ch.key)) return false;
+            if (!visible(s, p, ch.key)) return false;
             why = RiftTabletLogic.terminalRefusal(t, may, inDimension(ch, src.terminal.getLevel().dimension().identifier().toString()),
                     src.terminal.energy.getOPStored());
         } else return false;

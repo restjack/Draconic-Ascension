@@ -55,18 +55,13 @@ public class RiftTabletItem extends Item implements IFusionDataTransfer, IDEEqui
         return id;
     }
 
-    /** Set by the client: opens the list for this tablet (asks the server). */
-    public static Consumer<UUID> openList = id -> {};
-
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer sp) {
-            RiftRemote.claim(sp, stack, tier);
+            RiftRemote.rightClick(sp, stack, tier, sp.isShiftKeyDown());
             return InteractionResult.CONSUME;
         }
-        UUID id = id(stack);
-        if (id != null) openList.accept(id);
         return InteractionResult.SUCCESS;
     }
 
