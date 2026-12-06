@@ -4255,5 +4255,17 @@
   "jei.draconicascension.info.crystal_light": "A crystal cluster that glows like a torch (light 14). Place it on any face. A redstone signal turns it off.",
   "jei.draconicascension.info.rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal.",
   "jei.draconicascension.info.crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one.",
-  "jei.draconicascension.info.trophy_pedestal": "Shows one item floating over it. Use it with an item to put the item on, with an empty hand to take it back. A comparator reads 15 while it holds something."
+  "jei.draconicascension.info.trophy_pedestal": "Shows one item floating over it. Use it with an item to put the item on, with an empty hand to take it back. A comparator reads 15 while it holds something.",
+  "block.draconicascension.drake_inverted_crystal_light": "Inverted Drake Crystal Light",
+  "block.draconicascension.drake_inverted_rift_lamp": "Inverted Drake Rift Lamp",
+  "block.draconicascension.wyvern_inverted_crystal_light": "Inverted Wyvern Crystal Light",
+  "block.draconicascension.wyvern_inverted_rift_lamp": "Inverted Wyvern Rift Lamp",
+  "block.draconicascension.draconic_inverted_crystal_light": "Inverted Draconic Crystal Light",
+  "block.draconicascension.draconic_inverted_rift_lamp": "Inverted Draconic Rift Lamp",
+  "block.draconicascension.chaotic_inverted_crystal_light": "Inverted Chaotic Crystal Light",
+  "block.draconicascension.chaotic_inverted_rift_lamp": "Inverted Chaotic Rift Lamp",
+  "tooltip.draconicascension.deco.inv_light": "Dark until it gets a redstone signal, then glows like a torch.",
+  "tooltip.draconicascension.deco.inv_lamp": "Lit until it gets a redstone signal, which turns it off.",
+  "jei.draconicascension.info.inverted_crystal_light": "A Crystal Light the other way round: dark until it gets a redstone signal, then light 14. Craft a Crystal Light with a Redstone Torch; craft it alone to turn it back.",
+  "jei.draconicascension.info.inverted_rift_lamp": "A Rift Lamp the other way round: light 15 until it gets a redstone signal. Craft a Rift Lamp with a Redstone Torch; craft it alone to turn it back."
 }

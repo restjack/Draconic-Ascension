@@ -39,9 +39,9 @@ class DecoFilesTest {
     }
 
     @Test
-    void nineteenBlocksPerTier() {
-        assertEquals(76, ids().size());
-        assertEquals(76, new HashSet<>(ids()).size(), "duplicate ids");
+    void twentyOneBlocksPerTier() {
+        assertEquals(84, ids().size());
+        assertEquals(84, new HashSet<>(ids()).size(), "duplicate ids");
     }
 
     @Test

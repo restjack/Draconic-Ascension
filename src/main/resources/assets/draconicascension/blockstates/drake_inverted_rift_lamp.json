@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "draconicascension:block/deco/drake_rift_lamp_on"
+    },
+    "lit=true": {
+      "model": "draconicascension:block/deco/drake_rift_lamp"
+    }
+  }
+}

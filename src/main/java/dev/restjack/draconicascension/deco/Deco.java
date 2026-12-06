@@ -39,7 +39,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 /**
  * Decorative blocks (issue #67), feature switch {@code decorative}: per tier (Drake, Wyvern, Draconic, Chaotic) a
  * building set (polished stone, bricks, tiles, chiseled, their stairs and slabs, a crystal-capped wall), crystal fences
- * and fence gates, Rift rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns and a trophy pedestal.
+ * and fence gates, Rift rune stone, energy trim, crystal lights and Rift lamps (each also inverted), crystal lanterns and a trophy pedestal.
  * <p>
  * Every model, texture, loot table, recipe, tag and name comes from tools/make_deco_blocks.py; the ids here and there
  * must match ({@code DecoFilesTest}). Eli picked the looks from docs/mockups/deco-*.html (2026-12-06).
@@ -58,6 +58,8 @@ public final class Deco {
     public static final List<DeferredHolder<Block, TrophyPedestalBlock>> PEDESTALS = new ArrayList<>();
     public static final List<DeferredHolder<Block, CrystalLightBlock>> LIGHTS = new ArrayList<>();
     public static final List<DeferredHolder<Block, RedstoneLampBlock>> LAMPS = new ArrayList<>();
+    public static final List<DeferredHolder<Block, CrystalLightBlock>> INVERTED_LIGHTS = new ArrayList<>();
+    public static final List<DeferredHolder<Block, RedstoneLampBlock>> INVERTED_LAMPS = new ArrayList<>();
     public static final List<DeferredHolder<Block, EnergyTrimBlock>> TRIMS = new ArrayList<>();
 
     private static final MapColor[] COLOUR = {MapColor.COLOR_LIGHT_BLUE, MapColor.COLOR_PURPLE, MapColor.COLOR_ORANGE, MapColor.COLOR_RED};
@@ -92,8 +94,14 @@ public final class Deco {
             LIGHTS.add(block(id.get("light"), CrystalLightBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
                     .strength(1F).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.DESTROY)
                     .lightLevel(s -> s.getValue(CrystalLightBlock.POWERED) ? 0 : 14), "light"));
+            // Inverted: the same block classes, lit the other way round (POWERED / LIT still mean "gets a signal")
+            INVERTED_LIGHTS.add(block(id.get("inv_light"), CrystalLightBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
+                    .strength(1F).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.DESTROY)
+                    .lightLevel(s -> s.getValue(CrystalLightBlock.POWERED) ? 14 : 0), "inv_light"));
             LAMPS.add(block(id.get("lamp"), RedstoneLampBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
                     .strength(1.5F).sound(SoundType.METAL).lightLevel(s -> s.getValue(RedstoneLampBlock.LIT) ? 15 : 0), "lamp"));
+            INVERTED_LAMPS.add(block(id.get("inv_lamp"), RedstoneLampBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
+                    .strength(1.5F).sound(SoundType.METAL).lightLevel(s -> s.getValue(RedstoneLampBlock.LIT) ? 0 : 15), "inv_lamp"));
             block(id.get("lantern"), PillarLanternBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
                     .strength(1.5F).noOcclusion().sound(SoundType.LANTERN).lightLevel(s -> 15).pushReaction(PushReaction.DESTROY), null);
             PEDESTALS.add(block(id.get("pedestal"), TrophyPedestalBlock::new, () -> BlockBehaviour.Properties.of()

@@ -1,6 +1,6 @@
 # Decorative Blocks
 
-Blocks to build with, in the four tier colours: **Drake** (blue), **Wyvern** (purple), **Draconic** (orange) and **Chaotic** (red). 19 blocks per tier, 76 in all. Feature switch: `decorative` (off by default while it is tested; set `decorative = true` in the `[features]` section of `config/draconicascension-common.toml` and run `/reload`).
+Blocks to build with, in the four tier colours: **Drake** (blue), **Wyvern** (purple), **Draconic** (orange) and **Chaotic** (red). 21 blocks per tier, 84 in all. Feature switch: `decorative` (off by default while it is tested; set `decorative = true` in the `[features]` section of `config/draconicascension-common.toml` and run `/reload`).
 
 The tier part of every recipe:
 
@@ -35,6 +35,8 @@ The tier part of every recipe:
 |---|---|---|---|
 | Crystal Light | 3 Amethyst Shards, the tier part, a Polished Stone Slab: 4 | 14 | Floor, wall or ceiling, like an amethyst cluster. A redstone signal turns it off |
 | Rift Lamp | Redstone Lamp + the tier part | 15 when on | On with redstone, like a Redstone Lamp. The core pulses slowly |
+| Inverted Crystal Light | Crystal Light + Redstone Torch (craft it alone to turn it back) | 14 with a signal | Dark until it gets a redstone signal |
+| Inverted Rift Lamp | Rift Lamp + Redstone Torch (craft it alone to turn it back) | 15 without a signal | Lit until it gets a redstone signal |
 | Crystal Lantern | Lantern + Amethyst Shard + the tier part | 15 | Stands on a block or hangs under one |
 
 ## Rift theme

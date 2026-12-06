@@ -21,6 +21,7 @@ public final class DecoGameTests {
         return List.of(
                 new DAGameTests.Test("deco_crystal_light_redstone_off", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lightRedstone),
                 new DAGameTests.Test("deco_rift_lamp_redstone_on", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lampRedstone),
+                new DAGameTests.Test("deco_inverted_light_and_lamp", DAGameTests.AIR_5x4x5, 40, DecoGameTests::inverted),
                 new DAGameTests.Test("deco_energy_trim_joins", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimJoins),
                 new DAGameTests.Test("deco_trophy_pedestal_holds_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestal));
     }
@@ -45,6 +46,22 @@ public final class DecoGameTests {
         helper.assertTrue(!helper.getBlockState(pos).getValue(RedstoneLampBlock.LIT), "off without a signal");
         helper.setBlock(pos.west(), Blocks.REDSTONE_BLOCK);
         helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(pos).getLightEmission() == 15, "lit lamp gives light 15"));
+    }
+
+    /** The inverted light is dark until a signal lights it; the inverted lamp is lit until a signal turns it off. */
+    static void inverted(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(1, 1, 2), light = floor.above(), lamp = new BlockPos(3, 1, 2);
+        helper.setBlock(floor, Blocks.STONE);
+        helper.setBlock(light, Deco.INVERTED_LIGHTS.get(0).get().defaultBlockState().setValue(CrystalLightBlock.FACING, Direction.UP));
+        helper.setBlock(lamp, Deco.INVERTED_LAMPS.get(3).get());
+        helper.assertTrue(helper.getBlockState(light).getLightEmission() == 0, "an inverted light is dark without a signal");
+        helper.assertTrue(helper.getBlockState(lamp).getLightEmission() == 15, "an inverted lamp is lit without a signal");
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.REDSTONE_BLOCK);
+        helper.setBlock(new BlockPos(3, 1, 3), Blocks.REDSTONE_BLOCK);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getBlockState(light).getLightEmission() == 14, "a powered inverted light gives light 14");
+            helper.assertTrue(helper.getBlockState(lamp).getLightEmission() == 0, "a powered inverted lamp is dark");
+        });
     }
 
     /** Two floor trims side by side join; a trim whose block underneath goes away breaks. */

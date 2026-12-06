@@ -28,7 +28,9 @@ public final class DecoIds {
         m.put("rune", t + "_rift_rune_stone");
         m.put("trim", t + "_energy_trim");
         m.put("light", t + "_crystal_light");
+        m.put("inv_light", t + "_inverted_crystal_light");
         m.put("lamp", t + "_rift_lamp");
+        m.put("inv_lamp", t + "_inverted_rift_lamp");
         m.put("lantern", t + "_crystal_lantern");
         m.put("pedestal", t + "_trophy_pedestal");
         return m;

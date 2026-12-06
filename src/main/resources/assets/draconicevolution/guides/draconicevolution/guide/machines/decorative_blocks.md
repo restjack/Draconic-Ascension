@@ -21,7 +21,9 @@ item_ids:
   - draconicascension:drake_rift_rune_stone
   - draconicascension:drake_energy_trim
   - draconicascension:drake_crystal_light
+  - draconicascension:drake_inverted_crystal_light
   - draconicascension:drake_rift_lamp
+  - draconicascension:drake_inverted_rift_lamp
   - draconicascension:drake_crystal_lantern
   - draconicascension:drake_trophy_pedestal
   - draconicascension:polished_wyvern_stone
@@ -40,7 +42,9 @@ item_ids:
   - draconicascension:wyvern_rift_rune_stone
   - draconicascension:wyvern_energy_trim
   - draconicascension:wyvern_crystal_light
+  - draconicascension:wyvern_inverted_crystal_light
   - draconicascension:wyvern_rift_lamp
+  - draconicascension:wyvern_inverted_rift_lamp
   - draconicascension:wyvern_crystal_lantern
   - draconicascension:wyvern_trophy_pedestal
   - draconicascension:polished_draconic_stone
@@ -59,7 +63,9 @@ item_ids:
   - draconicascension:draconic_rift_rune_stone
   - draconicascension:draconic_energy_trim
   - draconicascension:draconic_crystal_light
+  - draconicascension:draconic_inverted_crystal_light
   - draconicascension:draconic_rift_lamp
+  - draconicascension:draconic_inverted_rift_lamp
   - draconicascension:draconic_crystal_lantern
   - draconicascension:draconic_trophy_pedestal
   - draconicascension:polished_chaotic_stone
@@ -78,7 +84,9 @@ item_ids:
   - draconicascension:chaotic_rift_rune_stone
   - draconicascension:chaotic_energy_trim
   - draconicascension:chaotic_crystal_light
+  - draconicascension:chaotic_inverted_crystal_light
   - draconicascension:chaotic_rift_lamp
+  - draconicascension:chaotic_inverted_rift_lamp
   - draconicascension:chaotic_crystal_lantern
   - draconicascension:chaotic_trophy_pedestal
 ---
@@ -105,6 +113,7 @@ Thick graphite posts with a glowing band and a crystal on top, joined by solid p
 
 - **Crystal Light:** a cluster of tier crystals on a plate. Place it on a floor, wall or ceiling like a torch. Light 14. A redstone signal turns it off.
 - **Rift Lamp:** a full block with a glowing core that pulses slowly. On with a redstone signal, like a Redstone Lamp. Light 15.
+- **Inverted Crystal Light** and **Inverted Rift Lamp:** the other way round: the light is dark until it gets a signal, the lamp is lit until it gets one. Craft the plain one with a Redstone Torch; craft the inverted one alone to turn it back.
 - **Crystal Lantern:** a slim glass pillar with a crystal on top. Stands on a block or hangs under one. Light 15.
 
 <Recipe id="draconicascension:deco/draconic_crystal_light" fallbackText="This recipe is switched off on this server." />

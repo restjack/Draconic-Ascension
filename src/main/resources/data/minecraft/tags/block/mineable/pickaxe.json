@@ -491,6 +491,38 @@
     {
       "id": "draconicascension:chaotic_trophy_pedestal",
       "required": false
+    },
+    {
+      "id": "draconicascension:drake_inverted_crystal_light",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_inverted_rift_lamp",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_inverted_crystal_light",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_inverted_rift_lamp",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_inverted_crystal_light",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_inverted_rift_lamp",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_inverted_crystal_light",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_inverted_rift_lamp",
+      "required": false
     }
   ]
 }

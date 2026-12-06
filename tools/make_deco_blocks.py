@@ -46,7 +46,8 @@ def ids(t):
         "tile_stairs": f"{t}_stone_tile_stairs", "tile_slab": f"{t}_stone_tile_slab",
         "wall": f"{t}_crystal_wall", "fence": f"{t}_crystal_fence", "gate": f"{t}_crystal_fence_gate",
         "rune": f"{t}_rift_rune_stone", "trim": f"{t}_energy_trim", "light": f"{t}_crystal_light",
-        "lamp": f"{t}_rift_lamp", "lantern": f"{t}_crystal_lantern", "pedestal": f"{t}_trophy_pedestal",
+        "inv_light": f"{t}_inverted_crystal_light", "lamp": f"{t}_rift_lamp", "inv_lamp": f"{t}_inverted_rift_lamp",
+        "lantern": f"{t}_crystal_lantern", "pedestal": f"{t}_trophy_pedestal",
     }
 
 
@@ -59,7 +60,8 @@ def names(t):
         "brick_slab": f"{T} Stone Brick Slab", "tile_stairs": f"{T} Stone Tile Stairs", "tile_slab": f"{T} Stone Tile Slab",
         "wall": f"{T} Crystal Wall", "fence": f"{T} Crystal Fence", "gate": f"{T} Crystal Fence Gate",
         "rune": f"{T} Rift Rune Stone", "trim": f"{T} Energy Trim", "light": f"{T} Crystal Light",
-        "lamp": f"{T} Rift Lamp", "lantern": f"{T} Crystal Lantern", "pedestal": f"{T} Trophy Pedestal",
+        "inv_light": f"Inverted {T} Crystal Light", "lamp": f"{T} Rift Lamp", "inv_lamp": f"Inverted {T} Rift Lamp",
+        "lantern": f"{T} Crystal Lantern", "pedestal": f"{T} Trophy Pedestal",
     }
 
 
@@ -398,6 +400,19 @@ def light(t):
     loot(i)
     tag("block", "mineable/pickaxe", i)
     shaped(i, [" A ", "AMA", " S "], {"A": "minecraft:amethyst_shard", "M": MATERIAL[t], "S": f"{MOD}:{ids(t)['polished_slab']}"}, i, 4)
+    # the inverted light: same models, dark until it gets a signal; its item shows the dark look to tell them apart
+    v = ids(t)["inv_light"]
+    blockstate(v, {"variants": {k: {**m, "model": models["off" if m["model"] == models["lit"] else "lit"]} for k, m in variants.items()}})
+    inverted(v, models["off"], i)
+
+
+def inverted(v, item_model, plain):
+    """Files of an inverted block: item, loot, tag, and recipes both ways (plain + redstone torch, and back)."""
+    item(v, item_model)
+    loot(v)
+    tag("block", "mineable/pickaxe", v)
+    shapeless(v, [f"{MOD}:{plain}", "minecraft:redstone_torch"], v)
+    shapeless(f"{plain}_from_{v}", [f"{MOD}:{v}"], plain)
 
 
 def lamp(t):
@@ -414,6 +429,10 @@ def lamp(t):
     loot(i)
     tag("block", "mineable/pickaxe", i)
     shapeless(i, ["minecraft:redstone_lamp", MATERIAL[t]], i)
+    # the inverted lamp: lit while it gets no signal (LIT still means "powered", so the models swap)
+    v = ids(t)["inv_lamp"]
+    blockstate(v, {"variants": {"lit=false": {"model": lit}, "lit=true": {"model": unlit}}})
+    inverted(v, unlit, i)
 
 
 def lantern(t):
@@ -574,6 +593,8 @@ def write_lang():
             lang[f"block.{MOD}.{id_}"] = names(t)[fam]
     lang[f"tooltip.{MOD}.deco.light"] = "Glows like a torch. A redstone signal turns it off."
     lang[f"tooltip.{MOD}.deco.lamp"] = "Lights up with a redstone signal."
+    lang[f"tooltip.{MOD}.deco.inv_light"] = "Dark until it gets a redstone signal, then glows like a torch."
+    lang[f"tooltip.{MOD}.deco.inv_lamp"] = "Lit until it gets a redstone signal, which turns it off."
     lang[f"tooltip.{MOD}.deco.trim"] = "Place on floors, walls or ceilings. Joins up with the trim next to it."
     lang[f"tooltip.{MOD}.deco.pedestal"] = "Use with an item to show it. Use with an empty hand to take it back."
     # JEI Information pages, one per family (compat/JeiInfo.family: the building set shares "deco_stone")
@@ -586,6 +607,8 @@ def write_lang():
         "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up. You can walk through it.",
         "crystal_light": "A crystal cluster that glows like a torch (light 14). Place it on any face. A redstone signal turns it off.",
         "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal.",
+        "inverted_crystal_light": "A Crystal Light the other way round: dark until it gets a redstone signal, then light 14. Craft a Crystal Light with a Redstone Torch; craft it alone to turn it back.",
+        "inverted_rift_lamp": "A Rift Lamp the other way round: light 15 until it gets a redstone signal. Craft a Rift Lamp with a Redstone Torch; craft it alone to turn it back.",
         "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one.",
         "trophy_pedestal": "Shows one item floating over it. Use it with an item to put the item on, with an empty hand to take it back. A comparator reads 15 while it holds something.",
     }
