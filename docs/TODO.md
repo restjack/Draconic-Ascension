@@ -23,6 +23,9 @@ Written 2026-12-05. Order: bugs, then graphics, then features. Update this file 
 - [ ] Rift Vault: wait for parts 2-3, or merge into 1.8.x behind its switch (off)? Eli to decide.
 - [ ] Job 18 (`fix/export-failures` `dd68588`): merge, then re-run the export (Eli's side).
 - [ ] Release steps: GitHub release (DA jar only), Nextcloud `jars/<ver>/`, player zip, AMP server, local instances.
+- [ ] Ship Brandon's Core **port.6** (not port.5) in the player zip, server and instances: it fixes the empty JEI item
+      list beside every BC screen. Built from DE's port-work tree (`Draconic-Evolution/.gradle/port-work/sources/
+      BrandonsCore`, uncommitted edits there); never build BC from `bc-pr` (older, crashes DE 1.43).
 
 ## 3. Server (AMP FTBEvolution201)
 
@@ -34,6 +37,10 @@ Written 2026-12-05. Order: bugs, then graphics, then features. Update this file 
 
 - [ ] Job 19 runs 2f + 2g (`docs/jobs/19-run-2f-2g.md`, mockup `docs/mockups/rift-vault-2g.html`): screen redesign,
       per-tier channels, double vaults, upgrade cards. Sent to the builder 2026-12-05 (plan step first).
+      Vault screen restyle done here and tested in game (`fix/vault-forged-look` `ba6b755`): vanilla look, Sophisticated
+      Storage style side tab, settings page, palette colours with one Apply, JEI list + drag. Builder merges it for 2g.
+- [ ] Vault screen cleanups: the "Light theme" switch does nothing now; the gap left by the viewers switch; the thick
+      settings scrollbar; bring `bc-pr` up to date with the port-work BC tree.
 - [ ] Job 19 part 2: Rift Tablet + Rift Terminal (plan step first).
 - [ ] Job 19 part 3: upgrades (stack, filter, void, compacting), quests, wiki card.
 - [ ] Rift Vault open points: colour key material (placeholder Draconium Ingot + dye), remote-open energy cost,
