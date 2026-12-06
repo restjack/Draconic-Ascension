@@ -54,7 +54,11 @@ public final class PedestalShapes {
         }
     }
 
-    /** A tier's default pane, standing at the origin and facing +z, loading (swirl, band, edges). */
+    /**
+     * A tier's default pane, standing at the origin and facing +z, loading (swirl, band, edges). Drawn with
+     * {@code fixed}: one vertex layout for all 48 frames, so the swirl is still (B doesn't scroll, uv and colour are
+     * the first frame's) and the loading band and nothing else moves.
+     */
     private record Pane(String name, int tier) implements ShapeExport.Source {
         @Override
         public int frames() {
@@ -84,6 +88,7 @@ public final class PedestalShapes {
             s.height = s.rows;
             s.yaw = 180; // local +z (the front) stays +z
             s.time = frame;
+            s.fixed = true; // the same vertex count every frame (the file stores uv and colour once)
             PortalPaneRenderer.parts(s, new PoseStack(), (pose, type, geometry) -> geometry.render(pose.last(), buffers.getBuffer(type)));
         }
     }

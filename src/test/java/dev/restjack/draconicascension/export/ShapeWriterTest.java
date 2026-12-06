@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -11,6 +12,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.channels.Channels;
 import java.nio.channels.WritableByteChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -206,6 +209,71 @@ class ShapeWriterTest {
         w.frame(List.of(new ShapeWriter.Batch("t", new float[3], new float[2], new int[1])), null);
         assertThrows(IllegalStateException.class, () -> w.frame(List.of(new ShapeWriter.Batch("t", new float[6], new float[4], new int[2])), null));
         assertThrows(IllegalStateException.class, () -> w.frame(List.of(), null));
+    }
+
+    @Test
+    void batchOrderMustNotChange() throws IOException {
+        ShapeWriter w = new ShapeWriter(Channels.newChannel(new ByteArrayOutputStream()), new JsonObject(), 2, 1);
+        ShapeWriter.Batch a = new ShapeWriter.Batch("a", new float[3], new float[2], new int[1]), b = new ShapeWriter.Batch("b", new float[3], new float[2], new int[1]);
+        w.frame(List.of(a, b), null);
+        assertThrows(IllegalStateException.class, () -> w.frame(List.of(b, a), null), "same counts, swapped batches");
+    }
+
+    /** A loading band like the portal pane's in the export: two quads every frame, one of them zero high at the ends. */
+    private static List<ShapeWriter.Batch> band(int f) {
+        float mid = f / 4F, lo = Math.max(0, mid - 0.25F), hi = Math.min(1, mid + 0.25F);
+        float[] ys = {lo, lo, mid, mid, mid, mid, hi, hi};
+        float[] xyz = new float[24], uv = new float[16];
+        int[] col = new int[8];
+        for (int i = 0; i < 8; i++) {
+            xyz[i * 3] = i % 4 == 1 || i % 4 == 2 ? 1 : 0;
+            xyz[i * 3 + 1] = ys[i];
+            col[i] = i % 4 < 2 == i < 4 ? 0x00FFFFFF : 0x73FFFFFF;
+        }
+        return List.of(new ShapeWriter.Batch("band", xyz, uv, col));
+    }
+
+    @Test
+    void zeroAreaQuadsKeepTheCountSteady() throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ShapeWriter w = new ShapeWriter(Channels.newChannel(bytes), new JsonObject(), 5, 1);
+        for (int f = 0; f < 5; f++) w.frame(band(f), null); // frame 0: lower half zero high; frame 4: upper half
+        w.finish(null);
+        ByteBuffer b = ByteBuffer.wrap(bytes.toByteArray()).order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals(5 * 8 * 12, b.remaining());
+        assertEquals(b.getFloat(4), b.getFloat(4 + 3 * 12), "frame 0's lower half has no height");
+    }
+
+    @Test
+    void writeFilesGivesTheWritersBytes(@TempDir Path dir) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        JsonObject head = new JsonObject();
+        head.addProperty("block", "x");
+        ShapeWriter w = new ShapeWriter(Channels.newChannel(bytes), head, 5, 2);
+        for (int f = 0; f < 5; f++) w.frame(band(f), null);
+        JsonObject tail = new JsonObject();
+        tail.addProperty("end", 1);
+        String json = w.finish(tail);
+        ShapeWriter.writeFiles(dir, "m", head.deepCopy(), 5, 2, ShapeWriterTest::band, f -> null, () -> tail);
+        assertArrayEquals(bytes.toByteArray(), Files.readAllBytes(dir.resolve("m.bin")));
+        assertEquals(json, Files.readString(dir.resolve("m.json")));
+    }
+
+    @Test
+    void aFailedModelLeavesNoFiles(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("m.json"), "{}"); // from an earlier run
+        Files.writeString(dir.resolve("other.bin"), "keep");
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> ShapeWriter.writeFiles(dir, "m", new JsonObject(), 3, 1,
+                f -> List.of(new ShapeWriter.Batch("t", new float[3 * (f + 1)], new float[2 * (f + 1)], new int[f + 1])), f -> null, JsonObject::new));
+        assertTrue(e.getMessage().startsWith("vertex count changed at frame 1"), e.getMessage());
+        assertFalse(Files.exists(dir.resolve("m.bin")), "half-written .bin");
+        assertFalse(Files.exists(dir.resolve("m.json")), "stale .json");
+        assertTrue(Files.exists(dir.resolve("other.bin")), "other models stay");
+        // a failure after the last frame too
+        assertThrows(IllegalStateException.class, () -> ShapeWriter.writeFiles(dir, "m", new JsonObject(), 2, 1, ShapeWriterTest::band, f -> null,
+                () -> { throw new IllegalStateException("tail"); }));
+        assertFalse(Files.exists(dir.resolve("m.bin")));
+        assertFalse(Files.exists(dir.resolve("m.json")));
     }
 
     @Test

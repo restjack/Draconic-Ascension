@@ -15,6 +15,7 @@ import com.brandon3055.brandonscore.utils.EnergyUtils;
 import com.brandon3055.draconicevolution.inventory.ManagedItemHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -202,7 +203,18 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         Identifier id = Identifier.tryParse(tankFluid.get());
         if (id == null || tankAmount.get() <= 0) return FluidStack.EMPTY;
         Fluid f = BuiltInRegistries.FLUID.getValue(id);
-        return f == null || f == Fluids.EMPTY ? FluidStack.EMPTY : new FluidStack(f, tankAmount.get());
+        return f == null || f == Fluids.EMPTY ? FluidStack.EMPTY : stack(f, tankAmount.get());
+    }
+
+    /**
+     * {@code new FluidStack(fluid, amount)}, also before a world has loaded: at the title screen (the screen export's
+     * sample tile) the fluid's registry components aren't bound yet and that constructor throws. Then the stack holds
+     * the fluid directly with no components, which is enough to draw it. In a world the components are always bound,
+     * so this is the plain stack.
+     */
+    static FluidStack stack(Fluid fluid, int amount) {
+        Holder<Fluid> holder = fluid.builtInRegistryHolder();
+        return holder.areComponentsBound() ? new FluidStack(holder, amount) : new FluidStack(Holder.direct(fluid), amount);
     }
 
     private void setTank(Fluid fluid, int amount) {
