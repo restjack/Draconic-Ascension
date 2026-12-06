@@ -307,7 +307,8 @@ public final class GuardianRespawn {
         for (Iterator<Ritual> it = RITUALS.values().iterator(); it.hasNext(); ) {
             Ritual r = it.next();
             int t = ++r.ticks()[0];
-            boolean intact = r.crystals().values().stream().allMatch(p -> r.level().getBlockState(p).is(CRYSTAL.get()));
+            // an unloaded crystal counts as gone: never load a chunk from the tick just to look
+            boolean intact = r.crystals().values().stream().allMatch(p -> r.level().isLoaded(p) && r.level().getBlockState(p).is(CRYSTAL.get()));
             if (!intact) {
                 it.remove();
                 tell(r, "broken");

@@ -50,6 +50,8 @@ Screen redesign (2026-12-05, `fix/vault-forged-look` merged into `feat/rift-vaul
 
 Part 1 tested in game (Eli, 2026-12-05): run 2g (per-tier channels, upgrade cards, double vaults, colours) works. Then parts 2 and 3 (2026-12-05, branch `feat/rift-tablet`): the **Rift Tablet** (Drake / Wyvern / Draconic / Chaotic: 3 / 6 / 12 / 24 pairs, 2M / 8M / 32M / 128M OP, reach 256 blocks / 1,024 blocks / its dimension / any dimension; pairing free, 20,000 OP an open, x4 into another dimension; Alt+V toggles, Curios charm slot; favourites, recent, hold to unpair; lost channels listed; pairs in `rift_tablet.dat` with `/rift vault tablets` and `/rift vault tablet restore`), the **Rift Terminal** (wall panel, your and your team's channels with a vault in its dimension, cable power 100 OP/t a screen), the **Remote Range card**, and `[riftVault.remote]` in the server config. Screen cleanups: the dead Light theme switch is gone (the screen is always light), the Screen card has no gap, the settings scrollbar is 6 px. Part 3: 13 quests (invisible while off), the full GuideME and Patchouli page, JEI info pages, `docs/wiki/vault.md` for the wiki. Unit tests (`RiftTabletLogicTest`) and GameTests (pair and open, pair limit, reach and charge, terminal power). 75%: part 1 is tested in game, parts 2 and 3 are not yet. Point 1 is Y (part 1 seen in game), 2 is ? (the tablet and terminal untested), 3 is Y for the vault (the tablet and terminal art is our own tool's first pass, `tools/make_rift_remote_assets.py`). Parts 2 and 3 tested in game (Eli, 2026-12-05): switched on, 85%. Point 2 is Y.
 
+Job 23 (2026-12-05) for `compactGenerator`, `guardianRespawn`, `celestial`, `mobGrinder` and `drakeGear` (`docs/jobs/23-finish-five.md`): 90%. Point 6 is Y (no id, property or save key changed since 1.8.0; the grinder's new saved OP reads 0 from older saves), 7 is Y (checked against the FTB Evolution 2 pack, no number changes), 8 is Y, 9 is Y (`OptionalModsTest`, `SoftDependencyTest`, new `DistSafetyTest`). Fixed: a placed Mob Grinder lost its OP on reload; the Celestial config is now SERVER (same `config/` file), so tooltips show the server's numbers; the summoning ritual no longer loads chunks. Left: 1, 2, 5 (AMP server) and 10 in game (the list is in the job file), art, the wiki.
+
 Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 is Y because there has been no public release yet, so there are no old worlds to load (Eli). Point 9 is Y from `OptionalModsTest` and `SoftDependencyTest`. What is left is in-game checks, at roughly 2-3% each, and the wiki (point 4, owned by the hub): `chaosCrop` 90 (left: 1, 10, wiki), `pedestal`, `tablet` and `scythe` 85 (left: 1, 2, 5, 7, 10, wiki). The check list is in `docs/jobs/17-plan.md`.
 
 | Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
@@ -65,15 +67,15 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | off | 60 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
-| `compactGenerator` | `generator/`: Compact Generators | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `compactGenerator` | `generator/`: Compact Generators | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
 | `chaosCrop` | `chaos_crop/`: Chaos Seeds, Chaos Crux, Chaos Feeder, fragments from essence, AgriTech planter | on | 90 | ? | Y | Y | ? | Y | Y | Y | Y | Y | ? | Y |
-| `guardianRespawn` | `guardian/`: Chaos Summoning Crystal | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
-| `celestial` | `celestial/`: Celestial Manipulator tiers | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
-| `mobGrinder` | `grinder/`: Mob Grinder tiers | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `guardianRespawn` | `guardian/`: Chaos Summoning Crystal | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
+| `celestial` | `celestial/`: Celestial Manipulator tiers | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
+| `mobGrinder` | `grinder/`: Mob Grinder tiers | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
 | `sensor` | `sensor/`: Draconic Sensors (the Chaotic one also needs `rift`) | off | 50 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
 | `pedestal` | `pedestal/`: Advanced Dislocator Pedestals | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `tablet` | `tablet/`: Draconic Tablets | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
-| `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | on | 80 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
+| `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | on | 90 | ? | ? | ? | ? | ? | Y | Y | - | Y | ? | Y |
 | `scythe` | `scythe/`: Draconic Scythes | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `riftVault` | `rift_vault/`: Vaults (Drake to Chaotic), Rift Colour Keys, Upgrade Kits, Upgrade Cards, Rift Tablets, Rift Terminal | on | 85 | Y | Y | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 
