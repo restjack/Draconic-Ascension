@@ -184,6 +184,22 @@ public final class VaultModel<K> {
         return (int) Math.min((long) ms * multiplier, Integer.MAX_VALUE / 2);
     }
 
+    /**
+     * Run 2g, the no-loss check for stack cards: the first slot whose count is over what it would hold with
+     * {@code newMultiplier} stacks a slot, or -1 when none is. Locked slots are left out (their item is unknown).
+     */
+    @SuppressWarnings("unchecked")
+    public int overCapacity(int newMultiplier) {
+        int m = Math.max(1, newMultiplier);
+        for (int i = 0; i < keys.length; i++) {
+            if (keys[i] == null || locked[i]) continue;
+            int ms = items.maxStack((K) keys[i]);
+            long cap = ms <= 1 ? 1 : Math.min((long) ms * m, Integer.MAX_VALUE / 2);
+            if (counts[i] > cap) return i;
+        }
+        return -1;
+    }
+
     /** Capacity of this slot for {@code key} (0 when locked or holding another item). */
     public int capacity(int slot, K key) {
         if (!valid(slot) || locked[slot] || key == null || !memoryAllows(slot, key)) return 0;

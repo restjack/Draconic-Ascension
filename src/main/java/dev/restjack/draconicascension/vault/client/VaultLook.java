@@ -54,6 +54,8 @@ public final class VaultLook {
     static final int DETAIL_DISTANCE = 24;
     static final int FULL_BRIGHT = 0xF000F0;
     static final Identifier[] TEXTURES = new Identifier[VaultLogic.TIERS];
+    /** Run 2g: a double vault's halves, 128x64 per tier from tools/make_vault_gui.py (our own single textures, widened). */
+    static final Identifier[] DOUBLE = new Identifier[VaultLogic.TIERS];
     static final Identifier SWIRL = Identifier.fromNamespaceAndPath(MODID, "textures/misc/rift_vault_swirl.png");
 
     /**
@@ -95,6 +97,7 @@ public final class VaultLook {
     static {
         for (int t = 0; t < VaultLogic.TIERS; t++) {
             TEXTURES[t] = Identifier.fromNamespaceAndPath(MODID, "textures/block/rift_vault/" + VaultLogic.TIER_NAMES[t] + ".png");
+            DOUBLE[t] = Identifier.fromNamespaceAndPath(MODID, "textures/block/rift_vault/" + VaultLogic.TIER_NAMES[t] + "_double.png");
             GLOW[t] = RenderType.create("draconicascension_rift_vault_glow_" + VaultLogic.TIER_NAMES[t],
                     RenderSetup.builder(GLOW_PIPELINE).withTexture("Sampler0", TEXTURES[t]).createRenderSetup());
         }
@@ -146,9 +149,33 @@ public final class VaultLook {
 
     private static Parts body, gemTeam, gemOwner;
     private static final Parts[] INLAYS = new Parts[3];
+    /** Double halves: [0] partner at +x (vanilla's RIGHT type), [1] partner at -x (LEFT). */
+    private static final Parts[] HALVES = new Parts[2];
+
+    /**
+     * One half of a double vault: base and lid 15 px wide toward the partner, the face against it left out (as vanilla's
+     * double chest), the latch as on a single vault (each half keeps its own latch and inlays, Eli 2026-12-05). UVs from
+     * the 128x64 double texture: the +x half in u 0-63, the -x half in u 64-127.
+     */
+    private static Parts half(boolean partnerPlusX) {
+        MeshDefinition mesh = new MeshDefinition();
+        var root = mesh.getRoot();
+        int u = partnerPlusX ? 0 : 64;
+        float x = partnerPlusX ? 1 : 0;
+        java.util.Set<Direction> faces = java.util.EnumSet.allOf(Direction.class);
+        faces.remove(partnerPlusX ? Direction.EAST : Direction.WEST);
+        PartPose lidPivot = PartPose.offset(0, 9, 1);
+        root.addOrReplaceChild("bottom", CubeListBuilder.create().texOffs(u, 19).addBox(x, 0, 1, 15, 10, 14, faces), PartPose.ZERO);
+        root.addOrReplaceChild("lid", CubeListBuilder.create().texOffs(u, 0).addBox(x, 0, 0, 15, 5, 14, faces), lidPivot);
+        root.addOrReplaceChild("latch", CubeListBuilder.create().texOffs(u, 0).addBox(6, -4, 14, 4, 4, 1), lidPivot);
+        ModelPart baked = LayerDefinition.create(mesh, 128, 64).bakeRoot();
+        return new Parts(baked, RenderTypes::entityCutoutCull, List.of(baked.getChild("lid"), baked.getChild("latch")));
+    }
 
     private static void bake() {
         if (body != null) return;
+        HALVES[0] = half(true);
+        HALVES[1] = half(false);
         body = parts(RenderTypes::entityCutoutCull, "bottom", "lid", "latch");
         gemTeam = parts(VaultLook::glow, "gem_team");
         gemOwner = parts(VaultLook::glow, "gem_owner");
@@ -165,6 +192,8 @@ public final class VaultLook {
         /** Null: no gem (Public, or a fresh vault item). */
         @Nullable VaultKey.Scope scope;
         boolean others, far;
+        /** 0 single, 1 a double half whose partner is at +x (model space), 2 one whose partner is at -x. */
+        int half;
         /** Game time in ticks (with the partial tick). */
         float time;
 
@@ -193,11 +222,12 @@ public final class VaultLook {
     /** Draws the vault in block space (0-1), turned to its facing. */
     static void draw(Look s, PoseStack pose, SubmitNodeCollector out, int light, ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
         bake();
-        Identifier tex = TEXTURES[VaultLogic.tier(s.tier)];
+        Identifier tex = s.half == 0 ? TEXTURES[VaultLogic.tier(s.tier)] : DOUBLE[VaultLogic.tier(s.tier)];
         pose.pushPose();
         pose.mulPose(ChestRenderer.modelTransformation(s.facing));
         Float open = s.open;
-        out.submitModel(body, open, pose, RenderTypes.entityCutoutCull(tex), light, OverlayTexture.NO_OVERLAY, -1, null, 0, crumbling);
+        out.submitModel(s.half == 0 ? body : HALVES[s.half - 1], open, pose, RenderTypes.entityCutoutCull(tex), light, OverlayTexture.NO_OVERLAY, -1,
+                null, 0, crumbling);
         if (!s.far && s.scope != null && s.scope != VaultKey.Scope.PUBLIC)
             out.submitModel(s.scope == VaultKey.Scope.TEAM ? gemTeam : gemOwner, open, pose, GLOW[VaultLogic.tier(s.tier)], FULL_BRIGHT,
                     OverlayTexture.NO_OVERLAY, -1, null, 0, null);

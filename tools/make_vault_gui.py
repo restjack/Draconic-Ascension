@@ -566,7 +566,251 @@ def main(out):
     for name, im in parts.items():
         im.save(os.path.join(out, name + ".png"))
     print(len(parts), "textures in", out)
+    main_2g(out)
 
+
+
+# ------------------------------------------------------------------ run 2g: cards, tray, power icons, the double vault
+
+def load_png(path):
+    """Reads an 8-bit RGBA PNG (non-interlaced, any filter) into an Image. Only for our own textures."""
+    data = open(path, "rb").read()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", path
+    pos, idat = 8, b""
+    w = h = 0
+    while pos < len(data):
+        n = struct.unpack(">I", data[pos:pos + 4])[0]
+        t = data[pos + 4:pos + 8]
+        body = data[pos + 8:pos + 8 + n]
+        if t == b"IHDR":
+            w, h, depth, ctype = struct.unpack(">IIBB", body[:10])
+            assert depth == 8 and ctype == 6, path + ": only 8-bit RGBA"
+        elif t == b"IDAT":
+            idat += body
+        pos += 12 + n
+    raw = zlib.decompress(idat)
+    im = Image(w, h)
+    stride = w * 4
+    prev = bytearray(stride)
+    i = 0
+    for y in range(h):
+        f = raw[i]
+        line = bytearray(raw[i + 1:i + 1 + stride])
+        i += 1 + stride
+        for x in range(stride):
+            a = line[x - 4] if x >= 4 else 0
+            b = prev[x]
+            c = prev[x - 4] if x >= 4 else 0
+            if f == 1:
+                line[x] = (line[x] + a) & 255
+            elif f == 2:
+                line[x] = (line[x] + b) & 255
+            elif f == 3:
+                line[x] = (line[x] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                pr = a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+                line[x] = (line[x] + pr) & 255
+        for x in range(w):
+            im.px[y][x] = tuple(line[x * 4:x * 4 + 4])
+        prev = line
+    return im
+
+
+POWER_ICONS = {
+    "power_rift": """
+.....XX.....
+....X..X....
+...X....X...
+..X..XX..X..
+.X..X..X..X.
+X..X....X..X
+X..X....X..X
+.X..X..X..X.
+..X..XX..X..
+...X....X...
+....X..X....
+.....XX.....""",
+    "power_cable": """
+............
+XXXX........
+XXXX........
+...XX.......
+....XX......
+.....XXXXXXX
+.....XXXXXXX
+....XX......
+...XX.......
+XXXX........
+XXXX........
+............""",
+}
+
+# 16x16 card items: a rounded metal card, a coloured band, a glyph. Our own pixels.
+CARD_BAND = {"drake_stack_card": (232, 137, 43), "wyvern_stack_card": (155, 89, 255), "draconic_stack_card": (242, 182, 50),
+             "chaotic_stack_card": (224, 48, 58), "void_card": (60, 60, 70), "compacting_card": (125, 125, 125),
+             "push_pull_card": (63, 179, 90)}
+CARD_GLYPH = {
+    "stack": ["........", "XXXXXX..", "........", ".XXXXXX.", "........", "..XXXXXX", "........", "........"],
+    "void_card": ["..XXXX..", ".X....X.", "X..XX..X", "X.XXXX.X", "X.XXXX.X", "X..XX..X", ".X....X.", "..XXXX.."],
+    "compacting_card": ["X.X.X...", "........", "X.X.X...", "........", "X.X.XXXX", ".....XXX", "X.X.XXXX", "........"],
+    "push_pull_card": ["..X.....", ".XXXXXXX", "..X.....", "........", ".....X..", "XXXXXXX.", ".....X..", "........"],
+}
+
+
+def card_item(name):
+    im = img(16, 16)
+    band = CARD_BAND[name]
+    body = (150, 152, 162)
+    for y in range(1, 15):
+        for x in range(2, 14):
+            if (x in (2, 13)) and (y in (1, 14)):
+                continue
+            put(im, x, y, shade(body, 1.0 - 0.02 * y))
+    for x in range(2, 14):
+        put(im, x, 1, (60, 60, 68, 255) if x not in (2, 13) else (0, 0, 0, 0))
+        put(im, x, 14, (40, 40, 46, 255) if x not in (2, 13) else (0, 0, 0, 0))
+    for y in range(2, 14):
+        put(im, 2, y, (70, 70, 78, 255))
+        put(im, 13, y, (52, 52, 58, 255))
+    for y in range(2, 5):
+        for x in range(3, 13):
+            put(im, x, y, shade(band, 1.15 if y == 2 else 0.95))
+    # gold contacts at the bottom, like a card's edge
+    for x in (4, 6, 8, 10):
+        put(im, x, 13, (214, 176, 70, 255))
+    glyph = CARD_GLYPH["stack" if name.endswith("stack_card") else name]
+    col = shade(band, 0.8) if name != "void_card" else (24, 18, 34, 255)
+    rows = {"drake": 1, "wyvern": 2, "draconic": 3, "chaotic": 4}
+    for gy, row in enumerate(glyph):
+        for gx, ch in enumerate(row):
+            if ch != "X":
+                continue
+            if name.endswith("stack_card") and gy // 2 >= rows[name.split("_")[0]] - 0:
+                pass
+            put(im, 4 + gx, 5 + gy, col)
+    if name.endswith("stack_card"):
+        # tier pips on the band: 1 to 4
+        for i in range(rows[name.split("_")[0]]):
+            put(im, 11 - 2 * i, 3, (255, 255, 255, 255))
+    return im
+
+
+def widen(cols, seam):
+    """A 14 px wide face to 15 px: the border and its inner line on the seam side go, three middle columns fill in, so
+    the two halves meet with no line between them."""
+    if seam == "end":
+        return cols[0:12] + cols[6:9]
+    return cols[5:8] + cols[2:14]
+
+
+def double_block(single):
+    """128x64 from our own 64x64 single-vault texture: the RIGHT half (partner at +x in model space) in u 0-63, the
+    LEFT half (partner at -x) in u 64-127. Each half's lid and base are 15 px wide (vanilla's double chest layout), with
+    the border on the seam side left out so the two halves read as one long box. The latch, inlay and gem parts keep
+    their places, copied from the single texture."""
+    out = img(128, 64)
+    for half, (ox, partner_max) in enumerate(((0, True), (64, False))):
+        for y in range(64):
+            for x in range(64):
+                put(out, ox + x, y, single.getpixel((x, y)))
+        for (U, V, h) in ((0, 0, 5), (0, 19, 10)):
+            d, w = 14, 14
+            src = {"DOWN": (U + d, V, w, d), "UP": (U + d + w, V, w, d), "WEST": (U, V + d, d, h), "NORTH": (U + d, V + d, w, h),
+                   "EAST": (U + d + w, V + d, d, h), "SOUTH": (U + 2 * d + w, V + d, w, h)}
+            dst = {"DOWN": (U + 14, V), "UP": (U + 29, V), "WEST": (U, V + 14), "NORTH": (U + 14, V + 14), "EAST": (U + 29, V + 14),
+                   "SOUTH": (U + 43, V + 14)}
+            # which end of each 14 px face is the seam: from ModelPart's UV order (SOUTH runs from max x to min x)
+            seam = {"DOWN": "end", "UP": "end", "NORTH": "end", "SOUTH": "start"} if partner_max else \
+                {"DOWN": "start", "UP": "start", "NORTH": "start", "SOUTH": "end"}
+            faces = {}
+            for f, (sx, sy, fw, fh) in src.items():
+                faces[f] = [[single.getpixel((sx + c, sy + r)) for c in range(fw)] for r in range(fh)]
+            for f, rows in faces.items():
+                dx, dy = dst[f]
+                for r, row in enumerate(rows):
+                    new = widen(row, seam[f]) if f in seam else row
+                    for c, px in enumerate(new):
+                        put(out, ox + dx + c, dy + r, px)
+    return out
+
+
+def iso_double(edge=False):
+    """112x72: the double vault as one long box (twice as wide, Left to Right) with a dashed seam on the top and the
+    front, and a latch and inlays on each half. Same projection and scale as iso_single; the centre is (56, 40)."""
+    im = img(112, 72)
+    s = 22.0
+    cx, cy = 56.0, 40.0
+    ex, ez, ey = (0.866, 0.5), (-0.866, 0.5), (0.0, -1.0)
+
+    def P(x, y, z):
+        return (cx + (x * ex[0] + z * ez[0] + y * ey[0]) * s, cy + (x * ex[1] + z * ez[1] + y * ey[1]) * s)
+
+    def fill_poly(pts, col):
+        ys = [q[1] for q in pts]
+        for y in range(int(min(ys)), int(max(ys)) + 1):
+            xs = []
+            for i in range(len(pts)):
+                (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % len(pts)]
+                if (y0 <= y + 0.5 < y1) or (y1 <= y + 0.5 < y0):
+                    xs.append(x0 + (y + 0.5 - y0) * (x1 - x0) / (y1 - y0))
+            xs.sort()
+            for a, b in zip(xs[::2], xs[1::2]):
+                for x in range(int(round(a)), int(round(b))):
+                    put(im, x, y, col)
+
+    def line(p0, p1, col, dashed=False):
+        n = int(max(abs(p1[0] - p0[0]), abs(p1[1] - p0[1]))) + 1
+        for t in range(n + 1):
+            if dashed and t % 4 >= 2:
+                continue
+            put(im, int(round(p0[0] + (p1[0] - p0[0]) * t / n)), int(round(p0[1] + (p1[1] - p0[1]) * t / n)), col)
+
+    w = 1.0
+    top = [P(-w, .5, -.5), P(w, .5, -.5), P(w, .5, .5), P(-w, .5, .5)]
+    front = [P(-w, .5, .5), P(w, .5, .5), P(w, -.5, .5), P(-w, -.5, .5)]
+    right = [P(w, .5, .5), P(w, .5, -.5), P(w, -.5, -.5), P(w, -.5, .5)]
+    if not edge:
+        fill_poly(top, (88, 90, 104, 255))
+        fill_poly(front, (58, 60, 72, 255))
+        fill_poly(right, (42, 44, 54, 255))
+        line(P(-w, .12, .5), P(w, .12, .5), (24, 24, 30, 255))
+        line(P(w, .12, .5), P(w, .12, -.5), (24, 24, 30, 255))
+        for hx in (-.5, .5):
+            for x in (-.25, 0, .25):
+                fill_poly([P(hx + x - .07, .36, .5), P(hx + x + .07, .36, .5), P(hx + x + .07, .22, .5), P(hx + x - .07, .22, .5)], (20, 20, 26, 255))
+            fill_poly([P(hx - .08, .1, .5), P(hx + .08, .1, .5), P(hx + .08, -.14, .5), P(hx - .08, -.14, .5)], (150, 150, 160, 255))
+        line(P(0, .5, -.5), P(0, .5, .5), (130, 132, 146, 255), dashed=True)
+        line(P(0, .5, .5), P(0, -.5, .5), (130, 132, 146, 255), dashed=True)
+    else:
+        for poly in (top, front, right):
+            for i in range(len(poly)):
+                line(poly[i], poly[(i + 1) % len(poly)], (255, 255, 255, 255))
+    return im
+
+
+BLOCK_DIR = "src/main/resources/assets/draconicascension/textures/block/rift_vault"
+ITEM_DIR = "src/main/resources/assets/draconicascension/textures/item"
+
+
+def main_2g(out):
+    # card sockets and the tray use the vanilla slot sprite (compact vanilla look, Eli 2026-12-05): no textures of their own
+    parts = {"iso_double": iso_double(), "iso_double_edge": iso_double(edge=True)}
+    for name, art in POWER_ICONS.items():
+        parts["icon_" + name] = icon(art)
+    for name, im in parts.items():
+        im.save(os.path.join(out, name + ".png"))
+    root = os.path.normpath(os.path.join(out, "..", "..", ".."))  # .../assets/draconicascension
+    item_dir = os.path.join(root, "textures", "item")
+    block_dir = os.path.join(root, "textures", "block", "rift_vault")
+    os.makedirs(item_dir, exist_ok=True)
+    for name in CARD_BAND:
+        card_item(name).save(os.path.join(item_dir, name + ".png"))
+    for tier in ("drake", "wyvern", "draconic", "chaotic"):
+        src = os.path.join(block_dir, tier + ".png")
+        if os.path.exists(src):
+            double_block(load_png(src)).save(os.path.join(block_dir, tier + "_double.png"))
+    print(len(parts), "run 2g GUI textures,", len(CARD_BAND), "card items and the double block textures")
 
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else OUT)

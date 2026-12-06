@@ -41,4 +41,21 @@ class VaultIsoTest {
         assertEquals(VaultIso.BOX_Y + 34, VaultIso.CY, 1e-9);
         assertEquals(22, VaultIso.SCALE, 1e-9);
     }
+
+    /** Run 2g: the double vault is one long box; its Left and Right arrows sit further out, the rest as on a single. */
+    @Test
+    void doubleBoxIsWider() {
+        double[] r1 = VaultIso.arrow(VaultSides.RIGHT, VaultIso.SINGLE), r2 = VaultIso.arrow(VaultSides.RIGHT, VaultIso.DOUBLE);
+        assertTrue(r2[0] > r1[0], "the Right arrow moves right");
+        double[] l2 = VaultIso.arrow(VaultSides.LEFT, VaultIso.DOUBLE);
+        assertTrue(l2[0] < VaultIso.arrow(VaultSides.LEFT)[0]);
+        assertArrayEquals(VaultIso.arrow(VaultSides.TOP), VaultIso.arrow(VaultSides.TOP, VaultIso.DOUBLE), 1e-9);
+        for (int rel = 0; rel < VaultSides.COUNT; rel++) {
+            double[] a = VaultIso.arrow(rel, VaultIso.DOUBLE), l = VaultIso.label(rel, VaultIso.DOUBLE);
+            assertTrue(a[2] >= 0 && a[2] <= VaultIso.SIZE && l[0] >= 0 && l[0] <= VaultIso.SIZE, "inside the drawing: side " + rel);
+            assertEquals(rel, VaultIso.pick(a[2], a[3], VaultIso.DOUBLE), "its arrow picks it: side " + rel);
+        }
+        double[] c = VaultIso.centre(VaultSides.FRONT, VaultIso.DOUBLE);
+        assertEquals(VaultSides.FRONT, VaultIso.pick(c[0] - 15, c[1], VaultIso.DOUBLE), "the long front face");
+    }
 }

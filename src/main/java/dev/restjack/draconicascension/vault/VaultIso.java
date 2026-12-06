@@ -20,6 +20,11 @@ public final class VaultIso {
         return new double[]{CX + (x * EX_X + z * EZ_X) * SCALE, CY + (x * EX_Y + z * EZ_Y - y) * SCALE};
     }
 
+    /** Half the box's width along its Left-Right axis: a single vault, and a double (run 2g: one long box). */
+    public static final double SINGLE = 0.5, DOUBLE = 1.0;
+    /** The double's texture {@code iso_double.png} (112x72) and where it goes so its centre is the drawing's. */
+    public static final int DOUBLE_W = 112, DOUBLE_H = 72, DOUBLE_X = (int) CX - 56, DOUBLE_Y = (int) CY - 40;
+
     /** The outward direction of a side on screen (a unit vector). */
     public static double[] normal(int rel) {
         return switch (rel) {
@@ -34,13 +39,18 @@ public final class VaultIso {
 
     /** The centre of a side's face. */
     public static double[] centre(int rel) {
+        return centre(rel, SINGLE);
+    }
+
+    /** The centre of a side's face of a box {@code hw} half-wide (Left to Right). */
+    public static double[] centre(int rel, double hw) {
         return switch (rel) {
             case VaultSides.TOP -> point(0, .5, 0);
             case VaultSides.BOTTOM -> point(0, -.5, 0);
             case VaultSides.FRONT -> point(0, 0, .5);
             case VaultSides.BACK -> point(0, 0, -.5);
-            case VaultSides.RIGHT -> point(.5, 0, 0);
-            default -> point(-.5, 0, 0);
+            case VaultSides.RIGHT -> point(hw, 0, 0);
+            default -> point(-hw, 0, 0);
         };
     }
 
@@ -49,14 +59,22 @@ public final class VaultIso {
 
     /** {x0, y0, x1, y1}: the arrow's inner end (at the box) and outer end. */
     public static double[] arrow(int rel) {
-        double[] c = centre(rel), n = normal(rel);
+        return arrow(rel, SINGLE);
+    }
+
+    public static double[] arrow(int rel, double hw) {
+        double[] c = centre(rel, hw), n = normal(rel);
         return new double[]{c[0] + n[0] * SCALE * ARROW_FROM, c[1] + n[1] * SCALE * ARROW_FROM,
                 c[0] + n[0] * SCALE * ARROW_TO, c[1] + n[1] * SCALE * ARROW_TO};
     }
 
     /** Where the side's name goes. */
     public static double[] label(int rel) {
-        double[] c = centre(rel), n = normal(rel);
+        return label(rel, SINGLE);
+    }
+
+    public static double[] label(int rel, double hw) {
+        double[] c = centre(rel, hw), n = normal(rel);
         return new double[]{c[0] + n[0] * SCALE * LABEL_AT, c[1] + n[1] * SCALE * LABEL_AT};
     }
 
@@ -68,10 +86,14 @@ public final class VaultIso {
      * {@link #PICK} pixels, else the visible face under it (Front, Right, Top), else -1.
      */
     public static int pick(double x, double y) {
+        return pick(x, y, SINGLE);
+    }
+
+    public static int pick(double x, double y, double hw) {
         int best = -1;
         double bestD = PICK;
         for (int r = 0; r < VaultSides.COUNT; r++) {
-            double[] a = arrow(r), l = label(r);
+            double[] a = arrow(r, hw), l = label(r, hw);
             double d = Math.min(segment(x, y, a[0], a[1], a[2], a[3]), Math.hypot(x - l[0], y - l[1]));
             if (d < bestD) {
                 bestD = d;
@@ -79,24 +101,32 @@ public final class VaultIso {
             }
         }
         if (best >= 0) return best;
-        if (inFace(x, y, VaultSides.TOP)) return VaultSides.TOP;
-        if (inFace(x, y, VaultSides.FRONT)) return VaultSides.FRONT;
-        if (inFace(x, y, VaultSides.RIGHT)) return VaultSides.RIGHT;
+        if (inFace(x, y, VaultSides.TOP, hw)) return VaultSides.TOP;
+        if (inFace(x, y, VaultSides.FRONT, hw)) return VaultSides.FRONT;
+        if (inFace(x, y, VaultSides.RIGHT, hw)) return VaultSides.RIGHT;
         return -1;
     }
 
     /** The visible faces as polygons (four corners). */
     public static double[][] face(int rel) {
+        return face(rel, SINGLE);
+    }
+
+    public static double[][] face(int rel, double w) {
         return switch (rel) {
-            case VaultSides.TOP -> new double[][]{point(-.5, .5, -.5), point(.5, .5, -.5), point(.5, .5, .5), point(-.5, .5, .5)};
-            case VaultSides.FRONT -> new double[][]{point(-.5, .5, .5), point(.5, .5, .5), point(.5, -.5, .5), point(-.5, -.5, .5)};
-            case VaultSides.RIGHT -> new double[][]{point(.5, .5, .5), point(.5, .5, -.5), point(.5, -.5, -.5), point(.5, -.5, .5)};
+            case VaultSides.TOP -> new double[][]{point(-w, .5, -.5), point(w, .5, -.5), point(w, .5, .5), point(-w, .5, .5)};
+            case VaultSides.FRONT -> new double[][]{point(-w, .5, .5), point(w, .5, .5), point(w, -.5, .5), point(-w, -.5, .5)};
+            case VaultSides.RIGHT -> new double[][]{point(w, .5, .5), point(w, .5, -.5), point(w, -.5, -.5), point(w, -.5, .5)};
             default -> new double[0][];
         };
     }
 
     static boolean inFace(double x, double y, int rel) {
-        double[][] p = face(rel);
+        return inFace(x, y, rel, SINGLE);
+    }
+
+    static boolean inFace(double x, double y, int rel, double hw) {
+        double[][] p = face(rel, hw);
         if (p.length == 0) return false;
         boolean in = false;
         for (int i = 0, j = p.length - 1; i < p.length; j = i++)

@@ -50,8 +50,10 @@ public final class VaultItems extends SavedData {
     /**
      * 1: items. 2 (run 2b): plus slot memory ({@code memory}) and no-sort slots ({@code no_sort}); a version 1 file has
      * neither and loads as is. 3 (run 2d): plus the game's data version ({@code data_version}) and bad entries kept.
+     * 4 (run 2g): plus the channel's upgrade cards ({@code cards}: socket and item stack; each card's setup is on the
+     * card item). A card that does not load is kept as it was and its socket stays taken.
      */
-    static final int VERSION = 3;
+    static final int VERSION = 4;
     /** The data version of Minecraft 26.1.2, which wrote every file before {@code data_version} was saved. */
     static final int FIRST_DATA_VERSION = 4790;
 
@@ -67,6 +69,11 @@ public final class VaultItems extends SavedData {
     private final Map<Integer, LastGood> lastGood = new java.util.HashMap<>();
 
     private record LastGood(ItemResource item, Tag tag) {}
+
+    /** The channel's upgrade cards by socket (run 2g); EMPTY when the socket is free. */
+    final net.minecraft.world.item.ItemStack[] cards = new net.minecraft.world.item.ItemStack[VaultLogic.MAX_CARDS];
+    /** Saved cards that could not be loaded, by socket: written back unchanged, the socket stays taken. */
+    private final Map<Integer, CompoundTag> rawCards = new TreeMap<>();
 
     /** What the model needs from an ItemResource: its max stack and its encoded size (cached per kind of item). */
     static final class Items implements VaultModel.Items<ItemResource> {
@@ -173,6 +180,36 @@ public final class VaultItems extends SavedData {
             }
         });
         for (int slot : tag.getIntArray("no_sort").orElse(new int[0])) model.setPinned(slot, true); // run 2f: the old no-sort marks are pins (same key)
+        java.util.Arrays.fill(cards, net.minecraft.world.item.ItemStack.EMPTY);
+        tag.getList("cards").ifPresent(l -> {
+            for (int i = 0; i < l.size(); i++) {
+                CompoundTag e = l.getCompoundOrEmpty(i);
+                int socket = e.getIntOr("socket", -1);
+                if (socket < 0 || socket >= VaultLogic.MAX_CARDS || !cards[socket].isEmpty() || rawCards.containsKey(socket)) {
+                    DraconicAscension.LOG.warn("Rift Vault channel {}: kept a card entry with a bad socket aside ({})", id, socket);
+                    bad.add(e.copy());
+                    continue;
+                }
+                net.minecraft.world.item.ItemStack card = net.minecraft.world.item.ItemStack.EMPTY;
+                Tag item = fixItem(e.get("item"), dataVersion, fixer);
+                if (item != null) {
+                    try {
+                        card = net.minecraft.world.item.ItemStack.CODEC.parse(ops, item).result().orElse(net.minecraft.world.item.ItemStack.EMPTY);
+                    } catch (RuntimeException ex) {
+                        card = net.minecraft.world.item.ItemStack.EMPTY;
+                    }
+                }
+                if (card.isEmpty()) {
+                    DraconicAscension.LOG.warn("Rift Vault channel {}: card socket {} holds a card that could not be loaded ({}); it is kept", id, socket, item);
+                    rawCards.put(socket, e.copy());
+                } else cards[socket] = card;
+            }
+        });
+    }
+
+    /** Whether a socket is taken by a card that could not be loaded (it can't be used, taken out or replaced). */
+    boolean cardLocked(int socket) {
+        return rawCards.containsKey(socket);
     }
 
     private CompoundTag save(HolderLookup.Provider registries) {
@@ -239,6 +276,31 @@ public final class VaultItems extends SavedData {
         }
         if (!mem.isEmpty()) t.put("memory", mem);
         if (!noSort.isEmpty()) t.putIntArray("no_sort", noSort.stream().mapToInt(Integer::intValue).toArray());
+        ListTag cl = new ListTag();
+        for (int i = 0; i < VaultLogic.MAX_CARDS; i++) {
+            CompoundTag raw = rawCards.get(i);
+            if (raw != null) {
+                cl.add(raw.copy());
+                continue;
+            }
+            if (cards[i] == null || cards[i].isEmpty()) continue;
+            Tag enc;
+            try {
+                enc = net.minecraft.world.item.ItemStack.CODEC.encodeStart(ops, cards[i]).result().orElse(null);
+            } catch (RuntimeException ex) {
+                enc = null;
+            }
+            CompoundTag e = new CompoundTag();
+            e.putInt("socket", i);
+            if (enc != null) e.put("item", enc);
+            else {
+                // never lose a card silently: its id, which loads as a kept (locked) entry an op can see
+                DraconicAscension.LOG.error("Rift Vault channel {}: card in socket {} ({}) could not be saved; written as a placeholder", id, i, cards[i]);
+                e.putString("unsaved_item", String.valueOf(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(cards[i].getItem())));
+            }
+            cl.add(e);
+        }
+        if (!cl.isEmpty()) t.put("cards", cl);
         return t;
     }
 

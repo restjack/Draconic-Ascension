@@ -13,13 +13,20 @@ item_ids:
   - draconicascension:wyvern_rift_vault_kit
   - draconicascension:draconic_rift_vault_kit
   - draconicascension:chaotic_rift_vault_kit
+  - draconicascension:drake_stack_card
+  - draconicascension:wyvern_stack_card
+  - draconicascension:draconic_stack_card
+  - draconicascension:chaotic_stack_card
+  - draconicascension:void_card
+  - draconicascension:compacting_card
+  - draconicascension:push_pull_card
 ---
 
 # Rift Vault
 
 **Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `riftVault = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
 
-A **Rift Vault** is a chest whose items live on a **channel**, not in the block. Every vault with the same scope and the same three colours opens the same items, in any dimension, also while the other vaults are unloaded.
+A **Rift Vault** is a chest whose items live on a **channel**, not in the block. Every vault of the same tier with the same scope and the same three colours opens the same items, in any dimension, also while the other vaults are unloaded. Each tier is its own channel: a Red/Red/Blue Drake vault and a Red/Red/Blue Wyvern vault hold different items.
 
 - **Public:** anyone can open it.
 - **Team:** members of the owner's team.
@@ -50,18 +57,38 @@ The title is the channel's name (the tier is under it) or the tier, with the thr
 - **Automation:** a drawing of the vault with an arrow per side. Click a side to go Off, In, Out, Both. Sides are named as seen standing at the latch (Front, Back, Left, Right, Top, Bottom), so a vault keeps its sides when you move it.
 - **Filter:** an Allow list or a Block list of up to 18 items, plus tags (`#c:ores`) and mods (`@mekanism`). Drag items from JEI or click with one held; nothing is used up. It matches the item only, so damage, enchantments and names don't matter. Only pipes are filtered, never your own clicks.
 - **Vaults on this channel:** every vault on it, with **Ping** to make one shimmer for 10 seconds. On a Public channel, other players' vaults show only their dimension.
+- **Upgrade cards:** the channel's card slots (see below).
 - **Copy / Paste settings** copies the sides and the filter to another vault. **Reset to defaults** asks first and keeps colours, scope, name and items.
 
 ## Tiers
 
-| Tier | Slots | Stacks | Items a slot | Items in all |
-|---|---|---|---|---|
-| Drake | 60 | x2 | 128 | 7,680 |
-| Wyvern | 90 | x4 | 256 | 23,040 |
-| Draconic | 135 | x8 | 512 | 69,120 |
-| Chaotic | 180 | x16 | 1,024 | 184,320 |
+| Tier | Slots | Card slots |
+|---|---|---|
+| Drake | 60 | 1 |
+| Wyvern | 90 | 2 |
+| Draconic | 135 | 3 |
+| Chaotic | 180 | 4 |
 
-"Items" counts items that stack to 64. Tools and other items that don't stack stay at 1 a slot. A channel has the slots of the highest tier ever placed on it and never shrinks, so a Drake vault on a Chaotic channel shows all 180 slots. A slot gives one normal stack at a time.
+Without a stack card a slot holds one stack (64 of most items). Tools and other items that don't stack stay at 1 a slot. A slot gives one normal stack at a time.
+
+## Double vaults
+
+Place two vaults of the same tier, colours and scope side by side, facing the same way, and they join into one wide vault, like a double chest. The channel's slots double (Drake 60 becomes 120) and stay doubled, even if you break one half later. More than 10 rows scroll. One set of side settings covers both halves; each half keeps its own inlays and latch. Sneak while placing to keep a vault single. A double has no extra card slot.
+
+## Upgrade cards
+
+Cards belong to the channel: every vault on it shows the same cards. Open **Settings › Upgrade cards**, click an empty slot with a card on your cursor to put it in, and click a card to set it up or take it out. Only players who may change the vault's settings, at the vault, can move cards. Public channels can't hold cards.
+
+- **Drake / Wyvern / Draconic / Chaotic Stack card:** 4 / 16 / 64 / 1,024 stacks a slot. One per channel; it needs a vault of its tier or higher. Each is made from the one below, so upgrading wastes nothing. A Chaotic vault with a Chaotic Stack card holds 180 x 65,536, about 11.8 million items (a double, 23.6 million).
+- **Void card:** destroys listed items that pipes or hoppers bring in: **Always** (mob-farm armour) or **Only when full** (quarry cobble). 9 items plus tags and mods, quick picks for items that don't stack and damaged items, and **Keep enchanted items** (on). Items you put in by hand are never destroyed. The last 9 destroyed wait 5 minutes in **Recently destroyed**: click one to take it back.
+- **Compacting card:** 9 ingots or gems become a block, when that block crafts back into 9 of them.
+- **Push / Pull card:** Out sides push into the block next to them, In sides pull, 64 items a side every half second. **Here only** (the vault you set it up at) or **Every vault**. It needs power, chosen on the card: a Rift channel or a cable. Each working vault pays 256 OP/t while it moves items plus 200 OP per item, from its own 1M OP store, and waits when it runs dry.
+
+You can't take out or swap a stack card while a slot holds more than it could without it: take some items out first.
+
+## Upgrading
+
+A **Rift Vault Upgrade Kit** raises a placed vault one tier in place (a double takes 2 kits, one per half). Since each tier is its own channel, the vault moves to the same colours on the new tier, and it asks to bring the channel's items and cards with it. If the higher channel has items already they merge; if they don't all fit, nothing happens. When both have a stack card, the stronger one stays and you get the other back. The channel's other, lower vaults then show an empty channel until they are upgraded too. A vault upgraded by fusion asks the same when you place it. Placing a vault whose colours have items on a lower tier tells you so.
 
 ## Safe by design
 
@@ -80,5 +107,12 @@ The Drake vault is fused from Draconic's Draconium Chest; each tier above from t
 <Recipe id="draconicascension:rift_vault/chaotic_rift_vault" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:rift_vault/wyvern_rift_vault_kit" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:rift_vault/rift_colour_key_red" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/drake_stack_card" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/wyvern_stack_card" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/draconic_stack_card" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/chaotic_stack_card" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/void_card" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/compacting_card" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/push_pull_card" fallbackText="This recipe is switched off on this server." />
 
-Server owners: slots, stack multipliers and the data limits (1 MB a channel, 64 KB an item) are in `serverconfig/draconicascension-vault.toml` inside the world folder. Lowering them never deletes items.
+Server owners: slots, card slots, the stack cards' sizes, the Push / Pull power and the data limits (1 MB a channel, 64 KB an item) are in `serverconfig/draconicascension-vault.toml` inside the world folder. Lowering them never deletes items.
