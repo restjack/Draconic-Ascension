@@ -62,41 +62,47 @@ def plain_metal(side):
     return calm
 
 
-def draw(side_name, tier):
-    side = Image.open(os.path.join(TEX, side_name + ".png")).convert("RGBA")
+def draw(side_name, tier, side=None, n=16, accent=None):
+    """An n x n base (16 for blocks, 14 for the vault's chest-style base)."""
+    side = side or Image.open(os.path.join(TEX, side_name + ".png")).convert("RGBA")
     metal = plain_metal(side)
     base = sorted(metal, key=lum)[len(metal) // 2]
     rnd = random.Random(side_name + str(tier))
-    im = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
+    im = Image.new("RGBA", (n, n))
+    for y in range(n):
+        for x in range(n):
             im.putpixel((x, y), tuple(rnd.choice(metal)[:3]) + (255,))
-    dark, light, accent = shade(base, 0.45), shade(base, 1.35), TIER[tier] + (255,)
+    dark, light = shade(base, 0.45), shade(base, 1.35)
+    accent = (accent or TIER[tier])[:3] + (255,)
+    e = n - 1  # far edge
+    m = (n - 8) // 2  # plate origin: an 8 x 8 plate in the middle
     dim = shade(accent, 0.6)
     put = im.putpixel
-    for i in range(16):  # rim
-        for p in ((i, 0), (i, 15), (0, i), (15, i)):
+    for i in range(n):  # rim
+        for p in ((i, 0), (i, e), (0, i), (e, i)):
             put(p, dark)
-    for i in range(1, 15):  # bevel: light top-left, dark bottom-right
+    for i in range(1, e):  # bevel: light top-left, dark bottom-right
         put((i, 1), light)
         put((1, i), light)
-        put((i, 14), shade(base, 0.7))
-        put((14, i), shade(base, 0.7))
-    for cx, cy, dx, dy in ((2, 2, 1, 1), (13, 2, -1, 1), (2, 13, 1, -1), (13, 13, -1, -1)):  # corner brackets
+        put((i, e - 1), shade(base, 0.7))
+        put((e - 1, i), shade(base, 0.7))
+    for cx, cy, dx, dy in ((2, 2, 1, 1), (e - 2, 2, -1, 1), (2, e - 2, 1, -1), (e - 2, e - 2, -1, -1)):  # corner brackets
         for k in range(3):
             put((cx + dx * k, cy), accent)
             put((cx, cy + dy * k), accent)
-    for y in range(4, 12):  # recessed plate: dark rim, flat dark fill, lit lower-right lip
-        for x in range(4, 12):
-            edge = x in (4, 11) or y in (4, 11)
+    a, b = m, m + 7
+    for y in range(a, b + 1):  # recessed plate: dark rim, flat dark fill, lit lower-right lip
+        for x in range(a, b + 1):
+            edge = x in (a, b) or y in (a, b)
             put((x, y), dark if edge else shade(base, 0.7))
-    for i in range(5, 12):
-        put((i, 11), shade(base, 1.2))
-        put((11, i), shade(base, 1.2))
-    for p in ((6, 6), (7, 6), (8, 6), (9, 6), (6, 7), (6, 8), (6, 9)):  # gem setting
+    for i in range(a + 1, b + 1):
+        put((i, b), shade(base, 1.2))
+        put((b, i), shade(base, 1.2))
+    for p in [(a + 2 + k, a + 2) for k in range(4)] + [(a + 2, a + 3 + k) for k in range(3)]:  # gem setting
         put(p, shade(base, 0.5))
-    for p in ((7, 7), (8, 7), (7, 8), (8, 8)):  # gem
-        put(p, accent if p == (7, 7) else dim)
+    g = a + 3
+    for p in ((g, g), (g + 1, g), (g, g + 1), (g + 1, g + 1)):  # gem
+        put(p, accent if p == (g, g) else dim)
     return im
 
 
@@ -111,6 +117,26 @@ def set_bottom(model, tex):
         json.dump(data, f, indent=2)
         f.write("\n")
     return True
+
+
+def vault_bases(sheet):
+    """Vaults use a 64x64 chest-style sheet (VaultLook): the base box is texOffs(0, 19), 14x10x14, so its bottom
+    face is the 14x14 square at (14, 19). Drawn from the base's own front face (14, 33, 14x10) and its trim colour,
+    then the double sheets are rebuilt from the singles with make_vault_gui.double_block."""
+    from collections import Counter
+    sys.path.insert(0, HERE)
+    import make_vault_gui as mvg
+    vdir = os.path.join(TEX, "rift_vault")
+    for t in ("drake", "wyvern", "draconic", "chaotic"):
+        path = os.path.join(vdir, t + ".png")
+        sheet_im = Image.open(path).convert("RGBA")
+        front = sheet_im.crop((14, 33, 28, 43))
+        trim = Counter(p[:3] for p in front.getdata() if p[3] == 255 and max(p[:3]) - min(p[:3]) > 80).most_common(1)
+        accent = trim[0][0] if trim else TIER[t]
+        sheet_im.paste(draw(f"rift_vault/{t}", t, side=front, n=14, accent=accent), (14, 19))
+        sheet_im.save(path)
+        mvg.double_block(mvg.load_png(path)).save(os.path.join(vdir, t + "_double.png"))
+        print(f"rift_vault/{t}: base at (14, 19), trim #{'%02X%02X%02X' % accent}, double rebuilt")
 
 
 def main():
@@ -130,6 +156,7 @@ def main():
         set_bottom(m, name)
     sheet.append((side_name, name))
     print(f"{name}: {', '.join(models)} (inherited by the Catalyst and Creative crystals)")
+    vault_bases(sheet)
     out = os.environ.get("SHEET")
     if out:
         s = 8
