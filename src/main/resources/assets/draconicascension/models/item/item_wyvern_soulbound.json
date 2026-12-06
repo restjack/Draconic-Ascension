@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "draconicevolution:item/module/wyvern",
+    "layer0": "draconicascension:module/base_wyvern",
     "layer1": "draconicascension:module/wyvern_soulbound"
   }
 }

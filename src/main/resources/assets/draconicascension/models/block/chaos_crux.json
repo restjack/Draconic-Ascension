@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "top": "draconicevolution:block/chaos_crystal",
-    "bottom": "draconicevolution:block/awakened_draconium_block",
-    "side": "draconicevolution:block/awakened_draconium_block_side",
-    "particle": "draconicevolution:block/awakened_draconium_block"
+    "top": "draconicascension:block/chaos_crux_top",
+    "bottom": "draconicascension:block/chaos_crux_bottom",
+    "side": "draconicascension:block/chaos_crux_side",
+    "particle": "draconicascension:block/chaos_crux_side"
   }
 }

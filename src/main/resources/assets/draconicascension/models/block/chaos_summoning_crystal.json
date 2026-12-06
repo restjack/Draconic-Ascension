@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "ambientocclusion": false,
   "textures": {
-    "crystal": "draconicevolution:block/chaos_crystal",
-    "base": "minecraft:block/obsidian",
-    "particle": "draconicevolution:block/chaos_crystal"
+    "crystal": "draconicascension:block/chaos_crystal",
+    "base": "draconicascension:block/chaos_summoning_base",
+    "particle": "draconicascension:block/chaos_crystal"
   },
   "elements": [
     {

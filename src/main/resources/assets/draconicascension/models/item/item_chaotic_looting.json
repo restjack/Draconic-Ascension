@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "draconicevolution:item/module/chaotic",
+    "layer0": "draconicascension:module/base_chaotic",
     "layer1": "draconicascension:module/chaotic_looting"
   }
 }
