@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(li)$(l:machines/mob_grinder_tiers)Mob Grinder Tiers$(/l): bigger zone, Looting, faster kills, a bigger XP tank. ($(l)mobGrinder$(), on)$(li)$(l:machines/celestial_tiers)Celestial Manipulator Tiers$(/l): redstone modes, weather lock, longer skips, time speed. ($(l)celestial$(), on)$(li)$(l:machines/draconic_sensor)Draconic Sensor$(/l): redstone from weather, time, mobs, items or energy. ($(l)sensor$(), off)",
+      "text": "$(li)$(l:machines/mob_grinder_tiers)Mob Grinder Tiers$(/l): bigger zone, Looting, faster kills, a bigger XP tank. ($(l)mobGrinder$(), on)$(li)$(l:machines/celestial_tiers)Celestial Manipulator Tiers$(/l): redstone modes, weather lock, longer skips, time speed. ($(l)celestial$(), on)$(li)$(l:machines/draconic_sensor)Draconic Sensor$(/l): redstone from weather, time, mobs, items or energy. ($(l)sensor$(), off)$(li)$(l:machines/decorative_blocks)Decorative Blocks$(/l): building blocks, fences and walls, lights, lamps, lanterns, a trophy pedestal. ($(l)decorative$(), off)",
       "title": "Added"
     },
     {

@@ -13,6 +13,7 @@ Draconic Ascension (DA) is an add-on for this port. It adds blocks and items to 
 
 Features still being tested can't be crafted yet: their recipes don't load and JEI doesn't show them. Server owners can switch one on: set its key to `true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
 
+- `decorative`: [Decorative Blocks](../machines/decorative_blocks.md)
 - `injectorKits`: [Injector Upgrade Kits](../fusion_crafting/injector_kits.md)
 - `soulbound`: [Soulbound Module](../equipment/soulbound.md)
 - `looting`: [Looting Modules for the scythe](../equipment/scythe.md)

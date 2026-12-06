@@ -17,6 +17,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | [Mob Grinder Tiers](../machines/mob_grinder_tiers.md) | Wyvern, Draconic, Chaotic | Bigger zone, Looting, faster kills, a bigger XP tank | `mobGrinder` (on) |
 | [Celestial Manipulator Tiers](../machines/celestial_tiers.md) | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
 | [Draconic Sensor](../machines/draconic_sensor.md) | Drake to Chaotic | Redstone from weather, time, mobs, items or energy | `sensor` (**off**) |
+| [Decorative Blocks](../machines/decorative_blocks.md) | Drake to Chaotic | Building blocks, fences and walls, lights, lamps, lanterns, a trophy pedestal | `decorative` (**off**) |
 | [Vaults](../machines/rift_vault.md), Rift Tablet, Rift Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
 
 The vault page also covers the Rift Colour Key, the Vault Upgrade Kits and the upgrade cards.
