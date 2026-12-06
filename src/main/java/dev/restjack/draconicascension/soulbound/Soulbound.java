@@ -61,6 +61,12 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * (and Curios) into its grave at LOWEST, so the soulbound pieces are already gone and never land in a grave or on the
  * ground. If anything still cancels the death after us, the LOWEST listener (receiving cancelled events) gives the
  * pieces straight back and refunds the OP.
+ * <p>
+ * Issue #7: NeoForge fake players (machines, turtles) are skipped: they never respawn, so a piece kept for one would be
+ * lost; their soulbound gear drops as before. GameTests opt their own fake players in with
+ * {@link #allowFakePlayerForTests}. {@code /kill} is an ordinary death (kept, paid). With keepInventory on nothing is
+ * taken. Leaving the End through the exit portal is not a death: nothing is taken, and the respawn handler only puts back
+ * pieces a real death kept.
  */
 public final class Soulbound {
     private Soulbound() {}
@@ -170,8 +176,21 @@ public final class Soulbound {
     /** OP taken from the pieces of the death in progress, so a cancelled death can refund it. Server thread only. */
     private static final java.util.Map<java.util.UUID, long[]> PAID = new java.util.HashMap<>();
 
+    /** Fake players GameTests let through. Empty in play. */
+    private static final java.util.Set<java.util.UUID> TEST_FAKES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** GameTests only: lets this fake player's deaths keep soulbound pieces like a real player's. */
+    public static void allowFakePlayerForTests(java.util.UUID id) {
+        TEST_FAKES.add(id);
+    }
+
+    /** Fake players (other mods' machines) never respawn, so Soulbound leaves their gear to drop. */
+    static boolean skipped(ServerPlayer player) {
+        return player instanceof net.neoforged.neoforge.common.util.FakePlayer && !TEST_FAKES.contains(player.getUUID());
+    }
+
     private static void onDeath(LivingDeathEvent event) {
-        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player) || !ENABLED.get()) return;
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player) || !ENABLED.get() || skipped(player)) return;
         if (Boolean.TRUE.equals(player.level().getGameRules().get(GameRules.KEEP_INVENTORY))) return; // vanilla keeps it all
         List<Kept> kept = new ArrayList<>(player.getData(KEPT));
         List<Long> paid = new ArrayList<>();
@@ -225,14 +244,20 @@ public final class Soulbound {
         long[] paid = PAID.remove(player.getUUID());
         if (paid == null) return;
         if (!event.isCanceled()) {
-            WATCH.put(player.getUUID(), paid); // L25: something may still cancel it later (another LOWEST, a mixin)
+            WATCH.put(player.getUUID(), new Watch(player, paid)); // L25: something may still cancel it later (another LOWEST, a mixin)
             return;
         }
         giveBack(player, paid);
     }
 
     /** Deaths we paid for that were not cancelled when our LOWEST listener ran: checked once at the end of the tick. */
-    private static final java.util.Map<java.util.UUID, long[]> WATCH = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, Watch> WATCH = new java.util.HashMap<>();
+
+    /**
+     * The player entity itself, not a lookup by UUID: a player who is not in the player list (a fake player) is checked
+     * too, and a real death's entity stays dead (the respawn makes a new one).
+     */
+    private record Watch(ServerPlayer player, long[] paid) {}
 
     /**
      * Audit L25: a player who is still alive at the end of the tick did not die after all (the death was cancelled after
@@ -243,10 +268,10 @@ public final class Soulbound {
         if (WATCH.isEmpty()) return;
         for (var e : List.copyOf(WATCH.entrySet())) {
             WATCH.remove(e.getKey());
-            ServerPlayer player = server.getPlayerList().getPlayer(e.getKey());
-            if (player == null || !player.isAlive() || player.isDeadOrDying() || player.getData(KEPT).isEmpty()) continue;
+            ServerPlayer player = e.getValue().player();
+            if (player.isRemoved() || !player.isAlive() || player.isDeadOrDying() || player.getData(KEPT).isEmpty()) continue;
             dev.restjack.draconicascension.DraconicAscension.LOG.info("Soulbound: {}'s death was cancelled late, kept pieces returned", player.getGameProfile().name());
-            giveBack(player, e.getValue());
+            giveBack(player, e.getValue().paid());
         }
     }
 
