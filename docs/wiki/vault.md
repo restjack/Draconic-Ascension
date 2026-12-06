@@ -48,7 +48,7 @@ Opens paired vaults from afar (not the Draconic Tablet). Sneak + right-click a v
 - **A row:** a tier stripe, a pin star, the three key colours, the name (or your label) with tier and owner, a fill bar
   with used / total slots, and the distance or the dimension. A row that can't open is dimmed with the reason in red
   (no access, other dim, out of reach, low charge, gone).
-- **Click** a row to open it; click the star to pin it. **Hover** a row for rename (a label for this tablet only) and
+- **Click** a row to open it; click the star to pin it. **Hover** a row for rename (a names the channel for everyone) and
   unpair (click twice). **Right-click** a row for the menu: Open (with the cost), Pin / Unpin, Rename, Unpair. Every
   click answers in a short pop-up over the bottom of the list.
 - **Tooltip:** items ("1 item", "2 items"), slots, vaults, the dimension by name ("The Nether"), the open cost.

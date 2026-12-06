@@ -307,7 +307,7 @@
     {
       "type": "patchouli:text",
       "title": "Rift Terminal",
-      "text": "A panel for a wall. Right-click it to reopen the last vault, $(l)sneak + right-click$() for its list: Public channels and your and your team's, with a vault in its dimension (and lost ones). Same list as the tablet; your pins and labels stay at that terminal. Items only. Needs cable power (OP or FE): $(l)100 OP/t$() per open screen, nothing per open. Stay within 8 blocks."
+      "text": "A panel for a wall. Right-click it to reopen the last vault, $(l)sneak + right-click$() for its list: Public channels and your and your team's, with a vault in its dimension (and lost ones). Same list as the tablet; your pins stay at that terminal. Items only. Needs cable power (OP or FE): $(l)100 OP/t$() per open screen, nothing per open. Stay within 8 blocks."
     }
   ]
 }

@@ -38,7 +38,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * each way, like the other DA screens ({@link JsonNet}).
  * <p>
  * Up: {@code {a: list | open | fav | rename | unpair, t: tablet id}} or, for a terminal, {@code {a, x, y, z}}; {@code c}:
- * a channel id, {@code n}: a new label. Down: the list ({@link #listing}).
+ * a channel id, {@code n}: the channel's new name (shared). Down: the list ({@link #listing}).
  */
 public final class RiftRemote {
     private RiftRemote() {}
@@ -92,7 +92,7 @@ public final class RiftRemote {
     /** Where a request came from: a tablet the player holds or wears, or a terminal. */
     record Source(@Nullable Held tablet, @Nullable RiftTerminalTile terminal) {}
 
-    /** The pins, recent opens and labels for this source: the tablet's pairs, or this player's on this terminal. */
+    /** The pins and recent opens for this source: the tablet's pairs, or this player's on this terminal. */
     static RiftTabletData.Tablet prefs(RiftTabletData data, ServerPlayer p, Source src) {
         if (src.tablet != null) return data.tablet(src.tablet.id());
         RiftTerminalTile t = src.terminal;
@@ -129,16 +129,29 @@ public final class RiftRemote {
             case "open" -> {
                 if (ch != null && open(p, ch, src)) return; // the vault screen replaces the list
             }
-            case "fav", "rename", "unpair" -> {
+            case "rename" -> {
+                // Eli, 2026-12-06: a rename from the tablet or terminal names the channel itself, for everyone (the
+                // vault's own name field does the same at the block). Same access rule: anyone who may use it.
+                VaultData index = VaultNetwork.index(p.level().getServer());
+                VaultData.Channel c = ch == null ? null : index.channel(ch);
+                if (c == null) break;
+                if (!VaultNetwork.mayUse(p, c.key)) {
+                    tell(p, "rename_refused", true);
+                    break;
+                }
+                c.name = RiftTabletLogic.cleanLabel(msg.has("n") ? msg.get("n").getAsString() : "");
+                index.changed();
+                VaultNetwork.renamed(c);
+            }
+            case "fav", "unpair" -> {
                 if (ch == null) return;
                 RiftTabletData data = RiftTabletData.get(p.level().getServer());
                 RiftTabletData.Tablet tb = prefs(data, p, src);
-                // a terminal keeps a pin or label for any channel it lists; a tablet only for its pairs
+                // a terminal keeps a pin for any channel it lists; a tablet only for its pairs
                 RiftTabletData.Pair pr = src.terminal != null && !a.equals("unpair") ? data.pairOrAdd(tb, ch) : tb.pair(ch);
                 if (pr == null) break;
                 switch (a) {
                     case "fav" -> pr.favourite = !pr.favourite;
-                    case "rename" -> pr.label = RiftTabletLogic.cleanLabel(msg.has("n") ? msg.get("n").getAsString() : "");
                     default -> {
                         if (src.tablet == null) return;
                         tb.pairs.remove(pr);
@@ -332,7 +345,6 @@ public final class RiftRemote {
                     if (w.sameDim()) row.addProperty("dist", (long) w.distance());
                 } else row.addProperty("why", "gone");
                 row.addProperty("fav", pr.favourite());
-                row.addProperty("label", pr.channel().label);
                 Integer rank = ranks.get(pr.channel().channel);
                 if (rank != null) row.addProperty("recent", rank);
                 rows.add(row);
@@ -372,7 +384,6 @@ public final class RiftRemote {
                 RiftTabletData.Pair pr = tb.pair(ch.id);
                 if (pr != null) {
                     row.addProperty("fav", pr.favourite);
-                    row.addProperty("label", pr.label);
                 }
                 Integer rank = ranks.get(ch.id);
                 if (rank != null) row.addProperty("recent", rank);

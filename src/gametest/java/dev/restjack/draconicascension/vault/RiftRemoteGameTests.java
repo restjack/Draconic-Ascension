@@ -149,7 +149,7 @@ public final class RiftRemoteGameTests {
     }
 
     /**
-     * Issue #1: the list's row actions as the screen sends them: pin (star or menu), label (rename, cleaned), the
+     * Issue #1: the list's row actions as the screen sends them: pin (star or menu), rename (the channel's shared name, cleaned), the
      * Recent rank after an open, and unpair; the row fields the screen's sections and sort read.
      */
     static void listActions(GameTestHelper h) {
@@ -167,7 +167,9 @@ public final class RiftRemoteGameTests {
         RiftRemote.act(p, msg("fav", ch, null), "fav", src);
         h.assertTrue(firstRow(p, src).get("fav").getAsBoolean(), "pinned");
         RiftRemote.act(p, msg("rename", ch, "  \u00a7cOre room  "), "rename", src);
-        h.assertValueEqual(firstRow(p, src).get("label").getAsString(), "Ore room", "label cleaned");
+        h.assertValueEqual(firstRow(p, src).get("name").getAsString(), "Ore room", "channel renamed, cleaned");
+        // the name is the channel's own, so every list and the vault itself show it (Eli, 2026-12-06)
+        h.assertValueEqual(VaultNetwork.index(p.level().getServer()).channel(ch).name, "Ore room", "shared channel name");
         standAt(h, p, at, 10);
         h.assertTrue(RiftRemote.open(p, ch, src), "open refused");
         h.assertValueEqual(firstRow(p, src).get("recent").getAsInt(), 0, "opened last: recent rank 0");
