@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "body": "draconicevolution:block/infused_obsidian",
-    "panel": "draconicevolution:block/chaos_crystal",
-    "particle": "draconicevolution:block/infused_obsidian"
+    "body": "draconicascension:block/deco/polished_chaotic",
+    "panel": "draconicascension:block/deco/crystal_chaotic",
+    "particle": "draconicascension:block/deco/polished_chaotic"
   },
   "elements": [
     {

@@ -17,6 +17,7 @@ import com.brandon3055.draconicevolution.client.handler.ClientEventHandler;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.CrystalCache;
 import dev.restjack.draconicascension.client.RenderLod;
@@ -39,9 +40,10 @@ import org.joml.Matrix4f;
 import java.util.Map;
 
 /**
- * Fusion Conductor, "Storm Arc" look (restjack 2026-11-26): ice-white energy crystal with a steel ring that spins faster while
+ * Fusion Conductor, "Storm Arc" look (restjack 2026-11-26): ice-white energy crystal with a dark rune ring that spins faster while
  * working, lightning arcs from the crystal tip to the core frame's top corners (now and then when idle, constantly while
- * crafting), and thin ice-blue beams to each injector it powers. The item icon draws the same crystal and ring
+ * crafting), and thin cyan beams to each injector it powers. Ring and beam are DA textures (Runes look); beam
+ * vertices are white, so the colour comes from the texture. The item icon draws the same crystal and ring
  * ({@link #body}).
  * <p>
  * Job 21 (R1): the block's crystal is built once and turned through the pose, the ring is written straight into the
@@ -49,8 +51,9 @@ import java.util.Map;
  */
 public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusionConductor, RenderTileFusionConductor.State> {
     private static final RenderType CRYSTAL = RenderTileEnergyCrystal.crystalType;
-    private static final RenderType RING = RenderTypes.entitySolid(Identifier.withDefaultNamespace("textures/block/iron_block.png"));
-    private static final RenderType BEAM = RenderTypes.entityTranslucentEmissive(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/particle/energy_beam_basic.png"));
+    /** DA's own ring band and beam (Runes look, picked 2026-12; tools/make_fusion_conductor_mockups.py set 6). */
+    private static final RenderType RING = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/fusion_conductor_ring.png"));
+    private static final RenderType BEAM = RenderTypes.entityTranslucentEmissive(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/fusion_conductor_beam.png"));
     private static final int LIGHT = 0xF000F0;
     private static final float CX = 0.5F, CY = 0.5F, CZ = 0.5F;
     /** Shader colour of the Conductor crystal: pale ice white, distinct from every tier colour. */
@@ -109,7 +112,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         TileFusionCraftingCore core = tile.getCore();
         if (core != null) arcs(beam, pos, core.isCrafting(), time, CY + bob - 0.22F);
         for (BlockPos target : tile.beamTargets()) {
-            beam(beam, new Vector3(CX, CY + bob, CZ), new Vector3(target.getX() - pos.getX() + 0.5, target.getY() - pos.getY() + 0.5, target.getZ() - pos.getZ() + 0.5), 0.035F, time, 150, 215, 255, 220);
+            beam(beam, new Vector3(CX, CY + bob, CZ), new Vector3(target.getX() - pos.getX() + 0.5, target.getY() - pos.getY() + 0.5, target.getZ() - pos.getZ() + 0.5), 0.035F, time, 255, 255, 255, 220);
         }
         state.effects = capture.finish();
     }
@@ -176,8 +179,8 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
                     double amp = Math.sin(Math.PI * t) * 0.18;
                     p.add((r.nextDouble() - 0.5) * amp, (r.nextDouble() - 0.5) * amp * 0.5, (r.nextDouble() - 0.5) * amp);
                 }
-                beam(b, prev, p, 0.035F, time, 140, 210, 255, 110);
-                beam(b, prev, p, 0.012F, time, 235, 250, 255, 255);
+                beam(b, prev, p, 0.035F, time, 255, 255, 255, 110);
+                beam(b, prev, p, 0.012F, time, 255, 255, 255, 255);
                 prev = p;
             }
         }
