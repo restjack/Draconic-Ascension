@@ -4,7 +4,7 @@
     "particle": "draconicascension:block/rift_magnet_side_wyvern",
     "side": "draconicascension:block/rift_magnet_side_wyvern",
     "top": "draconicascension:block/rift_magnet_top_wyvern",
-    "bottom": "draconicascension:block/rift_magnet_bottom",
+    "bottom": "draconicascension:block/rift_magnet_bottom_wyvern",
     "frame": "draconicascension:block/gadget_frame",
     "tier": "draconicascension:block/gadget_tier_wyvern"
   },

@@ -4,7 +4,7 @@
     "particle": "draconicascension:block/sensor_side_chaotic",
     "side": "draconicascension:block/sensor_side_chaotic",
     "top": "draconicascension:block/sensor_top_chaotic",
-    "bottom": "draconicascension:block/sensor_bottom",
+    "bottom": "draconicascension:block/sensor_bottom_chaotic",
     "eye": "draconicascension:block/sensor_eye"
   },
   "display": {

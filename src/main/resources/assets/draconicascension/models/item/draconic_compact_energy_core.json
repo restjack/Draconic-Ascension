@@ -4,7 +4,7 @@
     "particle": "draconicascension:block/orbit_core_side_draconic",
     "side": "draconicascension:block/orbit_core_side_draconic",
     "top": "draconicascension:block/orbit_core_top_draconic",
-    "bottom": "draconicascension:block/rift_magnet_bottom",
+    "bottom": "draconicascension:block/compact_core_bottom_draconic",
     "tier": "draconicascension:block/gadget_tier_draconic",
     "frame": "draconicascension:block/gadget_frame"
   },

@@ -4,7 +4,7 @@
     "particle": "draconicascension:block/charge_pad_side_draconic",
     "side": "draconicascension:block/charge_pad_side_draconic",
     "top": "draconicascension:block/charge_pad_top_draconic",
-    "bottom": "draconicascension:block/draconic_rift_charger_bottom"
+    "bottom": "draconicascension:block/rift_charger_bottom_draconic"
   },
   "elements": [
     {

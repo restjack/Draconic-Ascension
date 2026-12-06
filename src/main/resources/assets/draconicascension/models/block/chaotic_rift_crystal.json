@@ -2,6 +2,7 @@
   "parent": "draconicascension:block/field_crystal",
   "textures": {
     "side": "draconicascension:block/field_crystal_side_chaotic",
-    "top": "draconicascension:block/field_crystal_top_chaotic"
+    "top": "draconicascension:block/field_crystal_top_chaotic",
+    "bottom": "draconicascension:block/crystal_bottom_chaotic"
   }
 }
