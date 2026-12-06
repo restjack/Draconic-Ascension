@@ -1,0 +1,194 @@
+"""Wiki pictures from the real game: every block on its own, every block screen, and the showcase rows.
+
+Drives the dev client with devbridge through devbridge-runner (mctest.py), so nothing here ships in the mod.
+
+Usage (game closed; one client at a time):
+    python tools/capture_wiki.py --harness PATH_TO_devbridge-runner --mods PATH_TO_A_MODS_FOLDER [--repo CHECKOUT]
+        [--out build/wiki-capture] [--only blocks,screens,showcase] [--keep-open]
+
+  --repo     the DA checkout whose dev client is captured (default: this one). Its run/client/mods gets the
+             dependency jars copied from --mods (Draconic Evolution, Brandon's Core, CodeChickenLib,
+             Jade, Mystical Agriculture). JEI is taken out of it: its item list would cover the screens.
+  --harness  devbridge-runner checkout (needs devbridgeJar in its draconic-ascension project, or --devbridge-jar).
+  Output: <out>/blocks/<id>.png (512 px, block alone on a plain floor), <out>/screens/<id>.png (1280x720, the
+  screen right-clicking the block opens), <out>/showcase/*.png (the da:all_showcase rows from above).
+
+The showcase datapack (tools/capture/da_showcase) is copied into the capture world: in any world with it,
+/function da:all_showcase places every block (da:deco_showcase, da:light_shapes for parts).
+"""
+import argparse
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+PROJECT = "da-capture"
+PORT = 8613
+DEPS = ("Draconic-Evolution-", "BrandonsCore-", "codechickenlib-", "Jade-",
+        "MysticalAgriculture-", "Cucumber-")   # MA: the Chaos Crux and Feeder only exist with it
+NOT = ("jei-", "mezz_config-")   # JEI's item list would cover the right of every screen
+BOOTH = (300, 151, 300)   # one block at a time, on a plain floor, away from the showcase
+SKIP = re.compile(r"portal$")   # technical blocks with nothing to show
+EYE = 1.62
+
+
+def pose(target, offset):
+    """tp arguments putting the eye at target + offset, looking at target."""
+    eye = [t + o for t, o in zip(target, offset)]
+    dx, dy, dz = (t - e for t, e in zip(target, eye))
+    yaw = math.degrees(math.atan2(-dx, dz))
+    pitch = -math.degrees(math.atan2(dy, math.hypot(dx, dz)))
+    return f"{eye[0]:.2f} {eye[1] - EYE:.2f} {eye[2]:.2f} {yaw:.1f} {pitch:.1f}"
+
+
+def block_ids(repo):
+    states = repo / "src/main/resources/assets/draconicascension/blockstates"
+    return sorted(p.stem for p in states.glob("*.json") if not SKIP.search(p.stem))
+
+
+def steps(ids, parts):
+    x, y, z = BOOTH
+    S = [{"waitWorld": 300, "stopOnFail": True},
+         {"cmd": 'datapack enable "file/da_showcase"', "optional": True},
+         {"cmd": "time set noon"}, {"cmd": "weather clear"}, {"cmd": "clear @s", "optional": True},
+         {"cmd": "gamemode spectator"}, {"hud": False}]
+    floor = [f"tp @s {x} {y + 3} {z + 4}", {"wait": 3},
+             f"fill {x - 6} {y - 1} {z - 6} {x + 6} {y - 1} {z + 6} minecraft:light_gray_concrete",
+             f"fill {x - 6} {y} {z - 6} {x + 6} {y + 6} {z + 6} minecraft:air"]
+    S += [s if isinstance(s, dict) else {"cmd": s, "optional": True} for s in floor]
+    clear = {"cmd": f"fill {x - 2} {y} {z - 2} {x + 2} {y + 3} {z + 2} minecraft:air", "optional": True}  # fails when already empty
+    if "blocks" in parts:
+        cam = pose((x + 0.5, y + 0.45, z + 0.5), (1.15, 0.75, 1.15))
+        for b in ids:
+            S += [clear, {"cmd": f"setblock {x} {y} {z} draconicascension:{b}", "optional": True},
+                  {"cmd": f"tp @s {cam}"}, {"wait": 0.6}, {"shot": f"block_{b}", "optional": True}]
+    if "screens" in parts:
+        S += [{"cmd": "gamemode creative"}, {"cmd": "clear @s", "optional": True}, {"key": "1"}]
+        for b in ids:
+            S += [clear, {"cmd": f"setblock {x} {y} {z} draconicascension:{b}", "optional": True},
+                  {"aim": [x, y, z, "north"], "px": [8, 2], "optional": True},
+                  {"use": True, "settle": 1.5, "optional": True},
+                  {"hover": [1, 1], "settle": 0.5, "ifScreen": "Screen", "optional": True},   # no tooltip
+                  {"shot": f"screen_{b}", "ifScreen": "Screen", "optional": True},
+                  {"key": "escape", "ifScreen": "Screen", "optional": True}]
+        S.append({"cmd": "gamemode spectator"})
+    if "showcase" in parts:
+        S += [{"cmd": "tp @s 10 185 60 0 90"}, {"wait": 4},
+              {"cmd": "execute positioned 0 151 0 run function da:all_showcase", "optional": True},
+              {"wait": 4}]
+        for name, cam in (("rows", pose((8, 151, 37), (0, 26, -26))),
+                          ("deco", pose((10, 151, 110), (0, 26, -26))),
+                          ("lights", pose((40, 151, 20), (-24, 24, 0))),
+                          ("top", pose((20, 151, 70), (0.01, 70, 0)))):
+            S += [{"cmd": f"tp @s {cam}"}, {"wait": 3}, {"shot": f"showcase_{name}"}]
+    return S
+
+
+def install_deps(mods_src, run_dir):
+    mods = run_dir / "mods"
+    mods.mkdir(parents=True, exist_ok=True)
+    for old in (j for p in NOT for j in mods.glob(p + "*.jar")):
+        old.unlink()
+    for prefix in DEPS:
+        src = sorted(mods_src.glob(prefix + "*.jar"))
+        if not src:
+            sys.exit(f"no {prefix}*.jar in {mods_src}")
+        if (mods / src[-1].name).exists():
+            continue
+        for old in mods.glob(prefix + "*.jar"):
+            old.unlink()   # two versions of one mod would not load
+        shutil.copy2(src[-1], mods / src[-1].name)
+        print(f"installed {src[-1].name}")
+
+
+def add_datapack(harness):
+    worlds = [w for w in (harness / "templates" / PROJECT).glob("*") if (w / "level.dat").exists()]
+    for w in worlds:
+        dest = w / "datapacks" / "da_showcase"
+        shutil.rmtree(dest, ignore_errors=True)
+        shutil.copytree(HERE / "capture" / "da_showcase", dest)
+    return bool(worlds)
+
+
+def collect(results, out):
+    """Shots from the newest run, named by what they show: NN-block_<id>.png -> blocks/<id>.png.
+    A shot after a setblock that failed (block not registered in this run) is an empty floor: dropped."""
+    for n in ("blocks", "screens", "showcase"):
+        (out / n).mkdir(parents=True, exist_ok=True)
+    rows = json.loads((results / "capture" / "report.json").read_text(encoding="utf-8"))["steps"]
+    placed, keep = True, set()
+    for r in rows:
+        c = r["step"].get("cmd", "")
+        if c.startswith("setblock"):
+            placed = r["result"] == "PASS"
+        elif c.startswith("execute"):   # the showcase function: "fails" with result 0 even when it ran
+            placed = True
+        elif "shot" in r["step"] and placed and r["detail"].endswith(".png"):
+            keep.add(r["detail"])
+    count = 0
+    for png in sorted(results.glob("capture/*.png")):
+        if png.name not in keep:
+            continue
+        name = re.sub(r"^\d+-", "", png.stem)
+        kind, _, what = name.partition("_")
+        if kind == "block":   # centre square, the block fills most of it
+            im = Image.open(png)
+            w, h = im.size
+            im.crop(((w - h) // 2, 0, (w + h) // 2, h)).resize((512, 512), Image.LANCZOS).save(out / "blocks" / f"{what}.png")
+        elif kind in ("screen", "showcase"):
+            shutil.copyfile(png, out / (kind + "s" if kind == "screen" else kind) / f"{what}.png")
+        else:
+            continue
+        count += 1
+    return count
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--harness", default=os.environ.get("MCTEST_HOME"), required=not os.environ.get("MCTEST_HOME"))
+    ap.add_argument("--mods", default=os.environ.get("DA_CAPTURE_MODS"), required=not os.environ.get("DA_CAPTURE_MODS"))
+    ap.add_argument("--repo", default=str(HERE.parent))
+    ap.add_argument("--out", default=str(HERE.parent / "build" / "wiki-capture"))
+    ap.add_argument("--only", default="blocks,screens,showcase")
+    ap.add_argument("--devbridge-jar")
+    ap.add_argument("--java-home", default=os.environ.get("JAVA_HOME"))
+    ap.add_argument("--keep-open", action="store_true")
+    a = ap.parse_args()
+    harness, repo = Path(a.harness), Path(a.repo)
+    run_dir = repo / "run" / "client"
+    jar = a.devbridge_jar or json.loads((harness / "projects" / "draconic-ascension.json").read_text())["devbridgeJar"]
+
+    install_deps(Path(a.mods), run_dir)
+    cfg = {"about": "Wiki capture (tools/capture_wiki.py in Draconic Ascension). Rewritten each run.",
+           "repo": str(repo), "runDir": "run/client", "gradleTask": "runClient", "javaHome": a.java_home,
+           "port": PORT, "devbridgeJar": jar, "scripts": ["capture.json"]}
+    (harness / "projects" / f"{PROJECT}.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    mctest = [sys.executable, str(harness / "mctest.py"), "run", PROJECT]
+
+    if not add_datapack(harness):   # first time: a flat creative world, kept as the template
+        subprocess.run(mctest + ["--scripts", "da-setup.json", "--make-template"], cwd=harness)
+        if not add_datapack(harness):
+            sys.exit("could not make the capture world template (see the harness results/)")
+
+    script = harness / "results" / "capture.json"
+    script.parent.mkdir(exist_ok=True)
+    script.write_text(json.dumps({"steps": steps(block_ids(repo), a.only.split(","))}, indent=1), encoding="utf-8")
+    # The scripts' own pass/fail is not the point here (optional steps); the pictures are.
+    subprocess.run(mctest + ["--scripts", str(script), "--accept-log"] + (["--keep-open"] if a.keep_open else []),
+                   cwd=harness)
+    runs = sorted((harness / "results").glob(f"{PROJECT}-*"))
+    if not runs:
+        sys.exit("no results")
+    n = collect(runs[-1], Path(a.out))
+    print(f"{n} pictures -> {a.out}  (run report: {runs[-1] / 'summary.md'})")
+
+
+if __name__ == "__main__":
+    main()

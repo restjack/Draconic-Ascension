@@ -57,6 +57,13 @@ After a fork change: `cd /work/Draconic-Evolution && git pull && python3 gradle/
 three jars (DE, Brandon's Core, CodeChicken Lib) into DA's `libs/` again. Paths are in the main `README.md`, "Getting
 Draconic Evolution for 26.1.2".
 
+### Wiki pictures (needs a desktop: the real client runs)
+
+`python tools/capture_wiki.py --harness <devbridge-runner> --mods <a mods folder with DE, BC, CCL, Jade, MA>` starts the
+dev client with devbridge, photographs every block alone, opens every block's screen, shoots the showcase rows, and
+writes `build/wiki-capture/{blocks,screens,showcase}/`. `--only blocks|screens|showcase` for one part. The showcase
+datapack (`tools/capture/da_showcase`, dev only, not in the jar) also works in any world: `/function da:all_showcase`.
+
 ## Rules for every job
 
 - **One DA writer at a time.** Work only on the branch the job names, or make one from it. Never commit to `main`.

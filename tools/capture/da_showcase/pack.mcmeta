@@ -1,0 +1,11 @@
+{
+  "pack": {
+    "description": "Draconic Ascension showcase: /function da:all_showcase (every block) or da:deco_showcase",
+    "pack_format": 101,
+    "min_format": 101,
+    "max_format": [
+      101,
+      1
+    ]
+  }
+}
