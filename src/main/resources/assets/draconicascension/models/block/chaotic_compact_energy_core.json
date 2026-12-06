@@ -4,7 +4,7 @@
     "particle": "draconicascension:block/orbit_core_side_chaotic",
     "side": "draconicascension:block/orbit_core_side_chaotic",
     "top": "draconicascension:block/orbit_core_top_chaotic",
-    "bottom": "draconicascension:block/rift_magnet_bottom"
+    "bottom": "draconicascension:block/compact_core_bottom_chaotic"
   },
   "elements": [
     {

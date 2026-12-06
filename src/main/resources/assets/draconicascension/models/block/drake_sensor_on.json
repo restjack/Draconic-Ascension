@@ -4,7 +4,7 @@
     "particle": "draconicascension:block/sensor_side_drake",
     "side": "draconicascension:block/sensor_side_drake",
     "top": "draconicascension:block/sensor_top_drake",
-    "bottom": "draconicascension:block/sensor_bottom",
+    "bottom": "draconicascension:block/sensor_bottom_drake",
     "eye": "draconicascension:block/sensor_eye_on"
   },
   "display": {

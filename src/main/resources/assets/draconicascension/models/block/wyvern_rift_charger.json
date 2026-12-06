@@ -4,7 +4,7 @@
     "particle": "draconicascension:block/charge_pad_side_wyvern",
     "side": "draconicascension:block/charge_pad_side_wyvern",
     "top": "draconicascension:block/charge_pad_top_wyvern",
-    "bottom": "draconicascension:block/wyvern_rift_charger_bottom"
+    "bottom": "draconicascension:block/rift_charger_bottom_wyvern"
   },
   "elements": [
     {

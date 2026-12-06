@@ -4,7 +4,7 @@
     "particle": "draconicascension:block/rift_magnet_side_chaotic",
     "side": "draconicascension:block/rift_magnet_side_chaotic",
     "top": "draconicascension:block/rift_magnet_top_chaotic",
-    "bottom": "draconicascension:block/rift_magnet_bottom",
+    "bottom": "draconicascension:block/rift_magnet_bottom_chaotic",
     "frame": "draconicascension:block/gadget_frame",
     "tier": "draconicascension:block/gadget_tier_chaotic"
   },
