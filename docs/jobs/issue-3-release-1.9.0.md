@@ -48,6 +48,29 @@ How to resolve them:
 
 If more branches go in, add their lines to the 1.9.0 changelog in `README.md` and to `docs/releases/1.9.0.md`.
 
+## Merge checklist (combined test merge by the hub, 2026-12-06)
+
+The hub merged this branch with #5, #17, #13, #7, #6, #8, #9, #14 and its own `fix/block-bases` as a scratch build, and all tests passed: 614 unit tests and 68 GameTests. When the branches go into main for real, apply these fixes during the merges:
+
+1. `docs/wiki/vault.md` (#5 vs #1): keep #1's design A text. #5 describes the old screen.
+2. `site/index.html` (#5 vs #17): keep #5's page, which replaced the whole file, then re-add #17's link (item 9).
+3. `en_us.json` (#13 vs #1/#5): keep #1's three `jei.*` lines (rift_tablet, rift_terminal, remote_range_card) and #13's advancement keys.
+4. Quests `chapters/draconic_ascension.json5` (#8 vs #9): keep both quest blocks. Close the first array with `],`.
+5. `DistSafetyTest` (#4 vs #9): take `PACKAGES` from #9 (it includes `"sensor"`) and `JADE` from #4. Also add `"sensor", "sensor/Sensors.java"` to `CONFIG_OWNER`, or `numbersAreServerConfigs` throws a NullPointerException.
+6. `docs/FEATURES.md`: "keep both" can duplicate rows. Take each feature's row from the branch that owns it (#4: the five; #6, #7, #8, #9: their own row).
+7. `QuestFilesTest`: set the count to **54** by hand. #8 and #9 both change it from 46 to 50, and git merges those identical edits silently.
+8. `DAGameTests.all()`: keep every branch's added line.
+
+Site edits. `SiteLinksTest` requires `site/index.html` and `site/block.html` to be identical apart from the nav highlight, so make each edit in **both** files, after #5 and the others are merged:
+
+9. #17's "More" link. Put it as the first `<a>` inside `<section id="more">` → `<div class="links">`:
+   `<a href="https://github.com/restjack/Draconic-Ascension/blob/main/docs/wiki/what-da-adds.md"><b>What DA adds and changes</b><span>For each part of Draconic's guide (Fusion Crafting, Energy Core, Energy Transport, Equipment, Machines, Endgame): the DA blocks and items, what DA changes in Draconic, and which features are off by default.</span></a>`
+10. #1's Rift Tablet and Rift Terminal cards. Replace the lines starting `{ cat: "Rift", st: "built", name: "Rift Tablet"` and `{ cat: "Rift", st: "built", name: "Rift Terminal"` with the text in `docs/jobs/issue-1-rift-list.md`, section "Site cards". The same text is in issue #1's comment. Only `what`, `use` and `tips` change.
+11. Drake gear card (#4): in its `what` text, change "Held as Draconic's 3D models with a Drake glow, with Drake-blue icons in screens." to "Held and worn as Draconic's 3D models in our own graphite and Drake-blue skin, with matching icons in screens."
+12. Off features (#6, #7, #8, #9): their site cards are snippets at the end of `docs/wiki/{injector-kits,soulbound,looting,sensor}.md`. Paste them in only when the site should show them.
+
+Then publish: copy `site/*.html` to the root of `gh-pages`. Images, `gallery/` and `export/` are already there and unchanged.
+
 ## Steps for Eli (or the builder, if Eli says so)
 
 Run in a checkout of `restjack/Draconic-Ascension` with `libs/` in place.
