@@ -51,19 +51,47 @@ def blk(wx, wy, wz, cy=10, rot=None):
     return [V.box((CX - wx / 2, cy - wy / 2, CZ - wz / 2), (CX + wx / 2, cy + wy / 2, CZ + wz / 2), "crystal", True, rot)]
 
 
-def rhombic_dodecahedron(R=3.5, cy=10):
-    """The chart's (rhombic) dodecahedron: three square prisms, each turned 45 degrees about its own axis (x, y, z) so
-    it shows a diamond end, all 2R long. Their union keeps the twelve rhombic faces flat (no stair steps) and gives the
-    six-sided outline of the chart's drawing. Each face is one tone (the band's middle column), shaded by its angle."""
-    s, o = R * 2 ** 0.5, (CX, cy, CZ)
-    L = 2 * R
-    els = [V.box((CX - L / 2, cy - s / 2, CZ - s / 2), (CX + L / 2, cy + s / 2, CZ + s / 2), "crystal", True, ("x", 45, o)),
-           V.box((CX - s / 2, cy - s / 2, CZ - L / 2), (CX + s / 2, cy + s / 2, CZ + L / 2), "crystal", True, ("z", 45, o)),
-           V.box((CX - s / 2, cy - L / 2, CZ - s / 2), (CX + s / 2, cy + L / 2, CZ + s / 2), "crystal", True, ("y", 45, o))]
+def flat(els):
+    """One tone per face (the 5-band's middle column), shaded by the face's angle: for the flat-faced forms."""
     for e in els:
         for f in e["faces"].values():
             f.update(uv=[12, 2, 13, 12], texture="#crystal")
     return els
+
+
+def cbox(wx, wy, wz, rot=None, cy=10):
+    """A box centred on the crystal's middle, optionally turned (axis, angle) about that middle."""
+    return V.box((CX - wx / 2, cy - wy / 2, CZ - wz / 2), (CX + wx / 2, cy + wy / 2, CZ + wz / 2), "crystal", True,
+                 (rot[0], rot[1], (CX, cy, CZ)) if rot else None)
+
+
+def prisms(R, L):
+    """Three square prisms, each turned 45 degrees about its own axis (diamond ends of half-diagonal R), L long."""
+    s = R * 2 ** 0.5
+    return [cbox(L, s, s, ("x", 45)), cbox(s, s, L, ("z", 45)), cbox(s, L, s, ("y", 45))]
+
+
+# Flat-faced round forms: unions of turned boxes, so the faces are flat planes, not stair steps.
+def rhombic_dodecahedron():
+    """The chart's (rhombic) dodecahedron: the three prisms 2R long. Their union keeps twelve rhombic faces and gives
+    the six-sided outline of the chart's drawing."""
+    return flat(prisms(3.5, 7))
+
+
+def trapezohedron():
+    """The dodecahedron's prisms plus a cube whose corners just show: the extra kite-shaped facets round it off."""
+    return flat([cbox(5.6, 5.6, 5.6)] + prisms(3.5, 7))
+
+
+def trisoctahedron():
+    """Short, wide prisms: their ridges cross in six low points, an octahedron with raised faces."""
+    return flat(prisms(4, 5))
+
+
+def hexoctahedron():
+    """The trapezohedron plus two upright boxes turned +-22.5 degrees: the most facets, the roundest. Lengths differ
+    so no two faces lie in the same plane (no flicker in game)."""
+    return flat([cbox(5.4, 5.4, 5.4)] + prisms(3.6, 7.2) + [cbox(4.4, 6.6, 4.4, ("y", 22.5)), cbox(4.4, 6.6, 4.4, ("y", -22.5))])
 
 
 SQ, DI, OCT, DODEC = (0,), (45,), (0, 45), (0, 22.5, -22.5)
@@ -85,11 +113,11 @@ FORMS = [
     ("tetragonal disphenoid", "a wedge that turns as it rises", lambda: stack(5.5, [(6, 1), (5, 2), (4, 3), (3, 4), (2, 5), (1, 6)], SQ, 1.5)),
     ("cube", "a cube", lambda: blk(5, 5, 5, 10)),
     ("octahedron", "two square pyramids base to base", lambda: stack(5.5, [1, 2, 3, 4, 5, 4, 3, 2, 1], SQ)),
-    ("dodecahedron", "twelve rhombic faces: three crossed diamond prisms, 3 elements", rhombic_dodecahedron),
+    ("dodecahedron", "twelve rhombic faces: three crossed diamond prisms", rhombic_dodecahedron),
     ("tetrahexahedron", "a cube with a low pyramid on every face", lambda: blk(4, 4, 4, 10) + blk(2, 6, 2) + blk(6, 2, 2) + blk(2, 2, 6)),
-    ("trapezohedron", "24 kite faces: a twisted ball", lambda: stack(6, [(2, 2, SQ), (4, 4, DI), (5, 5, SQ), (5, 5, DI), (5, 5, SQ), (4, 4, DI), (2, 2, SQ)])),
-    ("trisoctahedron", "an octahedron with a low pyramid on each face", lambda: stack(5.5, [1, 3, 4, 5, 6, 5, 4, 3, 1], OCT)),
-    ("hexoctahedron", "48 faces: the roundest", lambda: stack(6, [2, 4, 5, 6, 5, 4, 2], DODEC)),
+    ("trapezohedron", "24 kite faces: a round gem, flat faces", trapezohedron),
+    ("trisoctahedron", "an octahedron with a low pyramid on each face, flat faces", trisoctahedron),
+    ("hexoctahedron", "48 faces: the roundest, flat faces", hexoctahedron),
     ("tetrahedron", "four triangle faces", lambda: stack(7, [(5, 1), (4, 2), (3, 3), (2, 4), (1, 5)], SQ, 1.2)),
     ("tristetrahedron", "a tetrahedron with three faces on each face", lambda: stack(6.5, [(6, 2), (5, 3), (4, 4), (3, 5), (2, 6)], SQ, 1.4)),
     ("deltahedron", "a rounded tetrahedron of kite faces", lambda: stack(6.5, [(5, 2, OCT2), (5, 3), (4, 4, OCT2), (3, 5), (2, 5, OCT2)], SQ, 1.4)),
