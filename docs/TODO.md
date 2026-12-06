@@ -6,6 +6,11 @@ Written 2026-12-05. Order: bugs, then graphics, then features. Update this file 
 
 - [x] Job 19 runs 2c-2g, job 21, job 20, job 18: tested in game on the combined build (2026-12-05).
 - [ ] Job 21 leftovers if seen again: the tier ladder guide still says the quest chapter "follows".
+- [ ] Job 23 (branch `feature-finish-five`): in-game list in `docs/jobs/23-finish-five.md` for Compact Generators, Chaos
+      Summoning Crystal, Celestial Manipulators, Mob Grinders and Drake gear (DA Test jar `...-finish5-1104e0e.jar`),
+      then once on the AMP server. Then those five go to 100% except art.
+- [ ] Guides and README for the vault, scythe, soulbound and rift charging still say `<world>/serverconfig/`; NeoForge
+      26.1 keeps server configs in `config/`.
 
 ## 2. Merges and release
 

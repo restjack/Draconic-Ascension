@@ -48,6 +48,8 @@ Run 2g (2026-12-05), per-tier channels, upgrade cards and double vaults (`docs/j
 
 Screen redesign (2026-12-05, `fix/vault-forged-look` merged into `feat/rift-vault`): the blocks are Drake / Wyvern / Draconic / Chaotic Vault (the ids keep `rift_vault`), a Sophisticated Storage style screen (title-only header, the grid, the player 3x9 and hotbar centred on a lower panel with the crafting 3x3 to the right, no armour, offhand or player model), the buttons in a side tab (Settings, Sort, Fill, Deposit, Restock, Pin, Search; Search opens a field in the header), a restyled settings page that starts with a Storage card (the fill bar and the stack card), colours picked from a palette and sent in one re-key with Apply / Undo, the Upgrade cards on the settings page (no left tab, Eli), and no "who's viewing" heads. Every window fits 960 x 540, doubles included (`VaultLayoutTest`). Still 45%: none of it is tested in game.
 
+Job 23 (2026-12-05) for `compactGenerator`, `guardianRespawn`, `celestial`, `mobGrinder` and `drakeGear` (`docs/jobs/23-finish-five.md`): 90%. Point 6 is Y (no id, property or save key changed since 1.8.0; the grinder's new saved OP reads 0 from older saves), 7 is Y (checked against the FTB Evolution 2 pack, no number changes), 8 is Y, 9 is Y (`OptionalModsTest`, `SoftDependencyTest`, new `DistSafetyTest`). Fixed: a placed Mob Grinder lost its OP on reload; the Celestial config is now SERVER (same `config/` file), so tooltips show the server's numbers; the summoning ritual no longer loads chunks. Left: 1, 2, 5 (AMP server) and 10 in game (the list is in the job file), art, the wiki.
+
 Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 is Y because there has been no public release yet, so there are no old worlds to load (Eli). Point 9 is Y from `OptionalModsTest` and `SoftDependencyTest`. What is left is in-game checks, at roughly 2-3% each, and the wiki (point 4, owned by the hub): `chaosCrop` 90 (left: 1, 10, wiki), `pedestal`, `tablet` and `scythe` 85 (left: 1, 2, 5, 7, 10, wiki). The check list is in `docs/jobs/17-plan.md`.
 
 | Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
@@ -63,15 +65,15 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | off | 60 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
-| `compactGenerator` | `generator/`: Compact Generators | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `compactGenerator` | `generator/`: Compact Generators | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
 | `chaosCrop` | `chaos_crop/`: Chaos Seeds, Chaos Crux, Chaos Feeder, fragments from essence, AgriTech planter | on | 90 | ? | Y | Y | ? | Y | Y | Y | Y | Y | ? | Y |
-| `guardianRespawn` | `guardian/`: Chaos Summoning Crystal | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
-| `celestial` | `celestial/`: Celestial Manipulator tiers | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
-| `mobGrinder` | `grinder/`: Mob Grinder tiers | on | 80 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `guardianRespawn` | `guardian/`: Chaos Summoning Crystal | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
+| `celestial` | `celestial/`: Celestial Manipulator tiers | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
+| `mobGrinder` | `grinder/`: Mob Grinder tiers | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
 | `sensor` | `sensor/`: Draconic Sensors (the Chaotic one also needs `rift`) | off | 50 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
 | `pedestal` | `pedestal/`: Advanced Dislocator Pedestals | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `tablet` | `tablet/`: Draconic Tablets | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
-| `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | on | 80 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
+| `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | on | 90 | ? | ? | ? | ? | ? | Y | Y | - | Y | ? | Y |
 | `scythe` | `scythe/`: Draconic Scythes | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `riftVault` | `rift_vault/`: Vaults (Drake to Chaotic), Rift Colour Keys, Upgrade Kits | off | 45 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | N |
 
