@@ -241,6 +241,7 @@ final class VaultSettingsPage {
             chipShown = false;
             voidChipShown = false;
             cy = y + 2;
+            storageCard(x, w);
             if (!s.controls()) remoteCard(x, w);
             else channelCard(x, w);
             screenCard(x, w);
@@ -296,6 +297,19 @@ final class VaultSettingsPage {
         }
 
         // -------------------------------------------------------------- cards
+
+        /** How full the channel is: the fill bar and its numbers (moved here from the header). */
+        private void storageCard(double x, double w) {
+            VaultMenu.View v = s.view();
+            double top = card(x, w, 18 + 6 + 2 * 10 + 4, "card.storage");
+            double bx = x + 7, by = top + 18, bw = w - 14;
+            r.dynamicTex(VaultSkin.tex("fill_bar"), (int) bx, (int) by, (int) bw, 4, 1, 1, 1, 1);
+            int filled = v.slots() <= 0 ? 0 : (int) Math.round((bw - 2) * Math.min(1.0, v.used() / (double) v.slots()));
+            if (filled > 0) r.gradientFillH(bx + 1, by + 1, bx + 1 + filled, by + 3, VaultSkin.accent(s.tier()), VaultSkin.accent2(s.tier()));
+            hit(bx, by - 2, bw, 8, () -> List.of(s.fillLine(), tr("fill.why").withStyle(ChatFormatting.DARK_GRAY)), b -> s.show(s.fillLine()));
+            r.drawString(fit(r.font(), s.fillLine().getString(), (int) bw), bx, by + 7, VaultSkin.text(), false);
+            r.drawString(fit(r.font(), tr("fill.items", VaultLogic.num(v.items())).getString(), (int) bw), bx, by + 17, VaultSkin.dim(), false);
+        }
 
         private void remoteCard(double x, double w) {
             int lines = lines(r.font(), tr("settings.remote.info"), (int) w - 14);
@@ -370,7 +384,6 @@ final class VaultSettingsPage {
             toggle(c1, top + 18, colW, "craft", () -> s.craft, () -> s.setCraft(!s.craft));
             toggle(c2, top + 18, colW, "memory", VaultClientConfig::memory, () -> VaultClientConfig.setMemory(!VaultClientConfig.memory()));
             toggle(c1, top + 31, colW, "name_in_title", VaultClientConfig::nameInTitle, () -> VaultClientConfig.setNameInTitle(!VaultClientConfig.nameInTitle()));
-            toggle(c2, top + 31, colW, "show_viewers", VaultClientConfig::viewers, () -> VaultClientConfig.setViewers(!VaultClientConfig.viewers()));
             toggle(c1, top + 44, colW, "status_line", VaultClientConfig::statusLine, () -> {
                 VaultClientConfig.setStatusLine(!VaultClientConfig.statusLine());
                 s.relayout();

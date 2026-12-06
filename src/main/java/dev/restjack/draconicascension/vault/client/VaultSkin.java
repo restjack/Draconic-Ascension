@@ -26,6 +26,20 @@ public final class VaultSkin {
     public static final int[] MODE = {0xFF8A8A8A, 0xFF3F8FE6, 0xFFE6952F, 0xFF46B35A};
     public static final int GREEN = 0xFF46B35A, RED = 0xFFD03030;
 
+    /** Each button's own icon colour, Sophisticated Storage style: bright so the buttons read at a glance. */
+    public static int iconColour(String icon) {
+        return switch (icon) {
+            case "settings" -> 0xFFB0C4DE;
+            case "sort" -> 0xFF4FA8FF;
+            case "fill" -> 0xFF55D86A;
+            case "deposit" -> 0xFF3CD6C0;
+            case "restock" -> 0xFFFFA43C;
+            case "pin" -> 0xFFFF5A5A;
+            case "search" -> 0xFFFFD84A;
+            default -> 0xFFFFFFFF;
+        };
+    }
+
     public static int accent(int tier) {
         return ACCENT[VaultLogic.tier(tier)];
     }
@@ -42,7 +56,7 @@ public final class VaultSkin {
     }
 
     public static int text() {
-        return light() ? 0xFF2B2B2B : 0xFFE9E9EE;
+        return light() ? 0xFF404040 : 0xFFE9E9EE;
     }
 
     public static int dim() {
@@ -95,6 +109,11 @@ public final class VaultSkin {
         chest(r, x, y + b, b, h - 2 * b, 0, 8, b, 1);
         chest(r, x + w - b, y + b, b, h - 2 * b, 172, 8, b, 1);
         chest(r, x + b, y + b, w - 2 * b, h - 2 * b, 8, 8, 1, 1);
+    }
+
+    /** The window's plain middle, to paint over a seam. */
+    public static void middle(GuiRender r, double x, double y, double w, double h) {
+        chest(r, x, y, w, h, 8, 8, 1, 1);
     }
 
     /** An inset panel (settings cards, the crafting panel): vanilla's slot bevel, dark top-left and light bottom-right. */
