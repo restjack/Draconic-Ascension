@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "guardianRespawn"
+    }
+  ],
+  "parent": "draconicascension:tier_draconic",
+  "display": {
+    "icon": {
+      "id": "draconicascension:chaos_summoning_crystal"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.guardian_respawned.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.guardian_respawned.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "respawned": {
+      "trigger": "draconicascension:guardian_respawned"
+    }
+  },
+  "requirements": [
+    [
+      "respawned"
+    ]
+  ]
+}

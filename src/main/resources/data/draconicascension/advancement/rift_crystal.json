@@ -1,0 +1,50 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "rift"
+    }
+  ],
+  "parent": "draconicascension:tier_drake",
+  "display": {
+    "icon": {
+      "id": "draconicascension:drake_rift_crystal"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.rift_crystal.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.rift_crystal.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "crystal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "draconicascension:drake_rift_crystal",
+              "draconicascension:wyvern_rift_crystal",
+              "draconicascension:draconic_rift_crystal",
+              "draconicascension:chaotic_rift_crystal"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "crystal"
+    ]
+  ]
+}

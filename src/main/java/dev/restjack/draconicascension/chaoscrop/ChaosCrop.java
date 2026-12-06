@@ -4,6 +4,7 @@ import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.advancement.DATriggers;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
@@ -12,18 +13,21 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
@@ -32,6 +36,8 @@ import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -112,6 +118,7 @@ public final class ChaosCrop {
         DATA.register(modBus);
         modBus.addListener(ChaosCrop::capabilities);
         ChaosRecipeReload.register(); // drops other mods' recipes that make Chaos Essence (MA's Farmer)
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ChaosCrop::onBreak); // "Chaos crop harvested" advancement (issue #13)
         if (ModList.get().isLoaded(AGRITECH)) dev.restjack.draconicascension.chaoscrop.agritech.PlanterHooks.register();
         DraconicAscension.LOG.info("Chaos crop on (Mystical Agriculture found{})", ModList.get().isLoaded(AGRITECH) ? ", AgriTech planters too" : "");
     }
@@ -169,6 +176,16 @@ public final class ChaosCrop {
 
     static void applyEnabled(boolean on) {
         enabledHook.accept(on);
+    }
+
+    /** A fully grown Chaos crop: breaking it is a harvest. */
+    public static boolean isRipe(BlockState state) {
+        return isCrop(state) && state.getBlock() instanceof CropBlock cb && cb.isMaxAge(state);
+    }
+
+    private static void onBreak(BreakBlockEvent event) {
+        if (event.isCanceled() || !(event.getPlayer() instanceof ServerPlayer player) || !isRipe(event.getState())) return;
+        DATriggers.fire(DATriggers.CHAOS_CROP_HARVESTED, player);
     }
 
     public static boolean isCrop(BlockState state) {

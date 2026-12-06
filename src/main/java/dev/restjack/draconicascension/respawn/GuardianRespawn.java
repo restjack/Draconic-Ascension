@@ -355,6 +355,10 @@ public final class GuardianRespawn {
         level.playSound(null, c, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 4F, 0.6F);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5, 1, 0, 0, 0, 0);
         tell(r, "done");
+        // the "Guardian respawned" advancement (issue #13): everyone who saw the ritual, the same 128 blocks as the chat line
+        for (ServerPlayer p : level.players())
+            if (p.distanceToSqr(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5) < 128 * 128)
+                dev.restjack.draconicascension.advancement.DATriggers.fire(dev.restjack.draconicascension.advancement.DATriggers.GUARDIAN_RESPAWNED, p);
         DraconicAscension.LOG.info("Chaos Guardian respawn ritual done in {} (fight {} on that island)", level.dimension().identifier(), island.fights);
     }
 
