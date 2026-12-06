@@ -24,6 +24,13 @@ There is one kit per step, named by the tier it makes:
 
 A kit only takes the tier just below it, like Draconic Evolution's own upgrade recipes, and it costs the same parts as that recipe plus a core as the catalyst. It can't be used while the injector's core is crafting. Claim protection applies: you can only use a kit where you could use the injector.
 
+Good to know:
+
+- A kit on the wrong injector does nothing and is not used up: the action bar says why (already that tier or higher, or a step below is missing).
+- While the core is crafting, the kit waits: the craft is not cancelled and the item stays in the injector. Use it once the craft is done.
+- The core sees the new injector at once; a recipe that needs the higher tier can start straight away.
+- In creative mode the kit is not used up. In adventure mode it does nothing.
+
 ## Wyvern Injector Upgrade Kit
 
 ### Fusion: <ItemLink id="draconicascension:wyvern_injector_kit" />

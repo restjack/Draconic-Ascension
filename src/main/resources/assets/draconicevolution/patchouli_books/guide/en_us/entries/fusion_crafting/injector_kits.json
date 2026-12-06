@@ -19,6 +19,11 @@
       "text": "A kit only takes the tier just below it, like Draconic Evolution's own upgrade recipes, and costs the same parts plus a core as the catalyst.$(br2)It can't be used while the injector's core is crafting, and claim protection applies."
     },
     {
+      "type": "patchouli:text",
+      "title": "Good to know",
+      "text": "A kit on the wrong injector does nothing and is not used up; the action bar says why.$(br2)While the core is crafting the kit waits: the craft goes on and the item stays in the injector.$(br2)The core sees the new injector at once.$(br2)Creative mode keeps the kit; adventure mode can't use it."
+    },
+    {
       "type": "draconicevolution:fusion",
       "title": "Wyvern Kit",
       "result": "draconicascension:wyvern_injector_kit",
