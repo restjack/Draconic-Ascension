@@ -104,6 +104,7 @@ class QuestFilesTest {
             feature.put("draconicascension:" + tier + "_dislocator_pedestal", "pedestal");
             feature.put("draconicascension:" + tier + "_dislocator_tablet", "tablet");
             feature.put("draconicascension:" + tier + "_scythe", "scythe");
+            feature.put("draconicascension:item_" + tier + "_looting", "looting"); // issue 8
             // job 19: the Vault and the Rift Tablet, one quest per tier
             feature.put("draconicascension:" + tier + "_rift_vault", "riftVault");
             feature.put("draconicascension:" + tier + "_rift_tablet", "riftVault");
@@ -131,7 +132,7 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(46, checked, "the feature-switch quests");
+        assertEquals(50, checked, "the feature-switch quests");
     }
 
     @Test

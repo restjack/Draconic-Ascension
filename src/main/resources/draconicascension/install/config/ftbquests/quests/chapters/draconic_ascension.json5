@@ -2227,6 +2227,161 @@
     },
     {
       "icon": {
+        "id": "draconicascension:item_drake_looting",
+        "count": 1
+      },
+      "x": 2.25,
+      "y": 12.5,
+      "dependencies": [
+        "43CA4DD1C8E45FBA"
+      ],
+      "size": 1.0,
+      "invisible": true,
+      "id": "2B293C5764BAE2A8",
+      "tasks": [
+        {
+          "id": "7B5A7F668E4C3C85",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:item_drake_looting",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "657BE8DE9B7BBE1C",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 1
+        },
+        {
+          "id": "0C5716F768F635B7",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 20
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:item_wyvern_looting",
+        "count": 1
+      },
+      "x": 7.25,
+      "y": 12.5,
+      "dependencies": [
+        "188410C606889673",
+        "2B293C5764BAE2A8"
+      ],
+      "size": 1.0,
+      "invisible": true,
+      "id": "352B9B9C086051D2",
+      "tasks": [
+        {
+          "id": "782161FD433D8218",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:item_wyvern_looting",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "22A5AEBBA10460E4",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "73420B4BB384CFA2",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:item_draconic_looting",
+        "count": 1
+      },
+      "x": 12.25,
+      "y": 12.5,
+      "dependencies": [
+        "6F651A01304CFACD",
+        "352B9B9C086051D2"
+      ],
+      "size": 1.0,
+      "invisible": true,
+      "id": "710EC98B8AE3CED6",
+      "tasks": [
+        {
+          "id": "48BE402B37662179",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:item_draconic_looting",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4E313F11B87EF5E4",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 3
+        },
+        {
+          "id": "1A7935BE973F617D",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 30
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:item_chaotic_looting",
+        "count": 1
+      },
+      "x": 17.25,
+      "y": 12.5,
+      "dependencies": [
+        "425FBC8F8497CC7E",
+        "710EC98B8AE3CED6"
+      ],
+      "size": 1.0,
+      "invisible": true,
+      "id": "7DB1BF1F1B6682D2",
+      "tasks": [
+        {
+          "id": "3182FDB68EA6133B",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:item_chaotic_looting",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "17F967C60FABA707",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 5
+        },
+        {
+          "id": "742590AF770D9E42",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 40
+        }
+      ]
+    },
+    {
+      "icon": {
         "id": "draconicascension:wyvern_celestial_manipulator",
         "count": 1
       },

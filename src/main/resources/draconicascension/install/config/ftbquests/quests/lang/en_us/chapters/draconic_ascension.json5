@@ -623,5 +623,37 @@
     "An upgrade card: any Rift Tablet paired with the channel reaches it from any distance and any dimension. The open still costs charge.",
     "",
     "Guide page: &3Vaults&r."
+  ],
+  "quest.2B293C5764BAE2A8.title": "&aDrake Looting Module",
+  "quest.2B293C5764BAE2A8.quest_desc": [
+    "Gives a scythe &aLooting I&r on every kill, the sweep's kills included. It fits any scythe: one per scythe, one grid cell.",
+    "",
+    "Crafted from four Iron Ingots, two Emeralds, two Rabbit's Feet and a Module Core. A Looting enchantment on the same scythe doesn't add to it: the higher level counts.",
+    "",
+    "Guide page: &3Draconic Scythe&r."
+  ],
+  "quest.352B9B9C086051D2.title": "&3Wyvern Looting Module",
+  "quest.352B9B9C086051D2.quest_desc": [
+    "Gives a scythe &3Looting II&r on every kill, the sweep's kills included. It fits a Wyvern Scythe or better: one per scythe, one grid cell.",
+    "",
+    "Crafted from two Drake Looting Modules, a Draconium Core, four Draconium Ingots and two Emerald Blocks. A Looting enchantment on the same scythe doesn't add to it: the higher level counts.",
+    "",
+    "Guide page: &3Draconic Scythe&r."
+  ],
+  "quest.710EC98B8AE3CED6.title": "&dDraconic Looting Module",
+  "quest.710EC98B8AE3CED6.quest_desc": [
+    "Gives a scythe &dLooting III&r on every kill, the sweep's kills included. It fits a Draconic or Chaotic Scythe: one per scythe, one grid cell.",
+    "",
+    "Crafted from two Wyvern Looting Modules, a Wyvern Core, four Awakened Draconium Nuggets and two Dragon's Breath. A Looting enchantment on the same scythe doesn't add to it: the higher level counts.",
+    "",
+    "Guide page: &3Draconic Scythe&r."
+  ],
+  "quest.7DB1BF1F1B6682D2.title": "&5Chaotic Looting Module",
+  "quest.7DB1BF1F1B6682D2.quest_desc": [
+    "Gives a scythe &5Looting IV&r on every kill, the sweep's kills included. It fits a Chaotic Scythe: one per scythe, one grid cell.",
+    "",
+    "Crafted from two Draconic Looting Modules, an Awakened Core and six Medium Chaos Fragments. A Looting enchantment on the same scythe doesn't add to it: the higher level counts.",
+    "",
+    "Guide page: &3Draconic Scythe&r."
   ]
 }
