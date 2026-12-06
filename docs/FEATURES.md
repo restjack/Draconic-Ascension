@@ -64,7 +64,7 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `machines` | `machines/`, `crystal_catalyst.json`: Crystal Catalyst, Fusion Conductor, Core Monitor | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `solarCrystal` | `solar_crystal/`: Solar Crystals | on | 90 | ? | Y | ? | ? | ? | ? | ? | ? | ? | ? | Y |
 | `crusherOreRecipes` | `compat/`: Draconium ore in other mods' crushers (top level of the toml, not in `[features]`) | on | 90 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
-| `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
+| `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | off | 75 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | N |
 | `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | off | 60 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `compactGenerator` | `generator/`: Compact Generators | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
@@ -109,6 +109,8 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `riftVault` | Y | Y | Y | ? |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests (Wyvern, Draconic and Chaotic injector kits, Wyvern Soulbound) are invisible until the feature goes on.
+
+Issue #6 (2026-12-06) for `injectorKits` (`docs/jobs/issue-6-injector-kits.md`): 75%, still off (Eli, 2026-12-02: off until he tests it in game). Fixed: adventure mode no longer upgrades injectors (the kit is a plain item there); a refused kit no longer swings on the client (the client asks the same question; the server still decides). 6 GameTests (`InjectorKitGameTests`): Drake to Chaotic in place (facing, item, single item / stack mode, a fresh block entity, nothing dropped), wrong tier and same or higher tier refused (kit kept, item kept), a crafting core refused without cancelling the craft, the core relinking the new injector, the kit used up (kept in creative), adventure mode. Point 6 is Y (no saved data of its own; DE's block ids and block entity unchanged), 8 is Y (names, tooltips and action-bar lines, `LangKeysTest`; no Jade line, an item), 9 is Y (only Draconic Evolution, a hard dependency), 10 is Y (work only on a right-click). Guide pages in both formats updated; the wiki source is `docs/wiki/injector-kits.md` (not on gh-pages yet, so point 4's wiki stays ?). Left: 1, 2, 3 (the icons are our own `tools/make_kit_icons.py` first pass), 5 and 7 in game, the wiki publish, the switch.
 
 ## Behaviour notes (1.8.0)
 

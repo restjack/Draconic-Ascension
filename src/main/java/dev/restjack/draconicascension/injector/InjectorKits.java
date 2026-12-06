@@ -112,9 +112,13 @@ public final class InjectorKits {
             BlockState state = level.getBlockState(pos);
             int have = tierOf(state.getBlock());
             if (have < 0 || !(level.getBlockEntity(pos) instanceof TileFusionCraftingInjector old)) return InteractionResult.PASS;
-            if (!(ctx.getPlayer() instanceof ServerPlayer player)) return InteractionResult.SUCCESS; // the server decides
+            // Adventure mode (no building): the kit is a plain item there, like any other item on an injector.
+            if (ctx.getPlayer() == null || !ctx.getPlayer().mayBuild()) return InteractionResult.PASS;
             TileFusionCraftingCore core = old.getCore();
             String why = refusal(tier, have, core);
+            // The client asks the same question (tiers and the core's crafting flag are synced), so a refused kit
+            // doesn't swing; the server still decides, and only it changes the block.
+            if (!(ctx.getPlayer() instanceof ServerPlayer player)) return why.isEmpty() ? InteractionResult.SUCCESS : InteractionResult.FAIL;
             if (!why.isEmpty()) {
                 player.sendOverlayMessage(Component.translatable("msg.draconicascension.injector_kit." + why,
                         tierName(tier - 1), tierName(tier)).withStyle(ChatFormatting.GOLD));
