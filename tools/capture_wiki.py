@@ -150,17 +150,46 @@ def collect(results, out):
     return count
 
 
+def to_site(out, site):
+    """Pictures into the site as webp (site/ingame/<kind>/<id>.webp) and their names into CAPTURE_FILES in the
+    pages, which show them on each block's page."""
+    names = {}
+    for kind in ("blocks", "screens", "showcase"):
+        dest = site / "ingame" / kind
+        shutil.rmtree(dest, ignore_errors=True)
+        dest.mkdir(parents=True)
+        names[kind] = sorted(p.stem for p in (out / kind).glob("*.png"))
+        for n in names[kind]:
+            Image.open(out / kind / f"{n}.png").convert("RGB").save(dest / f"{n}.webp", quality=88)
+    line = "const CAPTURE_FILES = " + json.dumps({k: names[k] for k in ("blocks", "screens")}) + ";"
+    for page in ("index.html", "block.html"):
+        path = site / page
+        text = path.read_text(encoding="utf-8")
+        text, n = re.subn(r"const CAPTURE_FILES = .*?;(?= // filled by)", lambda m: line, text)
+        if n != 1:
+            sys.exit(f"no CAPTURE_FILES line in {path}")
+        path.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))   # read_text gave LF; the pages are CRLF
+    return sum(map(len, names.values()))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--harness", default=os.environ.get("MCTEST_HOME"), required=not os.environ.get("MCTEST_HOME"))
-    ap.add_argument("--mods", default=os.environ.get("DA_CAPTURE_MODS"), required=not os.environ.get("DA_CAPTURE_MODS"))
+    ap.add_argument("--harness", default=os.environ.get("MCTEST_HOME"))
+    ap.add_argument("--mods", default=os.environ.get("DA_CAPTURE_MODS"))
     ap.add_argument("--repo", default=str(HERE.parent))
     ap.add_argument("--out", default=str(HERE.parent / "build" / "wiki-capture"))
     ap.add_argument("--only", default="blocks,screens,showcase")
     ap.add_argument("--devbridge-jar")
     ap.add_argument("--java-home", default=os.environ.get("JAVA_HOME"))
     ap.add_argument("--keep-open", action="store_true")
+    ap.add_argument("--site", help="also put the pictures into this site folder (site/ in this repo), see to_site")
+    ap.add_argument("--no-run", action="store_true", help="skip the game: only --site from what is in --out")
     a = ap.parse_args()
+    if a.no_run:
+        print(f"{to_site(Path(a.out), Path(a.site))} pictures -> {a.site}/ingame")
+        return
+    if not (a.harness and a.mods):
+        sys.exit("--harness and --mods are needed to run the game")
     harness, repo = Path(a.harness), Path(a.repo)
     run_dir = repo / "run" / "client"
     jar = a.devbridge_jar or json.loads((harness / "projects" / "draconic-ascension.json").read_text())["devbridgeJar"]
@@ -188,6 +217,8 @@ def main():
         sys.exit("no results")
     n = collect(runs[-1], Path(a.out))
     print(f"{n} pictures -> {a.out}  (run report: {runs[-1] / 'summary.md'})")
+    if a.site:
+        print(f"{to_site(Path(a.out), Path(a.site))} pictures -> {a.site}/ingame")
 
 
 if __name__ == "__main__":
