@@ -117,12 +117,12 @@ def uv_of(f, frm, to):
 def box(frm, to, tex, emit=False, rot=None, top=None):
     """An element; `rot` = (axis, angle, origin). Crystal sides use the band for their width (UV rows = real height)."""
     e = {"from": list(frm), "to": list(to), "faces": {}}
-    w = round(to[0] - frm[0])
     for f in FACES:
         if tex == "crystal" and f not in ("up", "down"):
+            w = max(1, round(to[0] - frm[0] if f in ("north", "south") else to[2] - frm[2]))
             v1, v2 = 16 - to[1], 16 - frm[1]
-            # wider than any band (a lens): the plain light column, stretched
-            uv = [BANDS[w][0], v1, BANDS[w][0] + w, v2] if w in BANDS else [15, v1, 16, v2]
+            # wider than any band: the 5-wide band, stretched (a little coarser); a flat lens: the light column
+            uv = [BANDS[w][0], v1, BANDS[w][0] + w, v2] if w in BANDS else ([10, v1, 15, v2] if w <= 7 else [15, v1, 16, v2])
             e["faces"][f] = {"uv": uv, "texture": "#crystal"}
         elif tex == "crystal":
             e["faces"][f] = {"uv": uv_of(f, frm, to), "texture": "#crystal_top"}
