@@ -556,7 +556,7 @@
   ],
   "quest.1B936545BB3B89FE.title": "&aDrake Rift Tablet",
   "quest.1B936545BB3B89FE.quest_desc": [
-    "Opens paired vaults from afar. Sneak + right-click a vault to pair it; right-click the tablet or press &3Alt+V&r for its list.",
+    "Opens paired vaults from afar. Sneak + right-click a vault to pair it. Right-click the tablet to reopen the vault opened last; sneak + right-click it or press &3Alt+V&r for its list.",
     "",
     "Drake: &a3&r pairs, &a256&r blocks, &a2M OP&r. Each open costs &a20,000 OP&r (x4 into another dimension). From afar you move items only.",
     "",
@@ -596,7 +596,7 @@
   ],
   "quest.4FAFF7FA358E8755.title": "&aRift Terminal",
   "quest.4FAFF7FA358E8755.quest_desc": [
-    "A wall panel: lists your Personal and your team's Team channels with a vault in its dimension, and opens one. Holds no items.",
+    "A wall panel: lists Public channels, your Personal and your team's Team channels with a vault in its dimension, and opens one. Holds no items.",
     "",
     "Needs cable power: &a100 OP/t&r for each open screen, nothing per open.",
     "",

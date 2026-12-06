@@ -46,7 +46,6 @@ public final class RiftRemoteClient {
         });
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(RiftRemote.Down.TYPE, (payload, context) ->
                 RiftListScreen.Screen.receive(JsonParser.parseString(payload.json()).getAsJsonObject())));
-        RiftTabletItem.openList = RiftRemoteClient::askList;
         RiftTabletItem.clientKey = KEY::getTranslatedKeyMessage;
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
     }

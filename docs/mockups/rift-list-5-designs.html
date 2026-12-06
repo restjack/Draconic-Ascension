@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rift Tablet selector and Rift Terminal: 5 designs</title>
+<style>
+  :root { --u: 2px; } /* 1 GUI px at GUI scale 2: every window is at most 320 x 240 GUI px */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #14161c radial-gradient(circle at 50% 20%, #23283a, #0c0d12); color: #ddd;
+         font: 13px/1.35 system-ui, sans-serif; min-height: 100vh; }
+  .bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 16px; background: #000a;
+         border-bottom: 1px solid #333; position: sticky; top: 0; z-index: 50; }
+  .bar label { display: flex; gap: 6px; align-items: center; }
+  .bar select { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px; padding: 3px 6px; }
+  .bar .note { color: #999; font-size: 12px; margin-left: auto; max-width: 560px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 34px 30px; justify-content: center; padding: 26px 16px 60px; }
+  .card { width: calc(var(--u) * 320); }
+  .card h2 { margin: 0 0 4px; font-size: 16px; color: #fff; }
+  .card h2 b { color: #f2b632; }
+  .card p { margin: 0 0 10px; color: #aab; font-size: 12.5px; min-height: 52px; }
+  .card ul { margin: 10px 0 0; padding-left: 18px; color: #99a; font-size: 12px; }
+  .frame { position: relative; width: calc(var(--u) * 320); height: calc(var(--u) * 240); outline: 1px dashed #fff2; }
+  .size { position: absolute; right: 0; bottom: -18px; color: #667; font-size: 11px; }
+
+  /* shared window bits, GUI px via --u */
+  .w { position: absolute; inset: 0; font-family: Consolas, "Lucida Console", monospace; font-size: calc(var(--u) * 6.5);
+       line-height: 1.25; user-select: none; overflow: hidden; }
+  .w * { font-size: inherit; }
+  .muted { opacity: .7; }
+  .clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .inl { display: inline-flex; gap: calc(var(--u) * 1); vertical-align: middle; }
+  .inl i { width: calc(var(--u) * 3); height: calc(var(--u) * 8); display: block; border: 1px solid #555; }
+  .inl.sq i { width: calc(var(--u) * 6); height: calc(var(--u) * 6); }
+  .bar2 { height: calc(var(--u) * 3); background: #0003; border-radius: 1px; position: relative; overflow: hidden; }
+  .bar2 i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acc); min-width: calc(var(--u) * 2); }
+  .bar2 i.zero { min-width: 0; }
+  .tog { padding: calc(var(--u) * 1.5) calc(var(--u) * 4); cursor: pointer; position: relative; background: #8b8b8b; color: #222;
+         border: 1px solid #373737; }
+  .tog.on { background: #46b35a; color: #fff; }
+  .tog:not(.on)::after { content: ""; position: absolute; right: 0; top: 0; border-left: calc(var(--u)*3) solid transparent;
+         border-top: calc(var(--u)*3) solid #d03030; }
+  .btn { padding: calc(var(--u) * 1.5) calc(var(--u) * 4); cursor: pointer; background: #c6c6c6; color: #222; border: 1px solid #373737;
+         box-shadow: inset 1px 1px #fff, inset -1px -1px #555; white-space: nowrap; }
+  .btn:hover { background: #dadada; }
+  .btn.acc { background: var(--acc); color: #fff; box-shadow: inset 1px 1px #fff6, inset -1px -1px #0006; }
+  .field { background: #000; color: #fff; border: 1px solid #a0a0a0; padding: calc(var(--u) * 1.5) calc(var(--u) * 3); min-width: 0; outline: none;
+           font-family: inherit; }
+  .star { cursor: pointer; color: #999; }
+  .star.on { color: #e0a020; }
+  .why { color: #d03030; }
+  .tip { position: absolute; z-index: 40; pointer-events: none; background: #100010f0; color: #fff; border: 1px solid #5000a0;
+         padding: calc(var(--u)*2) calc(var(--u)*3); white-space: nowrap; display: none; box-shadow: 0 0 0 1px #1a0030; }
+  .tip .g { color: #aaa; } .tip .a { color: #55ffff; } .tip .r { color: #ff5555; } .tip .d { color: #666; }
+  [data-row] { cursor: pointer; }
+
+  /* ---- A: Forged list (the vault screen's light skin) ---- */
+  .A { background: #c6c6c6; color: #404040; border: 1px solid #000; box-shadow: inset 1px 1px #fff, inset -1px -1px #555; padding: calc(var(--u)*5); }
+  .A .hd { display: flex; align-items: center; gap: calc(var(--u)*4); }
+  .A .hd b { flex: 1; }
+  .A .hd .bar2 { width: calc(var(--u)*60); background: #8b8b8b; }
+  .A .sub { display: flex; justify-content: space-between; color: #606060; margin: calc(var(--u)*2) 0 calc(var(--u)*3); }
+  .A .tools { display: flex; gap: calc(var(--u)*2); align-items: center; margin-bottom: calc(var(--u)*3); }
+  .A .tools .field { width: calc(var(--u)*86); }
+  .A .tools .sp { flex: 1; }
+  .A .list { position: absolute; left: calc(var(--u)*5); right: calc(var(--u)*5); top: calc(var(--u)*50); bottom: calc(var(--u)*16); overflow: hidden; }
+  .A .row { display: grid; grid-template-columns: calc(var(--u)*8) calc(var(--u)*14) 1fr calc(var(--u)*70); gap: calc(var(--u)*2);
+            align-items: center; background: #f5f5f5; border-left: calc(var(--u)*2) solid var(--acc); padding: calc(var(--u)*1.5) calc(var(--u)*3);
+            margin-bottom: calc(var(--u)*2); height: calc(var(--u)*20); }
+  .A .row:hover { background: #fff; }
+  .A .row .t { color: var(--acc); }
+  .A .row .r { text-align: right; } .A .row .r .bar2 { background: #8b8b8b; margin-bottom: calc(var(--u)*1.5); }
+  .A .row .pen { visibility: hidden; color: #888; cursor: pointer; margin-left: calc(var(--u)*2); }
+  .A .row:hover .pen { visibility: visible; }
+  .A .lost { color: #b86010; margin: calc(var(--u)*3) 0 calc(var(--u)*2); }
+  .A .status { position: absolute; left: calc(var(--u)*5); right: calc(var(--u)*5); bottom: calc(var(--u)*4); color: #606060;
+               border-top: 1px solid #8b8b8b; padding-top: calc(var(--u)*2); }
+
+  /* ---- B: two panes, dark Draconic ---- */
+  .B { background: linear-gradient(180deg, #262934, #1d1f26); color: #e9e9ee; border: 1px solid #0d0e12;
+       box-shadow: 0 0 0 1px var(--acc), 0 0 calc(var(--u)*10) -2px var(--acc); padding: calc(var(--u)*5); border-radius: calc(var(--u)*3); }
+  .B .tabs { display: flex; gap: calc(var(--u)*1); margin-top: calc(var(--u)*3); }
+  .B .tabs span { padding: calc(var(--u)*1.5) calc(var(--u)*4); background: #2c2f3a; color: #9aa0b0; cursor: pointer; border-bottom: 1px solid #0d0e12; }
+  .B .tabs span.on { background: var(--acc); color: #fff; }
+  .B .hd { display: flex; justify-content: space-between; align-items: center; }
+  .B .hd .bar2 { width: calc(var(--u)*70); background: #0006; }
+  .B .left { position: absolute; left: calc(var(--u)*5); top: calc(var(--u)*36); width: calc(var(--u)*140); bottom: calc(var(--u)*5); }
+  .B .left .field { width: 100%; background: #0d0e12; border-color: #3a3e4c; margin-bottom: calc(var(--u)*2); }
+  .B .row { display: flex; gap: calc(var(--u)*3); align-items: center; padding: calc(var(--u)*1.5) calc(var(--u)*2); height: calc(var(--u)*12);
+            border-left: calc(var(--u)*2) solid var(--acc); background: #2c2f3a; margin-bottom: calc(var(--u)*1); }
+  .B .row.sel { background: #3a3e4c; box-shadow: inset 0 0 0 1px var(--acc); }
+  .B .row .n { flex: 1; }
+  .B .right { position: absolute; left: calc(var(--u)*150); right: calc(var(--u)*5); top: calc(var(--u)*36); bottom: calc(var(--u)*5);
+              background: #0d0e1280; border: 1px solid #3a3e4c; padding: calc(var(--u)*4); display: flex; flex-direction: column; gap: calc(var(--u)*3); }
+  .B .right .big { font-size: calc(var(--u)*8); color: #fff; }
+  .B .right .kv { color: #9aa0b0; } .B .right .kv b { color: #e9e9ee; font-weight: normal; }
+  .B .right .bar2 { height: calc(var(--u)*5); background: #0006; }
+  .B .right .btns { margin-top: auto; display: flex; gap: calc(var(--u)*2); }
+  .B .right .btns .btn { flex: 1; text-align: center; }
+  .B .pal { display: flex; gap: calc(var(--u)*1); flex-wrap: wrap; }
+  .B .pal i { width: calc(var(--u)*6); height: calc(var(--u)*6); display: block; border: 1px solid #0008; cursor: pointer; }
+
+  /* ---- C: vault-front cards ---- */
+  .C { background: #1a1a20; color: #e9e9ee; border: calc(var(--u)*2) solid #0d0e12; box-shadow: 0 0 0 1px #555; padding: calc(var(--u)*5) calc(var(--u)*5) calc(var(--u)*5) calc(var(--u)*26); }
+  .C .side { position: absolute; left: calc(var(--u)*3); top: calc(var(--u)*5); display: flex; flex-direction: column; gap: calc(var(--u)*2); }
+  .C .side span { width: calc(var(--u)*18); height: calc(var(--u)*18); display: grid; place-items: center; background: #2c2f3a; border: 1px solid #0d0e12;
+                  cursor: pointer; color: #9aa0b0; font-size: calc(var(--u)*7); }
+  .C .side span.on { background: var(--acc); color: #fff; }
+  .C .hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: calc(var(--u)*2); }
+  .C .hd .bar2 { width: calc(var(--u)*60); background: #0006; }
+  .C .search { display: flex; gap: calc(var(--u)*2); margin-bottom: calc(var(--u)*3); }
+  .C .search .field { flex: 1; background: #0d0e12; border-color: #3a3e4c; }
+  .C .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u)*3); }
+  .C .vc { background: #111; border: calc(var(--u)*1.5) solid var(--acc); padding: calc(var(--u)*2); height: calc(var(--u)*54); position: relative; cursor: pointer;
+           display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*1.5); }
+  .C .vc:hover, .C .vc.sel { box-shadow: 0 0 calc(var(--u)*5) var(--acc); }
+  .C .vc .gem { width: calc(var(--u)*8); height: calc(var(--u)*8); background: radial-gradient(circle at 35% 35%, #bff, #2a8fd8 60%, #124); border: 1px solid #000; }
+  .C .vc .n { width: 100%; text-align: center; }
+  .C .vc .bar2 { width: 100%; background: #0008; }
+  .C .vc .w2 { color: #9aa0b0; }
+  .C .vc .fav { position: absolute; right: calc(var(--u)*1.5); top: calc(var(--u)*0.5); }
+  .C .vc.no { filter: grayscale(.7) brightness(.7); }
+  .C .vc.lost { border-style: dashed; }
+  .C .foot { position: absolute; left: calc(var(--u)*26); right: calc(var(--u)*5); bottom: calc(var(--u)*4); display: flex; gap: calc(var(--u)*3); align-items: center; }
+  .C .foot .clip { flex: 1; color: #9aa0b0; }
+
+  /* ---- D: the tablet itself ---- */
+  .D { background: #222; border-radius: calc(var(--u)*8); border: calc(var(--u)*3) solid var(--acc);
+       box-shadow: inset 0 0 0 calc(var(--u)*2) #111, 0 0 calc(var(--u)*12) -4px var(--acc); padding: calc(var(--u)*8) calc(var(--u)*8) calc(var(--u)*8) calc(var(--u)*30); }
+  .D .scr { position: absolute; left: calc(var(--u)*30); right: calc(var(--u)*8); top: calc(var(--u)*8); bottom: calc(var(--u)*8);
+            background: linear-gradient(180deg, #07302f, #041c1f); color: #bff7f0; border: 1px solid #000;
+            box-shadow: inset 0 0 calc(var(--u)*10) #000a; padding: calc(var(--u)*3); }
+  .D .stat { display: flex; justify-content: space-between; color: #5ac0c8; border-bottom: 1px solid #0a4a4a; padding-bottom: calc(var(--u)*2); }
+  .D .batt { display: inline-block; width: calc(var(--u)*16); height: calc(var(--u)*6); border: 1px solid #5ac0c8; vertical-align: middle; position: relative; }
+  .D .batt i { position: absolute; left: 1px; top: 1px; bottom: 1px; background: #4fc0b8; }
+  .D .favs { display: flex; gap: calc(var(--u)*2); margin: calc(var(--u)*3) 0; }
+  .D .favs > span { flex: 1; background: #0a4a4a; border: 1px solid #1a7070; padding: calc(var(--u)*1.5); cursor: pointer; text-align: center; }
+  .D .favs > span:hover { background: #126060; }
+  .D .favs > span b { color: #fff; margin-right: calc(var(--u)*2); }
+  .D .row { display: grid; grid-template-columns: calc(var(--u)*14) 1fr calc(var(--u)*50); gap: calc(var(--u)*3); align-items: center;
+            padding: calc(var(--u)*1.5) calc(var(--u)*2); height: calc(var(--u)*16); border-bottom: 1px solid #0a3a3a; }
+  .D .row:hover { background: #0a4a4a; }
+  .D .row .t { color: var(--acc2); }
+  .D .row .r { text-align: right; color: #5ac0c8; }
+  .D .row .bar2 { background: #0a3a3a; } .D .row .bar2 i { background: #4fc0b8; }
+  .D .tabs { position: absolute; left: calc(var(--u)*4); top: calc(var(--u)*12); display: flex; flex-direction: column; gap: calc(var(--u)*2); }
+  .D .tabs span { width: calc(var(--u)*22); height: calc(var(--u)*22); display: grid; place-items: center; background: #333; color: #aaa;
+                  border: 1px solid #000; cursor: pointer; font-size: calc(var(--u)*5.5); text-align: center; line-height: 1; }
+  .D .tabs span.on { background: #0a4a4a; color: #bff7f0; box-shadow: 0 0 0 1px #4fc0b8; }
+  .D .bot { position: absolute; left: calc(var(--u)*3); right: calc(var(--u)*3); bottom: calc(var(--u)*3); display: flex; gap: calc(var(--u)*2); }
+  .D .bot .field { flex: 1; background: #021214; border-color: #1a7070; color: #bff7f0; }
+  .D .bot .btn { background: #0a4a4a; color: #bff7f0; box-shadow: none; border-color: #1a7070; }
+  .D .list { position: absolute; left: calc(var(--u)*3); right: calc(var(--u)*3); top: calc(var(--u)*40); bottom: calc(var(--u)*20); overflow: hidden; }
+
+  /* ---- E: table with a favourites hotbar ---- */
+  .E { background: #101014; color: #ddd; border: 1px solid #000; box-shadow: 0 0 0 1px #444, inset 0 calc(var(--u)*2) 0 var(--acc); padding: calc(var(--u)*5); }
+  .E .hd { display: flex; align-items: center; gap: calc(var(--u)*3); margin-bottom: calc(var(--u)*3); }
+  .E .hd b { color: var(--acc2); }
+  .E .hd .field { flex: 1; background: #000; border-color: #444; }
+  .E .seg { display: flex; } .E .seg span { padding: calc(var(--u)*1.5) calc(var(--u)*3); background: #222; border: 1px solid #000; cursor: pointer; color: #999; }
+  .E .seg span.on { background: #46b35a; color: #fff; }
+  .E .hot { display: grid; grid-template-columns: repeat(6, 1fr); gap: calc(var(--u)*2); margin-bottom: calc(var(--u)*3); }
+  .E .hot > span { height: calc(var(--u)*20); background: #8b8b8b; border: 1px solid #373737; box-shadow: inset 1px 1px #555, inset -1px -1px #fff;
+                 display: flex; flex-direction: column; align-items: center; justify-content: center; color: #222; cursor: pointer; position: relative; }
+  .E .hot > span em { position: absolute; left: calc(var(--u)*1.5); top: 0; font-style: normal; color: #fff; text-shadow: 1px 1px #000; }
+  .E .hot > span.empty { opacity: .4; }
+  .E table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .E th { text-align: left; color: #888; font-weight: normal; border-bottom: 1px solid #333; padding: calc(var(--u)*1) calc(var(--u)*2); cursor: pointer; white-space: nowrap; }
+  .E th.on { color: var(--acc2); }
+  .E td { padding: calc(var(--u)*1.5) calc(var(--u)*2); border-bottom: 1px solid #1c1c22; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .E tr[data-row]:hover td { background: #1e1e26; }
+  .E .tbl { position: absolute; left: calc(var(--u)*5); right: calc(var(--u)*5); top: calc(var(--u)*56); bottom: calc(var(--u)*15); overflow: hidden; }
+  .E .foot { position: absolute; left: calc(var(--u)*5); right: calc(var(--u)*5); bottom: calc(var(--u)*4); display: flex; justify-content: space-between; color: #888; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <label>Screen <select id="mode"><option value="tablet">Rift Tablet selector</option><option value="terminal">Rift Terminal</option></select></label>
+  <label>Tablet tier <select id="tier"><option value="0">Drake</option><option value="1">Wyvern</option><option value="2">Draconic</option><option value="3" selected>Chaotic</option></select></label>
+  <span class="note">Each window is drawn at GUI scale 2 and fits 320 x 240 GUI px (the house rule). Everything is live: the filter, search,
+    sort, stars, rows (click = open, shown in the status line) and tooltips on hover. Rename and colour: a label and a colour tag stored on the
+    tablet's pair, not the channel (a remote screen still can't change the vault, rule A).</span>
+</div>
+<div class="grid" id="grid"></div>
+<div class="tip" id="tip"></div>
+
+<script>
+const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic"];
+const ACC = ["#e8892b", "#9b59ff", "#f2b632", "#e0303a"], ACC2 = ["#ffb35c", "#c9a2ff", "#ffe08a", "#ff7a5c"];
+const DYE = {white:"#f9fffe", orange:"#f9801d", magenta:"#c74ebd", light_blue:"#3ab3da", yellow:"#fed83d", lime:"#80c71f", pink:"#f38baa",
+  gray:"#474f52", light_gray:"#9d9d97", cyan:"#169c9c", purple:"#8932b8", blue:"#3c44aa", brown:"#835432", green:"#5e7c16", red:"#b02e26", black:"#1d1d21"};
+const cap = s => s.split("_").map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
+// sample channels, from Eli's test world plus a few to show every case
+const CH = [
+  {id:1, name:"", c:["white","white","white"], tier:3, scope:"personal", owner:"RestJack", items:1, used:1, slots:360, vaults:2, dim:"minecraft:overworld", dist:4, fav:true, last:9},
+  {id:2, name:"adfasdfsdf", c:["orange","white","white"], tier:3, scope:"personal", owner:"RestJack", items:640, used:12, slots:180, vaults:1, dim:"minecraft:overworld", dist:3, last:7},
+  {id:3, name:"", c:["white","white","white"], tier:2, scope:"personal", owner:"RestJack", items:9800, used:96, slots:135, vaults:1, dim:"minecraft:overworld", dist:2, last:5},
+  {id:4, name:"Shared ores", c:["yellow","yellow","black"], tier:1, scope:"public", owner:"Steve", items:1234, used:40, slots:90, vaults:3, dim:"minecraft:overworld", dist:612},
+  {id:5, name:"Base storage", c:["blue","blue","purple"], tier:3, scope:"team", owner:"RestJack", items:52000, used:171, slots:180, vaults:2, dim:"minecraft:the_nether", dist:null},
+  {id:6, name:"", c:["white","white","white"], tier:1, scope:"personal", owner:"RestJack", items:0, used:0, slots:90, vaults:1, dim:"minecraft:overworld", dist:40},
+  {id:7, name:"Mob drops", c:["red","black","red"], tier:0, scope:"team", owner:"Alex", items:3020, used:58, slots:60, vaults:1, dim:"minecraft:overworld", dist:2900},
+  {id:8, name:"", c:["blue","blue","blue"], tier:3, scope:"personal", owner:"RestJack", items:77, used:3, slots:180, vaults:0, dim:"", dist:null, lost:true},
+];
+const S = {mode:"tablet", tier:3, filter:"all", q:"", sort:"recent", sel:1, status:"Click a row to open. Sneak + right-click the tablet shows this list."};
+const REACH = [256, 1024, Infinity, Infinity];
+
+function label(ch) { return ch.name || ch.c.map(cap).join("/"); }
+function fill(ch) { return ch.slots ? ch.used / ch.slots : 0; }
+function why(ch) {
+  if (S.mode === "terminal") return ch.dim && ch.dim !== "minecraft:overworld" ? "other dim." : "";
+  if (ch.lost) return "";
+  if (ch.dim !== "minecraft:overworld") return S.tier >= 3 ? "" : "other dim.";
+  return ch.dist > REACH[S.tier] ? "too far" : "";
+}
+function where(ch) {
+  if (ch.lost) return "no vault";
+  const w = why(ch); if (w) return w;
+  return ch.dim === "minecraft:overworld" && ch.dist != null && S.mode === "tablet" ? ch.dist.toLocaleString() + " blocks" : cap(ch.dim.split(":")[1]);
+}
+function cost(ch) { return ch.dim && ch.dim !== "minecraft:overworld" ? 80000 : 20000; }
+function rows() {
+  let r = CH.filter(c => S.mode === "tablet" || !c.lost || c.scope !== "public")
+            .filter(c => S.mode === "tablet" ? (c.scope !== "public" || c.id === 4) : true)
+            .filter(c => S.filter === "all" || c.scope === S.filter)
+            .filter(c => !S.q || label(c).toLowerCase().includes(S.q.toLowerCase()) || c.c.join(" ").includes(S.q.toLowerCase()));
+  const by = {recent: (a,b) => (b.fav|0)-(a.fav|0) || (b.last|0)-(a.last|0), name: (a,b) => label(a).localeCompare(label(b)),
+              fill: (a,b) => fill(b)-fill(a), distance: (a,b) => (a.dist ?? 1e9)-(b.dist ?? 1e9), tier: (a,b) => b.tier-a.tier};
+  r.sort(by[S.sort]);
+  return r.filter(c => !c.lost).concat(r.filter(c => c.lost));
+}
+function head() {
+  return S.mode === "tablet"
+    ? {title: TIERS[S.tier] + " Rift Tablet", left: "Charge " + ["2M","8M","32M","128M"][S.tier] + " / " + ["2M","8M","32M","128M"][S.tier] + " OP",
+       right: CH.filter(c=>!c.lost && c.scope !== "public").length + " / " + [3,6,12,24][S.tier] + " paired", pct: 1}
+    : {title: "Rift Terminal", left: "Power 820k / 1M OP", right: "100 OP/t a screen", pct: .82};
+}
+const FILTERS = [["all","All"],["public","Public"],["team","Team"],["personal","Personal"]];
+const SORTS = ["recent","name","fill","distance","tier"];
+const inl = (ch, cls="") => `<span class="inl ${cls}">${ch.c.map(d => `<i style="background:${DYE[d]}"></i>`).join("")}</span>`;
+const bar = (f, col) => `<div class="bar2"><i class="${f ? "" : "zero"}" style="width:${(f*100).toFixed(1)}%;${col ? "background:"+col : ""}"></i></div>`;
+const star = ch => S.mode === "tablet" && !ch.lost ? `<span class="star ${ch.fav ? "on" : ""}" data-star="${ch.id}" data-tip="${ch.fav ? "Not a favourite any more" : "Favourite: keep it on top"}">${ch.fav ? "★" : "☆"}</span>` : "<span></span>";
+const tipRow = ch => [label(ch), `<span class=g>${TIERS[ch.tier]} ${cap(ch.scope)} ${ch.owner}</span>`, `<span class=g>Items: ${ch.items.toLocaleString()}</span>`,
+  `<span class=g>Slots used: ${ch.used} / ${ch.slots} (${Math.round(fill(ch)*100)}%)</span>`, `<span class=g>Vaults: ${ch.vaults}</span>`,
+  ch.dim ? `<span class=g>Dimension: ${cap(ch.dim.split(":")[1])}</span>` : "",
+  S.mode === "tablet" ? `<span class=a>Open: ${cost(ch).toLocaleString()} OP</span>` : "",
+  why(ch) ? `<span class=r>${why(ch)}</span>` : "",
+  `<span class=d>${S.mode === "tablet" && !ch.lost ? "Click: open. Hold 1 s: unpair. Star: favourite." : "Click: open."}</span>`].filter(Boolean).join("<br>");
+const filt = (cls="tog") => FILTERS.map(([k,l]) => `<span class="${cls} ${S.filter===k?"on":""}" data-filter="${k}" data-tip="Show ${k==="all"?"every channel":l+" channels only"}">${l}</span>`).join("");
+const sortBtn = (cls="btn") => `<span class="${cls}" data-sort data-tip="Sort: ${S.sort}. Click for the next order (recent, name, fill, distance, tier).">Sort: ${cap(S.sort)}</span>`;
+const search = (cls="field", ph="Search name or colour") => `<input class="${cls}" data-search placeholder="${ph}" value="${S.q}" data-tip="Type to filter by name or colour">`;
+
+const D = {
+A: {t: "Forged list", d: "The vault screen's light skin, grown up: search, the scope filter (house toggles) and a sort button above the rows. Each row has the star, the three inlays, name and tier, a fill bar with %, and where it is. Pencil on hover: label and colour tag. Smallest change from today.",
+  pro: ["Same look as the vault screen it opens", "Fits 8 rows at 320 x 240", "Cheapest to build"],
+  f: (h, R) => `<div class="w A">
+   <div class="hd"><b class="clip" data-tip="${h.title}">${h.title}</b>${bar(h.pct,"#3fa8e0").replace('class="bar2"','class="bar2" data-tip="'+h.left+'"')}</div>
+   <div class="sub"><span>${h.left}</span><span>${h.right}</span></div>
+   <div class="tools">${search()}${filt()}<span class="sp"></span>${sortBtn()}</div>
+   <div class="list">${R.map((ch,i) => (ch.lost && (i===0 || !R[i-1].lost) ? `<div class="lost" data-tip="Your or your team's channels whose vaults were all broken">Lost channels (items, no vault)</div>` : "") +
+     `<div class="row" data-row="${ch.id}" data-tiprow="${ch.id}" style="--acc:${ACC[ch.tier]}">${star(ch)}${inl(ch)}
+       <div class="clip"><span class="${why(ch)?"muted":""}">${label(ch)}</span><span class="pen" data-tip="Label and colour tag (on this tablet only)">✎</span><br><span class="t">${TIERS[ch.tier]}</span> <span class="muted">${cap(ch.scope)}</span></div>
+       <div class="r">${bar(fill(ch))}<span class="${why(ch)?"why":""}">${Math.round(fill(ch)*100)}% · ${where(ch)}</span></div></div>`).join("")}</div>
+   <div class="status clip">${S.status}</div></div>`},
+B: {t: "Two panes (Draconic dark)", d: "Draconic Evolution's dark style with the tier glow. Scope tabs on top, a compact list on the left, everything about the picked channel on the right: label field, colour tag palette, fill, items, where, cost and the charge after opening. Open is a button, so a click only selects.",
+  pro: ["Most room for info and controls", "Safe: a misclick never spends OP", "Good on the Terminal (no star, power line)"],
+  f: (h, R) => { const ch = R.find(c => c.id === S.sel) || R[0]; return `<div class="w B">
+   <div class="hd"><b class="clip">${h.title}</b><span class="muted">${h.left} · ${h.right}</span></div>
+   <div class="tabs">${filt("")}<span style="margin-left:auto" data-sort data-tip="Sort: ${S.sort}">⇅ ${cap(S.sort)}</span></div>
+   <div class="left">${search("field","Search")}${R.slice(0,10).map(c => `<div class="row ${c.id===S.sel?"sel":""}" data-sel="${c.id}" data-tiprow="${c.id}" style="--acc:${ACC[c.tier]}">
+     ${inl(c,"sq")}<span class="n clip ${why(c)?"muted":""}">${label(c)}</span>${S.mode==="tablet"&&c.fav?'<span class="star on">★</span>':""}</div>`).join("")}</div>
+   ${ch ? `<div class="right" style="--acc:${ACC[ch.tier]}">
+     <input class="field big" value="${label(ch)}" data-tip="Label on this tablet (the channel keeps its name)">
+     <div class="pal" data-tip="Colour tag for this row">${Object.values(DYE).map(c => `<i style="background:${c}"></i>`).join("")}</div>
+     <div class="kv">${TIERS[ch.tier]} · ${cap(ch.scope)} · <b>${ch.owner}</b></div>
+     ${bar(fill(ch))}
+     <div class="kv">Items <b>${ch.items.toLocaleString()}</b> · Slots <b>${ch.used}/${ch.slots}</b> · Vaults <b>${ch.vaults}</b></div>
+     <div class="kv">Where <b class="${why(ch)?"why":""}">${where(ch)}</b></div>
+     ${S.mode==="tablet" ? `<div class="kv">Open <b>${cost(ch).toLocaleString()} OP</b> · after: <b>${(["2M","8M","32M","128M"][S.tier])}</b> left</div>` : `<div class="kv">Uses <b>100 OP/t</b> while open</div>`}
+     <div class="btns"><span class="btn acc" data-row="${ch.id}" data-tip="Open the vault screen (items only)">Open</span>${S.mode==="tablet"&&!ch.lost?`<span class="btn" data-star="${ch.id}" data-tip="Favourite">${ch.fav?"★":"☆"}</span><span class="btn" data-tip="Hold 1 s to unpair">Unpair</span>`:""}</div>
+   </div>` : ""}</div>`; }},
+C: {t: "Vault-front cards", d: "Each channel is a small vault front: tier-coloured frame, the three inlays, the crystal, a fill gauge. Filter, sort and search are side tabs like the vault screen's button tab. Very visual, colours read at a glance; fewer channels on screen (12).",
+  pro: ["Looks like the blocks you placed", "Colours are the main thing you see", "Side tab matches the vault screen"],
+  f: (h, R) => `<div class="w C">
+   <div class="side">${FILTERS.map(([k,l]) => `<span class="${S.filter===k?"on":""}" data-filter="${k}" data-tip="${k==="all"?"Every channel":l+" channels only"}">${l[0]}</span>`).join("")}
+     <span data-sort data-tip="Sort: ${S.sort}">⇅</span></div>
+   <div class="hd"><b class="clip">${h.title}</b><span class="muted">${h.right}</span>${bar(h.pct,"#3fa8e0").replace('class="bar2"','class="bar2" data-tip="'+h.left+'"')}</div>
+   <div class="search">${search()}</div>
+   <div class="cards">${R.slice(0,12).map(c => `<div class="vc ${why(c)?"no":""} ${c.lost?"lost":""} ${c.id===S.sel?"sel":""}" data-row="${c.id}" data-tiprow="${c.id}" style="--acc:${ACC[c.tier]}">
+     ${S.mode==="tablet"&&!c.lost?`<span class="fav">${star(c)}</span>`:""}${inl(c,"sq")}<div class="gem"></div><div class="n clip">${label(c)}</div>${bar(fill(c))}<div class="w2 clip">${where(c)}</div></div>`).join("")}</div>
+   <div class="foot"><span class="clip">${S.status}</span><span class="muted">${h.left}</span></div></div>`},
+D: {t: "The tablet's own screen", d: "Drawn as the held tablet: tier rim, the teal rift screen from the item art, scope tabs on the bezel. Top: charge as a battery and the pair count. Five favourites as big buttons with number keys 1-5 (press to open). Search and sort at the bottom. The Terminal uses the same screen in its frame colour.",
+  pro: ["Feels like a device, not a chest list", "Number keys 1-5: open a favourite with no mouse", "Rift theme, matches the item art"],
+  f: (h, R) => `<div class="w D" style="--acc:${S.mode==="tablet"?ACC[S.tier]:"#5a5468"};--acc2:${ACC2[S.tier]}">
+   <div class="tabs">${FILTERS.map(([k,l]) => `<span class="${S.filter===k?"on":""}" data-filter="${k}" data-tip="${k==="all"?"Every channel":l+" channels only"}">${l.slice(0,4)}</span>`).join("")}</div>
+   <div class="scr">
+    <div class="stat"><span>${h.title}</span><span data-tip="${h.left}"><span class="batt"><i style="width:${h.pct*100-6}%"></i></span> ${h.right}</span></div>
+    <div class="favs">${R.filter(c=>c.fav||c.last).slice(0,5).map((c,i) => `<span data-row="${c.id}" data-tiprow="${c.id}"><b>${i+1}</b>${inl(c)}</span>`).join("")}</div>
+    <div class="list">${R.map(c => `<div class="row" data-row="${c.id}" data-tiprow="${c.id}" style="--acc2:${ACC2[c.tier]}">${inl(c)}
+      <div class="clip">${star(c)} ${label(c)}<br><span class="t">${TIERS[c.tier]}</span> <span class="muted">${cap(c.scope)}</span></div>
+      <div class="r">${bar(fill(c))}<span class="${why(c)?"why":""}">${where(c)}</span></div></div>`).join("")}</div>
+    <div class="bot">${search("field","Search")}${sortBtn()}</div>
+   </div></div>`},
+E: {t: "Table + favourites hotbar", d: "Dense and quick. A hotbar of six favourites (keys 1-6) on top, then a table you sort by clicking a column: star, colours, name, tier, scope, fill %, where, cost. Search and a scope switch in the header. Best for many channels (a Chaotic tablet's 24, or a busy server's Public list on a Terminal).",
+  pro: ["Most rows (11) and every number visible", "Click a column to sort", "Hotbar keys 1-6 for the usual vaults"],
+  f: (h, R) => `<div class="w E">
+   <div class="hd"><b class="clip">${h.title}</b>${search()}<div class="seg">${FILTERS.map(([k,l]) => `<span class="${S.filter===k?"on":""}" data-filter="${k}" data-tip="${k==="all"?"Every channel":l+" channels only"}">${l}</span>`).join("")}</div></div>
+   <div class="hot">${[0,1,2,3,4,5].map(i => { const c = CH.filter(x=>x.fav||x.last).sort((a,b)=>(b.fav|0)-(a.fav|0)||(b.last|0)-(a.last|0))[i];
+      return c ? `<span data-row="${c.id}" data-tiprow="${c.id}"><em>${i+1}</em>${inl(c)}<small class="clip" style="max-width:90%">${label(c)}</small></span>` : `<span class="empty" data-tip="Star a channel to put it here"><em>${i+1}</em>·</span>`; }).join("")}</div>
+   <div class="tbl"><table><colgroup><col style="width:5%"><col style="width:9%"><col style="width:28%"><col style="width:12%"><col style="width:12%"><col style="width:9%"><col style="width:${S.mode==="tablet"?14:25}%">${S.mode==="tablet"?'<col style="width:11%">':""}</colgroup>
+     <tr><th></th><th></th>${[["name","Name"],["tier","Tier"],["","Scope"],["fill","Fill"],["distance","Where"]].map(([k,l]) => `<th class="${S.sort===k?"on":""}" ${k?`data-sortby="${k}"`:""} data-tip="${k?"Sort by "+l.toLowerCase():l}">${l}${S.sort===k?" ▾":""}</th>`).join("")}${S.mode==="tablet"?"<th>Cost</th>":""}</tr>
+     ${R.map(c => `<tr data-row="${c.id}" data-tiprow="${c.id}" class="${why(c)||c.lost?"muted":""}"><td>${star(c)}</td><td>${inl(c)}</td><td>${label(c)}</td><td style="color:${ACC[c.tier]}">${TIERS[c.tier]}</td><td>${cap(c.scope)}</td>
+       <td>${Math.round(fill(c)*100)}%</td><td class="${why(c)?"why":""}">${where(c)}</td>${S.mode==="tablet"?`<td>${(cost(c)/1000)}k</td>`:""}</tr>`).join("")}</table></div>
+   <div class="foot"><span>${h.left}</span><span>${h.right}</span></div></div>`},
+};
+
+function render() {
+  const h = head(), R = rows();
+  document.getElementById("grid").innerHTML = Object.entries(D).map(([k, d]) => `<div class="card">
+    <h2><b>${k}</b> · ${d.t}</h2><p>${d.d}</p>
+    <div class="frame" style="--acc:${ACC[S.tier]};--acc2:${ACC2[S.tier]}">${d.f(h, R)}<span class="size">320 x 240 GUI px</span></div>
+    <ul>${d.pro.map(x => `<li>${x}</li>`).join("")}</ul></div>`).join("");
+}
+const grid = document.getElementById("grid"), tip = document.getElementById("tip");
+grid.addEventListener("click", e => {
+  const t = e.target.closest("[data-star],[data-filter],[data-sort],[data-sortby],[data-sel],[data-row]");
+  if (!t) return;
+  if (t.dataset.star) { const c = CH.find(x => x.id == t.dataset.star); c.fav = !c.fav; S.status = (c.fav ? "Favourite: " : "Not a favourite: ") + label(c); }
+  else if (t.dataset.filter) { S.filter = t.dataset.filter; S.status = "Showing " + (S.filter === "all" ? "every channel" : cap(S.filter) + " channels"); }
+  else if (t.hasAttribute("data-sort")) { S.sort = SORTS[(SORTS.indexOf(S.sort) + 1) % SORTS.length]; S.status = "Sorted by " + S.sort; }
+  else if (t.dataset.sortby) { S.sort = t.dataset.sortby; S.status = "Sorted by " + S.sort; }
+  else if (t.dataset.sel) { S.sel = +t.dataset.sel; }
+  else if (t.dataset.row) { const c = CH.find(x => x.id == t.dataset.row); S.sel = c.id;
+    S.status = why(c) ? "Can't open " + label(c) + ": " + why(c) : "Opened " + label(c) + (S.mode === "tablet" ? " (" + cost(c).toLocaleString() + " OP)" : ""); }
+  render();
+});
+grid.addEventListener("input", e => {
+  if (!e.target.hasAttribute("data-search")) return;
+  const cards = [...grid.children], i = cards.indexOf(e.target.closest(".card"));
+  S.q = e.target.value; render();
+  const f = grid.children[i].querySelector("[data-search]"); f.focus(); f.setSelectionRange(S.q.length, S.q.length);
+});
+grid.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-tip],[data-tiprow]");
+  if (!t) { tip.style.display = "none"; return; }
+  tip.innerHTML = t.dataset.tiprow && !e.target.closest("[data-tip]") ? tipRow(CH.find(x => x.id == t.dataset.tiprow)) : (e.target.closest("[data-tip]") || t).dataset.tip;
+  tip.style.display = "block"; tip.style.left = (e.pageX + 14) + "px"; tip.style.top = (e.pageY + 14) + "px";
+});
+document.getElementById("mode").onchange = e => { S.mode = e.target.value; render(); };
+document.getElementById("tier").onchange = e => { S.tier = +e.target.value; render(); };
+if (location.hash === "#terminal") { S.mode = "terminal"; document.getElementById("mode").value = "terminal"; }
+render();
+</script>
+</body>
+</html>

@@ -67,15 +67,15 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | off | 60 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
-| `compactGenerator` | `generator/`: Compact Generators | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
+| `compactGenerator` | `generator/`: Compact Generators (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
 | `chaosCrop` | `chaos_crop/`: Chaos Seeds, Chaos Crux, Chaos Feeder, fragments from essence, AgriTech planter | on | 90 | ? | Y | Y | ? | Y | Y | Y | Y | Y | ? | Y |
-| `guardianRespawn` | `guardian/`: Chaos Summoning Crystal | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
-| `celestial` | `celestial/`: Celestial Manipulator tiers | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
-| `mobGrinder` | `grinder/`: Mob Grinder tiers | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
+| `guardianRespawn` | `guardian/`: Chaos Summoning Crystal (point 3: Draconic's Chaos Crystal texture, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
+| `celestial` | `celestial/`: Celestial Manipulator tiers (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
+| `mobGrinder` | `grinder/`: Mob Grinder tiers (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
 | `sensor` | `sensor/`: Draconic Sensors (the Chaotic one also needs `rift`) | off | 50 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | N |
 | `pedestal` | `pedestal/`: Advanced Dislocator Pedestals | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `tablet` | `tablet/`: Draconic Tablets | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
-| `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | on | 90 | ? | ? | ? | ? | ? | Y | Y | - | Y | ? | Y |
+| `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades (point 3: own icons and model skins from #4, not seen in game yet; point 5: code checked in #4, server test left) | on | 90 | ? | ? | ? | ? | ? | Y | Y | - | Y | ? | Y |
 | `scythe` | `scythe/`: Draconic Scythes | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `riftVault` | `rift_vault/`: Vaults (Drake to Chaotic), Rift Colour Keys, Upgrade Kits, Upgrade Cards, Rift Tablets, Rift Terminal | on | 85 | Y | Y | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `decorative` | `deco/`: decorative blocks (Drake to Chaotic): building set, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals | off | 60 | ? | ? | Y | Y | ? | Y | ? | - | Y | ? | N |

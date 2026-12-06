@@ -134,7 +134,7 @@ public final class MobGrinders {
     }
 
     public static void register(IEventBus modBus, ModContainer container) {
-        // SERVER: per world (world/serverconfig), and NeoForge sends the server's copy to each player at login and on
+        // SERVER: in config/ (NeoForge 26.1), and NeoForge sends the server's copy to each player at login and on
         // every change, so screens and tooltips show the server's numbers.
         container.registerConfig(ModConfig.Type.SERVER, GrinderConfig.SPEC, MODID + "-grinder.toml");
         modBus.addListener(ModConfigEvent.Loading.class, GrinderConfig::onConfig);

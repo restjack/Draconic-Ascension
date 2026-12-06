@@ -124,6 +124,16 @@ public final class VaultLook {
         RenderType get(Identifier texture);
     }
 
+    /**
+     * The lid grows 0.1 px on every side (Eli, 2026-12-05: a flickering stripe under the lid trim). Vanilla's chest shape
+     * has the lid (y 9-14 px) overlap the base (y 0-10) by 1 px with their side, front and back faces in the same planes,
+     * so the lid's dark-gold bottom row and the base's dark top row fought. Now the lid always wins, as if it closes over
+     * the base. 0.1 px (not 0.01) so the depth buffer still tells them apart at the far end of the render distance; the
+     * UVs are the ungrown box's, so the texture doesn't move.
+     */
+    static final float LID_GROW_PX = 0.1F;
+    static final net.minecraft.client.model.geom.builders.CubeDeformation LID_GROW = new net.minecraft.client.model.geom.builders.CubeDeformation(LID_GROW_PX);
+
     /** One part group; parts as in the design's table (texOffs, box, pivot 0, 9, 1 for all but the base). */
     private static Parts parts(RenderTypeFn type, String... names) {
         MeshDefinition mesh = new MeshDefinition();
@@ -132,7 +142,7 @@ public final class VaultLook {
         for (String n : names) {
             switch (n) {
                 case "bottom" -> root.addOrReplaceChild(n, CubeListBuilder.create().texOffs(0, 19).addBox(1, 0, 1, 14, 10, 14), PartPose.ZERO);
-                case "lid" -> root.addOrReplaceChild(n, CubeListBuilder.create().texOffs(0, 0).addBox(1, 0, 0, 14, 5, 14), lidPivot);
+                case "lid" -> root.addOrReplaceChild(n, CubeListBuilder.create().texOffs(0, 0).addBox(1, 0, 0, 14, 5, 14, LID_GROW), lidPivot);
                 case "latch" -> root.addOrReplaceChild(n, CubeListBuilder.create().texOffs(0, 0).addBox(6, -4, 14, 4, 4, 1), lidPivot);
                 case "gem_team" -> root.addOrReplaceChild(n, CubeListBuilder.create().texOffs(0, 43).addBox(7, -3, 14.5F, 2, 2, 1), lidPivot);
                 case "gem_owner" -> root.addOrReplaceChild(n, CubeListBuilder.create().texOffs(8, 43).addBox(7, -3, 14.5F, 2, 2, 1), lidPivot);
@@ -153,8 +163,8 @@ public final class VaultLook {
     private static final Parts[] HALVES = new Parts[2];
 
     /**
-     * One half of a double vault: base and lid 15 px wide toward the partner, the face against it left out (as vanilla's
-     * double chest), the latch as on a single vault (each half keeps its own latch and inlays, Eli 2026-12-05). UVs from
+     * One half of a double vault: base and lid 15 px wide toward the partner, the base's face against it left out (as
+     * vanilla's double chest), the latch as on a single vault (each half keeps its own latch and inlays, Eli 2026-12-05). UVs from
      * the 128x64 double texture: the +x half in u 0-63, the -x half in u 64-127.
      */
     private static Parts half(boolean partnerPlusX) {
@@ -166,7 +176,10 @@ public final class VaultLook {
         faces.remove(partnerPlusX ? Direction.EAST : Direction.WEST);
         PartPose lidPivot = PartPose.offset(0, 9, 1);
         root.addOrReplaceChild("bottom", CubeListBuilder.create().texOffs(u, 19).addBox(x, 0, 1, 15, 10, 14, faces), PartPose.ZERO);
-        root.addOrReplaceChild("lid", CubeListBuilder.create().texOffs(u, 0).addBox(x, 0, 0, 15, 5, 14, faces), lidPivot);
+        // the grown lid moves 0.1 px away from the partner, so it ends at the seam (the two lids never overlap there); it
+        // keeps its seam face (no overload takes both a face set and a deformation), which then faces the partner's, unseen
+        float lidX = x + (partnerPlusX ? -LID_GROW_PX : LID_GROW_PX);
+        root.addOrReplaceChild("lid", CubeListBuilder.create().texOffs(u, 0).addBox(lidX, 0, 0, 15, 5, 14, LID_GROW), lidPivot);
         root.addOrReplaceChild("latch", CubeListBuilder.create().texOffs(u, 0).addBox(6, -4, 14, 4, 4, 1), lidPivot);
         ModelPart baked = LayerDefinition.create(mesh, 128, 64).bakeRoot();
         return new Parts(baked, RenderTypes::entityCutoutCull, List.of(baked.getChild("lid"), baked.getChild("latch")));

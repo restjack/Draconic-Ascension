@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rift remote mockup E</title>
+<link rel="stylesheet" href="rift-remote-common.css">
+<style>
+  /* E: full-screen browser. Uses the whole 480x270: filter sidebar, sortable table, action bar. */
+  .e { width: calc(var(--u)*466); height: calc(var(--u)*256); display: grid; grid-template-columns: calc(var(--u)*92) 1fr; grid-template-rows: auto 1fr auto;
+       gap: calc(var(--u)*3) calc(var(--u)*4); }
+  .win.e-win { padding: calc(var(--u)*3); }
+  .e .top { grid-column: 1/-1; display: grid; grid-template-columns: auto 1fr calc(var(--u)*120) auto; gap: calc(var(--u)*4); align-items: center; }
+  .e .side { display: flex; flex-direction: column; gap: var(--u); font-size: .85em; overflow: hidden; }
+  .e .side .sect { margin: calc(var(--u)*2) 0 0; }
+  .e .opt { display: flex; justify-content: space-between; align-items: center; padding: var(--u) calc(var(--u)*2); border-radius: 2px; cursor: pointer; color: var(--dim); }
+  .e .opt:hover { background: var(--rowHi); color: var(--txt); }
+  .e .opt.on { background: color-mix(in srgb, var(--acc) 30%, transparent); color: var(--txt); }
+  .e .opt.off { opacity: .35; cursor: default; }
+  .e .opt i.sw { width: calc(var(--u)*5); height: calc(var(--u)*5); border-radius: 1px; display: inline-block; margin-right: calc(var(--u)*2); vertical-align: middle; background: var(--tc); }
+  .e .opt.x i.sw { background: none; box-shadow: inset 0 0 0 1px var(--tc); }
+  .e .main { display: flex; flex-direction: column; min-height: 0; }
+  .e .cols, .e .row { display: grid; grid-template-columns: calc(var(--u)*8) calc(var(--u)*13) 1fr calc(var(--u)*34) calc(var(--u)*64) calc(var(--u)*56) calc(var(--u)*32) calc(var(--u)*42) calc(var(--u)*24);
+       gap: calc(var(--u)*2); align-items: center; padding: 0 calc(var(--u)*2); }
+  .e .cols { font-size: .75em; color: var(--dim); height: calc(var(--u)*10); border-bottom: 1px solid color-mix(in srgb, var(--acc) 40%, transparent); }
+  .e .cols span[data-k] { cursor: pointer; } .e .cols span[data-k]:hover { color: var(--acc2); } .e .cols .on { color: var(--acc2); }
+  .e .tbl { flex: 1; min-height: 0; }
+  .e .row { height: calc(var(--u)*13); cursor: pointer; border-bottom: 1px solid #ffffff0a; font-size: .9em; }
+  .e .row:nth-child(even) { background: var(--row); }
+  .e .row:hover { background: var(--rowHi); }
+  .e .row.on { background: color-mix(in srgb, var(--acc) 28%, transparent); box-shadow: inset var(--u) 0 0 var(--acc2); }
+  .e .row.no { color: var(--dim); } .e .row.lost { background: repeating-linear-gradient(135deg, #ff9a5c14 0 5px, transparent 5px 10px); }
+  .e .row .keys i { height: calc(var(--u)*7); }
+  .e .row .fx { display: flex; align-items: center; gap: calc(var(--u)*2); font-size: .8em; color: var(--dim); }
+  .e .row .fx .fill { flex: 1; height: calc(var(--u)*3); }
+  .e .num { text-align: right; font-size: .85em; }
+  .e .bot { grid-column: 1/-1; display: flex; gap: calc(var(--u)*3); align-items: center; border-top: 1px solid #fff1; padding-top: calc(var(--u)*2); }
+  .e .bot .info { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: .85em; }
+</style>
+</head>
+<body>
+<script src="rift-remote-common.js"></script>
+<script>
+const X = { tiers: new Set([0, 1, 2, 3]), dim: "any", quick: "" };
+RR.mount({ id: "E", name: "Full-screen browser",
+  pitch: "<b>E. Full-screen browser (rift console).</b> Uses the whole screen like a file manager: a sidebar to filter by scope, tier, dimension, Pinned / Recent / Lost; a table with every number in its own column (click a header to sort, again to flip); and an action bar at the bottom for the selected row with the cost spelled out. For players with 24 pairs or big team bases.",
+  render(w) {
+    const S = RR.S, h = RR.head(), T = RR.terminal();
+    w.classList.add("e-win");
+    const all = RR.all(), n = RR.counts();
+    let l = RR.list().filter(v => X.tiers.has(v.tier) && (X.dim === "any" || (X.dim === "lost" ? v.lost : v.dim === X.dim)));
+    if (X.quick === "pinned") l = l.filter(v => v.pinned);
+    if (X.quick === "recent") l = l.filter(v => v.recent >= 0).sort((a, b) => a.recent - b.recent);
+    if (!l.find(v => v.id === S.sel) && l.length) S.sel = l[0].id;
+    const v = RR.byId(S.sel);
+    const opt = (on, label, cnt, attr, cls = "") => `<div class="opt ${on ? "on" : ""} ${cls}" ${attr}><span>${label}</span><span>${cnt}</span></div>`;
+    const dims = [["minecraft:overworld", "Overworld"], ["minecraft:the_nether", "The Nether"], ["minecraft:the_end", "The End"]];
+    const col = (k, t) => k ? `<span data-act="sortcol" data-k="${k}" class="${S.sort === k ? "on" : ""}">${t}${S.sort === k ? (S.dir > 0 ? " ↓" : " ↑") : ""}</span>` : `<span>${t}</span>`;
+    const row = x => `<div class="row ${x.tierCls}${x.id === S.sel ? " on" : ""}${x.ok ? "" : " no"}${x.lost ? " lost" : ""}" data-pick="${x.id}" data-tipid="${x.id}">
+        ${x.lost ? "<span></span>" : RR.star(x)}${RR.keys(x)}<span class="ell" data-name="${x.id}">${RR.esc(x.label)}</span><span class="tc small">${x.tierName}</span>
+        <span class="ell small dim">${RR.esc(x.who)}</span><span class="fx">${RR.fill(x)}${Math.round(x.fillF * 100)}%</span>
+        <span class="num">${RR.short(x.items)}</span><span class="num ${x.ok ? "" : "bad"}">${x.ok ? x.where : x.whyShort}</span>
+        <span class="num ${x.ok ? "gold" : "dim"}">${x.ok ? (T ? "free" : RR.short(x.cost)) : "-"}</span></div>`;
+    w.innerHTML = `<div class="e">
+      <div class="top"><b>${h.title}</b>${RR.search("Search name, colour, owner, dimension...")}<div>${RR.ebar()}<div class="small" style="text-align:right">${h.line}</div></div>
+        <span class="small dim">${h.pairs || h.line2}</span></div>
+      <div class="side">
+        ${opt(!X.quick, "Everything", all.length, 'data-q2=""')}${opt(X.quick === "pinned", "★ Pinned", all.filter(x => x.pinned).length, 'data-q2="pinned"')}
+        ${opt(X.quick === "recent", "Recent", all.filter(x => x.recent >= 0).length, 'data-q2="recent"')}
+        <div class="sect">Scope</div>
+        ${[["all", "All"], ["public", "Public"], ["team", "Team"], ["personal", "Personal"]].map(([k, t]) => opt(S.scope === k, t, n[k], `data-scope="${k}"`, n[k] ? "" : "off")).join("")}
+        <div class="sect">Tier</div>
+        ${RR.TIER_NAME.map((t, i) => opt(false, `<i class="sw"></i>${t}`, all.filter(x => x.tier === i).length, `data-tier="${i}"`, `t-${["drake", "wyvern", "draconic", "chaotic"][i]}${X.tiers.has(i) ? "" : " x"}`)).join("")}
+        <div class="sect">Where</div>
+        ${opt(X.dim === "any", "Anywhere", "", 'data-dim="any"')}${dims.map(([d, t]) => opt(X.dim === d, t, all.filter(x => x.dim === d).length, `data-dim="${d}"`)).join("")}
+        ${opt(X.dim === "lost", "<span style='color:#ff9a5c'>Lost</span>", all.filter(x => x.lost).length, 'data-dim="lost"')}
+      </div>
+      <div class="main"><div class="cols">${col("", "★")}${col("", "Keys")}${col("name", "Name")}${col("tier", "Tier")}${col("", "Owner")}${col("fill", "Fill")}${col("", "Items")}${col("dist", "Where")}${col("", "Cost")}</div>
+        <div class="tbl scroll">${l.map(row).join("") || `<div class="dim" style="padding:6px">No channel matches.</div>`}</div></div>
+      <div class="bot">${v ? `${RR.keys(v, true)}<div class="info ${v.tierCls}"><span class="ell"><b>${RR.esc(v.label)}</b> <span class="tc">${v.tierName}</span> <span class="dim">${RR.SCOPE_NAME[v.scope]}, ${RR.esc(v.who)}</span></span>
+          <span class="ell dim">${RR.plural(v.items, "item", "items")} in ${RR.num(v.used)} / ${RR.num(v.slots)} slots. ${RR.esc(v.whereLong)}.</span>
+          <span class="ell ${v.ok ? "gold" : "bad"}">${v.ok ? "Open: " + v.costText : RR.esc(v.why)}</span></div>
+        <button class="btn acc" data-act="open" data-id="${v.id}" ${v.ok ? "" : "disabled"}>Open</button>
+        ${v.lost ? "" : `<button class="btn" data-act="pin" data-id="${v.id}">${v.pinned ? "Unpin" : "Pin"}</button>`}
+        <button class="btn" data-act="rename" data-id="${v.id}">Rename</button>
+        ${T || v.lost ? "" : `<button class="btn danger" data-act="unpair" data-id="${v.id}">${S.arm === v.id ? "Sure?" : "Unpair"}</button>`}` : ""}
+        <span class="hint" style="text-align:right"><span class="kbd">RMB</span> last vault<br><span class="kbd">Sneak</span>+<span class="kbd">RMB</span> this</span></div>
+    </div>`;
+    w.querySelector(".side").onclick = e => {
+      const o = e.target.closest(".opt"); if (!o || o.classList.contains("off")) return;
+      if (o.dataset.q2 !== undefined) X.quick = o.dataset.q2;
+      if (o.dataset.dim) X.dim = o.dataset.dim;
+      if (o.dataset.tier) { const t = +o.dataset.tier; X.tiers.has(t) ? X.tiers.delete(t) : X.tiers.add(t); }
+      if (!o.dataset.scope) { e.stopPropagation(); RR.draw(); }
+    };
+    w.querySelector(".tbl").ondblclick = e => { const r = e.target.closest("[data-pick]"); if (r) RR.open(r.dataset.pick); };
+  } });
+</script>
+</body>
+</html>

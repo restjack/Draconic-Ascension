@@ -103,8 +103,32 @@ public final class RiftTabletLogic {
         return out;
     }
 
-    /** Ticks a row must be held for an unpair (the long press). */
-    public static final int LONG_PRESS_TICKS = 20;
+    /** Right-click (Eli, 2026-12-05): the pair opened last, or null when none was ever opened (show the list). */
+    public static <T> T last(List<Pair<T>> pairs) {
+        Pair<T> best = null;
+        for (Pair<T> p : pairs) if (p.lastOpen() > 0 && (best == null || p.lastOpen() > best.lastOpen())) best = p;
+        return best == null ? null : best.channel();
+    }
+
+    public static final int LABEL_MAX = 32;
+
+    /** A label from the list's rename box: no formatting codes or control characters, trimmed, at most 32 characters. */
+    public static String cleanLabel(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '§') i++; // a formatting code and its letter
+            else if (c >= ' ' && c != 127) b.append(c);
+        }
+        String out = b.toString().trim();
+        return out.length() > LABEL_MAX ? out.substring(0, LABEL_MAX).trim() : out;
+    }
+
+    /** The list's visibility filter: all, or one scope ({@code public}, {@code team}, {@code personal}). */
+    public static boolean shows(String filter, String scope) {
+        return filter.equals("all") || filter.equals(scope);
+    }
 
     /** Terminal OP use for this tick: per open screen. */
     public static long terminalUse(Tuning t, int screens) {
