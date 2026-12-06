@@ -4,9 +4,11 @@
     "particle": "draconicascension:block/rift_magnet_side_chaotic",
     "side": "draconicascension:block/rift_magnet_side_chaotic",
     "top": "draconicascension:block/rift_magnet_top_chaotic",
-    "bottom": "draconicascension:block/rift_magnet_bottom_chaotic",
     "frame": "draconicascension:block/gadget_frame",
-    "tier": "draconicascension:block/gadget_tier_chaotic"
+    "tier": "draconicascension:block/gadget_tier_chaotic",
+    "wside": "draconicascension:block/field_crystal_side_chaotic",
+    "wtop": "draconicascension:block/field_crystal_top_chaotic",
+    "bottom": "draconicascension:block/crystal_bottom_chaotic"
   },
   "display": {
     "gui": {
@@ -30,8 +32,69 @@
   "elements": [
     {
       "from": [
-        1,
         0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#wtop"
+        },
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        5,
         1
       ],
       "to": [
@@ -46,7 +109,7 @@
             1,
             6,
             15,
-            16
+            11
           ]
         },
         "south": {
@@ -55,7 +118,7 @@
             1,
             6,
             15,
-            16
+            11
           ]
         },
         "east": {
@@ -64,7 +127,7 @@
             1,
             6,
             15,
-            16
+            11
           ]
         },
         "west": {
@@ -73,14 +136,11 @@
             1,
             6,
             15,
-            16
+            11
           ]
         },
         "up": {
           "texture": "#top"
-        },
-        "down": {
-          "texture": "#bottom"
         }
       }
     },

@@ -1,10 +1,10 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "draconicascension:block/charge_pad_side_wyvern",
-    "side": "draconicascension:block/charge_pad_side_wyvern",
-    "top": "draconicascension:block/charge_pad_top_wyvern",
-    "bottom": "draconicascension:block/rift_charger_bottom_wyvern"
+    "particle": "#wside",
+    "wside": "draconicascension:block/field_crystal_side_wyvern",
+    "wtop": "draconicascension:block/field_crystal_top_wyvern",
+    "bottom": "draconicascension:block/crystal_bottom_wyvern"
   },
   "elements": [
     {
@@ -15,51 +15,56 @@
       ],
       "to": [
         16,
-        4,
+        5,
         16
       ],
       "faces": {
         "north": {
-          "texture": "#side",
+          "texture": "#wside",
           "uv": [
             0,
-            12,
+            11,
             16,
             16
-          ]
+          ],
+          "cullface": "north"
         },
         "south": {
-          "texture": "#side",
+          "texture": "#wside",
           "uv": [
             0,
-            12,
+            11,
             16,
             16
-          ]
+          ],
+          "cullface": "south"
         },
         "east": {
-          "texture": "#side",
+          "texture": "#wside",
           "uv": [
             0,
-            12,
+            11,
             16,
             16
-          ]
+          ],
+          "cullface": "east"
         },
         "west": {
-          "texture": "#side",
+          "texture": "#wside",
           "uv": [
             0,
-            12,
+            11,
             16,
             16
-          ]
+          ],
+          "cullface": "west"
         },
         "up": {
-          "texture": "#top"
+          "texture": "#wtop"
         },
         "down": {
-          "texture": "#bottom"
+          "texture": "#bottom",
+          "cullface": "down"
         }
       }
     }

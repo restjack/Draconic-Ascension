@@ -22,7 +22,7 @@ public class ChargerBlock extends EntityBlockBCore implements IHudBlock {
     }
 
     /** The Charge Pad (ChargerRenderer draws its rings). */
-    private static final net.minecraft.world.phys.shapes.VoxelShape SHAPE = net.minecraft.world.level.block.Block.box(0, 0, 0, 16, 4, 16);
+    private static final net.minecraft.world.phys.shapes.VoxelShape SHAPE = net.minecraft.world.level.block.Block.box(0, 0, 0, 16, 5, 16);
 
     @Override
     public net.minecraft.world.phys.shapes.VoxelShape getShape(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,

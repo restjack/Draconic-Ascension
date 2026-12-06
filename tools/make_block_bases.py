@@ -1,5 +1,8 @@
 """Block bases (issue #66): one base (bottom face) style for every DA slab-shaped block, per tier.
 
+The Compact Energy Core, Rift Charger, Rift Magnet and Draconic Sensor now sit on the crystals' slab (Ward Crystal look),
+so they use crystal_bottom_<tier> through their models and are not listed here.
+
 Usage: python -I tools/make_block_bases.py   (run after make_gadget_assets.py, which rewrites the gadget models)
 Set SHEET=path.png to also write a contact sheet (top, side, new base per block; not shipped).
 
@@ -35,9 +38,6 @@ TIER = {
 FAMILIES = {
     "crystal": ("field_crystal_side_{t}", ["drake", "wyvern", "draconic", "chaotic"],
                 lambda t: [f"{t}_{k}" for k in ("field_crystal", "ward_crystal", "rift_crystal", "solar_crystal")]),
-    "rift_magnet": ("rift_magnet_side_{t}", ["wyvern", "draconic", "chaotic"], lambda t: [f"{t}_rift_magnet"]),
-    "rift_charger": ("charge_pad_side_{t}", ["drake", "wyvern", "draconic", "chaotic"], lambda t: [f"{t}_rift_charger"]),
-    "sensor": ("sensor_side_{t}", ["drake", "wyvern", "draconic", "chaotic"], lambda t: [f"{t}_sensor", f"{t}_sensor_on"]),
 }
 # No tier: the parent crystal model's default (Crystal Catalyst, Creative crystals inherit it).
 NEUTRAL = ("crystal", "field_crystal_side_drake", ["field_crystal"])
