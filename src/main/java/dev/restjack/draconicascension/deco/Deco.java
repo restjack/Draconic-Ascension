@@ -5,11 +5,16 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -131,6 +136,27 @@ public final class Deco {
         @Override
         public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> out, TooltipFlag flag) {
             if (tooltip != null) out.accept(Component.translatable("tooltip.draconicascension.deco." + tooltip).withStyle(ChatFormatting.GRAY));
+            if (getBlock() instanceof CrystalLightBlock) {
+                int shape = LightShapeNet.shapeOf(stack);
+                out.accept(Component.translatable("tooltip.draconicascension.deco.shape",
+                        Component.literal(LightShapes.label(shape) + ": ").append(Component.translatable(LightShapes.nameKey(shape)))).withStyle(ChatFormatting.AQUA));
+                out.accept(Component.translatable("tooltip.draconicascension.deco.shape_hint").withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
+
+        /** Crystal lights: sneak + use (in the air or on a block) opens the shape picker instead of placing. */
+        @Override
+        public InteractionResult use(Level level, Player player, InteractionHand hand) {
+            if (!(getBlock() instanceof CrystalLightBlock) || !player.isSecondaryUseActive()) return super.use(level, player, hand);
+            if (level.isClientSide()) LightShapeNet.opener.open(hand, null, LightShapeNet.shapeOf(player.getItemInHand(hand)));
+            return InteractionResult.SUCCESS;
+        }
+
+        @Override
+        public InteractionResult useOn(UseOnContext ctx) {
+            Player player = ctx.getPlayer();
+            if (!(getBlock() instanceof CrystalLightBlock) || player == null || !player.isSecondaryUseActive()) return super.useOn(ctx);
+            return use(ctx.getLevel(), player, ctx.getHand());
         }
     }
 
@@ -138,5 +164,6 @@ public final class Deco {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);
+        modBus.addListener(LightShapeNet::register);
     }
 }

@@ -1,0 +1,11 @@
+{
+  "parent": "draconicascension:block/deco/light/pedion_off",
+  "textures": {
+    "crystal": "draconicascension:block/deco/light/crystal_wyvern_off",
+    "crystal_top": "draconicascension:block/deco/light/crystal_top_wyvern_off",
+    "accent": "draconicascension:block/deco/light/accent_wyvern_off",
+    "plinth": "draconicascension:block/deco/light/plinth_wyvern_off",
+    "metal": "draconicascension:block/deco/light/metal",
+    "graphite": "draconicascension:block/deco/graphite"
+  }
+}

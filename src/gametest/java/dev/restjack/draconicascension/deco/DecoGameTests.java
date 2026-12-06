@@ -22,6 +22,7 @@ public final class DecoGameTests {
                 new DAGameTests.Test("deco_crystal_light_redstone_off", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lightRedstone),
                 new DAGameTests.Test("deco_rift_lamp_redstone_on", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lampRedstone),
                 new DAGameTests.Test("deco_inverted_light_and_lamp", DAGameTests.AIR_5x4x5, 40, DecoGameTests::inverted),
+                new DAGameTests.Test("deco_crystal_light_shape_kept", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lightShape),
                 new DAGameTests.Test("deco_energy_trim_joins", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimJoins),
                 new DAGameTests.Test("deco_trophy_pedestal_holds_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestal));
     }
@@ -61,6 +62,28 @@ public final class DecoGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(helper.getBlockState(light).getLightEmission() == 14, "a powered inverted light gives light 14");
             helper.assertTrue(helper.getBlockState(lamp).getLightEmission() == 0, "a powered inverted lamp is dark");
+        });
+    }
+
+    /** A light starts as the cube; a picked shape is set on the block, and a broken light drops an item that keeps it. */
+    static void lightShape(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(2, 1, 2), pos = floor.above();
+        helper.setBlock(floor, Blocks.STONE);
+        helper.setBlock(pos, Deco.LIGHTS.get(1).get().defaultBlockState().setValue(CrystalLightBlock.FACING, Direction.UP));
+        helper.assertTrue(helper.getBlockState(pos).getValue(CrystalLightBlock.SHAPE) == LightShapes.DEFAULT, "a new light is the cube");
+        int dodeca = LightShapes.KEYS.indexOf("dodecahedron");
+        helper.assertTrue(!LightShapeNet.setShape(helper.getLevel(), helper.absolutePos(floor), dodeca), "only a crystal light takes a shape");
+        helper.assertTrue(LightShapeNet.setShape(helper.getLevel(), helper.absolutePos(pos), dodeca), "the shape is set");
+        helper.assertTrue(helper.getBlockState(pos).getValue(CrystalLightBlock.SHAPE) == dodeca, "the block shows it");
+        ItemStack stack = new ItemStack(Deco.LIGHTS.get(1).get());
+        helper.assertTrue(LightShapeNet.shapeOf(stack) == LightShapes.DEFAULT, "an item without a shape places the cube");
+        LightShapeNet.setShape(stack, 3);
+        helper.assertTrue(LightShapeNet.shapeOf(stack) == 3, "the item keeps a picked shape");
+        helper.getLevel().destroyBlock(helper.absolutePos(pos), true); // with drops (the helper's destroyBlock drops nothing)
+        helper.succeedWhen(() -> {
+            var drops = helper.getEntities(net.minecraft.world.entity.EntityType.ITEM);
+            helper.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(Deco.LIGHTS.get(1).get().asItem())
+                    && LightShapeNet.shapeOf(e.getItem()) == dodeca), "the dropped light keeps its shape");
         });
     }
 

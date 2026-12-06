@@ -1,0 +1,11 @@
+{
+  "parent": "draconicascension:block/deco/light/tetragonal_pyramid",
+  "textures": {
+    "crystal": "draconicascension:block/deco/light/crystal_chaotic",
+    "crystal_top": "draconicascension:block/deco/light/crystal_top_chaotic",
+    "accent": "draconicascension:block/deco/light/accent_chaotic",
+    "plinth": "draconicascension:block/deco/light/plinth_chaotic",
+    "metal": "draconicascension:block/deco/light/metal",
+    "graphite": "draconicascension:block/deco/graphite"
+  }
+}

@@ -111,7 +111,7 @@ Thick graphite posts with a glowing band and a crystal on top, joined by solid p
 
 ## Lights
 
-- **Crystal Light:** a cluster of tier crystals on a plate. Place it on a floor, wall or ceiling like a torch. Light 14. A redstone signal turns it off.
+- **Crystal Light:** a tier crystal in one of 36 shapes (a cube to start with). Sneak and use it in your hand to pick a shape from a picture list; sneak and use a placed light with an empty hand to change it. Place it on a floor, wall or ceiling like a torch. Light 14. A redstone signal turns it off.
 - **Rift Lamp:** a full block with a glowing core that pulses slowly. On with a redstone signal, like a Redstone Lamp. Light 15.
 - **Inverted Crystal Light** and **Inverted Rift Lamp:** the other way round: the light is dark until it gets a signal, the lamp is lit until it gets one. Craft the plain one with a Redstone Torch; craft the inverted one alone to turn it back.
 - **Crystal Lantern:** a slim glass pillar with a crystal on top. Stands on a block or hangs under one. Light 15.

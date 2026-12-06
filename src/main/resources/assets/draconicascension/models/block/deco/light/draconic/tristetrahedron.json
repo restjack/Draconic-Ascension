@@ -1,0 +1,11 @@
+{
+  "parent": "draconicascension:block/deco/light/tristetrahedron",
+  "textures": {
+    "crystal": "draconicascension:block/deco/light/crystal_draconic",
+    "crystal_top": "draconicascension:block/deco/light/crystal_top_draconic",
+    "accent": "draconicascension:block/deco/light/accent_draconic",
+    "plinth": "draconicascension:block/deco/light/plinth_draconic",
+    "metal": "draconicascension:block/deco/light/metal",
+    "graphite": "draconicascension:block/deco/graphite"
+  }
+}

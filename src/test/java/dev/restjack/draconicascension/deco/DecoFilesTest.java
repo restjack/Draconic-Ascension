@@ -115,7 +115,7 @@ class DecoFilesTest {
     void glowingPartsAreEmissive() throws IOException {
         for (String t : DecoIds.TIERS) {
             var id = DecoIds.ids(t);
-            for (String model : List.of(id.get("light"), id.get("rune"), id.get("lamp") + "_on", id.get("lantern"), id.get("trim") + "_node",
+            for (String model : List.of(id.get("rune"), id.get("lamp") + "_on", id.get("lantern"), id.get("trim") + "_node",
                     id.get("pedestal"), id.get("fence") + "_post", id.get("wall") + "_post")) {
                 JsonObject json = JsonParser.parseString(read(ASSETS.resolve("models/block/deco/" + model + ".json"))).getAsJsonObject();
                 boolean glow = false;
@@ -123,8 +123,37 @@ class DecoFilesTest {
                     glow |= e.getAsJsonObject().has("light_emission") && e.getAsJsonObject().get("light_emission").getAsInt() == 15;
                 assertTrue(glow, model + " has no glowing element");
             }
-            assertFalse(read(ASSETS.resolve("models/block/deco/" + id.get("light") + "_off.json")).contains("light_emission"),
-                    id.get("light") + ": the powered (off) look must not glow");
         }
+        for (String key : LightShapes.KEYS) {
+            assertTrue(read(ASSETS.resolve("models/block/deco/light/" + key + ".json")).contains("\"light_emission\": 15"), key + " has no glowing element");
+            assertFalse(read(ASSETS.resolve("models/block/deco/light/" + key + "_off.json")).contains("light_emission"), key + ": the off look must not glow");
+        }
+    }
+
+    /** Every crystal light shape: a name, a model per tier (lit and off), a blockstate variant per facing and signal, an item case. */
+    @Test
+    void everyLightShapeIsWired() throws IOException {
+        assertEquals(36, LightShapes.COUNT);
+        assertEquals("cube", LightShapes.KEYS.get(LightShapes.DEFAULT));
+        assertEquals("14", LightShapes.label(LightShapes.DEFAULT), "the cube is form 14 in the mockups");
+        assertEquals("A", LightShapes.label(0));
+        String lang = read(ASSETS.resolve("lang/en_us.json"));
+        for (String t : DecoIds.TIERS) {
+            for (String light : List.of(DecoIds.ids(t).get("light"), DecoIds.ids(t).get("inv_light"))) {
+                String states = read(ASSETS.resolve("blockstates/" + light + ".json"));
+                String item = read(ASSETS.resolve("items/" + light + ".json"));
+                assertTrue(read(DATA.resolve("draconicascension/loot_table/blocks/" + light + ".json")).contains("minecraft:copy_state"), light + " loot keeps the shape");
+                for (int n = 0; n < LightShapes.COUNT; n++) {
+                    String key = LightShapes.KEYS.get(n);
+                    for (String f : List.of("up", "down", "north", "south", "east", "west"))
+                        for (String pw : List.of("false", "true"))
+                            assertTrue(states.contains("\"facing=" + f + ",powered=" + pw + ",shape=" + n + "\""), light + " " + f + " " + pw + " " + n);
+                    assertTrue(item.contains("\"when\": \"" + n + "\""), light + " item has no case for shape " + n);
+                    assertTrue(states.contains("deco/light/" + t + "/" + key + "\""), light + " never uses " + key);
+                }
+            }
+        }
+        for (int n = 0; n < LightShapes.COUNT; n++)
+            assertTrue(lang.contains("\"" + LightShapes.nameKey(n) + "\""), LightShapes.nameKey(n));
     }
 }

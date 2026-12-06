@@ -33,7 +33,7 @@ The tier part of every recipe:
 
 | Block | Recipe | Light | Notes |
 |---|---|---|---|
-| Crystal Light | 3 Amethyst Shards, the tier part, a Polished Stone Slab: 4 | 14 | Floor, wall or ceiling, like an amethyst cluster. A redstone signal turns it off |
+| Crystal Light | 3 Amethyst Shards, the tier part, a Polished Stone Slab: 4 | 14 | Floor, wall or ceiling, like an amethyst cluster. A redstone signal turns it off. 36 shapes (cube to start): sneak + use it in hand to pick one from a picture list, or sneak + use a placed light with an empty hand. A broken light keeps its shape |
 | Rift Lamp | Redstone Lamp + the tier part | 15 when on | On with redstone, like a Redstone Lamp. The core pulses slowly |
 | Inverted Crystal Light | Crystal Light + Redstone Torch (craft it alone to turn it back) | 14 with a signal | Dark until it gets a redstone signal |
 | Inverted Rift Lamp | Rift Lamp + Redstone Torch (craft it alone to turn it back) | 15 without a signal | Lit until it gets a redstone signal |
