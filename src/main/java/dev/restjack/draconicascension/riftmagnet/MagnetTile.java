@@ -67,7 +67,7 @@ import java.util.UUID;
  * the buffer into inventories on the faces set to Push; pipes and hoppers may pull from it; pumps may pull liquid XP
  * when a fluid in the c:experience tag exists. Settings travel on the item and through the fusion upgrade.
  */
-public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceListener, GadgetNet.Screen, com.brandon3055.draconicevolution.api.energy.ICrystalLink {
+public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceListener, GadgetNet.Screen, com.brandon3055.draconicevolution.api.energy.ICrystalLink, dev.restjack.draconicascension.team.Owned {
     public static final int SLOTS = 18;
 
     private final int tier;
@@ -305,7 +305,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
             for (WardCrystalTile w : WardIndex.at(sl, cx, cz)) {
                 if (!w.active()) continue;
                 anyWard = true;
-                if (owner == null || w.owner() == null || !owner.equals(w.owner()) && !WardFtb.sameTeam(owner, w.owner())) foreignWard = true;
+                if (owner == null || w.owner() == null || !dev.restjack.draconicascension.team.TeamAccess.sameTeam(sl.getServer(), owner, w.owner())) foreignWard = true; // issue #14
             }
             return MagnetLogic.forbidden(true, owner != null, claim.isPresent(), ownClaim, anyWard, foreignWard);
         });
@@ -413,8 +413,13 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
 
     /** The shared edit rule (owner, owner's team or an op; unowned = first editor claims it, see action). */
     public boolean canEdit(Player p) {
-        return p instanceof ServerPlayer sp && dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, sp);
+        return p instanceof ServerPlayer sp && dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, sp);
     }
+
+    // issue #14: the shared owner model (dev.restjack.draconicascension.team)
+    @Override public java.util.UUID accessOwner() { return owner; }
+    @Override public String accessOwnerName() { return ownerName; }
+
 
     @Override
     public JsonObject screenState(ServerPlayer viewer) {

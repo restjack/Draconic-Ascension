@@ -50,7 +50,7 @@ import java.util.List;
  * fill-percentage balancing, so a big capacitor buffer does not hold power back from the relays.
  * Links: one per corner gem, Drake 1 .. Chaotic 4.
  */
-public class SolarCrystalTile extends TileCrystalBase implements MenuProvider {
+public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, dev.restjack.draconicascension.team.Owned {
     public static final int CAP_SLOT = 0;
     /** Client to server packet ids (DE's own: 10 = break link by index, 20 = break all). */
     public static final int PKT_REDSTONE = 30, PKT_FACE = 31, PKT_BEAMS = 32;
@@ -286,8 +286,13 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider {
 
     /** Owner, owner's team or an operator; an unowned crystal (placed by a command) is open to all. */
     public boolean canEdit(Player p) {
-        return p instanceof ServerPlayer sp && (owner.get() == null || dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner.get(), sp));
+        return p instanceof ServerPlayer sp && dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner.get(), sp);
     }
+
+    // issue #14: the shared owner model (dev.restjack.draconicascension.team)
+    @Override public java.util.UUID accessOwner() { return owner.get(); }
+    @Override public String accessOwnerName() { return ownerName.get(); }
+
 
     @Override
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -304,7 +309,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider {
             return InteractionResult.CONSUME;
         }
         if (!canEdit(sp)) {
-            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.solar_crystal.not_owner", ownerName.get()).withStyle(ChatFormatting.RED));
+            sp.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14
             return InteractionResult.CONSUME;
         }
         player.openMenu(this, worldPosition);
@@ -324,7 +329,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider {
     @Override
     public void receivePacketFromClient(MCDataInput data, ServerPlayer client, int id) {
         if (!canEdit(client)) {
-            client.sendOverlayMessage(Component.translatable("msg.draconicascension.solar_crystal.not_owner", ownerName.get()).withStyle(ChatFormatting.RED));
+            client.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get()));
             return;
         }
         switch (id) {

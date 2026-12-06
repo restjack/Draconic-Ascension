@@ -24,7 +24,7 @@ Pad and area need no card and no upkeep. Each paired Link Card costs upkeep whil
 
 **Link Card**: right-click the air to bind a blank card to yourself. Right-click a Draconic or Chaotic charger with it to pair it there. Keep it in your inventory or a Curios slot: it charges only you. Pairing at another charger moves it there.
 
-The charger's screen lists every paired card with its owner, its state and a **Revoke** button; a revoked card must be paired again. Only the owner's team sees the cards; anyone else sees how many there are. The owner picks who it charges: only me, my team, or anyone.
+The charger's screen lists every paired card with its owner, its state and a **Revoke** button; a revoked card must be paired again. Only the owner's team sees the cards; anyone else sees how many there are. The owner picks who it charges: **Personal** (only them), **Team** or **Public** (anyone).
 
 Press **K** for your charging page: which groups charge (armour, Curios, held items, inventory), pinned slots, the order, only below X%, skip batteries, pause, and the chargers your cards are paired with.
 

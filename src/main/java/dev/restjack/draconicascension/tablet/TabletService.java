@@ -7,7 +7,6 @@ import dev.restjack.draconicascension.pedestal.PedestalData;
 import dev.restjack.draconicascension.pedestal.PedestalList;
 import dev.restjack.draconicascension.pedestal.PedestalLogic;
 import dev.restjack.draconicascension.pedestal.PedestalPoint;
-import dev.restjack.draconicascension.rift.RiftTeams;
 import dev.restjack.draconicascension.riftcharge.ChargeService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -231,7 +230,7 @@ public final class TabletService {
         Long last = LAST_AUTO.get(e.id);
         if (!force && last != null && now - last < tt().autoSyncMinTicks()) return;
         PedestalData.Entry ped = PedestalData.get(server).get(e.link);
-        if (ped == null || !RiftTeams.mayEdit(ped.owner, sp)) {
+        if (ped == null || !dev.restjack.draconicascension.team.TeamAccess.mayEdit(ped.owner, sp)) {
             LAST_AUTO.put(e.id, now);
             return;
         }
@@ -442,7 +441,7 @@ public final class TabletService {
                 if (e.link == null) return "no_link";
                 PedestalData.Entry ped = PedestalData.get(server).get(e.link);
                 if (ped == null) return "link_gone";
-                if (!RiftTeams.mayEdit(ped.owner, sp)) return "sync_no_edit";
+                if (!dev.restjack.draconicascension.team.TeamAccess.mayEdit(ped.owner, sp)) return "sync_no_edit";
                 SyncResult r = sync(sp, e, ped);
                 return "info:synced:" + r.toPedestal() + ":" + r.toTablet() + ":" + r.removed() + ":" + r.skipped();
             }
@@ -640,7 +639,7 @@ public final class TabletService {
             BlockPos at = BlockPos.of(ped.pos);
             l.addProperty("px", at.getX());
             l.addProperty("pz", at.getZ());
-            l.addProperty("edit", RiftTeams.mayEdit(ped.owner, sp));
+            l.addProperty("edit", dev.restjack.draconicascension.team.TeamAccess.mayEdit(ped.owner, sp));
             l.addProperty("placed", ped.placed);
             l.addProperty("np", ped.points.size());
             o.add("link", l);

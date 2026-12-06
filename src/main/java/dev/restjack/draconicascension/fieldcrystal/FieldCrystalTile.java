@@ -51,7 +51,7 @@ import java.util.Set;
  * A Draconic energy crystal that is a pure sink on the network (relays fill it, it never gives back) and pushes its
  * buffer into every machine inside a box. Linking, range, HUD, beams and the buffer come from TileCrystalBase.
  */
-public class FieldCrystalTile extends TileCrystalBase {
+public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.draconicascension.team.Owned {
     /** Most machines shown in the screen list (packet size); the powered count is capped separately per tier. */
     private static final int LIST_MAX = 160;
     /** Bound on stored per-position settings so a player cannot grow the save without limit. */
@@ -395,6 +395,10 @@ public class FieldCrystalTile extends TileCrystalBase {
 
     // ------------------------------------------------------------------ interaction + screen
 
+    // issue #14: the shared owner model (dev.restjack.draconicascension.team)
+    @Override public java.util.UUID accessOwner() { return owner; }
+    @Override public String accessOwnerName() { return ownerName; }
+
     @Override
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         // Crystal Binder clicks never get here: DE handles them in its right-click event and cancels it.
@@ -425,7 +429,7 @@ public class FieldCrystalTile extends TileCrystalBase {
 
     public JsonObject screenState(ServerPlayer viewer) {
         JsonObject o = new JsonObject();
-        o.addProperty("edit", viewer != null && dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, viewer));
+        o.addProperty("edit", viewer != null && dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, viewer));
         o.addProperty("owner", ownerName);
         o.addProperty("x", worldPosition.getX());
         o.addProperty("y", worldPosition.getY());
@@ -490,7 +494,7 @@ public class FieldCrystalTile extends TileCrystalBase {
         String a = msg.get("a").getAsString();
         int tier = getTier();
         if (!a.equals("get")) {
-            if (!dev.restjack.draconicascension.rift.RiftTeams.mayEdit(owner, player)) return; // the screen says who may
+            if (!dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, player)) return; // the screen says who may
             if (owner == null) { // placed by a machine or before owners: the first editor claims it
                 owner = player.getUUID();
                 ownerName = player.getGameProfile().name();

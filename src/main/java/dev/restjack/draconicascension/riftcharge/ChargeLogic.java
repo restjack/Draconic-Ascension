@@ -291,11 +291,9 @@ public final class ChargeLogic {
     public static final int ACCEPT_OWNER = 0, ACCEPT_TEAM = 1, ACCEPT_ANYONE = 2;
 
     public static boolean accepts(int mode, boolean isOwner, boolean sameTeam) {
-        return switch (mode) {
-            case ACCEPT_ANYONE -> true;
-            case ACCEPT_TEAM -> isOwner || sameTeam;
-            default -> isOwner;
-        };
+        // issue #14: the modes are the shared scopes (0 Personal, 1 Team, 2 Public); an unknown mode is Personal as before
+        if (mode < ACCEPT_OWNER || mode > ACCEPT_ANYONE) mode = ACCEPT_OWNER;
+        return dev.restjack.draconicascension.team.TeamRules.allows(dev.restjack.draconicascension.team.TeamRules.Scope.of(mode), false, isOwner, sameTeam);
     }
 
     /** Failover priority of a paired card (0 = tried first). */

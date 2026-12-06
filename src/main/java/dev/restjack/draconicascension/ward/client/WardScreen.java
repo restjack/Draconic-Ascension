@@ -319,7 +319,10 @@ final class WardScreen extends ModularGuiScreen {
                 return false;
             }
             if (s.get("edit").getAsBoolean()) return true;
-            say("bad", "msg.no_edit", str("share." + s.get("share").getAsInt()));
+            // issue #14: the shared refusal line, naming the owner's team when the team may edit, else the owner
+            boolean team = s.get("share").getAsInt() == 1 && !s.get("lock").getAsBoolean();
+            String who = s.get("owner").getAsString();
+            say(team ? dev.restjack.draconicascension.team.TeamAccess.blocked(who) : dev.restjack.draconicascension.team.TeamAccess.blockedPersonal(who));
             return false;
         }
 

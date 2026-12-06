@@ -65,7 +65,7 @@ import java.util.UUID;
  * wireless sender, like a Rift Crystal in Send mode). No power. Settings travel with the item and the fusion upgrade.
  */
 public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceListener, IRedstoneEmitter, GadgetNet.Screen,
-        RiftSignalSender, ICoreBinderTarget {
+        RiftSignalSender, ICoreBinderTarget, dev.restjack.draconicascension.team.Owned {
     private final int tier;
 
     // settings
@@ -375,7 +375,7 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
         if (!(player instanceof ServerPlayer sp)) return true;
         String k = "msg.draconicascension.sensor.";
         if (!SensorLogic.hasRift(tier)) sp.sendOverlayMessage(Component.translatable(k + "binder_tier").withStyle(ChatFormatting.RED));
-        else if (!RiftTeams.mayEdit(owner, sp)) sp.sendOverlayMessage(Component.translatable(k + "not_owner", ownerName).withStyle(ChatFormatting.RED));
+        else if (!dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, sp)) sp.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName)); // issue #14
         else if (target == null) sp.sendOverlayMessage(Component.translatable(k + "binder_empty").withStyle(ChatFormatting.RED));
         else {
             core = target;
@@ -389,6 +389,10 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
     }
 
     // ------------------------------------------------------------------ screen
+
+    // issue #14: the shared owner model (dev.restjack.draconicascension.team)
+    @Override public java.util.UUID accessOwner() { return owner; }
+    @Override public String accessOwnerName() { return ownerName; }
 
     @Override
     public void onTilePlaced(BlockPlaceContext context, BlockState state) {
@@ -487,7 +491,7 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
     public void action(ServerPlayer player, JsonObject msg) {
         String a = msg.get("a").getAsString();
         if (!ACTIONS.contains(a)) return; // "get" and unknown: state only
-        if (!RiftTeams.mayEdit(owner, player)) return; // owner, owner's team or an op; the screen says so
+        if (!dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, player)) return; // owner, owner's team or an op; the screen says so
         if (owner == null) { // placed by a machine or a command: the first editor claims it
             owner = player.getUUID();
             ownerName = player.getGameProfile().name();

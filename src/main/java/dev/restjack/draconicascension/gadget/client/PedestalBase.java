@@ -276,7 +276,8 @@ abstract class PedestalBase extends GadgetView {
     boolean usable() {
         if (!ready()) return false;
         if (!b("use")) {
-            say("no_use");
+            // issue #14: the shared line for the pedestal's scope (Personal names the owner, else the owner's team)
+            say(dev.restjack.draconicascension.team.TeamAccess.blocked(dev.restjack.draconicascension.team.TeamRules.Scope.of(i("access")), str("owner")));
             return false;
         }
         return true;
@@ -285,7 +286,7 @@ abstract class PedestalBase extends GadgetView {
     boolean editable() {
         if (!ready()) return false;
         if (!b("edit")) {
-            say("no_edit", str("owner"));
+            say(dev.restjack.draconicascension.team.TeamAccess.blocked(str("owner"))); // issue #14: the shared line
             return false;
         }
         return true;

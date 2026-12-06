@@ -1,9 +1,7 @@
 package dev.restjack.draconicascension;
 
-import dev.restjack.draconicascension.rift.RiftTeams;
-import net.minecraft.ChatFormatting;
+import dev.restjack.draconicascension.team.TeamAccess;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
@@ -13,7 +11,7 @@ import java.util.UUID;
  * Audit L4: the owner of a machine whose settings others should not change (Compact Generator, Mob Grinder). Set by
  * the player who places it and saved with the block (not on its item). A machine with no owner (placed by another
  * machine, or from before 1.8.0) is claimed by the first player who changes a setting, like the Rift Magnet. Edits use
- * the shared rule {@link RiftTeams#mayEdit}: the owner, their team or an op.
+ * the shared rule {@link TeamAccess#mayEdit}: the owner, their team or an op (issue #14).
  */
 public final class MachineOwner {
     private UUID owner;
@@ -38,8 +36,8 @@ public final class MachineOwner {
      * false. {@code changed} runs when the machine was claimed (to save it).
      */
     public boolean edit(ServerPlayer player, Runnable changed) {
-        if (!RiftTeams.mayEdit(owner, player)) {
-            player.sendOverlayMessage(Component.translatable("msg.draconicascension.machine.not_owner", name).withStyle(ChatFormatting.RED));
+        if (!TeamAccess.mayEdit(owner, player)) {
+            player.sendOverlayMessage(TeamAccess.blocked(name));
             return false;
         }
         if (owner == null) {

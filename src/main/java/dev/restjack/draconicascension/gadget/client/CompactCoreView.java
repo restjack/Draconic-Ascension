@@ -259,7 +259,7 @@ final class CompactCoreView extends GadgetView {
     private boolean editable() {
         if (!ready()) return false;
         if (!b("edit")) {
-            say("locked", str("sowner"));
+            say(dev.restjack.draconicascension.team.TeamAccess.blocked(str("sowner"))); // issue #14: the shared line
             return false;
         }
         return true;

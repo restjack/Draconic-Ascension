@@ -42,7 +42,7 @@ import java.util.Set;
  * near the monitor see them even when the core is in another dimension. If the core's chunk is not loaded the last
  * values stay and {@link #loaded} goes false; the monitor never loads chunks itself.
  */
-public class TileCoreMonitor extends TileBCore implements IInteractTile, net.minecraft.world.MenuProvider, com.brandon3055.brandonscore.lib.IRedstoneEmitter, com.brandon3055.draconicevolution.api.ICoreBinderTarget {
+public class TileCoreMonitor extends TileBCore implements IInteractTile, net.minecraft.world.MenuProvider, com.brandon3055.brandonscore.lib.IRedstoneEmitter, com.brandon3055.draconicevolution.api.ICoreBinderTarget, dev.restjack.draconicascension.team.Owned {
     public static final int MAX_SIZE = 4;
 
     public final ManagedString linkDim = register(new ManagedString("link_dim", "", DataFlags.SAVE_NBT_SYNC_TILE));
@@ -318,7 +318,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
             return true;
         }
         if (player instanceof ServerPlayer sp && !canControl(sp)) {
-            com.brandon3055.brandonscore.lib.ChatHelper.sendIndexed(player, net.minecraft.network.chat.Component.literal("This monitor belongs to " + ownerName.get() + ".").withStyle(net.minecraft.ChatFormatting.RED), msg);
+            com.brandon3055.brandonscore.lib.ChatHelper.sendIndexed(player, dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get()), msg); // issue #14
             return true;
         }
         int n = linkScreen(target, player);
@@ -411,11 +411,17 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
         return (show.get() & flag) != 0;
     }
 
-    /** The linking player and server operators may change settings; anyone may if nobody is recorded. */
+    /**
+     * The linking player, their team and server operators may change settings; anyone may if nobody is recorded.
+     * Issue #14: the team was added (before, only the owner and ops), the same rule as every other owned block.
+     */
     public boolean canControl(ServerPlayer player) {
-        return owner.isNull() || player.getUUID().equals(owner.get())
-                || Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(player.createCommandSourceStack());
+        return dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner.get(), player);
     }
+
+    @Override public UUID accessOwner() { return owner.get(); }
+    @Override public String accessOwnerName() { return ownerName.get(); }
+    @Override public boolean allowsEdit(ServerPlayer p) { return canControl(p); }
 
     private static Component msg(String text, ChatFormatting colour) {
         return Component.literal(text).withStyle(colour);
@@ -446,7 +452,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
         }
         if (!DEConfig.extra("coreMonitor")) return;
         if (!canControl(player)) {
-            player.sendOverlayMessage(msg("Only " + (ownerName.get().isEmpty() ? "the owner" : ownerName.get()) + " or an operator can change this monitor", ChatFormatting.RED));
+            player.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14
             return;
         }
         switch (id) {

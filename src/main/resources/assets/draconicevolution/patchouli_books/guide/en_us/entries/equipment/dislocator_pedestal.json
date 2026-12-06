@@ -70,7 +70,7 @@
     {
       "type": "patchouli:text",
       "title": "Upgrades",
-      "text": "Each tier is made by fusion from the tier below (next pages), which keeps its points, settings and stored OP.$(br2)Who can use it: Private, Team (default) or Public. Only the owner, their team or an op changes settings.$(br2)Server config: $(l)draconicascension-pedestal.toml$()."
+      "text": "Each tier is made by fusion from the tier below (next pages), which keeps its points, settings and stored OP.$(br2)Who can use it: Personal, Team (default) or Public. Only the owner, their team or an op changes settings.$(br2)Server config: $(l)draconicascension-pedestal.toml$()."
     },
     {
       "type": "draconicevolution:fusion",

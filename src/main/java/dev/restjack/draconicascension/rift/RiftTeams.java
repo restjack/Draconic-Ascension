@@ -48,14 +48,14 @@ public final class RiftTeams {
         return ta != null && tb != null && ta.id().equals(tb.id());
     }
 
-    /** The shared edit rule ({@link RiftLogic#mayEdit}) for a block owned by {@code owner}. */
+    /** The shared edit rule; same as {@link dev.restjack.draconicascension.team.TeamAccess#mayEdit(UUID, net.minecraft.server.level.ServerPlayer)} (issue #14). */
     public static boolean mayEdit(UUID owner, net.minecraft.server.level.ServerPlayer p) {
-        return RiftLogic.mayEdit(RiftEngine.admin(p), owner, p.getUUID(), owner != null && same(p.level().getServer(), owner, p.getUUID()));
+        return dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, p);
     }
 
-    /** The shared visibility rule ({@link RiftLogic#seesAll}) for a block owned by {@code owner}. */
+    /** The shared visibility rule; same as {@link dev.restjack.draconicascension.team.TeamAccess#seesAll} (issue #14). */
     public static boolean seesAll(UUID owner, net.minecraft.server.level.ServerPlayer p) {
-        return RiftLogic.seesAll(RiftEngine.admin(p), owner, p.getUUID(), owner != null && same(p.level().getServer(), owner, p.getUUID()));
+        return dev.restjack.draconicascension.team.TeamAccess.seesAll(owner, p);
     }
 
     public static boolean inTeam(MinecraftServer server, UUID player, UUID team) {

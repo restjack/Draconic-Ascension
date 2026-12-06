@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "Who may use it",
-      "text": "Config $(l)config/draconicascension-celestial.toml$() (server config), per tier. Default: anyone may use a Wyvern (the owner can lock it); Draconic and Chaotic: the owner, their team and operators. Single player always works.$(br2)Upgrades are fusion recipes (see JEI); they keep OP and settings."
+      "text": "Config $(l)config/draconicascension-celestial.toml$() (server config), per tier. Default: a Wyvern is Public, anyone may use it (the owner can turn on the Team lock); Draconic and Chaotic: the owner, their team and operators. Single player always works.$(br2)Upgrades are fusion recipes (see JEI); they keep OP and settings."
     },
     {
       "type": "patchouli:text",

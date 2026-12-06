@@ -68,7 +68,7 @@ import java.util.function.Consumer;
  * buffer (optional), and collects the result. A Draconic capacitor in the upgrade slot speeds charging and the
  * craft phase up at an energy premium (energy = speed ^ exponent, see DEConfig).
  */
-public class TileFusionConductor extends TileBCore implements MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.IChangeListener, com.brandon3055.draconicevolution.api.IFusionCoreController {
+public class TileFusionConductor extends TileBCore implements MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.IChangeListener, com.brandon3055.draconicevolution.api.IFusionCoreController, dev.restjack.draconicascension.team.Owned {
 
     public static final int INPUT = 18, OUTPUT = 9;
     public static final int OUT_START = INPUT, OUT_END = INPUT + OUTPUT, CAP_SLOT = INPUT + OUTPUT;
@@ -537,23 +537,17 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         return null;
     }
 
-    /** Owner, the owner's FTB Teams party (or vanilla scoreboard team), or an operator. Unowned = anyone. */
+    /**
+     * Owner, the owner's team or an operator; unowned = anyone. Issue #14: the shared rule and team source (FTB Teams,
+     * scoreboard team or /rift party, online or not) in place of Draconic's TeamUtils.
+     */
     public boolean canControl(ServerPlayer player) {
-        if (owner.isNull() || player.getUUID().equals(owner.get())) return true;
-        if (net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).test(player.createCommandSourceStack())) return true;
-        if (level instanceof ServerLevel sl) {
-            ServerPlayer o = sl.getServer().getPlayerList().getPlayer(owner.get());
-            return com.brandon3055.draconicevolution.utils.TeamUtils.teamMembers(sl, owner.get(), o).contains(player)
-                    || (o == null && sameScoreboardTeam(sl, player));
-        }
-        return false;
+        return dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner.get(), player);
     }
 
-    /** Owner offline: compare scoreboard teams by name (FTB Teams lists online members only). */
-    private boolean sameScoreboardTeam(ServerLevel sl, ServerPlayer player) {
-        var team = sl.getServer().getScoreboard().getPlayersTeam(player.getScoreboardName());
-        return team != null && !ownerName.get().isEmpty() && team.getPlayers().contains(ownerName.get());
-    }
+    @Override public java.util.UUID accessOwner() { return owner.get(); }
+    @Override public String accessOwnerName() { return ownerName.get(); }
+    @Override public boolean allowsEdit(ServerPlayer p) { return canControl(p); }
 
     public void setOwner(@Nullable Player player) {
         owner.set(player == null ? null : player.getUUID());
@@ -580,7 +574,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     @Override
     public void receivePacketFromClient(MCDataInput data, ServerPlayer client, int id) {
         if (id >= 1 && id <= 4 && !canControl(client)) {
-            client.sendOverlayMessage(Component.translatable("fusion_conductor.draconicevolution.not_owner", ownerName.get().isEmpty() ? "the owner" : ownerName.get()).withStyle(ChatFormatting.RED));
+            client.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14
             return;
         }
         switch (id) {

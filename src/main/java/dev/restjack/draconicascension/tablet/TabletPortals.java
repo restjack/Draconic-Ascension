@@ -8,7 +8,6 @@ import dev.restjack.draconicascension.pedestal.PedestalPortalTile;
 import dev.restjack.draconicascension.pedestal.PortalPane;
 import dev.restjack.draconicascension.pedestal.PedestalTickets;
 import dev.restjack.draconicascension.pedestal.PedestalTravel;
-import dev.restjack.draconicascension.rift.RiftTeams;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -389,7 +388,7 @@ public final class TabletPortals {
         if (!(entity instanceof ServerPlayer p)) return; // mobs never go on their own; pets go with their player
         if (!o.pane.gate(p.getX(), p.getZ(), p.xo, p.zo, p.getBbWidth() / 2)) return; // job 14: the pane itself, not the cell
         if (p.isSpectator() || QUEUE.contains(p)) return;
-        boolean ok = p.getUUID().equals(o.opener) || o.party && RiftTeams.same(p.level().getServer(), o.opener, p.getUUID());
+        boolean ok = p.getUUID().equals(o.opener) || o.party && dev.restjack.draconicascension.team.TeamAccess.sameTeam(p.level().getServer(), o.opener, p.getUUID());
         if (!ok) {
             long now = p.level().getGameTime();
             if (now - REFUSED.getOrDefault(p.getUUID(), -100L) > 40) {
