@@ -70,15 +70,19 @@ public final class VaultLayout {
         return Math.max(VaultLogic.COLUMNS, (screenW - 2 * SCREEN_MARGIN - CHROME_W - TAB_W - BAR) / 18);
     }
 
+    /** Height the band may take in a window {@code screenH} high (the crafting 3x3 is taller than the inventory). */
+    private static int room(int screenH, boolean status, boolean craft) {
+        return screenH - 2 * SCREEN_MARGIN - CHROME_H - (status ? STATUS_H + GAP : 0) - (craft ? CRAFT_H - BOTTOM_H : 0);
+    }
+
     /** Most grid rows a window {@code screenH} high can show. */
-    public static int maxRows(int screenH, boolean status) {
-        return (screenH - 2 * SCREEN_MARGIN - CHROME_H - (status ? STATUS_H + GAP : 0)) / 18;
+    public static int maxRows(int screenH, boolean status, boolean craft) {
+        return room(screenH, status, craft) / 18;
     }
 
     /** The settings page's height: at least {@link #SETTINGS_MIN_H} when the screen has room, never below the band. */
-    public static int settingsH(int bandH, int screenH, boolean status) {
-        int room = screenH - 2 * SCREEN_MARGIN - CHROME_H - (status ? STATUS_H + GAP : 0);
-        return Math.max(bandH, Math.min(SETTINGS_MIN_H, room));
+    public static int settingsH(int bandH, int screenH, boolean status, boolean craft) {
+        return Math.max(bandH, Math.min(SETTINGS_MIN_H, room(screenH, status, craft)));
     }
 
     /**

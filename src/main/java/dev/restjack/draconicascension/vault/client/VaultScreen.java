@@ -145,12 +145,12 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         int sw = forcedScreen != null ? forcedScreen[0] : gui.scaledScreenWidth();
         int sh = forcedScreen != null ? forcedScreen[1] : gui.scaledScreenHeight();
         boolean status = VaultClientConfig.statusLine();
-        grid = VaultLogic.grid(menu.slotCount, VaultLayout.maxColumns(sw), VaultLayout.maxRows(sh, status));
+        grid = VaultLogic.grid(menu.slotCount, VaultLayout.maxColumns(sw), VaultLayout.maxRows(sh, status, craft));
         menu.columns = grid.columns();
         menu.visibleRows = grid.visibleRows();
         menu.scroll = Math.max(0, Math.min(grid.maxScroll(), menu.scroll));
         int band = grid.visibleRows() * 18;
-        lay = VaultLayout.of(grid, settings ? VaultLayout.settingsH(band, sh, status) : 0, status, craft);
+        lay = VaultLayout.of(grid, settings ? VaultLayout.settingsH(band, sh, status, craft) : 0, status, craft);
         gui.initStandardGui(lay.width(), lay.height());
     }
 

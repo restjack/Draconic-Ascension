@@ -14,7 +14,11 @@ class VaultLayoutTest {
     private static final int[][] SCREENS = {{960, 540}, {640, 360}, {480, 270}, {1280, 720}};
 
     private static VaultLogic.Grid grid(int slots, int[] screen, boolean status) {
-        return VaultLogic.grid(slots, VaultLayout.maxColumns(screen[0]), VaultLayout.maxRows(screen[1], status));
+        return grid(slots, screen, status, false);
+    }
+
+    private static VaultLogic.Grid grid(int slots, int[] screen, boolean status, boolean craft) {
+        return VaultLogic.grid(slots, VaultLayout.maxColumns(screen[0]), VaultLayout.maxRows(screen[1], status, craft));
     }
 
     @Test
@@ -31,18 +35,41 @@ class VaultLayoutTest {
     }
 
     @Test
+    void doublesAtGuiScale2() {
+        // run 2g: a double vault has twice the slots; at most 10 rows show, the rest scroll
+        int[] screen = SCREENS[0];
+        int[] widths = {308, 362, 480, 480}, columns = {15, 18, 24, 24}, rows = {8, 10, 12, 15};
+        for (int t = 0; t < VaultLogic.TIERS; t++) {
+            VaultLogic.Grid g = grid(2 * VaultLogic.DEFAULT_SLOTS[t], screen, false);
+            Layout l = VaultLayout.of(g, 0, false, false);
+            String at = "double " + VaultLogic.TIER_NAMES[t];
+            assertEquals(widths[t], l.width(), at);
+            assertEquals(columns[t], g.columns(), at);
+            assertEquals(rows[t], g.rows(), at);
+            assertEquals(Math.min(rows[t], VaultLogic.GRID_ROWS), g.visibleRows(), at);
+            assertEquals(rows[t] > VaultLogic.GRID_ROWS, g.scrolls(), at);
+        }
+    }
+
+    @Test
     void everyPartFitsAndNothingOverlaps() {
         for (int[] screen : SCREENS)
             for (int t = 0; t < VaultLogic.TIERS; t++)
-                for (boolean status : new boolean[]{false, true})
-                    for (boolean craft : new boolean[]{false, true})
-                        for (boolean settings : new boolean[]{false, true}) {
-                            VaultLogic.Grid g = grid(VaultLogic.DEFAULT_SLOTS[t], screen, status);
-                            int band = g.visibleRows() * 18;
-                            Layout l = VaultLayout.of(g, settings ? VaultLayout.settingsH(band, screen[1], status) : 0, status, craft);
-                            check(l, g, status, craft, settings, screen[0] + "x" + screen[1] + " " + VaultLogic.TIER_NAMES[t]
-                                    + (status ? " status" : "") + (craft ? " craft" : "") + (settings ? " settings" : ""));
-                        }
+                for (int size = 1; size <= 2; size++)
+                    for (boolean status : new boolean[]{false, true})
+                        for (boolean craft : new boolean[]{false, true})
+                            for (boolean settings : new boolean[]{false, true}) {
+                                VaultLogic.Grid g = grid(size * VaultLogic.DEFAULT_SLOTS[t], screen, status, craft);
+                                int band = g.visibleRows() * 18;
+                                Layout l = VaultLayout.of(g, settings ? VaultLayout.settingsH(band, screen[1], status, craft) : 0, status, craft);
+                                String at = screen[0] + "x" + screen[1] + " " + (size == 2 ? "double " : "") + VaultLogic.TIER_NAMES[t]
+                                        + (status ? " status" : "") + (craft ? " craft" : "") + (settings ? " settings" : "");
+                                check(l, g, status, craft, settings, at);
+                                // the whole window (top panel, tab, lower panel) fits the screen with its margin
+                                assertTrue(l.width() <= screen[0] - 2 * VaultLayout.SCREEN_MARGIN, at + ": width " + l.width());
+                                assertTrue(l.height() <= screen[1] - 2 * VaultLayout.SCREEN_MARGIN, at + ": height " + l.height());
+                                assertTrue(l.lower().right() <= l.panelW() && l.lower().x() >= 0, at + ": lower panel under the top one");
+                            }
     }
 
     private static void check(Layout l, VaultLogic.Grid g, boolean status, boolean craft, boolean settings, String at) {
@@ -90,9 +117,9 @@ class VaultLayoutTest {
 
     @Test
     void settingsPageGetsRoomOnlyWhenTheScreenHasIt() {
-        assertEquals(VaultLayout.SETTINGS_MIN_H, VaultLayout.settingsH(72, 540, false));
-        assertEquals(180, VaultLayout.settingsH(180, 540, false), "never smaller than the band");
-        int tight = VaultLayout.settingsH(113, 270, true);
+        assertEquals(VaultLayout.SETTINGS_MIN_H, VaultLayout.settingsH(72, 540, false, false));
+        assertEquals(180, VaultLayout.settingsH(180, 540, false, false), "never smaller than the band");
+        int tight = VaultLayout.settingsH(113, 270, true, false);
         assertTrue(tight >= 113 && tight < VaultLayout.SETTINGS_MIN_H, "a short window gives what it can: " + tight);
     }
 
@@ -103,7 +130,8 @@ class VaultLayoutTest {
         assertNull(off.status());
         assertNotNull(on.status());
         assertEquals(off.height() + VaultLayout.STATUS_H + VaultLayout.GAP, on.height());
-        assertEquals(VaultLayout.maxRows(540, false), VaultLayout.maxRows(540 + VaultLayout.STATUS_H + VaultLayout.GAP, true), "the status row costs its height");
+        assertEquals(VaultLayout.maxRows(540, false, false), VaultLayout.maxRows(540 + VaultLayout.STATUS_H + VaultLayout.GAP, true, false), "the status row costs its height");
+        assertEquals(VaultLayout.maxRows(270, false, false) - 1, VaultLayout.maxRows(270, false, true), "the crafting 3x3 is 10 px taller than the inventory");
     }
 
     @Test
