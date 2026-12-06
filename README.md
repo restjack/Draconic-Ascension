@@ -163,7 +163,7 @@ Every number is in `config/draconicascension-rift.toml`. The guide pages are in 
 ## Rift charging (DA 1.4.0)
 
 Wireless charging for players, on top of the Rift channel system. Every number below is a starting value in the
-**server config** `world/serverconfig/draconicascension-rift-charging.toml`.
+**server config** `config/draconicascension-rift-charging.toml` (a copy in `<world>/serverconfig/` overrides it for that world).
 
 ### Rift Charger
 
