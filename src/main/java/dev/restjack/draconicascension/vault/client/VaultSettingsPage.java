@@ -87,7 +87,8 @@ final class VaultSettingsPage {
         GuiTextField f = new GuiTextField(parent);
         f.constrain(LEFT, relative(parent.get(LEFT), () -> x.get() + 3)).constrain(TOP, relative(parent.get(TOP), () -> y.get() + 2))
                 .constrain(WIDTH, dynamic(() -> Math.max(10, w.get() - 6))).constrain(HEIGHT, literal(9));
-        f.setMaxLength(max).setTextState(TextState.create(get, set)).setSuggestion(() -> tr(hint)).setShadow(false).setTextColor(VaultSkin::text);
+        f.setMaxLength(max).setTextState(TextState.create(get, set)).setSuggestion(() -> tr(hint)).setShadow(false).setTextColor(() -> 0xFFE0E0E0)
+                .setSuggestionColour(() -> 0xFF808080);
         f.setTooltip(() -> List.of(tr(hint + ".tip"), tr(hint + ".info").withStyle(ChatFormatting.GRAY)));
         return f;
     }
@@ -183,7 +184,6 @@ final class VaultSettingsPage {
 
         @Override
         protected void draw(GuiRender r, double x, double y, double w, double h) {
-            VaultSkin.plate(r, x - 3, y - 3, w + 6, h + 6);
         }
 
         @Override
@@ -229,10 +229,11 @@ final class VaultSettingsPage {
         /** Starts a card of height {@code h} at the current y: plate and heading. Returns its top. */
         private double card(double x, double w, double h, String heading) {
             double top = cy;
-            VaultSkin.plate(r, x + 1, top, w - 2, h);
+            VaultSkin.card(r, x + 1, top, w - 2, h);
             int acc = VaultSkin.accent(s.tier());
-            r.rect(x + 7, top + 6, 2, 8, acc);
-            r.drawString(tr(heading).getString(), x + 12, top + 6, VaultSkin.accent2(s.tier()), false);
+            r.rect(x + 7, top + 5, 2, 9, acc);
+            r.drawString(tr(heading).getString(), x + 12, top + 6, VaultSkin.darker(acc, 0.8F), false);
+            r.rect(x + 7, top + 15, w - 14, 1, 0x1F000000);
             cy = top + h + 4;
             return top;
         }
@@ -245,15 +246,27 @@ final class VaultSettingsPage {
         private double pill(double x, double y, Component text, boolean enabled, boolean danger, Supplier<List<Component>> tip, java.util.function.IntConsumer click) {
             int tw = r.font().width(text) + 10;
             boolean hv = hover(x, y, tw, 12);
-            int bg = danger ? 0xFF7A1F24 : hv ? 0xFF4A4C58 : 0xFF34363F;
-            r.borderRect(x, y, tw, 12, 1, enabled ? bg : 0xFF2A2A2E, hv ? VaultSkin.accent2(s.tier()) : 0xFF101014);
-            r.drawString(text.getString(), x + 5, y + 2, enabled ? 0xFFF0F0F0 : 0xFF808080, false);
+            if (enabled) VaultSkin.button(r, x, y, tw, 12, hv, false, s.tier());
+            else VaultSkin.buttonOff(r, x, y, tw, 12);
+            int col = !enabled ? 0xFFA0A0A0 : danger ? 0xFFFF7A7A : hv ? 0xFFFFFFA0 : 0xFFFFFFFF;
+            r.drawString(text.getString(), x + 5, y + 2, col, enabled);
             hit(x, y, tw, 12, tip, click);
             return tw;
         }
 
         private void textBox(double x, double y, double w) {
-            r.borderRect(x, y, w, 12, 1, VaultSkin.light() ? 0xFFE8E8E8 : 0xFF101014, 0xFF000000);
+            VaultSkin.field(r, x, y, w, 12, false);
+        }
+
+        /** One segment of a segmented control (scope, allow / block); returns its width. */
+        private int segment(double x, double y, Component name, boolean on, boolean enabled) {
+            int sw = r.font().width(name) + 10;
+            boolean hv = hover(x, y, sw, 12);
+            if (on) VaultSkin.segmentOn(r, x, y, sw, 12, s.tier());
+            else if (enabled) VaultSkin.button(r, x, y, sw, 12, hv, false, s.tier());
+            else VaultSkin.buttonOff(r, x, y, sw, 12);
+            r.drawString(name.getString(), x + 5, y + 2, on || enabled ? (hv && !on ? 0xFFFFFFA0 : 0xFFFFFFFF) : 0xFFA0A0A0, on || enabled);
+            return sw;
         }
 
         /** A house-style switch with its label; the whole row is the hit. */
@@ -272,14 +285,14 @@ final class VaultSettingsPage {
         /** How full the channel is: the fill bar and its numbers (moved here from the header). */
         private void storageCard(double x, double w) {
             VaultMenu.View v = s.view();
-            double top = card(x, w, 18 + 6 + 2 * 10 + 4, "card.storage");
-            double bx = x + 7, by = top + 18, bw = w - 14;
-            r.dynamicTex(VaultSkin.tex("fill_bar"), (int) bx, (int) by, (int) bw, 4, 1, 1, 1, 1);
-            int filled = v.slots() <= 0 ? 0 : (int) Math.round((bw - 2) * Math.min(1.0, v.used() / (double) v.slots()));
-            if (filled > 0) r.gradientFillH(bx + 1, by + 1, bx + 1 + filled, by + 3, VaultSkin.accent(s.tier()), VaultSkin.accent2(s.tier()));
-            hit(bx, by - 2, bw, 8, () -> List.of(s.fillLine(), tr("fill.why").withStyle(ChatFormatting.DARK_GRAY)), b -> s.show(s.fillLine()));
-            r.drawString(fit(r.font(), s.fillLine().getString(), (int) bw), bx, by + 7, VaultSkin.text(), false);
-            r.drawString(fit(r.font(), tr("fill.items", VaultLogic.num(v.items())).getString(), (int) bw), bx, by + 17, VaultSkin.dim(), false);
+            double top = card(x, w, 20 + 8 + 2 * 10 + 4, "card.storage");
+            double bx = x + 7, by = top + 20, bw = w - 14;
+            VaultSkin.track(r, bx, by, bw, 6);
+            int filled = v.slots() <= 0 ? 0 : (int) Math.max(1, Math.round((bw - 2) * Math.min(1.0, v.used() / (double) v.slots())));
+            if (v.used() > 0) r.gradientFillH(bx + 1, by + 1, bx + 1 + filled, by + 5, VaultSkin.accent(s.tier()), VaultSkin.accent2(s.tier()));
+            hit(bx, by - 2, bw, 10, () -> List.of(s.fillLine(), tr("fill.why").withStyle(ChatFormatting.DARK_GRAY)), b -> s.show(s.fillLine()));
+            r.drawString(fit(r.font(), s.fillLine().getString(), (int) bw), bx, by + 9, VaultSkin.text(), false);
+            r.drawString(fit(r.font(), tr("fill.items", VaultLogic.num(v.items())).getString(), (int) bw), bx, by + 19, VaultSkin.dim(), false);
         }
 
         private void remoteCard(double x, double w) {
@@ -307,7 +320,8 @@ final class VaultSettingsPage {
                 int inlay = i;
                 double sx = vx + i * 26;
                 boolean hv = hover(sx, top + 34, 22, 12);
-                r.borderRect(sx, top + 34, 22, 12, hv ? 2 : 1, VaultScreen.dyeRgb(s.colour(i)), hv ? VaultSkin.accent2(s.tier()) : 0xFF000000);
+                r.borderRect(sx, top + 34, 22, 12, 1, VaultScreen.dyeRgb(s.colour(i)), hv ? VaultSkin.accent(s.tier()) : 0xFF373737);
+                r.rect(sx + 1, top + 35, 20, 1, 0x50FFFFFF);
                 hit(sx, top + 34, 22, 12, () -> List.of(tr("colour", inlay + 1, VaultNetwork.colourName(s.colour(inlay))),
                         tr("colour.info").withStyle(ChatFormatting.GRAY), tr("cycle").withStyle(ChatFormatting.DARK_GRAY)),
                         b -> sendColour(inlay, b == 1 || Minecraft.getInstance().hasShiftDown()));
@@ -320,12 +334,8 @@ final class VaultSettingsPage {
             double sx = vx;
             for (VaultKey.Scope sc : VaultKey.Scope.values()) {
                 Component name = VaultNetwork.scopeName(sc);
-                int sw = r.font().width(name) + 10;
                 boolean on = v.scope() == sc.ordinal();
-                boolean hv = hover(sx, top + 50, sw, 12);
-                r.dynamicTex(VaultSkin.tex(on ? "segment_on" : "segment"), (int) sx, (int) (top + 50), sw, 12, 3, 3, 3, 3,
-                        on ? VaultSkin.accent(s.tier()) : hv ? 0xFFC0C0C0 : 0xFFFFFFFF);
-                r.drawString(name.getString(), sx + 5, top + 52, on ? 0xFF111111 : v.mayScope() ? 0xFFE8E8E8 : 0xFF808080, false);
+                int sw = segment(sx, top + 50, name, on, v.mayScope());
                 int to = sc.ordinal();
                 hit(sx, top + 50, sw, 12, () -> List.of(tr("scope", VaultNetwork.scopeName(sc)), tr("scope." + sc.id() + ".info").withStyle(ChatFormatting.GRAY),
                         tr(v.mayScope() ? "scope.info" : "scope.owner_only", v.vaultOwnerName()).withStyle(ChatFormatting.DARK_GRAY)), b -> sendScope(to));
@@ -395,7 +405,8 @@ final class VaultSettingsPage {
                 int m = v.sides()[rel], side = rel;
                 double ry = iy + 4 + rel * 13;
                 boolean hv = hover(lx, ry, lw, 12);
-                r.rect(lx, ry, lw, 12, hv ? 0x50FFFFFF : 0x30000000);
+                r.rect(lx, ry, lw, 12, hv ? 0xFFFFFFFF : rel % 2 == 0 ? VaultSkin.ROW : VaultSkin.ROW_ALT);
+                if (hv) r.rect(lx, ry, 1, 12, VaultSkin.accent(s.tier()));
                 r.rect(lx + 3, ry + 4, 4, 4, VaultSkin.MODE[m]);
                 String nm = sideName(rel).getString();
                 r.drawString(nm, lx + 10, ry + 2, VaultSkin.text(), false);
@@ -430,7 +441,7 @@ final class VaultSettingsPage {
                 if (mode == VaultLogic.EXTRACT || mode == VaultLogic.BOTH) head(ox + a[2], oy + a[3], n[0], n[1], col);
             }
             String name = sideName(rel).getString();
-            r.drawString(name, ox + l[0] - r.font().width(name) / 2.0, oy + l[1] - 4, VaultSkin.text(), true);
+            r.drawString(name, ox + l[0] - r.font().width(name) / 2.0, oy + l[1] - 4, VaultSkin.text(), false);
         }
 
         /** A 2 px line made of small squares (Brandon's renderer has no lines); dashed: 3 on, 2 off. */
@@ -479,11 +490,7 @@ final class VaultSettingsPage {
             for (int i = 0; i < 2; i++) {
                 boolean block = i == 1, on = f.block == block;
                 Component name = tr(block ? "filter.block" : "filter.allow");
-                int sw = r.font().width(name) + 10;
-                boolean hv = hover(sx, y, sw, 12);
-                r.dynamicTex(VaultSkin.tex(on ? "segment_on" : "segment"), (int) sx, (int) y, sw, 12, 3, 3, 3, 3,
-                        on ? VaultSkin.accent(s.tier()) : hv ? 0xFFC0C0C0 : 0xFFFFFFFF);
-                r.drawString(name.getString(), sx + 5, y + 2, on ? 0xFF111111 : 0xFFE8E8E8, false);
+                int sw = segment(sx, y, name, on, true);
                 hit(sx, y, sw, 12, () -> List.of(name, tr(block ? "filter.block.info" : "filter.allow.info").withStyle(ChatFormatting.GRAY)), b -> {
                     s.menu.sendPacketToServer(VaultMenu.PKT_FILTER, p -> p.writeByte(VaultMenu.F_MODE).writeByte(block ? 1 : 0));
                     s.show(tr(block ? "filter.block.sent" : "filter.allow.sent"));
@@ -517,10 +524,10 @@ final class VaultSettingsPage {
                     fx = kx;
                     y += 14;
                 }
-                r.dynamicTex(VaultSkin.tex("chip"), (int) fx, (int) y, tw, 12, 3, 3, 3, 3);
-                r.drawString(c, fx + 4, y + 2, 0xFFE8E8E8, false);
+                r.borderRect(fx, y, tw, 12, 1, VaultSkin.ROW, VaultSkin.CARD_EDGE);
+                r.drawString(c, fx + 4, y + 2, VaultSkin.text(), false);
                 boolean hx = hover(fx + tw - 10, y, 10, 12);
-                r.drawString("✕", fx + tw - 9, y + 2, hx ? 0xFFFF6060 : 0xFFB0B0B0, false);
+                r.drawString("✕", fx + tw - 9, y + 2, hx ? 0xFFD03030 : 0xFF808080, false);
                 hit(fx, y, tw, 12, () -> List.of(Component.literal(c), tr(c.startsWith("#") ? "chip.tag" : "chip.mod").withStyle(ChatFormatting.GRAY),
                         tr("chip.remove").withStyle(ChatFormatting.DARK_GRAY)), b -> {
                     s.menu.sendPacketToServer(VaultMenu.PKT_FILTER, p -> p.writeByte(VaultMenu.F_UNCHIP).writeByte(idx));
@@ -570,16 +577,17 @@ final class VaultSettingsPage {
             wrap(r, tr("vaults.info"), x + 7, top + 18, (int) w - 14, VaultSkin.dim(), hintLines);
             double y = top + 18 + hintLines * 10 + 2;
             if (list.isEmpty()) r.drawString(tr("vaults.none").getString(), x + 7, y + 2, VaultSkin.dim(), false);
+            int row = 0;
             for (VaultNetwork.VaultEntry e : list) {
                 boolean here = s.menu.pos != null && e.hasPos() && e.x() == s.menu.pos.getX() && e.y() == s.menu.pos.getY() && e.z() == s.menu.pos.getZ();
                 String name = here ? tr("vaults.here").getString() : e.name().isEmpty() ? tr("vaults.unnamed").getString() : e.name();
                 String dim = e.dimension().contains(":") ? e.dimension().substring(e.dimension().indexOf(':') + 1) : e.dimension();
                 String where = e.hasPos() ? dim + " · " + e.x() + ", " + e.y() + ", " + e.z() : dim;
                 double rx = x + 7, rw = w - 14;
-                r.rect(rx, y, rw, 12, 0x30000000);
+                r.rect(rx, y, rw, 12, row++ % 2 == 0 ? VaultSkin.ROW : VaultSkin.ROW_ALT);
                 int pingW = r.font().width(tr("vaults.ping")) + 10;
                 double nameW = Math.min(r.font().width(name), (rw - pingW - 8) * 0.45);
-                r.drawString(fit(r.font(), name, (int) nameW), rx + 3, y + 2, here ? VaultSkin.accent2(s.tier()) : VaultSkin.text(), false);
+                r.drawString(fit(r.font(), name, (int) nameW), rx + 3, y + 2, here ? VaultSkin.darker(VaultSkin.accent(s.tier()), 0.8F) : VaultSkin.text(), false);
                 r.drawString(fit(r.font(), where, (int) (rw - pingW - 12 - nameW)), rx + 8 + nameW, y + 2, VaultSkin.dim(), false);
                 hit(rx, y, rw - pingW - 2, 12, () -> List.of(Component.literal(name), Component.literal(where).withStyle(ChatFormatting.GRAY),
                         tr(e.hasPos() ? (e.loaded() ? "vaults.loaded" : "vaults.unloaded") : "vaults.hidden").withStyle(ChatFormatting.DARK_GRAY)),
