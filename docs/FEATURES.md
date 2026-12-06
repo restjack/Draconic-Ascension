@@ -78,6 +78,7 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | on | 90 | ? | ? | ? | ? | ? | Y | Y | - | Y | ? | Y |
 | `scythe` | `scythe/`: Draconic Scythes | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `riftVault` | `rift_vault/`: Vaults (Drake to Chaotic), Rift Colour Keys, Upgrade Kits, Upgrade Cards, Rift Tablets, Rift Terminal | on | 85 | Y | Y | Y | ? | ? | Y | ? | Y | Y | ? | Y |
+| `decorative` | `deco/`: decorative blocks (Drake to Chaotic): building set, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals | off | 60 | ? | ? | Y | Y | ? | Y | ? | - | Y | ? | N |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
 
@@ -107,8 +108,11 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `drakeGear` | Y | Y | Y | Y |
 | `scythe` | Y | Y | Y | Y |
 | `riftVault` | Y | Y | Y | ? |
+| `decorative` | Y | Y | Y | ? |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests (Wyvern, Draconic and Chaotic injector kits, Wyvern Soulbound) are invisible until the feature goes on.
+
+Issue #67 (2026-12-06) for `decorative`: 76 blocks, 19 per tier, in the looks Eli picked from `docs/mockups/deco-*.html` (building set C, rune stone C, energy trim B, crystal light B, Rift lamp B, crystal lantern C, fences, gates and walls C, trophy pedestal C). Art from `tools/make_deco_blocks.py` (our own, final unless the in-game look says otherwise), recipes behind `decorative`, the guide page (both formats), 4 invisible quests, `docs/wiki/decorative.md`, `DecoFilesTest` and GameTests (light and redstone, lamp, trim joining, pedestal). 60%: nothing is seen in game yet. Point 6 is Y (new blocks), 8 is Y (names and the four tooltips, no Jade lines: plain blocks), 9 is Y (no optional mod used), 7 is - (decoration, cheap on purpose). Left: 1, 2, 5 and 10 in game (many lights and trims placed), the wiki upload.
 
 ## Behaviour notes (1.8.0)
 

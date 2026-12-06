@@ -1,0 +1,134 @@
+package dev.restjack.draconicascension.deco;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
+/**
+ * Decorative blocks (issue #67), feature switch {@code decorative}: per tier (Drake, Wyvern, Draconic, Chaotic) a
+ * building set (polished stone, bricks, tiles, chiseled, their stairs and slabs, a crystal-capped wall), crystal fences
+ * and fence gates, Rift rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns and a trophy pedestal.
+ * <p>
+ * Every model, texture, loot table, recipe, tag and name comes from tools/make_deco_blocks.py; the ids here and there
+ * must match ({@code DecoFilesTest}). Eli picked the looks from docs/mockups/deco-*.html (2026-12-06).
+ */
+public final class Deco {
+    private Deco() {}
+
+    public static final String[] TIERS = DecoIds.TIERS;
+
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, MODID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
+    private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+
+    /** Every decorative block id, in registration order (the creative tab shows them in this order). */
+    public static final Map<String, DeferredHolder<Block, ? extends Block>> ALL = new LinkedHashMap<>();
+    public static final List<DeferredHolder<Block, TrophyPedestalBlock>> PEDESTALS = new ArrayList<>();
+    public static final List<DeferredHolder<Block, CrystalLightBlock>> LIGHTS = new ArrayList<>();
+    public static final List<DeferredHolder<Block, RedstoneLampBlock>> LAMPS = new ArrayList<>();
+    public static final List<DeferredHolder<Block, EnergyTrimBlock>> TRIMS = new ArrayList<>();
+
+    private static final MapColor[] COLOUR = {MapColor.COLOR_LIGHT_BLUE, MapColor.COLOR_PURPLE, MapColor.COLOR_ORANGE, MapColor.COLOR_RED};
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrophyPedestalTile>> PEDESTAL_TILE = TILES.register("trophy_pedestal",
+            () -> new BlockEntityType<>(TrophyPedestalTile::new, PEDESTALS.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+
+    static {
+        for (int i = 0; i < TIERS.length; i++) {
+            String t = TIERS[i];
+            var id = DecoIds.ids(t);
+            MapColor colour = COLOUR[i];
+            Supplier<BlockBehaviour.Properties> stone = () -> BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
+                    .strength(2F, 6F).sound(SoundType.DEEPSLATE_BRICKS);
+            var polished = block(id.get("polished"), p -> new Block(p), stone, null);
+            var bricks = block(id.get("bricks"), p -> new Block(p), stone, null);
+            var tiles = block(id.get("tiles"), p -> new Block(p), stone, null);
+            block(id.get("chiseled"), p -> new Block(p), stone, null);
+            block(id.get("polished_stairs"), p -> new StairBlock(polished.get().defaultBlockState(), p), stone, null);
+            block(id.get("polished_slab"), SlabBlock::new, stone, null);
+            block(id.get("brick_stairs"), p -> new StairBlock(bricks.get().defaultBlockState(), p), stone, null);
+            block(id.get("brick_slab"), SlabBlock::new, stone, null);
+            block(id.get("tile_stairs"), p -> new StairBlock(tiles.get().defaultBlockState(), p), stone, null);
+            block(id.get("tile_slab"), SlabBlock::new, stone, null);
+            block(id.get("wall"), WallBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null);
+            block(id.get("fence"), FenceBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null);
+            block(id.get("gate"), p -> new FenceGateBlock(p, SoundEvents.IRON_TRAPDOOR_OPEN, SoundEvents.IRON_TRAPDOOR_CLOSE),
+                    () -> stone.get().forceSolidOn(), null);
+            block(id.get("rune"), p -> new Block(p), () -> stone.get().mapColor(colour).lightLevel(s -> 6), null);
+            TRIMS.add(block(id.get("trim"), EnergyTrimBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
+                    .strength(0.5F).noCollision().sound(SoundType.METAL).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY), "trim"));
+            LIGHTS.add(block(id.get("light"), CrystalLightBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
+                    .strength(1F).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.DESTROY)
+                    .lightLevel(s -> s.getValue(CrystalLightBlock.POWERED) ? 0 : 14), "light"));
+            LAMPS.add(block(id.get("lamp"), RedstoneLampBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
+                    .strength(1.5F).sound(SoundType.METAL).lightLevel(s -> s.getValue(RedstoneLampBlock.LIT) ? 15 : 0), "lamp"));
+            block(id.get("lantern"), PillarLanternBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
+                    .strength(1.5F).noOcclusion().sound(SoundType.LANTERN).lightLevel(s -> 15).pushReaction(PushReaction.DESTROY), null);
+            PEDESTALS.add(block(id.get("pedestal"), TrophyPedestalBlock::new, () -> BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.DEEPSLATE).strength(2F, 6F).noOcclusion().sound(SoundType.METAL).lightLevel(s -> 7), "pedestal"));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <B extends Block> DeferredHolder<Block, B> block(String name, Function<BlockBehaviour.Properties, B> make,
+            Supplier<BlockBehaviour.Properties> props, String tooltip) {
+        DeferredHolder<Block, B> holder = BLOCKS.register(name, id -> make.apply(props.get().setId(ResourceKey.create(Registries.BLOCK, id))));
+        ITEMS.register(name, id -> new DecoItem(holder.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))
+                .useBlockDescriptionPrefix(), tooltip));
+        ALL.put(name, holder);
+        return holder;
+    }
+
+    /** The block item, with one grey line for the blocks that do something (light, lamp, trim, pedestal). */
+    static final class DecoItem extends BlockItem {
+        private final String tooltip;
+
+        DecoItem(Block block, Item.Properties props, String tooltip) {
+            super(block, props);
+            this.tooltip = tooltip;
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> out, TooltipFlag flag) {
+            if (tooltip != null) out.accept(Component.translatable("tooltip.draconicascension.deco." + tooltip).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        TILES.register(modBus);
+    }
+}

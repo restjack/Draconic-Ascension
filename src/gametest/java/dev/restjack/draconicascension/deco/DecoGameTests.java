@@ -1,0 +1,79 @@
+package dev.restjack.draconicascension.deco;
+
+import dev.restjack.draconicascension.DAGameTests;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.List;
+
+/** Decorative blocks (issue #67): the four that do something. */
+public final class DecoGameTests {
+    private DecoGameTests() {}
+
+    public static List<DAGameTests.Test> tests() {
+        return List.of(
+                new DAGameTests.Test("deco_crystal_light_redstone_off", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lightRedstone),
+                new DAGameTests.Test("deco_rift_lamp_redstone_on", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lampRedstone),
+                new DAGameTests.Test("deco_energy_trim_joins", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimJoins),
+                new DAGameTests.Test("deco_trophy_pedestal_holds_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestal));
+    }
+
+    /** A crystal light glows at 14 and goes dark (0) while a redstone block is next to it. */
+    static void lightRedstone(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(2, 1, 2), pos = floor.above();
+        helper.setBlock(floor, Blocks.STONE);
+        helper.setBlock(pos, Deco.LIGHTS.get(2).get().defaultBlockState().setValue(CrystalLightBlock.FACING, Direction.UP));
+        helper.assertTrue(helper.getBlockState(pos).getLightEmission() == 14, "a crystal light gives light 14");
+        helper.setBlock(pos.east(), Blocks.REDSTONE_BLOCK);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getBlockState(pos).getValue(CrystalLightBlock.POWERED), "powered");
+            helper.assertTrue(helper.getBlockState(pos).getLightEmission() == 0, "a powered crystal light is dark");
+        });
+    }
+
+    /** A Rift lamp is off until it gets a signal, then gives light 15. */
+    static void lampRedstone(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        helper.setBlock(pos, Deco.LAMPS.get(0).get());
+        helper.assertTrue(!helper.getBlockState(pos).getValue(RedstoneLampBlock.LIT), "off without a signal");
+        helper.setBlock(pos.west(), Blocks.REDSTONE_BLOCK);
+        helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(pos).getLightEmission() == 15, "lit lamp gives light 15"));
+    }
+
+    /** Two floor trims side by side join; a trim whose block underneath goes away breaks. */
+    static void trimJoins(GameTestHelper helper) {
+        BlockPos a = new BlockPos(1, 2, 2), b = a.east();
+        helper.setBlock(a.below(), Blocks.STONE);
+        helper.setBlock(b.below(), Blocks.STONE);
+        EnergyTrimBlock trim = Deco.TRIMS.get(1).get();
+        helper.setBlock(a, trim.defaultBlockState());
+        BlockState placed = trim.connect(trim.defaultBlockState(), helper.getLevel(), helper.absolutePos(b));
+        helper.setBlock(b, placed);
+        helper.assertTrue(helper.getBlockState(b).getValue(PipeBlock.WEST), "the new trim joins the one to its west");
+        helper.assertTrue(helper.getBlockState(a).getValue(PipeBlock.EAST), "the old trim joined the new one to its east");
+        helper.assertTrue(!helper.getBlockState(a).getValue(PipeBlock.UP), "never joins out of its plane");
+        helper.setBlock(b.below(), Blocks.AIR);
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.AIR, b);
+            helper.assertTrue(!helper.getBlockState(a).getValue(PipeBlock.EAST), "the trim left alone no longer joins east");
+        });
+    }
+
+    /** A pedestal keeps the item it was given, and drops it when broken. */
+    static void pedestal(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        helper.setBlock(pos, Deco.PEDESTALS.get(3).get());
+        TrophyPedestalTile tile = helper.getBlockEntity(pos, TrophyPedestalTile.class);
+        tile.setItem(new ItemStack(Items.DIAMOND_SWORD));
+        helper.assertTrue(tile.item().is(Items.DIAMOND_SWORD), "holds the sword");
+        helper.destroyBlock(pos);
+        helper.succeedWhen(() -> helper.assertItemEntityPresent(Items.DIAMOND_SWORD));
+    }
+}

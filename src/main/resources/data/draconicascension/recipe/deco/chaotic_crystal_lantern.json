@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "decorative"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "minecraft:lantern",
+    "minecraft:amethyst_shard",
+    "draconicevolution:small_chaos_frag"
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:chaotic_crystal_lantern"
+  }
+}

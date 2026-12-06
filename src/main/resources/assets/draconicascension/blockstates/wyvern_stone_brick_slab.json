@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "draconicascension:block/deco/wyvern_stone_brick_slab"
+    },
+    "type=top": {
+      "model": "draconicascension:block/deco/wyvern_stone_brick_slab_top"
+    },
+    "type=double": {
+      "model": "draconicascension:block/deco/wyvern_stone_bricks"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "decorative"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GMG",
+    "SRS"
+  ],
+  "key": {
+    "G": "minecraft:glass_pane",
+    "M": "draconicevolution:draconium_ingot",
+    "S": "draconicascension:polished_wyvern_stone_slab",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "count": 16,
+    "id": "draconicascension:wyvern_energy_trim"
+  }
+}

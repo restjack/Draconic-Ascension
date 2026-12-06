@@ -1,0 +1,83 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "post": "draconicascension:block/deco/fence_post_drake",
+    "top": "draconicascension:block/deco/graphite_post",
+    "band": "draconicascension:block/deco/fence_band_drake",
+    "panel": "draconicascension:block/deco/fence_panel_drake",
+    "gem": "draconicascension:block/deco/crystal_drake",
+    "gate": "draconicascension:block/deco/fence_gate_drake",
+    "particle": "draconicascension:block/deco/fence_post_drake"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        2,
+        0
+      ],
+      "to": [
+        9,
+        14,
+        5
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            7,
+            11,
+            9,
+            16
+          ],
+          "texture": "#panel"
+        },
+        "up": {
+          "uv": [
+            7,
+            0,
+            9,
+            5
+          ],
+          "texture": "#panel"
+        },
+        "north": {
+          "uv": [
+            7,
+            2,
+            9,
+            14
+          ],
+          "texture": "#panel",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            7,
+            2,
+            9,
+            14
+          ],
+          "texture": "#panel"
+        },
+        "west": {
+          "uv": [
+            0,
+            2,
+            5,
+            14
+          ],
+          "texture": "#panel"
+        },
+        "east": {
+          "uv": [
+            11,
+            2,
+            16,
+            14
+          ],
+          "texture": "#panel"
+        }
+      }
+    }
+  ]
+}

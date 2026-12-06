@@ -64,6 +64,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.pedestal.Pedestals.register(modBus, container); // Advanced Dislocator Pedestal
         dev.restjack.draconicascension.vault.RiftVaults.register(modBus, container); // Rift Vault (job 19)
         dev.restjack.draconicascension.tablet.Tablets.register(modBus); // Draconic Tablet (job 07)
+        dev.restjack.draconicascension.deco.Deco.register(modBus); // decorative blocks (issue #67)
         TuningSync.register(modBus); // the server's pedestal, tablet and chaos crop numbers for tooltips (job 17)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
@@ -83,6 +84,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.vault.client.VaultClient.register(modBus); // Rift Vault screen + confirm (job 19)
             dev.restjack.draconicascension.vault.client.RiftRemoteClient.register(modBus); // Rift Tablet hotkey + list (job 19 part 2)
             dev.restjack.draconicascension.picture.client.PictureClient.register(modBus); // point pictures (job 08)
+            dev.restjack.draconicascension.deco.client.DecoClient.register(modBus); // trophy pedestal item (issue #67)
             if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
                 dev.restjack.draconicascension.chaoscrop.client.CropTooltips.register(); // Chaos Seeds / Essence hints (job 17)
         }

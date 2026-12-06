@@ -187,6 +187,310 @@
     {
       "id": "draconicascension:rift_terminal",
       "required": false
+    },
+    {
+      "id": "draconicascension:polished_drake_stone",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_stone_bricks",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_stone_tiles",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chiseled_drake_stone",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_drake_stone_stairs",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_drake_stone_slab",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_stone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_stone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_stone_tile_stairs",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_stone_tile_slab",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_crystal_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_rift_rune_stone",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_energy_trim",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_crystal_light",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_rift_lamp",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_crystal_lantern",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_crystal_fence",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_crystal_fence_gate",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_trophy_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_wyvern_stone",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_stone_bricks",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_stone_tiles",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chiseled_wyvern_stone",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_wyvern_stone_stairs",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_wyvern_stone_slab",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_stone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_stone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_stone_tile_stairs",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_stone_tile_slab",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_crystal_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_rift_rune_stone",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_energy_trim",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_crystal_light",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_rift_lamp",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_crystal_lantern",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_crystal_fence",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_crystal_fence_gate",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_trophy_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_draconic_stone",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_stone_bricks",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_stone_tiles",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chiseled_draconic_stone",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_draconic_stone_stairs",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_draconic_stone_slab",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_stone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_stone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_stone_tile_stairs",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_stone_tile_slab",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_crystal_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_rift_rune_stone",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_energy_trim",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_crystal_light",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_rift_lamp",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_crystal_lantern",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_crystal_fence",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_crystal_fence_gate",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_trophy_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_chaotic_stone",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_stone_bricks",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_stone_tiles",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chiseled_chaotic_stone",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_chaotic_stone_stairs",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_chaotic_stone_slab",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_stone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_stone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_stone_tile_stairs",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_stone_tile_slab",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_crystal_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_rift_rune_stone",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_energy_trim",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_crystal_light",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_rift_lamp",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_crystal_lantern",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_crystal_fence",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_crystal_fence_gate",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_trophy_pedestal",
+      "required": false
     }
   ]
 }

@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "decorative"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "DDD",
+    "DMD",
+    "DDD"
+  ],
+  "key": {
+    "D": "minecraft:cobbled_deepslate",
+    "M": "draconicevolution:awakened_draconium_dust"
+  },
+  "result": {
+    "count": 8,
+    "id": "draconicascension:polished_draconic_stone"
+  }
+}

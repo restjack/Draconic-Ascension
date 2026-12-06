@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "decorative"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "SES",
+    "SSS"
+  ],
+  "key": {
+    "S": "draconicascension:polished_wyvern_stone",
+    "E": "minecraft:ender_pearl"
+  },
+  "result": {
+    "count": 8,
+    "id": "draconicascension:wyvern_rift_rune_stone"
+  }
+}

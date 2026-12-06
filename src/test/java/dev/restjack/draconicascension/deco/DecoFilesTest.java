@@ -1,0 +1,130 @@
+package dev.restjack.draconicascension.deco;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Issue #67: every decorative block id (DecoIds, the same list tools/make_deco_blocks.py writes) has its blockstate,
+ * item definition, loot table, name, pickaxe tag and recipe; every model and texture they name exists.
+ */
+class DecoFilesTest {
+    private static final Path RES = Path.of("src/main/resources");
+    private static final Path ASSETS = RES.resolve("assets/draconicascension");
+    private static final Path DATA = RES.resolve("data");
+    private static final Pattern REF = Pattern.compile("\"draconicascension:(block/[a-z0-9_/]+)\"");
+
+    private static List<String> ids() {
+        List<String> out = new ArrayList<>();
+        for (String t : DecoIds.TIERS) out.addAll(DecoIds.ids(t).values());
+        return out;
+    }
+
+    private static String read(Path p) throws IOException {
+        assertTrue(Files.exists(p), "missing " + RES.relativize(p));
+        return Files.readString(p);
+    }
+
+    @Test
+    void nineteenBlocksPerTier() {
+        assertEquals(76, ids().size());
+        assertEquals(76, new HashSet<>(ids()).size(), "duplicate ids");
+    }
+
+    @Test
+    void everyBlockHasItsFiles() throws IOException {
+        String lang = read(ASSETS.resolve("lang/en_us.json"));
+        String pickaxe = read(DATA.resolve("minecraft/tags/block/mineable/pickaxe.json"));
+        Set<String> recipeResults = new HashSet<>();
+        try (Stream<Path> files = Files.walk(DATA.resolve("draconicascension/recipe/deco"))) {
+            for (Path p : files.filter(f -> f.toString().endsWith(".json")).toList()) {
+                JsonObject r = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+                recipeResults.add(r.getAsJsonObject("result").get("id").getAsString());
+            }
+        }
+        for (String id : ids()) {
+            read(ASSETS.resolve("blockstates/" + id + ".json"));
+            read(ASSETS.resolve("items/" + id + ".json"));
+            read(DATA.resolve("draconicascension/loot_table/blocks/" + id + ".json"));
+            assertTrue(lang.contains("\"block.draconicascension." + id + "\""), id + " name");
+            assertTrue(pickaxe.contains("\"draconicascension:" + id + "\""), id + " pickaxe tag");
+            assertTrue(recipeResults.contains("draconicascension:" + id), id + " has no recipe");
+        }
+    }
+
+    @Test
+    void shapeTagsListTheirBlocks() throws IOException {
+        for (String t : DecoIds.TIERS) {
+            var id = DecoIds.ids(t);
+            assertTrue(read(DATA.resolve("minecraft/tags/block/walls.json")).contains(id.get("wall")));
+            assertTrue(read(DATA.resolve("minecraft/tags/block/fences.json")).contains(id.get("fence")));
+            assertTrue(read(DATA.resolve("minecraft/tags/block/fence_gates.json")).contains(id.get("gate")));
+            for (String k : List.of("polished_stairs", "brick_stairs", "tile_stairs"))
+                assertTrue(read(DATA.resolve("minecraft/tags/block/stairs.json")).contains(id.get(k)), id.get(k));
+            for (String k : List.of("polished_slab", "brick_slab", "tile_slab")) {
+                assertTrue(read(DATA.resolve("minecraft/tags/block/slabs.json")).contains(id.get(k)), id.get(k));
+                assertTrue(read(DATA.resolve("draconicascension/loot_table/blocks/" + id.get(k) + ".json")).contains("\"double\""),
+                        id.get(k) + ": a double slab drops two");
+            }
+        }
+    }
+
+    /** Every model a blockstate or item names exists, and every texture a model names exists. */
+    @Test
+    void everyReferenceResolves() throws IOException {
+        List<String> missing = new ArrayList<>();
+        Set<String> models = new HashSet<>();
+        for (String id : ids()) {
+            for (Path p : List.of(ASSETS.resolve("blockstates/" + id + ".json"), ASSETS.resolve("items/" + id + ".json"))) {
+                Matcher m = REF.matcher(read(p));
+                while (m.find()) models.add(m.group(1));
+            }
+        }
+        for (String model : models) {
+            Path p = ASSETS.resolve("models/" + model + ".json");
+            if (!Files.exists(p)) {
+                missing.add("model " + model);
+                continue;
+            }
+            JsonObject json = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+            for (var e : json.getAsJsonObject("textures").entrySet()) {
+                String v = e.getValue().getAsString();
+                if (v.startsWith("#")) continue;
+                assertTrue(v.startsWith("draconicascension:block/deco/"), model + ": " + v);
+                if (!Files.exists(ASSETS.resolve("textures/" + v.substring("draconicascension:".length()) + ".png"))) missing.add(model + " -> " + v);
+            }
+        }
+        assertTrue(missing.isEmpty(), "missing:\n" + String.join("\n", missing));
+    }
+
+    /** Emissive overlays need their own element: the glowing parts of a model carry light_emission 15. */
+    @Test
+    void glowingPartsAreEmissive() throws IOException {
+        for (String t : DecoIds.TIERS) {
+            var id = DecoIds.ids(t);
+            for (String model : List.of(id.get("light"), id.get("rune"), id.get("lamp") + "_on", id.get("lantern"), id.get("trim") + "_node",
+                    id.get("pedestal"), id.get("fence") + "_post", id.get("wall") + "_post")) {
+                JsonObject json = JsonParser.parseString(read(ASSETS.resolve("models/block/deco/" + model + ".json"))).getAsJsonObject();
+                boolean glow = false;
+                for (JsonElement e : json.getAsJsonArray("elements"))
+                    glow |= e.getAsJsonObject().has("light_emission") && e.getAsJsonObject().get("light_emission").getAsInt() == 15;
+                assertTrue(glow, model + " has no glowing element");
+            }
+            assertFalse(read(ASSETS.resolve("models/block/deco/" + id.get("light") + "_off.json")).contains("light_emission"),
+                    id.get("light") + ": the powered (off) look must not glow");
+        }
+    }
+}

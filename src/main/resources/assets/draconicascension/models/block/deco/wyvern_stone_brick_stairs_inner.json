@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "draconicascension:block/deco/bricks_wyvern",
+    "top": "draconicascension:block/deco/bricks_wyvern",
+    "side": "draconicascension:block/deco/bricks_wyvern"
+  }
+}

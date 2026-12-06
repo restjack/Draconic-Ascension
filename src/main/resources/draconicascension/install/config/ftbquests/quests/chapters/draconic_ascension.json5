@@ -3046,6 +3046,134 @@
           "xp": 25
         }
       ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:drake_crystal_light",
+        "count": 1
+      },
+      "x": -0.75,
+      "y": 20.0,
+      "dependencies": [
+        "218404B4364562E6"
+      ],
+      "size": 1.0,
+      "invisible": true,
+      "id": "55759A1276FD5B03",
+      "tasks": [
+        {
+          "id": "05FCA7A5BDCCFD22",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:polished_drake_stone",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0333BCAF6013EBB4",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:wyvern_crystal_light",
+        "count": 1
+      },
+      "x": 4.25,
+      "y": 20.0,
+      "dependencies": [
+        "5F88B5161BE2C7DB"
+      ],
+      "size": 1.0,
+      "invisible": true,
+      "id": "1648987195F1D66C",
+      "tasks": [
+        {
+          "id": "4756FF0AB77084BF",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:polished_wyvern_stone",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "78A9E930B66FA479",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:draconic_crystal_light",
+        "count": 1
+      },
+      "x": 9.25,
+      "y": 20.0,
+      "dependencies": [
+        "5ABDB85614F525C6"
+      ],
+      "size": 1.0,
+      "invisible": true,
+      "id": "43622BD100208E3A",
+      "tasks": [
+        {
+          "id": "1148B28020469506",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:polished_draconic_stone",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "742526C68731439F",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:chaotic_crystal_light",
+        "count": 1
+      },
+      "x": 14.25,
+      "y": 20.0,
+      "dependencies": [
+        "234C0BC014B93374"
+      ],
+      "size": 1.0,
+      "invisible": true,
+      "id": "691605B6B17E8768",
+      "tasks": [
+        {
+          "id": "130D32FEDD3F9692",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:polished_chaotic_stone",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "059AC18D295CBBDF",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 10
+        }
+      ]
     }
   ],
   "quest_links": [

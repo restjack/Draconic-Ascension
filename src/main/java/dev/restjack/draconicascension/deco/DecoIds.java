@@ -1,0 +1,36 @@
+package dev.restjack.draconicascension.deco;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** The decorative block ids (plain Java, so tests can list them without the game). */
+public final class DecoIds {
+    private DecoIds() {}
+
+    public static final String[] TIERS = {"drake", "wyvern", "draconic", "chaotic"};
+
+    /** The block ids of one tier, by family. Same names as tools/make_deco_blocks.py's ids(). */
+    public static Map<String, String> ids(String t) {
+        var m = new LinkedHashMap<String, String>();
+        m.put("polished", "polished_" + t + "_stone");
+        m.put("bricks", t + "_stone_bricks");
+        m.put("tiles", t + "_stone_tiles");
+        m.put("chiseled", "chiseled_" + t + "_stone");
+        m.put("polished_stairs", "polished_" + t + "_stone_stairs");
+        m.put("polished_slab", "polished_" + t + "_stone_slab");
+        m.put("brick_stairs", t + "_stone_brick_stairs");
+        m.put("brick_slab", t + "_stone_brick_slab");
+        m.put("tile_stairs", t + "_stone_tile_stairs");
+        m.put("tile_slab", t + "_stone_tile_slab");
+        m.put("wall", t + "_crystal_wall");
+        m.put("fence", t + "_crystal_fence");
+        m.put("gate", t + "_crystal_fence_gate");
+        m.put("rune", t + "_rift_rune_stone");
+        m.put("trim", t + "_energy_trim");
+        m.put("light", t + "_crystal_light");
+        m.put("lamp", t + "_rift_lamp");
+        m.put("lantern", t + "_crystal_lantern");
+        m.put("pedestal", t + "_trophy_pedestal");
+        return m;
+    }
+}

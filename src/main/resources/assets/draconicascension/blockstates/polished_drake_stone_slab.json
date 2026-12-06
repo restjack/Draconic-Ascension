@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "draconicascension:block/deco/polished_drake_stone_slab"
+    },
+    "type=top": {
+      "model": "draconicascension:block/deco/polished_drake_stone_slab_top"
+    },
+    "type=double": {
+      "model": "draconicascension:block/deco/polished_drake_stone"
+    }
+  }
+}

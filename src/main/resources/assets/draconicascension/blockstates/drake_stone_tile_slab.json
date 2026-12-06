@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "draconicascension:block/deco/drake_stone_tile_slab"
+    },
+    "type=top": {
+      "model": "draconicascension:block/deco/drake_stone_tile_slab_top"
+    },
+    "type=double": {
+      "model": "draconicascension:block/deco/drake_stone_tiles"
+    }
+  }
+}

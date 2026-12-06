@@ -623,5 +623,37 @@
     "An upgrade card: any Rift Tablet paired with the channel reaches it from any distance and any dimension. The open still costs charge.",
     "",
     "Guide page: &3Vaults&r."
+  ],
+  "quest.55759A1276FD5B03.title": "&aDrake Decor",
+  "quest.55759A1276FD5B03.quest_desc": [
+    "Blocks to build with in Drake colours: 8 Cobbled Deepslate around Draconium Dust make 8 &3Polished Drake Stone&r. The stonecutter turns it into bricks, tiles, stairs, slabs and crystal walls.",
+    "",
+    "With it you can also make crystal fences and gates, crystal lights, Rift lamps, lanterns, rune stone, energy trim and a trophy pedestal.",
+    "",
+    "Guide page: &3Decorative Blocks&r."
+  ],
+  "quest.1648987195F1D66C.title": "&aWyvern Decor",
+  "quest.1648987195F1D66C.quest_desc": [
+    "Blocks to build with in Wyvern colours: 8 Cobbled Deepslate around a Draconium Ingot make 8 &3Polished Wyvern Stone&r. The stonecutter turns it into bricks, tiles, stairs, slabs and crystal walls.",
+    "",
+    "With it you can also make crystal fences and gates, crystal lights, Rift lamps, lanterns, rune stone, energy trim and a trophy pedestal.",
+    "",
+    "Guide page: &3Decorative Blocks&r."
+  ],
+  "quest.43622BD100208E3A.title": "&aDraconic Decor",
+  "quest.43622BD100208E3A.quest_desc": [
+    "Blocks to build with in Draconic colours: 8 Cobbled Deepslate around Awakened Draconium Dust make 8 &3Polished Draconic Stone&r. The stonecutter turns it into bricks, tiles, stairs, slabs and crystal walls.",
+    "",
+    "With it you can also make crystal fences and gates, crystal lights, Rift lamps, lanterns, rune stone, energy trim and a trophy pedestal.",
+    "",
+    "Guide page: &3Decorative Blocks&r."
+  ],
+  "quest.691605B6B17E8768.title": "&aChaotic Decor",
+  "quest.691605B6B17E8768.quest_desc": [
+    "Blocks to build with in Chaotic colours: 8 Cobbled Deepslate around a Small Chaos Fragment make 8 &3Polished Chaotic Stone&r. The stonecutter turns it into bricks, tiles, stairs, slabs and crystal walls.",
+    "",
+    "With it you can also make crystal fences and gates, crystal lights, Rift lamps, lanterns, rune stone, energy trim and a trophy pedestal.",
+    "",
+    "Guide page: &3Decorative Blocks&r."
   ]
 }

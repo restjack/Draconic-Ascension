@@ -1,0 +1,218 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "post": "draconicascension:block/deco/fence_post_chaotic",
+    "top": "draconicascension:block/deco/graphite_post",
+    "band": "draconicascension:block/deco/fence_band_chaotic",
+    "panel": "draconicascension:block/deco/fence_panel_chaotic",
+    "gem": "draconicascension:block/deco/crystal_chaotic",
+    "gate": "draconicascension:block/deco/fence_gate_chaotic",
+    "particle": "draconicascension:block/deco/fence_post_chaotic"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        2,
+        7
+      ],
+      "to": [
+        16,
+        14,
+        9
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            7,
+            16,
+            9
+          ],
+          "texture": "#gate"
+        },
+        "up": {
+          "uv": [
+            0,
+            7,
+            16,
+            9
+          ],
+          "texture": "#gate"
+        },
+        "north": {
+          "uv": [
+            0,
+            2,
+            16,
+            14
+          ],
+          "texture": "#gate"
+        },
+        "south": {
+          "uv": [
+            0,
+            2,
+            16,
+            14
+          ],
+          "texture": "#gate"
+        },
+        "west": {
+          "uv": [
+            7,
+            2,
+            9,
+            14
+          ],
+          "texture": "#gate"
+        },
+        "east": {
+          "uv": [
+            7,
+            2,
+            9,
+            14
+          ],
+          "texture": "#gate"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.01,
+        2,
+        6.99
+      ],
+      "to": [
+        2,
+        14,
+        9.01
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            6.99,
+            2,
+            9.01
+          ],
+          "texture": "#top"
+        },
+        "up": {
+          "uv": [
+            0,
+            6.99,
+            2,
+            9.01
+          ],
+          "texture": "#top"
+        },
+        "north": {
+          "uv": [
+            14,
+            2,
+            16,
+            14
+          ],
+          "texture": "#top"
+        },
+        "south": {
+          "uv": [
+            0,
+            2,
+            2,
+            14
+          ],
+          "texture": "#top"
+        },
+        "west": {
+          "uv": [
+            6.99,
+            2,
+            9.01,
+            14
+          ],
+          "texture": "#top"
+        },
+        "east": {
+          "uv": [
+            6.99,
+            2,
+            9.01,
+            14
+          ],
+          "texture": "#top"
+        }
+      }
+    },
+    {
+      "from": [
+        14,
+        2,
+        6.99
+      ],
+      "to": [
+        16.01,
+        14,
+        9.01
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            14,
+            6.99,
+            16,
+            9.01
+          ],
+          "texture": "#top"
+        },
+        "up": {
+          "uv": [
+            14,
+            6.99,
+            16,
+            9.01
+          ],
+          "texture": "#top"
+        },
+        "north": {
+          "uv": [
+            0,
+            2,
+            2,
+            14
+          ],
+          "texture": "#top"
+        },
+        "south": {
+          "uv": [
+            14,
+            2,
+            16,
+            14
+          ],
+          "texture": "#top"
+        },
+        "west": {
+          "uv": [
+            6.99,
+            2,
+            9.01,
+            14
+          ],
+          "texture": "#top"
+        },
+        "east": {
+          "uv": [
+            6.99,
+            2,
+            9.01,
+            14
+          ],
+          "texture": "#top"
+        }
+      }
+    }
+  ]
+}

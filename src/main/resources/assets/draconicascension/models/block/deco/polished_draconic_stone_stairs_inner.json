@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "draconicascension:block/deco/polished_draconic",
+    "top": "draconicascension:block/deco/polished_draconic",
+    "side": "draconicascension:block/deco/polished_draconic"
+  }
+}

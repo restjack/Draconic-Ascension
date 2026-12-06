@@ -1,0 +1,18 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "decorative"
+    }
+  ],
+  "type": "minecraft:stonecutting",
+  "ingredient": "draconicascension:polished_chaotic_stone",
+  "result": {
+    "count": 2,
+    "id": "draconicascension:chaotic_stone_tile_slab"
+  }
+}

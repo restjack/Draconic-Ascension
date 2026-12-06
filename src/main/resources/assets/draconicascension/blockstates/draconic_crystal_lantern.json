@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "hanging=false,waterlogged=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_lantern"
+    },
+    "hanging=false,waterlogged=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_lantern"
+    },
+    "hanging=true,waterlogged=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_lantern_hanging"
+    },
+    "hanging=true,waterlogged=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_lantern_hanging"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+# Decorative Blocks
+
+Blocks to build with, in the four tier colours: **Drake** (blue), **Wyvern** (purple), **Draconic** (orange) and **Chaotic** (red). 19 blocks per tier, 76 in all. Feature switch: `decorative` (off by default while it is tested; set `decorative = true` in the `[features]` section of `config/draconicascension-common.toml` and run `/reload`).
+
+The tier part of every recipe:
+
+| Tier | Tier part |
+|---|---|
+| Drake | Draconium Dust |
+| Wyvern | Draconium Ingot |
+| Draconic | Awakened Draconium Dust |
+| Chaotic | Small Chaos Fragment |
+
+## Building set
+
+| Block | Recipe | Notes |
+|---|---|---|
+| Polished Stone | 8 Cobbled Deepslate around the tier part: 8 | The base of the set |
+| Stone Bricks | 4 Polished Stone: 4, or the stonecutter | |
+| Stone Tiles | 4 Stone Bricks: 4, or the stonecutter | |
+| Chiseled Stone | 2 Polished Stone Slabs, or the stonecutter | |
+| Stairs and slabs | Usual shapes, or the stonecutter | Of the polished stone, the bricks and the tiles |
+| Crystal Wall | 6 Stone Bricks: 6, or the stonecutter | A glowing crystal on each post, light 7 |
+
+## Fences and gates
+
+| Block | Recipe | Notes |
+|---|---|---|
+| Crystal Fence | Polished Stone and Amethyst Shard, fence shape: 3 | Thick posts, glowing band and crystal, solid panels. Light 7 |
+| Crystal Fence Gate | Amethyst Shard and Polished Stone, gate shape | Opens like a wooden gate, iron sounds |
+
+## Lights
+
+| Block | Recipe | Light | Notes |
+|---|---|---|---|
+| Crystal Light | 3 Amethyst Shards, the tier part, a Polished Stone Slab: 4 | 14 | Floor, wall or ceiling, like an amethyst cluster. A redstone signal turns it off |
+| Rift Lamp | Redstone Lamp + the tier part | 15 when on | On with redstone, like a Redstone Lamp. The core pulses slowly |
+| Crystal Lantern | Lantern + Amethyst Shard + the tier part | 15 | Stands on a block or hangs under one |
+
+## Rift theme
+
+| Block | Recipe | Light | Notes |
+|---|---|---|---|
+| Rift Rune Stone | 8 Polished Stone around an Ender Pearl: 8 | 6 | Glowing cracks with a pulse running through them |
+| Energy Trim | 2 Glass Panes, the tier part, 2 Polished Stone Slabs, Redstone: 16 | 7 | A 2 px strip with a flowing line. Floors, walls, ceilings; strips on the same face join. No collision |
+
+## Trophy Pedestal
+
+Recipe: the tier part over Chiseled Stone over 3 Polished Stone Slabs. Shows one item floating over its top: use it with an item to put one in, with an empty hand to take it back. Breaking it drops the item. A comparator reads 15 while it holds something. Light 7.

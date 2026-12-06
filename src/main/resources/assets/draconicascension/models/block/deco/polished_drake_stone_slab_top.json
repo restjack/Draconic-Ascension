@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "draconicascension:block/deco/polished_drake",
+    "top": "draconicascension:block/deco/polished_drake",
+    "side": "draconicascension:block/deco/polished_drake"
+  }
+}

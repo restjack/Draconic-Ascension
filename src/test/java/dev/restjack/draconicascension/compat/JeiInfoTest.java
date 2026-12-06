@@ -47,6 +47,9 @@ class JeiInfoTest {
         assertEquals("soulbound", JeiInfo.family("item_wyvern_soulbound"));
         assertEquals("drake_gear", JeiInfo.family("drake_chestpiece"));
         assertEquals("rift_meter", JeiInfo.family("rift_meter"));
+        assertEquals("deco_stone", JeiInfo.family("polished_wyvern_stone_slab"));
+        assertEquals("deco_stone", JeiInfo.family("chaotic_stone_brick_stairs"));
+        assertEquals("crystal_fence_gate", JeiInfo.family("drake_crystal_fence_gate"));
         assertNull(JeiInfo.family("fusion_conductor"));
     }
 }
