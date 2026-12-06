@@ -683,7 +683,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     public void readExtraNBT(CompoundTag tag) {
         super.readExtraNBT(tag);
         tag.getCompound("mg").ifPresent(t -> {
-            long e = Math.max(0, t.getLongOr("e", 0L)); // saved since 1.8.3; older saves had none (the OP was lost)
+            long e = Math.max(0, t.getLongOr("e", 0L)); // saved since 1.9.0; older saves had none (the OP was lost)
             opStorage.setCapacity(Math.max(tuning().buffer()[tier], e));
             opStorage.modifyEnergyStored(e - opStorage.getOPStored());
             xp = Math.max(0, t.getIntOr("xp", 0));

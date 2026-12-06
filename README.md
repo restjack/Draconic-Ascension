@@ -345,6 +345,42 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
+- **1.9.0** (unreleased: release date to come)
+  - Players need CodeChicken Lib `4.7.0+26.1.2-port.3` (from the Draconic Evolution fork's `release/1.8.0` build), not
+    only the server: Brandon's Core `port.6` sends its sound and entity packets in a form only `port.3` reads, so with
+    `port.2` no Draconic sounds play. Draconic Evolution `3.1.4-unofficial-1.43` and Brandon's Core `port.6` as in
+    1.8.0. New blocks and items: the server and every player update together.
+  - **Vaults are on by default** (`riftVault` in `[features]` of `config/draconicascension-common.toml`; set it to
+    `false` to hide them). Tested in game.
+  - New: **Rift Tablet** (Drake to Chaotic): 3 / 6 / 12 / 24 paired vault channels, 2M / 8M / 32M / 128M OP, reach 256
+    blocks / 1,024 blocks / its dimension / any dimension; pairing is free, an open costs 20,000 OP (x4 into another
+    dimension). Right-click reopens the last vault, sneak + right-click lists; Alt+V toggles the list and the remote
+    screen; works from a Curios charm slot. Pairs are kept in `rift_tablet.dat`, with `/rift vault tablets` and
+    `/rift vault tablet restore` for ops.
+  - New: **Rift Terminal**, a wall panel listing your, your team's and Public channels with a vault in its dimension;
+    100 OP/t from cable power per open screen. New: **Remote Range card**, so any paired tablet reaches that channel
+    from anywhere. Server config section `[riftVault.remote]`.
+  - The tablet and terminal list (design A): search, sort, All / Public / Team / Personal filter with counts, Pinned /
+    Recent / Channels / Lost sections, rows with tier stripe, colour keys, fill bar and distance, rename and unpair on
+    hover (unpair takes two clicks), a right-click menu, and a message for every click. Fits the 320x240 screen with
+    no cut text.
+  - 13 Vault quests, GuideME and Patchouli pages and JEI info pages for the tablet, terminal and card.
+  - Vault screen: the Light theme switch is gone (always light), no gap on the Screen card, 6 px settings scrollbar.
+  - Fixed: the Vault's lid flickered (z-fighting) where it meets the base, on every tier, single and double.
+  - Compact Generator, Chaos Summoning Crystal (Guardian respawn), Celestial Manipulator tiers, Mob Grinder tiers and
+    Drake gear are finished to 90% (only the art in issue #70 and the multiplayer server test are left):
+    - Fixed: a placed Mob Grinder lost its OP on a chunk unload or restart (older saves start at 0 OP).
+    - The Celestial Manipulator config is now a server config (same file), so tooltips show the server's numbers.
+    - Fixed: the Chaos Summoning ritual loaded a chunk each tick if a crystal's chunk unloaded mid-ritual; it now stops.
+    - JEI's Compact Generator and Drake gear pages say their OP numbers are defaults (the tooltip shows the server's).
+    - Fixed: the Drake Chestpiece's armour numbers could be read half-built in single player.
+    - Fixed: a Mob Grinder config reload could run before the config was loaded.
+    - Drake gear has our own art: icons, bow drawing frames, and the held and worn 3D model skins (graphite and
+      Drake blue), made by `tools/make_drake_gear_art.py`. The old recoloured Wyvern icons are gone.
+  - Config path: NeoForge 26.1 keeps server configs in the instance's `config/` folder
+    (`config/draconicascension-*.toml`), not only in `<world>/serverconfig/` (a copy there still overrides it for that
+    world). The README and the five features' guide pages and config comments now say so.
+
 - **1.8.2** (2026-12-05)
   - The red "Hold the tablet, or wear it in a charm slot" hint is gone: pressing the key left of 1 or Alt+T / B / H
     without a tablet held or worn does nothing (other mods use those keys).
@@ -587,14 +623,16 @@ allow anyone to upload its jars (or Brandon's Core's) publicly, so build them yo
 command and builds all three jars:
 
 1. Install Git, Python 3.8+ and a JDK 25.
-2. `git clone -b release/1.7.1 https://github.com/restjack/Draconic-Evolution.git`
+2. `git clone -b release/1.8.0 https://github.com/restjack/Draconic-Evolution.git`
 3. In that folder: `python gradle/build-port.py assemble`
-4. Take `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.42.jar` from `.gradle/port-work/Draconic-Evolution/build/libs`,
-   and `BrandonsCore-3.2.1+26.1.2-port.5.jar` and `codechickenlib-4.7.0+26.1.2-port.2.jar` from `.gradle/port-work/deps`.
+4. Take `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.43.jar` from `.gradle/port-work/Draconic-Evolution/build/libs`,
+   and `BrandonsCore-3.2.1+26.1.2-port.6.jar` and `codechickenlib-4.7.0+26.1.2-port.3.jar` from `.gradle/port-work/deps`.
 
-The fork's [README](https://github.com/restjack/Draconic-Evolution/tree/eli/upstream-fixes#building-incl-windows-traps)
-lists the Windows traps. CodeChicken Lib (LGPL) can also be downloaded ready-made from
-[its release](https://github.com/restjack/CodeChickenLib/releases/tag/v4.7.0%2B26.1.2-port.2). Sharing the built jars
+Players need CodeChicken Lib `port.3` too, not only the server: with `port.2` no Draconic sounds play. The fork's
+[README](https://github.com/restjack/Draconic-Evolution/tree/release/1.8.0#building-incl-windows-traps)
+lists the Windows traps. CodeChicken Lib (LGPL) has a ready-made download on
+[its releases page](https://github.com/restjack/CodeChickenLib/releases), but that is still `port.2`; use the
+`port.3` jar from the build until `port.3` is uploaded there. Sharing the built jars
 privately with your own modpack or server players is covered by brandon3055's modpack permission; don't upload them
 anywhere public.
 

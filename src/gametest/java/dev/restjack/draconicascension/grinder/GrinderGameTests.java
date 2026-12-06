@@ -7,7 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 
 import java.util.List;
 
-/** Mob Grinder save checks (1.8.3). */
+/** Mob Grinder save checks (1.9.0). */
 public final class GrinderGameTests {
     private GrinderGameTests() {}
 
@@ -15,7 +15,7 @@ public final class GrinderGameTests {
         return List.of(new DAGameTests.Test("grinder_keeps_op_in_world_save", DAGameTests.AIR_5x4x5, 40, GrinderGameTests::keepsOp));
     }
 
-    /** A placed grinder's OP goes into its world save and comes back (before 1.8.3 it was lost on reload). */
+    /** A placed grinder's OP goes into its world save and comes back (before 1.9.0 it was lost on reload). */
     static void keepsOp(GameTestHelper helper) {
         BlockPos a = new BlockPos(1, 1, 1), b = new BlockPos(3, 1, 3);
         helper.setBlock(a, MobGrinders.BLOCK_LIST.getFirst().get());
