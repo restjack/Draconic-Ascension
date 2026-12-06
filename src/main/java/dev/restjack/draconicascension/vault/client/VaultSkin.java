@@ -111,9 +111,20 @@ public final class VaultSkin {
         chest(r, x + b, y + b, w - 2 * b, h - 2 * b, 8, 8, 1, 1);
     }
 
-    /** The window's plain middle, to paint over a seam. */
-    public static void middle(GuiRender r, double x, double y, double w, double h) {
-        chest(r, x, y, w, h, 8, 8, 1, 1);
+    /**
+     * Joins a narrower panel under a wider one: opens the wider panel's bottom border over the narrow one and draws the
+     * two inner (concave) corners in vanilla's frame colours (1 px black, 2 px light on the left, 2 px shadow on the
+     * right). {@code left}/{@code right} are the narrow panel's outer edges, {@code top} the wide panel's bottom.
+     */
+    public static void seam(GuiRender r, double left, double top, double right) {
+        int light = 0xFFFFFFFF, shadow = 0xFF555555, black = 0xFF000000, mid = 0xFFC6C6C6;
+        chest(r, left + 3, top - 3, right - left - 6, 3, 8, 8, 1, 1);
+        // left: the wide panel's shadow stops short, its black line turns down into the narrow panel's left edge
+        r.rect(left + 1, top - 3, 2, 2, mid);
+        r.rect(left + 1, top - 1, 2, 1, light);
+        // right: the shadow rows turn down into the narrow panel's right shadow, the black line into its edge
+        r.rect(right - 3, top - 1, 2, 1, shadow);
+        r.rect(right - 1, top - 1, 1, 1, black);
     }
 
     /** An inset panel (settings cards, the crafting panel): vanilla's slot bevel, dark top-left and light bottom-right. */

@@ -563,6 +563,9 @@ def main(out):
     }
     for name, art in ICONS.items():
         parts["icon_" + name] = icon(art)
+    # the button icons are drawn at 24x24 by make_vault_icons.py
+    for name in ("settings", "sort", "fill", "deposit", "restock", "pin", "search"):
+        parts.pop("icon_" + name, None)
     for name, im in parts.items():
         im.save(os.path.join(out, name + ".png"))
     print(len(parts), "textures in", out)
