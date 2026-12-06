@@ -376,7 +376,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     // ------------------------------------------------------------------ text
 
     MutableComponent tierTitle() {
-        return tr("tier_title", RiftVaults.tierName(tier()));
+        MutableComponent t = tr("tier_title", RiftVaults.tierName(tier()));
+        return view().doubled() ? t.append(tr("tier_title.double")) : t;
     }
 
     /** The channel's name when it has one and the player shows names in the title, else null. */
@@ -402,7 +403,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
     Component fillLine() {
         VaultMenu.View v = view();
-        return tr("fill.bar", v.used(), v.slots(), VaultLogic.num(64L * menu.multiplier), menu.multiplier, VaultLogic.fillText(v.used(), v.slots()));
+        return tr(v.mult() > 1 ? "fill.bar" : "fill.bar.no_card", v.used(), v.slots(), VaultLogic.num(64L * v.mult()), VaultLogic.num(v.mult()),
+                VaultLogic.fillText(v.used(), v.slots()));
     }
 
     // ------------------------------------------------------------------ parts

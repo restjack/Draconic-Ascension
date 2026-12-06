@@ -46,10 +46,12 @@ final class VaultSettingsPage {
     private final Frame frame;
     private final GuiScrolling scroll;
     private final Cards cards;
-    private final GuiTextField nameField, chipField;
-    private String nameText = "", chipText = "";
-    private double nameX, nameY, nameW, chipX, chipY, chipW;
-    private boolean chipShown;
+    private final GuiTextField nameField, chipField, voidChipField;
+    private String nameText = "", chipText = "", voidChipText = "";
+    private double nameX, nameY, nameW, chipX, chipY, chipW, vChipX, vChipY, vChipW;
+    private boolean chipShown, voidChipShown;
+    /** The card socket whose panel is open (run 2g), or -1. */
+    private int cardOpen = -1;
     /** The filter's 18 boxes as last drawn (absolute), for JEI's drag targets. */
     private final List<double[]> filterBoxes = new ArrayList<>();
     private long resetAsked;
@@ -80,6 +82,26 @@ final class VaultSettingsPage {
         chipField = field(cards, () -> chipX, () -> chipY, () -> chipW, VaultFilter.CHIP_MAX, () -> chipText, v -> chipText = v, "chip.hint");
         chipField.setEnterPressed(this::sendChip);
         chipField.setEnabled(() -> s.controls() && chipShown);
+        voidChipField = field(cards, () -> vChipX, () -> vChipY, () -> vChipW, VaultFilter.CHIP_MAX, () -> voidChipText, v -> voidChipText = v, "void.chip.hint");
+        voidChipField.setEnterPressed(this::sendVoidChip);
+        voidChipField.setEnabled(() -> s.controls() && voidChipShown);
+    }
+
+    /** A card change (run 2g): op, socket, two small numbers and a text. */
+    private void sendCard(int op, int socket, int x, int y, String text) {
+        s.menu.sendPacketToServer(VaultMenu.PKT_CARD, b -> b.writeByte(op).writeByte(socket).writeByte(x).writeByte(y).writeUtf(text, 256));
+    }
+
+    private void sendVoidChip() {
+        String raw = voidChipText.trim();
+        String c = VaultFilter.chip(raw);
+        if (c == null) {
+            s.show(Component.translatable("vault.draconicascension.msg.chip_bad", raw));
+            return;
+        }
+        sendCard(VaultMenu.C_VOID_CHIP, cardOpen, 0, 0, c);
+        voidChipText = "";
+        s.show(tr("chip.sent", c));
     }
 
     private static GuiTextField field(GuiElement<?> parent, Supplier<Double> x, Supplier<Double> y, Supplier<Double> w, int max,
@@ -105,10 +127,15 @@ final class VaultSettingsPage {
         return out;
     }
 
-    /** A JEI drag dropped an item on filter box {@code index}. */
+    /** A JEI drag dropped an item on filter box {@code index} (100 and up: the open Void card's boxes). */
     void dropOnFilter(int index, ItemStack stack) {
         if (stack.isEmpty()) return;
         String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        if (index >= 100) {
+            sendCard(VaultMenu.C_VOID_ID, cardOpen, index - 100, 0, id);
+            s.show(tr("filter.adding", stack.getHoverName()));
+            return;
+        }
         s.menu.sendPacketToServer(VaultMenu.PKT_FILTER, b -> b.writeByte(VaultMenu.F_ID).writeByte(index).writeUtf(id, 256));
         s.show(tr("filter.adding", stack.getHoverName()));
     }
@@ -212,12 +239,14 @@ final class VaultSettingsPage {
             this.r = r;
             filterBoxes.clear();
             chipShown = false;
+            voidChipShown = false;
             cy = y + 2;
             if (!s.controls()) remoteCard(x, w);
             else channelCard(x, w);
             screenCard(x, w);
             if (s.controls()) {
                 automationCard(x, w);
+                cardsCard(x, w);
                 filterCard(x, w);
             }
             vaultsCard(x, w);
@@ -359,20 +388,28 @@ final class VaultSettingsPage {
             int noteLines = lines(r.font(), tr("auto.note"), (int) w - 14);
             double top = card(x, w, 18 + VaultIso.SIZE + 2 + noteLines * 10 + 4, "card.automation");
             double ix = x + 7, iy = top + 16;
-            // the drawing
-            r.texRect(VaultSkin.tex("iso_single"), ix + VaultIso.BOX_X, iy + VaultIso.BOX_Y, VaultIso.BOX, VaultIso.BOX);
-            r.texRect(VaultSkin.tex("iso_single_edge"), ix + VaultIso.BOX_X, iy + VaultIso.BOX_Y, VaultIso.BOX, VaultIso.BOX,
-                    VaultSkin.alpha(VaultSkin.accent(s.tier()), s.tier() == VaultLogic.CHAOTIC ? 255 : 210));
+            // the drawing: one long box with a dashed seam for a double vault (run 2g); one setting covers both halves
+            boolean dbl = isDouble();
+            double hw = dbl ? VaultIso.DOUBLE : VaultIso.SINGLE;
+            int edge = VaultSkin.alpha(VaultSkin.accent(s.tier()), s.tier() == VaultLogic.CHAOTIC ? 255 : 210);
+            if (dbl) {
+                r.texRect(VaultSkin.tex("iso_double"), ix + VaultIso.DOUBLE_X, iy + VaultIso.DOUBLE_Y, VaultIso.DOUBLE_W, VaultIso.DOUBLE_H);
+                r.texRect(VaultSkin.tex("iso_double_edge"), ix + VaultIso.DOUBLE_X, iy + VaultIso.DOUBLE_Y, VaultIso.DOUBLE_W, VaultIso.DOUBLE_H, edge);
+                r.drawString(tr("auto.double").getString(), ix, iy - 2, VaultSkin.dim(), false);
+            } else {
+                r.texRect(VaultSkin.tex("iso_single"), ix + VaultIso.BOX_X, iy + VaultIso.BOX_Y, VaultIso.BOX, VaultIso.BOX);
+                r.texRect(VaultSkin.tex("iso_single_edge"), ix + VaultIso.BOX_X, iy + VaultIso.BOX_Y, VaultIso.BOX, VaultIso.BOX, edge);
+            }
             for (int pass = 0; pass < 2; pass++)
                 for (int rel = 0; rel < VaultSides.COUNT; rel++)
-                    if (VaultSides.hidden(rel) == (pass == 0)) arrow(ix, iy, rel, v.sides()[rel]);
+                    if (VaultSides.hidden(rel) == (pass == 0)) arrow(ix, iy, rel, v.sides()[rel], hw);
             hit(ix, iy, VaultIso.SIZE, VaultIso.SIZE, () -> {
-                int rel = VaultIso.pick(mx - ix, my - iy);
+                int rel = VaultIso.pick(mx - ix, my - iy, hw);
                 if (rel < 0) return List.of(tr("auto.drawing"), tr("auto.drawing.info").withStyle(ChatFormatting.GRAY));
                 return List.of(tr("side", sideName(rel), compass(rel)), modeName(v.sides()[rel], false).copy().withStyle(ChatFormatting.GOLD),
                         tr("side.info").withStyle(ChatFormatting.GRAY), tr("cycle").withStyle(ChatFormatting.DARK_GRAY));
             }, b -> {
-                int rel = VaultIso.pick(mx - ix, my - iy);
+                int rel = VaultIso.pick(mx - ix, my - iy, hw);
                 if (rel < 0) s.show(tr("auto.pick_side"));
                 else sendSide(rel, b == 1);
             });
@@ -405,8 +442,8 @@ final class VaultSettingsPage {
         }
 
         /** One side's arrow: In points into the vault, Out away, Both both ways, Off a cross. Hidden sides are dashed. */
-        private void arrow(double ox, double oy, int rel, int mode) {
-            double[] a = VaultIso.arrow(rel), n = VaultIso.normal(rel), l = VaultIso.label(rel);
+        private void arrow(double ox, double oy, int rel, int mode, double hw) {
+            double[] a = VaultIso.arrow(rel, hw), n = VaultIso.normal(rel), l = VaultIso.label(rel, hw);
             int col = VaultSkin.MODE[VaultLogic.mode(mode)];
             boolean dashed = VaultSides.hidden(rel);
             if (mode == VaultLogic.OFF) {
@@ -438,6 +475,306 @@ final class VaultSettingsPage {
                 double cx = x - dx * t, cy = y - dy * t;
                 for (double sdev = -half; sdev <= half; sdev += 0.75) r.rect(cx + px * sdev - 0.5, cy + py * sdev - 0.5, 1.2, 1.2, col);
             }
+        }
+
+        // -------------------------------------------------------------- run 2g: Upgrade cards
+
+        /**
+         * Settings > Upgrade cards: the channel's card slots (shared by every vault on it). Click an empty socket holding a
+         * card to put it in; click a card to open its panel (setup, Take out, Close). Public channels hold none.
+         */
+        private void cardsCard(double x, double w) {
+            VaultMenu.Cards c = s.menu.cards;
+            VaultMenu.View v = s.view();
+            boolean pub = v.scopeEnum() == VaultKey.Scope.PUBLIC;
+            if (cardOpen >= 0 && c.card(cardOpen).isEmpty()) cardOpen = -1;
+            Component hint = pub ? tr("cards.public") : tr("cards.info", c.sockets(), VaultLogic.MAX_CARDS, dev.restjack.draconicascension.vault.RiftVaults.tierName(s.tier()));
+            double hx = x + 7 + VaultLogic.MAX_CARDS * 26 + 4;
+            int hintLines = lines(r.font(), hint, (int) (x + w - 7 - hx));
+            double row = Math.max(26, hintLines * 10 + 4);
+            double panelH = cardOpen >= 0 ? panelHeight(c.card(cardOpen), w) : 0;
+            double top = card(x, w, 18 + row + (panelH > 0 ? panelH + 4 : 0) + 4, "card.cards");
+            double y = top + 18;
+            for (int i = 0; i < VaultLogic.MAX_CARDS; i++) {
+                int socket = i;
+                double sx = x + 7 + i * 26;
+                boolean locked = pub || i >= c.sockets();
+                ItemStack card = c.card(i);
+                // vanilla style (Eli, 2026-12-05): an inset bevel; a slot this channel lacks gets a red bar
+                VaultSkin.plate(r, sx, y, 22, 22);
+                r.texRect(VaultSkin.slot(), sx + 2, y + 2, 18, 18);
+                if (locked && card.isEmpty()) for (int d = 3; d < 19; d++) r.rect(sx + d, y + 21 - d, 2, 1, 0xC0A03030);
+                if (!card.isEmpty()) r.renderItem(card, sx + 3, y + 3);
+                if (cardOpen == i) r.borderRect(sx - 1, y - 1, 24, 24, 1, 0, VaultSkin.accent2(s.tier()));
+                else if (hover(sx, y, 22, 22)) r.rect(sx + 1, y + 1, 20, 20, 0x40FFFFFF);
+                hit(sx, y, 22, 22, () -> socketTip(socket, card, locked, pub), b -> socketClick(socket, card, locked, pub));
+            }
+            wrap(r, hint, hx, y + 2, (int) (x + w - 7 - hx), VaultSkin.dim(), hintLines);
+            if (panelH > 0) panel(x + 7, y + row + 4, w - 14, panelH, cardOpen, c.card(cardOpen));
+        }
+
+        private List<Component> socketTip(int socket, ItemStack card, boolean locked, boolean pub) {
+            List<Component> l = new ArrayList<>();
+            if (!card.isEmpty()) {
+                l.add(card.getHoverName());
+                l.add(tr("cards.open").withStyle(ChatFormatting.GRAY));
+            } else if (pub) {
+                l.add(tr("cards.socket"));
+                l.add(tr("cards.public").withStyle(ChatFormatting.GRAY));
+            } else if (locked) {
+                l.add(tr("cards.socket"));
+                l.add(tr("cards.locked", socket + 1).withStyle(ChatFormatting.GRAY));
+            } else {
+                l.add(tr("cards.socket"));
+                l.add(tr("cards.empty").withStyle(ChatFormatting.GRAY));
+            }
+            if (s.menu.cards.locked()[socket]) l.add(tr("cards.unreadable").withStyle(ChatFormatting.RED));
+            return l;
+        }
+
+        private void socketClick(int socket, ItemStack card, boolean locked, boolean pub) {
+            ItemStack carried = s.menu.getCarried();
+            if (!carried.isEmpty()) {
+                if (pub) {
+                    s.show(tr("cards.public"));
+                    return;
+                }
+                sendCard(VaultMenu.C_INSERT, socket, 0, 0, "");
+                s.show(tr("cards.inserting", carried.getHoverName()));
+                return;
+            }
+            if (card.isEmpty()) {
+                s.show(tr(locked ? "cards.locked" : "cards.empty", socket + 1));
+                return;
+            }
+            cardOpen = cardOpen == socket ? -1 : socket;
+            s.show(tr(cardOpen >= 0 ? "cards.opened" : "cards.closed", card.getHoverName()));
+        }
+
+        private double panelHeight(ItemStack card, double w) {
+            var c = dev.restjack.draconicascension.vault.VaultCardItem.card(card);
+            if (c == null) return 0;
+            return switch (c.kind()) {
+                case STACK, COMPACTING -> 18 + 2 * 10 + 6;
+                case PUSH_PULL -> 18 + 14 + 14 + 14 + 12 + 6;
+                case VOID -> 18 + 14 + 10 + 20 + 30 + 14 + 14 + 22 + 12 + 6;
+            };
+        }
+
+        /** The open card's panel: its name, Take out and Close, then its own setup. */
+        private void panel(double px, double py, double pw, double ph, int socket, ItemStack card) {
+            var c = dev.restjack.draconicascension.vault.VaultCardItem.card(card);
+            if (c == null) return;
+            r.rect(px, py, pw, ph, VaultSkin.light() ? 0x30000000 : 0x50000000);
+            r.borderRect(px, py, pw, ph, 1, 0, VaultSkin.alpha(VaultSkin.accent(s.tier()), 0x90));
+            r.drawString(fit(r.font(), card.getHoverName().getString(), (int) pw - 120), px + 5, py + 4, VaultSkin.accent2(s.tier()), false);
+            double cw = r.font().width(tr("cards.close")) + 10;
+            pill(px + pw - 4 - cw, py + 3, tr("cards.close"), true, false, () -> List.of(tr("cards.close")), b -> {
+                cardOpen = -1;
+                s.show(tr("cards.closed", card.getHoverName()));
+            });
+            double tw = r.font().width(tr("cards.take")) + 10;
+            pill(px + pw - 8 - cw - tw, py + 3, tr("cards.take"), true, false,
+                    () -> List.of(tr("cards.take"), tr("cards.take.info").withStyle(ChatFormatting.GRAY)), b -> {
+                        sendCard(VaultMenu.C_TAKE, socket, 0, 0, "");
+                        s.show(tr("cards.taking", card.getHoverName()));
+                    });
+            double y = py + 18, kx = px + 5, iw = pw - 10;
+            switch (c.kind()) {
+                case STACK -> {
+                    int mult = s.view().mult();
+                    wrap(r, tr("cards.stack.info", VaultLogic.num(mult), VaultLogic.num(64L * mult)), kx, y, (int) iw, VaultSkin.dim(), 2);
+                }
+                case COMPACTING -> wrap(r, tr("cards.compacting.info"), kx, y, (int) iw, VaultSkin.dim(), 2);
+                case PUSH_PULL -> pushPanel(kx, y, iw, socket, card);
+                case VOID -> voidPanel(kx, y, iw, socket, card);
+            }
+        }
+
+        /** A small segmented control; returns its width. */
+        private double segments(double x, double y, Component[] names, int on, Supplier<List<Component>>[] tips, java.util.function.IntConsumer pick) {
+            double sx = x;
+            for (int i = 0; i < names.length; i++) {
+                int idx = i;
+                int sw = r.font().width(names[i]) + 10;
+                boolean hv = hover(sx, y, sw, 12);
+                r.dynamicTex(VaultSkin.tex(on == i ? "segment_on" : "segment"), (int) sx, (int) y, sw, 12, 3, 3, 3, 3,
+                        on == i ? VaultSkin.accent(s.tier()) : hv ? 0xFFC0C0C0 : 0xFFFFFFFF);
+                r.drawString(names[i].getString(), sx + 5, y + 2, on == i ? 0xFF111111 : 0xFFE8E8E8, false);
+                hit(sx, y, sw, 12, tips[i], b -> pick.accept(idx));
+                sx += sw;
+            }
+            return sx - x;
+        }
+
+        @SuppressWarnings("unchecked")
+        private void pushPanel(double kx, double y, double iw, int socket, ItemStack card) {
+            var set = dev.restjack.draconicascension.vault.VaultCardItem.pushSetup(card);
+            VaultMenu.Cards c = s.menu.cards;
+            label("push.works", kx, y);
+            double sx = kx + 60;
+            segments(sx, y, new Component[]{tr("push.here"), tr("push.every")}, set.everyVault() ? 1 : 0,
+                    new Supplier[]{() -> List.of(tr("push.here"), tr("push.here.info").withStyle(ChatFormatting.GRAY)),
+                            () -> List.of(tr("push.every"), tr("push.every.info").withStyle(ChatFormatting.GRAY))}, i -> {
+                        sendCard(VaultMenu.C_PP_EVERY, socket, i, 0, "");
+                        s.show(tr(i == 1 ? "push.every" : "push.here"));
+                    });
+            y += 14;
+            label("push.power", kx, y);
+            segments(sx, y, new Component[]{tr("push.power.rift"), tr("push.power.cable")}, set.power(),
+                    new Supplier[]{() -> List.of(tr("push.power.rift"), tr("push.power.rift.info").withStyle(ChatFormatting.GRAY)),
+                            () -> List.of(tr("push.power.cable"), tr("push.power.cable.info").withStyle(ChatFormatting.GRAY))}, i -> {
+                        sendCard(VaultMenu.C_PP_POWER, socket, i, 0, "");
+                        s.show(tr("push.power." + dev.restjack.draconicascension.vault.VaultPushPull.POWER_NAMES[i]));
+                    });
+            y += 14;
+            if (set.power() == dev.restjack.draconicascension.vault.VaultPushPull.RIFT) {
+                label("push.channel", kx, y);
+                String name = tr("push.channel.none").getString();
+                int at = -1;
+                for (int i = 0; i < c.power().size(); i++) if (c.power().get(i).id().equals(set.channel())) at = i;
+                if (at >= 0) name = c.power().get(at).name();
+                else if (set.channel() != null) name = tr("push.channel.other").getString();
+                int cur = at;
+                r.texRect(VaultSkin.tex("icon_power_rift"), sx, y, 12, 12);
+                pill(sx + 14, y, Component.literal(fit(r.font(), name, (int) (iw - 80))), true, false,
+                        () -> List.of(tr("push.channel"), tr("push.channel.info").withStyle(ChatFormatting.GRAY), tr("cycle").withStyle(ChatFormatting.DARK_GRAY)),
+                        b -> {
+                            List<VaultMenu.PowerChannel> l = c.power();
+                            boolean back = b == 1 || Minecraft.getInstance().hasShiftDown();
+                            // the list plus "none" at its end
+                            int n = l.size() + 1, i = cur < 0 ? l.size() : cur;
+                            int next = Math.floorMod(i + (back ? -1 : 1), n);
+                            String id = next < l.size() ? l.get(next).id().toString() : "";
+                            sendCard(VaultMenu.C_PP_CHANNEL, socket, 0, 0, id);
+                            s.show(next < l.size() ? tr("push.channel.sent", l.get(next).name()) : tr("push.channel.none"));
+                        });
+            } else {
+                r.texRect(VaultSkin.tex("icon_power_cable"), sx, y, 12, 12);
+                r.drawString(tr("push.cable.hint").getString(), sx + 14, y + 2, VaultSkin.dim(), false);
+            }
+            y += 14;
+            String state = !c.hereIsThis() ? tr("push.state.not_here").getString()
+                    : tr("push.state." + (c.pushState() == 2 ? "waiting" : c.pushState() == 1 ? "working" : "idle")).getString();
+            String power = tr("push.stored", VaultLogic.num(c.energy()), VaultLogic.num(c.energyMax())).getString();
+            r.drawString(fit(r.font(), power + " · " + state, (int) iw), kx, y + 2, c.pushState() == 2 ? VaultSkin.RED : VaultSkin.dim(), false);
+            hit(kx, y, iw, 12, () -> List.of(tr("push.stored", VaultLogic.num(c.energy()), VaultLogic.num(c.energyMax())),
+                    tr("push.cost").withStyle(ChatFormatting.GRAY)), b -> s.show(tr("push.cost")));
+        }
+
+        @SuppressWarnings("unchecked")
+        private void voidPanel(double kx, double y, double iw, int socket, ItemStack card) {
+            var set = dev.restjack.draconicascension.vault.VaultCardItem.voidSetup(card);
+            VaultMenu.Cards c = s.menu.cards;
+            label("void.when", kx, y);
+            double sx = kx + 60;
+            segments(sx, y, new Component[]{tr("void.always"), tr("void.when_full")}, set.mode(),
+                    new Supplier[]{() -> List.of(tr("void.always"), tr("void.always.info").withStyle(ChatFormatting.GRAY)),
+                            () -> List.of(tr("void.when_full"), tr("void.when_full.info").withStyle(ChatFormatting.GRAY))}, i -> {
+                        sendCard(VaultMenu.C_VOID_MODE, socket, i, 0, "");
+                        s.show(tr(i == 1 ? "void.when_full" : "void.always"));
+                    });
+            y += 14;
+            r.drawString(fit(r.font(), tr(set.mode() == 1 ? "void.when_full.info" : "void.always.info").getString(), (int) iw), kx, y, VaultSkin.dim(), false);
+            y += 10;
+            // 9 item boxes (click with an item, right-click clears; JEI drags here)
+            for (int i = 0; i < dev.restjack.draconicascension.vault.VaultVoid.ITEMS; i++) {
+                int idx = i;
+                double bx = kx + i * 18, by = y;
+                r.texRect(VaultSkin.slot(), bx, by, 18, 18);
+                boolean has = i < set.items().size();
+                if (has) r.renderItem(VaultItemIcons.stack(set.items().get(i)), bx + 1, by + 1);
+                if (hover(bx, by, 18, 18)) r.rect(bx + 1, by + 1, 16, 16, 0x50FFFFFF);
+                filterBoxes.add(new double[]{bx, by, 18, 18, 100 + i});
+                hit(bx, by, 18, 18, () -> has ? List.of(VaultMenu.itemName(set.items().get(idx)), tr("filter.box.remove").withStyle(ChatFormatting.GRAY))
+                        : List.of(tr("void.box"), tr("filter.box.info").withStyle(ChatFormatting.GRAY)), b -> {
+                    if (b == 1) {
+                        if (idx < set.items().size()) {
+                            sendCard(VaultMenu.C_VOID_REMOVE, socket, idx, 0, "");
+                            s.show(tr("filter.removing", VaultMenu.itemName(set.items().get(idx))));
+                        }
+                        return;
+                    }
+                    ItemStack carried = s.menu.getCarried();
+                    if (carried.isEmpty()) {
+                        s.show(Component.translatable("vault.draconicascension.msg.filter_hold"));
+                        return;
+                    }
+                    sendCard(VaultMenu.C_VOID_HELD, socket, Math.min(idx, set.items().size()), 0, "");
+                    s.show(tr("filter.adding", carried.getHoverName()));
+                });
+            }
+            y += 20;
+            // tag and mod chips, then the field to add one
+            double fx = kx;
+            for (int i = 0; i < set.chips().size() && i < 4; i++) {
+                String ch = set.chips().get(i);
+                int tw = r.font().width(ch) + 16, idx = i;
+                r.dynamicTex(VaultSkin.tex("chip"), (int) fx, (int) y, tw, 12, 3, 3, 3, 3);
+                r.drawString(ch, fx + 4, y + 2, 0xFFE8E8E8, false);
+                r.drawString("✕", fx + tw - 9, y + 2, hover(fx + tw - 10, y, 10, 12) ? 0xFFFF6060 : 0xFFB0B0B0, false);
+                hit(fx, y, tw, 12, () -> List.of(Component.literal(ch), tr("chip.remove").withStyle(ChatFormatting.DARK_GRAY)), b -> {
+                    sendCard(VaultMenu.C_VOID_UNCHIP, socket, idx, 0, "");
+                    s.show(tr("chip.removing", ch));
+                });
+                fx += tw + 3;
+                if (fx > kx + iw - 60) break;
+            }
+            double fw = Math.min(150, kx + iw - fx);
+            if (set.chips().size() < VaultFilter.CHIPS && fw >= 40) {
+                voidChipShown = true;
+                vChipX = fx - xMin();
+                vChipY = y - yMin();
+                vChipW = fw;
+                textBox(fx, y, fw);
+            }
+            y += 16;
+            if (set.chips().size() > 4) {
+                r.drawString(tr("void.more_chips", set.chips().size() - 4).getString(), kx, y - 2, VaultSkin.dim(), false);
+            }
+            y += 14 - 0;
+            // quick picks and the safety switch
+            double colW = iw / 2;
+            toggle(kx, y, colW, "void.unstackable", set::unstackable, () -> sendCard(VaultMenu.C_VOID_FLAG, socket, 0, set.unstackable() ? 0 : 1, ""));
+            toggle(kx + colW, y, colW, "void.damaged", set::damaged, () -> sendCard(VaultMenu.C_VOID_FLAG, socket, 1, set.damaged() ? 0 : 1, ""));
+            y += 13;
+            toggle(kx, y, iw, "void.keep_enchanted", set::keepEnchanted, () -> sendCard(VaultMenu.C_VOID_FLAG, socket, 2, set.keepEnchanted() ? 0 : 1, ""));
+            y += 14;
+            // Recently destroyed: the last 9, click to take one stack back
+            label("void.tray", kx, y);
+            double tx = kx + 80;
+            for (int i = 0; i < dev.restjack.draconicascension.vault.VaultVoid.TRAY; i++) {
+                int idx = i;
+                double bx = tx + i * 18;
+                if (bx + 18 > kx + iw) break;
+                r.texRect(VaultSkin.slot(), bx, y, 18, 18);
+                r.rect(bx + 1, y + 1, 16, 16, 0x30C03030); // the tray's slots are tinted red
+                ItemStack t = i < c.tray().size() ? c.tray().get(i) : ItemStack.EMPTY;
+                if (!t.isEmpty()) {
+                    r.renderItem(t, bx + 1, y + 1);
+                    if (t.getCount() > 1) {
+                        String n = t.getCount() > 999 ? VaultLogic.num(t.getCount() / 1000) + "k" : String.valueOf(t.getCount());
+                        r.drawString(n, bx + 17 - r.font().width(n), y + 9, 0xFFFFFFFF, true);
+                    }
+                }
+                hit(bx, y, 18, 18, () -> t.isEmpty() ? List.of(tr("void.tray"), tr("void.tray.info").withStyle(ChatFormatting.GRAY))
+                        : List.of(t.getHoverName().copy().append(" ×" + VaultLogic.num(t.getCount())), tr("void.tray.take").withStyle(ChatFormatting.GRAY)), b -> {
+                    if (t.isEmpty()) return;
+                    sendCard(VaultMenu.C_TRAY, socket, idx, 0, "");
+                    s.show(tr("void.tray.taking", t.getHoverName()));
+                });
+            }
+            y += 22;
+            r.drawString(fit(r.font(), tr("void.today", VaultLogic.num(c.destroyedToday())).getString() + " · " + tr("void.hand").getString(), (int) iw),
+                    kx, y, VaultSkin.dim(), false);
+        }
+
+        private boolean isDouble() {
+            var lvl = Minecraft.getInstance().level;
+            if (lvl == null || s.menu.pos == null) return false;
+            var st = lvl.getBlockState(s.menu.pos);
+            return st.hasProperty(dev.restjack.draconicascension.vault.VaultBlock.TYPE)
+                    && st.getValue(dev.restjack.draconicascension.vault.VaultBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE;
         }
 
         private void filterCard(double x, double w) {
