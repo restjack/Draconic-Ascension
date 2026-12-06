@@ -21,6 +21,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -64,6 +65,11 @@ public class VaultTile extends TileBCore implements IInteractTile {
     private long accessTick = -1;
     private boolean accessOk;
     private final VaultSideHandler[] handlers = new VaultSideHandler[7];
+    /** Run 2g: this vault's own power for the Push / Pull card (a cable or a Rift channel fills it). */
+    public final com.brandon3055.brandonscore.api.power.OPStorage energy;
+    private int pushTimer;
+    /** Push / Pull state for the screen: 0 idle (no card or not here), 1 working, 2 waiting for power. */
+    private int pushState;
 
     /** Block events for the look (run 2b). */
     static final int EV_LID = 1, EV_VIEWERS = 2, EV_BURST = 3, EV_REMOTE = 4;
@@ -79,6 +85,9 @@ public class VaultTile extends TileBCore implements IInteractTile {
         super(RiftVaults.TILE.get(), pos, state);
         tier = state.getBlock() instanceof VaultBlock b ? b.tier : VaultLogic.DRAKE;
         Arrays.fill(sides, VaultLogic.defaultMode(VaultKey.Scope.PERSONAL));
+        long cap = VaultConfig.tuning().push().store();
+        energy = new com.brandon3055.brandonscore.api.power.OPStorage(this, cap, cap, 0);
+        pushTimer = Math.floorMod(pos.hashCode(), 10);
     }
 
     public int tier() {
@@ -145,43 +154,230 @@ public class VaultTile extends TileBCore implements IInteractTile {
         attach();
     }
 
-    /** An Upgrade Kit replaced the block: take the old vault's settings and join the channel at the new tier. */
+    /**
+     * An Upgrade Kit replaced the block: take the old vault's settings and join the same colours at the new tier (run
+     * 2g: each tier is its own channel; the kit moves the items up separately, {@link VaultNetwork#moveUp}).
+     */
     void upgradedFrom(CompoundTag data) {
         readData(data, false);
+        if (key != null && key.tier() != tier) {
+            key = key.withTier(tier);
+            channelId = null;
+        }
         attach();
         afterChange();
     }
 
-    /** Server: find the channel (by id; by key if it is gone), take its current key, join it. */
+    /**
+     * Server: find the channel (by id; by key if it is gone), take its current key, join it. Run 2g: a vault always
+     * joins the channel of its own tier; when its saved channel is another tier's (a channel from before run 2g whose
+     * tier grew past this vault), it joins the same colours on its own tier instead, which starts empty.
+     */
     private void attach() {
         MinecraftServer s = server();
         if (s == null || key == null || isRemoved()) return;
         VaultData data = VaultNetwork.index(s);
         VaultData.Channel ch = channelId == null ? null : data.channel(channelId);
-        if (ch == null) ch = VaultNetwork.obtain(s, key, tier);
-        else if (!ch.key.equals(key)) key = ch.key; // re-keyed by an op while this vault was unloaded
+        if (ch == null) ch = VaultNetwork.obtain(s, key.withTier(tier));
+        else if (ch.key.tier() != tier) {
+            String m = member();
+            if (ch.members.contains(m)) VaultNetwork.leave(s, ch.id, m);
+            ch = VaultNetwork.obtain(s, ch.key.withTier(tier));
+        }
+        key = ch.key; // also when re-keyed by an op while this vault was unloaded
         if (attached && channelId != null && !channelId.equals(ch.id)) VaultNetwork.unloaded(this, channelId);
         channelId = ch.id;
         channelName = ch.name;
-        VaultNetwork.join(s, ch.id, member(), tier);
+        VaultNetwork.join(s, ch.id, member());
         VaultNetwork.loaded(this, ch.id);
+        if (getBlockState().hasProperty(VaultBlock.TYPE) && getBlockState().getValue(VaultBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE)
+            VaultNetwork.doubled(s, ch.id);
         attached = true;
         setChanged();
     }
 
-    /** Placed by a player: they own it. A fresh vault (no key on the item) starts on their Personal white channel. */
+    /**
+     * Placed by a player: they own it. A fresh vault (no key on the item) starts on their Personal white channel of its
+     * tier. Run 2g: a vault made by a fusion upgrade still carries the lower tier's key; it joins its own tier and the
+     * player is asked whether to move the lower channel's items up. A vault whose colours have items on a lower tier
+     * tells the player how to bring them. A vault placed beside its double partner takes the partner's side settings.
+     */
     void placedBy(@Nullable Player placer) {
         if (placer != null) {
             owner = placer.getUUID();
             ownerName = placer.getGameProfile().name();
         }
+        VaultData.Channel from = null;
         if (key == null) {
-            key = owner != null ? new VaultKey(VaultKey.Scope.PERSONAL, owner, 0, 0, 0) : VaultKey.ofPublic(0, 0, 0);
+            key = new VaultKey(owner != null ? VaultKey.Scope.PERSONAL : VaultKey.Scope.PUBLIC, owner, 0, 0, 0, tier);
             channelId = null;
             System.arraycopy(VaultSides.defaults(key.scope()), 0, sides, 0, VaultSides.COUNT);
+        } else if (key.tier() != tier) {
+            MinecraftServer s = server();
+            if (s != null && key.tier() < tier && channelId != null) from = VaultNetwork.index(s).channel(channelId);
+            key = key.withTier(tier);
+            channelId = null;
+        }
+        VaultTile partner = partner();
+        if (partner != null) {
+            System.arraycopy(partner.sides, 0, sides, 0, VaultSides.COUNT);
+            filter = partner.filter;
         }
         attach();
         afterChange();
+        if (placer instanceof ServerPlayer sp && key != null) {
+            if (from != null && from.key.sameColours(key)) VaultNetwork.requestUpgrade(sp, this, from, key, false, InteractionHand.MAIN_HAND, 0);
+            else VaultNetwork.lowerTierHint(sp, key);
+        }
+    }
+
+    // ------------------------------------------------------------------ run 2g: double vaults
+
+    /** The other half of a double vault (same channel, same facing, joined), or null. */
+    public @Nullable VaultTile partner() {
+        if (level == null) return null;
+        BlockState st = getBlockState();
+        if (!st.hasProperty(VaultBlock.TYPE) || st.getValue(VaultBlock.TYPE) == net.minecraft.world.level.block.state.properties.ChestType.SINGLE) return null;
+        BlockPos other = worldPosition.relative(VaultBlock.partnerDirection(st));
+        return level.getBlockEntity(other) instanceof VaultTile t && t != this ? t : null;
+    }
+
+    /** This half and its partner become single vaults (a re-key of one half). The channel keeps its doubled slots. */
+    private void splitDouble() {
+        if (level == null) return;
+        VaultTile p = partner();
+        BlockState st = getBlockState();
+        if (!st.hasProperty(VaultBlock.TYPE) || st.getValue(VaultBlock.TYPE) == net.minecraft.world.level.block.state.properties.ChestType.SINGLE) return;
+        level.setBlock(worldPosition, st.setValue(VaultBlock.TYPE, net.minecraft.world.level.block.state.properties.ChestType.SINGLE), Block.UPDATE_ALL);
+        if (p != null) level.setBlock(p.worldPosition, p.getBlockState().setValue(VaultBlock.TYPE, net.minecraft.world.level.block.state.properties.ChestType.SINGLE),
+                Block.UPDATE_ALL);
+    }
+
+    /** One set of side settings for the whole double (Eli, 2026-12-05): each half keeps a copy; a change copies it over. */
+    private void copyToPartner() {
+        VaultTile p = partner();
+        if (p == null) return;
+        if (!Arrays.equals(p.sides, sides) || !p.filter.equals(filter)) {
+            System.arraycopy(sides, 0, p.sides, 0, VaultSides.COUNT);
+            p.filter = filter;
+            p.afterChange();
+        }
+    }
+
+    /** Cards came in or out of the channel: pipes and cables look again (the power port), clients get the new state. */
+    void cardsChanged() {
+        afterChange();
+    }
+
+    // ------------------------------------------------------------------ run 2g: Push / Pull card
+
+    /** The power port cables see: only while the channel has a Push / Pull card set to Cable and it works here. */
+    public @Nullable com.brandon3055.brandonscore.api.power.OPStorage energyPort() {
+        if (level == null || level.isClientSide()) return null;
+        VaultPushPull.Setup s = pushSetup();
+        return s != null && s.power() == VaultPushPull.CABLE && VaultPushPull.works(s, member()) ? energy : null;
+    }
+
+    /** The channel's Push / Pull card's setup, or null when it has none (in a working socket). */
+    @Nullable VaultPushPull.Setup pushSetup() {
+        MinecraftServer s = server();
+        if (s == null || channelId == null) return null;
+        VaultData.Channel ch = VaultNetwork.index(s).channel(channelId);
+        VaultStorage st = VaultNetwork.storage(s, channelId);
+        if (ch == null || st == null) return null;
+        ItemStack card = st.activeCard(VaultCards.Kind.PUSH_PULL, VaultNetwork.sockets(ch));
+        return card.isEmpty() ? null : VaultCardItem.pushSetup(card);
+    }
+
+    /** 0 idle, 1 working, 2 waiting for power (for the card's panel). */
+    public int pushState() {
+        return pushState;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(level instanceof ServerLevel sl) || isRemoved()) return;
+        VaultConfig.PushPull cfg = VaultConfig.tuning().push();
+        if (++pushTimer < cfg.interval()) return;
+        pushTimer = 0;
+        VaultPushPull.Setup setup = pushSetup();
+        if (setup == null || !VaultPushPull.works(setup, member())) {
+            pushState = 0;
+            return;
+        }
+        VaultStorage st = storageForAutomation();
+        if (st == null || !st.mayClick()) return;
+        // a Rift channel tops the store up, at most the free space, with this vault's owner as the one who draws
+        long stored = energy.getOPStored(), max = energy.getMaxOPStored();
+        if (setup.power() == VaultPushPull.RIFT && setup.channel() != null && owner != null && stored < max) {
+            long got = dev.restjack.draconicascension.rift.api.RiftApi.channels().draw(setup.channel(), max - stored,
+                    new dev.restjack.draconicascension.rift.api.RiftApi.Access(owner, sl.dimension(), worldPosition,
+                            dev.restjack.draconicascension.rift.api.RiftApi.Purpose.BLOCK, tier, false), false);
+            if (got > 0) energy.modifyEnergyStored(got);
+        }
+        long upkeep = VaultPushPull.roundUpkeep(cfg.upkeep(), cfg.interval());
+        int budget = VaultPushPull.affordable(energy.getOPStored(), upkeep, cfg.perItem(), cfg.perSide() * 6);
+        if (budget <= 0) {
+            pushState = 2;
+            return;
+        }
+        int moved = 0;
+        for (Direction d : Direction.values()) {
+            if (budget - moved <= 0) break;
+            int mode = sideMode(d);
+            if (mode == VaultLogic.OFF) continue;
+            BlockPos at = worldPosition.relative(d);
+            if (sl.getBlockEntity(at) instanceof VaultTile other && java.util.Objects.equals(other.channelId, channelId)) continue;
+            ResourceHandler<ItemResource> target = sl.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, at, d.getOpposite());
+            if (target == null) continue;
+            ResourceHandler<ItemResource> mine = handler(d);
+            int side = Math.min(cfg.perSide(), budget - moved);
+            if (VaultLogic.mayExtract(mode)) side -= pushTo(st, mine, target, side);
+            if (VaultLogic.mayInsert(mode, true)) side -= pullFrom(mine, target, side);
+            moved += Math.min(cfg.perSide(), budget - moved) - side;
+        }
+        long cost = VaultPushPull.cost(upkeep, cfg.perItem(), moved);
+        if (cost > 0) energy.modifyEnergyStored(-Math.min(cost, energy.getOPStored()));
+        pushState = 1;
+    }
+
+    /** Up to {@code max} items from the channel (through this side, so pins and the side's mode count) into {@code target}. */
+    private static int pushTo(VaultStorage st, ResourceHandler<ItemResource> mine, ResourceHandler<ItemResource> target, int max) {
+        int done = 0;
+        for (ItemResource r : List.copyOf(st.unpinnedTotals().keySet())) {
+            if (done >= max) break;
+            done += transfer(mine, target, r, max - done);
+        }
+        return done;
+    }
+
+    /** Up to {@code max} items from {@code target} into the channel through this side (its filter and the Void card count). */
+    private static int pullFrom(ResourceHandler<ItemResource> mine, ResourceHandler<ItemResource> target, int max) {
+        int done = 0;
+        for (int i = 0; i < target.size() && done < max; i++) {
+            ItemResource r = target.getResource(i);
+            if (r.isEmpty() || target.getAmountAsLong(i) <= 0) continue;
+            done += transfer(target, mine, r, max - done);
+        }
+        return done;
+    }
+
+    /** Moves up to {@code max} of {@code r} from one handler to another: what really fits, all in one transaction. */
+    private static int transfer(ResourceHandler<ItemResource> from, ResourceHandler<ItemResource> to, ItemResource r, int max) {
+        int fits;
+        try (net.neoforged.neoforge.transfer.transaction.Transaction probe = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            int out = from.extract(r, max, probe);
+            fits = out <= 0 ? 0 : to.insert(r, out, probe);
+        }
+        if (fits <= 0) return 0;
+        try (net.neoforged.neoforge.transfer.transaction.Transaction tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            int out = from.extract(r, fits, tx);
+            int in = to.insert(r, out, tx);
+            if (in != out || out <= 0) return 0;
+            tx.commit();
+            return in;
+        }
     }
 
     @Override
@@ -193,6 +389,16 @@ public class VaultTile extends TileBCore implements IInteractTile {
             attached = false;
         }
         super.preRemoveSideEffects(pos, state);
+    }
+
+    /** An Upgrade Kit is about to replace this block (run 2g): leave the lower tier's channel now. */
+    void detachForUpgrade() {
+        MinecraftServer s = server();
+        if (s != null && attached && channelId != null) {
+            VaultNetwork.unloaded(this, channelId);
+            VaultNetwork.leave(s, channelId, member());
+            attached = false;
+        }
     }
 
     /** Server only (run 2d, audit finding 10): in singleplayer the client's copy must not touch the server's lists. */
@@ -218,6 +424,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
             return;
         }
         String m = member();
+        splitDouble(); // run 2g: a half that moves to another key leaves its double; both become single vaults
         if (channelId != null) {
             VaultNetwork.unloaded(this, channelId);
             VaultNetwork.leave(s, channelId, m);
@@ -225,14 +432,19 @@ public class VaultTile extends TileBCore implements IInteractTile {
         channelId = target.id;
         key = target.key;
         channelName = target.name;
-        VaultNetwork.join(s, target.id, m, tier);
+        VaultNetwork.join(s, target.id, m);
         VaultNetwork.loaded(this, target.id);
         attached = true;
         afterChange();
     }
 
-    /** An op re-keyed this vault's channel: follow it. */
+    /** An op re-keyed this vault's channel: follow it (to the same colours on this vault's own tier, when the op changed the tier). */
     void followChannel(VaultData.Channel ch) {
+        MinecraftServer s = server();
+        if (ch.key.tier() != tier && s != null) {
+            moveTo(VaultNetwork.obtain(s, ch.key.withTier(tier)));
+            return;
+        }
         key = ch.key;
         channelName = ch.name;
         afterChange();
@@ -312,10 +524,43 @@ public class VaultTile extends TileBCore implements IInteractTile {
         return filter.allows(id.toString(), id.getNamespace(), tags);
     }
 
+    /** Whether the channel has a working Void card that lists anything (pipes then see the void slot). */
+    boolean hasVoidCard() {
+        MinecraftServer s = server();
+        if (s == null || channelId == null) return false;
+        VaultData.Channel ch = VaultNetwork.index(s).channel(channelId);
+        VaultStorage st = VaultNetwork.storage(s, channelId);
+        if (ch == null || st == null) return false;
+        ItemStack card = st.activeCard(VaultCards.Kind.VOID, VaultNetwork.sockets(ch));
+        return !card.isEmpty() && !VaultCardItem.voidSetup(card).idle();
+    }
+
+    /**
+     * The channel's Void card setup when it lists this item (run 2g), else null. Pipes call this on every insert, so the
+     * card is looked up through the loaded storage only.
+     */
+    @Nullable VaultVoid.Setup voidFor(ItemResource r) {
+        MinecraftServer s = server();
+        if (s == null || channelId == null) return null;
+        VaultData.Channel ch = VaultNetwork.index(s).channel(channelId);
+        VaultStorage st = VaultNetwork.storage(s, channelId);
+        if (ch == null || st == null) return null;
+        ItemStack card = st.activeCard(VaultCards.Kind.VOID, VaultNetwork.sockets(ch));
+        if (card.isEmpty()) return null;
+        VaultVoid.Setup v = VaultCardItem.voidSetup(card);
+        if (v.idle()) return null;
+        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(r.getItem());
+        ItemStack one = r.toStack(1);
+        Iterable<String> tags = v.usesTags() ? r.typeHolder().tags().map(t -> t.location().toString()).toList() : List.of();
+        VaultVoid.Item it = new VaultVoid.Item(id.toString(), id.getNamespace(), tags, r.getMaxStackSize(), one.isDamaged(), one.isEnchanted());
+        return VaultVoid.listed(v, it) ? v : null;
+    }
+
     /** A new filter from the screen; the menu has checked rule A and access. Saved, sent, pipes look again. */
     void setFilter(VaultFilter f) {
         filter = f == null ? VaultFilter.EMPTY : f;
         afterChange();
+        copyToPartner();
     }
 
     /** Paste: sides and filter copied from another vault (never colours, scope or name). */
@@ -336,6 +581,8 @@ public class VaultTile extends TileBCore implements IInteractTile {
     /** Server: a screen was opened at this vault. The first one opens the lid, with the open sound and the rift whoosh. */
     void viewerOpened() {
         if (level == null || level.isClientSide() || isRemoved()) return;
+        VaultTile p = partner();
+        if (p != null) p.lidFollow(openers + 1);
         if (openers++ == 0) {
             level.playSound(null, worldPosition, RiftVaults.SOUND_OPEN.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.5F, 0.75F);
             level.playSound(null, worldPosition, RiftVaults.SOUND_WHOOSH.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.25F, 0.6F);
@@ -346,11 +593,18 @@ public class VaultTile extends TileBCore implements IInteractTile {
     /** Server: a screen opened here closed. The last one closes the lid, with a thunk and a soft crystal ring. */
     void viewerClosed() {
         if (level == null || level.isClientSide() || isRemoved() || openers <= 0) return;
+        VaultTile p = partner();
+        if (p != null) p.lidFollow(Math.max(p.openers, openers - 1));
         if (--openers == 0) {
             level.playSound(null, worldPosition, RiftVaults.SOUND_CLOSE.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.5F, 0.7F);
             level.playSound(null, worldPosition, RiftVaults.SOUND_CHIME.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.4F, 0.6F);
         }
         level.blockEvent(worldPosition, getBlockState().getBlock(), EV_LID, openers);
+    }
+
+    /** Server: a double's other half opened or closed its lid; this half's lid follows (its own screens still count). */
+    private void lidFollow(int n) {
+        if (level != null && !level.isClientSide() && !isRemoved()) level.blockEvent(worldPosition, getBlockState().getBlock(), EV_LID, Math.max(n, openers));
     }
 
     /** Server: how many screens are open on this vault's channel changed (the inlays pulse for the others). */
@@ -469,6 +723,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
                 if (a < 0 || a >= VaultSides.COUNT) return null;
                 sides[a] = VaultLogic.mode(b);
                 afterChange();
+                copyToPartner();
                 return Component.translatable(k + "side", Component.translatable("vault.draconicascension.side." + VaultSides.NAMES[a]),
                         Component.translatable("vault.draconicascension.mode." + VaultLogic.MODE_NAMES[sides[a]]));
             }
@@ -565,7 +820,9 @@ public class VaultTile extends TileBCore implements IInteractTile {
     }
 
     void readData(CompoundTag t, boolean fromItem) {
-        VaultKey k = VaultKey.parse(t.getStringOr("key", ""));
+        // run 2g: a key saved without a tier is this vault's own tier; a fusion-upgraded item keeps the lower tier's key
+        // until placedBy() sees it
+        VaultKey k = VaultKey.parse(t.getStringOr("key", ""), tier);
         if (k != null) key = k;
         channelId = uuid(t.getStringOr("channel", ""));
         VaultKey.Scope scope = key == null ? VaultKey.Scope.PERSONAL : key.scope();
@@ -632,12 +889,14 @@ public class VaultTile extends TileBCore implements IInteractTile {
     public void writeExtraNBT(CompoundTag tag) {
         super.writeExtraNBT(tag);
         tag.put("rv", data(false));
+        tag.put("rv_e", energy.serializeNBT());
     }
 
     @Override
     public void readExtraNBT(CompoundTag tag) {
         super.readExtraNBT(tag);
         tag.getCompound("rv").ifPresent(t -> readData(t, false));
+        tag.getCompound("rv_e").ifPresent(energy::deserializeNBT);
         // the look's live state, only ever in the update tag (never saved)
         if (level != null && level.isClientSide() && tag.contains("rv_live")) {
             int[] live = tag.getIntArray("rv_live").orElse(new int[2]);

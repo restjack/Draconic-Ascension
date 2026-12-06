@@ -39,7 +39,8 @@ final class VaultCommands {
                 .then(Commands.literal("move").then(Commands.argument("channel", StringArgumentType.string())
                         .then(Commands.argument("scope", StringArgumentType.word()).then(Commands.argument("owner", StringArgumentType.string())
                                 .then(Commands.argument("c1", StringArgumentType.word()).then(Commands.argument("c2", StringArgumentType.word())
-                                        .then(Commands.argument("c3", StringArgumentType.word()).executes(VaultCommands::move))))))))
+                                        .then(Commands.argument("c3", StringArgumentType.word()).executes(c -> move(c, null))
+                                                .then(Commands.argument("tier", StringArgumentType.word()).executes(c -> move(c, StringArgumentType.getString(c, "tier")))))))))))
                 .then(Commands.literal("recover").then(Commands.argument("channel", StringArgumentType.string()).executes(c -> recover(c, null))
                         .then(Commands.argument("player", EntityArgument.player()).executes(c -> recover(c, EntityArgument.getPlayer(c, "player"))))))));
     }
@@ -81,8 +82,8 @@ final class VaultCommands {
         return Component.literal("  [" + ch.shortId() + "] ").withStyle(ChatFormatting.DARK_GRAY)
                 .append(VaultNetwork.channelName(ch).withStyle(ChatFormatting.WHITE))
                 .append(Component.literal(" ").append(VaultNetwork.scopeName(ch.key.scope())).append(" " + owner + " ").withStyle(ChatFormatting.GRAY))
-                .append(VaultNetwork.colours(ch.key).withStyle(ChatFormatting.AQUA))
-                .append(Component.literal(" ").append(RiftVaults.tierName(ch.tier)).append(", " + VaultLogic.num(items(s, ch)) + " items, "
+                .append(VaultNetwork.tierColours(ch.key).withStyle(ChatFormatting.AQUA))
+                .append(Component.literal((ch.doubled ? " (double)" : "") + ", " + VaultLogic.num(items(s, ch)) + " items, "
                         + ch.members.size() + " vaults" + (VaultNetwork.broken(ch.id) ? ", LOCKED (file unreadable)" : "")).withStyle(ChatFormatting.GRAY));
     }
 
@@ -115,6 +116,13 @@ final class VaultCommands {
         VaultStorage st = VaultNetwork.storage(s, ch.id);
         if (st != null) ok(c, Component.translatable(K + "slots", st.usedSlots(), st.size(), VaultLogic.fillText(st.usedSlots(), st.size()), st.multiplier(),
                 VaultLogic.bytes(st.model().bytesUsed()), VaultLogic.bytes(st.model().channelLimit())).withStyle(ChatFormatting.GRAY));
+        if (st != null) {
+            List<String> cards = new ArrayList<>();
+            for (int i = 0; i < VaultLogic.MAX_CARDS; i++)
+                if (st.cardLocked(i)) cards.add("(unreadable)");
+                else if (!st.card(i).isEmpty()) cards.add(st.card(i).getHoverName().getString());
+            ok(c, Component.translatable(K + "cards_line", VaultNetwork.sockets(ch), cards.isEmpty() ? "-" : String.join(", ", cards)).withStyle(ChatFormatting.GRAY));
+        }
         for (String m : ch.members) ok(c, Component.literal("  vault at " + m).withStyle(ChatFormatting.DARK_GRAY));
         return 1;
     }
@@ -128,7 +136,8 @@ final class VaultCommands {
         return rows.size();
     }
 
-    private static int move(CommandContext<CommandSourceStack> c) {
+    /** Run 2g: the key carries the tier; without one the channel keeps its own. */
+    private static int move(CommandContext<CommandSourceStack> c, String tierArg) {
         MinecraftServer s = c.getSource().getServer();
         VaultData.Channel ch = find(data(c), StringArgumentType.getString(c, "channel"));
         if (ch == null) return fail(c, "unknown");
@@ -156,7 +165,14 @@ final class VaultCommands {
             col[i] = VaultLogic.colourId(StringArgumentType.getString(c, "c" + (i + 1)));
             if (col[i] < 0) return fail(c, "bad_colour", StringArgumentType.getString(c, "c" + (i + 1)));
         }
-        VaultKey to = new VaultKey(scope, owner, col[0], col[1], col[2]);
+        int tier = ch.key.tier();
+        if (tierArg != null) {
+            tier = VaultKey.tierId(tierArg);
+            if (tier < 0) return fail(c, "bad_tier", tierArg);
+        }
+        VaultKey to = new VaultKey(scope, owner, col[0], col[1], col[2], tier);
+        String why = VaultNetwork.moveRefusal(s, ch, to);
+        if (why != null) return fail(c, why, to.asString());
         if (!VaultNetwork.move(s, ch, to)) return fail(c, "key_used", to.asString());
         ok(c, Component.translatable(K + "moved", VaultNetwork.channelName(ch), to.asString()).withStyle(ChatFormatting.GREEN));
         return 1;
@@ -166,7 +182,7 @@ final class VaultCommands {
         VaultData.Channel ch = find(data(c), StringArgumentType.getString(c, "channel"));
         if (ch == null) return fail(c, "unknown");
         ServerPlayer p = target != null ? target : c.getSource().getPlayerOrException();
-        ItemStack stack = new ItemStack(RiftVaults.ITEMS.get(VaultLogic.DRAKE).get());
+        ItemStack stack = new ItemStack(RiftVaults.ITEMS.get(ch.key.tier()).get()); // run 2g: a vault of the channel's own tier
         CompoundTag t = new CompoundTag();
         t.putString("key", ch.key.asString());
         t.putString("channel", ch.id.toString());

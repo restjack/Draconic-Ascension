@@ -15,8 +15,6 @@ public final class VaultJeiBridge {
     public static volatile Supplier<String> getFilter;
     /** Sets JEI's search text, or null without JEI. */
     public static volatile Consumer<String> setFilter;
-    /** Debug: JEI's view of a screen (its box, exclusion areas, filter), or null without JEI. */
-    public static volatile java.util.function.Function<Object, String> describe;
 
     static String jeiText() {
         try {

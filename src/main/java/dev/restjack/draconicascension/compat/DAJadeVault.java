@@ -90,7 +90,7 @@ final class DAJadeVault {
             String name = t.getStringOr("name", "");
             // every line stays within JadeText.MAX_CHARS: Jade draws one row per line, and a wide one spills across the HUD
             tooltip.add(Component.translatable("jade.draconicascension.rift_vault.channel",
-                    name.isEmpty() ? VaultNetwork.colours(key) : Component.literal(JadeText.fit(name, VaultMenu.NAME_MAX))).withStyle(ChatFormatting.AQUA));
+                    name.isEmpty() ? VaultNetwork.tierColours(key) : Component.literal(JadeText.fit(name, VaultMenu.NAME_MAX))).withStyle(ChatFormatting.AQUA));
             String keyOwner = JadeText.fit(t.getStringOr("key_owner", ""), JadeText.NAME_CHARS);
             boolean showKeyOwner = key.scope() != VaultKey.Scope.PUBLIC && !keyOwner.isEmpty();
             MutableComponent keyLine = Component.translatable("jade.draconicascension.rift_vault.key", VaultNetwork.colours(key),
@@ -105,8 +105,7 @@ final class DAJadeVault {
                 tooltip.add(Component.translatable("jade.draconicascension.rift_vault.broken").withStyle(ChatFormatting.RED));
                 return;
             }
-            // the channel's size is its highest tier ever placed, which can be above this vault's own (the block name):
-            // say so on its own line, apart from the fill
+            // run 2g: the channel is this vault's own tier; the line gives its slots (doubled for a double) and stack card
             int used = t.getIntOr("used", 0), slots = t.getIntOr("slots", 0);
             tooltip.add(Component.translatable("jade.draconicascension.rift_vault.size", RiftVaults.tierName(t.getIntOr("tier", 0)), slots,
                     t.getIntOr("mult", 1)).withStyle(ChatFormatting.GOLD));

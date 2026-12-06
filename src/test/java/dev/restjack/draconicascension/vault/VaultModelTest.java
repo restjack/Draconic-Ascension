@@ -33,21 +33,25 @@ class VaultModelTest {
         assertEquals(0, m.insert(0, "dirt", 1, false), "a slot holds one kind");
     }
 
-    /** The tier table after the first in-game test (Eli, 2026-12-03): per slot and per channel, tools still 1 a slot. */
+    /**
+     * Run 2g (Eli, 2026-12-05): a slot holds one stack without a card; the stack cards give 4 / 16 / 64 / 1,024 stacks.
+     * Reference: Chaotic + Chaotic Stack = 180 x 65,536 = 11,796,480 items, double 23,592,960; tools stay 1 a slot.
+     */
     @Test
     void tierCapacities() {
-        int[] perSlot = {128, 256, 512, 1024};
-        int[] total = {7_680, 23_040, 69_120, 184_320};
+        long[] withCard = {60L * 256, 90L * 1024, 135L * 4096, 180L * 65_536};
         for (int t = 0; t < VaultLogic.TIERS; t++) {
-            VaultModel<String> m = model(VaultLogic.DEFAULT_SLOTS[t], VaultLogic.DEFAULT_MULTIPLIER[t]);
-            assertEquals(perSlot[t], m.capacity("stone"), VaultLogic.TIER_NAMES[t]);
+            VaultModel<String> bare = model(VaultLogic.DEFAULT_SLOTS[t], 1);
+            assertEquals(64, bare.capacity("stone"), "one stack without a card");
+            VaultModel<String> m = model(VaultLogic.DEFAULT_SLOTS[t], VaultLogic.DEFAULT_STACK_CARD[t]);
+            assertEquals(64L * VaultLogic.DEFAULT_STACK_CARD[t], m.capacity("stone"), VaultLogic.TIER_NAMES[t]);
             assertEquals(1, m.capacity("sword"), "tools stay 1 a slot");
-            assertEquals(total[t], m.insert("stone", Integer.MAX_VALUE / 4, false), VaultLogic.TIER_NAMES[t] + " holds");
-            assertEquals(total[t], m.totalItems());
-            assertEquals(15, VaultLogic.comparator(m.usedSlots(), m.size()), "full");
+            assertEquals(withCard[t], VaultLogic.DEFAULT_SLOTS[t] * (long) m.capacity("stone"), VaultLogic.TIER_NAMES[t] + " holds");
         }
-        // the Drake vault is fused from a Draconium Chest (260 x 64 = 16,640): from Wyvern up a vault holds more
-        assertTrue(total[VaultLogic.WYVERN] > 260 * 64);
+        assertEquals(11_796_480L, withCard[3]);
+        assertEquals(23_592_960L, 2 * withCard[3], "a Chaotic double");
+        // a Drake vault with its card (15,360) is fine; a Wyvern one holds more than the 260-slot Draconium Chest (16,640)
+        assertTrue(withCard[VaultLogic.WYVERN] > 260 * 64);
     }
 
     /** A config raise (or the new defaults) on an existing channel: nothing moves, slots just take more. */

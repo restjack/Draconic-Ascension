@@ -14,12 +14,16 @@ public final class VaultLogic {
     public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3, TIERS = 4;
     public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
     /**
-     * Default slots and stack multiplier per tier (Eli, 2026-12-03; multipliers raised after the first in-game test so
-     * Wyvern and up hold more than the 260-slot Draconium Chest the Drake vault is fused from): Drake 60 x2 (7,680
-     * items), Wyvern 90 x4 (23,040), Draconic 135 x8 (69,120), Chaotic 180 x16 (184,320).
+     * Default slots per tier (Eli, 2026-12-03). Run 2g: the tier sets slots and card slots; without a stack card a slot
+     * holds one stack. The per-tier stack multiplier is gone (upgrade cards replace it, docs/jobs/19-run-2f-2g.md).
      */
     public static final int[] DEFAULT_SLOTS = {60, 90, 135, 180};
-    public static final int[] DEFAULT_MULTIPLIER = {2, 4, 8, 16};
+    /** Card slots per tier (run 2g): Drake 1, Wyvern 2, Draconic 3, Chaotic 4. A double vault gets no extra. */
+    public static final int[] DEFAULT_CARD_SLOTS = {1, 2, 3, 4};
+    /** Stacks per slot with the Drake / Wyvern / Draconic / Chaotic Stack card (run 2g). */
+    public static final int[] DEFAULT_STACK_CARD = {4, 16, 64, 1024};
+    /** Most card slots any tier has (the screen's sockets and the channel file's list). */
+    public static final int MAX_CARDS = 4;
     /** Default data limits: 1 MB per channel, 64 KB per item. */
     public static final long DEFAULT_CHANNEL_BYTES = 1 << 20, DEFAULT_ITEM_BYTES = 64 << 10;
     /** Columns in the screen's grid; slot counts are whole rows of it. */
@@ -41,14 +45,16 @@ public final class VaultLogic {
         return Math.max(0, Math.min(TIERS - 1, t));
     }
 
-    /** A channel's slots: what it has stored (it never shrinks) or what its tier gives now, whichever is more. */
-    public static int effectiveSlots(int stored, int tier, int[] configSlots) {
-        return Math.max(Math.max(0, stored), configSlots[tier(tier)]);
+    /**
+     * A channel's slots: what it has stored (it never shrinks) or what its tier gives now, doubled for a double vault
+     * (run 2g: two vaults side by side; the doubling stays after one half is broken), whichever is more.
+     */
+    public static int effectiveSlots(int stored, int tier, int[] configSlots, boolean doubled) {
+        return Math.max(Math.max(0, stored), configSlots[tier(tier)] * (doubled ? 2 : 1));
     }
 
-    /** The tier a channel has after a vault of {@code vaultTier} joins it: the highest ever placed. */
-    public static int joinedTier(int channelTier, int vaultTier) {
-        return Math.max(tier(channelTier), tier(vaultTier));
+    public static int effectiveSlots(int stored, int tier, int[] configSlots) {
+        return effectiveSlots(stored, tier, configSlots, false);
     }
 
     // ------------------------------------------------------------------ side I/O
@@ -149,6 +155,8 @@ public final class VaultLogic {
         FILTER,
         /** Paste copied settings, or reset to defaults (sides and filter). */
         SETTINGS,
+        /** Put upgrade cards in or out, or change a card's setup (run 2g). */
+        CARDS,
         /** Become the owner of a Team vault whose owner left. */
         TAKE_OVER
     }
@@ -245,7 +253,8 @@ public final class VaultLogic {
 
     /**
      * The vault screen's grid, like Draconic's 260-slot chest: every slot on screen, no scrolling. {@code visibleRows}
-     * is below {@code rows} only when the window can't fit them at the current GUI scale; then it scrolls.
+     * is below {@code rows} when the window can't fit them at the current GUI scale, or (run 2g) when there are more
+     * than {@link #GRID_ROWS} rows (a double vault); then it scrolls.
      */
     public record Grid(int columns, int rows, int visibleRows) {
         public boolean scrolls() {
@@ -289,7 +298,8 @@ public final class VaultLogic {
     public static Grid grid(int slots, int maxColumns, int maxRows) {
         int cols = Math.max(MIN_COLUMNS, Math.min(columnsFor(slots), maxColumns));
         int rows = Math.max(1, rows(slots, cols));
-        int visible = Math.min(rows, Math.max(MIN_VISIBLE_ROWS, maxRows));
+        // run 2g: at most 10 rows show; a bigger channel (a double vault) scrolls instead of growing the window
+        int visible = Math.min(rows, Math.max(MIN_VISIBLE_ROWS, Math.min(GRID_ROWS, maxRows)));
         return new Grid(cols, rows, visible);
     }
 

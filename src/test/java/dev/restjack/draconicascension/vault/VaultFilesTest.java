@@ -40,7 +40,7 @@ class VaultFilesTest {
         for (String t : VaultLogic.TIER_NAMES) {
             String id = t + "_rift_vault";
             JsonObject bs = json("assets/draconicascension/blockstates/" + id + ".json");
-            assertEquals(4, bs.getAsJsonObject("variants").size(), id + ": a model per facing");
+            assertEquals(12, bs.getAsJsonObject("variants").size(), id + ": a model per facing and type (single, left, right)");
             assertTrue(read("assets/draconicascension/items/" + id + ".json").contains("block/rift_vault/" + t), id + " item model");
             String loot = read("data/draconicascension/loot_table/blocks/" + id + ".json");
             assertTrue(loot.contains("\"draconicascension:rift_vault_data\"") && loot.contains("copy_components"), id + ": loot keeps the key");
@@ -151,11 +151,38 @@ class VaultFilesTest {
             assertTrue(info.startsWith(Character.toUpperCase(tier.charAt(0)) + tier.substring(1) + " injectors"), result + ": " + info);
             assertTrue(info.contains(String.format(Locale.ROOT, "%,dM OP", r.get("totalEnergy").getAsLong() / 1_000_000)), result + ": " + info);
         }
-        assertEquals(4, fusion, "a fusion page per tier");
+        assertEquals(6, fusion, "a fusion page per vault tier, and the Draconic and Chaotic Stack cards");
         for (int i = 0; i < VaultLogic.TIERS; i++) {
             String slots = String.valueOf(VaultLogic.DEFAULT_SLOTS[i]);
-            assertTrue(md.contains("| " + slots + " | x" + VaultLogic.DEFAULT_MULTIPLIER[i] + " |"), "GuideME table row " + VaultLogic.TIER_NAMES[i]);
+            assertTrue(md.contains("| " + slots + " | " + VaultLogic.DEFAULT_CARD_SLOTS[i] + " |"), "GuideME table row " + VaultLogic.TIER_NAMES[i]);
             assertTrue(pages.toString().contains(slots), "Patchouli shows " + slots + " slots");
         }
+    }
+
+    /** Run 2g: every card has its item files and its recipe, behind the riftVault switch; stack cards chain up a tier. */
+    @Test
+    void cardFiles() throws Exception {
+        for (VaultCards.Card c : VaultCards.ALL) {
+            String n = c.itemName();
+            assertTrue(read("assets/draconicascension/items/" + n + ".json").contains("item/" + n), n + " item model");
+            json("assets/draconicascension/models/item/" + n + ".json");
+            String r = read(R + n + ".json");
+            assertTrue(r.contains("\"riftVault\"") && r.contains("draconicevolution"), n + ": behind the riftVault switch");
+            assertNotNull(VaultFilesTest.class.getClassLoader().getResource("assets/draconicascension/textures/item/" + n + ".png"), n + " texture");
+        }
+        // Drake and Wyvern crafted, Draconic and Chaotic by fusion; each stack card is an ingredient of the next
+        assertEquals("minecraft:crafting_shaped", json(R + "drake_stack_card.json").get("type").getAsString());
+        assertTrue(read(R + "wyvern_stack_card.json").contains("draconicascension:drake_stack_card"));
+        JsonObject dr = json(R + "draconic_stack_card.json"), ch = json(R + "chaotic_stack_card.json");
+        assertEquals("draconicascension:wyvern_stack_card", dr.get("catalyst").getAsString());
+        assertEquals("draconicascension:draconic_stack_card", ch.get("catalyst").getAsString());
+        assertEquals(OP[2], dr.get("totalEnergy").getAsLong(), "same OP as the Draconic kit");
+        assertEquals(OP[3], ch.get("totalEnergy").getAsLong(), "same OP as the Chaotic kit");
+        assertTrue(read(R + "void_card.json").contains("minecraft:lava_bucket"));
+        for (String t : VaultLogic.TIER_NAMES)
+            assertNotNull(VaultFilesTest.class.getClassLoader().getResource("assets/draconicascension/textures/block/rift_vault/" + t + "_double.png"),
+                    t + " double texture");
+        for (String g : new String[]{"iso_double", "iso_double_edge", "icon_power_rift", "icon_power_cable"})
+            assertNotNull(VaultFilesTest.class.getClassLoader().getResource("assets/draconicascension/textures/gui/rift_vault/" + g + ".png"), g);
     }
 }

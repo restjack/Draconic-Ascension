@@ -125,11 +125,13 @@ These replace the points above where they clash (the 2f/2g brief's "Decided" sec
 
 - **Per-tier channels** replace "one network for all tiers": the key becomes scope + 3 colours + tier, so Red/Red/Blue
   Drake and Red/Red/Blue Wyvern are different stores. Existing channels migrate to the tier they have now. Upgrading a
-  vault moves its channel's items and cards up a tier, after a confirm. *Planned for run 2g.*
+  vault moves its channel's items and cards up a tier, after a confirm. *Built in run 2g* (index version 2; a
+  non-Public channel with a slot over one stack got a free stack card of its tier).
 - **Upgrade cards** replace the per-tier stack multipliers (part 1 decision 2, x2 / x4 / x8 / x16) and their config:
-  the tier sets the slots and the card slots, a stack card sets the stack size. *Planned for run 2g.*
+  the tier sets the slots and the card slots, a stack card sets the stack size. *Built in run 2g* (Stack, Void,
+  Compacting and Push / Pull cards; Remote Range waits for part 2).
 - **Upgrades move into part 1** (`feat/rift-vault`) instead of part 3 (`feat/rift-vault-upgrades`). Part 3 keeps the
-  quests, the wiki and the later cards. *Cards planned for run 2g.*
+  quests, the wiki and the later cards. *Cards built in run 2g.*
 - **The filter is a vault setting**, not an upgrade: an Allow or Block list of 18 items plus tag and mod chips, in the
   settings page. *Built in run 2f* (the old insert whitelist reads back as an Allow list).
 - **The export switch is removed everywhere** (`Change.EXPORT`, `mayExtract`, Jade, lang, tests). The sides alone
@@ -140,10 +142,43 @@ These replace the points above where they clash (the 2f/2g brief's "Decided" sec
   layout when it is picked up and placed facing another way. *Built in run 2f.*
 - **No-sort marks are pins:** Sort leaves them alone and pipes never take from them. *Built in run 2f.*
 - **Rule A covers cards:** only a player who may change the vault's settings, at the vault itself, may move cards (a
-  Rift Tablet screen can't). *Planned for run 2g.*
-- **`/rift vault move` takes a tier.** *Planned for run 2g.*
+  Rift Tablet screen can't). *Built in run 2g.*
+- **`/rift vault move` takes a tier** (optional; without one the channel keeps its tier). *Built in run 2g.*
 - **An admin move to Public refuses or ejects cards** (Public channels can't hold cards); the same for any re-key of a
-  channel that holds cards. *Planned for run 2g.*
+  channel that holds cards. *Built in run 2g:* the move is refused while the channel holds cards the target
+  can't take (Public, fewer card slots, or a stack card above the new tier); take them out first.
+
+- **Double vaults** (run 2g): two vaults of the same tier, colours and scope side by side, facing the same way, join
+  (sneak-place doesn't); the channel's slots double for good; one set of sides; each half keeps its own inlays and
+  latch; an upgrade costs 2 kits. More than 10 rows scroll. *Built in run 2g.*
+- **Later (not in 2g):** Remote Range card (part 2), Level Emitter, Restock, Feeding, Smelting, Rift Tank and Alarm
+  cards, card tiers for other cards, small card icons next to the fill bar.
+
+## Screen redesign (Eli, 2026-12-05; branch `fix/vault-forged-look`, merged into `feat/rift-vault`)
+
+Replaces the 2f screen points above where they clash:
+
+- **Names:** the blocks are the Drake / Wyvern / Draconic / Chaotic **Vault** (ids keep `<tier>_rift_vault`); the kits
+  are Vault Upgrade Kits; the screen title is "%s Vault" (plus " · double"). "Rift" stays in the Rift Colour Key and the
+  Push / Pull card's "Rift channel" power.
+- **Layout (Sophisticated Storage style):** the header shows only the title; the grid under it (at most 10 rows, then a
+  scrollbar); the player 3x9 and hotbar centred at the bottom on a narrower lower panel joined under the top one, with
+  an "Inventory" label and the crafting 3x3 to their right. **No armour slots, offhand or player model.**
+- **Buttons:** one column on a tab past the panel's right edge: Settings, Sort, Fill, Deposit, Restock, Pin, Search
+  (button 6, counting from 0); Search opens its field in the header. While the settings page is open the tab shows
+  only the Settings button.
+- **Settings page** (restyled: light cards, vanilla buttons, title-case headings): **Storage** first (the fill bar; its
+  tooltip shows the slots, the per-slot limit and the stack card, or "no stack card"), then Channel (name, colours,
+  scope), Screen, Automation, **Upgrade cards** (with the Void and Push / Pull panels), Filter, Vaults on this channel.
+- **Colours on the settings page:** click a colour to open a 16-colour palette (Shift-click sets all three); nothing is
+  sent until **Apply**, which re-keys once (same tier; cards stay with their channel; a double splits, as with a colour
+  key); **Undo** drops the picks. The screen reopens on the settings page after the re-key.
+- **Who's viewing** is gone from the screen (the heads and the Screen switch); the client config field and the packet
+  stay.
+- **Upgrade cards stay on the settings page.** Eli decided against a left-side upgrade tab.
+- The window fits 960 x 540 (GUI scale 2 at 1080p) for every tier, single and double: at most 480 x 304 (a Draconic or
+  Chaotic double with the crafting 3x3). At GUI scale 4 the grid gets fewer columns and rows (the crafting 3x3's extra
+  10 px counted).
 
 ## Not decided yet (propose numbers in step 1)
 

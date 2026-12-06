@@ -72,7 +72,12 @@ public final class VaultGameTests {
                 new DAGameTests.Test("vault_data_limit_refuses", air, 100, VaultGameTests::dataLimit),
                 // run 2f
                 new DAGameTests.Test("vault_pipe_skips_pins", air, 400, VaultGameTests::pipeSkipsPins),
-                new DAGameTests.Test("vault_filter_tag", air, 600, VaultGameTests::filterTag));
+                new DAGameTests.Test("vault_filter_tag", air, 600, VaultGameTests::filterTag),
+                // run 2g
+                new DAGameTests.Test("vault_void_always", air, 1200, VaultGameTests::voidAlways),
+                new DAGameTests.Test("vault_void_when_full", air, 1200, VaultGameTests::voidWhenFull),
+                new DAGameTests.Test("vault_kit_upgrade_moves_items", air, 100, VaultGameTests::kitUpgrade),
+                new DAGameTests.Test("vault_push_pull_power", air, 400, VaultGameTests::pushPull));
     }
 
     // ------------------------------------------------------------------ helpers
@@ -727,6 +732,158 @@ public final class VaultGameTests {
                 .thenExecuteFor(40, () -> h.assertValueEqual(top.countItem(Items.COBBLESTONE), 8, "cobble held back by the allow list"))
                 .thenExecute(() -> t.setFilter(allowLogs.withBlock(true)))
                 .thenWaitUntil(() -> h.assertValueEqual(count(contents(st), cobble), 8L, "cobble in the vault (block list)"))
+                .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ run 2g: cards
+
+    /** A card item with its setup, straight into the channel's socket (the screen's rules are unit-tested). */
+    static void card(VaultStorage st, int socket, ItemStack card) {
+        st.setCard(socket, card);
+    }
+
+    static ItemStack voidCard(VaultVoid.Setup s) {
+        return VaultCardItem.withVoid(new ItemStack(RiftVaults.cardItem(VaultCards.Card.of(VaultCards.Kind.VOID))), s);
+    }
+
+    /**
+     * Void card, Always, listing cobblestone: a hopper above brings 16 cobble and 4 stone. The stone goes in, the cobble
+     * is destroyed as it comes (none is ever stored), lands in the Recently destroyed tray and counts as destroyed today.
+     * A hand insert of cobble (through the menu's path, the storage itself) is never destroyed.
+     */
+    static void voidAlways(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        BlockPos vaultPos = new BlockPos(2, 1, 2), topPos = vaultPos.above();
+        VaultTile t = placeFresh(h, p, vaultPos);
+        VaultStorage st = storage(h, t.channelId());
+        card(st, 0, voidCard(VaultVoid.Setup.DEFAULT.withItem(0, "minecraft:cobblestone")));
+        ItemResource cobble = ItemResource.of(Items.COBBLESTONE), stone = ItemResource.of(Items.STONE);
+        h.setBlock(topPos, Blocks.HOPPER);
+        HopperBlockEntity top = h.getBlockEntity(topPos, HopperBlockEntity.class);
+        top.setItem(0, new ItemStack(Items.COBBLESTONE, 16));
+        top.setItem(1, new ItemStack(Items.STONE, 4));
+        h.onEachTick(() -> h.assertValueEqual(count(contents(st), cobble), 0L, "cobble stored (Always never stores it)"));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(top.isEmpty(), "the hopper is not empty yet"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(count(contents(st), stone), 4L, "stone in the vault");
+                    h.assertValueEqual(st.destroyedToday(), 16L, "destroyed today");
+                    var e = st.tray.get(0);
+                    h.assertTrue(e != null && e.item().equals(cobble) && e.count() == 16, "the tray holds the 16 cobble: " + e);
+                    h.assertValueEqual(insert(st, cobble, 5), 5, "a hand insert is never destroyed");
+                    h.assertValueEqual(count(contents(st), cobble), 5L, "cobble put in by hand");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Void card, Only when full, listing cobblestone: the channel (Drake, no stack card: 60 slots of one stack) has 59
+     * full slots of dirt and 32 cobble. A hopper brings 64 cobble: 32 fill the cobble slot, the other 32 are destroyed;
+     * 4 stone (not listed) find no room and stay in the hopper.
+     */
+    static void voidWhenFull(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        BlockPos vaultPos = new BlockPos(2, 1, 2), topPos = vaultPos.above();
+        VaultTile t = placeFresh(h, p, vaultPos);
+        VaultStorage st = storage(h, t.channelId());
+        h.assertValueEqual(st.multiplier(), 1, "one stack a slot without a card");
+        card(st, 0, voidCard(VaultVoid.Setup.DEFAULT.withMode(VaultVoid.WHEN_FULL).withItem(0, "minecraft:cobblestone")));
+        ItemResource cobble = ItemResource.of(Items.COBBLESTONE), dirt = ItemResource.of(Items.DIRT);
+        int slots = st.size();
+        h.assertValueEqual(insert(st, cobble, 32), 32, "cobble put in");
+        h.assertValueEqual(insert(st, dirt, (slots - 1) * 64), (slots - 1) * 64, "dirt fills the rest");
+        h.setBlock(topPos, Blocks.HOPPER);
+        HopperBlockEntity top = h.getBlockEntity(topPos, HopperBlockEntity.class);
+        top.setItem(0, new ItemStack(Items.COBBLESTONE, 64));
+        top.setItem(1, new ItemStack(Items.STONE, 4));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertValueEqual(top.countItem(Items.COBBLESTONE), 0, "cobble left in the hopper"))
+                .thenExecuteFor(20, () -> h.assertValueEqual(top.countItem(Items.STONE), 4, "stone has no room and is not listed"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(count(contents(st), cobble), 64L, "cobble in the vault: the slot filled first");
+                    h.assertValueEqual(st.destroyedToday(), 32L, "only what didn't fit is destroyed");
+                    h.assertValueEqual(count(contents(st), dirt), (long) (slots - 1) * 64, "dirt untouched");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * An Upgrade Kit on a Drake vault with 300 cobble and a Drake Stack card: the block becomes Wyvern, the vault joins
+     * the Wyvern channel of the same colours, the cobble and the card move up (nothing left behind), the kit is used.
+     */
+    static void kitUpgrade(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        MinecraftServer s = server(h);
+        BlockPos vaultPos = new BlockPos(2, 1, 2);
+        VaultTile t = placeFresh(h, p, vaultPos);
+        VaultKey drakeKey = t.key();
+        UUID drake = t.channelId();
+        VaultStorage low = storage(h, drake);
+        card(low, 0, new ItemStack(RiftVaults.cardItem(VaultCards.Card.stack(VaultLogic.DRAKE))));
+        h.assertValueEqual(low.multiplier(), 4, "Drake Stack card: 4 stacks a slot");
+        ItemResource cobble = ItemResource.of(Items.COBBLESTONE);
+        h.assertValueEqual(insert(low, cobble, 300), 300, "cobble put in");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RiftVaults.KITS.get(VaultLogic.WYVERN).get(), 1));
+        VaultData.Channel lowCh = VaultNetwork.index(s).channel(drake);
+        VaultNetwork.finishUpgrade(p, t, lowCh, drakeKey.withTier(VaultLogic.WYVERN), true, InteractionHand.MAIN_HAND, 1);
+        h.assertBlockPresent(RiftVaults.BLOCKS.get(VaultLogic.WYVERN).get(), vaultPos);
+        VaultTile up = h.getBlockEntity(vaultPos, VaultTile.class);
+        h.assertValueEqual(up.key(), drakeKey.withTier(VaultLogic.WYVERN), "the same colours on Wyvern");
+        h.assertFalse(drake.equals(up.channelId()), Component.literal("still on the Drake channel"));
+        VaultStorage high = storage(h, up.channelId());
+        h.assertValueEqual(count(contents(high), cobble), 300L, "cobble moved up");
+        h.assertValueEqual(VaultCardItem.card(high.card(0)), VaultCards.Card.stack(VaultLogic.DRAKE), "the card moved up");
+        h.assertValueEqual(high.size(), VaultLogic.DEFAULT_SLOTS[VaultLogic.WYVERN], "Wyvern slots");
+        VaultData.Channel left = VaultNetwork.index(s).channel(drake);
+        h.assertTrue(left == null || VaultNetwork.storage(s, drake).totalItems() == 0, "items left on the Drake channel");
+        h.assertTrue(p.getMainHandItem().isEmpty(), "the kit was used");
+        h.succeed();
+    }
+
+    /**
+     * Push / Pull card set to Cable at this vault: the bottom side is Out (a chest under it), the top In (a chest above
+     * with dirt). With no power nothing moves and the card waits; with power the stone goes down, the dirt comes in, and
+     * the store pays for it.
+     */
+    static void pushPull(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        BlockPos vaultPos = new BlockPos(2, 1, 2), below = vaultPos.below(), above = vaultPos.above();
+        h.setBlock(below.below(), Blocks.STONE);
+        h.setBlock(below, Blocks.CHEST);
+        VaultTile t = placeFresh(h, p, vaultPos);
+        h.setBlock(above, Blocks.CHEST);
+        sideMode(t, p, Direction.DOWN, VaultLogic.EXTRACT);
+        sideMode(t, p, Direction.UP, VaultLogic.INSERT);
+        VaultStorage st = storage(h, t.channelId());
+        ItemStack pp = VaultCardItem.withPush(new ItemStack(RiftVaults.cardItem(VaultCards.Card.of(VaultCards.Kind.PUSH_PULL))),
+                VaultPushPull.Setup.DEFAULT.withHere(t.member()).withPower(VaultPushPull.CABLE));
+        card(st, 0, pp);
+        ItemResource stone = ItemResource.of(Items.STONE), dirt = ItemResource.of(Items.DIRT);
+        h.assertValueEqual(insert(st, stone, 32), 32, "stone put in");
+        var down = h.getBlockEntity(below, net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+        var up = h.getBlockEntity(above, net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+        up.setItem(0, new ItemStack(Items.DIRT, 10));
+        h.assertTrue(t.energyPort() != null, "the cable port is there with the card on Cable");
+        long[] before = new long[1];
+        h.startSequence()
+                .thenExecuteFor(40, () -> {
+                    h.assertTrue(down.isEmpty(), "pushed without power");
+                    h.assertValueEqual(count(contents(st), dirt), 0L, "pulled without power");
+                })
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.pushState(), 2, "waiting for power");
+                    t.energy.modifyEnergyStored(t.energy.getMaxOPStored());
+                    before[0] = t.energy.getOPStored();
+                })
+                .thenWaitUntil(() -> {
+                    h.assertValueEqual(down.countItem(Items.STONE), 32, "stone pushed down");
+                    h.assertValueEqual(count(contents(st), dirt), 10L, "dirt pulled in");
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(up.isEmpty(), "the top chest is empty");
+                    h.assertTrue(t.energy.getOPStored() < before[0], "the moves cost power");
+                    h.assertValueEqual(t.pushState(), 1, "working");
+                })
                 .thenSucceed();
     }
 }

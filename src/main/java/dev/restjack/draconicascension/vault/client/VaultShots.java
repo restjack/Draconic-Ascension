@@ -61,7 +61,7 @@ public final class VaultShots {
     }
 
     private static VaultScreen.Screen screen(int tier, boolean atBlock, boolean settings, java.util.function.Consumer<VaultScreen.Screen> extra) {
-        int slots = VaultLogic.DEFAULT_SLOTS[tier], mult = VaultLogic.DEFAULT_MULTIPLIER[tier];
+        int slots = VaultLogic.DEFAULT_SLOTS[tier], mult = VaultLogic.DEFAULT_STACK_CARD[Math.max(0, tier - 1)];
         Item[] kinds = {Items.COBBLESTONE, Items.STONE, Items.OAK_LOG, Items.BIRCH_LOG, Items.SPRUCE_LOG, Items.IRON_INGOT, Items.GOLD_INGOT,
                 Items.DIAMOND, Items.REDSTONE, Items.COAL, Items.ENDER_PEARL, Items.GLASS, Items.TORCH, Items.BREAD, Items.DIAMOND_SWORD,
                 Items.OAK_PLANKS, Items.STICK, Items.LAPIS_LAZULI, Items.QUARTZ, Items.AMETHYST_SHARD};
@@ -83,7 +83,7 @@ public final class VaultShots {
         // Front, Back, Left, Right, Top, Bottom
         int[] sides = {VaultLogic.EXTRACT, VaultLogic.INSERT, VaultLogic.BOTH, VaultLogic.INSERT, VaultLogic.INSERT, VaultLogic.OFF};
         VaultMenu.View view = new VaultMenu.View(1, 14, 11, 1, "Base storage", "Dragon Riders", tier, slots, used, total, sides, dev.restjack.draconicascension.vault.VaultSides.NORTH,
-                true, "Builder", true, false, false, false);
+                true, "Builder", true, false, false, false, mult, VaultLogic.DEFAULT_CARD_SLOTS[tier], false);
         Inventory inv = ScreenExport.noPlayerInventory();
         VaultMenu menu = VaultMenu.sample(inv, CHANNEL, slots, mult, tier, atBlock, view);
         for (int i = 0; i < content.size(); i++) if (!content.get(i).isEmpty()) menu.vault.getSlot(i).set(content.get(i));

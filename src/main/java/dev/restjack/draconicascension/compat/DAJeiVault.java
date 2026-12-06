@@ -53,22 +53,10 @@ final class DAJeiVault {
     static void runtime(IJeiRuntime runtime) {
         VaultJeiBridge.getFilter = () -> runtime.getIngredientFilter().getFilterText();
         VaultJeiBridge.setFilter = text -> runtime.getIngredientFilter().setFilterText(text);
-        // debug (2026-12-05): what JEI thinks the vault screen covers, to find why its item list stays empty there
-        VaultJeiBridge.describe = sc -> {
-            if (!(sc instanceof net.minecraft.client.gui.screens.Screen screen)) return "no screen";
-            var h = runtime.getScreenHelper();
-            String props = h.getGuiProperties(screen).map(g -> "gui " + g.guiLeft() + "," + g.guiTop() + " " + g.guiXSize() + "x" + g.guiYSize()
-                    + " screen " + g.screenWidth() + "x" + g.screenHeight()).orElse("no gui properties");
-            String ex = h.getGuiExclusionAreas(screen).map(r -> r.getX() + "," + r.getY() + " " + r.getWidth() + "x" + r.getHeight())
-                    .collect(java.util.stream.Collectors.joining("; "));
-            return props + " | exclusions: [" + ex + "] | filter '" + runtime.getIngredientFilter().getFilterText() + "' shows "
-                    + runtime.getIngredientFilter().getFilteredItemStacks().size() + " items";
-        };
     }
 
     static void runtimeGone() {
         VaultJeiBridge.getFilter = null;
         VaultJeiBridge.setFilter = null;
-        VaultJeiBridge.describe = null;
     }
 }

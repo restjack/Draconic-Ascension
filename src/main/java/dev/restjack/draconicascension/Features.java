@@ -43,7 +43,7 @@ public final class Features {
             new Feature("tablet", true, "Draconic Tablets (Drake to Chaotic)."),
             new Feature("drakeGear", true, "Drake bow, chestpiece, pickaxe and sword, and their upgrades to Wyvern."),
             new Feature("scythe", true, "Draconic Scythes (Drake to Chaotic)."),
-            new Feature("riftVault", false, "Rift Vaults (Drake to Chaotic), Rift Colour Keys, Rift Vault Upgrade Kits."));
+            new Feature("riftVault", false, "Vaults (Drake to Chaotic), Rift Colour Keys, Vault Upgrade Kits."));
 
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 

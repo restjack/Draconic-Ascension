@@ -65,7 +65,7 @@ class VaultClientBitsTest {
             }
         }
         for (VaultSort.Order o : VaultSort.Order.values()) if (!lang.has(pre + "sort." + o.id)) missing.add("sort." + o.id);
-        for (String k : new String[]{"craft", "memory", "name_in_title", "show_viewers", "status_line", "popups", "light_theme"})
+        for (String k : new String[]{"craft", "memory", "name_in_title", "status_line", "popups", "light_theme"})
             for (String suffix : new String[]{"", ".info"}) if (!lang.has(pre + k + suffix)) missing.add(k + suffix);
         for (String k : new String[]{"name.hint", "chip.hint"})
             for (String suffix : new String[]{"", ".tip", ".info"}) if (!lang.has(pre + k + suffix)) missing.add(k + suffix);

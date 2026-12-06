@@ -147,12 +147,12 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         int sw = forcedScreen != null ? forcedScreen[0] : gui.scaledScreenWidth();
         int sh = forcedScreen != null ? forcedScreen[1] : gui.scaledScreenHeight();
         boolean status = VaultClientConfig.statusLine();
-        grid = VaultLogic.grid(menu.slotCount, VaultLayout.maxColumns(sw), VaultLayout.maxRows(sh, status));
+        grid = VaultLogic.grid(menu.slotCount, VaultLayout.maxColumns(sw), VaultLayout.maxRows(sh, status, craft));
         menu.columns = grid.columns();
         menu.visibleRows = grid.visibleRows();
         menu.scroll = Math.max(0, Math.min(grid.maxScroll(), menu.scroll));
         int band = grid.visibleRows() * 18;
-        lay = VaultLayout.of(grid, settings ? VaultLayout.settingsH(band, sh, status) : 0, status, craft);
+        lay = VaultLayout.of(grid, settings ? VaultLayout.settingsH(band, sh, status, craft) : 0, status, craft);
         gui.initStandardGui(lay.width(), lay.height());
     }
 
@@ -327,17 +327,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     }
 
     /** Every frame: JEI's search and ours follow each other; a new server message becomes a pop-up. */
-    private int frames;
-
     private void sync() {
-        if (++frames == 40) {
-            try {
-                var d = VaultJeiBridge.describe;
-                if (d != null) dev.restjack.draconicascension.DraconicAscension.LOG.info("[vault-jei] {}", d.apply(Minecraft.getInstance().screen));
-            } catch (RuntimeException e) {
-                dev.restjack.draconicascension.DraconicAscension.LOG.info("[vault-jei] failed", e);
-            }
-        }
         String jei = VaultJeiBridge.jeiText();
         if (jei != null) {
             String both = VaultJeiBridge.sync(query, jei, lastSynced);
@@ -398,7 +388,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     // ------------------------------------------------------------------ text
 
     MutableComponent tierTitle() {
-        return tr("tier_title", RiftVaults.tierName(tier()));
+        MutableComponent t = tr("tier_title", RiftVaults.tierName(tier()));
+        return view().doubled() ? t.append(tr("tier_title.double")) : t;
     }
 
     /** The channel's name when it has one and the player shows names in the title, else null. */
@@ -424,7 +415,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
     Component fillLine() {
         VaultMenu.View v = view();
-        return tr("fill.bar", v.used(), v.slots(), VaultLogic.num(64L * menu.multiplier), menu.multiplier, VaultLogic.fillText(v.used(), v.slots()));
+        return tr(v.mult() > 1 ? "fill.bar" : "fill.bar.no_card", v.used(), v.slots(), VaultLogic.num(64L * v.mult()), VaultLogic.num(v.mult()),
+                VaultLogic.fillText(v.used(), v.slots()));
     }
 
     // ------------------------------------------------------------------ parts

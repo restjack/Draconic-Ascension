@@ -13,6 +13,13 @@ import org.jetbrains.annotations.Nullable;
  * object, so it looks the channel up again on every call; a re-key also invalidates the capability. A null side (a mod
  * looking without a side, such as an info overlay) can read a Public vault but never move items; it sees nothing of a
  * Personal or Team vault.
+ * <p>
+ * Run 2g: the channel's Void card works here, on pipe inserts only (a player's own clicks go through the menu and are
+ * never destroyed). Always: a listed item is taken and destroyed. Only when full: what fits goes in, the rest of a
+ * listed item is destroyed. What is destroyed is logged with the transaction, so a rolled back insert destroyed nothing.
+ * While the channel has a Void card, pipes see one extra, always empty slot at the end (the "void slot"): hoppers skip a
+ * full inventory, so without it a full channel would never see the items it should destroy. An insert into it is an
+ * insert anywhere in the channel.
  */
 final class VaultSideHandler implements ResourceHandler<ItemResource> {
     private final VaultTile tile;
@@ -40,10 +47,16 @@ final class VaultSideHandler implements ResourceHandler<ItemResource> {
         return side != null && VaultLogic.mayExtract(tile.sideMode(side));
     }
 
+    /** The void slot's index (run 2g), or -1 when the channel has no working Void card or this side takes nothing in. */
+    private int voidSlot(VaultStorage st) {
+        return side != null && VaultLogic.mayInsert(tile.sideMode(side), true) && tile.hasVoidCard() ? st.size() : -1;
+    }
+
     @Override
     public int size() {
         VaultStorage st = st();
-        return st == null ? 0 : st.size();
+        if (st == null) return 0;
+        return voidSlot(st) >= 0 ? st.size() + 1 : st.size();
     }
 
     @Override
@@ -61,27 +74,49 @@ final class VaultSideHandler implements ResourceHandler<ItemResource> {
     @Override
     public long getCapacityAsLong(int index, ItemResource resource) {
         VaultStorage st = st();
+        if (st != null && index == voidSlot(st)) return resource.isEmpty() ? 64 : resource.getMaxStackSize();
         return st == null || index < 0 || index >= st.size() ? 0 : st.getCapacityAsLong(index, resource);
     }
 
     @Override
     public boolean isValid(int index, ItemResource resource) {
         VaultStorage st = st();
+        if (st != null && index == voidSlot(st)) return !resource.isEmpty() && mayInsert(resource) && tile.voidFor(resource) != null;
         return st != null && index >= 0 && index < st.size() && mayInsert(resource) && st.isValid(index, resource);
     }
 
     @Override
     public int insert(int index, ItemResource resource, int amount, TransactionContext tx) {
         VaultStorage st = st();
+        if (st != null && index == voidSlot(st)) return insert(resource, amount, tx);
         if (st == null || index < 0 || index >= st.size() || !mayInsert(resource)) return 0;
-        return st.insert(index, resource, amount, tx);
+        VaultVoid.Setup v = tile.voidFor(resource);
+        if (v == null) return st.insert(index, resource, amount, tx);
+        if (v.mode() == VaultVoid.ALWAYS) return destroy(st, resource, amount, tx);
+        // only when full: this slot first; the rest is destroyed only when no slot of the channel takes it
+        int in = st.insert(index, resource, amount, tx);
+        if (in >= amount) return in;
+        try (var probe = net.neoforged.neoforge.transfer.transaction.Transaction.open(tx)) {
+            if (st.insert(resource, amount - in, probe) > 0) return in;
+        }
+        return in + destroy(st, resource, amount - in, tx);
     }
 
     @Override
     public int insert(ItemResource resource, int amount, TransactionContext tx) {
         VaultStorage st = st();
         if (st == null || !mayInsert(resource)) return 0;
-        return st.insert(resource, amount, tx);
+        VaultVoid.Setup v = tile.voidFor(resource);
+        if (v == null) return st.insert(resource, amount, tx);
+        if (v.mode() == VaultVoid.ALWAYS) return destroy(st, resource, amount, tx);
+        int in = st.insert(resource, amount, tx);
+        return in + destroy(st, resource, amount - in, tx);
+    }
+
+    private static int destroy(VaultStorage st, ItemResource r, int n, TransactionContext tx) {
+        if (n <= 0) return 0;
+        st.destroyed(r, n, tx);
+        return n;
     }
 
     @Override

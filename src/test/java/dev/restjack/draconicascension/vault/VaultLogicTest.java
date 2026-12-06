@@ -10,14 +10,16 @@ class VaultLogicTest {
     @Test
     void tierTables() {
         assertArrayEquals(new int[]{60, 90, 135, 180}, VaultLogic.DEFAULT_SLOTS);
-        assertArrayEquals(new int[]{2, 4, 8, 16}, VaultLogic.DEFAULT_MULTIPLIER);
+        assertArrayEquals(new int[]{1, 2, 3, 4}, VaultLogic.DEFAULT_CARD_SLOTS, "card slots (run 2g)");
+        assertArrayEquals(new int[]{4, 16, 64, 1024}, VaultLogic.DEFAULT_STACK_CARD, "stack cards (run 2g)");
         for (int s : VaultLogic.DEFAULT_SLOTS) assertEquals(0, s % VaultLogic.COLUMNS, "whole rows");
         assertEquals(4, VaultLogic.rows(60));
         assertEquals(12, VaultLogic.rows(180));
         assertEquals(0, VaultLogic.maxScroll(90, 6), "Wyvern needs no scroll");
         assertEquals(6, VaultLogic.maxScroll(180, 6));
-        assertEquals(VaultLogic.CHAOTIC, VaultLogic.joinedTier(VaultLogic.CHAOTIC, VaultLogic.DRAKE), "a lower vault never lowers a channel");
-        assertEquals(VaultLogic.DRACONIC, VaultLogic.joinedTier(VaultLogic.WYVERN, VaultLogic.DRACONIC));
+        assertEquals(120, VaultLogic.effectiveSlots(60, VaultLogic.DRAKE, VaultLogic.DEFAULT_SLOTS, true), "a double vault doubles the slots");
+        assertEquals(360, VaultLogic.effectiveSlots(0, VaultLogic.CHAOTIC, VaultLogic.DEFAULT_SLOTS, true));
+        assertEquals(120, VaultLogic.effectiveSlots(120, VaultLogic.DRAKE, VaultLogic.DEFAULT_SLOTS, false), "the slots never shrink after a half is broken");
         assertEquals(1 << 20, VaultLogic.DEFAULT_CHANNEL_BYTES);
         assertEquals(64 * 1024, VaultLogic.DEFAULT_ITEM_BYTES);
     }
@@ -42,7 +44,13 @@ class VaultLogicTest {
         assertEquals(24, big.columns());
         assertEquals(25, big.rows());
         assertTrue(big.scrolls());
-        assertEquals(13, big.maxScroll());
+        assertEquals(15, big.maxScroll(), "run 2g: never more than 10 rows show");
+        // run 2g, double vaults: Drake 120 = 15 x 8 (no scroll), Chaotic 360 = 24 x 15 (10 show, scrolls)
+        assertFalse(VaultLogic.grid(120, 99, 99).scrolls());
+        VaultLogic.Grid dbl = VaultLogic.grid(360, 99, 99);
+        assertEquals(24, dbl.columns());
+        assertEquals(10, dbl.visibleRows());
+        assertEquals(5, dbl.maxScroll());
         // a narrow screen: 15 columns instead of 18, and a short one: rows scroll
         VaultLogic.Grid narrow = VaultLogic.grid(180, 15, 7);
         assertEquals(15, narrow.columns());

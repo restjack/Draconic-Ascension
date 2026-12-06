@@ -50,8 +50,13 @@ import java.util.UUID;
 public class VaultMenu extends ModularGuiContainerMenu {
     public static final int PKT_SIDE = 1, PKT_SCOPE = 3, PKT_NAME = 4, PKT_COLOUR = 5, PKT_TAKE_OVER = 6;
     public static final int PKT_SORT = 7, PKT_FILL = 8, PKT_MEMORY = 9, PKT_PIN = 12, PKT_FILTER = 13, PKT_DEPOSIT = 14, PKT_RESTOCK = 15,
-            PKT_MOVE_ALL = 16, PKT_WHEEL = 17, PKT_PASTE = 18, PKT_RESET = 19, PKT_PING = 22, PKT_COLOURS = 25;
+            PKT_MOVE_ALL = 16, PKT_WHEEL = 17, PKT_PASTE = 18, PKT_RESET = 19, PKT_PING = 22, PKT_COLOURS = 27;
     public static final int PKT_STATE = 10, PKT_MSG = 11, PKT_SLOTS = 20, PKT_FILTER_STATE = 21, PKT_VIEWERS = 23, PKT_VAULTS = 24;
+    /** Run 2g: a card change up ({@link #C_INSERT}...), and the cards' state down. */
+    public static final int PKT_CARD = 25, PKT_CARDS = 26;
+    /** Card changes (the first byte of {@link #PKT_CARD}). */
+    public static final int C_INSERT = 0, C_TAKE = 1, C_VOID_MODE = 2, C_VOID_HELD = 3, C_VOID_ID = 4, C_VOID_REMOVE = 5, C_VOID_CHIP = 6,
+            C_VOID_UNCHIP = 7, C_VOID_FLAG = 8, C_PP_EVERY = 9, C_PP_POWER = 10, C_PP_CHANNEL = 11, C_TRAY = 12;
     /** Filter changes (the first byte of {@link #PKT_FILTER}). */
     public static final int F_MODE = 0, F_HELD = 1, F_ID = 2, F_REMOVE = 3, F_CHIP = 4, F_UNCHIP = 5;
     public static final int NAME_MAX = 32;
@@ -87,7 +92,8 @@ public class VaultMenu extends ModularGuiContainerMenu {
     private @Nullable VaultFilter sentFilter;
     private @Nullable List<VaultNetwork.Viewer> sentViewers;
     private @Nullable List<VaultNetwork.VaultEntry> sentVaults;
-    private int vaultsAge;
+    private int vaultsAge, cardsAge;
+    private @Nullable String cardsKey;
 
     // client
     private final @Nullable VaultModel<ItemResource> local;
@@ -110,6 +116,62 @@ public class VaultMenu extends ModularGuiContainerMenu {
     public List<VaultNetwork.Viewer> viewers = List.of();
     /** Client: the vaults on this channel (the settings page's list). */
     public List<VaultNetwork.VaultEntry> vaults = List.of();
+    /** Client: the channel's cards and what their panels show (run 2g). */
+    public Cards cards = Cards.EMPTY;
+
+    /** A Rift channel the player may draw power from (the Push / Pull card's picker). */
+    public record PowerChannel(UUID id, String name) {}
+
+    /**
+     * The cards' state for the screen (run 2g): the sockets (a locked flag for a card that could not be loaded), the
+     * Void card's tray and day count, this vault's Push / Pull state and power, and the Rift channels to pick from.
+     */
+    public record Cards(int sockets, List<ItemStack> cards, boolean[] locked, List<ItemStack> tray, long destroyedToday, int pushState,
+                        long energy, long energyMax, boolean hereIsThis, List<PowerChannel> power) {
+        public static final Cards EMPTY = new Cards(0, List.of(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY),
+                new boolean[VaultLogic.MAX_CARDS], List.of(), 0, 0, 0, 0, false, List.of());
+
+        public ItemStack card(int i) {
+            return i >= 0 && i < cards.size() ? cards.get(i) : ItemStack.EMPTY;
+        }
+
+        void write(RegistryFriendlyByteBuf b) {
+            b.writeByte(sockets);
+            for (int i = 0; i < VaultLogic.MAX_CARDS; i++) {
+                ItemStack.OPTIONAL_STREAM_CODEC.encode(b, card(i));
+                b.writeBoolean(locked[i]);
+            }
+            b.writeVarInt(tray.size());
+            for (ItemStack t : tray) ItemStack.OPTIONAL_STREAM_CODEC.encode(b, t);
+            b.writeVarLong(destroyedToday).writeByte(pushState).writeVarLong(energy).writeVarLong(energyMax).writeBoolean(hereIsThis);
+            b.writeVarInt(power.size());
+            for (PowerChannel c : power) {
+                b.writeUUID(c.id());
+                b.writeUtf(c.name(), 128);
+            }
+        }
+
+        static Cards read(RegistryFriendlyByteBuf b) {
+            int sockets = b.readByte();
+            List<ItemStack> cards = new ArrayList<>();
+            boolean[] locked = new boolean[VaultLogic.MAX_CARDS];
+            for (int i = 0; i < VaultLogic.MAX_CARDS; i++) {
+                cards.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(b));
+                locked[i] = b.readBoolean();
+            }
+            int n = Math.min(b.readVarInt(), VaultVoid.TRAY);
+            List<ItemStack> tray = new ArrayList<>();
+            for (int i = 0; i < n; i++) tray.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(b));
+            long today = b.readVarLong();
+            int push = b.readByte();
+            long e = b.readVarLong(), em = b.readVarLong();
+            boolean here = b.readBoolean();
+            int m = Math.min(b.readVarInt(), 64);
+            List<PowerChannel> power = new ArrayList<>();
+            for (int i = 0; i < m; i++) power.add(new PowerChannel(b.readUUID(), b.readUtf(128)));
+            return new Cards(sockets, List.copyOf(cards), locked, List.copyOf(tray), today, push, e, em, here, List.copyOf(power));
+        }
+    }
 
     /** The screen's state: what the settings tab and the status line show. */
     /**
@@ -118,7 +180,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
      */
     public record View(int scope, int c1, int c2, int c3, String name, String keyOwner, int tier, int slots, int used, long items,
                        int[] sides, int facing, boolean vaultOwner, String vaultOwnerName, boolean mayScope, boolean ownerLeft,
-                       boolean mayTakeOver, boolean op) {
+                       boolean mayTakeOver, boolean op, int mult, int sockets, boolean doubled) {
         public void write(RegistryFriendlyByteBuf b) {
             b.writeByte(scope).writeByte(c1).writeByte(c2).writeByte(c3);
             b.writeUtf(name, 256).writeUtf(keyOwner, 256);
@@ -127,6 +189,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
             b.writeByte(facing);
             b.writeBoolean(vaultOwner).writeUtf(vaultOwnerName, 256).writeBoolean(mayScope).writeBoolean(ownerLeft)
                     .writeBoolean(mayTakeOver).writeBoolean(op);
+            b.writeVarInt(mult).writeByte(sockets).writeBoolean(doubled);
         }
 
         static View read(RegistryFriendlyByteBuf b) {
@@ -137,8 +200,12 @@ public class VaultMenu extends ModularGuiContainerMenu {
             int[] sides = new int[VaultSides.COUNT];
             for (int i = 0; i < VaultSides.COUNT; i++) sides[i] = VaultLogic.mode(b.readByte());
             int facing = VaultSides.facing(b.readByte());
+            boolean vaultOwner = b.readBoolean();
+            String vaultOwnerName = b.readUtf(256);
+            boolean mayScope = b.readBoolean(), ownerLeft = b.readBoolean(), takeOver = b.readBoolean(), op = b.readBoolean();
+            int mult = Math.max(1, b.readVarInt()), sockets = b.readByte();
             return new View(scope, c1 & 15, c2 & 15, c3 & 15, name, keyOwner, VaultLogic.tier(tier), slots, used, items, sides, facing,
-                    b.readBoolean(), b.readUtf(256), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean());
+                    vaultOwner, vaultOwnerName, mayScope, ownerLeft, takeOver, op, mult, sockets, b.readBoolean());
         }
 
         public VaultKey.Scope scopeEnum() {
@@ -150,7 +217,8 @@ public class VaultMenu extends ModularGuiContainerMenu {
             return o instanceof View v && scope == v.scope && c1 == v.c1 && c2 == v.c2 && c3 == v.c3 && name.equals(v.name)
                     && keyOwner.equals(v.keyOwner) && tier == v.tier && slots == v.slots && used == v.used && items == v.items
                     && Arrays.equals(sides, v.sides) && facing == v.facing && vaultOwner == v.vaultOwner && vaultOwnerName.equals(v.vaultOwnerName)
-                    && mayScope == v.mayScope && ownerLeft == v.ownerLeft && mayTakeOver == v.mayTakeOver && op == v.op;
+                    && mayScope == v.mayScope && ownerLeft == v.ownerLeft && mayTakeOver == v.mayTakeOver && op == v.op && mult == v.mult
+                    && sockets == v.sockets && doubled == v.doubled;
         }
 
         @Override
@@ -194,7 +262,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
         this.local = new VaultModel<>(new VaultModel.Items<>() {
             @Override public int maxStack(ItemResource k) { return k.getMaxStackSize(); }
             @Override public long bytes(ItemResource k) { return 0; }
-        }, slotCount, multiplier, Long.MAX_VALUE, Long.MAX_VALUE);
+        }, slotCount, view.mult(), Long.MAX_VALUE, Long.MAX_VALUE);
         build(inv, new ClientBacking(local));
     }
 
@@ -343,8 +411,9 @@ public class VaultMenu extends ModularGuiContainerMenu {
         boolean takeOver = tile != null && VaultLogic.mayTakeOver(key.scope(), inTeam, !ownerLeft, isOwner);
         int[] sides = tile != null ? tile.sides() : new int[VaultSides.COUNT];
         return new View(key.scope().ordinal(), key.c1(), key.c2(), key.c3(), ch != null ? ch.name : "", ch != null ? ch.ownerName : "",
-                ch != null ? ch.tier : tier, storage.size(), storage.usedSlots(), storage.totalItems(), sides,
-                tile != null ? tile.facing() : VaultSides.NORTH, isOwner, tile != null ? tile.ownerName() : "", isOwner || op, ownerLeft, takeOver, op);
+                key.tier(), storage.size(), storage.usedSlots(), storage.totalItems(), sides,
+                tile != null ? tile.facing() : VaultSides.NORTH, isOwner, tile != null ? tile.ownerName() : "", isOwner || op, ownerLeft, takeOver, op,
+                storage.multiplier(), ch != null ? VaultNetwork.sockets(ch) : 0, ch != null && ch.doubled);
     }
 
     @Override
@@ -392,6 +461,15 @@ public class VaultMenu extends ModularGuiContainerMenu {
                     }
                 });
             }
+            if (++cardsAge >= 10 || cardsKey == null) {
+                cardsAge = 0;
+                Cards c = cardsState(sp);
+                String key = cardsKey(c);
+                if (!key.equals(cardsKey)) {
+                    cardsKey = key;
+                    sendPacketToClient(PKT_CARDS, c::write);
+                }
+            }
             if (sentVaults == null || ++vaultsAge >= 40) {
                 vaultsAge = 0;
                 List<VaultNetwork.VaultEntry> list = VaultNetwork.vaultsOn(sp, channelId);
@@ -404,6 +482,42 @@ public class VaultMenu extends ModularGuiContainerMenu {
                 }
             }
         }
+    }
+
+    /** The cards' state as this player sees it (server). */
+    private Cards cardsState(ServerPlayer sp) {
+        VaultData.Channel ch = VaultNetwork.index(sp.level().getServer()).channel(channelId);
+        int sockets = ch == null ? 0 : VaultNetwork.sockets(ch);
+        List<ItemStack> cs = new ArrayList<>();
+        boolean[] locked = new boolean[VaultLogic.MAX_CARDS];
+        for (int i = 0; i < VaultLogic.MAX_CARDS; i++) {
+            cs.add(storage.card(i).copy());
+            locked[i] = storage.cardLocked(i);
+        }
+        List<ItemStack> tray = new ArrayList<>();
+        long keep = VaultConfig.tuning().traySeconds() * 1000L;
+        for (VaultVoid.Entry<ItemResource> e : storage.tray.entries(System.currentTimeMillis(), keep))
+            tray.add(e.item().toStack((int) Math.min(Integer.MAX_VALUE, e.count())));
+        List<PowerChannel> power = new ArrayList<>();
+        boolean hasPush = !storage.activeCard(VaultCards.Kind.PUSH_PULL, sockets).isEmpty();
+        if (hasPush) {
+            var api = dev.restjack.draconicascension.rift.api.RiftApi.channels();
+            for (var v : api.visibleTo(sp)) if (api.canDraw(v.id(), sp.getUUID()) && power.size() < 64) power.add(new PowerChannel(v.id(), v.name()));
+        }
+        boolean here = false;
+        ItemStack pp = storage.activeCard(VaultCards.Kind.PUSH_PULL, sockets);
+        if (!pp.isEmpty() && tile != null) here = VaultPushPull.works(VaultCardItem.pushSetup(pp), tile.member());
+        return new Cards(sockets, cs, locked, tray, storage.destroyedToday(), tile == null ? 0 : tile.pushState(),
+                tile == null ? 0 : tile.energy.getOPStored(), tile == null ? 0 : tile.energy.getMaxOPStored(), here, power);
+    }
+
+    /** A cheap fingerprint of the cards' state, so it is sent only when it changed. */
+    private String cardsKey(Cards c) {
+        StringBuilder b = new StringBuilder();
+        b.append(c.sockets()).append('|').append(storage.cardGeneration()).append('|').append(storage.trayGeneration()).append('|')
+                .append(c.tray().size()).append('|').append(c.destroyedToday()).append('|').append(c.pushState()).append('|')
+                .append(c.energy() / 1000).append('|').append(c.hereIsThis()).append('|').append(c.power());
+        return b.toString();
     }
 
     /** Memory: count, then (slot, item) pairs; pins: count, then slots. */
@@ -451,7 +565,10 @@ public class VaultMenu extends ModularGuiContainerMenu {
 
     @Override
     public void handlePacketFromServer(RegistryFriendlyByteBuf packet, IPayloadContext ctx, int packetId) {
-        if (packetId == PKT_STATE) view = View.read(packet);
+        if (packetId == PKT_STATE) {
+            view = View.read(packet);
+            if (local != null) local.setLimits(view.mult(), Long.MAX_VALUE, Long.MAX_VALUE); // a stack card in or out (run 2g)
+        } else if (packetId == PKT_CARDS) cards = Cards.read(packet);
         else if (packetId == PKT_SLOTS) readSlotSettings(packet);
         else if (packetId == PKT_FILTER_STATE) filter = readFilter(packet);
         else if (packetId == PKT_VIEWERS) {
@@ -532,6 +649,12 @@ public class VaultMenu extends ModularGuiContainerMenu {
                 f = readFilter(packet);
             }
             case PKT_PING -> text = packet.readUtf(512);
+            case PKT_CARD -> {
+                a = packet.readByte();
+                b = packet.readByte();
+                mask = packet.readByte() & 0xFF | (packet.readByte() & 0xFFL) << 8;
+                text = packet.readUtf(256);
+            }
             case PKT_COLOURS -> {
                 sides = new int[3];
                 for (int i = 0; i < 3; i++) sides[i] = packet.readByte();
@@ -550,6 +673,13 @@ public class VaultMenu extends ModularGuiContainerMenu {
     private void handle(ServerPlayer p, Request r) {
         if (p.containerMenu != this || !usable(p) || tile == null && atBlock) return;
         int id = r.id();
+        if (id == PKT_CARD) {
+            if (!stillValid(p)) return;
+            Component c = card(p, r);
+            if (c != null) say(c);
+            lastSent = null;
+            return;
+        }
         if (id == PKT_SORT || id == PKT_FILL || id == PKT_MEMORY || id == PKT_PIN || id == PKT_DEPOSIT || id == PKT_RESTOCK
                 || id == PKT_MOVE_ALL || id == PKT_WHEEL || id == PKT_PING) {
             // the channel's own slots: anyone who may use the channel (stillValid checks access), at the vault or not
@@ -819,6 +949,178 @@ public class VaultMenu extends ModularGuiContainerMenu {
                 return Component.translatable(MSG + "chip_removed", c);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ run 2g: upgrade cards (server)
+
+    /**
+     * A card change from the Upgrade cards card. Moving cards and their setup is a settings change (rule A: at the vault,
+     * by a player who may use the channel); taking an item back from the Void card's tray is an item move (anyone who
+     * may use the channel).
+     */
+    private @Nullable Component card(ServerPlayer p, Request r) {
+        int op = r.a(), socket = r.b(), x = (int) (r.mask() & 0xFF), y = (int) (r.mask() >> 8 & 0xFF);
+        if (op == C_TRAY) return trayTake(p, x);
+        boolean here = atBlock && tile != null && !tile.isRemoved() && p.distanceToSqr(tile.getBlockPos().getCenter()) <= 64;
+        VaultKey key = tile != null ? tile.key() : null;
+        String why = VaultLogic.refusal(VaultLogic.Change.CARDS, here, key != null && VaultNetwork.mayUse(p, key), false, VaultNetwork.op(p));
+        if (why != null) return Component.translatable(MSG + why);
+        if (!storage.mayClick()) return Component.translatable(MSG + "busy");
+        VaultData.Channel ch = VaultNetwork.index(p.level().getServer()).channel(channelId);
+        if (ch == null) return Component.translatable(MSG + "broken");
+        int sockets = VaultNetwork.sockets(ch);
+        boolean pub = ch.key.scope() == VaultKey.Scope.PUBLIC;
+        if (socket < 0 || socket >= VaultLogic.MAX_CARDS) return Component.translatable(MSG + "busy");
+        if (storage.cardLocked(socket)) return Component.translatable(MSG + "card_unreadable");
+        int[] stackCard = VaultConfig.tuning().stackCard();
+        VaultCards.Card[] kinds = storage.cardKinds();
+        ItemStack have = storage.card(socket);
+        switch (op) {
+            case C_INSERT -> {
+                ItemStack carried = getCarried();
+                VaultCards.Card c = VaultCardItem.card(carried);
+                if (c == null) return Component.translatable(MSG + (carried.isEmpty() ? "card_hold" : "card_not"));
+                String no = VaultCards.insertRefusal(kinds, sockets, socket, c, ch.key.tier(), pub);
+                if (no != null) return Component.translatable(MSG + "card_" + no, RiftVaults.tierName(c.isStack() ? c.tier() : 0));
+                Component loss = lossCheck(VaultCards.multiplierWith(kinds, sockets, socket, c, stackCard));
+                if (loss != null) return loss;
+                ItemStack in = carried.copyWithCount(1);
+                if (c.kind() == VaultCards.Kind.PUSH_PULL && VaultCardItem.pushSetup(in).here().isEmpty())
+                    in = VaultCardItem.withPush(in, VaultCardItem.pushSetup(in).withHere(tile.member()));
+                carried.shrink(1);
+                setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+                storage.setCard(socket, in);
+                if (!have.isEmpty()) giveCard(p, have);
+                return Component.translatable(MSG + (have.isEmpty() ? "card_in" : "card_swapped"), in.getHoverName());
+            }
+            case C_TAKE -> {
+                if (have.isEmpty()) return Component.translatable(MSG + "card_empty");
+                Component loss = lossCheck(VaultCards.multiplierWith(kinds, sockets, socket, null, stackCard));
+                if (loss != null) return loss;
+                storage.setCard(socket, ItemStack.EMPTY);
+                giveCard(p, have);
+                return Component.translatable(MSG + "card_out", have.getHoverName());
+            }
+            default -> {
+                VaultCards.Card c = VaultCardItem.card(have);
+                if (c == null) return Component.translatable(MSG + "card_empty");
+                if (c.kind() == VaultCards.Kind.VOID && op >= C_VOID_MODE && op <= C_VOID_FLAG) return voidChange(p, socket, have, op, x, y, r.text());
+                if (c.kind() == VaultCards.Kind.PUSH_PULL && op >= C_PP_EVERY && op <= C_PP_CHANNEL) return pushChange(p, socket, have, op, x, r.text());
+                return Component.translatable(MSG + "busy");
+            }
+        }
+    }
+
+    /** No item loss (run 2g): refused while a slot holds more than {@code newMult} stacks would allow. */
+    private @Nullable Component lossCheck(int newMult) {
+        if (newMult >= storage.multiplier()) return null;
+        int slot = storage.model().overCapacity(newMult);
+        if (slot < 0) return null;
+        ItemResource k = storage.key(slot);
+        int ms = k.getMaxStackSize();
+        long cap = ms <= 1 ? 1 : (long) ms * newMult;
+        return Component.translatable(MSG + "card_loss", k.toStack(1).getHoverName(), VaultLogic.num(storage.count(slot)), VaultLogic.num(cap));
+    }
+
+    /** A card taken out or swapped goes onto the cursor, or into the inventory, or drops at the player's feet. */
+    private void giveCard(ServerPlayer p, ItemStack card) {
+        if (getCarried().isEmpty()) setCarried(card.copy());
+        else if (!p.getInventory().add(card.copy())) p.drop(card.copy(), false);
+    }
+
+    private Component voidChange(ServerPlayer p, int socket, ItemStack card, int op, int x, int y, String text) {
+        VaultVoid.Setup v = VaultCardItem.voidSetup(card), n = v;
+        Component done;
+        switch (op) {
+            case C_VOID_MODE -> {
+                n = v.withMode(x);
+                done = Component.translatable(MSG + "void_mode", Component.translatable("screen.draconicascension.rift_vault.void." + VaultVoid.MODE_NAMES[n.mode()]));
+            }
+            case C_VOID_HELD, C_VOID_ID -> {
+                String id;
+                if (op == C_VOID_HELD) {
+                    if (getCarried().isEmpty()) return Component.translatable(MSG + "filter_hold");
+                    id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(getCarried().getItem()).toString();
+                } else {
+                    var parsed = net.minecraft.resources.Identifier.tryParse(text);
+                    if (parsed == null || net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(parsed).isEmpty())
+                        return Component.translatable(MSG + "busy");
+                    id = parsed.toString();
+                }
+                if (v.items().contains(id)) return Component.translatable(MSG + "filter_have", itemName(id));
+                if (x >= v.items().size() && v.items().size() >= VaultVoid.ITEMS) return Component.translatable(MSG + "filter_full", VaultVoid.ITEMS);
+                n = v.withItem(x, id);
+                done = Component.translatable(MSG + "void_added", itemName(id));
+            }
+            case C_VOID_REMOVE -> {
+                if (x >= v.items().size()) return Component.translatable(MSG + "filter_empty");
+                done = Component.translatable(MSG + "filter_removed", itemName(v.items().get(x)));
+                n = v.withoutItem(x);
+            }
+            case C_VOID_CHIP -> {
+                String c = VaultFilter.chip(text);
+                if (c == null) return Component.translatable(MSG + "chip_bad", text);
+                if (v.chips().contains(c)) return Component.translatable(MSG + "chip_have", c);
+                if (v.chips().size() >= VaultFilter.CHIPS) return Component.translatable(MSG + "chip_full", VaultFilter.CHIPS);
+                n = v.withChip(c);
+                done = Component.translatable(MSG + "chip_added", c);
+            }
+            case C_VOID_UNCHIP -> {
+                if (x >= v.chips().size()) return Component.translatable(MSG + "filter_empty");
+                done = Component.translatable(MSG + "chip_removed", v.chips().get(x));
+                n = v.withoutChip(x);
+            }
+            default -> {
+                n = v.withFlag(x, y != 0);
+                done = Component.translatable(MSG + "void_flag", Component.translatable("screen.draconicascension.rift_vault.void.flag." + x),
+                        Component.translatable("screen.draconicascension.rift_vault." + (y != 0 ? "on" : "off")));
+            }
+        }
+        storage.setCard(socket, VaultCardItem.withVoid(card, n));
+        return done;
+    }
+
+    private Component pushChange(ServerPlayer p, int socket, ItemStack card, int op, int x, String text) {
+        VaultPushPull.Setup v = VaultCardItem.pushSetup(card), n;
+        Component done;
+        switch (op) {
+            case C_PP_EVERY -> {
+                n = v.withEveryVault(x != 0, tile.member());
+                done = Component.translatable(MSG + (x != 0 ? "push_every" : "push_here"));
+            }
+            case C_PP_POWER -> {
+                n = v.withPower(x);
+                done = Component.translatable(MSG + "push_power", Component.translatable("screen.draconicascension.rift_vault.push.power." + VaultPushPull.POWER_NAMES[n.power()]));
+            }
+            default -> {
+                UUID id = VaultTile.uuid(text);
+                if (id != null && !dev.restjack.draconicascension.rift.api.RiftApi.channels().canDraw(id, p.getUUID()))
+                    return Component.translatable(MSG + "push_no_channel");
+                n = v.withChannel(id);
+                String name = id == null ? "" : dev.restjack.draconicascension.rift.api.RiftApi.channels().view(id).map(c -> c.name()).orElse("?");
+                done = id == null ? Component.translatable(MSG + "push_channel_none") : Component.translatable(MSG + "push_channel", name);
+            }
+        }
+        storage.setCard(socket, VaultCardItem.withPush(card, n));
+        return done;
+    }
+
+    /** Takes one stack of a Recently destroyed entry back: onto the cursor, else into the inventory; the rest stays. */
+    private @Nullable Component trayTake(ServerPlayer p, int index) {
+        long keep = VaultConfig.tuning().traySeconds() * 1000L;
+        ItemStack got = storage.takeFromTray(index, keep);
+        if (got.isEmpty()) return Component.translatable(MSG + "tray_gone");
+        Component name = got.getHoverName();
+        int n = got.getCount();
+        if (getCarried().isEmpty()) setCarried(got);
+        else {
+            ItemResource r = ItemResource.of(got);
+            p.getInventory().add(got);
+            if (!got.isEmpty()) storage.trayPutBack(index, r, got.getCount());
+            n -= got.getCount();
+            if (n <= 0) return Component.translatable(MSG + "tray_full");
+        }
+        return Component.translatable(MSG + "tray_taken", n, name);
     }
 
     /** An item's name from its id (the id itself when its mod is gone). */

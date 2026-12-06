@@ -38,6 +38,13 @@ public class VaultRenderer implements BlockEntityRenderer<VaultTile, VaultRender
         VaultLook.Look l = s.look;
         var state = tile.getBlockState();
         l.facing = state.hasProperty(VaultBlock.FACING) ? state.getValue(VaultBlock.FACING) : Direction.SOUTH;
+        // run 2g: a double half; vanilla's rule puts a RIGHT half's partner counter-clockwise of the facing (+x in model space)
+        var type = state.hasProperty(VaultBlock.TYPE) ? state.getValue(VaultBlock.TYPE) : net.minecraft.world.level.block.state.properties.ChestType.SINGLE;
+        l.half = switch (type) {
+            case SINGLE -> 0;
+            case RIGHT -> 1;
+            case LEFT -> 2;
+        };
         l.tier = tile.tier();
         // the clock in long first, wrapped (run 2d, audit finding 11): a float of a big game time steps in whole ticks
         long now = tile.getLevel() == null ? 0 : tile.getLevel().getGameTime();
@@ -59,6 +66,6 @@ public class VaultRenderer implements BlockEntityRenderer<VaultTile, VaultRender
     @Override
     public AABB getRenderBoundingBox(VaultTile tile) {
         // the open lid swings up and back past the block
-        return new AABB(tile.getBlockPos()).inflate(0.2, 0, 0.2).expandTowards(0, 0.5, 0);
+        return new AABB(tile.getBlockPos()).inflate(0.3, 0, 0.3).expandTowards(0, 0.5, 0);
     }
 }

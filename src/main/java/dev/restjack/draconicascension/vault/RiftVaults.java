@@ -40,8 +40,8 @@ import java.util.List;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Rift Vault (job 19, part 1): tiered chests that share one inventory over a channel (scope + 3 colours). Four vault
- * tiers, the Rift Colour Key, three Upgrade Kits, one block entity, one menu, the server config
+ * Rift Vault (job 19, part 1): tiered chests that share one inventory over a channel (scope + 3 colours + tier). Four
+ * vault tiers, the Rift Colour Key, three Upgrade Kits, the upgrade cards (run 2g), one block entity, one menu, the server config
  * ({@code draconicascension-vault.toml}), the confirm packets and {@code /rift vault}. Recipes are behind the
  * {@code riftVault} switch. Only called with Draconic Evolution loaded.
  */
@@ -55,8 +55,11 @@ public final class RiftVaults {
     private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
     private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
 
-    /** A vault's key, channel, sides, export and whitelist; copied by the loot table, carried up by fusion and kits. */
+    /** A vault's key, channel, sides and filter; copied by the loot table, carried up by fusion and kits. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> VAULT_DATA = DATA.register("rift_vault_data",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+    /** An upgrade card's setup (run 2g): the Void card's list and mode, the Push / Pull card's options. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> CARD_DATA = DATA.register("rift_vault_card",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
     /** The colour of a Rift Colour Key, 0-15 in dye order. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> COLOUR = DATA.register("rift_colour",
@@ -96,6 +99,22 @@ public final class RiftVaults {
             KITS.add(ITEM_REG.register(VaultLogic.TIER_NAMES[t] + "_rift_vault_kit", id -> new VaultKitItem(
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).rarity(rarity[t]), t)));
         }
+    }
+
+    /** Upgrade cards (run 2g), in {@link VaultCards#ALL} order. */
+    public static final List<DeferredHolder<Item, VaultCardItem>> CARDS = new ArrayList<>();
+
+    static {
+        for (VaultCards.Card c : VaultCards.ALL) {
+            Rarity r = c.isStack() ? new Rarity[]{Rarity.UNCOMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC}[c.tier()] : Rarity.UNCOMMON;
+            CARDS.add(ITEM_REG.register(c.itemName(), id -> new VaultCardItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))
+                    .rarity(r).stacksTo(16), c)));
+        }
+    }
+
+    /** The card item of {@code card}. */
+    public static VaultCardItem cardItem(VaultCards.Card card) {
+        return CARDS.get(VaultCards.ALL.indexOf(card)).get();
     }
 
     public static final DeferredHolder<Item, ColourKeyItem> COLOUR_KEY = ITEM_REG.register("rift_colour_key",
@@ -141,6 +160,7 @@ public final class RiftVaults {
         modBus.addListener(VaultNet::register);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) ITEMS.forEach(item -> e.accept(item.get()));
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) CARDS.forEach(item -> e.accept(item.get()));
             // the 16 colour keys (white is the plain item, which our own tab lists already)
             boolean ours = e.getTabKey().identifier().getNamespace().equals(MODID);
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES || ours)
@@ -152,5 +172,8 @@ public final class RiftVaults {
 
     private static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Item.BLOCK, TILE.get(), VaultTile::handler);
+        // run 2g: the Push / Pull card's power, from a cable (only while the channel has the card set to Cable)
+        event.registerBlockEntity(com.brandon3055.brandonscore.capability.CapabilityOP.OP, TILE.get(), (t, side) -> t.energyPort());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, TILE.get(), (t, side) -> t.energyPort());
     }
 }

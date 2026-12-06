@@ -22,8 +22,14 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * The Rift Vault index (job 19): every channel's key, name, tier, slots, members and item counts, but no items. Saved
- * with the world ({@code data/draconicascension/rift_vault.dat}); each channel's items are in their own file
- * ({@link VaultItems}), loaded on first use. Versioned.
+ * with the world ({@code data/draconicascension/rift_vault.dat}); each channel's items (and, from run 2g, its upgrade
+ * cards) are in their own file ({@link VaultItems}), loaded on first use. Versioned.
+ * <p>
+ * Version 2 (run 2g): each tier is its own channel, so the key carries the tier. A version 1 channel's key takes its
+ * saved tier (the highest tier ever placed on it); its lower-tier vaults then join their own tier's channel (empty)
+ * when they load. Each such channel is marked for the free stack card check ({@link Channel#freeCardCheck}), done when
+ * its items file is first loaded. Also new: {@code doubled} (a double vault was placed on it: twice the slots, for good)
+ * and a short card summary for lists.
  */
 public final class VaultData extends SavedData {
     /** One channel, as the index knows it. */
@@ -32,8 +38,14 @@ public final class VaultData extends SavedData {
         public VaultKey key;
         /** A label for screens, Jade and the tablet. Not part of the key. */
         public String name = "";
-        /** Highest tier ever placed on it, and the slots it has (both only grow). */
+        /** The key's tier (run 2g; before, the highest tier ever placed on it), and the slots it has (only grows). */
         public int tier, slots;
+        /** A double vault was placed on it (run 2g): twice the tier's slots, kept after a half is broken. */
+        public boolean doubled;
+        /** Run 2g migration: give a free stack card if a slot is over one stack, when the items file is first loaded. */
+        public boolean freeCardCheck;
+        /** Card summary for lists while the items file isn't loaded: stacks per slot, and a bit per card kind. */
+        public int cardMultiplier = 1, cardMask;
         public long created;
         /** Placed vaults: "dimension|x|y|z". */
         public final Set<String> members = new LinkedHashSet<>();
@@ -63,6 +75,10 @@ public final class VaultData extends SavedData {
             t.putString("name", name);
             t.putInt("tier", tier);
             t.putInt("slots", slots);
+            if (doubled) t.putBoolean("doubled", true);
+            if (freeCardCheck) t.putBoolean("free_card_check", true);
+            t.putInt("card_mult", cardMultiplier);
+            t.putInt("card_mask", cardMask);
             t.putLong("created", created);
             t.putString("owner_name", ownerName);
             t.putLong("items", items);
@@ -73,22 +89,28 @@ public final class VaultData extends SavedData {
             return t;
         }
 
-        static Channel load(CompoundTag t) {
+        static Channel load(CompoundTag t, int version) {
             UUID id;
             try {
                 id = UUID.fromString(t.getStringOr("id", ""));
             } catch (IllegalArgumentException e) {
                 return null;
             }
-            VaultKey key = VaultKey.parse(t.getStringOr("key", ""));
+            int savedTier = VaultLogic.tier(t.getIntOr("tier", 0));
+            // version 1 keys have no tier: the channel's saved tier (its highest vault) becomes its key's tier
+            VaultKey key = VaultMigration.key(t.getStringOr("key", ""), savedTier);
             if (key == null) {
                 DraconicAscension.LOG.error("Rift Vault channel {} has an unreadable key '{}'; it is kept as an orphan for /rift vault move", id, t.getStringOr("key", ""));
                 // a key nobody can reach, so the items stay safe until an op re-keys it
-                key = new VaultKey(VaultKey.Scope.PERSONAL, id, 0, 0, 0);
+                key = new VaultKey(VaultKey.Scope.PERSONAL, id, 0, 0, 0, savedTier);
             }
             Channel c = new Channel(id, key);
             c.name = t.getStringOr("name", "");
-            c.tier = VaultLogic.tier(t.getIntOr("tier", 0));
+            c.tier = key.tier();
+            c.doubled = t.getBooleanOr("doubled", false);
+            c.freeCardCheck = VaultMigration.freeCardCheck(version, t.getBooleanOr("free_card_check", false));
+            c.cardMultiplier = Math.max(1, t.getIntOr("card_mult", 1));
+            c.cardMask = t.getIntOr("card_mask", 0);
             c.slots = Math.max(0, t.getIntOr("slots", 0));
             c.created = t.getLongOr("created", 0L);
             c.ownerName = t.getStringOr("owner_name", "");
@@ -104,7 +126,7 @@ public final class VaultData extends SavedData {
         }
     }
 
-    static final int VERSION = 1;
+    static final int VERSION = VaultMigration.INDEX_VERSION;
     private static final com.mojang.serialization.Codec<VaultData> CODEC = CompoundTag.CODEC.xmap(VaultData::new, VaultData::save);
     static final SavedDataType<VaultData> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "rift_vault"),
             () -> new VaultData(new CompoundTag()), CODEC);
@@ -115,14 +137,16 @@ public final class VaultData extends SavedData {
     private VaultData(CompoundTag tag) {
         int version = tag.getIntOr("version", VERSION);
         if (version > VERSION) DraconicAscension.LOG.warn("Rift Vault index is version {}, newer than this mod's {}; reading what it knows", version, VERSION);
+        if (version < 2 && tag.contains("channels"))
+            DraconicAscension.LOG.info("Rift Vault index version {}: each channel now keeps its tier in its key (run 2g)", version);
         tag.getList("channels").ifPresent(l -> {
             for (int i = 0; i < l.size(); i++) {
-                Channel c = Channel.load(l.getCompoundOrEmpty(i));
+                Channel c = Channel.load(l.getCompoundOrEmpty(i), version);
                 if (c == null || channels.containsKey(c.id)) continue;
                 if (byKey.containsKey(c.key)) {
                     // two channels claim one key (should not happen): the second keeps its items behind a key nobody reaches
                     DraconicAscension.LOG.error("Rift Vault channels {} and {} share key {}; {} is kept as an orphan", byKey.get(c.key), c.id, c.key, c.id);
-                    c.key = new VaultKey(VaultKey.Scope.PERSONAL, c.id, 0, 0, 0);
+                    c.key = new VaultKey(VaultKey.Scope.PERSONAL, c.id, 0, 0, 0, c.tier);
                 }
                 channels.put(c.id, c);
                 byKey.put(c.key, c.id);
@@ -174,9 +198,9 @@ public final class VaultData extends SavedData {
         return new ArrayList<>(channels.values());
     }
 
-    Channel create(VaultKey key, int tier, int slots, String ownerName, long now) {
+    Channel create(VaultKey key, int slots, String ownerName, long now) {
         Channel c = new Channel(UUID.randomUUID(), key);
-        c.tier = VaultLogic.tier(tier);
+        c.tier = key.tier();
         c.slots = slots;
         c.ownerName = ownerName == null ? "" : ownerName;
         c.created = now;
@@ -192,6 +216,7 @@ public final class VaultData extends SavedData {
         if (other != null && !other.equals(c.id)) return false;
         byKey.remove(c.key);
         c.key = key;
+        c.tier = key.tier();
         byKey.put(key, c.id);
         setDirty();
         return true;
