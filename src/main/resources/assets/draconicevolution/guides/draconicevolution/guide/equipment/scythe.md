@@ -39,7 +39,19 @@ The mob you click is always hit, like any weapon. The sweep never hits you, your
 
 ## Looting modules
 
-Looting comes from a module: **Drake Looting I, Wyvern Looting II, Draconic Looting III, Chaotic Looting IV**. One per scythe, one grid cell, scythes only. A Looting enchantment on the same scythe doesn't add to it: the higher level counts.
+Looting comes from a module: **Drake Looting I, Wyvern Looting II, Draconic Looting III, Chaotic Looting IV**. One per scythe, one grid cell, scythes only (Draconic's own swords don't take it).
+
+| Module | Looting | Fits |
+|---|---|---|
+| Drake | I | every scythe |
+| Wyvern | II | Wyvern, Draconic and Chaotic scythes |
+| Draconic | III | Draconic and Chaotic scythes |
+| Chaotic | IV | the Chaotic Scythe |
+
+- A Looting enchantment on the same scythe doesn't add to it: the higher level counts. Looting III and a Chaotic module give IV.
+- It works on every kill made with the scythe in your main hand, the sweep's kills too. Like the enchantment, it changes mob drops only: blocks use Fortune.
+- In a Mob Grinder's weapon slot it counts as the weapon's own Looting, so the grinder uses the higher of its tier's Looting and the module's.
+- Each tier is crafted from two of the tier below, so a Chaotic module takes eight Drake ones in all.
 
 **The Looting module recipes are switched off by default** while they are tested. The scythes themselves can always be crafted. Server owners: set `looting = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
 

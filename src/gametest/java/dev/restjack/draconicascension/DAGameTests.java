@@ -56,6 +56,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.advancement.AdvancementGameTests.tests()); // issue #13
             list.addAll(dev.restjack.draconicascension.soulbound.SoulboundGameTests.tests()); // issue #7
             list.addAll(dev.restjack.draconicascension.injector.InjectorKitGameTests.tests()); // issue #6
+            list.addAll(dev.restjack.draconicascension.scythe.LootingGameTests.tests()); // issue 8
             all = List.copyOf(list);
         }
         return all;

@@ -56,6 +56,8 @@ Issue #7 (2026-12-06) for `soulbound` (`docs/jobs/issue-7-soulbound.md`): 75%, s
 
 Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 is Y because there has been no public release yet, so there are no old worlds to load (Eli). Point 9 is Y from `OptionalModsTest` and `SoftDependencyTest`. What is left is in-game checks, at roughly 2-3% each, and the wiki (point 4, owned by the hub): `chaosCrop` 90 (left: 1, 10, wiki), `pedestal`, `tablet` and `scythe` 85 (left: 1, 2, 5, 7, 10, wiki). The check list is in `docs/jobs/17-plan.md`.
 
+Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.md`) for `looting`: 75%, still off (Eli, 2026-12-02). Four GameTests (`LootingGameTests`): the level per tier, no stacking with the enchantment, where a module fits (own tier and up, scythes only, one per scythe) and a real kill whose drops count the Looting. Four invisible quests, the guide's Looting part in both formats (fit table, mob drops only, main hand, Mob Grinder), a fuller JEI page, `docs/wiki/looting.md`. Point 6 is Y (no id or save change), 8 is Y (names, tooltips, `LangKeysTest`), 9 is Y (no optional-mod code), 10 is Y (one event listener that returns at once for anything but a scythe). Left, in game: 1, 2, 3 (the module sprites are DA's first pass), 5, 7, and the wiki page on the site.
+
 | Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `rift` | `rift/`: Rift Crystals (Drake to Chaotic), Rift Meter, Dimensional Upgrade | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
@@ -72,6 +74,8 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | off | 60 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `compactGenerator` | `generator/`: Compact Generators (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
+| `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | off | 75 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | N |
+| `compactGenerator` | `generator/`: Compact Generators | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
 | `chaosCrop` | `chaos_crop/`: Chaos Seeds, Chaos Crux, Chaos Feeder, fragments from essence, AgriTech planter | on | 90 | ? | Y | Y | ? | Y | Y | Y | Y | Y | ? | Y |
 | `guardianRespawn` | `guardian/`: Chaos Summoning Crystal (point 3: Draconic's Chaos Crystal texture, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
 | `celestial` | `celestial/`: Celestial Manipulator tiers (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
@@ -100,7 +104,7 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `crusherOreRecipes` | - | - | Y | Y |
 | `injectorKits` | Y | Y | Y | ? |
 | `soulbound` | Y | Y | Y | ? |
-| `looting` | Y | N | Y | ? |
+| `looting` | Y | Y | Y | ? |
 | `compactGenerator` | Y | Y | Y | Y |
 | `chaosCrop` | Y | Y | Y | Y |
 | `guardianRespawn` | Y | Y | Y | Y |

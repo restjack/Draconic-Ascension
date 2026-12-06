@@ -21,12 +21,17 @@
     {
       "type": "patchouli:text",
       "title": "Who it leaves alone",
-      "text": "The mob you click is always hit. The sweep never hits you, your team, your mount or armour stands, and by default also spares other players, pets (and golems a player built), villagers and name-tagged mobs.$(br2)Server config: $(l)draconicascension-scythe.toml$() (who it spares, arcs, reach, damage)."
+      "text": "The mob you click is always hit. The sweep never hits you, your team, your mount or armour stands, and by default also spares other players, pets (and golems a player built), villagers and name-tagged mobs.$(br2)Server config: $(l)config/draconicascension-scythe.toml$() (who it spares, arcs, reach, damage)."
     },
     {
       "type": "patchouli:text",
       "title": "Looting modules",
-      "text": "Looting comes from a module: $(l)Drake I, Wyvern II, Draconic III, Chaotic IV$(). One per scythe, one grid cell, scythes only. A Looting enchantment on the same scythe doesn't add to it: the higher level counts."
+      "text": "Looting comes from a module: $(l)Drake I, Wyvern II, Draconic III, Chaotic IV$(). One per scythe, one grid cell, scythes only. A module fits its own tier's scythe and above.$(br2)Each tier is crafted from two of the tier below."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How Looting works",
+      "text": "A Looting enchantment on the same scythe doesn't add to it: the higher level counts.$(br2)It works on every kill with the scythe in your main hand, sweep kills too, and changes mob drops only (blocks use Fortune).$(br2)In a Mob Grinder it counts as the weapon's own Looting."
     },
     {
       "type": "patchouli:text",
