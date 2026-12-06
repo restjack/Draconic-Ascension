@@ -429,10 +429,12 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             sync();
             VaultLayout.Rect t = lay.tab(), lo = lay.lower();
             VaultSkin.window(r, x + t.x(), y + t.y(), t.w(), t.h(), tier());
-            VaultSkin.window(r, x + lo.x(), y + lo.y(), lo.w(), lo.h(), tier());
-            VaultSkin.window(r, x, y, lay.panelW(), lay.topPanelH(), tier());
-            // open the seam between the two panels
-            VaultSkin.middle(r, x + lo.x() + 4, y + lo.y(), lo.w() - 8, 4);
+            if (lo.x() <= 0) VaultSkin.window(r, x, y, lay.panelW(), h, tier());
+            else {
+                VaultSkin.window(r, x + lo.x(), y + lo.y(), lo.w(), lo.h(), tier());
+                VaultSkin.window(r, x, y, lay.panelW(), lay.topPanelH(), tier());
+                VaultSkin.seam(r, x + lo.x(), y + lay.topPanelH(), x + lo.right());
+            }
             // the player's inventory label, where a vanilla chest has it
             VaultLayout.Rect inv = lay.inventory();
             r.drawString(Minecraft.getInstance().player != null ? Minecraft.getInstance().player.getInventory().getDisplayName().getString() : "",
