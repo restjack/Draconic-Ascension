@@ -10,7 +10,7 @@ import static dev.restjack.draconicascension.generator.GeneratorLogic.MODE_KEYS;
 import static dev.restjack.draconicascension.generator.GeneratorLogic.TIER_NAMES;
 
 /**
- * serverconfig/draconicascension-generator.toml in the world folder (a SERVER config, so NeoForge sends the server's
+ * config/draconicascension-generator.toml (a SERVER config, kept in {@code config/} on NeoForge 26.1, so NeoForge sends the server's
  * numbers to each player on login and on every reload). Changes apply when the file is saved (also while running).
  * Outside a world (main menu, JEI before joining) nothing is loaded and {@link #tuning()} returns the defaults.
  */

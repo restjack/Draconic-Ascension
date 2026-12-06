@@ -71,7 +71,7 @@ import static dev.restjack.draconicascension.respawn.RespawnLogic.*;
 public final class GuardianRespawn {
     private GuardianRespawn() {}
 
-    // ------------------------------------------------------------------ config (server, world/serverconfig)
+    // ------------------------------------------------------------------ config (SERVER, config/draconicascension-guardian.toml)
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
     public static final ModConfigSpec.BooleanValue ENABLED = B
             .comment("Master switch: when false, Chaos Summoning Crystals do nothing.")
