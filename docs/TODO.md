@@ -24,8 +24,11 @@ Written 2026-12-05. Order: bugs, then graphics, then features. Update this file 
 
 - [x] 1.8.0 jar set installed 2026-12-05 (pack 1.12.0, NeoForge 26.1.2.130), server left stopped. Sticky backup
       "Pre-Draconic rollout 2026-12-05 1746 (pack v1.12.0)"; old jars in AMP trash.
-- [ ] First start when Eli is ready: watch the log (MineColonies has never booted there). Eli tests, then sends
-      players the 2026-12-05 zip.
+- [x] 1.8.0 boot-looped on the server ("Failed to load datapacks", StackOverflowError in the chaos recipe filter).
+      Fixed in **1.8.1** (tag v1.8.1, release notes; 1.8.0's release marked "use 1.8.1"); server booted Ready
+      2026-12-05 21:10 with MineColonies. Second sticky backup "Pre-Draconic rollout 2026-12-05 1804": prune one.
+- [ ] Eli tests on the server, then sends players the 2026-12-05 zip (now with DA 1.8.1; Nextcloud
+      `release-1.8.1/player/`, `release-1.8.0` renamed `-withdrawn`).
 
 ## 4. Features
 
