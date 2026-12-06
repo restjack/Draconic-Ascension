@@ -1,0 +1,142 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Changelog · Draconic Ascension</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Text page (install, changelog): same dark look as the wiki. */
+:root { --bg: #121019; --panel: #1b1824; --line: #2f2a3b; --fg: #ece8f4; --dim: #bdb6cc; --accent: #ff6fb4; --display: "Pixelify Sans", "Courier New", monospace; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 "Inter", system-ui, sans-serif; }
+.wrap { max-width: 900px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 34px; }
+header, section { display: grid; gap: 12px; min-width: 0; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(28px, 5.5vw, 44px); margin: 0; line-height: 1.1; }
+h2 { font-family: var(--display); font-weight: 500; font-size: 26px; margin: 0; color: var(--accent); }
+h2 small { font: 13px "Inter", system-ui, sans-serif; color: var(--dim); margin-left: 8px; }
+h3 { font-size: 15px; margin: 6px 0 0; }
+p, li { color: var(--dim); max-width: 75ch; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 22px; display: grid; gap: 6px; }
+b { color: var(--fg); }
+a { color: var(--accent); }
+.lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--line); padding: 1px 5px; overflow-wrap: anywhere; color: var(--fg); }
+pre { font: 13px ui-monospace, Consolas, monospace; background: var(--panel); border: 1px solid var(--line); padding: 10px 12px; margin: 6px 0 0; overflow-x: auto; color: var(--fg); }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--panel); }
+</style>
+<style>
+.da-site { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; background: #0c0a10; border-bottom: 1px solid #2f2a3b; padding-block: 8px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); font-family: "Inter", system-ui, sans-serif; font-size: 14px; }
+.da-site b { font-family: "Pixelify Sans", "Courier New", monospace; font-weight: 700; color: #ece8f4; margin-right: 6px; }
+.da-site a { color: #bdb6cc; text-decoration: none; padding: 3px 0; border-bottom: 2px solid transparent; }
+.da-site a:hover, .da-site a:focus-visible { color: #ece8f4; outline: none; border-bottom-color: #2f2a3b; }
+.da-site a[aria-current="page"] { color: #ff6fb4; border-bottom-color: #ff6fb4; }
+/* block rail: every block as a thumbnail + name; fixed on the left on wide screens, a scrolling strip under the top bar on phones */
+.da-rail { position: fixed; left: 0; top: 0; bottom: 0; width: 148px; box-sizing: border-box; overflow-y: auto; z-index: 6; background: #0c0a10; border-right: 1px solid #2f2a3b;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 8px 10px max(8px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; font: 13px/1.25 "Inter", system-ui, sans-serif; }
+.da-rail a { display: grid; gap: 3px; color: #bdb6cc; text-decoration: none; padding: 4px; border: 1px solid transparent; }
+.da-rail a:hover, .da-rail a:focus-visible { color: #ece8f4; border-color: #2f2a3b; outline: none; }
+.da-rail a[aria-current="page"] { color: #ff6fb4; border-color: #ff6fb4; background: #1b1824; }
+.da-rail img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #121019; }
+.da-rail .home { font-family: "Pixelify Sans", "Courier New", monospace; font-size: 16px; color: #ece8f4; padding: 6px 4px; }
+.da-rail .grp { color: #8a8398; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 8px 4px 2px; }
+.da-rail .fork-group { display: contents; }
+@media (min-width: 900px) { body { padding-left: 148px !important; } }
+@media (max-width: 899px) {
+  .da-rail { position: static; width: auto; flex-direction: row; align-items: stretch; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid #2f2a3b;
+    padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+  .da-rail a { flex: 0 0 96px; font-size: 12px; }
+  .da-rail .grp { flex: 0 0 auto; align-self: center; }
+  .da-rail .home { display: none; } /* the top bar has Home */
+}
+html.embed .da-rail { display: none !important; }
+html.embed body { padding-left: 0 !important; }
+</style>
+</head><body>
+<div class="da-site" role="navigation" aria-label="Site"><b>Draconic Ascension</b><a href="index.html">Home</a><a href="install.html">Install</a><a href="changelog.html" aria-current="page">Changelog</a><a href="viewer.html">All blocks in 3D</a><a href="screens.html">All screens</a></div>
+<nav class="da-rail" aria-label="Blocks"><a class="home" href="index.html">Draconic Ascension</a><a href="block.html#rift-crystal"><img src="thumbs/rift-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Crystal</span></a><a href="block.html#void-crystal"><img src="thumbs/void-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Void Crystal</span></a><a href="block.html#rift-meter"><img src="thumbs/rift-meter.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Meter</span></a><a href="block.html#compact-core"><img src="thumbs/compact-core.webp" alt="" width="160" height="120" loading="lazy"><span>Compact Core</span></a><a href="block.html#field-crystal"><img src="thumbs/field-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Field Crystal</span></a><a href="block.html#rift-charger"><img src="thumbs/rift-charger.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Charger</span></a><a href="block.html#ward-crystal"><img src="thumbs/ward-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Ward Crystal</span></a><a href="block.html#crystal-catalyst"><img src="thumbs/crystal-catalyst.webp" alt="" width="160" height="120" loading="lazy"><span>Crystal Catalyst</span></a><a href="block.html#fusion-conductor"><img src="thumbs/fusion-conductor.webp" alt="" width="160" height="120" loading="lazy"><span>Fusion Conductor</span></a><a href="block.html#core-monitor"><img src="thumbs/core-monitor.webp" alt="" width="160" height="120" loading="lazy"><span>Core Monitor</span></a><a href="block.html#rift-magnet"><img src="thumbs/rift-magnet.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Magnet</span></a><a href="block.html#items"><img src="thumbs/items.webp" alt="" width="160" height="120" loading="lazy"><span>Items</span></a><a href="block.html#compact-generator"><span>Compact Generator</span></a><a href="block.html#mob-grinder"><span>Mob Grinder</span></a><a href="block.html#celestial-manipulator"><span>Celestial Manipulator</span></a><a href="block.html#dislocator-pedestal"><span>Dislocator Pedestal</span></a><a href="block.html#draconic-tablet"><span>Draconic Tablet</span></a><a href="block.html#chaos-crop"><span>Chaos Crop</span></a><a href="block.html#guardian-respawn"><span>Guardian Respawn</span></a><a href="block.html#drake-gear"><span>Drake Gear</span></a><a href="block.html#draconic-scythe"><span>Draconic Scythe</span></a><a href="block.html#solar-crystal"><span>Solar Crystal</span></a><a href="block.html#ore-recipes"><span>Crusher ore recipes</span></a><a href="block.html#not-yet"><span>Not craftable yet</span></a><a href="block.html#vault"><span>Vault (soon)</span></a></nav>
+<script>(function () { // highlight the current page in the rail and scroll it into the rail's view
+  var r = document.currentScript.previousElementSibling, f = location.pathname.split("/").pop() || "index.html";
+  var cur = f === "block.html" ? "block.html#" + (location.hash.slice(1) || "rift-crystal") : f;
+  [].forEach.call(r.querySelectorAll("a"), function (a) { if (a.getAttribute("href") !== cur) return; a.setAttribute("aria-current", "page");
+    if (r.scrollHeight > r.clientHeight) r.scrollTop = a.offsetTop - 60; else r.scrollLeft = a.offsetLeft - 40; });
+})();</script>
+<main class="wrap">
+<header>
+  <span class="lbl">Draconic Ascension · 1.7.4 to 1.8.2</span>
+  <h1>Changelog</h1>
+  <p>What changed in each release since 1.7.4. Older releases are in the <a href="https://github.com/restjack/Draconic-Ascension#changelog">README</a>. Downloads: <a href="https://github.com/restjack/Draconic-Ascension/releases">GitHub releases</a> (Draconic Ascension jar only; see <a href="install.html">Install</a>).</p>
+</header>
+
+<section>
+  <h2>1.8.2 <small>2026-12-05</small></h2>
+  <ul>
+    <li>The red "Hold the tablet, or wear it in a charm slot" hint is gone: pressing the key left of 1 or Alt+T / B / H without a tablet held or worn does nothing (other mods use those keys).</li>
+  </ul>
+</section>
+
+<section>
+  <h2>1.8.1 <small>2026-12-05</small></h2>
+  <ul>
+    <li>Fixed: a server (or single-player world) with some mods' recipes failed to start with <code>Failed to load datapacks</code> (<code>StackOverflowError</code>). The chaos recipe filter now skips a recipe it can't write and checks its fields instead.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>1.8.0 <small>2026-12-05, withdrawn: use 1.8.2</small></h2>
+  <p>Needs Draconic Evolution fork build <code>3.1.4-unofficial-1.43</code> and Brandon's Core <code>port.6</code>. Network version changed: server and players update together.</p>
+  <h3>New</h3>
+  <ul>
+    <li><a href="block.html#vault">Vaults</a>, off by default: Drake to Chaotic vaults that share storage over Rift channels, Rift Colour Keys, Vault Upgrade Kits, upgrade cards and double vaults. Set <code>riftVault = true</code> in <code>[features]</code> to try it.</li>
+    <li>Jade: every Draconic Ascension provider has its own name in Jade's config.</li>
+  </ul>
+  <h3>Rule changes</h3>
+  <ul>
+    <li><a href="block.html#chaos-crop">Chaos Crop</a>: other mods' recipes that take Chaos Seeds or make Chaos Essence are removed, so the crop's cost and timer can't be skipped.</li>
+    <li><a href="block.html#rift-magnet">Rift Magnet</a>: the per-magnet "respect claims" switch is gone; the server key <code>respectClaims</code> (was <code>allowRespectClaims</code>) applies to every magnet.</li>
+    <li><a href="block.html#dislocator-pedestal">Pedestal</a>: walking back through a return portal needs the origin pedestal's access, and every walker is checked against claims and ward locks where they land, with the owner's rights.</li>
+    <li>Pedestal and <a href="block.html#draconic-tablet">Tablet</a>: portals may keep at most 90 chunks loaded per player and 256 server-wide (<code>maxLoadedChunksPerPlayer</code>, <code>maxLoadedChunksServer</code>).</li>
+    <li><a href="block.html#guardian-respawn">Chaos Guardian respawn</a>: a grid point needs a real island, and an island never seen broken starts its cooldown the first time a ritual looks at it.</li>
+    <li><a href="block.html#rift-crystal">Rift</a>: a channel's Compact Energy Cores follow reach, the cross-dimension rule and the pair's fee, like crystals. Only a block's owner or their team (or an op) can move it to another channel. A Drake crystal can't switch chunk loading on. Channels list at most 256 roles. Power fed through the Rift API follows reach and pays fees.</li>
+    <li>Privacy: Crystal Catalyst positions and overlay, Rift Charger card holders and the Rift flow graph show only to the owner, their team or an op.</li>
+    <li><a href="block.html#ward-crystal">Ward Crystal</a>: chunks another team claims leave the ward within 30 s; a ward down or off for 10 minutes lets its own chunk unload.</li>
+    <li><a href="block.html#compact-generator">Compact Generator</a> and <a href="block.html#mob-grinder">Mob Grinder</a> have an owner: only the owner, their team or an op change their settings.</li>
+    <li><a href="block.html#celestial-manipulator">Celestial Manipulator</a>: weather lock and time speed changes are always announced and logged; the cooldown starts when a run starts and survives a restart.</li>
+    <li>Pedestal: closing a loading portal refunds its OP; held-open portals re-check their landing; 500 points by default; a broken pedestal's list is forgotten after 90 days.</li>
+    <li>Pack installer: quest chapters, <code>chaosIslandSeparation</code> and old KubeJS renames need <code>packInstaller = true</code> in <code>config/draconicascension-startup.toml</code>.</li>
+    <li>Screens: refreshes are rate-limited per player (the Ward map to once every 2 s).</li>
+    <li>Wrench pick-up skips unbreakable and out-of-reach blocks and keeps the Fusion Conductor's stored OP.</li>
+  </ul>
+  <h3>Fixes</h3>
+  <ul>
+    <li>A Mob Grinder XP request for a huge number of levels could hang the server (now at most 10,000 levels).</li>
+    <li>Rift Crystals checked claims and wards on only about 1 in 20 crystals; now every crystal checks every 5 s.</li>
+    <li>A possible crash from Ward Crystal spawn checks during world generation.</li>
+    <li>A channel manager could move another player's crystal; an admin's ownership transfer recorded the wrong owner; breaking a crystal sent a "member offline" alert; a crystal could pass twice its rate in one tick; charge slots charged whole stacks.</li>
+    <li>A Field Crystal powering more than 32 machines showed no arcs; it now shows the 32 nearest.</li>
+    <li>A stacked fuel's container item was lost in the Compact Generator; retrogen re-read a broken KubeJS file every tick; point pictures could stop being taken.</li>
+    <li>Soulbound: pieces come back at once when another mod cancels the death late.</li>
+  </ul>
+  <h3>Performance</h3>
+  <ul>
+    <li>Field, Ward, Rift and Catalyst crystals, the Compact Energy Core and the Fusion Conductor build their models once. Far blocks draw less: arcs and beams past 40 blocks, the Compact Core's swirl past 32, the Catalyst's model past 64.</li>
+    <li>The Crystal Catalyst overlay draws the 4,000 lines nearest you on a very big network.</li>
+    <li>An idle Fusion Conductor rescans every 5 s; Field Crystals skip blocks that take no OP; a starved Rift Magnet waits a second between draws; Rift charging skips players whose items are full.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>1.7.4 <small>2026-12-03</small></h2>
+  <ul>
+    <li>Quests for the 1.7 features in the Draconic Ascension chapter's tier columns: Compact Generator, Pedestal, Tablet, Scythe, Celestial Manipulator and Mob Grinder tiers, Drake gear (with a "Drake to Wyvern" step), the Chaos Summoning Crystal and the Chaos Feeder.</li>
+    <li>Jade on the Chaos Summoning Crystal: ritual state and crystals found (n / 4).</li>
+    <li>The Drake bow's inventory icon animates while it is drawn.</li>
+    <li>Players see the server's numbers for the pedestal, tablet and Chaos Crop in tooltips and Jade.</li>
+    <li>New tooltip lines on Chaos Seeds and Chaos Essence; Patchouli fusion pages for the pedestal and tablet tiers.</li>
+    <li>Performance: past 24 blocks a pedestal draws only its orb and beams; AgriTech planters growing Chaos Seeds save only when their state changes.</li>
+  </ul>
+</section>
+</main>
+</body></html>
