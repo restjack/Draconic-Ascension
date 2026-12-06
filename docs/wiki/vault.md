@@ -2,7 +2,7 @@
 
 Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `riftVault`; the full in-game
 page is `assets/draconicevolution/guides/draconicevolution/guide/machines/rift_vault.md`. Numbers are the defaults in
-`config/draconicascension-vault.toml`.
+`config/draconicascension-vault.toml` (a server config; a copy in `<world>/serverconfig/` overrides it for that world).
 
 ## Vault
 
@@ -34,10 +34,24 @@ On the settings page; they belong to the channel. Public channels can't hold car
 
 ## Rift Tablet
 
-Opens paired vaults from afar (not the Draconic Tablet). Sneak + right-click a vault to pair it (free). Right-click the
-tablet or press **Alt+V** (in a hand or a Curios charm slot) for the list; Alt+V again closes. Click a row to open,
-star a favourite, hold a row 1 s to unpair. Each open costs **20,000 OP** (x4 into another dimension). A screen opened
-from afar moves items only; settings change at the vault.
+Opens paired vaults from afar (not the Draconic Tablet).
+
+- **Right-click a vault** (tablet in hand or not): the vault opens as usual.
+- **Sneak + right-click a vault** with the tablet: pairs its channel, free. The action bar names the channel and counts
+  the pairs (2 of 3), or says why not: no access, paired already, or the tablet is full.
+- **Right-click the tablet** in the air (sneaking or not), or press **Alt+V** with it in a hand or a Curios charm slot:
+  its list opens. Alt+V again, or Esc, closes the list or a vault screen it opened.
+
+The list (the screen on main, 2026-12-06): the tablet's name, its charge and pair count (2 / 3 paired) with a charge
+bar on top. One row per pair, up to 9 at a time (scroll for more): a star, the three colours, the channel name and
+tier, a fill bar, and how far the nearest vault is (or its dimension). Favourites first, then the most recently opened,
+then the order they were paired. Click a row to open; click the star for a favourite; hold a row 1 s (a red bar fills)
+to unpair. A row that can't open is grey with the reason in red: no access, other dimension, too far, low charge, gone.
+Hover a row for items, slots, vaults, dimension and the open cost. Your and your team's channels with items but no
+vault show under **Lost channels** so they can be emptied.
+
+Each open costs **20,000 OP** (x4 into another dimension). A screen opened from afar moves items only (settings change
+at the vault) and closes if the tablet leaves your hand or charm slot.
 
 | Tier | Pairs | Reach | Charge |
 |---|---|---|---|
@@ -52,5 +66,9 @@ Ops: `/rift vault tablets <player>`, `/rift vault tablet restore <player> <id>` 
 
 ## Rift Terminal
 
-A wall panel. Lists your Personal and your team's Team channels with a vault in its dimension, and opens one (items
-only). Holds no items. Cable power (OP or FE): 100 OP/t per open screen, nothing per open. Stay within 8 blocks.
+A wall panel (on a floor it faces you). Holds no items. Cable power (OP or FE): it stores 1M OP and uses 100 OP/t for
+each open screen, nothing per open. Right-click it (sneaking or not) for its list; with no power it says so. The list
+shows your Personal and your team's Team channels (never Public): colours, name, tier, fill bar and dimension. Click a
+row to open that vault (items only); there are no pairs, stars or unpairing. Channels with no vault in the terminal's
+dimension are grey (other dimension). The vault screen closes when you go more than 8 blocks away, or the terminal is
+broken or runs out of power.
