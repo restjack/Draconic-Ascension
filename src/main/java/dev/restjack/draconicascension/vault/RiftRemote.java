@@ -37,8 +37,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * the remote open (a vault screen with no vault: rule A hides and refuses every settings change). One JSON message
  * each way, like the other DA screens ({@link JsonNet}).
  * <p>
- * Up: {@code {a: list | open | fav | unpair, t: tablet id}} or, for a terminal, {@code {a, x, y, z}}; {@code c}: a
- * channel id. Down: the list ({@link #listing}).
+ * Up: {@code {a: list | open | fav | rename | unpair, t: tablet id}} or, for a terminal, {@code {a, x, y, z}}; {@code c}:
+ * a channel id, {@code n}: a new label. Down: the list ({@link #listing}).
  */
 public final class RiftRemote {
     private RiftRemote() {}
@@ -92,6 +92,36 @@ public final class RiftRemote {
     /** Where a request came from: a tablet the player holds or wears, or a terminal. */
     record Source(@Nullable Held tablet, @Nullable RiftTerminalTile terminal) {}
 
+    /** The pins, recent opens and labels for this source: the tablet's pairs, or this player's on this terminal. */
+    static RiftTabletData.Tablet prefs(RiftTabletData data, ServerPlayer p, Source src) {
+        if (src.tablet != null) return data.tablet(src.tablet.id());
+        RiftTerminalTile t = src.terminal;
+        return data.terminal(t.getLevel().dimension().identifier().toString(), t.getBlockPos(), p.getUUID());
+    }
+
+    /** Pair order by last open, newest first: the "recent" rank of each opened channel (top 5). */
+    static java.util.Map<UUID, Integer> recentRanks(RiftTabletData.Tablet tb) {
+        List<RiftTabletData.Pair> opened = new ArrayList<>();
+        for (RiftTabletData.Pair pr : tb.pairs) if (pr.lastOpen > 0) opened.add(pr);
+        opened.sort((x, y) -> Long.compare(y.lastOpen, x.lastOpen));
+        java.util.Map<UUID, Integer> out = new java.util.HashMap<>();
+        for (int i = 0; i < Math.min(5, opened.size()); i++) out.put(opened.get(i).channel, i);
+        return out;
+    }
+
+    /** Right-click a Rift Terminal: reopen this player's last channel there; sneaking, or none yet, the list. */
+    static void terminalRightClick(ServerPlayer p, RiftTerminalTile term, boolean sneak) {
+        Source src = new Source(null, term);
+        if (!sneak) {
+            List<RiftTabletLogic.Pair<UUID>> pairs = new ArrayList<>();
+            for (RiftTabletData.Pair pr : prefs(RiftTabletData.get(p.level().getServer()), p, src).pairs)
+                pairs.add(new RiftTabletLogic.Pair<>(pr.channel, pr.favourite, pr.lastOpen, 0));
+            UUID last = RiftTabletLogic.last(pairs);
+            if (last != null && open(p, last, src)) return;
+        }
+        JsonNet.send(p, new Down(listing(p, src).toString()));
+    }
+
     private static void act(ServerPlayer p, JsonObject msg, String a, Source src) {
         UUID ch = msg.has("c") ? VaultTile.uuid(msg.get("c").getAsString()) : null;
         switch (a) {
@@ -99,16 +129,21 @@ public final class RiftRemote {
             case "open" -> {
                 if (ch != null && open(p, ch, src)) return; // the vault screen replaces the list
             }
-            case "fav", "unpair" -> {
-                if (src.tablet == null || ch == null) return;
+            case "fav", "rename", "unpair" -> {
+                if (ch == null) return;
                 RiftTabletData data = RiftTabletData.get(p.level().getServer());
-                RiftTabletData.Tablet tb = data.tablet(src.tablet.id());
-                RiftTabletData.Pair pr = tb.pair(ch);
+                RiftTabletData.Tablet tb = prefs(data, p, src);
+                // a terminal keeps a pin or label for any channel it lists; a tablet only for its pairs
+                RiftTabletData.Pair pr = src.terminal != null && !a.equals("unpair") ? data.pairOrAdd(tb, ch) : tb.pair(ch);
                 if (pr == null) break;
-                if (a.equals("fav")) pr.favourite = !pr.favourite;
-                else {
-                    tb.pairs.remove(pr);
-                    tell(p, "unpaired", false);
+                switch (a) {
+                    case "fav" -> pr.favourite = !pr.favourite;
+                    case "rename" -> pr.label = RiftTabletLogic.cleanLabel(msg.has("n") ? msg.get("n").getAsString() : "");
+                    default -> {
+                        if (src.tablet == null) return;
+                        tb.pairs.remove(pr);
+                        tell(p, "unpaired", false);
+                    }
                 }
                 data.changed();
             }
@@ -273,7 +308,10 @@ public final class RiftRemote {
             o.addProperty("op", stored);
             o.addProperty("cap", TabletEnergy.capacity(src.tablet.stack));
             o.addProperty("max", t.pairs(tier));
+            o.addProperty("cost", RiftTabletLogic.cost(t, true));
+            o.addProperty("costx", t.crossDimMultiplier());
             RiftTabletData.Tablet tb = RiftTabletData.get(s).tablet(src.tablet.id);
+            var ranks = recentRanks(tb);
             List<RiftTabletLogic.Pair<RiftTabletData.Pair>> pairs = new ArrayList<>();
             for (int i = 0; i < tb.pairs.size(); i++) {
                 RiftTabletData.Pair pr = tb.pairs.get(i);
@@ -294,6 +332,9 @@ public final class RiftRemote {
                     if (w.sameDim()) row.addProperty("dist", (long) w.distance());
                 } else row.addProperty("why", "gone");
                 row.addProperty("fav", pr.favourite());
+                row.addProperty("label", pr.channel().label);
+                Integer rank = ranks.get(pr.channel().channel);
+                if (rank != null) row.addProperty("recent", rank);
                 rows.add(row);
             }
             // recovery: the player's and team's channels with items but no vault, not paired
@@ -317,13 +358,24 @@ public final class RiftRemote {
             o.addProperty("op", term.energy.getOPStored());
             o.addProperty("cap", term.energy.getMaxOPStored());
             o.addProperty("use", t.terminalUse());
+            RiftTabletData.Tablet tb = prefs(RiftTabletData.get(s), p, src);
+            var ranks = recentRanks(tb);
             for (VaultData.Channel ch : index.all()) {
                 if (!visible(s, p, ch.key) || ch.members.isEmpty() && ch.items == 0) continue;
                 JsonObject row = row(ch, ch.id);
                 String why = RiftTabletLogic.terminalRefusal(t, VaultNetwork.mayUse(p, ch.key), inDimension(ch, dim), term.energy.getOPStored());
                 row.addProperty("why", why == null ? "" : why);
-                row.addProperty("dim", ch.members.isEmpty() ? "" : ch.members.iterator().next().split("\\|")[0]);
+                Where w = where(p, ch);
+                row.addProperty("dim", w.dimension());
+                if (w.sameDim()) row.addProperty("dist", (long) w.distance());
                 if (ch.members.isEmpty()) row.addProperty("lost", true);
+                RiftTabletData.Pair pr = tb.pair(ch.id);
+                if (pr != null) {
+                    row.addProperty("fav", pr.favourite);
+                    row.addProperty("label", pr.label);
+                }
+                Integer rank = ranks.get(ch.id);
+                if (rank != null) row.addProperty("recent", rank);
                 rows.add(row);
             }
         }
@@ -393,6 +445,11 @@ public final class RiftRemote {
                 pr.lastOpen = s.overworld().getGameTime();
                 data.changed();
             }
+        }
+        if (src.terminal != null) {
+            RiftTabletData data = RiftTabletData.get(s);
+            data.pairOrAdd(prefs(data, p, src), chId).lastOpen = s.overworld().getGameTime();
+            data.changed();
         }
         int chTier = ch.tier;
         VaultMenu.View view = VaultMenu.view(p, st, null, chTier);

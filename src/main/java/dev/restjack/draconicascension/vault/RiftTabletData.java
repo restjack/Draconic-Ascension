@@ -28,6 +28,8 @@ public final class RiftTabletData extends SavedData {
         public final UUID channel;
         public boolean favourite;
         public long lastOpen;
+        /** The player's own name for the channel on this tablet or terminal ("" = the channel's own name). */
+        public String label = "";
 
         Pair(UUID channel) {
             this.channel = channel;
@@ -70,6 +72,7 @@ public final class RiftTabletData extends SavedData {
                         Pair pr = new Pair(ch);
                         pr.favourite = p.getBooleanOr("fav", false);
                         pr.lastOpen = p.getLongOr("last", 0L);
+                        pr.label = p.getStringOr("label", "");
                         tb.pairs.add(pr);
                     }
                 });
@@ -95,6 +98,7 @@ public final class RiftTabletData extends SavedData {
                 pc.putString("channel", p.channel.toString());
                 if (p.favourite) pc.putBoolean("fav", true);
                 pc.putLong("last", p.lastOpen);
+                if (!p.label.isEmpty()) pc.putString("label", p.label);
                 pl.add(pc);
             }
             c.put("pairs", pl);
@@ -113,6 +117,28 @@ public final class RiftTabletData extends SavedData {
             setDirty();
             return new Tablet();
         });
+    }
+
+    /**
+     * A player's pins, recent opens and labels on one Rift Terminal (design A, 2026-12-05), kept as a tablet entry with
+     * no owner under a key made from the terminal's place and the player, so it needs no format of its own. Its pairs
+     * are only the channels the player pinned, labelled or opened there.
+     * ponytail: a broken terminal's entries stay (a few bytes each); prune by terminal place if that ever matters.
+     */
+    public Tablet terminal(String dimension, net.minecraft.core.BlockPos pos, UUID player) {
+        return tablet(UUID.nameUUIDFromBytes(("terminal|" + dimension + "|" + pos.getX() + "|" + pos.getY() + "|" + pos.getZ() + "|" + player)
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    /** The pair for {@code channel}, added when missing. */
+    public Pair pairOrAdd(Tablet tb, UUID channel) {
+        Pair p = tb.pair(channel);
+        if (p == null) {
+            p = new Pair(channel);
+            tb.pairs.add(p);
+            setDirty();
+        }
+        return p;
     }
 
     public Tablet find(UUID id) {

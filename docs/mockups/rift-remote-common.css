@@ -1,0 +1,130 @@
+/* Shared look for the Rift Tablet / Rift Terminal selector mockups (rift-remote-A..E.html).
+   1 GUI px = var(--u) = 2 CSS px, so the 960x540 frame is a 960x540 game window at GUI scale 2 (480x270 GUI px). */
+:root { --u: 2px; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #14161c radial-gradient(circle at 50% 30%, #23283a, #0c0d12); color: #ddd;
+       font: 13px/1.3 system-ui, sans-serif; min-height: 100vh; }
+body.embed { background: #000; overflow: hidden; }
+body.embed .bar, body.embed .pitch, body.embed .fit { display: none; }
+body.embed .stage { padding: 0; }
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 16px; background: #0008;
+       border-bottom: 1px solid #333; position: sticky; top: 0; z-index: 40; }
+.bar b { color: #ffe08a; }
+.bar .seg2 { display: inline-flex; border: 1px solid #444; border-radius: 6px; overflow: hidden; }
+.bar .seg2 button, .bar > button { background: #222; color: #ddd; border: 0; padding: 4px 10px; cursor: pointer; font: inherit; }
+.bar > button { border: 1px solid #444; border-radius: 6px; }
+.bar .seg2 button.on { background: #f2b632; color: #111; }
+.bar > button:hover, .bar .seg2 button:hover { filter: brightness(1.25); }
+.bar .note { color: #888; font-size: 12px; margin-left: auto; }
+.bar a { color: #8cf; }
+.pitch { max-width: 960px; margin: 14px auto 0; color: #aab; font-size: 13px; }
+.pitch b { color: #fff; }
+.stage { display: flex; flex-direction: column; align-items: center; padding: 14px 10px 40px; gap: 8px; }
+.fit { font: 12px monospace; color: #7c7; } .fit.bad { color: #f66; }
+
+/* ---------- the 960x540 game frame (GUI scale 2 = 480x270 GUI px) ---------- */
+.screen { position: relative; width: 960px; height: 540px; overflow: hidden; flex: none;
+  background: linear-gradient(180deg, #6f8fc8 0 38%, #5d7d3e 38% 100%); }
+.screen::before { content: ""; position: absolute; inset: 0; filter: blur(6px);
+  background: radial-gradient(ellipse at 20% 45%, #2a1a40 0 7%, transparent 8%), radial-gradient(ellipse at 34% 46%, #3a2a10 0 5%, transparent 6%),
+              radial-gradient(ellipse at 70% 44%, #401018 0 6%, transparent 7%), radial-gradient(ellipse at 88% 85%, #6b1a2a 0 14%, transparent 15%); }
+.screen::after { content: ""; position: absolute; inset: 0; background: #1010108a; pointer-events: none; } /* MC dims the world behind a screen */
+.screen > * { position: relative; z-index: 2; }
+.screen .center { position: absolute; inset: 0; display: grid; place-items: center; }
+.hotbar { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); width: 364px; height: 44px; z-index: 1;
+  background: repeating-linear-gradient(90deg, #0008 0 40px, #fff3 40px 41px); border: 2px solid #000a; opacity: .6; }
+.actionbar { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); z-index: 30; white-space: nowrap; pointer-events: none;
+  font: calc(var(--u)*7)/1 var(--mcf); color: #fff; text-shadow: var(--u) var(--u) 0 #3f3f3f; opacity: 0; transition: opacity .25s; }
+.actionbar.show { opacity: 1; }
+
+/* ---------- window (Draconic dark skin, matches rift-vault-2g "Flat") ---------- */
+.win { --acc: #f2b632; --acc2: #ffe08a; --bg: #1d1f26; --bg2: #262934; --slot: #2c2f3a; --slotHi: #3a3e4c;
+  --edge: #0d0e12; --txt: #e9e9ee; --dim: #9aa0b0; --row: #ffffff0a; --rowHi: #ffffff1a; --bad: #ff6a5c; --op: #3fa8e0;
+  --mcf: "Monocraft", "Minecraft", "Consolas", "Lucida Console", monospace;
+  position: relative; background: linear-gradient(180deg, var(--bg2), var(--bg)); color: var(--txt);
+  border: var(--u) solid var(--edge); border-radius: calc(var(--u)*4);
+  box-shadow: 0 0 0 var(--u) var(--acc), 0 0 calc(var(--u)*12) -2px var(--acc), 0 20px 40px #0009;
+  padding: calc(var(--u)*5); font-family: var(--mcf); font-size: calc(var(--u)*6.5); line-height: 1.25;
+  -webkit-font-smoothing: none; user-select: none; }
+body { --mcf: "Monocraft", "Minecraft", "Consolas", "Lucida Console", monospace; }
+.win.light { --bg: #b9b9c0; --bg2: #d4d4da; --slot: #8b8b8b; --slotHi: #a5a5a5; --edge: #373737; --txt: #2b2b2b; --dim: #555;
+  --row: #ffffff55; --rowHi: #ffffffaa; --bad: #b03030; }
+.win.terminal { --acc: #3fa8e0; --acc2: #9fdcff; }
+.t-drake { --tc: #8d84a6; --tc2: #c4bcdc; } .t-wyvern { --tc: #9b59ff; --tc2: #c9a2ff; }
+.t-draconic { --tc: #f2b632; --tc2: #ffe08a; } .t-chaotic { --tc: #e0303a; --tc2: #ff7a5c; }
+.tc { color: var(--tc2); } .light .tc { color: color-mix(in srgb, var(--tc) 80%, #000); }
+.dim { color: var(--dim); } .bad { color: var(--bad); } .gold { color: #ffcf4a; } .light .gold { color: #9a6a00; }
+.small { font-size: .82em; }
+.ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* colour keys: three inlays like the vault front */
+.keys { display: inline-flex; gap: var(--u); flex: none; vertical-align: middle; }
+.keys i { width: calc(var(--u)*3); height: calc(var(--u)*8); border-radius: 1px; border: 1px solid #000a; box-shadow: inset 0 1px 0 #fff4; }
+.keys.big i { width: calc(var(--u)*6); height: calc(var(--u)*12); border-radius: 2px; }
+
+/* energy bar (tablet charge / terminal power) with its text on its own line, never over it */
+.ebar { height: calc(var(--u)*4); border-radius: 99px; background: #0007; overflow: hidden; box-shadow: inset 0 1px 2px #000; min-width: calc(var(--u)*40); }
+.light .ebar { background: #0003; }
+.ebar i { display: block; height: 100%; background: linear-gradient(90deg, #1f6fa8, var(--op)); box-shadow: 0 0 6px var(--op); }
+/* fill bar: a visible track and a tier-coloured fill, with a minimum sliver so 1 slot still shows */
+.fill { position: relative; height: calc(var(--u)*4); border-radius: 2px; background: #0008; overflow: hidden; border: 1px solid #0009;
+        box-shadow: inset 0 0 0 1px #ffffff12; }
+.light .fill { background: #0003; }
+.fill i { display: block; height: 100%; min-width: calc(var(--u)*1.5); background: linear-gradient(90deg, var(--tc), var(--tc2)); }
+.fill.full i { background: repeating-linear-gradient(45deg, var(--tc) 0 4px, var(--tc2) 4px 8px); }
+.fill.none i { min-width: 0; }
+
+/* controls */
+.search { position: relative; height: calc(var(--u)*12); }
+.search input { width: 100%; height: 100%; padding: 0 calc(var(--u)*4) 0 calc(var(--u)*11); font: inherit; color: var(--txt);
+  background: #0006; border: var(--u) solid color-mix(in srgb, var(--acc) 50%, #000); border-radius: calc(var(--u)*2); outline: none; }
+.light .search input { background: #fff8; }
+.search input:focus { border-color: var(--acc2); box-shadow: 0 0 calc(var(--u)*4) var(--acc); }
+.search::before { content: "⌕"; position: absolute; left: calc(var(--u)*3); top: 50%; transform: translateY(-52%); color: var(--acc2); font-size: 1.2em; }
+.light .search::before { color: color-mix(in srgb, var(--acc) 70%, #000); }
+.chips { display: inline-flex; border-radius: calc(var(--u)*2); overflow: hidden; border: 1px solid #000a; flex: none; }
+.chips button { font: inherit; font-size: .85em; border: 0; padding: calc(var(--u)*1.5) calc(var(--u)*3); background: #0005; color: var(--dim); cursor: pointer; }
+.light .chips button { background: #fff6; }
+.chips button.on { background: var(--acc); color: #111; }
+.chips button:disabled { opacity: .35; cursor: default; }
+.chips button sup { font-size: .75em; opacity: .8; margin-left: 1px; }
+.btn { font: inherit; border: 1px solid #000a; border-radius: calc(var(--u)*2); padding: calc(var(--u)*1.5) calc(var(--u)*4); cursor: pointer;
+  background: linear-gradient(180deg, #ffffff22, #00000033), var(--slot); color: var(--txt); white-space: nowrap; }
+.btn:hover { box-shadow: 0 0 0 1px var(--acc2); }
+.btn.acc { background: linear-gradient(180deg, var(--acc2), var(--acc)); color: #111; font-weight: bold; }
+.btn.danger { background: #7a1f24; color: #fff; }
+.btn:disabled { opacity: .4; cursor: default; box-shadow: none; }
+.ico { font: inherit; border: 0; background: none; color: var(--dim); cursor: pointer; padding: 0 calc(var(--u)*1); line-height: 1; }
+.ico:hover { color: var(--acc2); }
+.star { color: var(--dim); } .star.on { color: #ffcf4a; text-shadow: 0 0 4px #e0a020; }
+.sel { font: inherit; font-size: .85em; color: var(--txt); background: #0005; border: 1px solid #000a; border-radius: calc(var(--u)*2); padding: calc(var(--u)*1) calc(var(--u)*2); }
+.light .sel { background: #fff8; }
+.sect { color: var(--acc2); font-size: .8em; letter-spacing: .06em; text-transform: uppercase; display: flex; align-items: center; gap: calc(var(--u)*2);
+        margin: calc(var(--u)*2) 0 calc(var(--u)*1); }
+.light .sect { color: color-mix(in srgb, var(--acc) 70%, #000); }
+.sect::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--acc) 35%, transparent); }
+.sect.lost { color: #ff9a5c; } .sect.lost::after { background: #ff9a5c55; }
+.scroll { overflow-y: auto; overflow-x: hidden; scrollbar-color: var(--acc) #0004; scrollbar-width: thin; }
+.hint { color: var(--dim); font-size: .78em; }
+.kbd { display: inline-block; padding: 0 calc(var(--u)*1.5); border-radius: 2px; background: #0006; border: 1px solid #fff2; color: var(--txt); font-size: .9em; }
+.light .kbd { background: #fff8; border-color: #0003; }
+.renaming { font: inherit; color: var(--txt); background: #0008; border: 1px solid var(--acc2); border-radius: 2px; padding: 0 2px; width: 100%; }
+
+/* Minecraft-style tooltip */
+#tip { position: fixed; z-index: 100; pointer-events: none; display: none; max-width: 420px;
+  background: #100010f2; color: #fff; padding: 4px 7px; border: 2px solid; border-color: #5000ff70 #28007f80 #28007f90 #5000ff70; border-radius: 2px;
+  font: 15px/1.35 var(--mcf); text-shadow: 2px 2px 0 #3f3f3f; -webkit-font-smoothing: none; }
+#tip .g { color: #aaa; } #tip .a { color: #55ffff; } #tip .r { color: #ff5555; } #tip .y { color: #ffff55; } #tip .d { color: #555; }
+
+/* context menu (right-click a channel) */
+.ctx { position: fixed; z-index: 90; background: #111f; border: 1px solid var(--acc, #f2b632); border-radius: 4px; padding: 3px; min-width: 150px;
+       font: 14px var(--mcf); color: #ddd; box-shadow: 0 8px 20px #000a; }
+.ctx div { padding: 4px 10px; border-radius: 3px; cursor: pointer; } .ctx div:hover { background: #fff2; }
+.ctx div.no { color: #666; cursor: default; } .ctx div.no:hover { background: none; }
+.ctx div.danger { color: #ff7a6a; }
+
+/* the "vault opened" stand-in after a click or a plain right-click */
+.vaultstub { width: calc(var(--u)*250); padding: calc(var(--u)*6); text-align: center; }
+.vaultstub .grid { margin: calc(var(--u)*4) auto; width: calc(var(--u)*180); height: calc(var(--u)*90);
+  background: repeating-linear-gradient(90deg, #0000 0 calc(var(--u)*17), #0006 calc(var(--u)*17) calc(var(--u)*18)),
+              repeating-linear-gradient(0deg, #0000 0 calc(var(--u)*17), #0006 calc(var(--u)*17) calc(var(--u)*18)), var(--slot); border: 1px solid #000a; }

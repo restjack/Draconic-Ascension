@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rift remote mockup C</title>
+<link rel="stylesheet" href="rift-remote-common.css">
+<style>
+  /* C: two panes. A slim list on the left; everything about the picked channel, and its buttons, on the right. */
+  .c { width: calc(var(--u)*456); height: calc(var(--u)*250); display: grid; grid-template-columns: calc(var(--u)*190) 1fr; grid-template-rows: auto 1fr auto;
+       gap: calc(var(--u)*3) calc(var(--u)*5); }
+  .c .top { grid-column: 1/-1; display: grid; grid-template-columns: auto 1fr auto; gap: calc(var(--u)*5); align-items: center; }
+  .c .en { display: flex; flex-direction: column; gap: var(--u); }
+  .c .left { display: flex; flex-direction: column; gap: calc(var(--u)*2); min-height: 0; }
+  .c .left .chips button { padding: calc(var(--u)*1) calc(var(--u)*2); }
+  .c .lt { display: flex; gap: calc(var(--u)*2); justify-content: space-between; }
+  .c .list { flex: 1; min-height: 0; padding-right: calc(var(--u)*2); }
+  .c .row { display: grid; grid-template-columns: calc(var(--u)*7) calc(var(--u)*11) 1fr calc(var(--u)*22); gap: calc(var(--u)*2); align-items: center;
+    height: calc(var(--u)*13); padding: 0 calc(var(--u)*2) 0 var(--u); cursor: pointer; border-left: var(--u) solid var(--tc); background: var(--row); margin-bottom: var(--u); }
+  .c .row:hover { background: var(--rowHi); }
+  .c .row.on { background: color-mix(in srgb, var(--acc) 30%, var(--row)); box-shadow: inset 0 0 0 1px var(--acc2); }
+  .c .row.no { opacity: .55; } .c .row.lost { border-left-color: #ff9a5c; }
+  .c .row .keys i { height: calc(var(--u)*7); }
+  .c .row .fill { height: calc(var(--u)*3); }
+  .c .sect { margin: calc(var(--u)*1) 0; }
+  .c .det { background: #0003; border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent); border-radius: calc(var(--u)*3); padding: calc(var(--u)*5);
+            display: flex; flex-direction: column; gap: calc(var(--u)*3); min-height: 0; }
+  .light .c .det { background: #fff5; }
+  .c .dh { display: flex; gap: calc(var(--u)*4); align-items: center; }
+  .c .dh .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .c .dh .big { font-size: 1.25em; font-weight: bold; }
+  .c .kv { display: grid; grid-template-columns: calc(var(--u)*44) 1fr; gap: calc(var(--u)*1.5) calc(var(--u)*4); align-items: center; }
+  .c .kv > span:nth-child(odd) { color: var(--dim); }
+  .c .meter { display: flex; flex-direction: column; gap: var(--u); }
+  .c .meter .fill { height: calc(var(--u)*6); }
+  .c .acts { display: flex; gap: calc(var(--u)*3); margin-top: auto; flex-wrap: wrap; }
+  .c .acts .btn.acc { flex: 1; }
+  .c .why { color: var(--bad); }
+  .c .foot { grid-column: 1/-1; display: flex; justify-content: space-between; }
+  .c .recent { display: flex; gap: calc(var(--u)*2); align-items: center; }
+  .c .recent button { font: inherit; font-size: .8em; border: 1px solid #000a; border-radius: 99px; padding: 0 calc(var(--u)*3); background: var(--slot); color: var(--txt); cursor: pointer; display: inline-flex; gap: var(--u); align-items: center; }
+  .c .recent button .keys i { width: calc(var(--u)*2); height: calc(var(--u)*5); }
+</style>
+</head>
+<body>
+<script src="rift-remote-common.js"></script>
+<script>
+RR.mount({ id: "C", name: "Two panes",
+  pitch: "<b>C. Two panes (list + detail).</b> A slim one-line list on the left; the picked channel's full story on the right: big name with rename, the keys, tier, scope and owner, slots and items as two bars, where it is, the open cost, and why it won't open. Buttons, not hidden gestures: Open, Pin, Rename, Unpair. Recent vaults sit as chips along the bottom. Clearest; nothing needs a tooltip.",
+  render(w) {
+    const S = RR.S, h = RR.head(), T = RR.terminal();
+    const l = RR.list(); if (!l.find(v => v.id === S.sel) && l.length) S.sel = l[0].id;
+    const v = RR.byId(S.sel);
+    const row = x => `<div class="row ${x.tierCls}${x.id === S.sel ? " on" : ""}${x.ok ? "" : " no"}${x.lost ? " lost" : ""}" data-pick="${x.id}">
+        <span class="star ${x.pinned ? "on" : ""}">${x.lost ? "" : x.pinned ? "★" : ""}</span>${RR.keys(x)}<span class="ell">${RR.esc(x.label)}</span>${RR.fill(x)}</div>`;
+    const live = l.filter(x => !x.lost), lost = l.filter(x => x.lost);
+    const det = !v ? `<div class="dim">Nothing picked.</div>` : `
+      <div class="dh ${v.tierCls}">${RR.keys(v, true)}<div class="nm"><span class="big ell" data-name="${v.id}">${RR.esc(v.label)}</span>
+        <span class="small"><span class="tc">${v.tierName}</span> <span class="dim">${RR.SCOPE_NAME[v.scope]}, ${RR.esc(v.who)}</span></span></div>
+        <button class="ico" data-act="rename" data-id="${v.id}" data-tip="Rename / label">✎</button>${v.lost ? "" : RR.star(v)}</div>
+      <div class="kv ${v.tierCls}">
+        <span>Keys</span><span class="ell">${RR.keyName(v)}</span>
+        <span>Slots</span><div class="meter">${RR.fill(v)}<span class="small">${RR.num(v.used)} / ${RR.num(v.slots)} used (${Math.round(v.fillF * 100)}%)</span></div>
+        <span>Items</span><span>${RR.plural(v.items, "item", "items")}${v.vaults ? `, ${RR.plural(v.vaults, "vault", "vaults")}` : ""}</span>
+        <span>Where</span><span class="${v.lost ? "bad" : ""}">${RR.esc(v.whereLong)}</span>
+        <span>Open cost</span><span class="${v.ok ? "gold" : "dim"}">${v.costText}</span>
+        ${v.recent >= 0 ? `<span>Last opened</span><span>${v.ago}</span>` : ""}
+      </div>
+      ${v.ok ? "" : `<div class="why small">${RR.esc(v.why)}</div>`}
+      <div class="acts"><button class="btn acc" data-act="open" data-id="${v.id}" ${v.ok ? "" : "disabled"}>Open${T ? "" : " (" + RR.short(v.cost) + " OP)"}</button>
+        ${v.lost ? "" : `<button class="btn" data-act="pin" data-id="${v.id}">${v.pinned ? "Unpin" : "Pin"}</button>`}
+        <button class="btn" data-act="rename" data-id="${v.id}">Rename</button>
+        ${T || v.lost ? "" : `<button class="btn danger" data-act="unpair" data-id="${v.id}">${S.arm === v.id ? "Sure? Unpair" : "Unpair"}</button>`}</div>`;
+    const rec = S.recent.map(RR.byId).filter(Boolean).slice(0, 4);
+    w.innerHTML = `<div class="c">
+      <div class="top"><b>${h.title}</b><div class="en">${RR.ebar()}<span class="small dim">${h.line}, ${h.line2}</span></div><span class="small dim">${h.pairs || h.sub}</span></div>
+      <div class="left">${RR.search("Search...")}<div class="lt">${RR.scopeChips()}</div>
+        <div class="lt">${RR.sortSel()}<button class="btn" data-dir>${S.dir > 0 ? "↓" : "↑"}</button></div>
+        <div class="list scroll">${live.map(row).join("")}${lost.length ? `<div class="sect lost">Lost</div>${lost.map(row).join("")}` : ""}${l.length ? "" : `<div class="dim">No match.</div>`}</div></div>
+      <div class="det">${det}</div>
+      <div class="foot hint"><span class="recent">Recent: ${rec.map(r => `<button data-open="${r.id}" data-tipid="${r.id}">${RR.keys(r)}${RR.esc(r.label)}</button>`).join("")}</span>
+        <span><span class="kbd">RMB</span> reopens last, <span class="kbd">Sneak</span>+<span class="kbd">RMB</span> list</span></div>
+    </div>`;
+  } });
+</script>
+</body>
+</html>

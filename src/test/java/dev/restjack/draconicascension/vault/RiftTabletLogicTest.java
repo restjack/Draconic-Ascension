@@ -87,6 +87,15 @@ class RiftTabletLogicTest {
     }
 
     @Test
+    void labels() {
+        assertEquals("Base storage", RiftTabletLogic.cleanLabel("  Base storage "));
+        assertEquals("Red", RiftTabletLogic.cleanLabel("§cRed"), "formatting codes go");
+        assertEquals("ab", RiftTabletLogic.cleanLabel("a\nb"));
+        assertEquals(32, RiftTabletLogic.cleanLabel("x".repeat(50)).length());
+        assertEquals("", RiftTabletLogic.cleanLabel(null));
+    }
+
+    @Test
     void filter() {
         assertTrue(RiftTabletLogic.shows("all", "public"));
         assertTrue(RiftTabletLogic.shows("team", "team"));

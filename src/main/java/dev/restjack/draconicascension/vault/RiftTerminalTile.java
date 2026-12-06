@@ -41,7 +41,7 @@ public class RiftTerminalTile extends TileBCore implements IInteractTile {
             sp.sendOverlayMessage(Component.translatable("vault.draconicascension.tablet.why.power").withStyle(ChatFormatting.RED));
             return InteractionResult.CONSUME;
         }
-        dev.restjack.draconicascension.JsonNet.send(sp, new RiftRemote.Down(RiftRemote.listing(sp, new RiftRemote.Source(null, this)).toString()));
+        RiftRemote.terminalRightClick(sp, this, sp.isShiftKeyDown());
         return InteractionResult.CONSUME;
     }
 

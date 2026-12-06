@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rift Tablet / Rift Terminal selector: five designs</title>
+<style>
+  body { margin: 0; background: #0c0d12; color: #ddd; font: 14px/1.4 system-ui, sans-serif; padding: 16px 20px 40px; }
+  h1 { font-size: 20px; margin: 0 0 6px; color: #ffe08a; }
+  .intro { max-width: 1000px; color: #aab; margin-bottom: 14px; }
+  .intro b { color: #fff; }
+  .behave { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  .behave div { background: #1d1f26; border: 1px solid #f2b63255; border-radius: 6px; padding: 8px 12px; }
+  .behave kbd { background: #333; border: 1px solid #555; border-radius: 3px; padding: 0 5px; font: 12px monospace; }
+  .d { margin-bottom: 26px; }
+  .d h2 { font-size: 16px; margin: 0 0 2px; } .d h2 a { color: #ffe08a; text-decoration: none; } .d h2 a:hover { text-decoration: underline; }
+  .d p { margin: 0 0 8px; color: #aab; max-width: 1000px; }
+  .pair { display: flex; gap: 16px; flex-wrap: wrap; }
+  .shot { width: 480px; height: 270px; overflow: hidden; border: 1px solid #333; border-radius: 4px; position: relative; flex: none; }
+  .shot iframe { width: 960px; height: 540px; border: 0; transform: scale(.5); transform-origin: 0 0; pointer-events: none; }
+  .shot span { position: absolute; left: 6px; top: 4px; font: 11px monospace; background: #000a; padding: 1px 6px; border-radius: 3px; color: #fff; }
+  .shot a { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<h1>Rift Tablet and Rift Terminal: channel selector, five designs</h1>
+<div class="intro">Each picture is the real mockup at a 960 x 540 game window, GUI scale 2, shown at half size. Left: <b>Rift Tablet</b> (a Draconic tablet, 8 of 12 pairs). Right: <b>Rift Terminal</b> (cable power; lists only Personal and Team channels, opens only vaults in its own dimension, free per open). Click a picture to open that design full size and try it: search, filter, sort, pin, right-click a row for its menu, the Rift Tablet / Rift Terminal switch, the light skin, and the right-click buttons in its top bar. Same mock data everywhere: 8 channels across the four tiers and three dimensions, one unnamed (Pink / Pink / Cyan, 1 item), one full, one out of reach, one with no access, and one lost channel (Blue / Blue / Blue, items but no vault).</div>
+<div class="behave">
+  <div><kbd>Right-click</kbd> (tablet in hand, or the terminal block): reopens the last vault straight away (tablet pays its 20k OP).</div>
+  <div><kbd>Sneak</kbd> + <kbd>Right-click</kbd>: opens the channel selector shown below.</div>
+  <div>All five fix: header text on its own line (no overlap with the bar), visible fill bars, "1 item" not "1 items", "Overworld" not "minecraft:overworld".</div>
+</div>
+<div id="list"></div>
+<script>
+const D = [
+  ["A", "Compact list", "Today's screen, fixed and grown: two-line header, search + sort + filter, Pinned / Recent / Channels / Lost sections, real fill bars. Smallest change from the current code."],
+  ["B", "Card grid", "Each channel is a mini vault front with its tier trim and three colour inlays; find a vault by its colours. Pinned first, recent badged, lost dashed orange."],
+  ["C", "Two panes", "Slim list on the left, the picked channel's full details and plain buttons (Open, Pin, Rename, Unpair) on the right; recent vaults as chips. Clearest, no tooltip needed."],
+  ["D", "Radial quick-pick", "A wheel of 8: pinned then recent, one click or keys 1-8; the hub shows the hovered channel and the charge ring. Full list in a foldable drawer."],
+  ["E", "Full-screen browser", "The whole screen: sidebar filters (scope, tier, dimension, pinned, recent, lost), a sortable table with every number in a column, an action bar for the selected row."],
+];
+document.querySelector("#list").innerHTML = D.map(([id, name, p]) => `<div class="d"><h2><a href="rift-remote-${id}.html">${id}. ${name}</a></h2><p>${p}</p><div class="pair">
+  ${["tablet", "terminal"].map(m => `<div class="shot"><iframe src="rift-remote-${id}.html?embed=1&mode=${m}" loading="lazy"></iframe><span>${m === "tablet" ? "Rift Tablet" : "Rift Terminal"}</span><a href="rift-remote-${id}.html?mode=${m}"></a></div>`).join("")}
+</div></div>`).join("");
+</script>
+</body>
+</html>

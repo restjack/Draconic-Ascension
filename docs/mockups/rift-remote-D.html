@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rift remote mockup D</title>
+<link rel="stylesheet" href="rift-remote-common.css">
+<style>
+  /* D: radial quick-pick. Pinned + recent channels on a wheel (keys 1-8), charge as the inner ring; the full list in a side drawer. */
+  .d { display: flex; gap: calc(var(--u)*5); height: calc(var(--u)*236); }
+  .d .wheel { position: relative; width: calc(var(--u)*236); height: calc(var(--u)*236); flex: none; }
+  .d .wheel svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .d .seg { position: absolute; width: calc(var(--u)*58); height: calc(var(--u)*40); margin: calc(var(--u)*-20) 0 0 calc(var(--u)*-29); border-radius: calc(var(--u)*4);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--u); cursor: pointer; text-align: center;
+    background: color-mix(in srgb, var(--tc) 16%, var(--slot)); border: 1px solid #000a; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc) 50%, transparent); }
+  .d .seg:hover, .d .seg.hv { background: color-mix(in srgb, var(--tc) 35%, var(--slot)); box-shadow: inset 0 0 0 1px var(--tc2), 0 0 0 1px var(--tc2); }
+  .d .seg.no { opacity: .5; }
+  .d .seg .n { font-size: .78em; max-width: 100%; padding: 0 var(--u); }
+  .d .seg .num { position: absolute; top: calc(var(--u)*-1); left: calc(var(--u)*1); font-size: .7em; color: var(--dim); }
+  .d .seg .fill { width: 80%; height: calc(var(--u)*3); }
+  .d .seg.empty { background: #0003; border-style: dashed; box-shadow: none; color: var(--dim); font-size: .75em; cursor: default; }
+  .d .hub { position: absolute; left: 50%; top: 50%; width: calc(var(--u)*92); height: calc(var(--u)*92); transform: translate(-50%, -50%); border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--u); padding: calc(var(--u)*6); font-size: .85em; }
+  .d .hub b { font-size: 1.05em; max-width: 100%; }
+  .d .side { flex: 1; width: calc(var(--u)*196); display: flex; flex-direction: column; gap: calc(var(--u)*2); min-height: 0; }
+  .d .side .chips button { padding: calc(var(--u)*1) calc(var(--u)*2); }
+  .d .lt { display: flex; gap: calc(var(--u)*2); justify-content: space-between; align-items: center; }
+  .d .list { flex: 1; min-height: 0; padding-right: calc(var(--u)*2); }
+  .d .row { display: grid; grid-template-columns: calc(var(--u)*8) calc(var(--u)*11) 1fr auto; gap: calc(var(--u)*2); align-items: center;
+    height: calc(var(--u)*14); padding: 0 calc(var(--u)*2) 0 var(--u); cursor: pointer; border-left: var(--u) solid var(--tc); background: var(--row); margin-bottom: var(--u); }
+  .d .row:hover { background: var(--rowHi); } .d .row.no { opacity: .55; } .d .row.lost { border-left-color: #ff9a5c; }
+  .d .row .keys i { height: calc(var(--u)*7); }
+  .d .row .w { font-size: .75em; color: var(--dim); }
+  .d .closed .side { display: none; }
+</style>
+</head>
+<body>
+<script src="rift-remote-common.js"></script>
+<script>
+RR.S.drawer = true;
+RR.mount({ id: "D", name: "Radial quick-pick",
+  pitch: "<b>D. Radial quick-pick (rift wheel).</b> Built for speed: the eight slots of the wheel are your pinned channels, then the most recent, so most opens are one click or a number key 1-8. The hub shows what you hover (fill, where, cost) and the tablet charge or terminal power as a ring. Search, filter, sort, lost channels and unpair live in the drawer on the right, which you can fold away for a wheel-only view.",
+  render(w) {
+    const S = RR.S, h = RR.head(), T = RR.terminal();
+    const all = RR.all();
+    const slots = [...all.filter(v => v.pinned && !v.lost), ...S.recent.map(RR.byId).filter(v => v && !v.pinned && !v.lost),
+      ...all.filter(v => !v.pinned && v.recent < 0 && !v.lost && v.ok)].slice(0, 8);
+    const R = 88, C = 118, frac = h.op / h.cap;
+    const seg = (v, i) => { const a = -Math.PI / 2 + i * Math.PI / 4, x = C + R * Math.cos(a), y = C + R * Math.sin(a);
+      const pos = `left:calc(var(--u)*${x.toFixed(1)});top:calc(var(--u)*${y.toFixed(1)})`;
+      if (!v) return `<div class="seg empty" style="${pos}"><span class="num">${i + 1}</span>empty<br>pin one</div>`;
+      return `<div class="seg ${v.tierCls}${v.ok ? "" : " no"}" style="${pos}" data-open="${v.id}" data-hov="${v.id}">
+        <span class="num">${i + 1}${v.pinned ? " ★" : ""}</span>${RR.keys(v)}<span class="n ell">${RR.esc(v.label)}</span>${RR.fill(v)}</div>`; };
+    const ring = (r, f, col, wd) => { const c = 2 * Math.PI * r; return `<circle cx="${C}" cy="${C}" r="${r}" fill="none" stroke="${col}" stroke-width="${wd}"
+      stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${C} ${C})" stroke-linecap="round"/>`; };
+    const l = RR.list(), live = l.filter(v => !v.lost), lost = l.filter(v => v.lost);
+    const row = v => `<div class="row ${v.tierCls}${v.ok ? "" : " no"}${v.lost ? " lost" : ""}" data-open="${v.id}" data-tipid="${v.id}">
+        ${v.lost ? "<span></span>" : RR.star(v)}${RR.keys(v)}<span class="ell" data-name="${v.id}">${RR.esc(v.label)}</span><span class="w ${v.ok ? "" : "bad"}">${v.ok ? v.where : v.whyShort}</span></div>`;
+    w.innerHTML = `<div class="d${S.drawer ? "" : " closed"}">
+      <div class="wheel"><svg viewBox="0 0 236 236">
+          <circle cx="${C}" cy="${C}" r="112" fill="#0003" stroke="var(--acc)" stroke-opacity=".35"/>
+          <circle cx="${C}" cy="${C}" r="50" fill="#0006" stroke="#0008"/>
+          ${ring(50, 1, "#0007", 5)}${ring(50, frac, "var(--op)", 5)}</svg>
+        ${Array.from({ length: 8 }, (_, i) => seg(slots[i], i)).join("")}
+        <div class="hub" id="hub"></div></div>
+      <div class="side">
+        <div class="lt"><b class="small">All channels</b><button class="btn" data-drawer data-tip="Fold the drawer">◂</button></div>
+        ${RR.search("Search...")}<div class="lt">${RR.scopeChips()}</div>
+        <div class="lt">${RR.sortSel()}<button class="btn" data-dir>${S.dir > 0 ? "↓" : "↑"}</button></div>
+        <div class="list scroll">${live.map(row).join("")}${lost.length ? `<div class="sect lost">Lost</div>${lost.map(row).join("")}` : ""}</div>
+        <div class="hint">Right-click a row: pin / rename${T ? "" : " / unpair"}. Pins go on the wheel.</div>
+      </div></div>`;
+    const hub = w.querySelector("#hub"), idle = () => hub.innerHTML = `<b>${h.title.replace(" Rift", "<br>Rift")}</b><span class="small">${h.line}</span>
+      <span class="small dim">${T ? "-100 OP/t, opens free" : "20k / 80k other dim"}</span><span class="hint">${S.drawer ? "" : "<span class='kbd'>Tab</span> all"} <span class="kbd">RMB</span> last</span>`;
+    const show = id => { const v = RR.byId(id); hub.innerHTML = `<span class="${v.tierCls}"><b class="ell">${RR.esc(v.label)}</b></span>
+      <span class="small ${v.tierCls}"><span class="tc">${v.tierName}</span> ${Math.round(v.fillF * 100)}% full</span>
+      <span class="small dim">${RR.esc(v.where)}</span><span class="small ${v.ok ? "gold" : "bad"}">${v.ok ? (T ? "Open: free" : RR.short(v.cost) + " OP") : v.whyShort}</span>`; };
+    idle();
+    w.querySelectorAll("[data-hov]").forEach(s => { s.onmouseenter = () => show(s.dataset.hov); s.onmouseleave = idle; });
+    if (S.drawer) w.querySelector("[data-drawer]").onclick = e => { e.stopPropagation(); S.drawer = false; RR.draw(); };
+    if (!S.drawer) w.querySelector(".wheel").insertAdjacentHTML("beforeend", `<button class="btn" style="position:absolute;right:0;bottom:0" data-drawer>All ▸</button>`),
+      w.querySelector("[data-drawer]").onclick = e => { e.stopPropagation(); S.drawer = true; RR.draw(); };
+    RR.S.slots = slots.map(v => v.id);
+  } });
+document.addEventListener("keydown", e => {
+  if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+  const n = +e.key; if (n >= 1 && n <= 8 && RR.S.slots[n - 1] && RR.S.page === "list") RR.open(RR.S.slots[n - 1]);
+  if (e.key === "Tab") { e.preventDefault(); RR.S.drawer = !RR.S.drawer; RR.draw(); }
+});
+</script>
+</body>
+</html>

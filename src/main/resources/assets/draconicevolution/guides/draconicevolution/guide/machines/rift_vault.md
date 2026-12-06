@@ -105,7 +105,7 @@ The **Rift Tablet** opens paired vaults from afar. It is not the Draconic Tablet
 
 - **Pair:** sneak and right-click a vault with the tablet. Pairing is free. The tablet pairs the vault's channel, so a new colour on the vault (which moves the vault, never the items) keeps the tablet on the same items.
 - **Open:** right-click the tablet to reopen the vault it opened last. **Sneak + right-click** the tablet, or press **Alt+V** while it is in a hand or a Curios charm slot, for the list (also the first time, before anything was opened). Press Alt+V again to close the list or the vault screen. Click a row to open that vault's screen.
-- **List:** each row shows the channel's name, colours, tier, a fill bar and where it is (distance, or the dimension). The All / Public / Team / Personal buttons filter the list. Click the star for a favourite; favourites stay on top, then the ones you opened last. **Hold a row for 1 second** to unpair it.
+- **List:** each row shows the channel's name, colours, tier and owner, a fill bar and where it is (distance, or the dimension). Search by name, colour or owner, sort by name, tier, distance or fill, and filter with All / Public / Team / Personal. Click the star to pin a row: pinned rows stay on top, then the ones you opened last. Hover a row for **rename** (a label for this list only) and **unpair** (click it twice); right-click a row for the full menu.
 - **Lost channels:** your and your team's channels whose vaults were all broken show under the pairs, so you can take the items out.
 - **Cost:** each open takes 20,000 OP from the tablet's charge, 80,000 OP into another dimension. Charge it like the Draconic Tablet (any OP or FE charger).
 - A screen opened from afar moves items only: the name, colours, scope, sides, filter and cards change only at the vault itself.
@@ -121,7 +121,7 @@ Reach counts to the nearest vault of the channel. A **Remote Range card** on the
 
 ## Rift Terminal
 
-The **Rift Terminal** is a panel for a wall. Right-click it to list the Public channels, your Personal channels and your team's Team channels (the All / Public / Team / Personal buttons filter them), and click one to open it (like the tablet, items only). It opens channels that have a vault in its own dimension, plus lost channels. It holds no items. It needs cable power (OP or FE): 100 OP/t for each screen it has open, and nothing per open. Stay within 8 blocks of it.
+The **Rift Terminal** is a panel for a wall. Right-click it to reopen the vault you opened last there; sneak + right-click it to list the Public channels, your Personal channels and your team's Team channels (the All / Public / Team / Personal buttons filter them), and click one to open it (like the tablet, items only). It opens channels that have a vault in its own dimension, plus lost channels. It holds no items. It needs cable power (OP or FE): 100 OP/t for each screen it has open, and nothing per open. Stay within 8 blocks of it.
 
 ## Upgrading
 

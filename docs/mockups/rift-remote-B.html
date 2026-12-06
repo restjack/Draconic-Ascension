@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rift remote mockup B</title>
+<link rel="stylesheet" href="rift-remote-common.css">
+<style>
+  /* B: card grid. Each channel is a small vault front: tier trim, the 3 colour inlays, fill, where. */
+  .b { width: calc(var(--u)*440); display: flex; flex-direction: column; gap: calc(var(--u)*3); }
+  .b .top { display: flex; align-items: center; gap: calc(var(--u)*6); }
+  .b .ttl { font-weight: bold; flex: none; }
+  .b .en { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: var(--u) calc(var(--u)*3); align-items: center; }
+  .b .tools { display: grid; grid-template-columns: 1fr auto auto auto; gap: calc(var(--u)*2); align-items: center; }
+  .b .wall { height: calc(var(--u)*172); padding: calc(var(--u)*1) calc(var(--u)*2) 0 calc(var(--u)*1); }
+  .b .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u)*3); }
+  .b .card { position: relative; height: calc(var(--u)*54); border-radius: calc(var(--u)*3); padding: calc(var(--u)*3); cursor: pointer;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 18%, var(--slot)), var(--slot)); border: 1px solid #000a;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc) 45%, transparent), inset 0 1px 0 #fff2; display: flex; flex-direction: column; gap: calc(var(--u)*2); }
+  .light .b .card { background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 25%, #fff), #ddd); }
+  .b .card:hover { box-shadow: inset 0 0 0 1px var(--tc2), 0 0 0 1px var(--tc2); }
+  .b .card.no { filter: saturate(.3); opacity: .6; }
+  .b .card.lost { background: repeating-linear-gradient(135deg, #ff9a5c18 0 5px, transparent 5px 10px), var(--slot); box-shadow: inset 0 0 0 1px #ff9a5c; }
+  .b .card.arm { box-shadow: inset 0 0 0 2px #ff6a5c; }
+  .b .r1 { display: flex; gap: calc(var(--u)*3); align-items: center; min-width: 0; }
+  .b .front { width: calc(var(--u)*20); height: calc(var(--u)*20); flex: none; border-radius: 2px; position: relative; display: grid; place-items: center;
+    background: linear-gradient(180deg, #2a2633, #15131a); border: var(--u) solid var(--tc); box-shadow: inset 0 calc(var(--u)*6) 0 -1px #0006; }
+  .b .front .keys { position: absolute; top: calc(var(--u)*1); }
+  .b .front .keys i { width: calc(var(--u)*3); height: calc(var(--u)*4); }
+  .b .front::after { content: ""; position: absolute; bottom: calc(var(--u)*3); width: calc(var(--u)*5); height: calc(var(--u)*5); border-radius: 50%;
+    background: radial-gradient(circle, #9fdcff, #2a6fd0); }
+  .b .card.lost .front { border-style: dashed; border-color: #ff9a5c; } .b .card.lost .front::after { background: #333; }
+  .b .nm { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; flex: 1; }
+  .b .r3 { display: flex; justify-content: space-between; font-size: .78em; color: var(--dim); gap: var(--u); }
+  .b .pinb { position: absolute; top: calc(var(--u)*1); right: calc(var(--u)*1); }
+  .b .badge { position: absolute; top: calc(var(--u)*-2); left: calc(var(--u)*4); font-size: .7em; padding: 0 calc(var(--u)*2); border-radius: 99px;
+    background: var(--acc); color: #111; }
+  .b .hov { position: absolute; inset: auto calc(var(--u)*2) calc(var(--u)*2); display: none; gap: calc(var(--u)*2); justify-content: flex-end; }
+  .b .card:hover .hov { display: flex; } .b .card:hover .r3 { visibility: hidden; }
+  .b .hov .btn { padding: 0 calc(var(--u)*3); font-size: .8em; }
+  .b .foot { display: flex; justify-content: space-between; gap: calc(var(--u)*4); }
+</style>
+</head>
+<body>
+<script src="rift-remote-common.js"></script>
+<script>
+RR.mount({ id: "B", name: "Card grid",
+  pitch: "<b>B. Card grid (vault wall).</b> Every channel is a small card drawn like the vault's front: tier trim and its three colour inlays, so you find a vault by its colours at a glance. Pinned cards come first, recent ones wear a badge, lost ones are dashed orange. Hover a card for Open / Rename / Unpair. Best when you have many channels and know them by colour.",
+  render(w) {
+    const S = RR.S, h = RR.head(), T = RR.terminal();
+    const l = RR.list(), order = [...l.filter(v => v.pinned), ...l.filter(v => !v.pinned && !v.lost), ...l.filter(v => v.lost)];
+    const card = v => `<div class="card ${v.tierCls}${v.ok ? "" : " no"}${v.lost ? " lost" : ""}${S.arm === v.id ? " arm" : ""}" data-open="${v.id}" data-tipid="${v.id}">
+        ${v.recent >= 0 && !v.lost ? `<span class="badge">${v.recent === 0 ? "last" : "recent"}</span>` : ""}${v.lost ? `<span class="badge" style="background:#ff9a5c">lost</span>` : `<span class="pinb">${RR.star(v)}</span>`}
+        <div class="r1"><div class="front">${RR.keys(v)}</div><div class="nm"><span class="ell" data-name="${v.id}">${RR.esc(v.label)}</span>
+          <span class="small ell"><span class="tc">${v.tierName}</span> <span class="dim">${RR.esc(v.who)}</span></span></div></div>
+        ${RR.fill(v)}
+        <div class="r3"><span>${RR.num(v.used)}/${RR.num(v.slots)}</span><span class="${v.ok ? "" : "bad"}">${v.ok ? v.where : v.whyShort}</span></div>
+        <div class="hov">${v.ok ? `<button class="btn acc" data-act="open" data-id="${v.id}">Open</button>` : ""}<button class="btn" data-act="rename" data-id="${v.id}" data-tip="Rename / label">✎</button>${T || v.lost ? "" :
+          `<button class="btn danger" data-act="unpair" data-id="${v.id}" data-tip="Unpair (click twice)">✕</button>`}</div></div>`;
+    const last = RR.byId(S.recent[0]);
+    w.innerHTML = `<div class="b">
+      <div class="top"><span class="ttl">${h.title}</span><div class="en">${RR.ebar()}<span class="small">${h.line}</span>
+        <span class="dim small">${h.line2}</span><span class="dim small" style="text-align:right">${h.pairs || h.sub}</span></div></div>
+      <div class="tools">${RR.search()}${RR.scopeChips()}${RR.sortSel()}<button class="btn" data-dir data-tip="Reverse order">${S.dir > 0 ? "↓" : "↑"}</button></div>
+      <div class="wall scroll"><div class="grid">${order.map(card).join("") || `<div class="dim">No channel matches.</div>`}</div></div>
+      <div class="foot hint"><span><span class="kbd">RMB</span> reopens ${last ? RR.esc(last.label) : "the last vault"}</span>
+        <span>Right-click a card: menu</span><span><span class="kbd">Sneak</span>+<span class="kbd">RMB</span> this wall</span></div>
+    </div>`;
+  } });
+</script>
+</body>
+</html>

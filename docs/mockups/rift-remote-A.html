@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rift remote mockup A</title>
+<link rel="stylesheet" href="rift-remote-common.css">
+<style>
+  /* A: compact list. The current screen, fixed: wider, a two-line header, real fill bars, sections. */
+  .a { width: calc(var(--u)*310); display: flex; flex-direction: column; gap: calc(var(--u)*3); }
+  .a .top { display: grid; grid-template-columns: 1fr auto; gap: var(--u) calc(var(--u)*4); align-items: center; }
+  .a .ttl { font-weight: bold; }
+  .a .eline { display: flex; align-items: center; gap: calc(var(--u)*3); }
+  .a .eline .ebar { flex: 1; }
+  .a .tools { display: grid; grid-template-columns: 1fr auto auto; gap: calc(var(--u)*2); }
+  .a .tools2 { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u)*2); }
+  .a .list { height: calc(var(--u)*150); padding-right: calc(var(--u)*2); }
+  .a .row { display: grid; grid-template-columns: calc(var(--u)*8) calc(var(--u)*12) 1fr calc(var(--u)*62) calc(var(--u)*34) calc(var(--u)*16);
+            align-items: center; gap: calc(var(--u)*2); height: calc(var(--u)*19); padding: 0 calc(var(--u)*2) 0 calc(var(--u)*1);
+            margin-bottom: var(--u); background: var(--row); border-left: var(--u) solid var(--tc); border-radius: 0 2px 2px 0; cursor: pointer; }
+  .a .row:hover { background: var(--rowHi); }
+  .a .row.no { opacity: .55; }
+  .a .row.lost { border-left-color: #ff9a5c; background: repeating-linear-gradient(135deg, #ff9a5c0d 0 6px, transparent 6px 12px), var(--row); }
+  .a .nm { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+  .a .fl { display: flex; flex-direction: column; gap: var(--u); font-size: .78em; color: var(--dim); text-align: right; }
+  .a .wh { font-size: .82em; color: var(--dim); text-align: right; }
+  .a .acts { display: flex; justify-content: flex-end; opacity: 0; }
+  .a .row:hover .acts, .a .row.arm .acts { opacity: 1; }
+  .a .row.arm { box-shadow: inset 0 0 0 1px #ff6a5c; }
+  .a .foot { display: flex; justify-content: space-between; gap: calc(var(--u)*4); border-top: 1px solid #fff1; padding-top: calc(var(--u)*2); }
+</style>
+</head>
+<body>
+<script src="rift-remote-common.js"></script>
+<script>
+RR.mount({ id: "A", name: "Compact list",
+  pitch: "<b>A. Compact list.</b> Today's screen, fixed: a wider panel, the charge on its own line under the title, search + sort + filter on two rows, Pinned / Recent / Channels / Lost sections, and fill bars you can actually see (with slots under them). Hover a row for rename and unpair; right-click it for the full menu. Smallest change from the code we have.",
+  render(w) {
+    const S = RR.S, h = RR.head(), T = RR.terminal();
+    const row = v => `<div class="row ${v.tierCls}${v.ok ? "" : " no"}${v.lost ? " lost" : ""}${S.arm === v.id ? " arm" : ""}" data-open="${v.id}" data-tipid="${v.id}">
+        ${v.lost ? "<span></span>" : RR.star(v)}${RR.keys(v)}
+        <div class="nm"><span class="ell" data-name="${v.id}">${RR.esc(v.label)}</span>
+          <span class="small ell"><span class="tc">${v.tierName}</span> <span class="dim">${RR.esc(v.who)}</span></span></div>
+        <div class="fl">${RR.fill(v)}<span>${RR.num(v.used)}/${RR.num(v.slots)} slots</span></div>
+        <div class="wh ${v.ok ? "" : "bad"}">${v.ok ? v.where : v.whyShort}</div>
+        <div class="acts"><button class="ico" data-act="rename" data-id="${v.id}" data-tip="Rename / label">✎</button>${T || v.lost ? "" :
+          `<button class="ico" data-act="unpair" data-id="${v.id}" data-tip="Unpair (click twice)">✕</button>`}</div></div>`;
+    const last = RR.byId(S.recent[0]);
+    w.innerHTML = `<div class="a">
+      <div class="top"><span class="ttl ell">${h.title}</span><span class="dim small">${h.pairs || h.sub}</span>
+        <div class="eline" style="grid-column:1/-1">${RR.ebar()}<span class="small">${h.line}</span></div>
+        <span class="dim small" style="grid-column:1/-1">${h.line2}</span></div>
+      <div class="tools">${RR.search()}${RR.sortSel()}<button class="btn" data-dir data-tip="Reverse order">${S.dir > 0 ? "↓" : "↑"}</button></div>
+      <div class="tools2">${RR.scopeChips()}</div>
+      <div class="list scroll">${RR.groups().map(([g, l]) => `<div class="sect${g.startsWith("Lost") ? " lost" : ""}">${g}</div>${l.map(row).join("")}`).join("")
+        || `<div class="dim" style="padding:8px">No channel matches.</div>`}</div>
+      <div class="foot hint"><span><span class="kbd">RMB</span> reopens ${last ? RR.esc(last.label) : "the last vault"}</span><span><span class="kbd">Sneak</span>+<span class="kbd">RMB</span> this list</span></div>
+    </div>`;
+  } });
+</script>
+</body>
+</html>
