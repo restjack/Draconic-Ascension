@@ -94,6 +94,11 @@ public final class VaultLayout {
             return new Rect(buttons.x(), buttons.y() + index * BUTTON_STEP, BUTTON, BUTTON);
         }
 
+        /** How many buttons the tab holds now (one while the settings page is open). */
+        public int shownButtons() {
+            return (buttons.h() + 1) / BUTTON_STEP;
+        }
+
         /** Top of the bottom row. */
         public int bottomY() {
             return inventory.y();
@@ -118,7 +123,9 @@ public final class VaultLayout {
         Rect gridR = new Rect(PAD, GRID_Y, grid.columns() * 18, grid.visibleRows() * 18);
         Rect bar = grid.scrolls() ? new Rect(PAD + grid.columns() * 18 + 2, GRID_Y, 8, grid.visibleRows() * 18) : null;
         Rect settings = new Rect(PAD, GRID_Y, panelW - 2 * PAD, topH);
-        Rect buttons = new Rect(panelW + 1, GRID_Y, BUTTON, BUTTONS * BUTTON_STEP - 1);
+        // the settings page shows only its own button: the tab shrinks to it
+        int shown = settingsH > 0 ? 1 : BUTTONS;
+        Rect buttons = new Rect(panelW + 1, GRID_Y, BUTTON, shown * BUTTON_STEP - 1);
         Rect tab = new Rect(panelW - TAB_OVERLAP, GRID_Y - TAB_PAD, width - panelW + TAB_OVERLAP, buttons.h() + 2 * TAB_PAD);
         int y = GRID_Y + topH + GAP;
         Rect statusR = null;
