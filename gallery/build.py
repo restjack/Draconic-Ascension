@@ -188,6 +188,9 @@ def family(i):
             return i[len(t) + 1:], t
         if i.startswith("item_" + t + "_"):
             return "item_" + i[len("item_" + t + "_"):], t
+    for t in TIERS:  # tier in the middle: polished_drake_stone, chiseled_wyvern_stone
+        if "_" + t + "_" in i:
+            return i.replace("_" + t + "_", "_", 1), t
     return i, None
 
 
@@ -234,7 +237,7 @@ for i, e in entries.items():
     r["tiers"].append(e)
 for r in rows.values():
     r["tiers"].sort(key=lambda e: TIERS.index(e["tier"]) if e["tier"] in TIERS else -1)
-    r["name"] = "Drake gear" if r["family"] == "drake_gear" else re.sub(r"^(Drake|Wyvern|Draconic|Chaotic|Creative) ", "", r["tiers"][-1]["name"]) if len(r["tiers"]) > 1 else r["tiers"][0]["name"]
+    r["name"] = "Drake gear" if r["family"] == "drake_gear" else re.sub(r"\b(Drake|Wyvern|Draconic|Chaotic|Creative) ", "", r["tiers"][-1]["name"], count=1) if len(r["tiers"]) > 1 else r["tiers"][0]["name"]
 
 order = [s for _, s in PAGES]
 data = {"source": "assets/draconicascension of the mod", "blocks": len(blocks), "items": len(items),
