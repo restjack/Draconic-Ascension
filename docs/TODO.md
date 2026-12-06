@@ -4,55 +4,44 @@ Written 2026-12-05. Order: bugs, then graphics, then features. Update this file 
 
 ## 1. Testing (Eli)
 
-- [ ] **Job 19, Rift Vault runs 2c + 2d** (`feat/rift-vault` `82b6f0d`). Delete the old
-      `serverconfig/draconicascension-vault.toml` first (NeoForge keeps the old x1/x2/x4/x8).
-- [ ] **Job 21, DA 1.8.0 audit fixes** (`fix/da-audit-2026-12-04` `81d99d4`). Loose ends:
-  - [ ] the tier ladder guide still says the quest chapter "follows";
-  - [ ] the Celestial cooldown numbers in Patchouli come from code defaults: check them;
-  - [ ] FTB allies are read by reflection: check in game;
-  - [ ] Mystical Automation Farmer: no recipe but ours makes Chaos Essence (JEI + "removed" log lines);
-  - [ ] the pack must ship `config/draconicascension-startup.toml` with `packInstaller = true` (installer is opt-in now).
-- [ ] **Job 20, DE unofficial-1.43** (Draconic-Evolution `fix/audit-2026-12-04` `d812eba`). Network version "2":
-      clients and server must update together.
-- [ ] Test lists: the builder offered `docs/jobs/19-test-list.md` and `docs/jobs/21-test-list.md`; not asked yet.
+- [x] Job 19 runs 2c-2g, job 21, job 20, job 18: tested in game on the combined build (2026-12-05).
+- [ ] Job 21 leftovers if seen again: the tier ladder guide still says the quest chapter "follows".
 
-## 2. Merges and release (after testing)
+## 2. Merges and release
 
-- [ ] Merge job 21 into `main` (DA 1.8.0).
-- [ ] Merge DE `fix/audit-2026-12-04`, release DE 1.43.
-- [ ] Rift Vault: wait for parts 2-3, or merge into 1.8.x behind its switch (off)? Eli to decide.
-- [ ] Job 18 (`fix/export-failures` `dd68588`): merge, then re-run the export (Eli's side).
-- [ ] Release steps: GitHub release (DA jar only), Nextcloud `jars/<ver>/`, player zip, AMP server, local instances.
-- [ ] Ship Brandon's Core **port.6** (not port.5) in the player zip, server and instances: it fixes the empty JEI item
-      list beside every BC screen. Built from DE's port-work tree (`Draconic-Evolution/.gradle/port-work/sources/
-      BrandonsCore`, uncommitted edits there); never build BC from `bc-pr` (older, crashes DE 1.43).
+- [x] DA 1.8.0 released 2026-12-05: `main` `adcb865`, tag `v1.8.0`, GitHub release (DA jar only). Jobs 18, 19 (runs
+      2c-2g, Vault off by default: `riftVault`), 20 and 21 merged.
+- [x] DE fork `release/1.8.0` (`bb229f99`): unofficial-1.43 + Brandon's Core port.6 in the tracked patch, so
+      `build-port.py` gives the tested jars.
+- [x] Nextcloud `jars/1.8.0/` and `release-1.8.0/player/` (ten jars, INSTALL.txt, zip); same zip on Eli's Desktop.
+- [x] Local instances: `ftb evolution 2` and `da test` on DA 1.8.0, DE 1.43, BC port.6 (old jars in
+      `draconicascension-old-jars-2026-12-05` / `old-jars-2026-12-05`).
+- [ ] Our pack must ship `config/draconicascension-startup.toml` with `packInstaller = true`.
+- [ ] MineColonies: `E:\Modding\MineColonies-26.1.2` has newer Structurize and Domum Ornamentum builds (2026-12-05,
+      same file names) that are not in the player zip. Test, then ship in a later zip.
 
 ## 3. Server (AMP FTBEvolution201)
 
-- [ ] Updated to pack 1.12.0 + DA 1.7.4 on 2026-12-03 but never started. First start: watch the log, MineColonies
-      has never booted there.
-- [ ] Later: DA 1.8.0 + DE 1.43, with a new player zip (everyone updates together).
+- [ ] Updated to pack 1.12.0 + DA 1.7.4 on 2026-12-03 but never started. Put the 1.8.0 jar set on it (DA 1.8.0,
+      DE 1.43, BC port.6, CCL port.2; MineColonies unchanged), first start: watch the log, MineColonies has never
+      booted there. Eli tests on the server, then sends players the 2026-12-05 zip.
 
 ## 4. Features
 
-- [ ] Job 19 runs 2f + 2g (`docs/jobs/19-run-2f-2g.md`, mockup `docs/mockups/rift-vault-2g.html`): screen redesign,
-      per-tier channels, double vaults, upgrade cards. Sent to the builder 2026-12-05 (plan step first).
-      Vault screen restyle done here and tested in game (`fix/vault-forged-look` `ba6b755`): vanilla look, Sophisticated
-      Storage style side tab, settings page, palette colours with one Apply, JEI list + drag. Builder merges it for 2g.
 - [ ] Vault screen cleanups: the "Light theme" switch does nothing now; the gap left by the viewers switch; the thick
       settings scrollbar; bring `bc-pr` up to date with the port-work BC tree.
 - [ ] Job 19 part 2: Rift Tablet + Rift Terminal (plan step first).
-- [ ] Job 19 part 3: upgrades (stack, filter, void, compacting), quests, wiki card.
+- [ ] Job 19 part 3: quests, wiki card (the upgrades came in 2g).
 - [ ] Rift Vault open points: colour key material (placeholder Draconium Ingot + dye), remote-open energy cost,
-      Rift Tablet tiers and pair limits.
+      Rift Tablet tiers and pair limits. Then turn `riftVault` on by default.
 - [ ] Low priority, still off: injectorKits, soulbound, looting, sensor.
 - [ ] Section D: Crystal Network Map and progression guide pages (no brief yet).
 
 ## 5. Test automation
 
-- [ ] Job 22: test bot upgrades + Rift Vault bot script (session on this PC), GameTests (DA Builder).
-  Bot fixes pushed (devbridge `50c15ed` on the restjack fork, runner `1a61d7b`); 1 clean 576/576 run, the 3-in-a-row
-  check is still owed.
+- [ ] Job 22: test bot upgrades + Rift Vault bot script (session on this PC), GameTests (DA Builder,
+  `test/gametests-audit`, not merged). Bot fixes pushed (devbridge `50c15ed` on the restjack fork, runner `1a61d7b`);
+  1 clean 576/576 run, the 3-in-a-row check is still owed.
 - [ ] Parked (2026-12-05): run the bot on the Unraid Win11 VM (10.0.0.63, `ssh testvm`, key login works). Needs
   8 vCPU / 16 GB, JDK 25, Python, Mesa (no GPU), console autologon, and a scheduled task in the user session (the
   GitHub runner there is DisplayForge's service; leave it alone).
