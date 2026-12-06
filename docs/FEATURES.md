@@ -52,6 +52,8 @@ Part 1 tested in game (Eli, 2026-12-05): run 2g (per-tier channels, upgrade card
 
 Job 23 (2026-12-05) for `compactGenerator`, `guardianRespawn`, `celestial`, `mobGrinder` and `drakeGear` (`docs/jobs/23-finish-five.md`): 90%. Point 6 is Y (no id, property or save key changed since 1.8.0; the grinder's new saved OP reads 0 from older saves), 7 is Y (checked against the FTB Evolution 2 pack, no number changes), 8 is Y, 9 is Y (`OptionalModsTest`, `SoftDependencyTest`, new `DistSafetyTest`). Fixed: a placed Mob Grinder lost its OP on reload; the Celestial config is now SERVER (same `config/` file), so tooltips show the server's numbers; the summoning ritual no longer loads chunks. Left: 1, 2, 5 (AMP server) and 10 in game (the list is in the job file), art, the wiki.
 
+Issue #7 (2026-12-06) for `soulbound` (`docs/jobs/issue-7-soulbound.md`): 75%, still off (Eli, 2026-12-02: off until he tests it in game). Fixed: another mod's fake player (deployer, turtle) no longer has its soulbound gear kept forever (it never respawns; the gear drops as before); a death cancelled late is now caught for players not in the player list too. 8 GameTests (`SoulboundGameTests`): death and respawn back in the same slots (`/kill`'s damage), a taken slot, no power, a cancelled death, a late cancel, keepInventory, other fake players, the End exit, the saved list. Point 6 is Y (no id, attachment or config key changed since 1.6.0; the saved list skips unreadable entries), 8 is Y (name and tooltips, `LangKeysTest`; no Jade line, an item), 9 is Y (the GameTest server has no Curios, grave mod, Jade or FTB), 10 is Y (work only on a death and a respawn; one empty-map check a tick). Guide pages in both formats updated; the wiki source is `docs/wiki/soulbound.md` (not on gh-pages yet, so point 4's wiki stays ?). Left: 1, 2 (graves, Curios), 3 (the icon is our own `tools/make_kit_icons.py` first pass), 5 and 7 in game, the wiki publish, the switch.
+
 Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 is Y because there has been no public release yet, so there are no old worlds to load (Eli). Point 9 is Y from `OptionalModsTest` and `SoftDependencyTest`. What is left is in-game checks, at roughly 2-3% each, and the wiki (point 4, owned by the hub): `chaosCrop` 90 (left: 1, 10, wiki), `pedestal`, `tablet` and `scythe` 85 (left: 1, 2, 5, 7, 10, wiki). The check list is in `docs/jobs/17-plan.md`.
 
 | Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
@@ -65,7 +67,7 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `solarCrystal` | `solar_crystal/`: Solar Crystals | on | 90 | ? | Y | ? | ? | ? | ? | ? | ? | ? | ? | Y |
 | `crusherOreRecipes` | `compat/`: Draconium ore in other mods' crushers (top level of the toml, not in `[features]`) | on | 90 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
 | `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
-| `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | off | 65 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
+| `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | off | 75 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | N |
 | `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | off | 60 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | N |
 | `compactGenerator` | `generator/`: Compact Generators | on | 90 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
 | `chaosCrop` | `chaos_crop/`: Chaos Seeds, Chaos Crux, Chaos Feeder, fragments from essence, AgriTech planter | on | 90 | ? | Y | Y | ? | Y | Y | Y | Y | Y | ? | Y |
@@ -203,6 +205,8 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
 - **Soulbound (run 4b):** if another mod cancels a death after Soulbound took the pieces, they come back (with their
   OP) at the end of that tick instead of waiting for a respawn that never comes. A saved kept piece that can no longer be
   read (an item from a removed mod) is skipped with a log warning; the others still come back.
+- **Soulbound, fake players (issue #7):** another mod's fake player (a deployer, a turtle) that dies keeps nothing: it
+  never respawns, so its soulbound gear drops as it would without the module.
 - **`pedestal`, saved data (run 4b):** a pedestal holds at most 500 points by default (`maxPoints` in `[pedestal]`, was
   0 = unlimited; existing lists over 500 keep their points but can't add more). The saved list of a pedestal that was
   broken and not placed again is forgotten after 90 days (its item then starts empty); pedestals broken before 1.8.0

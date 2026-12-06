@@ -19,6 +19,11 @@
       "text": "Each time it keeps a piece it costs $(l)4,000,000 OP$() from that piece. A piece holding less drops as usual, and chat tells you. A cancelled death (Undying module, totem) costs nothing; if another mod cancels it after Soulbound took the pieces, they come back at once.$(br2)One per piece, one grid cell. With $(l)keepInventory$() on it does nothing.$(br2)Server config: $(l)draconicascension-soulbound.toml$()."
     },
     {
+      "type": "patchouli:text",
+      "title": "Good to know",
+      "text": "$(l)/kill$() is a death like any other: the pieces are kept and paid for.$(br2)Leaving the End through the exit portal is not a death: nothing is taken.$(br2)Machines that use a fake player (deployers, turtles) never respawn, so their soulbound gear drops as usual."
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "draconicascension:modules/item_wyvern_soulbound"
     }
