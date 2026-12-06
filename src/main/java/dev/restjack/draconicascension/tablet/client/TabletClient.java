@@ -92,12 +92,11 @@ public final class TabletClient {
         if (mc.player == null || mc.screen != null) return;
         ItemStack t = findWorn(mc.player);
         if (t.isEmpty()) {
-            boolean pressed = false;
-            while (OPEN.consumeClick()) pressed = true;
-            while (BACK.consumeClick()) pressed = true;
-            while (HOME.consumeClick()) pressed = true;
-            while (WHEEL.consumeClick()) pressed = true;
-            if (pressed) mc.player.sendOverlayMessage(Component.translatable("msg.draconicascension.dislocator_tablet.no_tablet").withStyle(ChatFormatting.RED));
+            // No tablet held or worn: drop the presses silently (the keys ` and Alt+T/B/H are used for other things too).
+            while (OPEN.consumeClick()) {}
+            while (BACK.consumeClick()) {}
+            while (HOME.consumeClick()) {}
+            while (WHEEL.consumeClick()) {}
             return;
         }
         UUID id = TabletItem.id(t);

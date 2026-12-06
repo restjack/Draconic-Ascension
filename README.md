@@ -345,6 +345,10 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
+- **1.8.2** (2026-12-05)
+  - The red "Hold the tablet, or wear it in a charm slot" hint is gone: pressing the key left of 1 or Alt+T / B / H
+    without a tablet held or worn does nothing (other mods use those keys).
+
 - **1.8.1** (2026-12-05)
   - Fixed: a server (or single-player world) with some mods' recipes failed to start with `Failed to load datapacks`
     (`StackOverflowError`): the chaos recipe filter now skips a recipe it can't write and checks its fields instead.
