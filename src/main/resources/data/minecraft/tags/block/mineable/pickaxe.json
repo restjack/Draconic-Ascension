@@ -183,6 +183,10 @@
     {
       "id": "draconicascension:chaotic_rift_vault",
       "required": false
+    },
+    {
+      "id": "draconicascension:rift_terminal",
+      "required": false
     }
   ]
 }

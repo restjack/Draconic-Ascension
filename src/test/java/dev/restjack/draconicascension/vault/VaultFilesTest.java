@@ -151,7 +151,7 @@ class VaultFilesTest {
             assertTrue(info.startsWith(Character.toUpperCase(tier.charAt(0)) + tier.substring(1) + " injectors"), result + ": " + info);
             assertTrue(info.contains(String.format(Locale.ROOT, "%,dM OP", r.get("totalEnergy").getAsLong() / 1_000_000)), result + ": " + info);
         }
-        assertEquals(6, fusion, "a fusion page per vault tier, and the Draconic and Chaotic Stack cards");
+        assertEquals(9, fusion, "a fusion page per vault tier, the Draconic and Chaotic Stack cards and the Wyvern to Chaotic Rift Tablets");
         for (int i = 0; i < VaultLogic.TIERS; i++) {
             String slots = String.valueOf(VaultLogic.DEFAULT_SLOTS[i]);
             assertTrue(md.contains("| " + slots + " | " + VaultLogic.DEFAULT_CARD_SLOTS[i] + " |"), "GuideME table row " + VaultLogic.TIER_NAMES[i]);

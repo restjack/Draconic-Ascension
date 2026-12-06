@@ -104,11 +104,16 @@ class QuestFilesTest {
             feature.put("draconicascension:" + tier + "_dislocator_pedestal", "pedestal");
             feature.put("draconicascension:" + tier + "_dislocator_tablet", "tablet");
             feature.put("draconicascension:" + tier + "_scythe", "scythe");
+            // job 19: the Vault and the Rift Tablet, one quest per tier
+            feature.put("draconicascension:" + tier + "_rift_vault", "riftVault");
+            feature.put("draconicascension:" + tier + "_rift_tablet", "riftVault");
             if (tier.equals("drake")) continue; // Draconic's own Celestial Manipulator and Mob Grinder are the Drake tier
             feature.put("draconicascension:" + tier + "_celestial_manipulator", "celestial");
             feature.put("draconicascension:" + tier + "_mob_grinder", "mobGrinder");
         }
         for (String gear : List.of("bow", "sword", "pickaxe", "chestpiece")) feature.put("draconicascension:drake_" + gear, "drakeGear");
+        for (String item : List.of("rift_colour_key", "rift_terminal", "drake_stack_card", "wyvern_rift_vault_kit", "remote_range_card"))
+            feature.put("draconicascension:" + item, "riftVault");
         int checked = 0;
         for (String name : CHAPTERS) {
             for (var q : JsonParser.parseString(chapter(name)).getAsJsonObject().getAsJsonArray("quests")) {
@@ -126,7 +131,7 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(33, checked, "the feature-switch quests");
+        assertEquals(46, checked, "the feature-switch quests");
     }
 
     @Test

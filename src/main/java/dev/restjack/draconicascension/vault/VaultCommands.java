@@ -42,7 +42,56 @@ final class VaultCommands {
                                         .then(Commands.argument("c3", StringArgumentType.word()).executes(c -> move(c, null))
                                                 .then(Commands.argument("tier", StringArgumentType.word()).executes(c -> move(c, StringArgumentType.getString(c, "tier")))))))))))
                 .then(Commands.literal("recover").then(Commands.argument("channel", StringArgumentType.string()).executes(c -> recover(c, null))
-                        .then(Commands.argument("player", EntityArgument.player()).executes(c -> recover(c, EntityArgument.getPlayer(c, "player"))))))));
+                        .then(Commands.argument("player", EntityArgument.player()).executes(c -> recover(c, EntityArgument.getPlayer(c, "player"))))))
+                // part 2: a lost Rift Tablet's pairs onto a new one
+                .then(Commands.literal("tablets").then(Commands.argument("player", EntityArgument.player()).executes(VaultCommands::tablets)))
+                .then(Commands.literal("tablet").then(Commands.literal("restore").then(Commands.argument("player", EntityArgument.player())
+                        .then(Commands.argument("tablet", StringArgumentType.word()).executes(VaultCommands::restoreTablet)))))));
+    }
+
+    /** A player's Rift Tablets (their ids and pairs), held or lost. */
+    private static int tablets(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = EntityArgument.getPlayer(c, "player");
+        var mine = RiftTabletData.get(c.getSource().getServer()).of(p.getUUID());
+        ok(c, Component.translatable(K + "tablets", p.getGameProfile().name(), mine.size()));
+        VaultData d = data(c);
+        mine.forEach((id, tb) -> {
+            StringBuilder names = new StringBuilder();
+            for (RiftTabletData.Pair pr : tb.pairs) {
+                VaultData.Channel ch = d.channel(pr.channel);
+                if (names.length() > 0) names.append(", ");
+                names.append(ch == null ? pr.channel.toString().substring(0, 8) : VaultNetwork.channelName(ch).getString());
+            }
+            ok(c, Component.literal("  [" + id.toString().substring(0, 8) + "] ").withStyle(ChatFormatting.DARK_GRAY)
+                    .append(Component.literal(RiftVaults.tierName(tb.tier).getString() + ", " + tb.pairs.size() + ": " + names).withStyle(ChatFormatting.GRAY)));
+        });
+        return mine.size();
+    }
+
+    /** Moves a lost tablet's pairs (by id start) onto the Rift Tablet in the player's main hand. */
+    private static int restoreTablet(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = EntityArgument.getPlayer(c, "player");
+        String start = StringArgumentType.getString(c, "tablet").toLowerCase(Locale.ROOT);
+        RiftTabletData data = RiftTabletData.get(c.getSource().getServer());
+        UUID from = null;
+        for (UUID id : data.of(p.getUUID()).keySet())
+            if (id.toString().startsWith(start)) {
+                if (from != null) return fail(c, "tablet.not_unique", start);
+                from = id;
+            }
+        if (from == null || start.length() < 4) return fail(c, "tablet.unknown", start);
+        var stack = p.getMainHandItem();
+        if (!(stack.getItem() instanceof RiftTabletItem t)) return fail(c, "tablet.hold");
+        UUID to = RiftTabletItem.ensureId(stack);
+        if (to.equals(from)) return fail(c, "tablet.same");
+        data.move(from, to);
+        RiftTabletData.Tablet tb = data.tablet(to);
+        tb.owner = p.getUUID();
+        tb.ownerName = p.getGameProfile().name();
+        tb.tier = t.tier;
+        // pairs over the new tablet's limit stay listed; it pairs no more until some are unpaired
+        ok(c, Component.translatable(K + "tablet.restored", tb.pairs.size(), p.getGameProfile().name()));
+        return 1;
     }
 
     private static void ok(CommandContext<CommandSourceStack> c, Component m) {

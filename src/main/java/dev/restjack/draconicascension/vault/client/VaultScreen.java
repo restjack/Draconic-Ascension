@@ -466,7 +466,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             int room = (searchShown() ? lay.search().x() - 4 : t.right()) - t.x();
             String fitted = fit(font, line1, room);
             double tx = x + t.x(), ty = y + VaultLayout.TITLE_Y;
-            r.drawString(fitted, tx, ty, VaultSkin.text(), !VaultSkin.light());
+            r.drawString(fitted, tx, ty, VaultSkin.text(), false);
             hit(tx, ty - 1, font.width(fitted), 10, () -> {
                 List<Component> l = new ArrayList<>();
                 l.add(Component.literal(line1));
@@ -634,7 +634,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
         @Override
         protected void draw(GuiRender r, double x, double y, double w, double h) {
-            r.rect(x, y, w, h, VaultSkin.light() ? 0x30000000 : 0x50000000);
+            r.rect(x, y, w, h, 0x30000000);
             r.drawString(fit(r.font(), current().getString(), (int) w - 6), x + 3, y + 2, latest(5000) != null ? VaultSkin.text() : VaultSkin.dim(), false);
         }
     }
@@ -851,6 +851,16 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             super(menu, inv, vault);
             this.vault = vault;
             getModularGui().setGuiTitle(title);
+        }
+
+        /** A remote screen (Rift Tablet or Terminal, part 2) closes on the tablet hotkey, as the list does. */
+        @Override
+        public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+            if (!menu.atBlock && RiftRemoteClient.closes(event)) {
+                onClose();
+                return true;
+            }
+            return super.keyPressed(event);
         }
 
         /** The screen's provider (JEI's drag targets and the screen export use it). */

@@ -13,7 +13,8 @@ import java.util.function.Function;
  * <ul>
  * <li>Stack cards (Drake / Wyvern / Draconic / Chaotic: 4 / 16 / 64 / 1,024 stacks a slot). One per channel. It needs a
  * channel of its tier or higher. Without one a slot holds one stack.</li>
- * <li>Void, Compacting, Push / Pull: one of each per channel.</li>
+ * <li>Void, Compacting, Push / Pull, Remote Range (part 2: any Rift Tablet reaches the channel from anywhere): one of
+ * each per channel.</li>
  * <li>Public channels can't hold cards.</li>
  * <li>No item loss: taking out or swapping a stack card is refused while any slot holds more than the new limit
  * ({@link VaultModel#overCapacity}).</li>
@@ -23,7 +24,8 @@ public final class VaultCards {
     private VaultCards() {}
 
     public enum Kind {
-        STACK, VOID, COMPACTING, PUSH_PULL;
+        // REMOTE_RANGE (part 2) last: the index card mask and saved cards use the ordinal
+        STACK, VOID, COMPACTING, PUSH_PULL, REMOTE_RANGE;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -61,7 +63,7 @@ public final class VaultCards {
 
     /** Every card item there is, in creative-tab order. */
     public static final List<Card> ALL = List.of(Card.stack(0), Card.stack(1), Card.stack(2), Card.stack(3), Card.of(Kind.VOID),
-            Card.of(Kind.COMPACTING), Card.of(Kind.PUSH_PULL));
+            Card.of(Kind.COMPACTING), Card.of(Kind.PUSH_PULL), Card.of(Kind.REMOTE_RANGE));
 
     /** Card slots a channel of {@code tier} has; none on Public. */
     public static int sockets(int tier, boolean isPublic, int[] cardSlots) {

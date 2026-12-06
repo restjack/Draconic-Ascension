@@ -10,7 +10,7 @@ import static dev.restjack.draconicascension.vault.VaultLogic.TIERS;
 import static dev.restjack.draconicascension.vault.VaultLogic.TIER_NAMES;
 
 /**
- * {@code <world>/serverconfig/draconicascension-vault.toml} (a SERVER config, so NeoForge sends the server's numbers to
+ * {@code config/draconicascension-vault.toml} (NeoForge 26.1 keeps SERVER configs there, not in the world) (a SERVER config, so NeoForge sends the server's numbers to
  * each player). Slots and card slots per tier, the stack cards' multipliers, the Push / Pull card's power, the
  * Compacting card's pace, the Void card's tray, and the data limits. Lowering a number never deletes items: a channel
  * keeps the slots it has, and counts over a lower capacity stay until taken out.
@@ -54,6 +54,11 @@ public final class VaultConfig {
             STACK = new ModConfigSpec.IntValue[TIERS];
     private static final ModConfigSpec.IntValue CHANNEL_KB, ITEM_KB, PP_PER_SIDE, PP_INTERVAL, COMPACT_TICKS, TRAY_SECONDS;
     private static final ModConfigSpec.LongValue PP_UPKEEP, PP_PER_ITEM, PP_STORE;
+    // part 2: the Rift Tablet and Rift Terminal
+    private static final ModConfigSpec.IntValue[] R_PAIRS = new ModConfigSpec.IntValue[TIERS], R_REACH = new ModConfigSpec.IntValue[TIERS];
+    private static final ModConfigSpec.LongValue[] R_CAP = new ModConfigSpec.LongValue[TIERS];
+    private static final ModConfigSpec.LongValue R_COST, T_USE, T_STORE;
+    private static final ModConfigSpec.IntValue R_CROSS;
 
     static {
         B.comment("Rift Vaults: tiered chests that share an inventory over a channel (scope + 3 colours + tier).",
@@ -85,6 +90,20 @@ public final class VaultConfig {
                 .defineInRange("compactingInterval", VaultCompacting.DEFAULT_TICKS, 1, 12000);
         TRAY_SECONDS = B.comment("Void card: seconds a destroyed item stays in the Recently destroyed tray (never saved).")
                 .defineInRange("voidTraySeconds", VaultVoid.DEFAULT_TRAY_SECONDS, 0, 3600);
+        B.comment("Rift Tablet (opens paired vaults from afar) and Rift Terminal (a wall block that lists your and your team's channels).").push("remote");
+        for (int t = 0; t < TIERS; t++) {
+            B.push(TIER_NAMES[t] + "Tablet");
+            R_PAIRS[t] = B.comment("Vault channels this tablet can pair.").defineInRange("pairs", RiftTabletLogic.DEFAULT_PAIRS[t], 1, 1000);
+            R_CAP[t] = B.comment("OP the tablet holds.").defineInRange("capacity", RiftTabletLogic.DEFAULT_CAPACITY[t], 1L, Long.MAX_VALUE / 4);
+            R_REACH[t] = B.comment("Blocks to the nearest vault of the channel. -1 = the whole dimension, -2 = any dimension.")
+                    .defineInRange("reach", RiftTabletLogic.DEFAULT_REACH[t], -2, 1_000_000);
+            B.pop();
+        }
+        R_COST = B.comment("OP per remote open from a tablet.").defineInRange("openCost", RiftTabletLogic.DEFAULT_OPEN_COST, 0L, 1_000_000_000L);
+        R_CROSS = B.comment("Cost multiplier for opening a vault in another dimension.").defineInRange("crossDimensionMultiplier", RiftTabletLogic.DEFAULT_CROSS_DIM_MULTIPLIER, 1, 1000);
+        T_USE = B.comment("Rift Terminal: OP per tick for each screen it has open.").defineInRange("terminalUse", RiftTabletLogic.DEFAULT_TERMINAL_USE, 0L, 1_000_000L);
+        T_STORE = B.comment("Rift Terminal: its own OP store (filled by a cable).").defineInRange("terminalStore", RiftTabletLogic.DEFAULT_TERMINAL_STORE, 1000L, 1_000_000_000L);
+        B.pop();
         B.pop();
     }
 
@@ -96,8 +115,17 @@ public final class VaultConfig {
         return tuning;
     }
 
+    private static volatile RiftTabletLogic.Tuning remote = RiftTabletLogic.Tuning.DEFAULT;
+
+    /** The Rift Tablet's and Rift Terminal's numbers (part 2). */
+    public static RiftTabletLogic.Tuning remote() {
+        return remote;
+    }
+
     static void onUnload(ModConfigEvent e) {
-        if (e.getConfig().getSpec() == SPEC) tuning = Tuning.DEFAULT;
+        if (e.getConfig().getSpec() != SPEC) return;
+        tuning = Tuning.DEFAULT;
+        remote = RiftTabletLogic.Tuning.DEFAULT;
     }
 
     static void onConfig(ModConfigEvent e) {
@@ -110,6 +138,14 @@ public final class VaultConfig {
         }
         PushPull pp = new PushPull(PP_UPKEEP.get(), PP_PER_ITEM.get(), PP_PER_SIDE.get(), PP_INTERVAL.get(), PP_STORE.get());
         tuning = new Tuning(slots, cards, stack, (long) CHANNEL_KB.get() << 10, (long) ITEM_KB.get() << 10, pp, COMPACT_TICKS.get(), TRAY_SECONDS.get());
+        int[] pairs = new int[TIERS], reach = new int[TIERS];
+        long[] cap = new long[TIERS];
+        for (int t = 0; t < TIERS; t++) {
+            pairs[t] = R_PAIRS[t].get();
+            reach[t] = R_REACH[t].get();
+            cap[t] = R_CAP[t].get();
+        }
+        remote = new RiftTabletLogic.Tuning(pairs, cap, reach, R_COST.get(), R_CROSS.get(), T_USE.get(), T_STORE.get());
         DraconicAscension.LOG.info("Rift Vault config: slots {} card slots {} stack cards {} limits {} KB / {} KB", Arrays.toString(slots),
                 Arrays.toString(cards), Arrays.toString(stack), CHANNEL_KB.get(), ITEM_KB.get());
         VaultNetwork.configChanged();

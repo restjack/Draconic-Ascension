@@ -652,12 +652,14 @@ XXXX........
 # 16x16 card items: a rounded metal card, a coloured band, a glyph. Our own pixels.
 CARD_BAND = {"drake_stack_card": (232, 137, 43), "wyvern_stack_card": (155, 89, 255), "draconic_stack_card": (242, 182, 50),
              "chaotic_stack_card": (224, 48, 58), "void_card": (60, 60, 70), "compacting_card": (125, 125, 125),
-             "push_pull_card": (63, 179, 90)}
+             "push_pull_card": (63, 179, 90), "remote_range_card": (64, 150, 230)}
 CARD_GLYPH = {
     "stack": ["........", "XXXXXX..", "........", ".XXXXXX.", "........", "..XXXXXX", "........", "........"],
     "void_card": ["..XXXX..", ".X....X.", "X..XX..X", "X.XXXX.X", "X.XXXX.X", "X..XX..X", ".X....X.", "..XXXX.."],
     "compacting_card": ["X.X.X...", "........", "X.X.X...", "........", "X.X.XXXX", ".....XXX", "X.X.XXXX", "........"],
     "push_pull_card": ["..X.....", ".XXXXXXX", "..X.....", "........", ".....X..", "XXXXXXX.", ".....X..", "........"],
+    # part 2: a signal mark, three arcs over a dot
+    "remote_range_card": [".XXXXXX.", "X......X", "..XXXX..", ".X....X.", "...XX...", "..X..X..", "...XX...", "........"],
 }
 
 

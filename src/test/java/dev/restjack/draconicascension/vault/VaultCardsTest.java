@@ -56,7 +56,8 @@ class VaultCardsTest {
         assertEquals("drake_stack_card", D.itemName());
         assertEquals("chaotic_stack_card", C.itemName());
         assertEquals("push_pull_card", PUSH.itemName());
-        assertEquals(7, VaultCards.ALL.size());
+        assertEquals("remote_range_card", VaultCards.Card.of(VaultCards.Kind.REMOTE_RANGE).itemName());
+        assertEquals(8, VaultCards.ALL.size());
         assertEquals(-1, VOID.tier(), "only stack cards have a tier");
     }
 

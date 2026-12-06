@@ -20,6 +20,12 @@ item_ids:
   - draconicascension:void_card
   - draconicascension:compacting_card
   - draconicascension:push_pull_card
+  - draconicascension:remote_range_card
+  - draconicascension:drake_rift_tablet
+  - draconicascension:wyvern_rift_tablet
+  - draconicascension:draconic_rift_tablet
+  - draconicascension:chaotic_rift_tablet
+  - draconicascension:rift_terminal
 ---
 
 # Vaults
@@ -60,7 +66,7 @@ The buttons are in a column on a tab at the window's right edge, top down:
 
 - **Storage:** how full the channel is. Hover the bar for the numbers: slots used, how much a slot holds and the stack card in use (or none).
 - **Channel:** name, the three colours (pick from the palette, then Apply or Undo) and the scope.
-- **Screen:** your own switches, the same for every vault: crafting grid, slot memory, channel name in title, status line, pop-up hints and the light theme.
+- **Screen:** your own switches, the same for every vault: crafting grid, slot memory, channel name in title, status line and pop-up hints.
 - **Automation:** a drawing of the vault with an arrow per side. Click a side to go Off, In, Out, Both. Sides are named as seen standing at the latch (Front, Back, Left, Right, Top, Bottom), so a vault keeps its sides when you move it.
 - **Filter:** an Allow list or a Block list of up to 18 items, plus tags (`#c:ores`) and mods (`@mekanism`). Drag items from JEI or click with one held; nothing is used up. It matches the item only, so damage, enchantments and names don't matter. Only pipes are filtered, never your own clicks.
 - **Vaults on this channel:** every vault on it, with **Ping** to make one shimmer for 10 seconds. On a Public channel, other players' vaults show only their dimension.
@@ -91,7 +97,33 @@ Cards belong to the channel: every vault on it shows the same cards. They live o
 - **Compacting card:** 9 ingots or gems become a block, when that block crafts back into 9 of them.
 - **Push / Pull card:** Out sides push into the block next to them, In sides pull, 64 items a side every half second. **Here only** (the vault you set it up at) or **Every vault**. It needs power, chosen on the card: a Rift channel or a cable. Each working vault pays 256 OP/t while it moves items plus 200 OP per item, from its own 1M OP store, and waits when it runs dry.
 
+- **Remote Range card:** any Rift Tablet paired with the channel reaches it from any distance and any dimension. The open still costs the tablet's charge.
+
 You can't take out or swap a stack card while a slot holds more than it could without it: take some items out first.
+
+## Rift Tablet
+
+The **Rift Tablet** opens paired vaults from afar. It is not the Draconic Tablet: it has its own item, list and hotkey.
+
+- **Pair:** sneak and right-click a vault with the tablet. Pairing is free. The tablet pairs the vault's channel, so a new colour on the vault (which moves the vault, never the items) keeps the tablet on the same items.
+- **Open:** right-click the tablet, or press **Alt+V** while it is in a hand or a Curios charm slot. Press Alt+V again to close the list or the vault screen. Click a row to open that vault's screen.
+- **List:** each row shows the channel's name, colours, tier, a fill bar and where it is (distance, or the dimension). Click the star for a favourite; favourites stay on top, then the ones you opened last. **Hold a row for 1 second** to unpair it.
+- **Lost channels:** your and your team's channels whose vaults were all broken show under the pairs, so you can take the items out.
+- **Cost:** each open takes 20,000 OP from the tablet's charge, 80,000 OP into another dimension. Charge it like the Draconic Tablet (any OP or FE charger).
+- A screen opened from afar moves items only: the name, colours, scope, sides, filter and cards change only at the vault itself.
+
+| Tier | Pairs | Reach | Charge |
+|---|---|---|---|
+| Drake | 3 | 256 blocks | 2M OP |
+| Wyvern | 6 | 1,024 blocks | 8M OP |
+| Draconic | 12 | its whole dimension | 32M OP |
+| Chaotic | 24 | any dimension | 128M OP |
+
+Reach counts to the nearest vault of the channel. A **Remote Range card** on the channel lets any tablet reach it from anywhere. Fusing a tablet to the next tier keeps its pairs and charge. Lost your tablet? An op lists your tablets with `/rift vault tablets <player>` and moves one's pairs onto the tablet in your hand with `/rift vault tablet restore <player> <id>`.
+
+## Rift Terminal
+
+The **Rift Terminal** is a panel for a wall. Right-click it to list your Personal channels and your team's Team channels, and click one to open it (like the tablet, items only). It opens channels that have a vault in its own dimension, plus lost channels. It holds no items. It needs cable power (OP or FE): 100 OP/t for each screen it has open, and nothing per open. Stay within 8 blocks of it.
 
 ## Upgrading
 
@@ -121,5 +153,11 @@ The Drake vault is fused from Draconic's Draconium Chest; each tier above from t
 <Recipe id="draconicascension:rift_vault/void_card" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:rift_vault/compacting_card" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:rift_vault/push_pull_card" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/remote_range_card" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/drake_rift_tablet" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/wyvern_rift_tablet" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/draconic_rift_tablet" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/chaotic_rift_tablet" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:rift_vault/rift_terminal" fallbackText="This recipe is switched off on this server." />
 
-Server owners: slots, card slots, the stack cards' sizes, the Push / Pull power and the data limits (1 MB a channel, 64 KB an item) are in `serverconfig/draconicascension-vault.toml` inside the world folder. Lowering them never deletes items.
+Server owners: slots, card slots, the stack cards' sizes, the Push / Pull power, the Rift Tablet and Terminal numbers (`[riftVault.remote]`) and the data limits (1 MB a channel, 64 KB an item) are in `config/draconicascension-vault.toml`. Lowering them never deletes items.

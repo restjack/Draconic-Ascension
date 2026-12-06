@@ -1,0 +1,392 @@
+package dev.restjack.draconicascension.vault;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.restjack.draconicascension.JsonNet;
+import dev.restjack.draconicascension.NetLog;
+import dev.restjack.draconicascension.rift.RiftTeams;
+import dev.restjack.draconicascension.riftcharge.ChargeService;
+import dev.restjack.draconicascension.tablet.TabletEnergy;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
+/**
+ * Server side of the Rift Tablet and Rift Terminal (job 19, part 2): pairing, the channel list each screen shows, and
+ * the remote open (a vault screen with no vault: rule A hides and refuses every settings change). One JSON message
+ * each way, like the other DA screens ({@link JsonNet}).
+ * <p>
+ * Up: {@code {a: list | open | fav | unpair, t: tablet id}} or, for a terminal, {@code {a, x, y, z}}; {@code c}: a
+ * channel id. Down: the list ({@link #listing}).
+ */
+public final class RiftRemote {
+    private RiftRemote() {}
+
+    public record Up(String json) implements CustomPacketPayload {
+        public static final Type<Up> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "rift_remote_up"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Up> CODEC = ByteBufCodecs.stringUtf8(2_000).map(Up::new, Up::json).cast();
+        @Override public Type<Up> type() { return TYPE; }
+    }
+
+    public record Down(String json) implements CustomPacketPayload {
+        public static final Type<Down> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "rift_remote_down"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Down> CODEC = ByteBufCodecs.stringUtf8(400_000).map(Down::new, Down::json).cast();
+        @Override public Type<Down> type() { return TYPE; }
+    }
+
+    /** Terminal requests: the player must be near it. */
+    private static final double TERMINAL_REACH_SQ = 8 * 8;
+
+    static void register(RegisterPayloadHandlersEvent event) {
+        var r = event.registrar("1").optional();
+        r.playToClient(Down.TYPE, Down.CODEC); // client handler: RiftRemoteClient
+        r.playToServer(Up.TYPE, Up.CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer p) context.enqueueWork(() -> up(p, payload.json()));
+        });
+    }
+
+    private static void up(ServerPlayer p, String json) {
+        JsonObject msg;
+        try {
+            msg = JsonParser.parseString(json).getAsJsonObject();
+        } catch (Exception e) {
+            NetLog.bad("Rift remote request", p, json, e);
+            return;
+        }
+        if (msg.has("x")) {
+            JsonNet.up(p, json, "Rift Terminal request", TERMINAL_REACH_SQ, (pl, m, pos, a) -> {
+                if (pl.level().getBlockEntity(pos) instanceof RiftTerminalTile t) act(pl, m, a, new Source(null, t));
+            });
+            return;
+        }
+        try {
+            UUID tid = UUID.fromString(msg.get("t").getAsString());
+            Held h = find(p, tid);
+            if (h != null) act(p, msg, msg.get("a").getAsString(), new Source(h, null));
+        } catch (Exception e) {
+            NetLog.bad("Rift Tablet request", p, json, e);
+        }
+    }
+
+    /** Where a request came from: a tablet the player holds or wears, or a terminal. */
+    record Source(@Nullable Held tablet, @Nullable RiftTerminalTile terminal) {}
+
+    private static void act(ServerPlayer p, JsonObject msg, String a, Source src) {
+        UUID ch = msg.has("c") ? VaultTile.uuid(msg.get("c").getAsString()) : null;
+        switch (a) {
+            case "list" -> {}
+            case "open" -> {
+                if (ch != null && open(p, ch, src)) return; // the vault screen replaces the list
+            }
+            case "fav", "unpair" -> {
+                if (src.tablet == null || ch == null) return;
+                RiftTabletData data = RiftTabletData.get(p.level().getServer());
+                RiftTabletData.Tablet tb = data.tablet(src.tablet.id());
+                RiftTabletData.Pair pr = tb.pair(ch);
+                if (pr == null) break;
+                if (a.equals("fav")) pr.favourite = !pr.favourite;
+                else {
+                    tb.pairs.remove(pr);
+                    tell(p, "unpaired", false);
+                }
+                data.changed();
+            }
+            default -> {
+                return;
+            }
+        }
+        JsonNet.send(p, new Down(listing(p, src).toString()));
+    }
+
+    // ------------------------------------------------------------------ the tablet in hand or worn
+
+    /** A tablet stack and how to write it back (a Curios slot needs the write to sync). */
+    record Held(ItemStack stack, UUID id, Runnable commit) {}
+
+    static @Nullable Held find(ServerPlayer p, UUID id) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack s = p.getItemInHand(hand);
+            if (id.equals(RiftTabletItem.id(s))) return new Held(s, id, () -> {});
+        }
+        IItemHandlerModifiable h = ChargeService.curios(p);
+        if (h != null) for (int i = 0; i < h.getSlots(); i++) {
+            ItemStack s = h.getStackInSlot(i);
+            int slot = i;
+            if (id.equals(RiftTabletItem.id(s))) return new Held(s, id, () -> h.setStackInSlot(slot, s));
+        }
+        return null;
+    }
+
+    static int tier(ItemStack stack) {
+        return stack.getItem() instanceof RiftTabletItem t ? t.tier : 0;
+    }
+
+    /** Right-click: the tablet gets its id and its world entry names this player (for recovery). */
+    static void claim(ServerPlayer p, ItemStack stack, int tier) {
+        UUID id = RiftTabletItem.ensureId(stack);
+        RiftTabletData data = RiftTabletData.get(p.level().getServer());
+        RiftTabletData.Tablet tb = data.tablet(id);
+        if (!p.getUUID().equals(tb.owner) || tb.tier != tier) {
+            tb.owner = p.getUUID();
+            tb.ownerName = p.getGameProfile().name();
+            tb.tier = tier;
+            data.changed();
+        }
+    }
+
+    /** Shift + right-click on a vault: pair its channel, or say why not. */
+    static void pair(ServerPlayer p, ItemStack stack, int tier, VaultTile tile) {
+        claim(p, stack, tier);
+        UUID chId = tile.channelId();
+        VaultKey key = tile.key();
+        MinecraftServer s = p.level().getServer();
+        VaultData.Channel ch = chId == null ? null : VaultNetwork.index(s).channel(chId);
+        if (ch == null || key == null) {
+            tell(p, "unknown", true);
+            return;
+        }
+        RiftTabletData data = RiftTabletData.get(s);
+        RiftTabletData.Tablet tb = data.tablet(RiftTabletItem.id(stack));
+        String why = RiftTabletLogic.pairRefusal(VaultConfig.remote(), tier, VaultNetwork.mayUse(p, key), tb.pair(chId) != null, tb.pairs.size());
+        if (why != null) {
+            if (why.equals("no_access"))
+                p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.locked." + key.scope().id(), VaultNetwork.ownerName(s, key))
+                        .withStyle(ChatFormatting.RED));
+            else p.sendOverlayMessage(Component.translatable("vault.draconicascension.tablet.refused." + why, VaultNetwork.channelName(ch),
+                    VaultConfig.remote().pairs(tier)).withStyle(ChatFormatting.RED));
+            return;
+        }
+        tb.pairs.add(new RiftTabletData.Pair(chId));
+        data.changed();
+        p.sendOverlayMessage(Component.translatable("vault.draconicascension.tablet.paired", VaultNetwork.tierColours(ch.key)
+                .append(" ").append(VaultNetwork.channelName(ch)), tb.pairs.size(), VaultConfig.remote().pairs(tier)).withStyle(ChatFormatting.LIGHT_PURPLE));
+    }
+
+    private static void tell(ServerPlayer p, String code, boolean bad) {
+        p.sendOverlayMessage(Component.translatable("vault.draconicascension.tablet." + code).withStyle(bad ? ChatFormatting.RED : ChatFormatting.GRAY));
+    }
+
+    // ------------------------------------------------------------------ where a channel's vaults are
+
+    /** Nearest vault of a channel to the player: same dimension or not, and the distance (blocks) when it is. */
+    record Where(boolean anyVault, boolean sameDim, double distance, String dimension) {}
+
+    static Where where(ServerPlayer p, VaultData.Channel ch) {
+        String dim = p.level().dimension().identifier().toString();
+        boolean same = false;
+        double best = Double.MAX_VALUE;
+        String first = "";
+        for (String m : ch.members) {
+            String[] parts = m.split("\\|");
+            if (parts.length != 4) continue;
+            if (first.isEmpty()) first = parts[0];
+            if (!parts[0].equals(dim)) continue;
+            try {
+                double dx = Integer.parseInt(parts[1]) + 0.5 - p.getX(), dy = Integer.parseInt(parts[2]) + 0.5 - p.getY(),
+                        dz = Integer.parseInt(parts[3]) + 0.5 - p.getZ();
+                double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (d < best) best = d;
+                same = true;
+            } catch (NumberFormatException ignored) {}
+        }
+        return new Where(!ch.members.isEmpty(), same, same ? best : 0, same ? dim : first);
+    }
+
+    /** Is a vault of this channel in the terminal's dimension (or has the channel no vault at all, so it is recovery)? */
+    static boolean inDimension(VaultData.Channel ch, String dim) {
+        if (ch.members.isEmpty()) return true;
+        for (String m : ch.members) if (m.startsWith(dim + "|")) return true;
+        return false;
+    }
+
+    static boolean rangeCard(VaultData.Channel ch) {
+        return (ch.cardMask & (1 << VaultCards.Kind.REMOTE_RANGE.ordinal())) != 0;
+    }
+
+    /** May this player see a channel on a terminal or in the tablet's lost list: theirs (Personal) or their team's. */
+    static boolean listed(MinecraftServer s, ServerPlayer p, VaultKey key) {
+        if (key.owner() == null) return false;
+        return switch (key.scope()) {
+            case PERSONAL -> key.owner().equals(p.getUUID());
+            case TEAM -> RiftTeams.inTeam(s, p.getUUID(), key.owner());
+            case PUBLIC -> false;
+        };
+    }
+
+    // ------------------------------------------------------------------ the list
+
+    static JsonObject listing(ServerPlayer p, Source src) {
+        MinecraftServer s = p.level().getServer();
+        RiftTabletLogic.Tuning t = VaultConfig.remote();
+        VaultData index = VaultNetwork.index(s);
+        JsonObject o = new JsonObject();
+        JsonArray rows = new JsonArray();
+        if (src.tablet != null) {
+            int tier = tier(src.tablet.stack);
+            long stored = TabletEnergy.stored(src.tablet.stack);
+            o.addProperty("t", src.tablet.id.toString());
+            o.addProperty("tier", tier);
+            o.addProperty("op", stored);
+            o.addProperty("cap", TabletEnergy.capacity(src.tablet.stack));
+            o.addProperty("max", t.pairs(tier));
+            RiftTabletData.Tablet tb = RiftTabletData.get(s).tablet(src.tablet.id);
+            List<RiftTabletLogic.Pair<RiftTabletData.Pair>> pairs = new ArrayList<>();
+            for (int i = 0; i < tb.pairs.size(); i++) {
+                RiftTabletData.Pair pr = tb.pairs.get(i);
+                pairs.add(new RiftTabletLogic.Pair<>(pr, pr.favourite, pr.lastOpen, i));
+            }
+            o.addProperty("paired", pairs.size());
+            List<UUID> shown = new ArrayList<>();
+            for (var pr : RiftTabletLogic.ordered(pairs)) {
+                VaultData.Channel ch = index.channel(pr.channel().channel);
+                shown.add(pr.channel().channel);
+                JsonObject row = row(ch, pr.channel().channel);
+                if (ch != null) {
+                    Where w = where(p, ch);
+                    String why = RiftTabletLogic.tabletRefusal(t, tier, VaultNetwork.mayUse(p, ch.key), w.anyVault(), w.sameDim(), w.distance(), rangeCard(ch), stored);
+                    row.addProperty("why", why == null ? "" : why);
+                    row.addProperty("cost", RiftTabletLogic.cost(t, w.sameDim() || !w.anyVault()));
+                    row.addProperty("dim", w.dimension());
+                    if (w.sameDim()) row.addProperty("dist", (long) w.distance());
+                } else row.addProperty("why", "gone");
+                row.addProperty("fav", pr.favourite());
+                rows.add(row);
+            }
+            // recovery: the player's and team's channels with items but no vault, not paired
+            JsonArray lost = new JsonArray();
+            for (VaultData.Channel ch : index.all()) {
+                if (!ch.orphan() || shown.contains(ch.id) || !listed(s, p, ch.key)) continue;
+                JsonObject row = row(ch, ch.id);
+                String why = RiftTabletLogic.tabletRefusal(t, tier, VaultNetwork.mayUse(p, ch.key), false, false, 0, false, stored);
+                row.addProperty("why", why == null ? "" : why);
+                row.addProperty("cost", RiftTabletLogic.cost(t, true));
+                row.addProperty("lost", true);
+                lost.add(row);
+            }
+            o.add("lost", lost);
+        } else if (src.terminal != null) {
+            RiftTerminalTile term = src.terminal;
+            String dim = term.getLevel().dimension().identifier().toString();
+            o.addProperty("x", term.getBlockPos().getX());
+            o.addProperty("y", term.getBlockPos().getY());
+            o.addProperty("z", term.getBlockPos().getZ());
+            o.addProperty("op", term.energy.getOPStored());
+            o.addProperty("cap", term.energy.getMaxOPStored());
+            o.addProperty("use", t.terminalUse());
+            for (VaultData.Channel ch : index.all()) {
+                if (!listed(s, p, ch.key) || ch.members.isEmpty() && ch.items == 0) continue;
+                JsonObject row = row(ch, ch.id);
+                String why = RiftTabletLogic.terminalRefusal(t, VaultNetwork.mayUse(p, ch.key), inDimension(ch, dim), term.energy.getOPStored());
+                row.addProperty("why", why == null ? "" : why);
+                row.addProperty("dim", ch.members.isEmpty() ? "" : ch.members.iterator().next().split("\\|")[0]);
+                if (ch.members.isEmpty()) row.addProperty("lost", true);
+                rows.add(row);
+            }
+        }
+        o.add("rows", rows);
+        return o;
+    }
+
+    private static JsonObject row(@Nullable VaultData.Channel ch, UUID id) {
+        JsonObject r = new JsonObject();
+        r.addProperty("c", id.toString());
+        if (ch == null) return r;
+        r.addProperty("name", ch.name);
+        r.addProperty("c1", ch.key.c1());
+        r.addProperty("c2", ch.key.c2());
+        r.addProperty("c3", ch.key.c3());
+        r.addProperty("tier", ch.key.tier());
+        r.addProperty("scope", ch.key.scope().id());
+        r.addProperty("owner", ch.ownerName);
+        r.addProperty("used", ch.used);
+        r.addProperty("slots", ch.slots);
+        r.addProperty("items", ch.items);
+        r.addProperty("vaults", ch.members.size());
+        return r;
+    }
+
+    // ------------------------------------------------------------------ the remote open
+
+    /** Opens a channel's vault screen from afar. False (with a message) when refused. */
+    static boolean open(ServerPlayer p, UUID chId, Source src) {
+        MinecraftServer s = p.level().getServer();
+        RiftTabletLogic.Tuning t = VaultConfig.remote();
+        VaultData.Channel ch = VaultNetwork.index(s).channel(chId);
+        if (ch == null) {
+            tell(p, "unknown", true);
+            return false;
+        }
+        boolean may = VaultNetwork.mayUse(p, ch.key);
+        String why;
+        long cost = 0;
+        if (src.tablet != null) {
+            RiftTabletData.Tablet tb = RiftTabletData.get(s).tablet(src.tablet.id);
+            if (tb.pair(chId) == null && !(ch.orphan() && listed(s, p, ch.key))) return false;
+            Where w = where(p, ch);
+            cost = RiftTabletLogic.cost(t, w.sameDim() || !w.anyVault());
+            why = RiftTabletLogic.tabletRefusal(t, tier(src.tablet.stack), may, w.anyVault(), w.sameDim(), w.distance(), rangeCard(ch),
+                    TabletEnergy.stored(src.tablet.stack));
+        } else if (src.terminal != null) {
+            if (!listed(s, p, ch.key)) return false;
+            why = RiftTabletLogic.terminalRefusal(t, may, inDimension(ch, src.terminal.getLevel().dimension().identifier().toString()),
+                    src.terminal.energy.getOPStored());
+        } else return false;
+        if (why != null) {
+            p.sendOverlayMessage(Component.translatable("vault.draconicascension.tablet.why." + why, VaultLogic.num(cost)).withStyle(ChatFormatting.RED));
+            return false;
+        }
+        VaultStorage st = VaultNetwork.storage(s, chId);
+        if (st == null) {
+            p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.broken").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        if (src.tablet != null) {
+            if (!TabletEnergy.spend(src.tablet.stack, cost)) return false;
+            src.tablet.commit.run();
+            RiftTabletData data = RiftTabletData.get(s);
+            RiftTabletData.Pair pr = data.tablet(src.tablet.id).pair(chId);
+            if (pr != null) {
+                pr.lastOpen = s.overworld().getGameTime();
+                data.changed();
+            }
+        }
+        int chTier = ch.tier;
+        VaultMenu.View view = VaultMenu.view(p, st, null, chTier);
+        UUID tid = src.tablet != null ? src.tablet.id : null;
+        RiftTerminalTile term = src.terminal;
+        p.openMenu(new SimpleMenuProvider((id, inv, pl) -> {
+            VaultMenu m = new VaultMenu(id, inv, st, null, false, chTier);
+            m.keepOpen = tid != null ? q -> q instanceof ServerPlayer sp && find(sp, tid) != null : q -> term.keeps(q);
+            m.via = term;
+            return m;
+        }, VaultNetwork.channelName(ch)), buf -> VaultMenu.writeOpenData(buf, st, null, false, chTier, view));
+        if (term != null) term.opened(p);
+        return true;
+    }
+
+    /** Is this player's open screen a remote vault screen kept by {@code terminal}? */
+    static boolean viewing(Player p, RiftTerminalTile terminal) {
+        return p.containerMenu instanceof VaultMenu m && m.via == terminal;
+    }
+}

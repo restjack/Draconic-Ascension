@@ -32,12 +32,15 @@ Written 2026-12-05. Order: bugs, then graphics, then features. Update this file 
 
 ## 4. Features
 
-- [ ] Vault screen cleanups: the "Light theme" switch does nothing now; the gap left by the viewers switch; the thick
-      settings scrollbar; bring `bc-pr` up to date with the port-work BC tree.
-- [ ] Job 19 part 2: Rift Tablet + Rift Terminal (plan step first).
-- [ ] Job 19 part 3: quests, wiki card (the upgrades came in 2g).
-- [ ] Rift Vault open points: colour key material (placeholder Draconium Ingot + dye), remote-open energy cost,
-      Rift Tablet tiers and pair limits. Then turn `riftVault` on by default.
+- [x] Vault screen cleanups (branch `feat/rift-tablet`): Light theme switch removed, no gap on the Screen card, 6 px
+      settings scrollbar.
+- [ ] Bring `bc-pr` up to date with the port-work BC tree.
+- [x] Job 19 part 2: Rift Tablet + Rift Terminal + Remote Range card (`feat/rift-tablet`).
+- [x] Job 19 part 3: quests, guide pages, JEI pages, `docs/wiki/vault.md` (the gh-pages card is the wiki session's).
+- [x] Rift Vault open points (Eli, 2026-12-05): colour key stays Draconium Ingot + dye; 20,000 OP an open (x4 another
+      dimension); tablets 3 / 6 / 12 / 24 pairs.
+- [ ] Eli: test the `feat/rift-tablet` jar in `da test` (tablet, terminal, Remote Range card, settings cleanups).
+      Then turn `riftVault` on by default (`Features.java`, FEATURES.md row, quest `invisible` flags, guide notes).
 - [ ] Low priority, still off: injectorKits, soulbound, looting, sensor.
 - [ ] Section D: Crystal Network Map and progression guide pages (no brief yet).
 

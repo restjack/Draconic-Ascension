@@ -21,7 +21,6 @@ public final class VaultSkin {
 
     /** Tier colours: the accent (edges, brackets, the fill) and a lighter one (text, glow). */
     private static final int[] ACCENT = {0xFFE8892B, 0xFF9B59FF, 0xFFF2B632, 0xFFE0303A};
-    private static final int[] ACCENT2 = {0xFFFFB35C, 0xFFC9A2FF, 0xFFFFE08A, 0xFFFF7A5C};
     /** Side mode colours: Off grey, In blue, Out orange, Both green (the arrows and the side list). */
     public static final int[] MODE = {0xFF8A8A8A, 0xFF3F8FE6, 0xFFE6952F, 0xFF46B35A};
     public static final int GREEN = 0xFF46B35A, RED = 0xFFD03030;
@@ -44,23 +43,17 @@ public final class VaultSkin {
         return ACCENT[VaultLogic.tier(tier)];
     }
 
-    /** The lighter accent, darkened in the light theme so it still reads on a light background. */
+    /** The lighter accent, darkened so it still reads on the light grey panel (the screen is always light). */
     public static int accent2(int tier) {
-        int c = ACCENT2[VaultLogic.tier(tier)];
-        return light() ? darker(accent(tier), 0.7F) : c;
-    }
-
-    /** Always light: the vanilla panel is light grey whatever Brandon's Core's theme says. */
-    public static boolean light() {
-        return true;
+        return darker(accent(tier), 0.7F);
     }
 
     public static int text() {
-        return light() ? 0xFF404040 : 0xFFE9E9EE;
+        return 0xFF404040;
     }
 
     public static int dim() {
-        return light() ? 0xFF606060 : 0xFF9AA0B0;
+        return 0xFF606060;
     }
 
     /** Settings page colours: light cards with a grey edge, and list rows that alternate. */

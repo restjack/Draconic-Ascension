@@ -64,6 +64,9 @@ public final class RiftVaults {
     /** The colour of a Rift Colour Key, 0-15 in dye order. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> COLOUR = DATA.register("rift_colour",
             () -> DataComponentType.<Integer>builder().persistent(Codec.intRange(0, 15)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+    /** Part 2: a Rift Tablet's id; its pairs live in {@link RiftTabletData} under it. Not the Draconic Tablet's {@code tablet_id}. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<java.util.UUID>> TABLET_ID = DATA.register("rift_tablet_id",
+            () -> DataComponentType.<java.util.UUID>builder().persistent(net.minecraft.core.UUIDUtil.CODEC).networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC).build());
 
     /** Sounds (run 2b): DA events whose sounds.json entries point at vanilla sounds, so a resource pack can replace them. */
     public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> SOUND_OPEN = sound("block.rift_vault.open"),
@@ -117,6 +120,27 @@ public final class RiftVaults {
         return CARDS.get(VaultCards.ALL.indexOf(card)).get();
     }
 
+    /** Part 2: the Rift Tablet, Drake to Chaotic (index = tier). */
+    public static final List<DeferredHolder<Item, RiftTabletItem>> TABLETS = new ArrayList<>();
+
+    static {
+        Rarity[] rarity = {Rarity.UNCOMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
+        for (int tier = 0; tier < VaultLogic.TIERS; tier++) {
+            int t = tier;
+            TABLETS.add(ITEM_REG.register(VaultLogic.TIER_NAMES[t] + "_rift_tablet", id -> new RiftTabletItem(
+                    new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).rarity(rarity[t]).stacksTo(1), t)));
+        }
+    }
+
+    /** Part 2: the Rift Terminal, a wall panel. */
+    public static final DeferredHolder<Block, RiftTerminalBlock> TERMINAL = BLOCK_REG.register("rift_terminal", id -> new RiftTerminalBlock(
+            BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL)
+                    .strength(5F, 1200F).noOcclusion().requiresCorrectToolForDrops()));
+    public static final DeferredHolder<Item, ItemBlockBCore> TERMINAL_ITEM = ITEM_REG.register("rift_terminal",
+            id -> new ItemBlockBCore(TERMINAL.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(Rarity.UNCOMMON)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RiftTerminalTile>> TERMINAL_TILE = TILES.register("rift_terminal",
+            () -> new BlockEntityType<>(RiftTerminalTile::new, TERMINAL.get()));
+
     public static final DeferredHolder<Item, ColourKeyItem> COLOUR_KEY = ITEM_REG.register("rift_colour_key",
             id -> new ColourKeyItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16)));
 
@@ -158,8 +182,13 @@ public final class RiftVaults {
         SOUNDS.register(modBus);
         modBus.addListener(RiftVaults::capabilities);
         modBus.addListener(VaultNet::register);
+        modBus.addListener(RiftRemote::register);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) ITEMS.forEach(item -> e.accept(item.get()));
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+                ITEMS.forEach(item -> e.accept(item.get()));
+                e.accept(TERMINAL_ITEM.get());
+            }
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) TABLETS.forEach(item -> e.accept(item.get()));
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) CARDS.forEach(item -> e.accept(item.get()));
             // the 16 colour keys (white is the plain item, which our own tab lists already)
             boolean ours = e.getTabKey().identifier().getNamespace().equals(MODID);
@@ -175,5 +204,14 @@ public final class RiftVaults {
         // run 2g: the Push / Pull card's power, from a cable (only while the channel has the card set to Cable)
         event.registerBlockEntity(com.brandon3055.brandonscore.capability.CapabilityOP.OP, TILE.get(), (t, side) -> t.energyPort());
         event.registerBlockEntity(Capabilities.Energy.BLOCK, TILE.get(), (t, side) -> t.energyPort());
+        // part 2: the terminal runs on cable power; the tablet charges like the Draconic Tablet (receive only) and fits a charm slot
+        event.registerBlockEntity(com.brandon3055.brandonscore.capability.CapabilityOP.OP, TERMINAL_TILE.get(), (t, side) -> t.energy);
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, TERMINAL_TILE.get(), (t, side) -> t.energy);
+        for (DeferredHolder<Item, RiftTabletItem> holder : TABLETS) {
+            RiftTabletItem item = holder.get();
+            event.registerItem(com.brandon3055.brandonscore.capability.CapabilityOP.ITEM, (stack, access) -> new dev.restjack.draconicascension.tablet.TabletEnergy(stack), item);
+            event.registerItem(Capabilities.Energy.ITEM, (stack, access) -> dev.restjack.draconicascension.tablet.TabletEnergy.fe(item, access), item);
+            com.brandon3055.draconicevolution.integration.equipment.EquipmentManager.registerCapability(event, item);
+        }
     }
 }

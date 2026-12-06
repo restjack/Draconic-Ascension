@@ -1,0 +1,132 @@
+package dev.restjack.draconicascension.vault;
+
+import dev.restjack.draconicascension.DAGameTests;
+import dev.restjack.draconicascension.tablet.TabletEnergy;
+import dev.restjack.draconicascension.tablet.Tablets;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Rift Tablet and Rift Terminal GameTests (job 19, part 2): pairing and its limit, the remote open's cost and reach,
+ * and the terminal's power. Fake players as in {@link VaultGameTests}: their packets go nowhere and they open no menu,
+ * but pairing, the charge and the checks run as in play.
+ */
+public final class RiftRemoteGameTests {
+    private RiftRemoteGameTests() {}
+
+    public static List<DAGameTests.Test> tests() {
+        String air = DAGameTests.AIR_5x4x5;
+        return List.of(
+                new DAGameTests.Test("rift_tablet_pair_and_open", air, 100, RiftRemoteGameTests::pairAndOpen),
+                new DAGameTests.Test("rift_tablet_pair_limit", air, 100, RiftRemoteGameTests::pairLimit),
+                new DAGameTests.Test("rift_tablet_reach_and_charge", air, 100, RiftRemoteGameTests::reachAndCharge),
+                new DAGameTests.Test("rift_terminal_needs_power", air, 100, RiftRemoteGameTests::terminal));
+    }
+
+    static ItemStack tablet(int tier, long op) {
+        ItemStack s = new ItemStack(RiftVaults.TABLETS.get(tier).get());
+        RiftTabletItem.ensureId(s);
+        s.set(Tablets.OP.get(), op);
+        return s;
+    }
+
+    static RiftRemote.Source held(ItemStack s) {
+        return new RiftRemote.Source(new RiftRemote.Held(s, RiftTabletItem.id(s), () -> {}), null);
+    }
+
+    static void standAt(GameTestHelper h, ServerPlayer p, BlockPos rel, double dx) {
+        Vec3 v = h.absoluteVec(rel.getCenter());
+        p.setPos(v.x + dx, v.y, v.z);
+    }
+
+    /** Pair a vault (free), open it from afar: 20,000 OP, a remote vault screen (not at the block), the pair marked recent. */
+    static void pairAndOpen(GameTestHelper h) {
+        ServerPlayer p = VaultGameTests.player(h);
+        MinecraftServer s = h.getLevel().getServer();
+        BlockPos at = new BlockPos(2, 1, 2);
+        VaultTile t = VaultGameTests.placeFresh(h, p, at);
+        ItemStack tab = tablet(VaultLogic.DRAKE, 2_000_000L);
+        RiftRemote.pair(p, tab, VaultLogic.DRAKE, t);
+        RiftTabletData.Tablet tb = RiftTabletData.get(s).tablet(RiftTabletItem.id(tab));
+        h.assertValueEqual(tb.pairs.size(), 1, "paired");
+        h.assertValueEqual(TabletEnergy.stored(tab), 2_000_000L, "pairing is free");
+        RiftRemote.pair(p, tab, VaultLogic.DRAKE, t);
+        h.assertValueEqual(tb.pairs.size(), 1, "pairing the same channel twice is refused");
+        standAt(h, p, at, 20);
+        h.assertTrue(RiftRemote.open(p, t.channelId(), held(tab)), "open refused");
+        h.assertValueEqual(TabletEnergy.stored(tab), 2_000_000L - 20_000L, "one open costs 20,000 OP");
+        // a fake player opens no menu (NeoForge's FakePlayer.openMenu does nothing): the screen itself is an in-game check
+        h.assertTrue(tb.pair(t.channelId()).lastOpen > 0, "marked as opened");
+        var list = RiftRemote.listing(p, held(tab));
+        h.assertValueEqual(list.getAsJsonArray("rows").size(), 1, "the list shows the pair");
+        h.assertValueEqual(list.getAsJsonArray("rows").get(0).getAsJsonObject().get("why").getAsString(), "", "openable in the list");
+        p.closeContainer();
+        h.succeed();
+    }
+
+    /** A Drake tablet holds 3 pairs: a 4th is refused. */
+    static void pairLimit(GameTestHelper h) {
+        ServerPlayer p = VaultGameTests.player(h);
+        VaultTile t = VaultGameTests.placeFresh(h, p, new BlockPos(2, 1, 2));
+        ItemStack tab = tablet(VaultLogic.DRAKE, 0);
+        RiftTabletData.Tablet tb = RiftTabletData.get(h.getLevel().getServer()).tablet(RiftTabletItem.id(tab));
+        for (int i = 0; i < 3; i++) tb.pairs.add(new RiftTabletData.Pair(UUID.randomUUID()));
+        RiftRemote.pair(p, tab, VaultLogic.DRAKE, t);
+        h.assertValueEqual(tb.pairs.size(), 3, "a Drake tablet pairs 3");
+        h.assertTrue(tb.pair(t.channelId()) == null, "the 4th was paired");
+        h.succeed();
+    }
+
+    /** Past 256 blocks a Drake tablet is refused and pays nothing; with too little charge, too. A Chaotic one reaches. */
+    static void reachAndCharge(GameTestHelper h) {
+        ServerPlayer p = VaultGameTests.player(h);
+        BlockPos at = new BlockPos(2, 1, 2);
+        VaultTile t = VaultGameTests.placeFresh(h, p, at);
+        ItemStack drake = tablet(VaultLogic.DRAKE, 2_000_000L);
+        RiftRemote.pair(p, drake, VaultLogic.DRAKE, t);
+        standAt(h, p, at, 300);
+        h.assertFalse(RiftRemote.open(p, t.channelId(), held(drake)), net.minecraft.network.chat.Component.literal("opened from 300 blocks"));
+        h.assertValueEqual(TabletEnergy.stored(drake), 2_000_000L, "a refused open costs nothing");
+        ItemStack poor = tablet(VaultLogic.DRAKE, 19_999L);
+        RiftRemote.pair(p, poor, VaultLogic.DRAKE, t);
+        standAt(h, p, at, 5);
+        h.assertFalse(RiftRemote.open(p, t.channelId(), held(poor)), net.minecraft.network.chat.Component.literal("opened with too little charge"));
+        h.assertValueEqual(TabletEnergy.stored(poor), 19_999L, "nothing taken");
+        ItemStack chaotic = tablet(VaultLogic.CHAOTIC, 1_000_000L);
+        RiftRemote.pair(p, chaotic, VaultLogic.CHAOTIC, t);
+        standAt(h, p, at, 5000);
+        h.assertTrue(RiftRemote.open(p, t.channelId(), held(chaotic)), "a Chaotic tablet reaches anywhere");
+        p.closeContainer();
+        h.succeed();
+    }
+
+    /** A terminal with no power opens nothing; powered, it opens its user's channel, and the screen stays only nearby. */
+    static void terminal(GameTestHelper h) {
+        ServerPlayer p = VaultGameTests.player(h);
+        BlockPos at = new BlockPos(2, 1, 2), termPos = new BlockPos(0, 1, 0);
+        VaultTile t = VaultGameTests.placeFresh(h, p, at);
+        h.setBlock(termPos, RiftVaults.TERMINAL.get());
+        RiftTerminalTile term = h.getBlockEntity(termPos, RiftTerminalTile.class);
+        standAt(h, p, termPos, 1);
+        RiftRemote.Source src = new RiftRemote.Source(null, term);
+        h.assertFalse(RiftRemote.open(p, t.channelId(), src), net.minecraft.network.chat.Component.literal("opened with no power"));
+        term.energy.modifyEnergyStored(term.energy.getMaxOPStored());
+        var rows = RiftRemote.listing(p, src).getAsJsonArray("rows");
+        boolean listed = false;
+        for (var r : rows) listed |= r.getAsJsonObject().get("c").getAsString().equals(t.channelId().toString());
+        h.assertTrue(listed, "the terminal lists its user's Personal channel");
+        h.assertTrue(RiftRemote.open(p, t.channelId(), src), "powered terminal refused");
+        h.assertTrue(term.keeps(p), "nearby: stays open");
+        standAt(h, p, termPos, 20);
+        h.assertFalse(term.keeps(p), net.minecraft.network.chat.Component.literal("20 blocks away: still open"));
+        p.closeContainer();
+        h.succeed();
+    }
+}

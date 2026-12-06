@@ -75,6 +75,10 @@ public class VaultMenu extends ModularGuiContainerMenu {
     public final int slotCount, multiplier, tier;
     /** Opened at the vault itself (rule A). The server's own value is the one that counts. */
     public final boolean atBlock;
+    /** Server, remote screens (part 2): the Rift Tablet still held or worn, the Rift Terminal near and powered. */
+    @Nullable java.util.function.Predicate<Player> keepOpen;
+    /** Server: the Rift Terminal that opened this screen (it pays for it while open), or null. */
+    @Nullable Object via;
     public final @Nullable BlockPos pos;
 
     // server
@@ -386,6 +390,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
         if (storage == null) return true;
         if (!usable(player)) return false;
         if (tile != null && player.distanceToSqr(tile.getBlockPos().getCenter()) > 64) return false;
+        if (keepOpen != null && !keepOpen.test(player)) return false;
         if (player instanceof ServerPlayer sp) {
             long now = sp.level().getGameTime();
             if (now - accessCheckedTick >= 20 || now < accessCheckedTick) {

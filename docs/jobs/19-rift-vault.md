@@ -180,6 +180,18 @@ Replaces the 2f screen points above where they clash:
   Chaotic double with the crafting 3x3). At GUI scale 4 the grid gets fewer columns and rows (the crafting 3x3's extra
   10 px counted).
 
+## Decided (part 2) (Eli, 2026-12-05)
+
+- **Rift Tablet:** 4 tiers (Drake / Wyvern / Draconic / Chaotic), 3 / 6 / 12 / 24 pairs, 2M / 8M / 32M / 128M OP.
+  Pairing free; a remote open costs 20,000 OP, x4 into another dimension. Reach to the nearest vault of the channel:
+  256 blocks / 1,024 blocks / its whole dimension / any dimension. A **Remote Range card** on the channel: any tablet,
+  anywhere. Channels with items and no vault (lost) are listed and open from anywhere.
+- **Colour key** stays 1 Draconium Ingot + 1 dye = 2 keys.
+- **Light theme** switch removed (the screen is always light).
+- Proposed, not objected: hotkey **Alt+V** (toggle); **Rift Terminal** one tier, cable power (100 OP/t per open
+  screen, 1M OP store, no per-open cost), channels with a vault in its own dimension, stay within 8 blocks; ids
+  `<tier>_rift_tablet`, `rift_terminal`, `remote_range_card`.
+
 ## Not decided yet (propose numbers in step 1)
 
 1. Slots per tier (research proposal: Drake 54, Wyvern 108, Draconic 162, Chaotic 260) and stack multiplier per tier,

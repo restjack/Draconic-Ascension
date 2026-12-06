@@ -521,5 +521,107 @@
     "Crafted from Awakened Draconium Ingots, four Draconic Cores and a Large Chaos Fragment. Jade on the feeder says which planter it feeds.",
     "",
     "Guide page: &3Chaos Crop&r."
+  ],
+  "quest.0B12AE6EAD581E57.title": "&aDrake Vault",
+  "quest.0B12AE6EAD581E57.quest_desc": [
+    "A chest whose items live on a &3channel&r: every Drake vault with the same scope and the same three colours opens the same items, in any dimension. &a60&r slots, 1 card slot.",
+    "",
+    "Fused from a Draconium Chest with a Drake Rift Crystal, two Draconium Ingots and two Eyes of Ender. Breaking it never drops the items.",
+    "",
+    "Guide page: &3Vaults&r."
+  ],
+  "quest.1B901E7842D60BAA.title": "&3Wyvern Vault",
+  "quest.1B901E7842D60BAA.quest_desc": [
+    "Fusion upgrade of the Drake Vault: &390&r slots, 2 card slots. Each tier is its own channel.",
+    "",
+    "A Wyvern Vault Upgrade Kit raises a placed vault in place and brings its items and cards along, after asking.",
+    "",
+    "Guide page: &3Vaults&r."
+  ],
+  "quest.74A2A8AB8ADD849B.title": "&6Draconic Vault",
+  "quest.74A2A8AB8ADD849B.quest_desc": [
+    "Fusion upgrade of the Wyvern Vault: &6135&r slots, 3 card slots. Each tier is its own channel.",
+    "",
+    "A Draconic Vault Upgrade Kit raises a placed vault in place and brings its items and cards along, after asking.",
+    "",
+    "Guide page: &3Vaults&r."
+  ],
+  "quest.6C558429BA5DDF63.title": "&5Chaotic Vault",
+  "quest.6C558429BA5DDF63.quest_desc": [
+    "Fusion upgrade of the Draconic Vault: &5180&r slots, 4 card slots. Each tier is its own channel.",
+    "",
+    "A Chaotic Vault Upgrade Kit raises a placed vault in place and brings its items and cards along, after asking.",
+    "",
+    "Guide page: &3Vaults&r."
+  ],
+  "quest.1B936545BB3B89FE.title": "&aDrake Rift Tablet",
+  "quest.1B936545BB3B89FE.quest_desc": [
+    "Opens paired vaults from afar. Sneak + right-click a vault to pair it; right-click the tablet or press &3Alt+V&r for its list.",
+    "",
+    "Drake: &a3&r pairs, &a256&r blocks, &a2M OP&r. Each open costs &a20,000 OP&r (x4 into another dimension). From afar you move items only.",
+    "",
+    "Not the Draconic Tablet. Guide page: &3Vaults&r."
+  ],
+  "quest.7E4917C1A05654CC.title": "&3Wyvern Rift Tablet",
+  "quest.7E4917C1A05654CC.quest_desc": [
+    "Fusion upgrade of the Drake Rift Tablet; it keeps its pairs and charge.",
+    "",
+    "&36&r pairs, reach 1,024 blocks, &38M OP&r charge.",
+    "",
+    "Guide page: &3Vaults&r."
+  ],
+  "quest.2EF9D226DDB6C65A.title": "&6Draconic Rift Tablet",
+  "quest.2EF9D226DDB6C65A.quest_desc": [
+    "Fusion upgrade of the Wyvern Rift Tablet; it keeps its pairs and charge.",
+    "",
+    "&612&r pairs, reach its whole dimension, &632M OP&r charge.",
+    "",
+    "Guide page: &3Vaults&r."
+  ],
+  "quest.73A943B560699EDA.title": "&5Chaotic Rift Tablet",
+  "quest.73A943B560699EDA.quest_desc": [
+    "Fusion upgrade of the Draconic Rift Tablet; it keeps its pairs and charge.",
+    "",
+    "&524&r pairs, reach any dimension, &5128M OP&r charge.",
+    "",
+    "Guide page: &3Vaults&r."
+  ],
+  "quest.2BC9A4B7BC4325FA.title": "&aRift Colour Key",
+  "quest.2BC9A4B7BC4325FA.quest_desc": [
+    "Right-click one of a vault's three front inlays to set that colour. The vault moves to the channel of its new colours, never the items. Never used up.",
+    "",
+    "1 Draconium Ingot and 1 dye make 2.",
+    "",
+    "Guide page: &3Vaults&r."
+  ],
+  "quest.4FAFF7FA358E8755.title": "&aRift Terminal",
+  "quest.4FAFF7FA358E8755.quest_desc": [
+    "A wall panel: lists your Personal and your team's Team channels with a vault in its dimension, and opens one. Holds no items.",
+    "",
+    "Needs cable power: &a100 OP/t&r for each open screen, nothing per open.",
+    "",
+    "Guide page: &3Vaults&r."
+  ],
+  "quest.7383E3F3817BDF34.title": "&3Upgrade Cards",
+  "quest.7383E3F3817BDF34.quest_desc": [
+    "Cards belong to the channel: put them in on the vault's settings page, &3Upgrade cards&r.",
+    "",
+    "&3Stack&r cards (Drake to Chaotic: 4 / 16 / 64 / 1,024 stacks a slot), &3Void&r, &3Compacting&r and &3Push / Pull&r. Public channels can't hold cards.",
+    "",
+    "Guide page: &3Vaults&r."
+  ],
+  "quest.6E1BBDCF2BCFC628.title": "&3Vault Upgrade Kit",
+  "quest.6E1BBDCF2BCFC628.quest_desc": [
+    "Right-click a placed vault of the tier below to raise it in place (a double takes 2). It asks to bring the channel's items and cards; if they don't fit, nothing happens.",
+    "",
+    "Wyvern, Draconic and Chaotic kits.",
+    "",
+    "Guide page: &3Vaults&r."
+  ],
+  "quest.2737F9F0A24527BB.title": "&3Remote Range Card",
+  "quest.2737F9F0A24527BB.quest_desc": [
+    "An upgrade card: any Rift Tablet paired with the channel reaches it from any distance and any dimension. The open still costs charge.",
+    "",
+    "Guide page: &3Vaults&r."
   ]
 }

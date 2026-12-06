@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.vault.client;
 
-import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiScrolling;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -67,10 +66,11 @@ final class VaultSettingsPage {
         frame = new Frame(root);
         scroll = new GuiScrolling(frame);
         scroll.constrain(LEFT, relative(frame.get(LEFT), 0)).constrain(TOP, relative(frame.get(TOP), 0))
-                .constrain(RIGHT, relative(frame.get(RIGHT), -10)).constrain(BOTTOM, relative(frame.get(BOTTOM), 0));
+                .constrain(RIGHT, relative(frame.get(RIGHT), -8)).constrain(BOTTOM, relative(frame.get(BOTTOM), 0));
+        // a thin bar (6 px, vanilla's list scroller width), not the 8 px one Eli found too thick
         var bar = VaultScreen.TOOLKIT.vanillaScrollBar(frame, Axis.Y);
-        bar.container().constrain(LEFT, relative(frame.get(RIGHT), -8)).constrain(TOP, relative(frame.get(TOP), 0))
-                .constrain(WIDTH, literal(8)).constrain(BOTTOM, relative(frame.get(BOTTOM), 0));
+        bar.container().constrain(LEFT, relative(frame.get(RIGHT), -6)).constrain(TOP, relative(frame.get(TOP), 0))
+                .constrain(WIDTH, literal(6)).constrain(BOTTOM, relative(frame.get(BOTTOM), 0));
         bar.slider().setSliderState(scroll.scrollState(Axis.Y));
         bar.container().setEnabled(() -> scroll.hiddenSize(Axis.Y) > 0);
         bar.container().setTooltip(() -> List.of(tr("settings.scroll"), tr("settings.scroll.info").withStyle(ChatFormatting.GRAY)));
@@ -436,22 +436,20 @@ final class VaultSettingsPage {
         }
 
         private void screenCard(double x, double w) {
-            double top = card(x, w, 18 + 4 * 13 + 4, "card.screen");
+            double top = card(x, w, 18 + 3 * 13 + 4, "card.screen");
             double colW = (w - 14) / 2;
             double c1 = x + 7, c2 = x + 7 + colW;
             toggle(c1, top + 18, colW, "craft", () -> s.craft, () -> s.setCraft(!s.craft));
             toggle(c2, top + 18, colW, "memory", VaultClientConfig::memory, () -> VaultClientConfig.setMemory(!VaultClientConfig.memory()));
             toggle(c1, top + 31, colW, "name_in_title", VaultClientConfig::nameInTitle, () -> VaultClientConfig.setNameInTitle(!VaultClientConfig.nameInTitle()));
-            toggle(c1, top + 44, colW, "status_line", VaultClientConfig::statusLine, () -> {
+            toggle(c2, top + 31, colW, "status_line", VaultClientConfig::statusLine, () -> {
                 VaultClientConfig.setStatusLine(!VaultClientConfig.statusLine());
                 s.relayout();
             });
-            toggle(c2, top + 44, colW, "popups", VaultClientConfig::popups, () -> {
+            toggle(c1, top + 44, colW, "popups", VaultClientConfig::popups, () -> {
                 VaultClientConfig.setPopups(!VaultClientConfig.popups());
                 s.relayout();
             });
-            toggle(c1, top + 57, colW, "light_theme", VaultSkin::light,
-                    () -> BCConfig.modifyClientProperty("darkMode", e -> e.setBoolean(!BCConfig.darkMode)));
         }
 
         private void automationCard(double x, double w) {
@@ -627,7 +625,7 @@ final class VaultSettingsPage {
             var c = dev.restjack.draconicascension.vault.VaultCardItem.card(card);
             if (c == null) return 0;
             return switch (c.kind()) {
-                case STACK, COMPACTING -> 18 + 2 * 10 + 6;
+                case STACK, COMPACTING, REMOTE_RANGE -> 18 + 2 * 10 + 6;
                 case PUSH_PULL -> 18 + 14 + 14 + 14 + 12 + 6;
                 case VOID -> 18 + 14 + 10 + 20 + 30 + 14 + 14 + 22 + 12 + 6;
             };
@@ -659,6 +657,7 @@ final class VaultSettingsPage {
                     wrap(r, tr("cards.stack.info", VaultLogic.num(mult), VaultLogic.num(64L * mult)), kx, y, (int) iw, VaultSkin.dim(), 2);
                 }
                 case COMPACTING -> wrap(r, tr("cards.compacting.info"), kx, y, (int) iw, VaultSkin.dim(), 2);
+                case REMOTE_RANGE -> wrap(r, tr("cards.remote_range.info"), kx, y, (int) iw, VaultSkin.dim(), 2);
                 case PUSH_PULL -> pushPanel(kx, y, iw, socket, card);
                 case VOID -> voidPanel(kx, y, iw, socket, card);
             }

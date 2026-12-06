@@ -81,6 +81,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.pedestal.client.PedestalClient.register(modBus); // pedestal renderer + screen
             dev.restjack.draconicascension.tablet.client.TabletClient.register(modBus); // tablet keys, screens, wheel
             dev.restjack.draconicascension.vault.client.VaultClient.register(modBus); // Rift Vault screen + confirm (job 19)
+            dev.restjack.draconicascension.vault.client.RiftRemoteClient.register(modBus); // Rift Tablet hotkey + list (job 19 part 2)
             dev.restjack.draconicascension.picture.client.PictureClient.register(modBus); // point pictures (job 08)
             if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
                 dev.restjack.draconicascension.chaoscrop.client.CropTooltips.register(); // Chaos Seeds / Essence hints (job 17)
