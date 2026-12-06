@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Install · Draconic Ascension</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Text page (install, changelog): same dark look as the wiki. */
+:root { --bg: #121019; --panel: #1b1824; --line: #2f2a3b; --fg: #ece8f4; --dim: #bdb6cc; --accent: #ff6fb4; --display: "Pixelify Sans", "Courier New", monospace; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 "Inter", system-ui, sans-serif; }
+.wrap { max-width: 900px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 34px; }
+header, section { display: grid; gap: 12px; min-width: 0; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(28px, 5.5vw, 44px); margin: 0; line-height: 1.1; }
+h2 { font-family: var(--display); font-weight: 500; font-size: 26px; margin: 0; color: var(--accent); }
+h2 small { font: 13px "Inter", system-ui, sans-serif; color: var(--dim); margin-left: 8px; }
+h3 { font-size: 15px; margin: 6px 0 0; }
+p, li { color: var(--dim); max-width: 75ch; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 22px; display: grid; gap: 6px; }
+b { color: var(--fg); }
+a { color: var(--accent); }
+.lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--line); padding: 1px 5px; overflow-wrap: anywhere; color: var(--fg); }
+pre { font: 13px ui-monospace, Consolas, monospace; background: var(--panel); border: 1px solid var(--line); padding: 10px 12px; margin: 6px 0 0; overflow-x: auto; color: var(--fg); }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--panel); }
+</style>
+<style>
+.da-site { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; background: #0c0a10; border-bottom: 1px solid #2f2a3b; padding-block: 8px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); font-family: "Inter", system-ui, sans-serif; font-size: 14px; }
+.da-site b { font-family: "Pixelify Sans", "Courier New", monospace; font-weight: 700; color: #ece8f4; margin-right: 6px; }
+.da-site a { color: #bdb6cc; text-decoration: none; padding: 3px 0; border-bottom: 2px solid transparent; }
+.da-site a:hover, .da-site a:focus-visible { color: #ece8f4; outline: none; border-bottom-color: #2f2a3b; }
+.da-site a[aria-current="page"] { color: #ff6fb4; border-bottom-color: #ff6fb4; }
+/* block rail: every block as a thumbnail + name; fixed on the left on wide screens, a scrolling strip under the top bar on phones */
+.da-rail { position: fixed; left: 0; top: 0; bottom: 0; width: 148px; box-sizing: border-box; overflow-y: auto; z-index: 6; background: #0c0a10; border-right: 1px solid #2f2a3b;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 8px 10px max(8px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; font: 13px/1.25 "Inter", system-ui, sans-serif; }
+.da-rail a { display: grid; gap: 3px; color: #bdb6cc; text-decoration: none; padding: 4px; border: 1px solid transparent; }
+.da-rail a:hover, .da-rail a:focus-visible { color: #ece8f4; border-color: #2f2a3b; outline: none; }
+.da-rail a[aria-current="page"] { color: #ff6fb4; border-color: #ff6fb4; background: #1b1824; }
+.da-rail img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #121019; }
+.da-rail .home { font-family: "Pixelify Sans", "Courier New", monospace; font-size: 16px; color: #ece8f4; padding: 6px 4px; }
+.da-rail .grp { color: #8a8398; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 8px 4px 2px; }
+.da-rail .fork-group { display: contents; }
+@media (min-width: 900px) { body { padding-left: 148px !important; } }
+@media (max-width: 899px) {
+  .da-rail { position: static; width: auto; flex-direction: row; align-items: stretch; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid #2f2a3b;
+    padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+  .da-rail a { flex: 0 0 96px; font-size: 12px; }
+  .da-rail .grp { flex: 0 0 auto; align-self: center; }
+  .da-rail .home { display: none; } /* the top bar has Home */
+}
+html.embed .da-rail { display: none !important; }
+html.embed body { padding-left: 0 !important; }
+</style>
+</head><body>
+<div class="da-site" role="navigation" aria-label="Site"><b>Draconic Ascension</b><a href="index.html">Home</a><a href="install.html" aria-current="page">Install</a><a href="changelog.html">Changelog</a><a href="gallery.html">Gallery</a><a href="viewer.html">All blocks in 3D</a><a href="screens.html">All screens</a></div>
+<nav class="da-rail" aria-label="Blocks"><a class="home" href="index.html">Draconic Ascension</a><a href="block.html#rift-crystal"><img src="thumbs/rift-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Crystal</span></a><a href="block.html#void-crystal"><img src="thumbs/void-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Void Crystal</span></a><a href="block.html#rift-meter"><img src="thumbs/rift-meter.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Meter</span></a><a href="block.html#compact-core"><img src="thumbs/compact-core.webp" alt="" width="160" height="120" loading="lazy"><span>Compact Core</span></a><a href="block.html#field-crystal"><img src="thumbs/field-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Field Crystal</span></a><a href="block.html#rift-charger"><img src="thumbs/rift-charger.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Charger</span></a><a href="block.html#ward-crystal"><img src="thumbs/ward-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Ward Crystal</span></a><a href="block.html#crystal-catalyst"><img src="thumbs/crystal-catalyst.webp" alt="" width="160" height="120" loading="lazy"><span>Crystal Catalyst</span></a><a href="block.html#fusion-conductor"><img src="thumbs/fusion-conductor.webp" alt="" width="160" height="120" loading="lazy"><span>Fusion Conductor</span></a><a href="block.html#core-monitor"><img src="thumbs/core-monitor.webp" alt="" width="160" height="120" loading="lazy"><span>Core Monitor</span></a><a href="block.html#rift-magnet"><img src="thumbs/rift-magnet.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Magnet</span></a><a href="block.html#items"><img src="thumbs/items.webp" alt="" width="160" height="120" loading="lazy"><span>Items</span></a><a href="block.html#compact-generator"><span>Compact Generator</span></a><a href="block.html#mob-grinder"><span>Mob Grinder</span></a><a href="block.html#celestial-manipulator"><span>Celestial Manipulator</span></a><a href="block.html#dislocator-pedestal"><span>Dislocator Pedestal</span></a><a href="block.html#draconic-tablet"><span>Draconic Tablet</span></a><a href="block.html#chaos-crop"><span>Chaos Crop</span></a><a href="block.html#guardian-respawn"><span>Guardian Respawn</span></a><a href="block.html#drake-gear"><span>Drake Gear</span></a><a href="block.html#draconic-scythe"><span>Draconic Scythe</span></a><a href="block.html#solar-crystal"><span>Solar Crystal</span></a><a href="block.html#ore-recipes"><span>Crusher ore recipes</span></a><a href="block.html#not-yet"><span>Not craftable yet</span></a><a href="block.html#vault"><span>Vault</span></a></nav>
+<script>(function () { // highlight the current page in the rail and scroll it into the rail's view
+  var r = document.currentScript.previousElementSibling, f = location.pathname.split("/").pop() || "index.html";
+  var cur = f === "block.html" ? "block.html#" + (location.hash.slice(1) || "rift-crystal") : f;
+  [].forEach.call(r.querySelectorAll("a"), function (a) { if (a.getAttribute("href") !== cur) return; a.setAttribute("aria-current", "page");
+    if (r.scrollHeight > r.clientHeight) r.scrollTop = a.offsetTop - 60; else r.scrollLeft = a.offsetLeft - 40; });
+})();</script>
+<main class="wrap">
+<header>
+  <span class="lbl">Draconic Ascension 1.8.2 · Minecraft 26.1.2 · NeoForge 26.1.2</span>
+  <h1>Install</h1>
+  <p>Draconic Ascension is an unofficial add-on for Draconic Evolution. It needs our Draconic Evolution 26.1.2 fork and the Brandon's Core and CodeChicken Lib builds that match it. The server <b>and</b> every player need the same jars in <code>mods/</code>.</p>
+</header>
+
+<section>
+  <h2>The jar set for 1.8.2</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Jar</th><th>Version</th><th>Where to get it</th></tr></thead>
+    <tbody>
+      <tr><td>Draconic Ascension</td><td><code>DraconicAscension-26.1.2-1.8.2.jar</code></td><td><a href="https://github.com/restjack/Draconic-Ascension/releases/tag/v1.8.2">GitHub release v1.8.2</a></td></tr>
+      <tr><td>Draconic Evolution (our fork)</td><td><code>3.1.4-unofficial-1.43</code></td><td>Build it yourself (below)</td></tr>
+      <tr><td>Brandon's Core</td><td><code>3.2.1+26.1.2-port.6</code></td><td>Build it yourself (below)</td></tr>
+      <tr><td>CodeChicken Lib</td><td><code>4.7.0+26.1.2-port.3</code></td><td>Made by the same build. The ready-made <a href="https://github.com/restjack/CodeChickenLib/releases">download</a> is still <code>port.2</code>; <code>port.3</code> goes up there soon.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Optional: JEI, Jade, CC: Tweaked, FTB Quests, FTB Teams and FTB Chunks, Curios, Mystical Agriculture (with Mystical Agradditions and AgriTech Evolved for the Chaos Crop).</p>
+  <p>1.8.0 changed the network version: update the server and all players together. 1.8.0 itself was withdrawn (a server could fail to start); use 1.8.2.</p>
+</section>
+
+<section>
+  <h2>Build Draconic Evolution and Brandon's Core from the fork</h2>
+  <p>There is no official Draconic Evolution build for 26.1.2. One command builds all three jars.</p>
+  <ol>
+    <li>Install Git, Python 3.8 or newer and a JDK 25.</li>
+    <li>Clone the fork's release branch:<pre>git clone -b release/1.8.0 https://github.com/restjack/Draconic-Evolution.git</pre></li>
+    <li>In that folder, run:<pre>python gradle/build-port.py assemble</pre></li>
+    <li>Take <code>Draconic-Evolution-26.1.2-3.1.4-unofficial-1.43.jar</code> from <code>.gradle/port-work/Draconic-Evolution/build/libs</code>, and <code>BrandonsCore-3.2.1+26.1.2-port.6.jar</code> and <code>codechickenlib-4.7.0+26.1.2-port.3.jar</code> from <code>.gradle/port-work/deps</code>.</li>
+    <li>Put them in <code>mods/</code> with the Draconic Ascension jar, on the server and for every player.</li>
+  </ol>
+  <p>The fork's <a href="https://github.com/restjack/Draconic-Evolution/tree/release/1.8.0">README</a> lists the Windows traps.</p>
+</section>
+
+<section>
+  <h2>Don't upload Draconic Evolution or Brandon's Core</h2>
+  <p>Draconic Evolution's licence does not allow anyone to upload its jars, or Brandon's Core's, publicly. That is why only the Draconic Ascension jar is on our releases. Sharing the jars you built privately with your own modpack or server players is covered by brandon3055's modpack permission; don't put them anywhere public. CodeChicken Lib is LGPL and can be downloaded ready-made.</p>
+</section>
+
+<section>
+  <h2>After installing</h2>
+  <ul>
+    <li>Configs: <code>config/draconicascension-common.toml</code> (feature switches and the Ward Crystal), <code>-rift</code>, <code>-gadgets</code>, <code>-solar</code>, <code>-pedestal</code>, <code>-celestial</code>, <code>-chaoscrop</code>, <code>-sensor</code>; server configs in <code>&lt;world&gt;/serverconfig/</code>: <code>-rift-charging</code>, <code>-generator</code>, <code>-grinder</code>, <code>-guardian</code>, <code>-drake-gear</code>, <code>-scythe</code>, <code>-soulbound</code>, <code>-vault</code>. Each feature's page lists its keys and defaults.</li>
+    <li>Feature switches: features still being tested are off by default (<a href="block.html#not-yet">Not craftable yet</a>; the <a href="block.html#vault">Vault</a> too in 1.8.2, on from the next release). Set a key in <code>[features]</code> and run <code>/reload</code>; no restart needed.</li>
+    <li>A server that already had <code>config/draconicascension-common.toml</code> before 1.7.2 or 1.7.3 keeps the values written in it: set the newer features to <code>true</code> in <code>[features]</code> and run <code>/reload</code>.</li>
+    <li>Pack installer (1.8.0): copying our quest chapters, setting Draconic's <code>chaosIslandSeparation</code> to 2000 and renaming our old KubeJS scripts only runs with <code>packInstaller = true</code> in <code>config/draconicascension-startup.toml</code>. Our pack ships it; on its own the mod leaves your quests and Draconic's config alone.</li>
+  </ul>
+</section>
+</main>
+</body></html>
