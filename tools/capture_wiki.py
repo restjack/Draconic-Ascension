@@ -68,7 +68,7 @@ def steps(ids, parts):
         cam = pose((x + 0.5, y + 0.45, z + 0.5), (1.15, 0.75, 1.15))
         for b in ids:
             S += [clear, {"cmd": f"setblock {x} {y} {z} draconicascension:{b}", "optional": True},
-                  {"cmd": f"tp @s {cam}"}, {"wait": 0.6}, {"shot": f"block_{b}", "optional": True}]
+                  {"cmd": f"tp @s {cam}"}, {"wait": 0.6}, {"shot": f"block_{b}", "optional": True, "allowMagenta": True}]
     if "screens" in parts:
         S += [{"cmd": "gamemode creative"}, {"cmd": "clear @s", "optional": True}, {"key": "1"}]
         for b in ids:
