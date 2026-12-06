@@ -197,12 +197,51 @@ def design_e():
     return els
 
 
+def io_mount():
+    """The IO mount (our own take on an energy-IO style holder): a round plate, a tier ring and four arms leaning in
+    towards a crystal that floats over the middle."""
+    els = [box((4, 0, 4), (12, 1, 12), "metal"), box((5, 1, 5), (11, 2, 11), "accent", top="metal"),
+           box((6, 2, 6), (10, 3, 10), "metal")]
+    for (x1, z1, x2, z2, axis, ang, o) in ((11, 7.5, 12, 8.5, "z", 22.5, (11.5, 1, 8)), (4, 7.5, 5, 8.5, "z", -22.5, (4.5, 1, 8)),
+                                          (7.5, 4, 8.5, 5, "x", 22.5, (8, 1, 4.5)), (7.5, 11, 8.5, 12, "x", -22.5, (8, 1, 11.5))):
+        els.append(box((x1, 1, z1), (x2, 6, z2), "metal", rot=(axis, ang, o)))
+    return els
+
+
+def octagon(cx, cz, y0, parts):
+    """Stacked layers with an eight-sided cross-section: each layer is a box plus the same box turned 45 degrees."""
+    out, y = [], y0
+    for w, h in parts:
+        frm, to = (cx - w / 2, y, cz - w / 2), (cx + w / 2, y + h, cz + w / 2)
+        out += [box(frm, to, "crystal", True), box(frm, to, "crystal", True, ("y", 45, (cx, 8, cz)))]
+        y += h
+    return out
+
+
+def design_f():
+    """F: IO mount with a double-pointed eight-sided crystal."""
+    return io_mount() + octagon(8, 8, 5, [(1, 1), (2, 1), (3, 1), (4, 2), (3, 1), (2, 1), (1, 1)])
+
+
+def design_g():
+    """G: IO mount with a tall eight-sided prism and a pointed top."""
+    return io_mount() + octagon(8, 8, 5, [(2, 1), (3, 6), (2, 1), (1, 1)])
+
+
+def design_h():
+    """H: IO mount with three small crystals in a tight cluster, the middle one tallest."""
+    return io_mount() + crystal(8, 8, 5, [(3, 5), (2, 2), (1, 1)]) + crystal(6.5, 9, 5, [(2, 3), (1, 1)], turn=22.5)         + crystal(9.5, 7, 5, [(2, 4), (1, 1)], turn=22.5)
+
+
 DESIGNS = [
     ("A", "Socket Spire", design_a, "One tall faceted crystal held by four prongs in a round socket. Simple and readable at any distance."),
     ("B", "Caged Crystal", design_b, "A crystal inside a four-post metal frame with a tier-coloured cap. Reads as a lantern, sturdier look."),
     ("C", "Flush Lens", design_c, "A low square sconce with a faceted crystal lens. Sits flat on walls and ceilings, a floor light on the ground."),
     ("D", "Floating Crystal", design_d, "A double-pointed crystal hovering over a graphite plinth with a glowing tier line."),
     ("E", "Shard Ring", design_e, "A centre crystal with four shards leaning outward from a round base. The most decorative of the five."),
+    ("F", "IO Mount: Octahedron", design_f, "Energy-IO style: a round mount with four arms leaning in, holding a floating crystal. This one: a double-pointed eight-sided gem."),
+    ("G", "IO Mount: Prism", design_g, "The same IO mount with a tall eight-sided prism and a pointed top."),
+    ("H", "IO Mount: Cluster", design_h, "The same IO mount with three small floating crystals, the middle one tallest."),
 ]
 
 
@@ -420,15 +459,15 @@ def sheet(key, name, make):
 
 
 HTML = """<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Crystal light: 5 new designs</title>
+<html lang="en"><head><meta charset="utf-8"><title>Crystal light: new designs</title>
 <style>
 body{{background:#16141e;color:#d8d4e6;font:15px/1.5 system-ui,sans-serif;margin:0;padding:24px 32px}}
 h1{{font-size:24px;margin:0 0 4px}} h2{{font-size:20px;margin:36px 0 4px}} p{{max-width:820px;color:#aaa4bd}}
 .row{{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}} img{{image-rendering:pixelated;border:1px solid #2c2838;border-radius:6px}}
 .note{{background:#201d2b;border-left:3px solid #e93851;padding:10px 14px;max-width:820px}}
 </style></head><body>
-<h1>Crystal light: 5 new designs</h1>
-<p>Pick one. Every picture is drawn from the block model itself (the elements, their rotations and 16&times;16 textures the
+<h1>Crystal light: 5 new designs, plus an IO mount with 3 crystals</h1>
+<p>Pick one. A to E are five different lights; F, G and H share one mount in the style of an energy IO crystal, with three different crystals on it. Every picture is drawn from the block model itself (the elements, their rotations and 16&times;16 textures the
 game will load), with Minecraft's face shading and block light levels, so what you see here is what the game draws.
 Tiers left to right: Drake, Wyvern, Draconic, Chaotic. Off = what the plain light looks like with a redstone signal (and
 the inverted light without one).</p>
