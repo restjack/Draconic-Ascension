@@ -26,6 +26,20 @@ public final class VaultSkin {
     public static final int[] MODE = {0xFF8A8A8A, 0xFF3F8FE6, 0xFFE6952F, 0xFF46B35A};
     public static final int GREEN = 0xFF46B35A, RED = 0xFFD03030;
 
+    /** Each button's own icon colour, Sophisticated Storage style: bright so the buttons read at a glance. */
+    public static int iconColour(String icon) {
+        return switch (icon) {
+            case "settings" -> 0xFFB0C4DE;
+            case "sort" -> 0xFF4FA8FF;
+            case "fill" -> 0xFF55D86A;
+            case "deposit" -> 0xFF3CD6C0;
+            case "restock" -> 0xFFFFA43C;
+            case "pin" -> 0xFFFF5A5A;
+            case "search" -> 0xFFFFD84A;
+            default -> 0xFFFFFFFF;
+        };
+    }
+
     public static int accent(int tier) {
         return ACCENT[VaultLogic.tier(tier)];
     }

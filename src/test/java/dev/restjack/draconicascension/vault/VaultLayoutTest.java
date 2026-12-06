@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** The Rift Vault screen's compact layout: one header line, the grid, one bottom row (player area + 3x2 buttons). */
+/** The vault screen's compact layout: one header line, the grid, the centred player inventory, the button tab on the right. */
 class VaultLayoutTest {
     /** Window sizes in GUI pixels: GUI scale 2 and 3 at 1080p, scale 4 at 1080p, scale 2 at 1440p. */
     private static final int[][] SCREENS = {{960, 540}, {640, 360}, {480, 270}, {1280, 720}};
@@ -20,15 +20,14 @@ class VaultLayoutTest {
     @Test
     void sizesAtGuiScale2() {
         int[] screen = SCREENS[0];
-        int[] widths = {328, 328, 328, 338};
+        int[] widths = {308, 308, 308, 362};
         for (int t = 0; t < VaultLogic.TIERS; t++) {
             VaultLogic.Grid g = grid(VaultLogic.DEFAULT_SLOTS[t], screen, false);
             Layout l = VaultLayout.of(g, 0, false, false);
             assertEquals(widths[t], l.width(), VaultLogic.TIER_NAMES[t]);
             assertFalse(g.scrolls(), VaultLogic.TIER_NAMES[t] + " shows every slot at GUI scale 2");
-            assertEquals(VaultLayout.GRID_Y + l.topH() + VaultLayout.GAP + VaultLayout.BOTTOM_H + VaultLayout.PAD, l.height());
+            assertEquals(Math.max(VaultLayout.GRID_Y + l.topH() + VaultLayout.GAP + VaultLayout.BOTTOM_H + VaultLayout.PAD, l.tab().bottom()), l.height());
         }
-        assertEquals(VaultLayout.BOTTOM_RIGHT + VaultLayout.PAD, VaultLayout.MIN_W);
     }
 
     @Test
@@ -47,38 +46,39 @@ class VaultLayoutTest {
     }
 
     private static void check(Layout l, VaultLogic.Grid g, boolean status, boolean craft, boolean settings, String at) {
-        int w = l.width(), h = l.height();
-        List<Rect> all = new ArrayList<>(List.of(l.title(), l.fill(), l.search(), l.viewers(), l.buttons(), l.armour(), l.model(), l.offhand(),
-                l.inventory(), l.hotbar()));
+        int w = l.width(), h = l.height(), pw = l.panelW();
+        List<Rect> all = new ArrayList<>(List.of(l.title(), l.fill(), l.searchButton(), l.inventory(), l.hotbar()));
         all.add(settings ? l.settings() : l.grid());
         if (!settings && l.bar() != null) all.add(l.bar());
         if (status) all.add(l.status());
         if (craft) all.add(l.craft());
-        for (Rect r : all) assertTrue(r.inside(w, h), at + ": " + r + " outside " + w + "x" + h);
-        // no two parts overlap (the toast floats)
-        List<Rect> solid = new ArrayList<>(all);
-        for (int i = 0; i < solid.size(); i++)
-            for (int j = i + 1; j < solid.size(); j++)
-                assertFalse(solid.get(i).overlaps(solid.get(j)), at + ": " + solid.get(i) + " overlaps " + solid.get(j));
-        assertFalse(l.fill().overlaps(l.search()), at + ": fill bar under the search");
-        assertTrue(l.fill().y() >= l.title().bottom(), at + ": fill bar below the title line");
-        // the frame (8 px) is kept clear
+        for (Rect r : all) assertTrue(r.inside(pw, h), at + ": " + r + " outside the panel " + pw + "x" + h);
+        // no two parts overlap (the toast and the search field float)
+        for (int i = 0; i < all.size(); i++)
+            for (int j = i + 1; j < all.size(); j++)
+                assertFalse(all.get(i).overlaps(all.get(j)), at + ": " + all.get(i) + " overlaps " + all.get(j));
+        assertTrue(l.search().inside(pw, h) && l.search().right() < l.searchButton().x(), at + ": search field left of its button");
+        assertTrue(l.fill().y() >= l.title().bottom() && l.fill().y() >= l.searchButton().bottom(), at + ": fill bar below the header line");
+        // the frame is kept clear
         for (Rect r : all) {
-            assertTrue(r.x() >= VaultLayout.PAD - 2 && r.right() <= w - VaultLayout.PAD + 2, at + ": side pads " + r);
+            assertTrue(r.x() >= VaultLayout.PAD - 2 && r.right() <= pw - VaultLayout.PAD + 2, at + ": side pads " + r);
             assertTrue(r.bottom() <= h - VaultLayout.PAD + 2, at + ": bottom pad " + r);
         }
+        // the tab: right of the panel, inside the window, every button in it
+        assertEquals(w, l.tab().right(), at);
+        assertTrue(l.tab().inside(w, h) && l.tab().x() < pw, at + ": tab tucked under the panel edge");
         for (int i = 0; i < VaultLayout.BUTTONS; i++) {
             Rect b = l.button(i);
-            assertTrue(b.y() >= l.bottomY() && b.x() >= l.hotbar().right() && b.inside(w, h) && l.buttons().contains(b.x(), b.y()), at + ": button " + i);
+            assertTrue(b.x() >= pw && b.right() <= w - VaultLayout.TAB_PAD + 1 && b.y() >= l.tab().y() && b.bottom() <= l.tab().bottom(), at + ": button " + i);
         }
-        assertEquals(w - VaultLayout.PAD, l.search().right(), at + ": search on the right edge");
         if (settings) assertTrue(l.settings().h() >= Math.min(VaultLayout.SETTINGS_MIN_H, l.topH()), at);
-        if (craft) assertEquals(Math.max(VaultLayout.CRAFT_RIGHT, l.zoneW() + VaultLayout.CHROME_W), w, at + ": the window widens for the 3x3");
-        else assertEquals(Math.max(VaultLayout.MIN_W, l.zoneW() + VaultLayout.CHROME_W), w, at + ": no wasted width");
+        int bottomW = VaultLayout.INV_W + (craft ? VaultLayout.GAP + VaultLayout.CRAFT_W : 0);
+        assertEquals(Math.max(l.zoneW(), bottomW) + VaultLayout.CHROME_W, pw, at + ": no wasted width");
         assertTrue(l.grid().right() + (l.bar() != null ? VaultLayout.BAR : 0) <= VaultLayout.PAD + l.zoneW(), at + ": grid in its zone");
-        assertTrue(l.toast().inside(w, h), at + ": toast");
-        // the player area as in survival: armour, model, offhand left of the 3x9; hotbar under it
-        assertTrue(l.armour().right() <= l.model().x() && l.model().right() <= l.offhand().x() && l.offhand().right() <= l.inventory().x(), at);
+        assertTrue(l.toast().inside(pw, h), at + ": toast");
+        // the inventory is centred; the hotbar under it
+        int left = l.inventory().x(), right = pw - (craft ? l.craft().right() : l.inventory().right());
+        assertTrue(Math.abs(left - right) <= 1, at + ": centred " + left + " / " + right);
         assertEquals(l.inventory().x(), l.hotbar().x(), at);
         assertTrue(l.hotbar().y() >= l.inventory().bottom(), at);
     }
