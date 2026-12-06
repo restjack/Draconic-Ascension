@@ -50,6 +50,7 @@ public final class DAGameTests {
             var list = new ArrayList<Test>();
             list.addAll(SmokeGameTests.tests());
             list.addAll(dev.restjack.draconicascension.vault.VaultGameTests.tests());
+            list.addAll(dev.restjack.draconicascension.grinder.GrinderGameTests.tests());
             all = List.copyOf(list);
         }
         return all;

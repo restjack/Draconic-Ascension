@@ -672,6 +672,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     public void writeExtraNBT(CompoundTag tag) {
         super.writeExtraNBT(tag);
         CompoundTag t = new CompoundTag();
+        t.putLong("e", opStorage.getOPStored());
         t.putInt("xp", xp);
         t.put("filter", filterTag());
         owner.save(t);
@@ -682,6 +683,9 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     public void readExtraNBT(CompoundTag tag) {
         super.readExtraNBT(tag);
         tag.getCompound("mg").ifPresent(t -> {
+            long e = Math.max(0, t.getLongOr("e", 0L)); // saved since 1.8.3; older saves had none (the OP was lost)
+            opStorage.setCapacity(Math.max(tuning().buffer()[tier], e));
+            opStorage.modifyEnergyStored(e - opStorage.getOPStored());
             xp = Math.max(0, t.getIntOr("xp", 0));
             owner.load(t);
             if (level != null && level.isClientSide()) return; // the screen gets the filter through its own packets
