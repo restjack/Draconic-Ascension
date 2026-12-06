@@ -238,7 +238,12 @@
     {
       "type": "patchouli:text",
       "title": "Rift Tablet",
-      "text": "Opens paired vaults from afar; not the Draconic Tablet. $(l)Sneak + right-click$() a vault to pair it (free). Right-click the tablet to reopen the vault opened last; $(l)sneak + right-click$() it or press $(l)Alt+V$() (in hand or a charm slot) for its list; Alt+V again closes. Click a row to open it, the star to pin it; right-click a row to rename or unpair it. Each open costs $(l)20,000 OP$(), x4 to another dimension. From afar you move items only: settings change at the vault."
+      "text": "Opens paired vaults from afar; not the Draconic Tablet. $(l)Sneak + right-click$() a vault to pair it (free). Right-click the tablet to reopen the vault opened last; $(l)sneak + right-click$() it or press $(l)Alt+V$() (in hand or a charm slot) for its list; Alt+V again closes. Each open costs $(l)20,000 OP$(), x4 to another dimension. From afar you move items only: settings change at the vault."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Tablet list",
+      "text": "Top: charge bar, then the open cost on its own line. Search, sort (Name, Tier, Distance, Fill; the arrow reverses) and All / Public / Team / Personal chips with counts.$(br2)Sections: Pinned, Recent, Channels, Lost. Click a row to open it, the star to pin it. Hover a row to rename or unpair (click twice); right-click it for the menu."
     },
     {
       "type": "patchouli:text",
@@ -302,7 +307,7 @@
     {
       "type": "patchouli:text",
       "title": "Rift Terminal",
-      "text": "A panel for a wall. Right-click it to reopen the last vault, $(l)sneak + right-click$() to list Public channels and your Personal and your team's Team channels with a vault in its dimension (and lost ones); click one to open it, items only. Holds no items. Needs cable power (OP or FE): $(l)100 OP/t$() per open screen, nothing per open. Stay within 8 blocks."
+      "text": "A panel for a wall. Right-click it to reopen the last vault, $(l)sneak + right-click$() for its list: Public channels and your and your team's, with a vault in its dimension (and lost ones). Same list as the tablet; your pins and labels stay at that terminal. Items only. Needs cable power (OP or FE): $(l)100 OP/t$() per open screen, nothing per open. Stay within 8 blocks."
     }
   ]
 }

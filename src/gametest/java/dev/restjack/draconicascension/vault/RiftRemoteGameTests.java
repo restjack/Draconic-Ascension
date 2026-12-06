@@ -27,7 +27,8 @@ public final class RiftRemoteGameTests {
                 new DAGameTests.Test("rift_tablet_pair_and_open", air, 100, RiftRemoteGameTests::pairAndOpen),
                 new DAGameTests.Test("rift_tablet_pair_limit", air, 100, RiftRemoteGameTests::pairLimit),
                 new DAGameTests.Test("rift_tablet_reach_and_charge", air, 100, RiftRemoteGameTests::reachAndCharge),
-                new DAGameTests.Test("rift_terminal_needs_power", air, 100, RiftRemoteGameTests::terminal));
+                new DAGameTests.Test("rift_terminal_needs_power", air, 100, RiftRemoteGameTests::terminal),
+                new DAGameTests.Test("rift_list_pin_label_recent_unpair", air, 100, RiftRemoteGameTests::listActions));
     }
 
     static ItemStack tablet(int tier, long op) {
@@ -131,6 +132,49 @@ public final class RiftRemoteGameTests {
         h.assertTrue(term.keeps(p), "nearby: stays open");
         standAt(h, p, termPos, 20);
         h.assertFalse(term.keeps(p), net.minecraft.network.chat.Component.literal("20 blocks away: still open"));
+        p.closeContainer();
+        h.succeed();
+    }
+
+    static com.google.gson.JsonObject msg(String a, UUID ch, String name) {
+        com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+        o.addProperty("a", a);
+        o.addProperty("c", ch.toString());
+        if (name != null) o.addProperty("n", name);
+        return o;
+    }
+
+    static com.google.gson.JsonObject firstRow(ServerPlayer p, RiftRemote.Source src) {
+        return RiftRemote.listing(p, src).getAsJsonArray("rows").get(0).getAsJsonObject();
+    }
+
+    /**
+     * Issue #1: the list's row actions as the screen sends them: pin (star or menu), label (rename, cleaned), the
+     * Recent rank after an open, and unpair; the row fields the screen's sections and sort read.
+     */
+    static void listActions(GameTestHelper h) {
+        ServerPlayer p = VaultGameTests.player(h);
+        BlockPos at = new BlockPos(2, 1, 2);
+        VaultTile t = VaultGameTests.placeFresh(h, p, at);
+        ItemStack tab = tablet(VaultLogic.WYVERN, 8_000_000L);
+        RiftRemote.pair(p, tab, VaultLogic.WYVERN, t);
+        RiftRemote.Source src = held(tab);
+        UUID ch = t.channelId();
+        var row = firstRow(p, src);
+        h.assertFalse(row.get("fav").getAsBoolean(), net.minecraft.network.chat.Component.literal("new pair pinned"));
+        h.assertFalse(row.has("recent"), net.minecraft.network.chat.Component.literal("new pair recent"));
+        h.assertTrue(row.has("dist") && row.has("used") && row.has("slots") && row.has("tier") && row.has("scope"), "row parts for sort and filter");
+        RiftRemote.act(p, msg("fav", ch, null), "fav", src);
+        h.assertTrue(firstRow(p, src).get("fav").getAsBoolean(), "pinned");
+        RiftRemote.act(p, msg("rename", ch, "  \u00a7cOre room  "), "rename", src);
+        h.assertValueEqual(firstRow(p, src).get("label").getAsString(), "Ore room", "label cleaned");
+        standAt(h, p, at, 10);
+        h.assertTrue(RiftRemote.open(p, ch, src), "open refused");
+        h.assertValueEqual(firstRow(p, src).get("recent").getAsInt(), 0, "opened last: recent rank 0");
+        RiftRemote.act(p, msg("fav", ch, null), "fav", src);
+        h.assertFalse(firstRow(p, src).get("fav").getAsBoolean(), net.minecraft.network.chat.Component.literal("unpin failed"));
+        RiftRemote.act(p, msg("unpair", ch, null), "unpair", src);
+        h.assertValueEqual(RiftRemote.listing(p, src).getAsJsonArray("rows").size(), 0, "unpaired");
         p.closeContainer();
         h.succeed();
     }

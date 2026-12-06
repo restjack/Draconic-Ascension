@@ -122,7 +122,7 @@ public final class RiftRemote {
         JsonNet.send(p, new Down(listing(p, src).toString()));
     }
 
-    private static void act(ServerPlayer p, JsonObject msg, String a, Source src) {
+    static void act(ServerPlayer p, JsonObject msg, String a, Source src) {
         UUID ch = msg.has("c") ? VaultTile.uuid(msg.get("c").getAsString()) : null;
         switch (a) {
             case "list" -> {}

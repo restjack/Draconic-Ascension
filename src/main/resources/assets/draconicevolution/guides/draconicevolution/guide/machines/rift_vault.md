@@ -104,9 +104,11 @@ You can't take out or swap a stack card while a slot holds more than it could wi
 The **Rift Tablet** opens paired vaults from afar. It is not the Draconic Tablet: it has its own item, list and hotkey.
 
 - **Pair:** sneak and right-click a vault with the tablet. Pairing is free. The tablet pairs the vault's channel, so a new colour on the vault (which moves the vault, never the items) keeps the tablet on the same items.
-- **Open:** right-click the tablet to reopen the vault it opened last. **Sneak + right-click** the tablet, or press **Alt+V** while it is in a hand or a Curios charm slot, for the list (also the first time, before anything was opened). Press Alt+V again to close the list or the vault screen. Click a row to open that vault's screen.
-- **List:** each row shows the channel's name, colours, tier and owner, a fill bar and where it is (distance, or the dimension). Search by name, colour or owner, sort by name, tier, distance or fill, and filter with All / Public / Team / Personal. Click the star to pin a row: pinned rows stay on top, then the ones you opened last. Hover a row for **rename** (a label for this list only) and **unpair** (click it twice); right-click a row for the full menu.
-- **Lost channels:** your and your team's channels whose vaults were all broken show under the pairs, so you can take the items out.
+- **Open:** right-click the tablet to reopen the vault it opened last. With nothing opened yet, or when that open is refused, the list opens instead. **Sneak + right-click** the tablet, or press **Alt+V** while it is in a hand or a Curios charm slot, for the list. Press Alt+V again (or Esc) to close the list or the vault screen.
+- **List, top:** the tablet's name and how many pairs are used; the charge bar with its numbers; the open cost on its own line. Then a search box (name, label, colours, tier, owner or dimension), a sort menu (Name, Tier, Distance, Fill) with a button that reverses it, and **All / Public / Team / Personal** chips with how many rows each shows.
+- **List, rows:** in sections **Pinned**, **Recent** (the last 5 opened, newest first), **Channels** and **Lost**. Each row has a tier stripe, a star, the three key colours, the name (or your label) with its tier and owner, a fill bar with used / total slots, and the distance or the dimension. A row that can't open is dimmed, with the reason in red.
+- **Click** a row to open it, or its star to pin it. **Hover** a row for **rename** (a label for this tablet only: Enter saves, Esc cancels, empty resets) and **unpair** (click it twice). **Right-click** a row for the menu: Open, Pin / Unpin, Rename, Unpair. Hover a row for its items, slots, vaults, dimension and the open cost. Every click answers in a short pop-up at the bottom of the list.
+- **Lost channels:** your and your team's channels whose vaults were all broken show in the Lost section, so you can take the items out.
 - **Cost:** each open takes 20,000 OP from the tablet's charge, 80,000 OP into another dimension. Charge it like the Draconic Tablet (any OP or FE charger).
 - A screen opened from afar moves items only: the name, colours, scope, sides, filter and cards change only at the vault itself.
 
@@ -121,7 +123,7 @@ Reach counts to the nearest vault of the channel. A **Remote Range card** on the
 
 ## Rift Terminal
 
-The **Rift Terminal** is a panel for a wall. Right-click it to reopen the vault you opened last there; sneak + right-click it to list the Public channels, your Personal channels and your team's Team channels (the All / Public / Team / Personal buttons filter them), and click one to open it (like the tablet, items only). It opens channels that have a vault in its own dimension, plus lost channels. It holds no items. It needs cable power (OP or FE): 100 OP/t for each screen it has open, and nothing per open. Stay within 8 blocks of it.
+The **Rift Terminal** is a panel for a wall. Right-click it to reopen the vault you opened last there; sneak + right-click it (or right-click before you opened anything) for its list: the Public channels, your Personal channels and your team's Team channels. The list looks and works like the tablet's: the power bar and the use (100 OP/t while open) on its own line, search, sort, the filter chips and the Pinned / Recent / Channels / Lost sections. Your pins, labels and recent opens are kept for you at that terminal; there is no pairing or unpairing. Click a row to open it (like the tablet, items only). It opens channels that have a vault in its own dimension, plus lost channels. It holds no items. It needs cable power (OP or FE): 100 OP/t for each screen it has open, and nothing per open. Stay within 8 blocks of it.
 
 ## Upgrading
 

@@ -34,11 +34,27 @@ On the settings page; they belong to the channel. Public channels can't hold car
 
 ## Rift Tablet
 
-Opens paired vaults from afar (not the Draconic Tablet). Sneak + right-click a vault to pair it (free). Right-click the
-tablet to reopen the vault it opened last; sneak + right-click it or press **Alt+V** (in a hand or a Curios charm slot)
-for the list; Alt+V again closes. Click a row to open; search, sort, filter All / Public / Team / Personal, pin a row
-with its star; hover a row to rename (a label) or unpair (click twice), or right-click it for the menu. Each open costs **20,000 OP** (x4 into another dimension). A screen opened
-from afar moves items only; settings change at the vault.
+Opens paired vaults from afar (not the Draconic Tablet). Sneak + right-click a vault to pair it (free).
+
+- **Right-click the tablet:** reopens the vault it opened last (and pays for it). With nothing opened yet, or when that
+  open is refused, the list opens instead.
+- **Sneak + right-click the tablet**, or press **Alt+V** (in a hand or a Curios charm slot): the list. Alt+V again or
+  Esc closes it.
+- **The list** (design A, 314 x 231): the tablet's name and pairs used on top; the charge bar with its numbers; the
+  open cost on its own line. A search box (name, label, colours, tier, owner, dimension), a sort menu (Name, Tier,
+  Distance, Fill) with a reverse button, and All / Public / Team / Personal chips with counts.
+- **Sections:** Pinned, Recent (the last 5 opened, newest first), Channels, then Lost (your and your team's channels
+  with items but no vault, so you can empty them).
+- **A row:** a tier stripe, a pin star, the three key colours, the name (or your label) with tier and owner, a fill bar
+  with used / total slots, and the distance or the dimension. A row that can't open is dimmed with the reason in red
+  (no access, other dim, out of reach, low charge, gone).
+- **Click** a row to open it; click the star to pin it. **Hover** a row for rename (a label for this tablet only) and
+  unpair (click twice). **Right-click** a row for the menu: Open (with the cost), Pin / Unpin, Rename, Unpair. Every
+  click answers in a short pop-up over the bottom of the list.
+- **Tooltip:** items ("1 item", "2 items"), slots, vaults, the dimension by name ("The Nether"), the open cost.
+
+Each open costs **20,000 OP** (x4 into another dimension). A screen opened from afar moves items only; settings change
+at the vault.
 
 | Tier | Pairs | Reach | Charge |
 |---|---|---|---|
@@ -53,5 +69,9 @@ Ops: `/rift vault tablets <player>`, `/rift vault tablet restore <player> <id>` 
 
 ## Rift Terminal
 
-A wall panel. Right-click reopens the vault you opened last there; sneak + right-click lists Public channels and your and your team's Personal and Team channels with a vault in its dimension, and opens one (items
-only). Holds no items. Cable power (OP or FE): 100 OP/t per open screen, nothing per open. Stay within 8 blocks.
+A wall panel. **Right-click** it to reopen the vault you opened last there; **sneak + right-click** (or nothing opened
+yet) for its list: Public channels and your and your team's Personal and Team channels. It opens channels with a vault
+in its dimension, plus lost ones (items only). The list is the tablet's (design A): the power bar and numbers, the use
+(-100 OP/t while open) on its own line, search, sort, filter chips and the same sections. Pins, labels and Recent are
+yours on that terminal; there is no pairing or unpairing. Holds no items. Cable power (OP or FE): 100 OP/t per open
+screen, nothing per open. Stay within 8 blocks.
