@@ -26,7 +26,7 @@ class VaultLayoutTest {
             Layout l = VaultLayout.of(g, 0, false, false);
             assertEquals(widths[t], l.width(), VaultLogic.TIER_NAMES[t]);
             assertFalse(g.scrolls(), VaultLogic.TIER_NAMES[t] + " shows every slot at GUI scale 2");
-            assertEquals(Math.max(VaultLayout.GRID_Y + l.topH() + VaultLayout.GAP + VaultLayout.BOTTOM_H + VaultLayout.PAD, l.tab().bottom()), l.height());
+            assertEquals(Math.max(VaultLayout.GRID_Y + l.topH() + VaultLayout.INV_GAP + VaultLayout.BOTTOM_H + VaultLayout.PAD, l.tab().bottom()), l.height());
         }
     }
 
@@ -47,18 +47,23 @@ class VaultLayoutTest {
 
     private static void check(Layout l, VaultLogic.Grid g, boolean status, boolean craft, boolean settings, String at) {
         int w = l.width(), h = l.height(), pw = l.panelW();
-        List<Rect> all = new ArrayList<>(List.of(l.title(), l.fill(), l.searchButton(), l.inventory(), l.hotbar()));
+        List<Rect> all = new ArrayList<>(List.of(l.title(), l.inventory(), l.hotbar()));
         all.add(settings ? l.settings() : l.grid());
         if (!settings && l.bar() != null) all.add(l.bar());
         if (status) all.add(l.status());
         if (craft) all.add(l.craft());
         for (Rect r : all) assertTrue(r.inside(pw, h), at + ": " + r + " outside the panel " + pw + "x" + h);
+        // the bottom row sits in the lower panel, the band in the top one; the "Inventory" label between them
+        for (Rect r : craft ? List.of(l.inventory(), l.hotbar(), l.craft()) : List.of(l.inventory(), l.hotbar()))
+            assertTrue(r.x() >= l.lower().x() + VaultLayout.PAD - 1 && r.right() <= l.lower().right() - VaultLayout.PAD + 1 && r.bottom() <= h, at + ": lower " + r);
+        Rect band = settings ? l.settings() : l.grid();
+        assertTrue(band.bottom() + VaultLayout.PAD <= l.topPanelH() || status, at + ": band inside the top panel");
+        assertTrue(l.inventory().y() - VaultLayout.INV_LABEL >= l.lower().y() && l.inventory().y() - VaultLayout.INV_LABEL >= band.bottom() + 2, at + ": label room");
         // no two parts overlap (the toast and the search field float)
         for (int i = 0; i < all.size(); i++)
             for (int j = i + 1; j < all.size(); j++)
                 assertFalse(all.get(i).overlaps(all.get(j)), at + ": " + all.get(i) + " overlaps " + all.get(j));
-        assertTrue(l.search().inside(pw, h) && l.search().right() < l.searchButton().x(), at + ": search field left of its button");
-        assertTrue(l.fill().y() >= l.title().bottom() && l.fill().y() >= l.searchButton().bottom(), at + ": fill bar below the header line");
+        assertTrue(l.search().inside(pw, h) && l.search().right() == pw - VaultLayout.PAD && l.search().bottom() <= VaultLayout.GRID_Y, at + ": search field in the header");
         // the frame is kept clear
         for (Rect r : all) {
             assertTrue(r.x() >= VaultLayout.PAD - 2 && r.right() <= pw - VaultLayout.PAD + 2, at + ": side pads " + r);
