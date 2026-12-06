@@ -87,6 +87,7 @@ public final class CatalystLogic {
      * machines take through Field and wireless crystals plus what output I/O crystals push into their block.
      */
     public static Totals totals(JsonObject s) {
+        if (s.has(LIMITED)) return new Totals(num(s, "ts"), num(s, "tc"), num(s, "tin"), num(s, "tout"));
         long stored = 0, cap = 0, in = 0, out = 0;
         for (JsonElement e : nodes(s)) {
             JsonObject n = e.getAsJsonObject();
@@ -290,5 +291,42 @@ public final class CatalystLogic {
                 queue.add(j);
             }
         }
+    }
+
+    // -------------------------------------------------------------------------------------- limited view (audit L6)
+
+    /** Marks a snapshot cut down for a player outside the owner's team: status and counts, no positions or overlay. */
+    public static final String LIMITED = "lim";
+
+    /**
+     * The snapshot a player who is not the owner, their team or an op gets: the redstone state, totals and counts only.
+     * The node, link, face and machine lists are empty (so no coordinates, block names or overlay lines);
+     * {@link #totals} reads the totals back from {@code ts tc tin tout}, the screen its counts from {@code nn nm nw lk}.
+     */
+    public static JsonObject limited(JsonObject full) {
+        JsonObject o = new JsonObject();
+        o.addProperty(LIMITED, true);
+        for (String k : new String[]{"x", "y", "z", "rs", "sig", "cmp", "age", "cap", "trunc"}) if (full.has(k)) o.add(k, full.get(k));
+        Totals t = totals(full);
+        o.addProperty("ts", t.stored());
+        o.addProperty("tc", t.capacity());
+        o.addProperty("tin", t.in());
+        o.addProperty("tout", t.out());
+        JsonArray nodes = nodes(full);
+        int crystals = 0;
+        for (JsonElement e : nodes) if (!kind(e.getAsJsonObject()).equals(CAT)) crystals++;
+        o.addProperty("nn", crystals);
+        o.addProperty("nm", machines(full).size());
+        o.addProperty("nw", alerts(full).stream().filter(a -> a.severity() >= WARN).count());
+        o.addProperty("lk", nodes.isEmpty() || !nodes.get(0).getAsJsonObject().has("links") ? 0 : nodes.get(0).getAsJsonObject().get("links").getAsInt());
+        o.add("n", new JsonArray());
+        o.add("l", new JsonArray());
+        o.add("fl", new JsonArray());
+        o.add("mach", new JsonArray());
+        return o;
+    }
+
+    public static boolean isLimited(JsonObject s) {
+        return s.has(LIMITED) && s.get(LIMITED).getAsBoolean();
     }
 }

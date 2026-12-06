@@ -17,6 +17,10 @@ import com.brandon3055.draconicevolution.client.handler.ClientEventHandler;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.client.CachedGeo;
+import dev.restjack.draconicascension.client.CrystalCache;
+import dev.restjack.draconicascension.client.RenderLod;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -30,6 +34,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 import java.util.Map;
 
@@ -38,6 +43,9 @@ import java.util.Map;
  * working, lightning arcs from the crystal tip to the core frame's top corners (now and then when idle, constantly while
  * crafting), and thin ice-blue beams to each injector it powers. The item icon draws the same crystal and ring
  * ({@link #body}).
+ * <p>
+ * Job 21 (R1): the block's crystal is built once and turned through the pose, the ring is written straight into the
+ * buffer at submit time, and the arcs and injector beams are left out past {@link RenderLod#ANIMATED} blocks.
  */
 public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusionConductor, RenderTileFusionConductor.State> {
     private static final RenderType CRYSTAL = RenderTileEnergyCrystal.crystalType;
@@ -51,14 +59,20 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     private static final float[][] CORNERS = {{0.06F, 0.06F}, {0.94F, 0.06F}, {0.06F, 0.94F}, {0.94F, 0.94F}};
 
     private final CCModel crystal;
+    private final CrystalCache cache;
 
     public RenderTileFusionConductor(BlockEntityRendererProvider.Context context) {
         Map<String, CCModel> map = new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse();
         crystal = CCModel.combine(map.values());
+        cache = new CrystalCache(crystal);
     }
 
     public static class State extends BlockEntityRenderState {
-        ExtractedModel geometry;
+        ExtractedModel crystal;
+        Matrix4f crystalMat;
+        float ringDeg, y;
+        /** arcs and injector beams; null past the LOD distance */
+        ExtractedModel effects;
     }
 
     @Override
@@ -77,25 +91,45 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     @Override
     public void extractRenderState(TileFusionConductor tile, State state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
-        ExtractedModel.Capture capture = new ExtractedModel.Capture();
         float time = ClientEventHandler.elapsedTicks + partialTicks;
         float bob = (float) Math.sin(time / 20F) * 0.04F;
+        BlockPos pos = tile.getBlockPos();
 
-        body(crystal, CRYSTAL, capture, time, CY + bob, tile.ringAngle(partialTicks), 0xFFFFFFFF);
+        // crystal + ring, as body() draws them for the item
+        state.crystal = cache.shader(0F, ICE[0], ICE[1], ICE[2]);
+        state.crystalMat = crystalMat(time, CY + bob).toMatrix4f();
+        state.ringDeg = tile.ringAngle(partialTicks);
+        state.y = CY + bob;
 
+        state.effects = null;
+        var player = Minecraft.getInstance().player;
+        if (player != null && !RenderLod.within(player.distanceToSqr(pos.getCenter()), RenderLod.ANIMATED)) return;
+        ExtractedModel.Capture capture = new ExtractedModel.Capture();
         VertexConsumer beam = capture.getBuffer(BEAM);
         TileFusionCraftingCore core = tile.getCore();
-        BlockPos pos = tile.getBlockPos();
         if (core != null) arcs(beam, pos, core.isCrafting(), time, CY + bob - 0.22F);
         for (BlockPos target : tile.beamTargets()) {
             beam(beam, new Vector3(CX, CY + bob, CZ), new Vector3(target.getX() - pos.getX() + 0.5, target.getY() - pos.getY() + 0.5, target.getZ() - pos.getZ() + 0.5), 0.035F, time, 150, 215, 255, 220);
         }
-        state.geometry = capture.finish();
+        state.effects = capture.finish();
     }
 
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (state.geometry != null) state.geometry.submit(poseStack, collector);
+        CachedGeo.submit(poseStack, collector, state.crystal, state.crystalMat);
+        float deg = state.ringDeg, y = state.y;
+        collector.submitCustomGeometry(poseStack, RING, (pose, vc) -> ring(vc, pose, deg, y));
+        if (state.effects != null) state.effects.submit(poseStack, collector);
+    }
+
+    /** Crystal placement: centred at height y, upside down, turning slowly. */
+    private static Matrix4 crystalMat(float time, float y) {
+        Matrix4 mat = new Matrix4();
+        mat.translate(CX, y, CZ);
+        mat.rotate(180 * MathHelper.torad, new Vector3(1, 0, 0));
+        mat.scale(-0.3);
+        mat.rotate(time / 200F, new Vector3(0, 1, 0));
+        return mat;
     }
 
     /** Crystal + steel ring, shared by the block and the item icon. */
@@ -107,14 +141,10 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         ccrs.baseColour = baseColour;
         DEShaders.ENERGY_CRYSTAL.setMipmap(0F);
         DEShaders.ENERGY_CRYSTAL.setColour(ICE[0], ICE[1], ICE[2]);
-        Matrix4 mat = new Matrix4();
-        mat.translate(CX, y, CZ);
-        mat.rotate(180 * MathHelper.torad, new Vector3(1, 0, 0));
-        mat.scale(-0.3);
-        mat.rotate(time / 200F, new Vector3(0, 1, 0));
+        Matrix4 mat = crystalMat(time, y);
         ccrs.bind(crystalType, buffers);
         DEModelEmission.render(crystal, ccrs, mat);
-        ring(buffers.getBuffer(RING), ringDeg, y);
+        ring(buffers.getBuffer(RING), null, ringDeg, y);
     }
 
     /**
@@ -153,18 +183,21 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         }
     }
 
-    /** Flat steel band, 24 segments, radius 0.3, tilted a little so it reads as a ring from the side. */
-    private static void ring(VertexConsumer b, float angleDeg, float y) {
+    /**
+     * Flat steel band, 24 segments, radius 0.3, tilted a little so it reads as a ring from the side. {@code pose}: written
+     * through it (the block, at submit time), or null for a capture (the item).
+     */
+    private static void ring(VertexConsumer b, PoseStack.Pose pose, float angleDeg, float y) {
         int seg = 24;
         float rOut = 0.3F, rIn = 0.26F, h = 0.025F;
         float tilt = 0.25F;
         for (int i = 0; i < seg; i++) {
             double a0 = Math.toRadians(angleDeg) + i * Math.PI * 2 / seg, a1 = a0 + Math.PI * 2 / seg;
             float[] o0 = p(a0, rOut, y, tilt), o1 = p(a1, rOut, y, tilt), i0 = p(a0, rIn, y, tilt), i1 = p(a1, rIn, y, tilt);
-            quad(b, o0, o1, i1, i0, h, 0, 1, 0);          // top
-            quad(b, i0, i1, o1, o0, -h, 0, -1, 0);        // bottom
-            side(b, o0, o1, h, (float) Math.cos(a0), (float) Math.sin(a0));
-            side(b, i1, i0, h, (float) -Math.cos(a0), (float) -Math.sin(a0));
+            quad(b, pose, o0, o1, i1, i0, h, 0, 1, 0);          // top
+            quad(b, pose, i0, i1, o1, o0, -h, 0, -1, 0);        // bottom
+            side(b, pose, o0, o1, h, (float) Math.cos(a0), (float) Math.sin(a0));
+            side(b, pose, i1, i0, h, (float) -Math.cos(a0), (float) -Math.sin(a0));
         }
     }
 
@@ -173,22 +206,26 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         return new float[]{CX + x, y + z * tilt, CZ + z};
     }
 
-    private static void quad(VertexConsumer b, float[] a, float[] c, float[] d, float[] e, float dy, float nx, float ny, float nz) {
-        v(b, a[0], a[1] + dy, a[2], 0, 0, nx, ny, nz);
-        v(b, c[0], c[1] + dy, c[2], 1, 0, nx, ny, nz);
-        v(b, d[0], d[1] + dy, d[2], 1, 1, nx, ny, nz);
-        v(b, e[0], e[1] + dy, e[2], 0, 1, nx, ny, nz);
+    private static void quad(VertexConsumer b, PoseStack.Pose pose, float[] a, float[] c, float[] d, float[] e, float dy, float nx, float ny, float nz) {
+        v(b, pose, a[0], a[1] + dy, a[2], 0, 0, nx, ny, nz);
+        v(b, pose, c[0], c[1] + dy, c[2], 1, 0, nx, ny, nz);
+        v(b, pose, d[0], d[1] + dy, d[2], 1, 1, nx, ny, nz);
+        v(b, pose, e[0], e[1] + dy, e[2], 0, 1, nx, ny, nz);
     }
 
-    private static void side(VertexConsumer b, float[] a, float[] c, float h, float nx, float nz) {
-        v(b, a[0], a[1] + h, a[2], 0, 0, nx, 0, nz);
-        v(b, a[0], a[1] - h, a[2], 0, 1, nx, 0, nz);
-        v(b, c[0], c[1] - h, c[2], 1, 1, nx, 0, nz);
-        v(b, c[0], c[1] + h, c[2], 1, 0, nx, 0, nz);
+    private static void side(VertexConsumer b, PoseStack.Pose pose, float[] a, float[] c, float h, float nx, float nz) {
+        v(b, pose, a[0], a[1] + h, a[2], 0, 0, nx, 0, nz);
+        v(b, pose, a[0], a[1] - h, a[2], 0, 1, nx, 0, nz);
+        v(b, pose, c[0], c[1] - h, c[2], 1, 1, nx, 0, nz);
+        v(b, pose, c[0], c[1] + h, c[2], 1, 0, nx, 0, nz);
     }
 
-    private static void v(VertexConsumer b, float x, float y, float z, float u, float vv, float nx, float ny, float nz) {
-        b.addVertex(x, y, z).setColor(255, 255, 255, 255).setUv(u, vv).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LIGHT).setNormal(nx, ny, nz);
+    private static void v(VertexConsumer b, PoseStack.Pose pose, float x, float y, float z, float u, float vv, float nx, float ny, float nz) {
+        if (pose == null) {
+            b.addVertex(x, y, z).setColor(255, 255, 255, 255).setUv(u, vv).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LIGHT).setNormal(nx, ny, nz);
+        } else {
+            b.addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, vv).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LIGHT).setNormal(pose, nx, ny, nz);
+        }
     }
 
     /** Two crossed quads from a to b with a scrolling beam texture (both sides drawn). */

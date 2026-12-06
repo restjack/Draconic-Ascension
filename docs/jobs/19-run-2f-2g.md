@@ -159,3 +159,35 @@ reply.
   tags). GameTests for pipes vs pins, void modes and the upgrade item move. `./gradlew build` passes.
 - Dev export shots of the main page, settings (each card open), a double vault and the light theme.
 - Report in the `docs/BUILDER.md` format with an in-game test list. No Co-Authored-By lines.
+
+## Decided (Eli, 2026-12-05, after the step-1 plan)
+
+The step-1 plan is accepted as written: the file list, the Q1-Q5 answers, the Push/Pull numbers (256 OP/t per working
+vault while it moves items, plus 200 OP per item, 64 items per side every 10 ticks, 1M OP store, all in the config), the
+card recipes and the texture list. Build run 2f first, then 2g, with a report after each.
+
+1. The save changes (export removed, sides stored relative to the latch, whitelist becomes an Allow filter) are done in
+   2f, with a migration.
+2. The builder merges `test/gametests-vault` into `feat/rift-vault` (for the GameTest setup).
+3. Toggles keep the house style (green on, grey off). Only the Pin mode button lights in the tier colour.
+4. Turning off the status line or the pop-ups forces the other one on.
+5. Capacity: on migration, non-Public channels with a slot over 64 get a free stack card of their tier. The Drake stack
+   card stays cheap (the planned recipe).
+6. Card clash on upgrade: keep the stronger stack card, give the extras to the player (listed in the message).
+7. Double vaults: an upgrade costs 2 kits (one per half); each half keeps its own inlays and latch; sneak-place doesn't
+   join; breaking one half keeps the doubled slots.
+8. Vaults-on-channel list: the anvil name; on Public channels show only the dimension for vaults you don't own; no tier
+   column.
+9. Scroll wheel: over a slot it moves items; over the scrollbar, a gap, or with Shift held, it scrolls.
+10. Remote Range card: held until part 2 (not in 2g).
+11. Push/Pull: "Here only" / "Every vault"; the power source is chosen on the card; each vault draws its own power.
+12. Void: quick picks off and "Keep enchanted" on by default. "Destroyed today" resets at real midnight, server time.
+13. Name sort runs on the server in English. The sort choice is remembered per player.
+14. The light theme follows Brandon's Core's global theme (no vault-only switch).
+15. Compacting: only `#c:ingots` / `#c:gems` items whose block crafts back into 9.
+16. Layout SVGs from Tower as in 2e; in-game shots are taken on Eli's PC.
+17. In 2f the fill bar tooltip shows the current multiplier.
+18. `VaultClientConfig` stays, for the per-player Screen switches.
+19. Update `docs/jobs/19-rift-vault.md` with the plan's Q5 list (per-tier keys replace "one network"; cards replace the
+    per-tier stack multipliers; upgrades move into part 1; filter is a vault setting; export removed everywhere; Rule A
+    covers cards; `/rift vault move` takes a tier; an admin move to Public refuses or ejects cards).

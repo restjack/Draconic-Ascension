@@ -5,6 +5,7 @@ import codechicken.lib.vec.Vector3;
 import com.brandon3055.draconicevolution.client.render.effect.CrystalFXBase;
 import com.brandon3055.draconicevolution.client.render.effect.CrystalFXRenderer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.client.RenderLod;
 import dev.restjack.draconicascension.rift.RiftCrystalTile;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -111,7 +112,8 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
     /**
      * Once a client tick per Rift crystal: the beam up into the centre of the portal ring (while it moves power and its
      * Sky beam is on; it ends at the ring), and thinner links to same-channel crystals nearby. Beams it no longer wants are simply not
-     * fed and fade out.
+     * fed and fade out. Job 21 (R1): a beam whose nearest point is more than {@link RenderLod#ANIMATED} blocks from the
+     * player is not fed either, so far crystals stop drawing them.
      */
     public static void update(RiftCrystalTile tile) {
         if (!(tile.getLevel() instanceof ClientLevel level)) return;
@@ -124,16 +126,24 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
             float power = 0.35F + flow * 0.08F;
             BlockPos p = tile.getBlockPos();
             double cx = p.getX() + 0.5, cz = p.getZ() + 0.5, y0 = p.getY() + RiftModel.centre(tile.tier()) + 0.2, ry = p.getY() + RiftModel.portalY(tile.tier());
-            if (tile.beam()) {
+            var player = Minecraft.getInstance().player;
+            double ex = player == null ? cx : player.getX(), ey = player == null ? y0 : player.getY(), ez = player == null ? cz : player.getZ();
+            if (tile.beam() && near(ex, ey, ez, cx, y0, cz, cx, ry, cz)) {
                 beam(level, tile, mine, "up").set(new Vector3(cx, y0, cz), new Vector3(cx, ry, cz), rgb, 0.06F, power, true, true);
             }
             for (BlockPos o : tile.peers()) {
                 double py = RiftModel.centre(tile.tier());
+                if (!near(ex, ey, ez, cx, p.getY() + py, cz, cx + o.getX(), p.getY() + o.getY() + py, cz + o.getZ())) continue;
                 beam(level, tile, mine, "peer" + o.asLong()).set(new Vector3(cx, p.getY() + py, cz),
                         new Vector3(cx + o.getX(), p.getY() + o.getY() + py, cz + o.getZ()), rgb, 0.03F, power, true, true);
             }
         }
         if (mine.isEmpty()) BEAMS.remove(tile);
+    }
+
+    /** Within the LOD distance of the beam a-b (its nearest point), seen from e. */
+    private static boolean near(double ex, double ey, double ez, double ax, double ay, double az, double bx, double by, double bz) {
+        return RenderLod.within(RenderLod.segmentDistSq(ex, ey, ez, ax, ay, az, bx, by, bz), RenderLod.ANIMATED);
     }
 
     private static RiftBeamFX beam(ClientLevel level, RiftCrystalTile tile, Map<String, RiftBeamFX> mine, String key) {
@@ -144,6 +154,11 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
             CrystalFXRenderer.add(fx);
         }
         return fx;
+    }
+
+    /** Audit L29: forgotten on logout (the particles die with the level; this drops the tiles they point at). */
+    public static void clear() {
+        BEAMS.clear();
     }
 
     /** Forget crystals that are gone (their beams die on their own). */

@@ -43,6 +43,16 @@ public final class WardFtb {
         }
     }
 
+    /** Does the FTB team {@code team} rank {@code player} as an ally or better (member, officer, owner)? */
+    public static boolean allied(UUID team, UUID player) {
+        if (team == null || player == null || !TEAMS) return false;
+        try {
+            return Impl.allied(team, player);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public static Optional<Claim> claim(Level level, int chunkX, int chunkZ) {
         if (!CHUNKS) return Optional.empty();
         try {
@@ -62,6 +72,20 @@ public final class WardFtb {
             var api = FTBTeamsAPI.api();
             if (!api.isManagerLoaded()) return Optional.empty();
             return api.getManager().getTeamForPlayerID(player).map(Team::getId);
+        }
+
+        static boolean allied(UUID team, UUID player) {
+            var api = FTBTeamsAPI.api();
+            if (!api.isManagerLoaded()) return false;
+            // TeamRank is reached by reflection: its class refers to FTB Library, which is not on our compile path
+            return api.getManager().getTeamByID(team).map(t -> {
+                try {
+                    Object rank = t.getClass().getMethod("getRankForPlayer", UUID.class).invoke(t, player);
+                    return rank != null && (Boolean) rank.getClass().getMethod("isAllyOrBetter").invoke(rank);
+                } catch (ReflectiveOperationException e) {
+                    return false;
+                }
+            }).orElse(false);
         }
 
         static Optional<Claim> claim(Level level, int x, int z) {

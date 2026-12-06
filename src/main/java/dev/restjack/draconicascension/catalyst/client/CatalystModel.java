@@ -7,6 +7,7 @@ import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
+import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.brandon3055.draconicevolution.DraconicEvolution;
 import com.brandon3055.draconicevolution.client.DEShaders;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
@@ -14,11 +15,14 @@ import com.brandon3055.draconicevolution.client.render.tile.RenderTileEnergyCrys
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.catalyst.Catalyst;
+import dev.restjack.draconicascension.client.CachedGeo;
+import dev.restjack.draconicascension.client.CrystalCache;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.Map;
@@ -43,11 +47,77 @@ public final class CatalystModel {
     private static final int[][] LINKS = {{5, 0}, {5, 1}, {5, 2}, {5, 3}, {5, 4}, {0, 1}, {2, 3}, {3, 4}};
 
     private final CCModel crystal;
+    /** Block renderer path (job 21 R1): crystal, map circle, map links and sweep built once, turned through the pose. */
+    private final CrystalCache cache;
+    private CachedGeo circle, links, sweep;
 
     public CatalystModel(boolean backfaced) {
         Map<String, CCModel> map = new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse();
         CCModel combined = CCModel.combine(map.values());
         crystal = backfaced ? combined.backfacedCopy() : combined;
+        cache = new CrystalCache(crystal);
+    }
+
+    /** Crystal placement: bobbing over the socket, turning. */
+    private static Matrix4 crystalMat(float time) {
+        double cy = Catalyst.CRYSTAL_Y + Math.sin(time * 0.05) * 0.015;
+        Matrix4 mat = new Matrix4(new PoseStack());
+        mat.translate(0.5, cy, 0.5);
+        mat.rotate(180 * MathHelper.torad, new Vector3(1, 0, 0));
+        mat.scale(-CRYSTAL_SCALE);
+        mat.rotate(time / 100F, new Vector3(0, 1, 0));
+        return mat;
+    }
+
+    /** This frame's crystal in its own space (shader parameters set here); place it with {@link #crystalPose}. */
+    ExtractedModel crystal(float distance) {
+        return distance < 1 ? cache.shader(distance, GREEN[0], GREEN[1], GREEN[2])
+                : cache.plain(FALLBACK, Colour.packRGBA(GREEN[0] * 1.6F, GREEN[1] * 1.6F, GREEN[2] * 1.6F, 1F));
+    }
+
+    static Matrix4f crystalPose(float time) {
+        return crystalMat(time).toMatrix4f();
+    }
+
+    /** The map's outer circle (static, block space). */
+    ExtractedModel circle() {
+        if (circle == null) circle = CachedGeo.capture(b -> circle(b.getBuffer(FLAT)));
+        return circle.frame();
+    }
+
+    /** The map's links at angle 0; place them with {@link #mapPose}. */
+    ExtractedModel links() {
+        if (links == null) links = CachedGeo.capture(b -> links(b.getBuffer(FLAT), turned(0)));
+        return links.frame();
+    }
+
+    /** The radar wedge at angle 0; place it with {@link #sweepPose}. */
+    ExtractedModel sweep() {
+        if (sweep == null) sweep = CachedGeo.capture(b -> sweep(b.getBuffer(FLAT), 0));
+        return sweep.frame();
+    }
+
+    /** The node squares stay square to the block while the map turns, so they are built each frame (6 small quads). */
+    ExtractedModel dots(float time) {
+        ExtractedModel.Capture capture = new ExtractedModel.Capture();
+        dots(capture.getBuffer(FLAT), turned(time * 0.004F));
+        return capture.finish();
+    }
+
+    static Matrix4f mapPose(float time) {
+        return spin(time * 0.004F);
+    }
+
+    static Matrix4f sweepPose(float time) {
+        return spin(time * -0.06F);
+    }
+
+    /**
+     * Turns the map plane by {@code angle} about its centre (x, z = 0.5) the way {@link #map} and {@link #sweep} do:
+     * x to x cos - z sin. joml's rotateY(a) takes x to x cos a + z sin a, hence -angle.
+     */
+    private static Matrix4f spin(float angle) {
+        return new Matrix4f().translate(0.5F, 0, 0.5F).rotateY(-angle).translate(-0.5F, 0, -0.5F);
     }
 
     /**
@@ -55,18 +125,12 @@ public final class CatalystModel {
      * @param distance 0 = near (shader), 1 = far (plain texture), like DE's crystal renderer
      */
     public void emit(MultiBufferSource buffers, float time, float distance) {
-        double cy = Catalyst.CRYSTAL_Y + Math.sin(time * 0.05) * 0.015;
-
         CCRenderState ccrs = CCRenderState.instance();
         ccrs.reset();
         ccrs.brightness = 240;
         ccrs.overlay = OverlayTexture.NO_OVERLAY;
         ccrs.baseColour = 0xFFFFFFFF;
-        Matrix4 mat = new Matrix4(new PoseStack());
-        mat.translate(0.5, cy, 0.5);
-        mat.rotate(180 * MathHelper.torad, new Vector3(1, 0, 0));
-        mat.scale(-CRYSTAL_SCALE);
-        mat.rotate(time / 100F, new Vector3(0, 1, 0));
+        Matrix4 mat = crystalMat(time);
         if (distance < 1) {
             DEShaders.ENERGY_CRYSTAL.setMipmap(distance);
             DEShaders.ENERGY_CRYSTAL.setColour(GREEN[0], GREEN[1], GREEN[2]);
@@ -85,21 +149,40 @@ public final class CatalystModel {
 
     /** Thin flat lines: outer circle, links, small node squares. */
     private static void map(VertexConsumer vc, float angle) {
-        int line = 0x70 << 24 | LIGHT, dot = 0xC8 << 24 | LIGHT;
+        float[][] p = turned(angle);
+        circle(vc);
+        links(vc, p);
+        dots(vc, p);
+    }
+
+    private static final int MAP_LINE = 0x70 << 24 | LIGHT, MAP_DOT = 0xC8 << 24 | LIGHT;
+
+    private static void circle(VertexConsumer vc) {
         int n = 40;
         for (int i = 0; i < n; i++) {
             double a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n;
-            segment(vc, (float) Math.cos(a0) * MAP_R, (float) Math.sin(a0) * MAP_R, (float) Math.cos(a1) * MAP_R, (float) Math.sin(a1) * MAP_R, 0.006F, line);
+            segment(vc, (float) Math.cos(a0) * MAP_R, (float) Math.sin(a0) * MAP_R, (float) Math.cos(a1) * MAP_R, (float) Math.sin(a1) * MAP_R, 0.006F, MAP_LINE);
         }
+    }
+
+    /** Node positions (map-centre relative) turned by {@code angle}. */
+    private static float[][] turned(float angle) {
         float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
         float[][] p = new float[NODES.length][];
         for (int i = 0; i < NODES.length; i++) {
             float x = NODES[i][0] * MAP_R, z = NODES[i][1] * MAP_R;
             p[i] = new float[]{x * cos - z * sin, x * sin + z * cos};
         }
-        for (int[] l : LINKS) segment(vc, p[l[0]][0], p[l[0]][1], p[l[1]][0], p[l[1]][1], 0.005F, line);
+        return p;
+    }
+
+    private static void links(VertexConsumer vc, float[][] p) {
+        for (int[] l : LINKS) segment(vc, p[l[0]][0], p[l[0]][1], p[l[1]][0], p[l[1]][1], 0.005F, MAP_LINE);
+    }
+
+    private static void dots(VertexConsumer vc, float[][] p) {
         float s = 0.016F;
-        for (float[] q : p) flat(vc, q[0] - s, q[1] - s, q[0] + s, q[1] - s, q[0] + s, q[1] + s, q[0] - s, q[1] + s, dot, dot);
+        for (float[] q : p) flat(vc, q[0] - s, q[1] - s, q[0] + s, q[1] - s, q[0] + s, q[1] + s, q[0] - s, q[1] + s, MAP_DOT, MAP_DOT);
     }
 
     /** Radar wedge, bright at the leading edge, fading behind it. */

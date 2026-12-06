@@ -19,6 +19,8 @@ In warded chunks it can stop hostile, passive or chosen mobs from spawning, keep
 
 Tiers (reach, most chunks, extra chunks it may keep loaded): **Drake** 3x3, 9, 0; **Wyvern** 7x7, 25, 2; **Draconic** 15x15, 100, 6; **Chaotic** 25x25, 300, 12. It pays about 1,000 OP/t per warded chunk from the network, with a 30 second grace buffer. Chunk loading is off unless the server turns it on.
 
+With chunk loading on, a ward keeps its own chunk loaded for 10 minutes after it goes down (no power) or off (redstone), so power or a signal can bring it back; then the chunk unloads like any other. If the server respects claims, a chunk another team claims leaves the ward (and its chunk loading) within 30 seconds. The crystal's own chunk stays.
+
 The map zooms with the mouse wheel and pans with middle-drag. A chunk another crystal already wards can't be painted. **Locate** outlines a crystal in the world for 30 seconds. The **Wards** page lists your team's crystals with copy, paste and reset.
 
 Breaking a crystal keeps its settings on the item; placed again, its chunk pattern follows it. Upgraded by Fusion; see JEI.

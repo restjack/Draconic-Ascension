@@ -10,7 +10,6 @@ import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
@@ -35,12 +34,6 @@ public final class RiftClient {
     }
 
     static void send(BlockPos pos, JsonObject msg) {
-        var connection = Minecraft.getInstance().getConnection();
-        if (connection == null || !connection.hasChannel(RiftNet.Up.TYPE)) return;
-        msg.addProperty("x", pos.getX());
-        msg.addProperty("y", pos.getY());
-        msg.addProperty("z", pos.getZ());
-        if (net.minecraft.client.Minecraft.getInstance().getConnection() == null) return; // no server (dev screen export)
-        ClientPacketDistributor.sendToServer(new RiftNet.Up(msg.toString()));
+        dev.restjack.draconicascension.client.JsonNetClient.send(pos, msg, RiftNet.Up.TYPE, RiftNet.Up::new);
     }
 }

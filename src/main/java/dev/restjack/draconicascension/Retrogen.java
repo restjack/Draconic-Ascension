@@ -70,7 +70,7 @@ final class Retrogen {
         bus.addListener(Retrogen::onChunkLoad);
         bus.addListener(Retrogen::onTick);
         bus.addListener((ServerStartedEvent e) -> Data.get(e.getServer())); // imports KubeJS markers on first run
-        bus.addListener((ServerStoppedEvent e) -> { QUEUE.clear(); QUEUED.clear(); }); // levels die with the server
+        bus.addListener((ServerStoppedEvent e) -> { QUEUE.clear(); QUEUED.clear(); Data.importFailedThisRun = false; }); // levels die with the server
     }
 
     private static void onChunkLoad(ChunkEvent.Load event) {
@@ -160,6 +160,8 @@ final class Retrogen {
         private static final SavedDataType<Data> TYPE = new SavedDataType<>(Identifier.withDefaultNamespace("evotweaks_retrogen"),
                 Data::new, CompoundTag.CODEC.xmap(Data::new, d -> d.tag));
         private static final String IMPORTED = "imported_kubejs";
+        /** Audit L26: a failed KubeJS import is tried once per server run, not on every call (every tick). */
+        static boolean importFailedThisRun;
         private final CompoundTag tag;
 
         Data() { this(new CompoundTag()); }
@@ -167,7 +169,7 @@ final class Retrogen {
 
         static Data get(MinecraftServer server) {
             Data data = server.getLevel(Level.OVERWORLD).getDataStorage().computeIfAbsent(TYPE);
-            if (!data.tag.getBooleanOr(IMPORTED, false)) data.importKubeJs(server.getWorldPath(LevelResource.ROOT).resolve("kubejs_persistent_data.nbt"));
+            if (!data.tag.getBooleanOr(IMPORTED, false) && !importFailedThisRun) data.importKubeJs(server.getWorldPath(LevelResource.ROOT).resolve("kubejs_persistent_data.nbt"));
             return data;
         }
 
@@ -184,6 +186,7 @@ final class Retrogen {
                 }
             } catch (IOException e) {
                 LOG.warn("[retrogen] could not read {}; old KubeJS markers not imported", file, e);
+                importFailedThisRun = true;
                 return; // try again next start
             }
             tag.putBoolean(IMPORTED, true);

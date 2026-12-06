@@ -1,0 +1,75 @@
+package dev.restjack.draconicascension.client;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Job 21 R1-R3: the LOD distances, the beam distance and the nearest-N pick (Field Crystal arcs, Catalyst lines). */
+class RenderLodTest {
+    @Test
+    void distancesAreTheAgreedOnes() {
+        assertEquals(40, RenderLod.ANIMATED);
+        assertEquals(64, RenderLod.CATALYST_MODEL);
+        assertEquals(32, RenderLod.CORE_SHELL);
+    }
+
+    @Test
+    void withinCountsTheEdgeAndNothingPastIt() {
+        assertTrue(RenderLod.within(0, RenderLod.ANIMATED));
+        assertTrue(RenderLod.within(40 * 40, RenderLod.ANIMATED));
+        assertFalse(RenderLod.within(40 * 40 + 0.01, RenderLod.ANIMATED));
+        assertTrue(RenderLod.within(63.9 * 63.9, RenderLod.CATALYST_MODEL));
+        assertFalse(RenderLod.within(64.1 * 64.1, RenderLod.CATALYST_MODEL));
+        assertFalse(RenderLod.within(33 * 33, RenderLod.CORE_SHELL));
+    }
+
+    @Test
+    void segmentDistanceUsesTheNearestPoint() {
+        // a long beam passing right by the player is near, though both ends are far
+        assertEquals(1, RenderLod.segmentDistSq(0, 1, 0, -100, 0, 0, 100, 0, 0), 1e-9);
+        // past an end: distance to that end
+        assertEquals(25, RenderLod.segmentDistSq(13, 4, 0, 0, 0, 0, 10, 0, 0), 1e-9);
+        assertEquals(25, RenderLod.segmentDistSq(-3, 4, 0, 0, 0, 0, 10, 0, 0), 1e-9);
+        // a zero-length segment is a point
+        assertEquals(3, RenderLod.segmentDistSq(1, 1, 1, 0, 0, 0, 0, 0, 0), 1e-9);
+    }
+
+    @Test
+    void nearestKeepsEverythingUpToTheLimitInOrder() {
+        assertArrayEquals(new int[]{0, 1, 2}, RenderLod.nearest(new double[]{9, 1, 5}, 3));
+        assertArrayEquals(new int[]{0, 1, 2}, RenderLod.nearest(new double[]{9, 1, 5}, 32));
+        assertArrayEquals(new int[0], RenderLod.nearest(new double[0], 32));
+    }
+
+    @Test
+    void nearestPicksTheSmallestInIndexOrder() {
+        assertArrayEquals(new int[]{1, 3}, RenderLod.nearest(new double[]{9, 1, 5, 2}, 2));
+        // ties go to the lower index
+        assertArrayEquals(new int[]{0, 2}, RenderLod.nearest(new double[]{4, 7, 4, 4}, 2));
+        assertArrayEquals(new int[0], RenderLod.nearest(new double[]{1, 2}, 0));
+    }
+
+    @Test
+    void nearestThirtyTwoOfFortyMachines() {
+        // R3: 40 machines, the 32 nearest get arcs, none of the 8 farthest does
+        double[] d = new double[40];
+        Random r = new Random(7);
+        for (int i = 0; i < d.length; i++) d[i] = r.nextDouble() * 1000;
+        int[] pick = RenderLod.nearest(d, 32);
+        assertEquals(32, pick.length);
+        double cut = RenderLod.cutoff(d, pick);
+        int below = 0;
+        for (double v : d) if (v <= cut) below++;
+        assertEquals(32, below);
+        for (int i = 1; i < pick.length; i++) assertTrue(pick[i] > pick[i - 1]);
+    }
+
+    @Test
+    void cutoffIsTheFarthestPicked() {
+        double[] d = {9, 1, 5, 2};
+        assertEquals(2, RenderLod.cutoff(d, RenderLod.nearest(d, 2)));
+        assertEquals(-1, RenderLod.cutoff(d, new int[0]));
+    }
+}

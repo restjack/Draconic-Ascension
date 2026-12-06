@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,type=single": {
+      "model": "draconicascension:block/rift_vault/chaotic"
+    },
+    "facing=north,type=left": {
+      "model": "draconicascension:block/rift_vault/chaotic"
+    },
+    "facing=north,type=right": {
+      "model": "draconicascension:block/rift_vault/chaotic"
+    },
+    "facing=east,type=single": {
+      "model": "draconicascension:block/rift_vault/chaotic",
+      "y": 90
+    },
+    "facing=east,type=left": {
+      "model": "draconicascension:block/rift_vault/chaotic",
+      "y": 90
+    },
+    "facing=east,type=right": {
+      "model": "draconicascension:block/rift_vault/chaotic",
+      "y": 90
+    },
+    "facing=south,type=single": {
+      "model": "draconicascension:block/rift_vault/chaotic",
+      "y": 180
+    },
+    "facing=south,type=left": {
+      "model": "draconicascension:block/rift_vault/chaotic",
+      "y": 180
+    },
+    "facing=south,type=right": {
+      "model": "draconicascension:block/rift_vault/chaotic",
+      "y": 180
+    },
+    "facing=west,type=single": {
+      "model": "draconicascension:block/rift_vault/chaotic",
+      "y": 270
+    },
+    "facing=west,type=left": {
+      "model": "draconicascension:block/rift_vault/chaotic",
+      "y": 270
+    },
+    "facing=west,type=right": {
+      "model": "draconicascension:block/rift_vault/chaotic",
+      "y": 270
+    }
+  }
+}

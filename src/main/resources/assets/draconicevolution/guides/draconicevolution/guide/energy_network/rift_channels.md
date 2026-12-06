@@ -12,7 +12,9 @@ item_ids:
 
 A channel belongs to a player or a team and lives on the server. **Private**: owner and the allow list. **Team**: your team too. **Public**: anyone may join.
 
-Roles: **Owner**, **Manager** and **Member**. Managers change the name, colour, sigil, visibility, balancing and the allow list. **Blocked** keeps one player off, even on a Team or Public channel.
+Roles: **Owner**, **Manager** and **Member**. Managers change the name, colour, sigil, visibility, balancing and the allow list. **Blocked** keeps one player off, even on a Team or Public channel. A channel lists at most 256 players with a role.
+
+Moving a block to another channel (join, create or leave) needs the block's owner, their team or an op. A manager can still change a member's settings and switch it on or off, but can't take someone else's crystal off the channel.
 
 **Balancing**: Priority, Round-robin, Fill evenly or Lowest % first; an **Overflow** output only gets what is left.
 

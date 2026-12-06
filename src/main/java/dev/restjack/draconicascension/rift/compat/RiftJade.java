@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.rift.compat;
 
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.compat.JadeText;
 import dev.restjack.draconicascension.rift.RiftChannel;
 import dev.restjack.draconicascension.rift.RiftCrystalBlock;
 import dev.restjack.draconicascension.rift.RiftCrystalTile;
@@ -123,13 +124,16 @@ public class RiftJade implements IWailaPlugin {
             if (f.isEmpty()) return;
             // Jade's generic energy bar reads the FE capability ("0 FE / 8.19k FE"); Rift shows its own OP lines instead
             tooltip.remove(snownee.jade.api.JadeIds.UNIVERSAL_ENERGY_STORAGE);
-            if (f.contains("ch")) tooltip.add(Component.literal(f.getStringOr("ch", "")).withColor(f.getIntOr("col", 0xA850FF)));
+            if (f.contains("ch")) tooltip.add(Component.literal(JadeText.fit(f.getStringOr("ch", ""), JadeText.MAX_CHARS)).withColor(f.getIntOr("col", 0xA850FF)));
             else tooltip.add(Component.translatable(P + "no_channel").withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable("hud.draconicascension.rift.status." + f.getStringOr("st", "no_channel"))
+            // the HUD's wording for "forbidden" is too wide for a Jade row: Jade has its own shorter one
+            String st = f.getStringOr("st", "no_channel");
+            tooltip.add(Component.translatable(st.equals("forbidden") ? P + "status.forbidden" : "hud.draconicascension.rift.status." + st)
                     .withStyle(f.getBooleanOr("on", false) ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
             if (f.contains("mode")) {
-                tooltip.add(Component.translatable(P + "crystal", Component.translatable(P + "mode." + f.getIntOr("mode", 0)), s(f.getLongOr("rate", 0)),
-                        f.getIntOr("push", 0), f.getIntOr("pull", 0)).withStyle(ChatFormatting.DARK_PURPLE));
+                tooltip.add(Component.translatable(P + "crystal", Component.translatable(P + "mode." + f.getIntOr("mode", 0)), s(f.getLongOr("rate", 0)))
+                        .withStyle(ChatFormatting.DARK_PURPLE));
+                tooltip.add(Component.translatable(P + "crystal_sides", f.getIntOr("push", 0), f.getIntOr("pull", 0)).withStyle(ChatFormatting.DARK_PURPLE));
                 tooltip.add(Component.translatable(P + "flow", s(f.getLongOr("in", 0)), s(f.getLongOr("out", 0))).withStyle(ChatFormatting.GRAY));
                 if (f.getLongOr("sin", 0) > 0 || f.getLongOr("sout", 0) > 0)
                     tooltip.add(Component.translatable(P + "sides", s(f.getLongOr("sin", 0)), s(f.getLongOr("sout", 0))).withStyle(ChatFormatting.GRAY));
@@ -154,7 +158,7 @@ public class RiftJade implements IWailaPlugin {
                 if (f.getBooleanOr("load", false)) tooltip.add(Component.translatable(P + "loaded").withStyle(ChatFormatting.DARK_GRAY));
                 if (f.getBooleanOr("up", false)) tooltip.add(Component.translatable(P + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
                 tooltip.add(Component.translatable(P + "cmp", f.getIntOr("cmp", 0)).withStyle(ChatFormatting.DARK_GRAY));
-                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(Component.translatable(P + "owner", f.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
+                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(Component.translatable(P + "owner", JadeText.fit(f.getStringOr("owner", ""), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 

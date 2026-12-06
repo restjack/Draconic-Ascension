@@ -7,12 +7,15 @@ import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
+import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.brandon3055.draconicevolution.DraconicEvolution;
 import com.brandon3055.draconicevolution.client.DEShaders;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.brandon3055.draconicevolution.client.render.tile.RenderTileEnergyCrystal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.client.CachedGeo;
+import dev.restjack.draconicascension.client.CrystalCache;
 import dev.restjack.draconicascension.rift.RiftLogic;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -23,6 +26,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -38,10 +43,19 @@ public final class RiftModel {
     private static final RenderType DRACONIUM = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/block/draconium_block.png"));
     private static final RenderType TINT = RenderTypes.entityTranslucentEmissive(Identifier.withDefaultNamespace("textures/block/white_concrete.png"));
     private final CCModel crystal;
+    /** Block renderer path (job 21 R1): crystal, rings, rim and tint built once per tier / colour, placed through the pose. */
+    private final CrystalCache cache;
+    private final Map<RingKey, CachedGeo> rings = new HashMap<>();
+    private final Map<TintKey, CachedGeo> tints = new HashMap<>();
+
+    private record RingKey(RenderType type, float r, float w, float h) {}
+
+    private record TintKey(float r, int col, int base) {}
 
     public RiftModel(boolean backfaced) {
         CCModel full = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values());
         crystal = backfaced ? full.backfacedCopy() : full;
+        cache = new CrystalCache(crystal);
     }
 
     /** Crystal centre height in the block (every tier sits on the same slab). */
@@ -74,11 +88,8 @@ public final class RiftModel {
         ccrs.brightness = 240;
         ccrs.overlay = OverlayTexture.NO_OVERLAY;
         ccrs.baseColour = 0xFFFFFFFF;
-        double cy = centre(tier) + (online ? Math.sin(time * 0.05) * 0.02 : 0);
-        Matrix4 mat = new Matrix4(new PoseStack());
-        mat.translate(0.5, cy, 0.5);
-        mat.scale(-scale(tier));
-        mat.rotate(time / (online ? 120F : 600F), new Vector3(0, 1, 0));
+        double cy = cy(tier, online, time);
+        Matrix4 mat = crystalMat(tier, online, time, cy);
         float r = (rgb >> 16 & 255) / 255F, g = (rgb >> 8 & 255) / 255F, b = (rgb & 255) / 255F;
         if (!online) {
             r = g = b = 0.14F;
@@ -95,13 +106,95 @@ public final class RiftModel {
         ccrs.baseColour = -1;
 
         float s = (float) (scale(tier) / 0.26);
-        float spin = online ? time * 0.03F : time * 0.004F;
         VertexConsumer vc = buffers.getBuffer(STEEL);
         // the portal ring: upright, turning about the vertical axis
-        ring(vc, new Matrix4f().translate(0.5F, (float) cy, 0.5F).rotateY(spin).rotateX((float) (Math.PI / 2)), 0.30F * s, 0.03F * s, 0.012F);
+        ring(vc, ringAMat(online, time, cy), 0.30F * s, 0.03F * s, 0.012F);
         // a flat ring counter-spinning around the waist
-        ring(vc, new Matrix4f().translate(0.5F, (float) cy - 0.02F, 0.5F).rotateY(-spin * 1.6F).rotateX(0.15F), 0.24F * s, 0.018F * s, 0.009F);
+        ring(vc, ringBMat(online, time, cy), 0.24F * s, 0.018F * s, 0.009F);
         portal(buffers, tier, rgb, online ? flow : 0, time);
+    }
+
+    private static double cy(int tier, boolean online, float time) {
+        return centre(tier) + (online ? Math.sin(time * 0.05) * 0.02 : 0);
+    }
+
+    private static Matrix4 crystalMat(int tier, boolean online, float time, double cy) {
+        Matrix4 mat = new Matrix4(new PoseStack());
+        mat.translate(0.5, cy, 0.5);
+        mat.scale(-scale(tier));
+        mat.rotate(time / (online ? 120F : 600F), new Vector3(0, 1, 0));
+        return mat;
+    }
+
+    private static float spin(boolean online, float time) {
+        return online ? time * 0.03F : time * 0.004F;
+    }
+
+    private static Matrix4f ringAMat(boolean online, float time, double cy) {
+        return new Matrix4f().translate(0.5F, (float) cy, 0.5F).rotateY(spin(online, time)).rotateX((float) (Math.PI / 2));
+    }
+
+    private static Matrix4f ringBMat(boolean online, float time, double cy) {
+        return new Matrix4f().translate(0.5F, (float) cy - 0.02F, 0.5F).rotateY(-spin(online, time) * 1.6F).rotateX(0.15F);
+    }
+
+    /** One frame of the block renderer's cached parts, each with the matrix that places it (block space). */
+    public static final class Frame {
+        public ExtractedModel crystal, ringA, ringB, rim, tint;
+        public Matrix4f crystalMat, ringAMat, ringBMat, portalMat, tintMat;
+
+        public void submit(PoseStack pose, net.minecraft.client.renderer.SubmitNodeCollector collector) {
+            CachedGeo.submit(pose, collector, crystal, crystalMat);
+            CachedGeo.submit(pose, collector, ringA, ringAMat);
+            CachedGeo.submit(pose, collector, ringB, ringBMat);
+            CachedGeo.submit(pose, collector, rim, portalMat);
+            CachedGeo.submit(pose, collector, tint, tintMat);
+        }
+    }
+
+    /**
+     * What {@link #emit} draws, from cached geometry: the same parts and colours, each placed by its matrix instead of
+     * being rebuilt (job 21 R1). Call during extraction (the crystal shader's parameters are set and snapshotted here).
+     */
+    public Frame frame(int tier, int rgb, boolean online, float time, float distance, int flow) {
+        Frame f = new Frame();
+        double cy = cy(tier, online, time);
+        float r = (rgb >> 16 & 255) / 255F, g = (rgb >> 8 & 255) / 255F, b = (rgb & 255) / 255F;
+        if (!online) {
+            r = g = b = 0.14F;
+        }
+        f.crystal = distance < 1 ? cache.shader(distance, r * 0.8F, g * 0.8F, b * 0.8F)
+                : cache.plain(FALLBACK, Colour.packRGBA(Math.min(1, r * 1.3F), Math.min(1, g * 1.3F), Math.min(1, b * 1.3F), 1F));
+        f.crystalMat = crystalMat(tier, online, time, cy).toMatrix4f();
+        float s = (float) (scale(tier) / 0.26);
+        f.ringA = cachedRing(STEEL, 0.30F * s, 0.03F * s, 0.012F);
+        f.ringAMat = ringAMat(online, time, cy);
+        f.ringB = cachedRing(STEEL, 0.24F * s, 0.018F * s, 0.009F);
+        f.ringBMat = ringBMat(online, time, cy);
+        float pr = portalR(tier);
+        f.rim = cachedRing(DRACONIUM, pr, 0.055F * pr / 0.375F, 0.03F);
+        f.portalMat = portalMatrix(tier, time);
+        int fl = online ? flow : 0;
+        boolean active = fl > 0;
+        int col = active ? rgb & 0xFFFFFF : 0x0A0614;
+        int base = active ? 0x40 + fl * 0x12 : 0x88;
+        TintKey key = new TintKey(pr, col, base);
+        CachedGeo tint = tints.get(key);
+        if (tint == null) {
+            if (tints.size() > 256) tints.clear(); // channel colours are free; keep the map small
+            tints.put(key, tint = CachedGeo.capture(buffers -> tint(buffers.getBuffer(TINT), new Matrix4f(), pr, col, base, 0)));
+        }
+        f.tint = tint.frame();
+        // the tint fan turns in the portal plane: x to x cos(spin) - z sin(spin), which is joml's rotateY(-spin)
+        f.tintMat = new Matrix4f(f.portalMat).rotateY(-tintSpin(fl, time));
+        return f;
+    }
+
+    private ExtractedModel cachedRing(RenderType type, float r, float w, float h) {
+        RingKey key = new RingKey(type, r, w, h);
+        CachedGeo g = rings.get(key);
+        if (g == null) rings.put(key, g = CachedGeo.capture(buffers -> ring(buffers.getBuffer(type), new Matrix4f(), r, w, h)));
+        return g.frame();
     }
 
     /**
@@ -124,19 +217,32 @@ public final class RiftModel {
         boolean active = flow > 0;
         int col = active ? rgb & 0xFFFFFF : 0x0A0614;
         int base = active ? 0x40 + flow * 0x12 : 0x88;
-        float spin = time * (active ? 0.02F + flow * 0.006F : 0.003F);
-        VertexConsumer vc = buffers.getBuffer(TINT);
+        tint(buffers.getBuffer(TINT), m, r, col, base, tintSpin(flow, time));
+    }
+
+    private static float tintSpin(int flow, float time) {
+        return time * (flow > 0 ? 0.02F + flow * 0.006F : 0.003F);
+    }
+
+    // Scratch for portal() / face(): render thread only (block entity extraction, item rendering, the shape export).
+    private static final Vector3f UP = new Vector3f(), C = new Vector3f(), P0 = new Vector3f(), P1 = new Vector3f(), N = new Vector3f();
+    private static final Vector3f[] V = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
+    private static final float[] SIDES = {1, -1};
+    private static final float[][] UV = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
+
+    /** The tint fan over the starfield in the portal plane m, turned by spin, alternate segments a little brighter. */
+    private static void tint(VertexConsumer vc, Matrix4f m, float r, int col, int base, float spin) {
         int seg = 16;
         float ri = r - 0.05F * r / 0.375F;
-        Vector3f up = m.transformDirection(0, 1, 0, new Vector3f()).normalize();
+        Vector3f up = m.transformDirection(0, 1, 0, UP).normalize();
         for (int i = 0; i < seg; i++) {
             double a0 = spin + i * Math.PI * 2 / seg, a1 = a0 + Math.PI * 2 / seg;
             int argb = Math.min(255, base + (i % 2 == 0 ? 0x24 : -0x18)) << 24 | col;
             float x0 = ri * (float) Math.cos(a0), z0 = ri * (float) Math.sin(a0), x1 = ri * (float) Math.cos(a1), z1 = ri * (float) Math.sin(a1);
-            for (float side : new float[]{1, -1}) {
+            for (float side : SIDES) {
                 float yy = 0.004F * side;
-                Vector3f c = m.transformPosition(0, yy, 0, new Vector3f()), p0 = m.transformPosition(x0, yy, z0, new Vector3f()),
-                        p1 = m.transformPosition(x1, yy, z1, new Vector3f());
+                Vector3f c = m.transformPosition(0, yy, 0, C), p0 = m.transformPosition(x0, yy, z0, P0),
+                        p1 = m.transformPosition(x1, yy, z1, P1);
                 tint(vc, c, argb, up, side);
                 if (side > 0) {
                     tint(vc, p1, argb, up, side);
@@ -169,13 +275,16 @@ public final class RiftModel {
         }
     }
 
-    private static void face(VertexConsumer vc, Matrix4f m, float nx, float ny, float nz, float... p) {
-        Vector3f n = m.transformDirection(nx, ny, nz, new Vector3f()).normalize();
-        Vector3f[] v = new Vector3f[4];
-        for (int i = 0; i < 4; i++) v[i] = m.transformPosition(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], new Vector3f());
-        float[][] uv = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
-        for (int i = 0; i < 4; i++) steel(vc, v[i], uv[i], n, 1);
-        for (int i = 3; i >= 0; i--) steel(vc, v[i], uv[i], n, -1);
+    private static void face(VertexConsumer vc, Matrix4f m, float nx, float ny, float nz, float x0, float y0, float z0, float x1, float y1, float z1,
+                             float x2, float y2, float z2, float x3, float y3, float z3) {
+        Vector3f n = m.transformDirection(nx, ny, nz, N).normalize();
+        Vector3f[] v = V;
+        m.transformPosition(x0, y0, z0, v[0]);
+        m.transformPosition(x1, y1, z1, v[1]);
+        m.transformPosition(x2, y2, z2, v[2]);
+        m.transformPosition(x3, y3, z3, v[3]);
+        for (int i = 0; i < 4; i++) steel(vc, v[i], UV[i], n, 1);
+        for (int i = 3; i >= 0; i--) steel(vc, v[i], UV[i], n, -1);
     }
 
     private static void steel(VertexConsumer vc, Vector3f p, float[] uv, Vector3f n, float sign) {

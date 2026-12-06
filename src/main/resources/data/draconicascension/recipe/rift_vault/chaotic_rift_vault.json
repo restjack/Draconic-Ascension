@@ -1,0 +1,42 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "riftVault"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:draconic_rift_vault",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaotic_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaotic_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaos_shard"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaos_shard"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicascension:draconic_rift_crystal"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:chaotic_rift_vault"
+  },
+  "techLevel": "chaotic",
+  "totalEnergy": 128000000
+}

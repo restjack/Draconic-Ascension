@@ -19,6 +19,11 @@
       "text": "Eco Plus 0.25x output / 2x fuel value, Eco 0.5x / 1.5x, Normal 1x / 1x, Performance 1.5x / 0.75x, Performance Plus 2x / 0.5x. More output burns fuel faster for less OP each.$(br2)Full rate until the buffer is 75% full, then slower; nothing burns once it is full. Redstone control, a charge slot, comparator output."
     },
     {
+      "type": "patchouli:text",
+      "title": "Owner",
+      "text": "The player who places it owns it. Only the owner, their team or an op may change its mode or redstone setting; anyone can still use the fuel and charge slots.$(br2)One placed by a machine, or from before 1.8.0, belongs to the first player who changes a setting."
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "draconicascension:generator/drake_compact_generator"
     },

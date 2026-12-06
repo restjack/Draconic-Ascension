@@ -554,7 +554,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
     private List<Component> listTip() {
         if (!ChargeLogic.canPair(tier())) return List.of(TOOLKIT.translate("cards"), TOOLKIT.translate("cards.none_" + ChargeLogic.TIER_NAMES[tier()]).withStyle(ChatFormatting.GRAY));
-        return List.of(TOOLKIT.translate("cards"), TOOLKIT.translate("cards.count", rows.size(), integer("ccap")).withStyle(ChatFormatting.GOLD),
+        return List.of(TOOLKIT.translate("cards"), TOOLKIT.translate("cards.count", s.has("ncards") ? integer("ncards") : rows.size(), integer("ccap")).withStyle(ChatFormatting.GOLD),
                 TOOLKIT.translate("cards.info", ChargeLogic.shortNumber(lng("cupk"))).withStyle(ChatFormatting.GRAY));
     }
 

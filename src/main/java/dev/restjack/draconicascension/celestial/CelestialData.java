@@ -11,7 +11,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 /**
  * Server-wide Celestial Manipulator state, saved as data/draconicascension_celestial.dat in the Overworld: which block
  * holds the weather lock and which holds time speed ("dimension|x,y,z" plus the game time it last checked in), the
- * clock rate DA set (so it can be put back after a crash), and the last finished run per tier (the cooldown).
+ * clock rate DA set (so it can be put back after a crash), and the last run start per tier (the cooldown).
  */
 public final class CelestialData extends SavedData {
     private static final SavedDataType<CelestialData> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "celestial"),
@@ -21,7 +21,7 @@ public final class CelestialData extends SavedData {
     public long lockSeen, speedSeen;
     /** Clock rate DA set on the Overworld clock; 1 = none. */
     public float appliedRate = 1F;
-    /** Game time of the last finished run per tier (not saved: a restart clears the cooldown, as DE's). */
+    /** Overworld game time of the last run start per tier (the cooldown; saved, so a restart keeps it). */
     public final long[] lastRun = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
 
     public CelestialData() {}
@@ -41,6 +41,8 @@ public final class CelestialData extends SavedData {
         d.speedHolder = t.getStringOr("speed", "");
         d.speedSeen = t.getLongOr("speed_seen", 0L);
         d.appliedRate = t.getFloatOr("rate", 1F);
+        long[] runs = t.getLongArray("last_run").orElse(new long[0]);
+        CelestialLogic.loadLastRun(d.lastRun, runs);
         return d;
     }
 
@@ -51,6 +53,7 @@ public final class CelestialData extends SavedData {
         t.putString("speed", speedHolder);
         t.putLong("speed_seen", speedSeen);
         t.putFloat("rate", appliedRate);
+        t.putLongArray("last_run", lastRun.clone());
         return t;
     }
 }

@@ -24,6 +24,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Real islands only",
+      "text": "An island whose crystal is gone but was never seen broken starts its 24 hours the first time you place or right-click a crystal there.$(br2)The ritual needs a real Chaos Island: plenty of End Stone around and below the centre. A spot in the void, or a small build, is refused."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Harder repeat fights",
       "text": "Off by default: every fight is the same, like the vanilla Ender Dragon. With $(l)scaleRepeatFights$() on, each repeat fight on the same island has $(l)+25%$() health and shield, up to $(l)+100%$().$(br2)Server config: $(l)draconicascension-guardian.toml$()."
     }

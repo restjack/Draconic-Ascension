@@ -61,20 +61,24 @@ public final class PedestalTravel {
 
     /**
      * The blocked rule at the destination: another team's FTB claim (works unloaded), or a loaded ward with the player
-     * teleport lock owned by someone not on {@code opener}'s team.
+     * teleport lock owned by someone not on {@code subject}'s team. A team that lists {@code subject} as an FTB ally
+     * lets them in too. {@code subject} is the opener, the walker, or the pedestal owner whose rights an allowed
+     * walker travels with ({@link PedestalLogic#rightsHolder}).
      */
-    public static boolean blocked(ServerLevel level, BlockPos pos, UUID opener, boolean claims, boolean wards) {
+    public static boolean blocked(ServerLevel level, BlockPos pos, UUID subject, boolean claims, boolean wards) {
         int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
         boolean claimed = false;
-        if (claims && opener != null) {
-            UUID mine = WardFtb.teamOf(opener);
-            claimed = WardFtb.claim(level, cx, cz).map(c -> !c.team().equals(mine) && !c.team().equals(opener)).orElse(false);
+        if (claims && subject != null) {
+            UUID mine = WardFtb.teamOf(subject);
+            claimed = WardFtb.claim(level, cx, cz)
+                    .map(c -> PedestalLogic.claimBlocks(c.team(), subject, mine, WardFtb.allied(c.team(), subject))).orElse(false);
         }
         boolean warded = false;
         if (wards) {
             for (WardCrystalTile w : WardIndex.at(level, cx, cz)) {
                 if (!w.active() || !WardLogic.has(w.opts(), WardLogic.TP_PLAYER)) continue;
-                if (opener == null || !RiftTeams.same(level.getServer(), w.owner(), opener)) warded = true;
+                if (subject == null) warded = true;
+                else if (!RiftTeams.same(level.getServer(), w.owner(), subject) && !WardFtb.allied(WardFtb.teamOf(w.owner()), subject)) warded = true;
             }
         }
         return PedestalLogic.blocked(claims, claimed, wards, warded);
@@ -107,6 +111,11 @@ public final class PedestalTravel {
                 return s.isFaceSturdy(level, p, Direction.UP) && !harmful(s) && level.getFluidState(p).isEmpty();
             }
         };
+    }
+
+    /** Audit L19: is a landing found earlier still safe to stand on? */
+    public static boolean landingOk(ServerLevel level, BlockPos landing) {
+        return landing != null && PedestalLogic.landingOk(cells(level, landing));
     }
 
     /** Safe feet block near the point, or null. */

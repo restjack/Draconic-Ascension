@@ -43,7 +43,7 @@ The hotkeys work while the tablet is **held** in either hand or **worn in a char
 
 A portal is 1 wide and 2 tall, 2 blocks in front of you, facing you. If something is in the way it tries 3 blocks in front, then 2 blocks to the side. It only opens in air and never replaces a block. It rises from the floor, stays dark until the far side is loaded and checked (safe landing, no other team's claim or locked ward), then stays open 10 s and sinks back. Only you can walk through it; your pets and leashed animals come along when **Pets and leashed mobs** is on. Each trip sets your **Back** point.
 
-The charge is taken when the far side is ready, so a portal that can't open costs nothing. After you ask for a portal there is a **15 s cooldown** (cleared if it can't open).
+The charge is taken when the far side is ready, so a portal that can't open costs nothing. After you ask for a portal there is a **15 s cooldown** (cleared if it can't open). Tablet portals share the pedestal's chunk cap: your portals together may keep 90 chunks loaded, the server 256.
 
 | | Cost |
 |---|---|

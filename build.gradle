@@ -8,20 +8,57 @@ version = "${minecraft_version}-${mod_version}"
 base.archivesName = 'DraconicAscension'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
+// GameTests (job 22): src/gametest, never in the release jar (checkJarHasNoGameTests).
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    gametestCompileOnly.extendsFrom compileOnly
+    gametestImplementation.extendsFrom implementation
+    gametestRuntimeOnly.extendsFrom runtimeOnly
+}
+
 neoForge {
     version = project.neo_version
     runs {
         client { client() }
         server { server(); programArgument '--nogui' }
+        // GameTests (job 22): a headless server that runs every draconicascension:* test, writes a JUnit-like report
+        // and exits with the number of failed required tests. Separate task, not part of build/check.
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gametest
+            programArgument '--tests'
+            programArgument "${mod_id}:*"
+            programArgument '--report'
+            programArgument layout.buildDirectory.file('gametest/report.xml').get().asFile.absolutePath
+        }
         configureEach { gameDirectory = file("run/${name}") }
     }
-    mods { "${mod_id}" { sourceSet sourceSets.main } }
+    // The gametest folder is part of the same mod (one MOD_CLASSES entry), so tests can sit in the same packages as
+    // the code they test. The release jar packs sourceSets.main only.
+    mods { "${mod_id}" { sourceSet sourceSets.main; sourceSet sourceSets.gametest } }
 }
+neoForge.addModdingDependenciesTo(sourceSets.gametest)
 
 repositories { mavenCentral() }
+// The folder holding the one Draconic Evolution jar the GameTest server loads: -Pgametest_de_dir=<folder> (absolute,
+// or relative to this project). Default libs/, the same jar DA compiles against.
+def gametestDeDir = file(providers.gradleProperty('gametest_de_dir').getOrElse('libs'))
 dependencies {
     // Draconic Evolution, Brandon's Core, CCL, copied from the instance's mods folder into libs/ (not shipped inside ours).
     compileOnly fileTree('libs') { include '*.jar' }
+    // Only the GameTest server loads these mods (DA requires DE + BC; CCL and Quack are their libraries; MA + Cucumber
+    // for the Chaos filter test). JEI, Jade, CC, AgriTech and FTB stay out: DA treats them as soft.
+    gametestRuntimeOnly fileTree('libs') {
+        include 'BrandonsCore-*.jar', 'codechickenlib-*.jar', 'Quack-*.jar', 'MysticalAgriculture-*.jar', 'Cucumber-*.jar'
+    }
+    // DE for the GameTest run only, from gametest_de_dir (default libs/). Compiling always uses the DE in libs/, the
+    // oldest DE we support, so DA never calls an API that DE lacks; the run can load a newer local DE build.
+    gametestRuntimeOnly fileTree(gametestDeDir) { include 'Draconic-Evolution-*.jar' }
     testImplementation platform('org.junit:junit-bom:5.12.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -59,3 +96,85 @@ sourceSets.main.resources.srcDir(files(layout.buildDirectory.dir('generated/inst
 tasks.named('processResources') { dependsOn generateInstallIndex }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// ---- GameTests (job 22) ----
+def gameTestReport = layout.buildDirectory.file('gametest/report.xml')
+tasks.named('runGameTestServer') {
+    group = 'verification'
+    description = 'Runs every draconicascension:* GameTest on a headless server; fails on any failed required test.'
+    timeout = java.time.Duration.ofMinutes(15) // a hung server fails instead of blocking the job
+    mustRunAfter 'build', 'test', 'check'
+    // MDG starts runs through net.neoforged:DevLaunch, a small launcher that only reads the main class and program
+    // arguments from the prepared args file. It is not in the offline Gradle cache, so this run starts NeoForge's
+    // GameTest main class itself, with the same prepared files (VM args stay as MDG's @file).
+    mainClass = 'net.neoforged.fml.startup.GameTestServer'
+    def programArgsFile = layout.buildDirectory.file('moddev/gameTestServerRunProgramArgs.txt')
+    def report = gameTestReport
+    def deDir = gametestDeDir
+    doFirst {
+        def de = (deDir.listFiles() ?: []).findAll { it.name.startsWith('Draconic-Evolution-') && it.name.endsWith('.jar') }
+        if (de.size() != 1)
+            throw new GradleException("gametest_de_dir ${deDir} must hold exactly one Draconic-Evolution-*.jar, found ${de*.name}")
+        logger.lifecycle("runGameTestServer: Draconic Evolution from ${de[0]}")
+        def lines = programArgsFile.get().asFile.readLines().findAll { it.trim() && !it.startsWith('#') }
+        if (lines.first() != mainClass.get())
+            throw new GradleException("GameTest main class changed to ${lines.first()}; update runGameTestServer in build.gradle")
+        setArgs(lines.drop(1))
+        def f = report.get().asFile
+        f.delete() // never read a stale report
+        f.parentFile.mkdirs()
+    }
+}
+configurations.named('gametestRuntimeClasspath') { exclude group: 'net.neoforged', module: 'DevLaunch' }
+
+// The release jar must hold no GameTest class or resource. Finalizes jar, so it runs on every build.
+def checkJarHasNoGameTests = tasks.register('checkJarHasNoGameTests') {
+    group = 'verification'
+    description = 'Fails if the release jar contains GameTest classes or resources.'
+    def jarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    inputs.file jarFile
+    doLast {
+        def bad = []
+        new java.util.zip.ZipFile(jarFile.get().asFile).withCloseable { zip ->
+            zip.entries().each { e ->
+                def n = e.name
+                if ((n.endsWith('.class') && n.contains('GameTest')) || n.contains('dagametest/') || n.contains('structure/gametest/'))
+                    bad << n
+            }
+        }
+        if (bad) throw new GradleException("Release jar contains GameTest files:\n  " + bad.join('\n  '))
+        logger.lifecycle("checkJarHasNoGameTests: ${jarFile.get().asFile.name} has no GameTest files.")
+    }
+}
+tasks.named('jar') { finalizedBy checkJarHasNoGameTests }
+tasks.named('build') { dependsOn checkJarHasNoGameTests }
+
+// One line for the builder's report: unit test and GameTest counts from the XML results.
+tasks.register('testCounts') {
+    group = 'verification'
+    description = 'Prints unit test and GameTest counts from build/test-results and build/gametest/report.xml.'
+    mustRunAfter 'test', 'runGameTestServer'
+    def unitDir = layout.buildDirectory.dir('test-results/test')
+    def report = gameTestReport
+    doLast {
+        int run = 0, failed = 0, skipped = 0
+        def files = unitDir.get().asFile.listFiles()?.findAll { it.name.startsWith('TEST-') && it.name.endsWith('.xml') } ?: []
+        files.each { f ->
+            def s = new groovy.xml.XmlSlurper().parse(f)
+            run += (s.@tests.text() ?: '0') as int
+            failed += ((s.@failures.text() ?: '0') as int) + ((s.@errors.text() ?: '0') as int)
+            skipped += (s.@skipped.text() ?: '0') as int
+        }
+        def unit = files ? "Unit tests: ${run} run, ${failed} failed${skipped ? ", ${skipped} skipped" : ''}." : 'Unit tests: no results.'
+        def rf = report.get().asFile
+        def gt = 'GameTests: no report.'
+        if (rf.exists()) {
+            def s = new groovy.xml.XmlSlurper().parse(rf)
+            def cases = s.'**'.findAll { it.name() == 'testcase' }
+            int gFailed = cases.count { c -> c.children().any { it.name() == 'failure' } }
+            int gSkipped = cases.count { c -> c.children().any { it.name() == 'skipped' } }
+            gt = "GameTests: ${cases.size()} run, ${gFailed} failed${gSkipped ? ", ${gSkipped} skipped" : ''}."
+        }
+        logger.lifecycle("${unit} ${gt}")
+    }
+}

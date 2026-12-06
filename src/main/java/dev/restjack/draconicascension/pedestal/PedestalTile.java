@@ -125,6 +125,10 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         BlockPos remotePos;
         int remoteId;
         long keepAlive;
+        /** M1 (ret only): the pedestal that asked for this return portal, and who opened its portal (for mobs' checks). */
+        @Nullable ServerLevel originLevel;
+        @Nullable BlockPos originPos;
+        @Nullable UUID originOpener;
 
         Open(int id, int spot, boolean ret) {
             this.id = id;
@@ -314,7 +318,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             String err = openSpot(i, opener);
             if (err == null) opened++;
             else if (first == null) first = err;
-            if (err != null && (err.equals("no_power") || err.equals("disabled") || err.equals("no_use"))) break;
+            if (err != null && (err.equals("no_power") || err.equals("disabled") || err.equals("no_use") || err.equals("chunk_cap"))) break;
         }
         if (opened > 0) return "info:opened_all:" + opened;
         return first != null ? first : "nothing_to_open";
@@ -379,9 +383,14 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         BlockPos target = PedestalTravel.block(p);
         if (dest.isOutsideBuildHeight(target)) return "no_landing";
         // claims are known while unloaded; wards are checked once the far side is loaded
-        if (PedestalTravel.blocked(dest, target, opener, t.respectFtbClaims(), false)) return "blocked";
+        if (PedestalTravel.blocked(dest, target, PedestalLogic.rightsHolder(true, owner(), opener), t.respectFtbClaims(), false)) return "blocked";
         long cost = cost(p);
         if (opStorage.getOPStored() < cost) return "no_power";
+        // audit M7: the opener's (else the owner's) chunks and the server's, lingering tickets included; computers too
+        PedestalData.Entry entry = entry();
+        UUID holder = opener != null ? opener : entry == null ? null : entry.owner;
+        String cap = PedestalTickets.capWhy(holder, t.ticketRadius());
+        if (cap != null) return cap;
         opStorage.modifyEnergyStored(-cost);
         Open o = new Open(++nextId == 0 ? ++nextId : nextId, spotIndex, false);
         o.point = back ? null : p.id;
@@ -401,7 +410,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         o.ticket = UUID.randomUUID();
         o.chunkX = target.getX() >> 4;
         o.chunkZ = target.getZ() >> 4;
-        PedestalTickets.load(dest, o.ticket, o.chunkX, o.chunkZ, t.ticketRadius(), true);
+        PedestalTickets.hold(dest, o.ticket, holder, o.chunkX, o.chunkZ, t.ticketRadius());
         open.add(o);
         signalChanged();
         return null;
@@ -456,6 +465,10 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     /** Starts sinking the portal and lets go of its tickets and its return portal. */
     private void close(Open o, @Nullable String why) {
         if (o.state == CLOSING) return;
+        // audit L17: a portal closed before the far side was ready (by hand, a lost lead cell) gives its OP back
+        long back = PedestalLogic.closeRefund(o.state == LOADING, o.paid);
+        if (back > 0) refund(back);
+        o.paid = 0;
         o.state = CLOSING;
         o.sinkTimer = 0;
         if (o.lead != null && level.isLoaded(o.lead) && level.getBlockEntity(o.lead) instanceof PedestalPortalTile pt) pt.closing(level.getGameTime());
@@ -488,8 +501,11 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         return worldPosition.relative(f, PedestalLogic.PEDESTAL_POINT_DISTANCE);
     }
 
-    /** A pedestal somewhere opened a portal to us: open a free return portal on our first free spot. 0 = none. */
-    int openReturn(ServerLevel originLevel, BlockPos originFront, float yaw) {
+    /**
+     * A pedestal somewhere opened a portal to us: open a free return portal on our first free spot. 0 = none.
+     * {@code originPos} is that pedestal: walking back needs its access too (M1).
+     */
+    int openReturn(ServerLevel originLevel, BlockPos originPos, BlockPos originFront, float yaw, @Nullable UUID originOpener) {
         ServerLevel sl = server();
         if (sl == null || !PedestalConfig.enabled()) return 0;
         List<PedestalLogic.Spot> spots = layout();
@@ -499,6 +515,9 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             if (!spotFree(cells)) continue;
             Open o = new Open(++nextId == 0 ? ++nextId : nextId, spot.index(), true);
             o.dest = originLevel;
+            o.originLevel = originLevel;
+            o.originPos = originPos.immutable();
+            o.originOpener = originOpener;
             o.x = originFront.getX() + 0.5;
             o.y = originFront.getY();
             o.z = originFront.getZ() + 0.5;
@@ -704,13 +723,20 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             }
             BlockPos target = BlockPos.containing(o.x, o.y + 1e-6, o.z);
             if (!PedestalTravel.loaded(o.dest, target)) return;
-            if (PedestalTravel.blocked(o.dest, target, o.opener, t.respectFtbClaims(), t.respectWards())) {
+            // M1 / L19: the opener passed this pedestal's access, so the owner's rights apply
+            UUID rights = PedestalLogic.rightsHolder(true, owner(), o.opener);
+            if (PedestalTravel.blocked(o.dest, target, rights, t.respectFtbClaims(), t.respectWards())) {
                 fail(o, "blocked");
                 return;
             }
             o.landing = PedestalTravel.landing(o.dest, point(o), t);
             if (o.landing == null) {
                 fail(o, "no_landing");
+                return;
+            }
+            // L19: the search may land in a neighbouring chunk; check the spot itself too
+            if (PedestalTravel.blocked(o.dest, o.landing, rights, t.respectFtbClaims(), t.respectWards())) {
+                fail(o, "blocked");
                 return;
             }
             o.paid = 0; // spent: no refund from here on
@@ -749,7 +775,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         if (other == null || !other.placed || !other.dim.equals(o.dest.dimension().identifier().toString())) return;
         BlockPos at = BlockPos.of(other.pos);
         if (!o.dest.isLoaded(at) || !(o.dest.getBlockEntity(at) instanceof PedestalTile r)) return;
-        int rid = r.openReturn((ServerLevel) level, front(), facing().getOpposite().toYRot());
+        int rid = r.openReturn((ServerLevel) level, worldPosition, front(), facing().getOpposite().toYRot(), o.opener);
         if (rid == 0) return;
         o.remoteLevel = o.dest;
         o.remotePos = at;
@@ -810,6 +836,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     private void dropAll(boolean editBlocks) {
         for (Open o : open) {
             if (o.ticket != null && o.dest != null) PedestalTickets.release(o.dest, o.ticket, o.chunkX, o.chunkZ, tuning().ticketRadius(), 0);
+            else if (o.ticket != null) PedestalTickets.forget(o.ticket); // no level to release in: at least stop counting it
             o.ticket = null;
             if (o.paid > 0) refund(o.paid);
             o.paid = 0;
@@ -867,6 +894,8 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             Open o = byId(ids.get(i));
             if (o == null || o.state != OPEN || !en.isAlive() || en.level() != level) continue;
             if (!PedestalTravel.loaded(o.dest, o.landing)) continue;
+            if (!landingStillOk(o, t)) continue;
+            if (!mayWalk(o, en, t)) continue;
             PedestalData.Entry e = entry();
             if (en instanceof ServerPlayer sp) PedestalTravel.saveBack(sp);
             Entity moved = PedestalTravel.send(en, o.dest, o.landing, o.yaw, o.pitch, t, e == null || e.pets);
@@ -877,6 +906,54 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 if (moved instanceof ServerPlayer arrived) PictureNet.arrived(arrived, id, p.id, p.dim, p.x, p.y, p.z);
             }
         }
+    }
+
+    /**
+     * Audit L19: a portal held open for a long time may find its landing built over or dug out. Checked when someone
+     * goes through: still safe, or the nearest safe place again, else the portal closes ("landing_lost").
+     */
+    private boolean landingStillOk(Open o, PedestalLogic.Tuning t) {
+        if (PedestalTravel.landingOk(o.dest, o.landing)) return true;
+        BlockPos again = PedestalTravel.landing(o.dest, point(o), t);
+        if (again != null) {
+            o.landing = again;
+            return true;
+        }
+        close(o, "landing_lost"); // "no_landing" says "refunded": an open portal has spent its OP
+        return false;
+    }
+
+    /**
+     * M1: checked per walker when they go through. A return portal also needs the origin pedestal's access (it must be
+     * loaded), and nobody may land in another team's claim or a foreign ward's teleport lock. A player the pedestal(s)
+     * let in is checked with the owner's rights (the origin pedestal's owner for a return portal, where they land);
+     * mobs use the opener.
+     */
+    private boolean mayWalk(Open o, Entity en, PedestalLogic.Tuning t) {
+        ServerPlayer sp = en instanceof ServerPlayer p ? p : null;
+        UUID who = sp != null ? sp.getUUID() : o.ret ? o.originOpener : o.opener;
+        PedestalTile origin = null;
+        if (o.ret && o.originLevel != null && o.originPos != null && o.originLevel.isLoaded(o.originPos)
+                && o.originLevel.getBlockEntity(o.originPos) instanceof PedestalTile pt) origin = pt;
+        boolean farMayUse = sp == null || mayUse(who);
+        boolean originMayUse = origin != null && (sp == null || origin.mayUse(who));
+        UUID rights = who;
+        if (sp != null) {
+            boolean allowed = farMayUse && (!o.ret || originMayUse);
+            rights = PedestalLogic.rightsHolder(allowed, o.ret ? origin == null ? null : origin.owner() : owner(), who);
+        }
+        boolean blocked = PedestalTravel.blocked(o.dest, o.landing, rights, t.respectFtbClaims(), t.respectWards());
+        if (PedestalLogic.mayWalk(o.ret, farMayUse, origin != null, originMayUse, blocked)) return true;
+        if (sp != null) {
+            long now = level.getGameTime();
+            if (now - refusedAt.getOrDefault(who, -100L) > 40) {
+                refusedAt.put(who, now);
+                String key = blocked && farMayUse && (!o.ret || originMayUse) ? "walk_blocked" : "no_use";
+                sp.sendOverlayMessage(Component.translatable("msg.draconicascension.dislocator_pedestal." + key).withStyle(ChatFormatting.RED));
+            }
+        }
+        en.setPortalCooldown();
+        return false;
     }
 
     // ------------------------------------------------------------------ points
@@ -1041,7 +1118,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             return InteractionResult.CONSUME;
         }
         boolean dislocator = held.getItem() instanceof Dislocator;
-        boolean capacitor = !dislocator && !held.isEmpty() && EnergyUtils.canExtractEnergy(held);
+        boolean capacitor = !dislocator && capacitorOk(held); // L18: the same rule as the Power page's button
         if (!(player instanceof ServerPlayer sp)) {
             // right-click: the wheel; sneak + right-click with an empty hand: the full screen (the capacitor comes out on the Power page)
             if (hand == InteractionHand.MAIN_HAND && !dislocator && !capacitor) {
@@ -1480,6 +1557,16 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         return "info:imported:" + n + ":" + (add.size() - n);
     }
 
+    /**
+     * Audit L18: may this stack go in the capacitor slot? An OP item that gives power out, and not a Dislocator, a tablet
+     * or anything worn or wielded (tools, weapons, armour), so a right-click never swallows the player's gear.
+     */
+    static boolean capacitorOk(ItemStack st) {
+        if (st.isEmpty() || st.getItem() instanceof Dislocator || st.getItem() instanceof TabletItem || !EnergyUtils.canExtractEnergy(st)) return false;
+        return !st.has(net.minecraft.core.component.DataComponents.TOOL) && !st.has(net.minecraft.core.component.DataComponents.WEAPON)
+                && !st.has(net.minecraft.core.component.DataComponents.EQUIPPABLE);
+    }
+
     /** Power page: the player's fullest OP item (not a Dislocator) goes into the empty capacitor slot. */
     private String capacitorIn(ServerPlayer player) {
         if (!items.getStackInSlot(0).isEmpty()) return "cap_full";
@@ -1489,9 +1576,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         // the main inventory only (not armour or the off hand), and nothing worn or wielded: no tools, weapons or armour
         for (int k = 0; k < net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE; k++) {
             ItemStack st = inv.getItem(k);
-            if (st.isEmpty() || st.getItem() instanceof Dislocator || st.getItem() instanceof TabletItem || !EnergyUtils.canExtractEnergy(st)) continue;
-            if (st.has(net.minecraft.core.component.DataComponents.TOOL) || st.has(net.minecraft.core.component.DataComponents.WEAPON)
-                    || st.has(net.minecraft.core.component.DataComponents.EQUIPPABLE)) continue;
+            if (!capacitorOk(st)) continue;
             long op = EnergyUtils.getEnergyStored(st);
             if (op > most) {
                 most = op;
@@ -1584,7 +1669,10 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     private CompoundTag itemTag() {
         CompoundTag t = new CompoundTag();
         if (id != null) t.putString("id", id.toString());
-        t.putLong("e", opStorage.getOPStored());
+        // audit L17: loading portals die with the chunk and their refund (onChunkUnloaded) comes after this save
+        long[] pending = new long[open.size()];
+        for (int i = 0; i < pending.length; i++) pending[i] = open.get(i).state == LOADING ? open.get(i).paid : 0;
+        t.putLong("e", PedestalLogic.savedEnergy(opStorage.getOPStored(), pending));
         if (channel != null) t.putString("ch", channel.toString());
         return t;
     }

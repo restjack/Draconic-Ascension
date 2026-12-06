@@ -7,12 +7,15 @@ import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
+import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.brandon3055.draconicevolution.DraconicEvolution;
 import com.brandon3055.draconicevolution.client.DEShaders;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.brandon3055.draconicevolution.client.render.tile.RenderTileEnergyCrystal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.client.CachedGeo;
+import dev.restjack.draconicascension.client.CrystalCache;
 import dev.restjack.draconicascension.ward.WardLogic;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -46,10 +49,14 @@ public final class WardModel {
     static final float DOME_R = 0.47F;
 
     private final CCModel crystal;
+    /** Block renderer path (job 21 R1): crystal and both rings built once, turned through the pose each frame. */
+    private final CrystalCache cache;
+    private CachedGeo ring1, ring2;
 
     public WardModel(boolean backfaced) {
         CCModel half = new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/crystal_half.obj")).quads().ignoreMtl().parse().get("Crystal");
         crystal = backfaced ? half.backfacedCopy() : half;
+        cache = new CrystalCache(crystal);
     }
 
     /** Crystal colour for this state and time (seconds); low flickers between red and rose like the mockup. */
@@ -69,11 +76,7 @@ public final class WardModel {
         ccrs.brightness = 240;
         ccrs.overlay = OverlayTexture.NO_OVERLAY;
         ccrs.baseColour = 0xFFFFFFFF;
-        Matrix4 mat = new Matrix4(new PoseStack());
-        mat.translate(0.5, SOCKET_Y - 0.005, 0.5);
-        mat.rotate(180 * MathHelper.torad, new Vector3(1, 0, 0));
-        mat.scale(-CRYSTAL_SCALE);
-        mat.rotate(time / 400F, new Vector3(0, 1, 0)); // DE's I/O crystal speed (mockup: ticks / 400)
+        Matrix4 mat = crystalMat(time);
         float[] c = colour(state, time / 20F);
         if (distance < 1) {
             DEShaders.ENERGY_CRYSTAL.setMipmap(distance);
@@ -87,27 +90,69 @@ public final class WardModel {
         ccrs.baseColour = -1;
 
         // Gyroscope: ring 1 tilted 0.3 rad (spinning in its own plane), ring 2 tumbling on two axes. Mockup radii .26 / .215.
-        float y = (float) (CRYSTAL_Y + 0.03 + Math.sin(time * 0.045) * 0.03);
         VertexConsumer vc = buffers.getBuffer(STEEL);
-        ring(vc, new Matrix4f().translate(0.5F, y, 0.5F).rotateX(0.3F).rotateY(time * 0.025F), 0.26F, 0.018F, 0.009F);
-        ring(vc, new Matrix4f().translate(0.5F, y, 0.5F).rotateX(time * 0.02F).rotateY(time * 0.031F).rotateX((float) (Math.PI / 2)), 0.215F, 0.016F, 0.008F);
+        ring(vc, ring1Mat(time), 0.26F, 0.018F, 0.009F);
+        ring(vc, ring2Mat(time), 0.215F, 0.016F, 0.008F);
+    }
+
+    /** Crystal placement: upside-down half crystal in the socket, turning at DE's I/O crystal speed. */
+    private static Matrix4 crystalMat(float time) {
+        Matrix4 mat = new Matrix4(new PoseStack());
+        mat.translate(0.5, SOCKET_Y - 0.005, 0.5);
+        mat.rotate(180 * MathHelper.torad, new Vector3(1, 0, 0));
+        mat.scale(-CRYSTAL_SCALE);
+        mat.rotate(time / 400F, new Vector3(0, 1, 0)); // DE's I/O crystal speed (mockup: ticks / 400)
+        return mat;
+    }
+
+    private static float ringY(float time) {
+        return (float) (CRYSTAL_Y + 0.03 + Math.sin(time * 0.045) * 0.03);
+    }
+
+    static Matrix4f ring1Mat(float time) {
+        return new Matrix4f().translate(0.5F, ringY(time), 0.5F).rotateX(0.3F).rotateY(time * 0.025F);
+    }
+
+    static Matrix4f ring2Mat(float time) {
+        return new Matrix4f().translate(0.5F, ringY(time), 0.5F).rotateX(time * 0.02F).rotateY(time * 0.031F).rotateX((float) (Math.PI / 2));
+    }
+
+    /** This frame's crystal in its own space (shader parameters set here); place it with {@link #crystalPose}. */
+    ExtractedModel crystal(int state, float time, float distance) {
+        float[] c = colour(state, time / 20F);
+        return distance < 1 ? cache.shader(distance, c[0], c[1], c[2])
+                : cache.plain(FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
+    }
+
+    static Matrix4f crystalPose(float time) {
+        return crystalMat(time).toMatrix4f();
+    }
+
+    /** The two gyroscope rings in their own space (static); place them with {@link #ring1Mat} / {@link #ring2Mat}. */
+    ExtractedModel ring1() {
+        if (ring1 == null) ring1 = CachedGeo.capture(b -> ring(b.getBuffer(STEEL), new Matrix4f(), 0.26F, 0.018F, 0.009F));
+        return ring1.frame();
+    }
+
+    ExtractedModel ring2() {
+        if (ring2 == null) ring2 = CachedGeo.capture(b -> ring(b.getBuffer(STEEL), new Matrix4f(), 0.215F, 0.016F, 0.008F));
+        return ring2.frame();
     }
 
     /**
      * Dome line segments (block space), mockup layout: latitude circles at 0, 0.35, 0.7, 1.05 rad (48 segments) and 8
-     * meridians (16 segments each), radius 0.47 around the socket, turning slowly backwards.
+     * meridians (16 segments each), radius 0.47 around the socket. Built once at spin 0 and never copied: it turns
+     * slowly backwards about its vertical axis through the pose ({@link #domePose}, job 21 R1).
      */
-    static float[] dome(float time) {
-        // The lattice is built once (spin 0); each frame only turns it about the dome's vertical axis (x, z around 0.5).
-        float[] out = new float[DOME.length];
-        float spin = -time * 0.004F, c = (float) Math.cos(spin), s = (float) Math.sin(spin);
-        for (int o = 0; o < out.length; o += 3) {
-            float x = DOME[o] - 0.5F, z = DOME[o + 2] - 0.5F;
-            out[o] = 0.5F + x * c - z * s;
-            out[o + 1] = DOME[o + 1];
-            out[o + 2] = 0.5F + x * s + z * c;
-        }
-        return out;
+    static float[] dome() {
+        return DOME;
+    }
+
+    /** The dome's turn at {@code time} (ticks): about the vertical axis through x, z = 0.5, by -time * 0.004 rad. */
+    static Matrix4f domePose(float time) {
+        float spin = -time * 0.004F;
+        // rotateY(a) takes x to x cos a + z sin a; the lattice turns x to x cos(spin) - z sin(spin), so a = -spin
+        return new Matrix4f().translate(0.5F, 0, 0.5F).rotateY(-spin).translate(-0.5F, 0, -0.5F);
     }
 
     /** {@link #dome} at spin 0. */

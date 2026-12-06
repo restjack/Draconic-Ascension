@@ -80,7 +80,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
 
     // settings (saved, travel on the item)
     private final int[] radius = new int[3], offset = new int[3];
-    private boolean enabled = true, pullItems = true, pullXp = true, respectClaims = true, showArea;
+    private boolean enabled = true, pullItems = true, pullXp = true, showArea;
     private int filterMode = MagnetLogic.FILTER_OFF, redstone = MagnetLogic.RS_IGNORE;
     private final List<String> filter = new ArrayList<>();
     private final boolean[] push = new boolean[6];
@@ -167,6 +167,10 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         return "running";
     }
 
+    /** Ticks a magnet waits after a channel draw that brought nothing (audit L10); runtime only. */
+    private static final int DRAW_BACKOFF = 20;
+    private long nextDraw;
+
     @Override
     public void tick() {
         super.tick();
@@ -178,11 +182,14 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         // top the buffer up from the channel, at most the free space: when below half, else every 10 ticks (each draw
         // plans the whole channel, audit #16)
         long stored = energy.getOPStored(), max = energy.getMaxOPStored();
-        if (channel != null && owner != null && stored < max && (stored < max / 2 || onInterval(10))) {
+        // an empty draw backs off 20 ticks, so a starved magnet does not plan the channel every tick (audit L10)
+        long now = level.getGameTime();
+        if (channel != null && owner != null && stored < max && now >= nextDraw && (stored < max / 2 || onInterval(10))) {
             long want = energy.getMaxOPStored() - energy.getOPStored();
             long got = RiftApi.channels().draw(channel, want,
                     new RiftApi.Access(owner, level.dimension(), worldPosition, RiftApi.Purpose.MAGNET, tier, false), false);
             if (got > 0) energy.modifyEnergyStored(got);
+            else nextDraw = now + DRAW_BACKOFF;
         }
         if (on) {
             if (energy.getOPStored() < upkeep) {
@@ -283,17 +290,24 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         return MagnetLogic.allowed(filterMode, m);
     }
 
-    /** "Respect claims and wards": skip anything in another team's FTB claim or active Ward Crystal. Cached per pull. */
+    /**
+     * Claims and wards (M2: the server config decides, there is no per-magnet switch): skip anything in another team's
+     * FTB claim or active Ward Crystal; a magnet with no owner skips every claimed or warded chunk. Cached per pull.
+     */
     private boolean forbidden(ServerLevel sl, BlockPos at, Map<Long, Boolean> cache) {
-        if (!respectClaims || !GadgetConfig.get(GadgetConfig.MAGNET_CLAIMS) || owner == null) return false;
+        if (!GadgetConfig.get(GadgetConfig.MAGNET_CLAIMS)) return false;
         int cx = at.getX() >> 4, cz = at.getZ() >> 4;
         return cache.computeIfAbsent(((long) cx << 32) ^ (cz & 0xFFFFFFFFL), k -> {
             UUID team = WardFtb.teamOf(owner);
             Optional<WardFtb.Claim> claim = WardFtb.claim(sl, cx, cz);
-            if (claim.isPresent() && !claim.get().team().equals(team)) return true;
-            for (WardCrystalTile w : WardIndex.at(sl, cx, cz))
-                if (w.active() && w.owner() != null && !owner.equals(w.owner()) && !WardFtb.sameTeam(owner, w.owner())) return true;
-            return false;
+            boolean ownClaim = claim.isPresent() && owner != null && (claim.get().team().equals(team) || claim.get().team().equals(owner));
+            boolean anyWard = false, foreignWard = false;
+            for (WardCrystalTile w : WardIndex.at(sl, cx, cz)) {
+                if (!w.active()) continue;
+                anyWard = true;
+                if (owner == null || w.owner() == null || !owner.equals(w.owner()) && !WardFtb.sameTeam(owner, w.owner())) foreignWard = true;
+            }
+            return MagnetLogic.forbidden(true, owner != null, claim.isPresent(), ownClaim, anyWard, foreignWard);
         });
     }
 
@@ -418,7 +432,6 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         o.addProperty("on", enabled);
         o.addProperty("items", pullItems);
         o.addProperty("xpon", pullXp);
-        o.addProperty("claims", respectClaims);
         o.addProperty("claimsok", GadgetConfig.get(GadgetConfig.MAGNET_CLAIMS));
         o.addProperty("area", showArea);
         o.addProperty("red", redstone);
@@ -508,7 +521,6 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
             case "on" -> enabled = !enabled;
             case "items" -> pullItems = !pullItems;
             case "xpon" -> pullXp = !pullXp;
-            case "claims" -> respectClaims = !respectClaims;
             case "area" -> showArea = !showArea;
             case "red" -> redstone = Math.floorMod(redstone + (msg.get("d").getAsInt() < 0 ? -1 : 1), 3);
             case "fmode" -> filterMode = MagnetLogic.clamp(msg.get("v").getAsInt(), 0, 2);
@@ -628,7 +640,6 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         t.putBoolean("on", enabled);
         t.putBoolean("items", pullItems);
         t.putBoolean("xpon", pullXp);
-        t.putBoolean("claims", respectClaims);
         t.putBoolean("area", showArea);
         t.putInt("red", redstone);
         t.putInt("fmode", filterMode);
@@ -656,7 +667,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         enabled = t.getBooleanOr("on", enabled);
         pullItems = t.getBooleanOr("items", pullItems);
         pullXp = t.getBooleanOr("xpon", pullXp);
-        respectClaims = t.getBooleanOr("claims", respectClaims);
+        // "claims" (the per-magnet switch before 1.8.0) may still be in old saves and items: ignored (M2)
         showArea = t.getBooleanOr("area", showArea);
         redstone = MagnetLogic.clamp(t.getIntOr("red", redstone), 0, 2);
         filterMode = MagnetLogic.clamp(t.getIntOr("fmode", filterMode), 0, 2);

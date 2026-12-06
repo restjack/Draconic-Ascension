@@ -109,6 +109,12 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     private final Set<BlockPos> loaded = new LinkedHashSet<>();
     private boolean loadedCatalyst = false;
     private int cooldown = 0;
+    /**
+     * M8: after a look for a recipe found none (no recipe, missing items, too few injectors, a hand-placed item), wait
+     * this long before the next look. Cleared when an input slot, the recipe lock, a setting or a neighbour changes.
+     */
+    private int backoff = 0;
+    static final int IDLE_BACKOFF = 100;
     private float ring, prevRing;
     private int lastComparator = -1;
 
@@ -121,6 +127,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         itemHandler.setStackValidator((slot, stack) -> slot < INPUT ? acceptsInput(stack) : slot == CAP_SLOT ? capacitorTier(stack) > 0 : true);
         itemHandler.setContentsChangeListener(slot -> {
             if (slot == CAP_SLOT) updateCapacity();
+            if (slot < INPUT) backoff = 0;
             setChanged();
         });
     }
@@ -212,6 +219,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         }
         powering.set(false);
         if (cooldown > 0) cooldown--;
+        if (backoff > 0) backoff--;
         if (!onInterval(10)) return;
         boolean finished = running.get() && !core.getOutputStack().isEmpty();
         if (!collect(core)) return;
@@ -228,7 +236,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
             setStatus(wait, -1);
             return;
         }
-        if (cooldown <= 0) tryStart(core);
+        if (cooldown <= 0 && backoff <= 0) tryStart(core);
     }
 
     /** Why the conductor may not start a craft right now (auto-craft, batch, redstone), or null. */
@@ -250,6 +258,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     public void onNeighborChange(BlockPos neighbor) {
         super.onNeighborChange(neighbor);
         if (level == null || level.isClientSide()) return;
+        backoff = 0;
         boolean now = level.hasNeighborSignal(worldPosition);
         if (now && !rsPowered.get() && redstoneMode.get() == RS_PULSE) pulses.set(Math.min(64, pulses.get() + 1));
         rsPowered.set(now);
@@ -411,6 +420,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
                 // Fusion needs every linked injector empty except the recipe's, so a hand-placed item blocks it.
                 BlockPos p = tile.getBlockPos();
                 setStatus(Component.translatable("fusion_conductor.draconicevolution.foreign", p.getX(), p.getY(), p.getZ()).withStyle(ChatFormatting.RED), -1);
+                backoff = IDLE_BACKOFF;
                 return;
             }
             free.add(tile);
@@ -461,6 +471,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
             return;
         }
         setStatus(reason != null ? reason : Component.translatable("fusion_conductor.draconicevolution.no_recipe").withStyle(ChatFormatting.GRAY), -1);
+        backoff = IDLE_BACKOFF;
     }
 
     private void load(TileFusionCraftingCore core, Plan plan) {
@@ -552,10 +563,12 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     /** Computer / API: start one craft now, even with auto-craft off or the redstone mode waiting. */
     public void requestCraft() {
         oneShot.set(Math.min(64, oneShot.get() + 1));
+        backoff = 0;
     }
 
     public void setLock(@Nullable Identifier rid) {
         recipeLock.set(rid != null && recipes(level).stream().anyMatch(h -> h.id().identifier().equals(rid)) ? rid : null);
+        backoff = 0;
     }
 
     public void setBatch(int v) {
@@ -573,6 +586,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         switch (id) {
             case 4 -> { // setting: byte which, byte value
                 int which = data.readByte(), v = data.readByte();
+                backoff = 0;
                 switch (which) {
                     case SET_POWER -> powerInjectors.set(v != 0);
                     case SET_AUTO -> autoCraft.set(v != 0);

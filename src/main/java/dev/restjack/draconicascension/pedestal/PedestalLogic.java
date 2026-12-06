@@ -46,7 +46,7 @@ public final class PedestalLogic {
                 10_000_000, 256_000, 256_000,
                 200, 4, 3, 1, 100,
                 true, 16, 10, false, 60,
-                true, true, TEAM, 0);
+                true, true, TEAM, 500);
     }
 
     public static int clamp(int v, int lo, int hi) {
@@ -315,6 +315,66 @@ public final class PedestalLogic {
         return respectClaims && claimedByOtherTeam || respectWards && foreignWardLock;
     }
 
+    /**
+     * M1 (Eli, 2026-12-04): whose rights the claim and ward check at the landing uses. A walker the pedestal lets in
+     * (both pedestals for a return portal) is checked with the pedestal owner's rights, so a friend on the access list
+     * may walk into the owner's claimed base; anyone else (and an unowned pedestal) is checked as themselves.
+     */
+    public static java.util.UUID rightsHolder(boolean allowed, java.util.UUID owner, java.util.UUID walker) {
+        return allowed && owner != null ? owner : walker;
+    }
+
+    /**
+     * Does a claim by {@code claimTeam} keep {@code subject} out? Not when it is the subject's own (personal or party)
+     * team, or when that team lists the subject as an FTB ally. An unclaimed chunk ({@code null}) never does.
+     */
+    public static boolean claimBlocks(java.util.UUID claimTeam, java.util.UUID subject, java.util.UUID subjectTeam, boolean subjectAllied) {
+        if (claimTeam == null) return false;
+        return !claimTeam.equals(subject) && !claimTeam.equals(subjectTeam) && !subjectAllied;
+    }
+
+    /**
+     * M1: may this walker go through a portal now? Needs this pedestal's access and no claim or ward lock at the
+     * landing ({@code blocked}, checked with {@link #rightsHolder}'s rights); a return portal also needs its origin
+     * pedestal loaded and that pedestal's access.
+     */
+    public static boolean mayWalk(boolean ret, boolean farMayUse, boolean originLoaded, boolean originMayUse, boolean blocked) {
+        if (!farMayUse || blocked) return false;
+        return !ret || originLoaded && originMayUse;
+    }
+
+    /** Audit L27: a broken pedestal's saved entry is kept this long, then dropped. */
+    public static final int PRUNE_DAYS = 90;
+
+    /** The break time to keep: a placed pedestal has none; an unplaced one from before 1.8.0 (0) gets {@code now}. */
+    public static long stampBroken(boolean placed, long brokenAt, long now) {
+        if (placed) return 0;
+        return brokenAt > 0 ? brokenAt : now;
+    }
+
+    /** Is this broken pedestal's entry old enough to drop? Never while placed or unstamped. */
+    public static boolean pruneBroken(boolean placed, long brokenAt, long now) {
+        return !placed && brokenAt > 0 && now - brokenAt > PRUNE_DAYS * 86_400_000L;
+    }
+
+    /** Audit L17: OP given back when a portal closes: all it paid while still loading, nothing once it opened. */
+    public static long closeRefund(boolean loading, long paid) {
+        return loading ? Math.max(0, paid) : 0;
+    }
+
+    /**
+     * Audit L17: the buffer as saved: what is stored plus what loading portals paid (they are gone after an unload or a
+     * restart, and their refund would land after the save). Never overflows.
+     */
+    public static long savedEnergy(long stored, long[] loadingPaid) {
+        long e = Math.max(0, stored);
+        for (long p : loadingPaid) {
+            if (p <= 0) continue;
+            e = e > Long.MAX_VALUE - p ? Long.MAX_VALUE : e + p;
+        }
+        return e;
+    }
+
     /** Redstone out of the pedestal: 15 while any portal is loading or open. */
     public static int redstone(boolean anyLoading, boolean anyOpen) {
         return anyLoading || anyOpen ? 15 : 0;
@@ -348,6 +408,28 @@ public final class PedestalLogic {
     }
 
     /** Can one more point be stored? {@code max} 0 = unlimited. */
+    // ------------------------------------------------------------------ chunk caps (audit M7)
+
+    /** Defaults for the config keys maxLoadedChunksServer and maxLoadedChunksPerPlayer (one full Chaotic pedestal: 10 portals at radius 1). */
+    public static final int MAX_CHUNKS_SERVER = 256, MAX_CHUNKS_PER_PLAYER = 90;
+
+    /** Chunks one portal ticket loads: (2r+1)^2, so radius 1 is 3x3 = 9. */
+    public static int chunksFor(int ticketRadius) {
+        int side = 2 * Math.max(0, ticketRadius) + 1;
+        return side * side;
+    }
+
+    /**
+     * May a new portal load {@code adding} more chunks? Null when it may, else "chunk_cap". {@code ownerNow} and
+     * {@code serverNow} count every ticket held now, lingering ones included. A cap of 0 means no cap.
+     */
+    public static String chunkCap(long ownerNow, long serverNow, int adding, int maxPerPlayer, int maxServer) {
+        if (adding <= 0) return null;
+        if (maxPerPlayer > 0 && ownerNow + adding > maxPerPlayer) return "chunk_cap";
+        if (maxServer > 0 && serverNow + adding > maxServer) return "chunk_cap";
+        return null;
+    }
+
     public static boolean roomForPoint(int count, int max) {
         return max <= 0 || count < max;
     }
@@ -381,6 +463,11 @@ public final class PedestalLogic {
             }
         }
         return null;
+    }
+
+    /** Audit L19: a landing (feet cell 0,0,0) is still good: feet and head open, a floor right below. */
+    public static boolean landingOk(Cells c) {
+        return c.open(0, 0, 0) && c.open(0, 1, 0) && c.floor(0, -1, 0);
     }
 
     /** Standing (or dropping at most maxFall) from feet cell (dx, dy, dz). */

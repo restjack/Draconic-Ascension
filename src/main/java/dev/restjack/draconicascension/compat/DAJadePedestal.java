@@ -64,9 +64,9 @@ final class DAJadePedestal {
                 tooltip.add(Component.translatable(k + "access", Component.translatable(k + "access." + PedestalLogic.ACCESS_KEYS[a]))
                         .withStyle(ChatFormatting.DARK_GRAY));
                 if (!t.getStringOr("owner", "").isEmpty())
-                    tooltip.add(Component.translatable(k + "owner", t.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
+                    tooltip.add(Component.translatable(k + "owner", JadeText.fit(t.getStringOr("owner", ""), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
                 if (!t.getStringOr("ch", "").isEmpty())
-                    tooltip.add(Component.translatable(k + "channel", t.getStringOr("ch", "")).withStyle(ChatFormatting.DARK_GRAY));
+                    tooltip.add(Component.translatable(k + "channel", JadeText.fit(t.getStringOr("ch", ""), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 

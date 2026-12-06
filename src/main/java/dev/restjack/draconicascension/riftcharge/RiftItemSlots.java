@@ -38,7 +38,8 @@ public final class RiftItemSlots {
 
     /** Channel -> item. Returns OP the item received (the engine applies its fee on the draw). */
     public static long charge(ItemStack item, UUID channel, RiftApi.Access access, long rate) {
-        if (item.isEmpty() || channel == null || rate <= 0 || !EnergyUtils.canReceiveEnergy(item)) return 0;
+        // one item only (audit L23): power put into a stack is put into every item of it
+        if (item.isEmpty() || item.getCount() != 1 || channel == null || rate <= 0 || !EnergyUtils.canReceiveEnergy(item)) return 0;
         long room = EnergyUtils.insertEnergy(item, rate, true);
         if (room <= 0) return 0;
         long got = RiftApi.channels().draw(channel, room, access, false);

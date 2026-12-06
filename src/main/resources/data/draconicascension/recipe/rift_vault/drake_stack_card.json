@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "riftVault"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IRI",
+    "HCH",
+    "IRI"
+  ],
+  "key": {
+    "I": "draconicevolution:draconium_ingot",
+    "R": "minecraft:redstone",
+    "H": "minecraft:chest",
+    "C": "draconicevolution:draconium_core"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_stack_card"
+  }
+}

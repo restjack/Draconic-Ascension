@@ -66,6 +66,7 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.grinder.client.GrinderShots",
             "dev.restjack.draconicascension.celestial.client.CelestialShots",
             "dev.restjack.draconicascension.gadget.client.SensorShots",
+            "dev.restjack.draconicascension.vault.client.VaultShots",
     };
     private static final int WARMUP = 30, PER_SHOT = 10, TAIL = 30, MARGIN = 4;
     private static boolean active, done;

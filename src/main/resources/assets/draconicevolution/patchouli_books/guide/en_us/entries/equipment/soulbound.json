@@ -16,7 +16,7 @@
     {
       "type": "patchouli:text",
       "title": "Cost",
-      "text": "Each time it keeps a piece it costs $(l)4,000,000 OP$() from that piece. A piece holding less drops as usual, and chat tells you. A cancelled death (Undying module, totem) costs nothing.$(br2)One per piece, one grid cell. With $(l)keepInventory$() on it does nothing.$(br2)Server config: $(l)draconicascension-soulbound.toml$()."
+      "text": "Each time it keeps a piece it costs $(l)4,000,000 OP$() from that piece. A piece holding less drops as usual, and chat tells you. A cancelled death (Undying module, totem) costs nothing; if another mod cancels it after Soulbound took the pieces, they come back at once.$(br2)One per piece, one grid cell. With $(l)keepInventory$() on it does nothing.$(br2)Server config: $(l)draconicascension-soulbound.toml$()."
     },
     {
       "type": "patchouli:crafting",

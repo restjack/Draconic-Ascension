@@ -103,6 +103,28 @@ public final class Soulbound {
         public static final Codec<Kept> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("slot").forGetter(Kept::slot),
                 ItemStack.CODEC.fieldOf("stack").forGetter(Kept::stack)).apply(i, Kept::new));
+
+        /**
+         * Audit L25: the saved list, read one entry at a time. An entry that no longer decodes (an item from a removed
+         * mod) is skipped with a warning instead of losing every kept piece.
+         */
+        public static final Codec<List<Kept>> LENIENT_LIST = new Codec<>() {
+            @Override
+            public <T> com.mojang.serialization.DataResult<com.mojang.datafixers.util.Pair<List<Kept>, T>> decode(com.mojang.serialization.DynamicOps<T> ops, T input) {
+                return ops.getList(input).map(entries -> {
+                    List<Kept> out = new ArrayList<>();
+                    entries.accept(e -> CODEC.parse(ops, e)
+                            .resultOrPartial(err -> dev.restjack.draconicascension.DraconicAscension.LOG.warn("Soulbound: skipped a kept piece that can't be read: {}", err))
+                            .ifPresent(out::add));
+                    return com.mojang.datafixers.util.Pair.of(List.copyOf(out), input);
+                });
+            }
+
+            @Override
+            public <T> com.mojang.serialization.DataResult<T> encode(List<Kept> list, com.mojang.serialization.DynamicOps<T> ops, T prefix) {
+                return CODEC.listOf().encode(list, ops, prefix);
+            }
+        };
     }
 
     /**
@@ -112,7 +134,7 @@ public final class Soulbound {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<List<Kept>>> KEPT = ATTACHMENTS.register("soulbound_kept",
             () -> AttachmentType.<List<Kept>>builder(() -> List.of())
-                    .serialize(Kept.CODEC.listOf().fieldOf("kept")).copyOnDeath().build());
+                    .serialize(Kept.LENIENT_LIST.fieldOf("kept")).copyOnDeath().build());
 
     public static void register(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, SPEC, MODID + "-soulbound.toml");
@@ -130,6 +152,11 @@ public final class Soulbound {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, Soulbound::onDeath);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, Soulbound::afterDeath);
         NeoForge.EVENT_BUS.addListener(Soulbound::onRespawn);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> checkCancelled(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> {
+            PAID.clear();
+            WATCH.clear();
+        });
     }
 
     /** True if this stack is module gear with a Soulbound module installed. */
@@ -196,17 +223,45 @@ public final class Soulbound {
     private static void afterDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         long[] paid = PAID.remove(player.getUUID());
-        if (paid == null || !event.isCanceled()) return;
+        if (paid == null) return;
+        if (!event.isCanceled()) {
+            WATCH.put(player.getUUID(), paid); // L25: something may still cancel it later (another LOWEST, a mixin)
+            return;
+        }
+        giveBack(player, paid);
+    }
+
+    /** Deaths we paid for that were not cancelled when our LOWEST listener ran: checked once at the end of the tick. */
+    private static final java.util.Map<java.util.UUID, long[]> WATCH = new java.util.HashMap<>();
+
+    /**
+     * Audit L25: a player who is still alive at the end of the tick did not die after all (the death was cancelled after
+     * our LOWEST listener): give the pieces back now instead of at a respawn that never comes. A real death leaves the
+     * player dead until the respawn packet, which is handled at the start of a later tick.
+     */
+    private static void checkCancelled(net.minecraft.server.MinecraftServer server) {
+        if (WATCH.isEmpty()) return;
+        for (var e : List.copyOf(WATCH.entrySet())) {
+            WATCH.remove(e.getKey());
+            ServerPlayer player = server.getPlayerList().getPlayer(e.getKey());
+            if (player == null || !player.isAlive() || player.isDeadOrDying() || player.getData(KEPT).isEmpty()) continue;
+            dev.restjack.draconicascension.DraconicAscension.LOG.info("Soulbound: {}'s death was cancelled late, kept pieces returned", player.getGameProfile().name());
+            giveBack(player, e.getValue());
+        }
+    }
+
+    /** The pieces this death took (the last paid.length entries) go back now, with their OP. */
+    private static void giveBack(ServerPlayer player, long[] paid) {
         List<Kept> kept = player.getData(KEPT);
         // the pieces taken by this death are the last paid.length entries; earlier ones (if any) wait for a respawn
-        int first = kept.size() - paid.length;
+        int off = kept.size() - paid.length, first = Math.max(0, off);
         for (int k = first; k < kept.size(); k++) {
             ItemStack s = kept.get(k).stack().copy();
             IOPStorage storage = EnergyUtils.getStorage(s);
-            if (storage != null && paid[k - first] > 0) storage.modifyEnergyStored(paid[k - first]);
+            if (storage != null && paid[k - off] > 0) storage.modifyEnergyStored(paid[k - off]);
             putBack(player, new Kept(kept.get(k).slot(), s));
         }
-        player.setData(KEPT, List.copyOf(kept.subList(0, Math.max(first, 0))));
+        player.setData(KEPT, List.copyOf(kept.subList(0, first)));
     }
 
     private static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {

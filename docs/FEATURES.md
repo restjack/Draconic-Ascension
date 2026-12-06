@@ -32,6 +32,22 @@ A feature is **100%** when all of this holds. It may be switched on at **80%** (
 
 Points 1-11 are the list above: **Y** seen in the repo, **N** missing, **?** can't be judged from the repo (needs an in-game check), **-** doesn't apply. Point 4 is split out in the next table. Point 8 shows the Jade part only; for items, which have no Jade line (`tablet`, `scythe`), it shows the names and tooltips, which `LangKeysTest` checks. Tested in game: the Solar Crystal (Eli, 2026-11-30); the Pedestal, Tablet, Mob Grinder, Compact Generator, Celestial Manipulator, Chaos Summoning Crystal, Drake gear and Scythes in the DA Test instance, then switched on at 80% (Eli, 2026-12-02); the Chaos Crop the same way, with Mystical Agradditions and AgriTech (Eli, 2026-12-02); the Chaos Crux and Chaos Feeder look and the Tablet icon, both final (Eli, 2026-12-03).
 
+Job 19, part 1, run 2a (2026-12-03) for `riftVault`: the storage, blocks, items, recipes and a plain screen. Point 1 is N (no renderer: the colours are not shown on the block yet; run 2b), 3 is N (placeholder art), 6 is Y (new block, no old worlds), 8 is Y (Jade lines, tooltips, `LangKeysTest`), 9 is Y (`OptionalModsTest`: Jade only in `DAJadeVault`, FTB only through `RiftTeams`). Left: the 2b screen (search, sort, fill, slot memory, crafting grid, whitelist screen), the renderer and sounds, quests, the wiki, every in-game check.
+
+Run 2b (2026-12-03): the full screen (search, sort, fill existing stacks, slot memory, no-sort slots, crafting 3x3, insert whitelist), the renderer, the item colour code, sounds, the kit burst, the remote-open shimmer hook and `VaultShots`. 45%: part 1 is built but nothing is tested in game yet, and parts 2 (Rift Tablet, Rift Terminal) and 3 (upgrades, quests, wiki) are not built. Point 1 is ? (the renderer and item model are there, untested in game), 3 is Y (Eli's approved look, 2026-12-03, `docs/jobs/19-vault-design.md`; the sounds are vanilla events behind DA names), 10 is ? (42 quads a vault, 8 more while open, body and inlays only past 24 blocks). Left: every in-game check, parts 2 and 3, quests, the wiki.
+
+Run 2c (2026-12-03), fixes from Eli's first in-game test of the 3f71685 jar: stacks x2 / x4 / x8 / x16 (Drake 7,680 items to Chaotic 184,320; the Drake vault must not hold less than the Draconium Chest it is made from from Wyvern up), a screen sized from the channel so every slot shows (15x4 to 18x10, scrolling only when the window doesn't fit), no cut-off text, the swirl drawn additively (it flickered), inlays truly full-bright (they were normal-shaded) with dark dyes lifted, the vault item's display transforms spelled out, Jade's channel size apart from the fill, and "<1%". Still 45%: nothing of 2c is tested in game yet. Point 1 stays ? (renderer fixes untested), 8 is Y (Jade wording), 10 is ? (4 swirl quads now, not 8; up to 180 slot elements on the screen).
+
+Run 2d (2026-12-04), the 13 fixes from the hub's audit of 4957612 (`docs/jobs/19-audit-fixes.md`): a vault slot hands its menu one stack and writes in-place changes back through the channel's rules (the bundle dupe and loss), refused items go back to the player, no new stack per slot per tick, one normal stack per shift-click, slot memories in the data budget, Export off by default on Personal and Team vaults, unencodable items kept, the item data fixer on load, corrupt slot indexes capped, server-only unload, a steady look clock, whitelist by item, and no leaked viewer count. Unit-tested in the pure model (`VaultSlotCacheTest` replays vanilla's bundle click order); no GameTest. Still 45%: none of it is tested in game, and parts 2 and 3 are not built. Point 6 stays Y (channel files go to version 3 and still read 1 and 2; old whitelists lose their components on read).
+
+Run 2e (2026-12-05), Eli's "hide the extra information" toggle: a 7th button "i" under the vault screen's buttons hides the channel box (the screen is 148 px narrower; hover "i" to read the same lines), remembered per player in a new CLIENT config (`draconicascension-vault-client.toml`, `riftVault.showInfo`, default shown). The layout is now a pure, unit-tested `VaultLayout` (every tier and slot count, both states, no overlaps). Still 45%: untested in game. Point 8 stays Y (`LangKeysTest`, plus the new keys in `VaultLayoutTest`).
+
+Run 2f (2026-12-05), the screen and settings redesign (`docs/jobs/19-run-2f-2g.md`): the "Forged" skin from our own `tools/make_vault_gui.py` textures, no info panel (the 2e "i" toggle and `showInfo` are gone; the client config keeps the new Screen switches, the sort order, the last 5 searches and the locked slots), a title with the channel name and the tier, a fill bar, who's viewing, a search box synced with JEI, 6 buttons (Settings, Sort with 6 orders, Fill, Deposit, Restock, Pin), pop-up hints or a status line, the survival-style player area (armour, offhand), Ctrl+Shift-click, the wheel's one item, Alt-click locks, and a settings page of cards (Channel, Screen, Automation with an isometric vault, Filter, Vaults on this channel with Ping, Copy / Paste / Reset). Data: sides saved relative to the latch, the export switch removed (new Team and Personal vaults start on In), the whitelist became an Allow / Block filter with tag and mod chips, no-sort marks became pins that pipes skip; old saves migrate. GameTests: pipe vs pin, tag filter. Still 45%: none of it is tested in game. Point 6 stays Y (old sides, export and whitelist migrate on read; `VaultSidesTest`), 8 is Y (`VaultClientBitsTest` checks the screen's keys).
+
+Run 2g (2026-12-05), per-tier channels, upgrade cards and double vaults (`docs/jobs/19-run-2f-2g.md`): the key carries the tier (index version 2 migrates; lower-tier vaults on a grown channel join their own, empty, tier), cards in the channel file (version 4): Drake / Wyvern / Draconic / Chaotic Stack (4 / 16 / 64 / 1,024 stacks a slot, one stack without a card), Void (Always / Only when full, tray, day count), Compacting (`#c:ingots` / `#c:gems` that craft back) and Push / Pull (Rift channel or cable power per vault); kits and fusion move items and cards up a tier after a confirm; double vaults (twice the slots, scrolling past 10 rows); 7 card recipes behind `riftVault`. Unit tests for keys, migration, cards, void, upgrade and push/pull; GameTests for both void modes, the kit move and push/pull with and without power. Still 45%: none of it is tested in game. Point 6 is Y (index v1 to v2 and channel files v3 to v4 read on load, free stack card for non-Public channels over one stack; `VaultMigrationTest`).
+
+Screen redesign (2026-12-05, `fix/vault-forged-look` merged into `feat/rift-vault`): the blocks are Drake / Wyvern / Draconic / Chaotic Vault (the ids keep `rift_vault`), a Sophisticated Storage style screen (title-only header, the grid, the player 3x9 and hotbar centred on a lower panel with the crafting 3x3 to the right, no armour, offhand or player model), the buttons in a side tab (Settings, Sort, Fill, Deposit, Restock, Pin, Search; Search opens a field in the header), a restyled settings page that starts with a Storage card (the fill bar and the stack card), colours picked from a palette and sent in one re-key with Apply / Undo, the Upgrade cards on the settings page (no left tab, Eli), and no "who's viewing" heads. Every window fits 960 x 540, doubles included (`VaultLayoutTest`). Still 45%: none of it is tested in game.
+
 Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 is Y because there has been no public release yet, so there are no old worlds to load (Eli). Point 9 is Y from `OptionalModsTest` and `SoftDependencyTest`. What is left is in-game checks, at roughly 2-3% each, and the wiki (point 4, owned by the hub): `chaosCrop` 90 (left: 1, 10, wiki), `pedestal`, `tablet` and `scythe` 85 (left: 1, 2, 5, 7, 10, wiki). The check list is in `docs/jobs/17-plan.md`.
 
 | Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
@@ -57,6 +73,7 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `tablet` | `tablet/`: Draconic Tablets | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades | on | 80 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
 | `scythe` | `scythe/`: Draconic Scythes | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
+| `riftVault` | `rift_vault/`: Vaults (Drake to Chaotic), Rift Colour Keys, Upgrade Kits | off | 45 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | N |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
 
@@ -85,5 +102,109 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 | `tablet` | Y | Y | Y | ? |
 | `drakeGear` | Y | Y | Y | ? |
 | `scythe` | Y | Y | Y | ? |
+| `riftVault` | Y (short) | N | Y | ? |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests (Wyvern, Draconic and Chaotic injector kits, Wyvern Soulbound) are invisible until the feature goes on.
+
+## Behaviour notes (1.8.0)
+
+Rule changes that players or server owners will notice (job 21 audit fixes):
+
+- **`gadgets`, Rift Magnet claims:** the per-magnet "Respect claims and wards" switch is gone. The server key `respectClaims` in
+  `[riftMagnet]` of `config/draconicascension-gadgets.toml` (was `allowRespectClaims`) decides for every magnet: when it is `true` (the default), a
+  magnet leaves items and XP alone in another team's FTB Chunks claim or an active foreign Ward Crystal area. A magnet with
+  no owner (placed by a machine and never edited) leaves every claimed or warded chunk alone. The screen shows the rule
+  in its status box. Old magnets' saved switch is ignored.
+- **`pedestal`, return portals:** a return portal (opened on the far pedestal when a pedestal sends someone there) now
+  also needs the origin pedestal's access: walking back through it is refused unless that pedestal lets you use it and
+  is loaded. Every walker through any portal is also checked against claims and ward teleport locks at the landing
+  when they go through, not only the player who opened it. A player the pedestal lets in (both pedestals, for a return
+  portal) is checked with the pedestal owner's rights (Eli, run 4b): the owner's team and FTB allies, so a friend on the
+  access list may walk into the owner's claimed base. A player the pedestal doesn't allow is refused; mobs use the
+  opener's rights. Opening a portal uses the owner's rights the same way.
+- **`chaosCrop`:** other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer, copied
+  AgriTech crops) are removed after recipes load; each removal is logged.
+- **`rift`, channel stores:** a Compact Energy Core with "Channel storage" on now has a place and a tier like a
+  crystal (Wyvern, Draconic or Chaotic core = that Rift tier, no Dimensional upgrade). Power into it and out of it
+  follows the same reach and cross-dimension rules as between two crystals: a Wyvern core reaches 2,000 blocks in its
+  own dimension, a Draconic core its whole dimension, a Chaotic core any dimension (to an end that may cross too). Each
+  leg pays that pair's fee (distance, dimension, tiers); filling a core now costs a fee too, and drawing from it pays the
+  pair's fee instead of the flat base fee. A core out of reach of everything just sits idle. The same rules apply when
+  another mod draws through the Rift API.
+- **`guardianRespawn`, cooldown:** a summoning ritual at one of Draconic's island grid points (an island DA never saw
+  broken) needs a real Chaos Island there: End Stone in at least 12 of 81 columns sampled within 32 blocks of the
+  centre, down to 60 blocks below it. Empty grid points are refused (logged as "Chaos Guardian respawn refused").
+  An island whose Chaos Crystal is gone but was never recorded is recorded the first time a ritual looks at it and
+  starts its cooldown (`cooldownHours`, 24 by default) then. A finished ritual also starts the clock, so a crystal
+  that disappears without a break or explosion still leaves the island on cooldown.
+- **`pedestal` and `tablet`, chunk cap:** portals load the chunks around their destination (`ticketRadius`, 3x3 by
+  default) while they load, stay open and linger. New keys in `[pedestal.loading]` of
+  `config/draconicascension-pedestal.toml`: `maxLoadedChunksServer` (256) and `maxLoadedChunksPerPlayer` (90, so 10
+  portals at radius 1: one full Chaotic pedestal), 0 = no cap. A pedestal portal counts for the player who opened it, or the pedestal's owner
+  (computers); a tablet portal for its holder. Held-open portals and the linger after a close count. Opening one more
+  portal over either cap is refused with "Too many chunks loaded by portals" (computers get `chunk_cap`); the refusal is
+  logged.
+- **Client, distance detail (run 3):** far block models draw less. Past 40 blocks: Field Crystal power arcs, Fusion
+  Conductor arcs and injector beams, and Rift beams (a link beam stays while any part of it is within 40 blocks). Past
+  32 blocks: the Compact Energy Core's swirl shell (the inner orb and rings stay). Past 64 blocks: the Crystal Catalyst's
+  crystal and map (its world overlay keeps its 160 block range). Closer than that everything looks as before.
+- **`fieldCrystal`, arcs:** with more than 32 machines in range, the 32 nearest the crystal get arcs (before: none).
+- **`catalyst`, overlay:** above 4,000 fixed lines (links, rings, machine boxes), only the 4,000 nearest the player are
+  drawn, picked again after moving 8 blocks, with an action-bar note "showing the nearest 4,000 of N lines" once when
+  that starts. Flow dashes far from the player are left out with them.
+- **`rift`, moving a crystal between channels (run 4a):** joining, creating and leaving a channel from a Rift block's
+  screen now needs the block's owner or their team (or an op). A channel manager can still change the block's settings
+  and switch members on and off from the network page, but no longer takes someone else's crystal off its channel; the
+  screen says "Only the owner or their team may move this block to another channel".
+- **Who sees what (run 4a):** the owner, their team or an op see a block's full data; anyone else sees its status and
+  counts only.
+  - Crystal Catalyst: a stranger gets the totals, the crystal, machine and warning counts and the redstone state; no
+    positions, block names or owner, and no world overlay. The lists say "Only the owner's team sees the crystals and
+    machines".
+  - Rift Charger: the paired Link Cards (player names and codes) are listed only for the owner's team; others see how
+    many there are. The cards and the owner are no longer in the block's sync to every nearby client.
+  - Rift network page: the 60-second flow graph goes only to players who may view the channel.
+- **`rift`, chunk loading on a Drake crystal (run 4a):** switching chunk loading on is refused when the crystal's buffer
+  can't hold one second of the cost (`chunkLoadCost` x 20, 100,000 OP by default; a Drake holds 8,192), with "This
+  crystal can't pay for chunk loading ...". Switching it off always works.
+- **`rift`, channel roles (run 4a):** a channel lists at most 256 players with a role; adding one more says "This channel
+  already lists 256 players". Players already listed can still be changed or removed.
+- **`ward`, claims (run 4a):** with `respectClaims` on, a chunk another team claims after it was warded leaves the ward
+  (and its chunk loading) within 30 seconds, and on the first second after the crystal loads. The crystal's own chunk
+  stays. Each drop is logged.
+- **`ward`, own-chunk ticket (run 4a):** a ward with chunk loading on keeps its own chunk loaded for 10 minutes after it
+  goes DOWN (no power) or OFF (redstone), so cable power or a signal can bring it back. After that the ticket goes, and
+  the chunk unloads like any other; the ward takes it again once it is running.
+- **Screens (run 4a):** screen reads are limited per player: a screen refresh at most every 5 ticks per block, the Ward
+  Crystal map every 40 ticks (2 s). A map asked for sooner is answered as a plain refresh, so reopening the map within 2 s
+  shows it on the next 10-second map refresh.
+- **Rift API `feed` (run 4a):** power fed into a channel through the API (the Rift Crystal and Charger battery slots
+  with `slotDirect`, other mods) reaches only members and Compact Cores in range of the feeder, and each pair pays its
+  fee, like a crystal sending it.
+- **Compact Generator and Mob Grinder owner (run 4b):** the player who places one owns it (saved with the block, not
+  on its item). Only the owner, their team or an op may change the generator's mode, the grinder's zone, area, item and
+  XP toggles and its mob filter, either one's redstone switch, or take or store grinder XP. Anyone else gets "Only
+  <owner>'s team can change this machine". One placed by a machine, or from before 1.8.0, belongs to the first player who
+  changes a setting. The fuel, weapon and charge slots are unchanged.
+- **Dismantle (run 4b):** sneak + right-click with a wrench no longer picks up blocks that can't be broken (a pedestal's
+  portal) or blocks out of reach. A Fusion Conductor picked up this way now keeps its stored OP on the item, as when
+  broken by hand.
+- **`pedestal`, refunds and landings (run 4b):** closing a portal before its far side was ready (the Close button, a
+  lost portal block) gives back all the OP it took. A pedestal whose chunk unloads, or a server that stops, while a
+  portal is loading saves that OP back into its buffer. A right-click with a powered tool, weapon or armour no longer
+  puts it in the capacitor slot (the same rule as the Power page button). The landing is checked for claims and ward
+  locks where the player actually lands, not only at the point; and when someone walks through a portal held open, the
+  landing is checked again (still a floor and room): if it was built over, the nearest safe place is used, and with none
+  left the portal closes with "The landing was built over ...".
+- **Soulbound (run 4b):** if another mod cancels a death after Soulbound took the pieces, they come back (with their
+  OP) at the end of that tick instead of waiting for a respawn that never comes. A saved kept piece that can no longer be
+  read (an item from a removed mod) is skipped with a log warning; the others still come back.
+- **`pedestal`, saved data (run 4b):** a pedestal holds at most 500 points by default (`maxPoints` in `[pedestal]`, was
+  0 = unlimited; existing lists over 500 keep their points but can't add more). The saved list of a pedestal that was
+  broken and not placed again is forgotten after 90 days (its item then starts empty); pedestals broken before 1.8.0
+  count from the first start on 1.8.0. The tablet's point limit is unchanged.
+- **Pack installer opt-in (run 4b):** the installer (quest chapters into `config/ftbquests/`, Draconic's
+  `chaosIslandSeparation` = 2000, renaming our old KubeJS scripts) runs only with `packInstaller = true` in
+  `config/draconicascension-startup.toml` (default `false`). Our pack ships the file with `true`; an instance set up by
+  the pack before 1.8.0 (it has `config/draconicascension/backup/` or our quest chapter, and no startup file) gets it
+  written with `true` once at start.

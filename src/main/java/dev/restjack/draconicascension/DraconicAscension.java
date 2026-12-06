@@ -33,9 +33,12 @@ public final class DraconicAscension {
     public DraconicAscension(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         Config.register(modBus);
+        Installer.setup(container, FMLPaths.GAMEDIR.get(), FMLPaths.CONFIGDIR.get()); // audit L33: packInstaller
         Installer.run(FMLPaths.GAMEDIR.get());
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> Installer.applyDraconicRuntime());
         Retrogen.register(NeoForge.EVENT_BUS);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> NetRate.SERVER.forget(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> NetRate.SERVER.clear()); // screen read limits (audit L7)
         dev.restjack.draconicascension.fieldcrystal.FieldCrystals.register(modBus);
         dev.restjack.draconicascension.catalyst.Catalyst.register(modBus);
         dev.restjack.draconicascension.ward.WardCrystals.register(modBus); // Ward Crystal (1.2.0)
@@ -59,6 +62,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
         dev.restjack.draconicascension.grinder.MobGrinders.register(modBus, container); // Mob Grinder tiers (job 12)
         dev.restjack.draconicascension.pedestal.Pedestals.register(modBus, container); // Advanced Dislocator Pedestal
+        dev.restjack.draconicascension.vault.RiftVaults.register(modBus, container); // Rift Vault (job 19)
         dev.restjack.draconicascension.tablet.Tablets.register(modBus); // Draconic Tablet (job 07)
         TuningSync.register(modBus); // the server's pedestal, tablet and chaos crop numbers for tooltips (job 17)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
@@ -76,6 +80,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.drakegear.client.DrakeGearClient.register(modBus); // Drake gear models
             dev.restjack.draconicascension.pedestal.client.PedestalClient.register(modBus); // pedestal renderer + screen
             dev.restjack.draconicascension.tablet.client.TabletClient.register(modBus); // tablet keys, screens, wheel
+            dev.restjack.draconicascension.vault.client.VaultClient.register(modBus); // Rift Vault screen + confirm (job 19)
             dev.restjack.draconicascension.picture.client.PictureClient.register(modBus); // point pictures (job 08)
             if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
                 dev.restjack.draconicascension.chaoscrop.client.CropTooltips.register(); // Chaos Seeds / Essence hints (job 17)

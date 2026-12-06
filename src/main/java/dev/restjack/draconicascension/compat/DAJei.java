@@ -14,6 +14,7 @@ import mezz.jei.api.recipe.types.IRecipeHolderType;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import mezz.jei.api.registration.ISubtypeRegistration;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -24,7 +25,10 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 
 import java.util.Optional;
 
-/** JEI: the "+" on a fusion recipe sets the Fusion Conductor's recipe lock (moves no items), plus an info page per item family. */
+/**
+ * JEI: the "+" on a fusion recipe sets the Fusion Conductor's recipe lock (moves no items), plus an info page per item
+ * family. Run 2f: JEI drags onto the Rift Vault's filter and its search syncs with the vault's ({@link DAJeiVault}).
+ */
 @JeiPlugin
 public class DAJei implements IModPlugin {
     static final IRecipeHolderType<IFusionRecipe> FUSION = com.brandon3055.draconicevolution.integration.jei.DEJeiPlugin.FUSION;
@@ -51,6 +55,30 @@ public class DAJei implements IModPlugin {
                 return null;
             }
         }, FUSION);
+    }
+
+    /** Rift Vault (run 2f): JEI drags onto the filter boxes. */
+    @Override
+    public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration) {
+        DAJeiVault.registerGuiHandlers(registration);
+    }
+
+    /** Rift Vault (run 2f): the vault's search and JEI's follow each other. */
+    @Override
+    public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime runtime) {
+        DAJeiVault.runtime(runtime);
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        DAJeiVault.runtimeGone();
+    }
+
+    /** The Rift Colour Key's 16 colours are one item with a colour component: show each as its own entry. */
+    @Override
+    public void registerItemSubtypes(ISubtypeRegistration registration) {
+        registration.registerSubtypeInterpreter(dev.restjack.draconicascension.vault.RiftVaults.COLOUR_KEY.get(),
+                (stack, ctx) -> dev.restjack.draconicascension.vault.ColourKeyItem.colourOf(stack));
     }
 
     @Override

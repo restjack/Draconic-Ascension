@@ -1,15 +1,12 @@
 package dev.restjack.draconicascension.fieldcrystal;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import net.minecraft.core.BlockPos;
+import dev.restjack.draconicascension.JsonNet;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
@@ -43,17 +40,12 @@ public final class FieldNet {
         registrar.playToClient(Down.TYPE, Down.CODEC); // client handler: FieldCrystalClient (RegisterClientPayloadHandlersEvent)
         registrar.playToServer(Up.TYPE, Up.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
-            try {
-                JsonObject msg = JsonParser.parseString(payload.json()).getAsJsonObject();
-                BlockPos pos = new BlockPos(msg.get("x").getAsInt(), msg.get("y").getAsInt(), msg.get("z").getAsInt());
-                var level = player.level();
-                if (!level.isLoaded(pos) || player.distanceToSqr(pos.getCenter()) > REACH_SQ) return;
-                if (!(level.getBlockEntity(pos) instanceof FieldCrystalTile tile)) return;
-                tile.action(player, msg);
-                if (player.connection.hasChannel(Down.TYPE)) PacketDistributor.sendToPlayer(player, new Down(tile.screenState(player).toString()));
-            } catch (Exception e) {
-                dev.restjack.draconicascension.NetLog.bad("Field Crystal action", player, payload.json(), e);
-            }
+            JsonNet.up(player, payload.json(), "Field Crystal action", REACH_SQ, (p, msg, pos, a) -> {
+                if (!(p.level().getBlockEntity(pos) instanceof FieldCrystalTile tile)) return;
+                if (a.equals("get") && !JsonNet.getAllowed(p, "field_get", pos)) return; // audit L7
+                tile.action(p, msg);
+                JsonNet.send(p, new Down(tile.screenState(p).toString()));
+            });
         });
     }
 }

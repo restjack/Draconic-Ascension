@@ -86,7 +86,7 @@ class RiftLogicTest {
     void priorityServesHighestFirst() {
         List<Source> src = List.of(new Source(1, at("o", 0, DRACONIC), 1_000));
         List<Sink> snk = List.of(new Sink(2, at("o", 0, DRACONIC), 800, 1, false, 0), new Sink(3, at("o", 0, DRACONIC), 800, 5, false, 0));
-        Plan p = plan(src, snk, BAL_PRIORITY, 0, 0, 0, F, 2.0);
+        Plan p = plan(src, snk, BAL_PRIORITY, 0, List.of(), F);
         assertEquals(800, p.received()[1], "priority 5 filled");
         assertTrue(p.received()[0] > 0 && p.received()[0] < 800, "priority 1 gets what is left");
         assertEquals(1_000, p.totalTaken(), "the source is used up");
@@ -97,7 +97,7 @@ class RiftLogicTest {
     void overflowOnlyGetsLeftovers() {
         List<Source> src = List.of(new Source(1, at("o", 0, DRACONIC), 1_000));
         List<Sink> snk = List.of(new Sink(2, at("o", 0, DRACONIC), 500, 0, true, 0), new Sink(3, at("o", 0, DRACONIC), 500, 0, false, 0));
-        Plan p = plan(src, snk, BAL_PRIORITY, 0, 0, 0, F, 2.0);
+        Plan p = plan(src, snk, BAL_PRIORITY, 0, List.of(), F);
         assertEquals(500, p.received()[1]);
         assertTrue(p.received()[0] > 0 && p.received()[0] < 500, "overflow gets the rest");
         assertConserved(src, p, 0);
@@ -107,9 +107,9 @@ class RiftLogicTest {
     void evenSplitsAndLowestFirst() {
         List<Source> src = List.of(new Source(1, at("o", 0, DRACONIC), 1_020));
         List<Sink> snk = List.of(new Sink(2, at("o", 0, DRACONIC), 10_000, 0, false, 0.9), new Sink(3, at("o", 0, DRACONIC), 10_000, 0, false, 0.1));
-        Plan even = plan(src, snk, BAL_EVEN, 0, 0, 0, F, 2.0);
+        Plan even = plan(src, snk, BAL_EVEN, 0, List.of(), F);
         assertTrue(Math.abs(even.received()[0] - even.received()[1]) <= 30, "even: " + even.received()[0] + " / " + even.received()[1]);
-        Plan low = plan(src, snk, BAL_LOWEST, 0, 0, 0, F, 2.0);
+        Plan low = plan(src, snk, BAL_LOWEST, 0, List.of(), F);
         assertEquals(0, low.received()[0]);
         assertTrue(low.received()[1] > 900, "lowest % first");
         assertConserved(src, even, 0);
@@ -120,41 +120,134 @@ class RiftLogicTest {
     void roundRobinRotates() {
         List<Source> src = List.of(new Source(1, at("o", 0, DRACONIC), 110));
         List<Sink> snk = List.of(new Sink(2, at("o", 0, DRACONIC), 100, 0, false, 0), new Sink(3, at("o", 0, DRACONIC), 100, 0, false, 0));
-        assertEquals(100, plan(src, snk, BAL_RR, 0, 0, 0, F, 2.0).received()[0]);
-        assertEquals(100, plan(src, snk, BAL_RR, 1, 0, 0, F, 2.0).received()[1]);
+        assertEquals(100, plan(src, snk, BAL_RR, 0, List.of(), F).received()[0]);
+        assertEquals(100, plan(src, snk, BAL_RR, 1, List.of(), F).received()[1]);
     }
 
     @Test
     void neverSendsToItselfAndRespectsReach() {
         List<Source> src = List.of(new Source(7, at("o", 0, WYVERN), 1_000));
         List<Sink> self = List.of(new Sink(7, at("o", 0, WYVERN), 1_000, 0, false, 0));
-        assertEquals(0, plan(src, self, BAL_PRIORITY, 0, 0, 0, F, 2.0).totalNet());
+        assertEquals(0, plan(src, self, BAL_PRIORITY, 0, List.of(), F).totalNet());
         List<Sink> far = List.of(new Sink(8, at("o", 9_000, WYVERN), 1_000, 0, false, 0));
-        assertEquals(0, plan(src, far, BAL_PRIORITY, 0, 0, 0, F, 2.0).totalNet());
+        assertEquals(0, plan(src, far, BAL_PRIORITY, 0, List.of(), F).totalNet());
     }
 
     @Test
     void inputsDrainEvenly() {
         List<Source> src = List.of(new Source(1, at("o", 0, DRACONIC), 1_000), new Source(2, at("o", 0, DRACONIC), 1_000));
         List<Sink> snk = List.of(new Sink(3, at("o", 0, DRACONIC), 1_000, 0, false, 0));
-        Plan p = plan(src, snk, BAL_PRIORITY, 0, 0, 0, F, 2.0);
+        Plan p = plan(src, snk, BAL_PRIORITY, 0, List.of(), F);
         assertTrue(Math.abs(p.taken()[0] - p.taken()[1]) <= 20, p.taken()[0] + " vs " + p.taken()[1]);
         assertConserved(src, p, 0);
+    }
+
+    private static Store store(int id, End at, long have, long room) {
+        return new Store(id, at, have, room);
     }
 
     @Test
     void storeFillsFromSurplusAndCoversShortfall() {
         List<Source> src = List.of(new Source(1, at("o", 0, DRACONIC), 1_000));
-        Plan fill = plan(src, List.of(), BAL_PRIORITY, 0, 0, 600, F, 2.0);
+        End core = at("o", 0, DRACONIC);
+        double pct = F.pct(src.get(0).end(), core);
+        Plan fill = plan(src, List.of(), BAL_PRIORITY, 0, List.of(store(0, core, 0, 600)), F);
         assertEquals(600, fill.toStore());
-        assertEquals(600, fill.taken()[0]);
+        assertEquals(600 + feeOf(fill.taken()[0], pct, 0, FEE_PERCENT), fill.taken()[0], "the fill leg pays the pair's fee (M3)");
+        assertConserved(src, fill, 0);
         // no crystal source: the store feeds the sink, after crystals ran dry
         List<Sink> snk = List.of(new Sink(3, at("o", 0, DRACONIC), 500, 0, false, 0));
-        Plan cover = plan(List.of(), snk, BAL_PRIORITY, 0, 10_000, 0, F, 2.0);
+        Plan cover = plan(List.of(), snk, BAL_PRIORITY, 0, List.of(store(0, core, 10_000, 0)), F);
         assertEquals(500, cover.received()[0]);
-        assertEquals(500 + feeOf(cover.fromStore(), 2.0, 0, FEE_PERCENT), cover.fromStore());
-        Plan both = plan(src, snk, BAL_PRIORITY, 0, 10_000, 0, F, 2.0);
+        assertEquals(500 + feeOf(cover.fromStore(), F.pct(core, snk.get(0).end()), 0, FEE_PERCENT), cover.fromStore());
+        Plan both = plan(src, snk, BAL_PRIORITY, 0, List.of(store(0, core, 10_000, 0)), F);
         assertEquals(0, both.fromStore(), "crystal power is used before the store");
+    }
+
+    /** M3: a store has a place and a tier. Reach and the cross-dimension rule apply to both legs. */
+    @Test
+    void storeFollowsReach() {
+        List<Sink> snk = List.of(new Sink(3, at("o", 0, WYVERN), 500, 0, false, 0));
+        // a Wyvern core 3,000 blocks away is out of reach (2,000), both ways
+        Plan far = plan(List.of(), snk, BAL_PRIORITY, 0, List.of(store(0, at("o", 3_000, WYVERN), 10_000, 10_000)), F);
+        assertEquals(0, far.totalNet());
+        assertEquals(0, far.fromStore());
+        List<Source> src = List.of(new Source(1, at("o", 0, WYVERN), 1_000));
+        Plan farFill = plan(src, List.of(), BAL_PRIORITY, 0, List.of(store(0, at("o", 3_000, WYVERN), 0, 10_000)), F);
+        assertEquals(0, farFill.toStore());
+        assertEquals(0, farFill.taken()[0]);
+        // within 2,000 it works
+        Plan near = plan(List.of(), snk, BAL_PRIORITY, 0, List.of(store(0, at("o", 1_500, WYVERN), 10_000, 0)), F);
+        assertEquals(500, near.received()[0]);
+        // two stores: only the reachable one gives, the other keeps its power
+        Plan two = plan(List.of(), snk, BAL_PRIORITY, 0,
+                List.of(store(0, at("o", 3_000, WYVERN), 10_000, 0), store(1, at("o", 100, WYVERN), 10_000, 0)), F);
+        assertEquals(500, two.received()[0]);
+        assertEquals(0, two.storeOut()[0]);
+        assertTrue(two.storeOut()[1] > 500);
+        assertTrue(two.moves().stream().allMatch(m -> m.fromStore() == 1));
+        // and a source fills only the store it reaches
+        Plan fillTwo = plan(src, List.of(), BAL_PRIORITY, 0,
+                List.of(store(0, at("o", 3_000, WYVERN), 0, 10_000), store(1, at("o", 100, WYVERN), 0, 10_000)), F);
+        assertEquals(0, fillTwo.storeIn()[0]);
+        assertTrue(fillTwo.storeIn()[1] > 900);
+        assertConserved(src, fillTwo, 0);
+    }
+
+    /** M3: a store in another dimension needs a tier (or end) that may cross, like a crystal. */
+    @Test
+    void storeCrossDimensionRule() {
+        List<Sink> wyv = List.of(new Sink(3, at("o", 0, WYVERN), 500, 0, false, 0));
+        List<Sink> cha = List.of(new Sink(3, at("o", 0, CHAOTIC), 500, 0, false, 0));
+        // Wyvern and Draconic cores stay in their dimension
+        assertEquals(0, plan(List.of(), cha, BAL_PRIORITY, 0, List.of(store(0, at("n", 0, DRACONIC), 10_000, 0)), F).totalNet());
+        // a Chaotic core crosses, but only to an end that may cross too
+        assertEquals(0, plan(List.of(), wyv, BAL_PRIORITY, 0, List.of(store(0, at("n", 0, CHAOTIC), 10_000, 0)), F).totalNet());
+        Plan p = plan(List.of(), cha, BAL_PRIORITY, 0, List.of(store(0, at("n", 0, CHAOTIC), 10_000, 0)), F);
+        assertEquals(500, p.received()[0]);
+        List<Sink> wyvUp = List.of(new Sink(3, up("o", 0, WYVERN), 500, 0, false, 0));
+        assertEquals(500, plan(List.of(), wyvUp, BAL_PRIORITY, 0, List.of(store(0, at("n", 0, CHAOTIC), 10_000, 0)), F).totalNet(),
+                "the Dimensional upgrade lets the crystal end cross");
+        // filling across dimensions follows the same rule
+        List<Source> src = List.of(new Source(1, at("o", 0, CHAOTIC), 1_000));
+        assertTrue(plan(src, List.of(), BAL_PRIORITY, 0, List.of(store(0, at("n", 0, CHAOTIC), 0, 500)), F).toStore() > 0);
+        assertEquals(0, plan(src, List.of(), BAL_PRIORITY, 0, List.of(store(0, at("n", 0, DRACONIC), 0, 500)), F).toStore());
+    }
+
+    /** M3: store power pays the pair's fee (distance, cross-dimension, tiers), not a flat base fee. */
+    @Test
+    void storePaysPairFee() {
+        List<Sink> snk = List.of(new Sink(3, at("o", 0, CHAOTIC), 10_000, 0, false, 0));
+        End near = at("o", 0, CHAOTIC), far = at("o", 5_000, CHAOTIC), other = at("n", 0, CHAOTIC);
+        Plan a = plan(List.of(), snk, BAL_PRIORITY, 0, List.of(store(0, near, 1_000_000, 0)), F);
+        Plan b = plan(List.of(), snk, BAL_PRIORITY, 0, List.of(store(0, far, 1_000_000, 0)), F);
+        Plan c = plan(List.of(), snk, BAL_PRIORITY, 0, List.of(store(0, other, 1_000_000, 0)), F);
+        assertEquals(feeOf(a.fromStore(), F.pct(near, snk.get(0).end()), 0, FEE_PERCENT), a.fees());
+        assertEquals(feeOf(c.fromStore(), F.pct(other, snk.get(0).end()), 0, FEE_PERCENT), c.fees());
+        assertTrue(a.fees() < b.fees(), "distance costs more");
+        assertTrue(b.fees() < c.fees(), "crossing costs the most");
+        // a Creative core pays nothing
+        assertEquals(0, plan(List.of(), snk, BAL_PRIORITY, 0, List.of(store(0, at("n", 0, CREATIVE), 1_000_000, 0)), F).fees());
+        // flat model: the cross amount per move
+        Fees flat = fees(flat(), false);
+        Plan d = plan(List.of(), snk, BAL_PRIORITY, 0, List.of(store(0, other, 1_000_000, 0)), flat);
+        assertEquals(T.flatCross() * d.moves().size(), d.fees());
+    }
+
+    /** M3: crystal-to-crystal plans are the same with or without an unreachable store on the channel. */
+    @Test
+    void storeLeavesCrystalPlansAlone() {
+        List<Source> src = List.of(new Source(1, at("o", 0, DRACONIC), 1_000), new Source(2, at("o", 50, DRACONIC), 700));
+        List<Sink> snk = List.of(new Sink(3, at("o", 10, DRACONIC), 800, 1, false, 0), new Sink(4, at("o", 20, DRACONIC), 600, 5, false, 0));
+        for (int bal = 0; bal < 4; bal++) {
+            Plan a = plan(src, snk, bal, 0, List.of(), F);
+            Plan b = plan(src, snk, bal, 0, List.of(store(0, at("n", 0, WYVERN), 50_000, 50_000)), F);
+            assertEquals(a.moves(), b.moves());
+            assertArrayEquals(a.taken(), b.taken());
+            assertArrayEquals(a.received(), b.received());
+            assertEquals(0, b.fromStore());
+            assertEquals(0, b.toStore());
+        }
     }
 
     /** Random channels: nothing is ever made or lost, only fees leave (#25). */
@@ -171,21 +264,39 @@ class RiftLogicTest {
             for (int i = 0; i < nk; i++)
                 snk.add(new Sink(r.nextInt(8), new End(dims[r.nextInt(3)], r.nextInt(6000), 64, 0, 1 + r.nextInt(4), r.nextBoolean()), r.nextInt(2_000_000),
                         r.nextInt(5), r.nextInt(4) == 0, r.nextDouble()));
-            long store = r.nextBoolean() ? r.nextInt(5_000_000) : 0, room = r.nextBoolean() ? r.nextInt(5_000_000) : 0;
+            List<Store> stores = new ArrayList<>();
+            long store = 0;
+            int nst = r.nextInt(3);
+            for (int k = 0; k < nst; k++) {
+                long have = r.nextBoolean() ? r.nextInt(5_000_000) : 0, room = r.nextBoolean() ? r.nextInt(5_000_000) : 0;
+                stores.add(new Store(k, new End(dims[r.nextInt(3)], r.nextInt(6000), 64, 0, 1 + r.nextInt(4), false), have, room));
+                store += have;
+            }
             Tuning t = r.nextBoolean() ? T : flat();
-            Plan p = plan(src, snk, r.nextInt(4), r.nextInt(10), store, room, fees(t, r.nextBoolean()), 2.0);
+            Plan p = plan(src, snk, r.nextInt(4), r.nextInt(10), stores, fees(t, r.nextBoolean()));
             assertConserved(src, p, store);
             for (int i = 0; i < snk.size(); i++) assertTrue(p.received()[i] <= snk.get(i).want(), "never more than wanted");
-            assertTrue(p.toStore() <= room);
+            for (int k = 0; k < nst; k++) {
+                assertTrue(p.storeIn()[k] <= stores.get(k).room(), "never more than a store holds");
+                assertTrue(p.storeOut()[k] <= stores.get(k).have(), "never more than a store has");
+            }
+            for (Move m : p.moves()) {
+                End from = m.source() >= 0 ? src.get(m.source()).end() : stores.get(m.fromStore()).end();
+                End to = m.sink() >= 0 ? snk.get(m.sink()).end() : stores.get(m.toStore()).end();
+                assertTrue(reaches(t, from, to), "every move is within reach (M3)");
+            }
             // a short delivery: everything not delivered comes back
             long[] acc = new long[snk.size()];
             for (int i = 0; i < acc.length; i++) acc[i] = r.nextInt(3) == 0 ? p.received()[i] / 2 : p.received()[i];
-            Refund f = refund(p, src.size(), acc);
+            long[] sacc = new long[nst];
+            for (int k = 0; k < nst; k++) sacc[k] = r.nextInt(3) == 0 ? p.storeIn()[k] / 3 : p.storeIn()[k];
+            Refund f = refund(p, src.size(), acc, sacc);
             long back = java.util.Arrays.stream(f.toSource()).sum() + f.toStore();
-            long accepted = java.util.Arrays.stream(acc).sum();
+            long accepted = java.util.Arrays.stream(acc).sum() + java.util.Arrays.stream(sacc).sum();
             long gross = p.moves().stream().mapToLong(Move::gross).sum();
             assertEquals(gross, accepted + f.feeKept() + back, "refund conserves");
             for (int i = 0; i < src.size(); i++) assertTrue(f.toSource()[i] <= p.taken()[i], "refund fits where it came from");
+            for (int k = 0; k < nst; k++) assertTrue(f.toStores()[k] <= p.storeOut()[k], "a store gets back only what it gave");
         }
     }
 
@@ -194,7 +305,7 @@ class RiftLogicTest {
     void unloadedReceiverLosesNothing() {
         List<Source> src = List.of(new Source(1, at("o", 0, DRACONIC), 5_000), new Source(2, at("o", 900, DRACONIC), 7_000));
         List<Sink> snk = List.of(new Sink(3, at("o", 50, DRACONIC), 9_000, 0, false, 0));
-        Plan p = plan(src, snk, BAL_PRIORITY, 0, 3_000, 0, F, 2.0);
+        Plan p = plan(src, snk, BAL_PRIORITY, 0, List.of(new Store(0, at("o", 20, DRACONIC), 3_000, 0)), F);
         Refund f = refund(p, src.size(), new long[]{0});
         assertEquals(0, f.feeKept());
         assertEquals(p.taken()[0], f.toSource()[0]);
@@ -251,9 +362,11 @@ class RiftLogicTest {
     private static void assertConserved(List<Source> src, Plan p, long store) {
         long taken = p.totalTaken();
         long gross = p.moves().stream().mapToLong(Move::gross).sum();
-        assertEquals(taken + p.fromStore(), gross + p.toStore(), "taken + store out == sent + store in");
+        long net = p.moves().stream().mapToLong(Move::net).sum();
+        assertEquals(taken + p.fromStore(), gross, "taken + store out == sent");
+        assertEquals(net, p.totalNet() + p.toStore(), "net == received + store in");
         for (Move m : p.moves()) assertEquals(m.gross(), m.fee() + m.net());
-        assertEquals(gross, p.totalNet() + p.fees());
+        assertEquals(gross, net + p.fees());
         for (int i = 0; i < src.size(); i++) assertTrue(p.taken()[i] <= src.get(i).available(), "never more than a source has");
         assertTrue(p.fromStore() <= store);
     }
@@ -340,5 +453,80 @@ class RiftLogicTest {
         h = pushSample(h, 1);
         h = pushSample(h, 2);
         assertArrayEquals(new long[]{0, 1, 2}, h);
+    }
+
+    // ------------------------------------------------------------------ M4: claim check
+
+    /** The tile's timer: phase 0..19 from the position, second() when it wraps; the claim counter starts at 0 on load. */
+    @Test
+    void everyPhaseChecksClaimsTwentyTimesPerHundredSeconds() {
+        for (int phase = 0; phase < 20; phase++) {
+            int timer = phase, counter = 0, checks = 0, firstCheckTick = -1;
+            for (int tick = 0; tick < 2_000; tick++) {
+                if (++timer >= 20) {
+                    timer = 0;
+                    if (RiftLogic.claimCheckDue(counter++)) {
+                        checks++;
+                        if (firstCheckTick < 0) firstCheckTick = tick;
+                    }
+                }
+            }
+            assertEquals(20, checks, "phase " + phase);
+            assertTrue(firstCheckTick < 20, "phase " + phase + " checks on its first second");
+        }
+    }
+
+    @Test
+    void firstSecondAfterLoadAlwaysChecks() {
+        assertTrue(RiftLogic.claimCheckDue(0));
+        for (int c = 1; c < RiftLogic.CLAIM_CHECK_SECONDS; c++) assertFalse(RiftLogic.claimCheckDue(c));
+        assertTrue(RiftLogic.claimCheckDue(RiftLogic.CLAIM_CHECK_SECONDS));
+        assertTrue(RiftLogic.claimCheckDue(Integer.MIN_VALUE + 3)); // wrapped counter stays sane
+    }
+
+    @Test
+    void chunkLoadNeedsABufferThatPays() { // audit L20
+        Tuning t = Tuning.DEFAULT;
+        long cost = t.chunkLoadCost(); // 5,000 OP/t = 100,000 a second
+        assertFalse(canChunkLoad(DRAKE, t.buffer(DRAKE), cost)); // 8,192 < 100,000
+        assertTrue(canChunkLoad(WYVERN, t.buffer(WYVERN), cost));
+        assertTrue(canChunkLoad(CREATIVE, 0, cost));
+        assertTrue(canChunkLoad(DRAKE, 100_000, cost));
+        assertFalse(canChunkLoad(DRAKE, 99_999, cost));
+        assertTrue(canChunkLoad(DRAKE, 0, 0)); // free in the config
+    }
+
+    @Test
+    void belowPctMatchesTheOldSumAndDoesNotOverflow() { // audit L24
+        Random r = new Random(7);
+        for (int i = 0; i < 20_000; i++) {
+            long cap = r.nextInt(1_000_000) + 1, have = r.nextInt(1_100_000) - 50_000;
+            int pct = r.nextInt(101);
+            assertEquals(pct > 0 && have * 100 < cap * pct, belowPct(have, cap, pct), have + "/" + cap + " " + pct + "%");
+        }
+        long big = Long.MAX_VALUE / 2; // have * 100 overflowed here
+        assertFalse(belowPct(big, big, 50));
+        assertTrue(belowPct(big / 4, big, 50));
+        assertFalse(belowPct(Long.MAX_VALUE, Long.MAX_VALUE, 99));
+        assertTrue(belowPct(Long.MAX_VALUE - 1, Long.MAX_VALUE, 100));
+        assertFalse(belowPct(0, 0, 50));
+        assertFalse(belowPct(0, 100, 0));
+    }
+
+    @Test
+    void rolesAreCapped() { // audit L27
+        assertTrue(roomForRole(false, 0));
+        assertTrue(roomForRole(false, MAX_ROLES - 1));
+        assertFalse(roomForRole(false, MAX_ROLES));
+        assertTrue(roomForRole(true, MAX_ROLES)); // a listed player may still change role
+        assertEquals(256, MAX_ROLES);
+    }
+
+    @Test
+    void cleanNameWithOwnEmpty() { // audit L24: the charger name
+        assertEquals("", cleanName("\u00a7\u0001 \u00a7", "")); // section signs and control characters go
+        assertEquals("cBase", cleanName("\u00a7cBase", "")); // the code letter stays, without its sign it formats nothing
+        assertEquals("", cleanName(null, ""));
+        assertEquals("Channel", cleanName("  "));
     }
 }

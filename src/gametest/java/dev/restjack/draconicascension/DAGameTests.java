@@ -1,0 +1,78 @@
+package dev.restjack.draconicascension;
+
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
+/**
+ * Registers every DA GameTest (job 22). Lives in src/gametest only, never in the release jar.
+ * <p>
+ * A test is a function in the built-in registry {@code TEST_FUNCTION} plus a {@code FunctionGameTestInstance} in the
+ * datapack registry {@code TEST_INSTANCE}, both under {@code draconicascension:<name>}. Each test class adds its tests
+ * in {@link #ALL}; the run picks them with {@code --tests draconicascension:*}.
+ * <p>
+ * Structures are the empty air boxes from tools/make_gametest_structures.py, e.g. {@link #AIR_5x4x5}.
+ * Naming rule: every GameTest class name ends in {@code GameTests} (the jar check looks for it).
+ */
+@EventBusSubscriber(modid = MODID)
+public final class DAGameTests {
+    private DAGameTests() {}
+
+    public static final String AIR_5x4x5 = "gametest/air_5x4x5";
+    public static final String AIR_9x5x9 = "gametest/air_9x5x9";
+    public static final String AIR_20x4x5 = "gametest/air_20x4x5";
+    /** 32 x 32 always holds one whole chunk column, so a test can own a chunk (wards, claims) no other test shares. */
+    public static final String AIR_32x4x32 = "gametest/air_32x4x32";
+
+    /** One test: its name, the air structure it stands in, its tick limit and its code. */
+    public record Test(String name, String structure, int maxTicks, Consumer<GameTestHelper> code) {}
+
+    private static List<Test> all;
+
+    /** Every test class's list, in one place. Add new test classes here. */
+    static List<Test> all() {
+        if (all == null) {
+            var list = new ArrayList<Test>();
+            list.addAll(SmokeGameTests.tests());
+            list.addAll(dev.restjack.draconicascension.vault.VaultGameTests.tests());
+            all = List.copyOf(list);
+        }
+        return all;
+    }
+
+    static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MODID, path);
+    }
+
+    @SubscribeEvent
+    static void functions(RegisterEvent event) {
+        event.register(Registries.TEST_FUNCTION, helper -> {
+            for (Test t : all()) helper.register(id(t.name()), t.code());
+        });
+    }
+
+    @SubscribeEvent
+    static void instances(RegisterGameTestsEvent event) {
+        Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(id("default"));
+        for (Test t : all()) {
+            var function = ResourceKey.create(Registries.TEST_FUNCTION, id(t.name()));
+            event.registerTest(id(t.name()), new FunctionGameTestInstance(function,
+                    new TestData<>(env, id(t.structure()), t.maxTicks(), 0, true)));
+        }
+    }
+}

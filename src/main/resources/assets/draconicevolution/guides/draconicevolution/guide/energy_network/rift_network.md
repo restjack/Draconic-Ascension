@@ -12,7 +12,7 @@ item_ids:
 
 The **Network** page of any Rift crystal lists every member of the channel: where, what, flow, online / offline / unloaded. Click a row to **Locate** it, right-click to switch it off or on, Shift-click to copy its settings, Shift-right-click to paste yours.
 
-Below the list: the last 60 seconds of flow in and out.
+Below the list: the last 60 seconds of flow in and out (only for players who may view the channel).
 
 Link Rift crystals to Draconic machines with Draconic's own **Crystal Binder**.
 

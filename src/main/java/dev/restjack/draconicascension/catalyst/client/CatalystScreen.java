@@ -338,7 +338,7 @@ final class CatalystScreen extends ModularGuiScreen {
                 return;
             }
             if (s.has("edit") && !s.get("edit").getAsBoolean()) {
-                say("locked", s.get("owner").getAsString());
+                say("locked");
                 return;
             }
             int v = Math.floorMod(red() + d, CatalystLogic.RS_MODES);
@@ -382,13 +382,16 @@ final class CatalystScreen extends ModularGuiScreen {
         }
 
         private Component tabLine() {
-            int n = (int) CatalystLogic.nodes(s).asList().stream().filter(e -> !CatalystLogic.kind(e.getAsJsonObject()).equals(CatalystLogic.CAT)).count();
+            boolean lim = CatalystLogic.isLimited(s);
+            int n = lim ? s.get("nn").getAsInt()
+                    : (int) CatalystLogic.nodes(s).asList().stream().filter(e -> !CatalystLogic.kind(e.getAsJsonObject()).equals(CatalystLogic.CAT)).count();
             return TOOLKIT.translate("tab." + TABS[tab]).append(Component.literal(" ")).append(
-                    TOOLKIT.translate("tab.count", n, CatalystLogic.machines(s).size()).withStyle(ChatFormatting.GRAY));
+                    TOOLKIT.translate("tab.count", n, lim ? s.get("nm").getAsInt() : CatalystLogic.machines(s).size()).withStyle(ChatFormatting.GRAY));
         }
 
         private Component emptyLine() {
             if (!loaded) return TOOLKIT.translate("loading");
+            if (CatalystLogic.isLimited(s)) return TOOLKIT.translate("empty.limited");
             return TOOLKIT.translate(tab == 3 ? "empty.alerts" : problemsOnly ? "empty.problems" : "empty.list");
         }
 
@@ -441,6 +444,16 @@ final class CatalystScreen extends ModularGuiScreen {
         }
 
         private Component summary(int line) {
+            if (CatalystLogic.isLimited(s)) { // not the owner's team (audit L6): counts only
+                long warn = s.get("nw").getAsLong();
+                return switch (line) {
+                    case 0 -> s.get("lk").getAsInt() == 0 ? TOOLKIT.translate("sum.no_link").withStyle(good(false))
+                            : TOOLKIT.translate("sum.head", s.get("nn").getAsInt(), s.get("nm").getAsInt(), warn).withStyle(good(warn == 0));
+                    case 1 -> TOOLKIT.translate("sum.limited");
+                    default -> TOOLKIT.translate("sum.red", TOOLKIT.translate("toggle.red." + red(), CatalystLogic.LOW_PERCENT),
+                            s.has("cmp") ? s.get("cmp").getAsInt() : 0);
+                };
+            }
             JsonArray nodes = CatalystLogic.nodes(s);
             long warn = alerts.stream().filter(a -> a.severity() >= CatalystLogic.WARN).count();
             int linkCount = nodes.isEmpty() ? 0 : nodes.get(0).getAsJsonObject().has("links") ? nodes.get(0).getAsJsonObject().get("links").getAsInt() : 0;

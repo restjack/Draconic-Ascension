@@ -21,7 +21,7 @@
     {
       "type": "patchouli:text",
       "title": "Portals",
-      "text": "1x2, 2 blocks in front, facing you; else 3 in front, then to the side. Air only, nothing replaced. Loads the far side first, needs a safe landing and no other team's claim or ward. Open 10 s; only you go through (pets too). Sets your Back point.$(br2)Charge is taken when it opens: a failed one is free. 15 s cooldown."
+      "text": "1x2, 2 blocks in front, facing you; else 3 in front, then to the side. Air only, nothing replaced. Loads the far side first, needs a safe landing and no other team's claim or ward. Open 10 s; only you go through (pets too). Sets your Back point.$(br2)Charge is taken when it opens: a failed one is free. 15 s cooldown. Shares the pedestal's chunk cap."
     },
     {
       "type": "patchouli:text",

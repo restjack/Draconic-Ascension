@@ -123,7 +123,6 @@ public final class GadgetShots {
         o.addProperty("on", true);
         o.addProperty("items", true);
         o.addProperty("xpon", true);
-        o.addProperty("claims", false);
         o.addProperty("claimsok", true);
         o.addProperty("area", true);
         o.addProperty("red", 0);

@@ -48,12 +48,12 @@ Every time you go through a pedestal portal, the place you left from becomes you
 
 ## Points
 
-The pedestal stores as many points as you like; its tier sets how many sit on a portal spot at once. The rest wait in the library (Points page) until you put them on a spot. In **One portal** mode any point can open through the single portal.
+The pedestal stores up to 500 points (a server can change this); its tier sets how many sit on a portal spot at once. The rest wait in the library (Points page) until you put them on a spot. In **One portal** mode any point can open through the single portal.
 
 - **Add points page**: click the Dislocator slot to pick a Dislocator you carry (it stays in your inventory), tick which of its locations to add (new ones start ticked) and press **Add**.
 - **Right-click the pedestal with a Dislocator** to add its location, or with an **Advanced Dislocator** to add its whole list, names kept. The Dislocator stays in your hand. Bound and player Dislocators can't be added.
 - **Listed for my team** puts the pedestal in your team's list; **Add team pedestals** on another pedestal adds every listed one as a point 2 blocks in front of it. A portal to such a point opens a **return portal** on that pedestal while yours is open.
-- Break the pedestal and the item keeps its points: place it again and they are back. The fusion upgrade to the next tier keeps them too.
+- Break the pedestal and the item keeps its points: place it again and they are back. The fusion upgrade to the next tier keeps them too. A pedestal not placed again within 90 days forgets its points (the item then starts empty).
 
 ## Tablet sync
 
@@ -70,9 +70,13 @@ Each point gets a **picture** of its far side: taken on your computer the first 
 
 ## Opening a portal
 
-Pick a spot on the wheel (or press **Open** on the Portals page). The far side is loaded first: until it is, the portal shows only its swirl and nobody can go through. Then it checks for a safe place to land (up to 4 blocks around the point, at most a 3-block drop) and that you may go there: no portal opens into a chunk claimed by another team, or into a Ward Crystal's area with the player teleport lock whose owner is not on your team. A ward only counts while its crystal's chunk is loaded.
+Pick a spot on the wheel (or press **Open** on the Portals page). The far side is loaded first: until it is, the portal shows only its swirl and nobody can go through. Then it checks for a safe place to land (up to 4 blocks around the point, at most a 3-block drop) and that you may go there, checked where you will actually land: no portal opens into a chunk claimed by another team, or into a Ward Crystal's area with the player teleport lock whose owner is not on your team. A ward only counts while its crystal's chunk is loaded.
 
-If any check fails, or the far side does not load within 10 s, the portal closes and you get every OP back. An open portal stays 10 s; **Hold open** keeps it open while the buffer pays for it. Walk through to travel: your mount comes with you, and so do your leashed animals and your own pets that are not sitting (unless **Pets + leashed** is off).
+If any check fails, or the far side does not load within 10 s, the portal closes and you get every OP back. Closing it yourself before it has loaded gives every OP back too. If the pedestal's chunk unloads or the server stops while a portal loads, its OP goes back into the buffer. An open portal stays 10 s; **Hold open** keeps it open while the buffer pays for it. Each time someone walks through a held portal the landing is checked again: if it was built over, the nearest safe place is used, and with none left the portal closes. Walk through to travel: your mount comes with you, and so do your leashed animals and your own pets that are not sitting (unless **Pets + leashed** is off).
+
+Everyone is checked again as they walk through. Someone the pedestal lets in travels with the **owner's** rights: a friend on the access list may walk into the owner's claimed base (the owner's team and FTB allies count). Someone it does not let in is refused. Walking back through a **return portal** also needs the access of the pedestal it leads back to, and that pedestal must be loaded.
+
+Each portal keeps the 3x3 chunks around its far side loaded while it loads, while it is open and for a moment after it closes. One player's portals (with a tablet's) may keep **90** chunks loaded at once, 10 portals (a full Chaotic pedestal), and the whole server **256**. One more is refused with a message: close a portal you are holding open first. A portal opened by a computer counts for the pedestal's owner. Server owners: `maxLoadedChunksPerPlayer` and `maxLoadedChunksServer` in `config/draconicascension-pedestal.toml` (0 = no cap).
 
 ## Power
 
@@ -82,7 +86,7 @@ If any check fails, or the far side does not load within 10 s, the portal closes
 | To another dimension | x4 |
 | Hold open | 20,000 OP/t per portal |
 
-The 10,000,000 OP buffer fills from cables, a **Crystal Binder** link from any Draconic relay, wireless or I/O crystal, a **Rift channel** (up to 256,000 OP/t), or a charged **capacitor** (up to 256,000 OP/t): right-click it onto the pedestal, or click the empty slot on the Power page to put in your fullest OP item; click the full slot to take it out. Hoppers work too. When it can't pay yet, the screen tells you how long until the next opening is affordable.
+The 10,000,000 OP buffer fills from cables, a **Crystal Binder** link from any Draconic relay, wireless or I/O crystal, a **Rift channel** (up to 256,000 OP/t), or a charged **capacitor** (up to 256,000 OP/t): right-click it onto the pedestal (a powered tool, weapon or armour piece is not put in), or click the empty slot on the Power page to put in your fullest OP item; click the full slot to take it out. Hoppers work too. When it can't pay yet, the screen tells you how long until the next opening is affordable.
 
 ## Who can use it
 

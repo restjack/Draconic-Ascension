@@ -17,6 +17,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -48,7 +49,10 @@ public final class RiftEngine implements RiftApi.RiftChannels {
 
     public static void register(IEventBus bus) {
         bus.addListener((ServerStartedEvent e) -> INSTANCE.server = e.getServer());
-        bus.addListener((ServerStoppedEvent e) -> INSTANCE.clear());
+        bus.addListener((ServerStoppedEvent e) -> {
+            INSTANCE.clear();
+            RiftTickets.clear();
+        });
         bus.addListener(ServerTickEvent.Post.class, e -> INSTANCE.tick());
         RiftApi.install(INSTANCE);
     }
@@ -97,9 +101,13 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         index(n, null);
     }
 
-    public List<RiftNode> loaded(UUID channel) {
+    /**
+     * The loaded members, as a read-only view of the live index (audit L12: no copy per call). Callers only read it, and
+     * nothing they call joins, leaves or unloads a node while they iterate.
+     */
+    public Collection<RiftNode> loaded(UUID channel) {
         Set<RiftNode> s = nodes.get(channel);
-        return s == null ? List.of() : new ArrayList<>(s);
+        return s == null ? List.of() : Collections.unmodifiableSet(s);
     }
 
     public boolean isLoaded(String dim, long pos) {
@@ -111,9 +119,12 @@ public final class RiftEngine implements RiftApi.RiftChannels {
     }
 
     public RiftNode node(UUID channel, String dim, long pos) {
-        for (RiftNode n : loaded(channel)) {
+        Set<RiftNode> s = nodes.get(channel);
+        net.minecraft.resources.Identifier id = s == null ? null : net.minecraft.resources.Identifier.tryParse(dim);
+        if (id == null) return null;
+        for (RiftNode n : s) {
             var t = n.riftTile();
-            if (t.getBlockPos().asLong() == pos && t.getLevel().dimension().identifier().toString().equals(dim)) return n;
+            if (t.getBlockPos().asLong() == pos && t.getLevel() != null && t.getLevel().dimension().identifier().equals(id)) return n;
         }
         return null;
     }
@@ -150,7 +161,6 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         if (ids.isEmpty()) return;
         int n = ids.size(), work = 0;
         start = Math.floorMod(start, n);
-        boolean second = ticks % 20 == 0;
         for (int k = 0; k < n; k++) {
             UUID id = ids.get((start + k) % n);
             Set<RiftNode> set = nodes.get(id);
@@ -166,11 +176,16 @@ public final class RiftEngine implements RiftApi.RiftChannels {
                 break;
             }
             work += cost;
+            // each channel keeps its own second, so one the work limit pushed to a later tick still gets it (audit L15)
+            boolean second = ticks - ch.lastSecondTick >= 20;
             long t0 = System.nanoTime();
             signal(ch, set);
             if (ch.idle < t.idleTicks() || second) process(ch, set, t);
             ch.nanosAvg = (int) ((ch.nanosAvg * 15L + (System.nanoTime() - t0)) / 16);
-            if (second) second(ch, set);
+            if (second) {
+                ch.lastSecondTick = ticks;
+                second(ch, set);
+            }
         }
     }
 
@@ -219,11 +234,9 @@ public final class RiftEngine implements RiftApi.RiftChannels {
                 snkTiles.add(c);
             }
         }
-        long have = 0, room = 0;
-        for (RiftStore c : cells) {
-            have += c.storeStored();
-            room += c.storeRoom();
-        }
+        long have = 0;
+        List<RiftLogic.Store> stores = stores(cells, true);
+        for (RiftLogic.Store s : stores) have += s.have();
         boolean anySource = crystals.stream().anyMatch(RiftCrystalTile::isSource);
         boolean anySink = crystals.stream().anyMatch(RiftCrystalTile::isSink);
         if (sources.isEmpty() && (sinks.isEmpty() || have == 0)) {
@@ -232,37 +245,38 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         }
         ch.pairs = (long) sources.size() * sinks.size();
         RiftLogic.Fees fees = RiftLogic.fees(t, false);
-        RiftLogic.Plan p = RiftLogic.plan(sources, sinks, ch.balance, ch.rr++, have, room, fees, t.feeBasePct());
+        RiftLogic.Plan p = RiftLogic.plan(sources, sinks, ch.balance, ch.rr++, stores, fees);
 
-        // take; a source giving less than planned (never expected: amounts come from its buffer this same tick) undoes the tick
+        // take; a source or store giving less than planned (never expected: amounts come from its buffer this same tick) undoes the tick
         long[] took = new long[sources.size()];
         boolean shortfall = false;
         for (int j = 0; j < took.length; j++) {
             took[j] = srcTiles.get(j).riftExtract(p.taken()[j]);
             shortfall |= took[j] != p.taken()[j];
         }
-        long fromStore = extractCells(cells, p.fromStore());
-        if (shortfall || fromStore != p.fromStore()) {
+        long[] out = new long[cells.size()];
+        for (int k = 0; k < out.length; k++) {
+            out[k] = p.storeOut()[k] <= 0 ? 0 : cells.get(k).storeExtract(p.storeOut()[k]);
+            shortfall |= out[k] != p.storeOut()[k];
+        }
+        if (shortfall) {
             for (int j = 0; j < took.length; j++) srcTiles.get(j).riftRefund(took[j]);
-            insertCells(cells, fromStore);
+            for (int k = 0; k < out.length; k++) if (out[k] > 0) cells.get(k).storeInsert(out[k]);
             DraconicAscension.LOG.warn("Rift channel {}: a source gave less than planned; tick undone", ch.name);
             return;
         }
         // give
         long[] acc = new long[sinks.size()];
         for (int i = 0; i < acc.length; i++) acc[i] = p.received()[i] <= 0 ? 0 : snkTiles.get(i).riftInsert(p.received()[i]);
-        long stored = insertCells(cells, p.toStore());
-        // what a receiver could not take (with its fee) and what the store could not hold goes back where it came from
-        RiftLogic.Refund r = RiftLogic.refund(p, sources.size(), acc);
-        long[] back = r.toSource().clone();
-        long notStored = p.toStore() - stored;
-        if (notStored > 0) {
-            long[] split = RiftLogic.evenSplit(p.taken(), notStored);
-            for (int j = 0; j < back.length; j++) back[j] += split[j];
-        }
+        long[] in = new long[cells.size()];
+        for (int k = 0; k < in.length; k++) in[k] = p.storeIn()[k] <= 0 ? 0 : cells.get(k).storeInsert(p.storeIn()[k]);
+        // what a receiver or store could not take (with its fee) goes back where it came from
+        RiftLogic.Refund r = RiftLogic.refund(p, sources.size(), acc, in);
+        long[] back = r.toSource();
         for (int j = 0; j < back.length; j++) if (back[j] > 0) srcTiles.get(j).riftRefund(back[j]);
-        if (r.toStore() > 0) {
-            long left = r.toStore() - insertCells(cells, r.toStore());
+        for (int k = 0; k < cells.size(); k++) {
+            long ret = r.toStores()[k];
+            long left = ret <= 0 ? 0 : ret - cells.get(k).storeInsert(ret);
             if (left > 0) DraconicAscension.LOG.warn("Rift channel {}: {} OP could not be returned to its store", ch.name, left);
         }
 
@@ -324,24 +338,14 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         }
     }
 
-    private static long extractCells(List<RiftStore> cells, long amount) {
-        if (amount <= 0) return 0;
-        long[] have = new long[cells.size()];
-        for (int i = 0; i < have.length; i++) have[i] = cells.get(i).storeStored();
-        long[] take = RiftLogic.evenSplit(have, amount);
-        long done = 0;
-        for (int i = 0; i < take.length; i++) done += cells.get(i).storeExtract(take[i]);
-        return done;
-    }
-
-    private static long insertCells(List<RiftStore> cells, long amount) {
-        if (amount <= 0) return 0;
-        long[] room = new long[cells.size()];
-        for (int i = 0; i < room.length; i++) room[i] = cells.get(i).storeRoom();
-        long[] give = RiftLogic.evenSplit(room, amount);
-        long done = 0;
-        for (int i = 0; i < give.length; i++) done += cells.get(i).storeInsert(give[i]);
-        return done;
+    /** The stores as the plan sees them: id = index, their own place and tier (audit M3); {@code fill} false = drain only. */
+    private static List<RiftLogic.Store> stores(List<RiftStore> cells, boolean fill) {
+        List<RiftLogic.Store> out = new ArrayList<>();
+        for (int k = 0; k < cells.size(); k++) {
+            RiftStore c = cells.get(k);
+            out.add(new RiftLogic.Store(k, c.storeEnd(), c.storeStored(), fill ? c.storeRoom() : 0));
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ once a second
@@ -423,21 +427,23 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         }
         List<RiftLogic.Source> sources = new ArrayList<>();
         for (int i = 0; i < src.size(); i++) sources.add(new RiftLogic.Source(i, src.get(i).end(), src.get(i).available()));
-        long have = 0;
-        for (RiftStore c : cells) have += c.storeStored();
-        RiftLogic.Sink sink = new RiftLogic.Sink(-1, endOf(access), amount, 0, false, 0);
+        RiftLogic.End at = endOf(access);
+        RiftLogic.Sink sink = new RiftLogic.Sink(-1, at, amount, 0, false, 0);
         int purpose = access.purpose() == null ? 0 : access.purpose().ordinal();
         RiftLogic.Fees fees = RiftLogic.fees(t, false, purpose);
-        double storePct = RiftLogic.feePct(t, endOf(access), endOf(access), purpose, false);
-        RiftLogic.Plan p = RiftLogic.plan(sources, List.of(sink), RiftLogic.BAL_PRIORITY, 0, have, 0, fees, storePct);
+        // the stores feed the caller from where they are, as crystals do (audit M3: was a flat base fee, no reach)
+        RiftLogic.Plan p = RiftLogic.plan(sources, List.of(sink), RiftLogic.BAL_PRIORITY, 0, stores(cells, false), fees);
         long net = p.totalNet();
         if (simulate || net == 0) return net;
         long[] took = new long[src.size()];
         for (int j = 0; j < src.size(); j++) took[j] = src.get(j).riftExtract(p.taken()[j]);
-        long fromStore = extractCells(cells, p.fromStore());
-        long shortBy = 0;
+        long fromStore = 0, shortBy = 0;
+        for (int k = 0; k < cells.size(); k++) {
+            long o = p.storeOut()[k] <= 0 ? 0 : cells.get(k).storeExtract(p.storeOut()[k]);
+            fromStore += o;
+            shortBy += p.storeOut()[k] - o;
+        }
         for (int j = 0; j < src.size(); j++) shortBy += p.taken()[j] - took[j];
-        shortBy += p.fromStore() - fromStore;
         // a shortfall (should not happen on the server thread) delivers less, never more
         long out = Math.max(0, net - shortBy);
         for (int j = 0; j < src.size(); j++) src.get(j).engineSent(took[j]);
@@ -453,26 +459,39 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         RiftChannel ch = channel(channel);
         if (ch == null || amount <= 0 || access == null || !role(ch, access.actor()).send) return 0;
         List<RiftStore> cells = new ArrayList<>();
-        List<RiftCrystalTile> sinks = new ArrayList<>();
+        List<RiftCrystalTile> snk = new ArrayList<>();
         for (RiftNode n : loaded(channel)) {
             if (!n.riftOnline()) continue;
             if (n instanceof RiftStore s) cells.add(s);
-            else if (n instanceof RiftCrystalTile c && c.isSink() && !c.isSource()) sinks.add(c);
+            else if (n instanceof RiftCrystalTile c && c.isSink() && !c.isSource()) snk.add(c);
         }
-        long room = 0;
-        for (RiftStore c : cells) room += c.storeRoom();
-        long[] want = new long[sinks.size()];
-        for (int i = 0; i < want.length; i++) want[i] = sinks.get(i).want();
-        long can = Math.min(amount, room + Arrays.stream(want).sum());
-        if (simulate || can <= 0) return Math.max(0, can);
-        long done = insertCells(cells, Math.min(can, room));
-        long[] give = RiftLogic.evenSplit(want, can - done);
-        for (int i = 0; i < give.length; i++) {
-            long g = sinks.get(i).riftInsert(give[i]);
-            sinks.get(i).engineGot(g);
-            done += g;
+        List<RiftLogic.Sink> sinks = new ArrayList<>();
+        for (int i = 0; i < snk.size(); i++) {
+            RiftCrystalTile c = snk.get(i);
+            sinks.add(new RiftLogic.Sink(i, c.end(), c.want(), c.priority(), c.overflow(), c.fill()));
         }
+        // the caller sends from where it is, as a crystal would: reach, the cross-dimension rule and each pair's fee, for
+        // the sinks and the stores alike (was: straight into them, no reach, no fee; the M3 rules for RiftApi.feed)
+        RiftLogic.Source from = new RiftLogic.Source(-1, endOf(access), amount);
+        int purpose = access.purpose() == null ? 0 : access.purpose().ordinal();
+        RiftLogic.Plan p = RiftLogic.plan(List.of(from), sinks, ch.balance, ch.rr, stores(cells, true), RiftLogic.fees(RiftConfig.get(), false, purpose));
+        long taken = Math.max(0, p.taken()[0]);
+        if (simulate || taken == 0) return taken;
+        long[] acc = new long[snk.size()];
+        long got = 0;
+        for (int i = 0; i < acc.length; i++) {
+            acc[i] = p.received()[i] <= 0 ? 0 : snk.get(i).riftInsert(p.received()[i]);
+            snk.get(i).engineGot(acc[i]);
+            got += acc[i];
+        }
+        long[] in = new long[cells.size()];
+        for (int k = 0; k < in.length; k++) in[k] = p.storeIn()[k] <= 0 ? 0 : cells.get(k).storeInsert(p.storeIn()[k]);
+        // what a sink or store could not take after all (with its share of the fee) stays with the caller
+        RiftLogic.Refund r = RiftLogic.refund(p, 1, acc, in);
+        long done = Math.max(0, taken - r.toSource()[0]);
         ch.secIn += done;
+        ch.secOut += got;
+        ch.secFee += r.feeKept();
         ch.idle = 0;
         return done;
     }

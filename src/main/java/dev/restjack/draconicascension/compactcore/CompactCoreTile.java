@@ -149,6 +149,12 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
     @Override public long storeStored() { return energy.getOPStored(); }
     @Override public long storeRoom() { return Math.max(0, energy.getMaxOPStored() - energy.getOPStored()); }
 
+    /** Core tier 0-2 (Wyvern, Draconic, Chaotic) is Rift tier 1-3, so a Wyvern core reaches 2,000 blocks and stays in its dimension. */
+    @Override
+    public RiftLogic.End storeEnd() {
+        return new RiftLogic.End(level.dimension().identifier().toString(), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), riftTier(), false);
+    }
+
     @Override
     public long storeExtract(long amount) {
         long t = Math.max(0, Math.min(amount, energy.getOPStored()));

@@ -111,6 +111,7 @@ public final class ChaosCrop {
         ATTACHMENTS.register(modBus);
         DATA.register(modBus);
         modBus.addListener(ChaosCrop::capabilities);
+        ChaosRecipeReload.register(); // drops other mods' recipes that make Chaos Essence (MA's Farmer)
         if (ModList.get().isLoaded(AGRITECH)) dev.restjack.draconicascension.chaoscrop.agritech.PlanterHooks.register();
         DraconicAscension.LOG.info("Chaos crop on (Mystical Agriculture found{})", ModList.get().isLoaded(AGRITECH) ? ", AgriTech planters too" : "");
     }

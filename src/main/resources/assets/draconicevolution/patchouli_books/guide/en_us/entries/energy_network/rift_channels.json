@@ -10,7 +10,11 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Roles: $(thing)Owner$(), $(thing)Manager$() and $(thing)Member$(). Managers change the name, colour, sigil, visibility, balancing and the allow list. $(thing)Blocked$() keeps one player off, even on a Team or Public channel.$(br2)$(thing)Balancing$(): Priority, Round-robin, Fill evenly or Lowest % first; an $(thing)Overflow$() output only gets what is left."
+      "text": "Roles: $(thing)Owner$(), $(thing)Manager$() and $(thing)Member$(). Managers change the name, colour, sigil, visibility, balancing and the allow list. $(thing)Blocked$() keeps one player off, even on a Team or Public channel. A channel lists at most 256 players with a role.$(br2)$(thing)Balancing$(): Priority, Round-robin, Fill evenly or Lowest % first; an $(thing)Overflow$() output only gets what is left."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Moving a block to another channel (join, create or leave) needs the block's owner, their team or an op. A manager can still change a member's settings and switch it on or off, but can't take someone else's crystal off the channel."
     },
     {
       "type": "patchouli:text",

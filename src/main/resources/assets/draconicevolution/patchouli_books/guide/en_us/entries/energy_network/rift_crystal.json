@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Right-click it. On $(thing)Link$() pick or make a channel and choose $(thing)Input$() (sends into the channel), $(thing)Output$() (takes from it) or $(thing)Send + Receive$().$(br2)Feed it from a Draconic crystal network (link it with the $(item)Crystal Binder$(); it takes as many links as a relay crystal of its tier: 8 / 16 / 32 / 64) or set its $(thing)Sides$() to pull from generators and push into machines."
+      "text": "Right-click it. On $(thing)Link$() pick or make a channel and choose $(thing)Input$() (sends into the channel), $(thing)Output$() (takes from it) or $(thing)Send + Receive$(). Only the crystal's owner, their team or an op can move it to another channel.$(br2)Feed it from a Draconic crystal network (link it with the $(item)Crystal Binder$(); it takes as many links as a relay crystal of its tier: 8 / 16 / 32 / 64) or set its $(thing)Sides$() to pull from generators and push into machines."
     },
     {
       "type": "patchouli:text",
@@ -18,7 +18,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(thing)Extras$(): copy / paste / reset, $(thing)Surge$() (more rate for a while, extra fee), keep its chunk loaded for OP, the sky beam, and an $(item)Energy Core$() next door with $(thing)Reserve$() and $(thing)Emergency$() limits."
+      "text": "$(thing)Extras$(): copy / paste / reset, $(thing)Surge$() (more rate for a while, extra fee), keep its chunk loaded for OP (only if the crystal holds one second of the cost, 100,000 OP by default, so not a Drake), the sky beam, and an $(item)Energy Core$() next door with $(thing)Reserve$() and $(thing)Emergency$() limits."
     },
     {
       "type": "patchouli:crafting",

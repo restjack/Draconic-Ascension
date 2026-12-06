@@ -192,12 +192,14 @@ public final class TabletPortals {
             }
         }
         if (at == null) return party ? "no_room_party" : "no_room";
+        String cap = PedestalTickets.capWhy(sp.getUUID(), pt.ticketRadius()); // audit M7: the same chunk caps as pedestals
+        if (cap != null) return cap;
         TPortal o = new TPortal(++nextId == 0 ? ++nextId : nextId, sp.getUUID(), tablet.id(), kind, target, name, here, at, feet, f, tablet.tier(), dest, cost,
                 tablet.pets());
         o.ticket = UUID.randomUUID();
         o.chunkX = dst.getX() >> 4;
         o.chunkZ = dst.getZ() >> 4;
-        PedestalTickets.load(dest, o.ticket, o.chunkX, o.chunkZ, pt.ticketRadius(), true);
+        PedestalTickets.hold(dest, o.ticket, sp.getUUID(), o.chunkX, o.chunkZ, pt.ticketRadius());
         OPEN_LIST.add(o);
         COOLDOWN.put(sp.getUUID(), server.overworld().getGameTime() + Math.max(0, t.cooldownTicks()));
         return null;

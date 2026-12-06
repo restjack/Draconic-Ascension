@@ -56,6 +56,11 @@ public final class TabletClient {
     /** The last state seen per tablet: the wheel draws it at once, the tooltip shows the point count. */
     private static final Map<String, JsonObject> LAST = new HashMap<>();
 
+    /** Audit L29: another server's tablets; forgotten on logout. */
+    public static void clear() {
+        LAST.clear();
+    }
+
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterKeyMappingsEvent e) -> {
             e.registerCategory(CATEGORY);

@@ -59,13 +59,26 @@ More in [Pictures](#pictures). Every block in 3D, with its screens: **[the wiki]
 | **Advanced Dislocator Pedestal** (Drake, Wyvern, Draconic, Chaotic) | Opens walk-through portals to saved points on a circle around it (1 / 4 / 8 / 10 portal spots, radius 3, each portal facing the pedestal; Draconic and Chaotic cross dimensions; a "One portal" mode for small rooms). Portals are thin glowing panes in a dark frame (a swirl while loading, then the far side's picture), lit at night; the orb on top is the power crystal and shows filling / low / not linked. Portals rise from the floor, stay open 10 s or held open while powered, and only let anyone through once the far side is loaded and checked (safe landing, no other team's claim or locked ward). 50,000 OP + 25 per block (x4 to another dimension), 10M OP buffer fed by cable, Crystal Binder link, Rift channel or a capacitor. Points come from Dislocators and from your team's listed pedestals (two-way return portals). Redstone + comparator, CC: Tweaked peripheral, Jade. Fusion upgrade keeps points and settings. Right-click opens a **radial wheel** (pick a spot, Back, Close all; keys 1-0); sneak + right-click the full screen: Portals (ring view, drag a point onto a spot), Points (search, sort, favourites, item icons, 50 a page), Add points (tick a Dislocator's locations), Power (crystal and Rift input apart, capacitor slot, 60 s graph), Settings (incl. pets on/off). **Back** returns you to where you last left through a pedestal portal; **Locate** outlines a point for 30 s. **Pictures:** each point gets a picture of its far side, taken on your own computer when you first arrive there (only you see it); shown on the open portal, in the wheel's middle and on the Points page, darker at night, with **Refresh** (new one next visit), "old" / "moved" badges and a per-player **Show pictures** toggle. Config `draconicascension-pedestal.toml`; picture size and disk caps in the client's `draconicascension-pictures-client.toml` |
 | **Draconic Tablet** (Drake, Wyvern, Draconic, Chaotic Dislocator Tablet) | A handheld pedestal: opens a walk-through portal **in front of you** (1x2, air only) to a saved point. Unlimited points; the tier sets how many are **active** (1 / 4 / 16 / all) and how many portals at once (1 / 1 / 2 / 3); Draconic and up cross dimensions and have **Recall home**; Chaotic has a 2x3 **party portal** your team can follow. Charge 2M / 8M / 32M / 128M OP (receive only), paid when the far side is ready; 15 s cooldown; same costs and rules as the pedestal. Screen: Points (✔ active, ★ favourite, ⌂ home, icons), Capture (save where you stand), Portal (Open, Back, Recall home, Party, open portals), Settings. **Hotkeys** while held or worn in a Curios charm slot: hold **`** for the quick wheel, **Alt+T** open, **Alt+B** Back, **Alt+H** Recall home (all in Controls). **Syncs with a pedestal** (shift + right-click it, or its Sync tablet button): both ways, deletions and renames spread. Curios is optional (soft, through Draconic's own Curios support). **Pictures** as on the pedestal (shared with synced points): Capture takes the new point's picture at once, **Retake picture** redoes the one you stand at. Config: the `[tablet]` section of `draconicascension-pedestal.toml` |
 | **Wrench pick-up** | Sneak + right-click any Draconic Ascension block with a wrench (any item in `#c:tools/wrench`: Pipez, Powah, AE2, RFTools, Refined Storage... wrenches) to put it straight into your inventory, settings and stored energy kept |
-| Draconic quest chapter | FTB Quests chapter for Draconic Evolution, copied into `config/ftbquests/` at start<br><br><img src="src/main/resources/assets/draconicascension/textures/quests/draconic_evolution_title.png" width="320" alt="Draconic quest chapter"> |
+| Draconic quest chapter | FTB Quests chapter for Draconic Evolution, copied into `config/ftbquests/` at start (pack installer only, see below)<br><br><img src="src/main/resources/assets/draconicascension/textures/quests/draconic_evolution_title.png" width="320" alt="Draconic quest chapter"> |
 | Draconic Ascension quest chapter | FTB Quests chapter that teaches the tier ladder (Drake → Wyvern → Draconic → Chaotic), one column per tier, each opened by that tier's core quest in the Draconic chapter; matching "The Tier Ladder" guide page under Fusion Crafting |
 | Draconium retrogen | Adds Draconium ore to chunks generated before Draconic Evolution was installed (once per chunk) |
 | Recipe fixes | Mystical Agriculture Draconium ore infusion; Draconium ore in other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech; switch `crusherOreRecipes` in `config/draconicascension-common.toml`) |
 | **Feature switches** | Each feature's recipes have an on/off switch in the `[features]` section of `config/draconicascension-common.toml`. Features still being tested are off by default: their items stay registered and placed blocks keep working, but they can't be crafted and JEI doesn't show their recipes. Change a value and run `/reload`. Which features are on, and when one may go on: [`docs/FEATURES.md`](docs/FEATURES.md) |
 | Enchantments | Lets Draconic tools and armour take a chosen set of vanilla enchantments |
-| Chaos Island spacing | Sets Draconic's `chaosIslandSeparation` to 2000 (fits our End world border) |
+| Chaos Island spacing | Sets Draconic's `chaosIslandSeparation` to 2000 (fits our End world border; pack installer only, see below) |
+
+**Pack installer (1.8.0).** Copying our quest chapters into `config/ftbquests/`, setting `chaosIslandSeparation` to
+2000 and renaming our old KubeJS scripts is for the Draconic Ascension pack only, and is **off** unless
+`config/draconicascension-startup.toml` says `packInstaller = true`. On its own the mod leaves your quests, Draconic's
+config and your scripts alone. Our pack ships that file in its config overrides:
+
+```toml
+packInstaller = true
+```
+
+An instance our pack set up before 1.8.0 (it has `config/draconicascension/backup/` or
+`config/ftbquests/quests/chapters/draconic_ascension.json5`, and no startup file) gets the file written with `true` once,
+so it keeps working until the pack ships the file. Delete those, or set the value to `false`, to turn it off.
 
 ### Ward Crystal
 
@@ -283,7 +296,7 @@ With CC: Tweaked installed:
 ### Config
 
 All numbers above live in `config/draconicascension-gadgets.toml` (capacities and rates, magnet ranges, tanks, upkeep and
-per-item / per-XP costs, throw delay, pull interval, whether "respect claims" is allowed, Oxygen and Food costs and buffer,
+per-item / per-XP costs, throw delay, pull interval, whether magnets respect claims and wards, Oxygen and Food costs and buffer,
 switches to turn Oxygen or Food off, and the Field Crystal's largest box radius per tier: `fieldCrystal.drakeMaxRadius` ...
 `chaoticMaxRadius`, default 4 / 6 / 8 / 12).
 
@@ -331,6 +344,66 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
    comes back into the inventory. Try to install it in Draconium-tier gear: refused (tier). Install two in one piece: refused.
 
 ## Changelog
+
+- **1.8.0** (unreleased: job 21 audit fixes, runs 1-4 (complete))
+  - Chaos Crop: other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer) are
+    removed when recipes load, so the crop's OP cost, Crux timer and planter cap can't be skipped.
+  - Rift Magnet: the per-magnet "respect claims" switch is gone; the server key `respectClaims` (was
+    `allowRespectClaims`, on by default) applies to every magnet, and an unowned magnet leaves every claimed or warded
+    chunk alone.
+  - Pedestal: walking back through a return portal needs the origin pedestal's access, and every walker is checked
+    against claims and ward teleport locks at the landing, with the pedestal owner's rights (team and FTB allies) for
+    anyone the pedestal lets in.
+  - Pedestal and Tablet: portals may keep at most 90 chunks loaded per player (a full Chaotic pedestal) and 256 server-wide (new config keys
+    `maxLoadedChunksPerPlayer` and `maxLoadedChunksServer`); one more is refused with a message.
+  - Chaos Guardian respawn: an island grid point needs a real island (End Stone around it), and an island DA never
+    saw broken starts its cooldown the first time a ritual looks at it, so the cooldown can't be skipped.
+  - Rift: a channel's Compact Energy Cores follow reach, the cross-dimension rule and the pair's fee, like crystals
+    (filling and drawing both pay it).
+  - Fixed: a Mob Grinder XP request for a huge number of levels could hang the server (now at most 10,000 levels, and
+    the XP maths no longer loops).
+  - Fixed: Rift Crystals checked claims and wards on only about 1 in 20 crystals; now every crystal checks every 5 s.
+  - Fixed: a possible crash from Ward Crystal spawn checks during world generation.
+  - Performance: an idle Fusion Conductor rescans recipes every 5 s instead of every half second; Field Crystals skip
+    block entities that take no OP and save only when their targets change.
+  - Frame rate: Field, Ward, Rift and Catalyst crystals, the Compact Energy Core and the Fusion Conductor build their
+    models once and only turn them each frame. Past 40 blocks, Field Crystal and Fusion Conductor arcs, Conductor
+    injector beams and Rift beams are not drawn; past 32 blocks, the Compact Core's swirl shell; past 64 blocks, the
+    Crystal Catalyst's model (its overlay still reaches 160).
+  - Crystal Catalyst overlay: a very big network draws its 4,000 lines nearest you (with a note saying so) instead of
+    all of them; the moving dashes no longer copy every line each frame.
+  - Rift: only a block's owner or their team (or an op) can move it to another channel; channel managers keep its
+    settings and the remote on/off. A Drake crystal's chunk-load switch is refused with a message (its buffer can't
+    pay). Channels list at most 256 roles. Power fed through the Rift API follows reach and pays fees.
+  - Privacy: Crystal Catalyst positions and the overlay, Rift Charger card holders and the Rift flow graph are shown only
+    to the owner, their team or an op; others see status and counts.
+  - Ward Crystal: chunks another team claims leave the ward within 30 s; a ward that stays down or off for 10 minutes
+    lets its own chunk unload.
+  - Screens: refreshes are rate-limited per player (the Ward map to once every 2 s).
+  - Fixed: a channel manager could move another player's crystal; an admin's ownership transfer recorded the old
+    owner under the admin's name; breaking a crystal sent a "member offline" alert; a crystal could pass twice its rate
+    in one tick when something drew from it; charge slots charged whole stacks; a channel's once-a-second pass could be
+    skipped under load; the Ward option check accepted a bad flag.
+  - Performance: a starved Rift Magnet waits a second between channel draws; Rift charging skips players whose items
+    are full for a second; the ward spawn check uses a type set; Rift member lookups no longer copy the member list.
+  - Fixed: a Field Crystal powering more than 32 machines showed no arcs; it now shows the 32 nearest.
+  - Pack installer: copying our quest chapters, setting `chaosIslandSeparation` and renaming old KubeJS scripts now
+    needs `packInstaller = true` in `config/draconicascension-startup.toml` (our pack ships it; older pack instances get
+    it written once).
+  - Compact Generator and Mob Grinder have an owner: only the owner, their team or an op change their settings,
+    filter or redstone switch, or take and store grinder XP.
+  - Celestial Manipulator: weather lock and time speed changes are always announced and logged; the cooldown starts
+    when a run starts and survives a restart.
+  - Pedestal: closing a loading portal refunds its OP (also across a chunk unload); held-open portals re-check their
+    landing; claims and wards are checked where you land; powered gear is never put in the capacitor slot; 500 points
+    by default; a broken pedestal's list is forgotten after 90 days.
+  - Wrench pick-up skips unbreakable and out-of-reach blocks and keeps the Fusion Conductor's stored OP.
+  - Soulbound: pieces come back at once when another mod cancels the death late; one unreadable saved piece no longer
+    loses the rest.
+  - Fixed: a stacked fuel's container item was lost in the Compact Generator; Retrogen re-read a broken KubeJS file
+    every tick; bad retrogen markers could throw; point pictures could stop being taken; logging out kept other
+    worlds' Catalyst, Field Crystal, Rift beam and tablet data; bad screen data from the server could throw.
+  - Performance: Jade's Summoning Crystal status is cached for a second per island.
 
 - **1.7.4** (2026-12-03)
   - Quests for the 1.7 features in the Draconic Ascension chapter's tier columns: Compact Generator, Pedestal,

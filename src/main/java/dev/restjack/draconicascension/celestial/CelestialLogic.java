@@ -170,6 +170,24 @@ public final class CelestialLogic {
         return applied != 1F && Math.abs(applied - now) < 1e-4F;
     }
 
+    /** Copies a saved last-run array into {@code into}; missing or extra entries are ignored (older saves had none). */
+    public static void loadLastRun(long[] into, long[] saved) {
+        if (saved == null) return;
+        for (int i = 0; i < into.length && i < saved.length; i++) into[i] = saved[i];
+    }
+
+    /**
+     * Seconds of cooldown left (rounded up) for a run started at {@code lastRun}; 0 when none is set. A saved time ahead
+     * of {@code now} (a world copied from elsewhere) counts as a fresh start, never as a longer wait.
+     */
+    public static int cooldownLeft(int secs, long now, long lastRun) {
+        if (secs <= 0) return 0;
+        long since = now - lastRun;
+        if (since < 0) since = 0;
+        long left = secs * 20L - since;
+        return left <= 0 ? 0 : (int) ((left + 19) / 20);
+    }
+
     /** A holder that has not checked in for this many game ticks (unloaded, removed) loses its claim. */
     public static final long CLAIM_STALE = 100;
 

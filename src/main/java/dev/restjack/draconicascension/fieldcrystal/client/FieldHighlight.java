@@ -44,6 +44,11 @@ public final class FieldHighlight {
 
     private static final List<Mark> MARKS = new ArrayList<>();
 
+    /** Audit L29: forgotten on logout. */
+    public static void clear() {
+        MARKS.clear();
+    }
+
     private FieldHighlight() {}
 
     private static long now() {
@@ -123,10 +128,6 @@ public final class FieldHighlight {
     }
 
     private static void line(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float z0, float x1, float y1, float z1, int c) {
-        float nx = x1 - x0, ny = y1 - y0, nz = z1 - z0, len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-        if (len < 1.0E-4F) return;
-        nx /= len; ny /= len; nz /= len;
-        vc.addVertex(p, x0, y0, z0).setColor(c).setNormal(p, nx, ny, nz).setLineWidth(3F);
-        vc.addVertex(p, x1, y1, z1).setColor(c).setNormal(p, nx, ny, nz).setLineWidth(3F);
+        dev.restjack.draconicascension.client.LineGeo.line(vc, p, x0, y0, z0, x1, y1, z1, c, 3F);
     }
 }

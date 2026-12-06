@@ -22,4 +22,4 @@ Power: a small upkeep while it is on (smaller box, smaller upkeep) plus OP for e
 
 **Filter**: off, allow list or deny list, by item id, a whole mod (@create) or a tag (#c:ores). **Push** faces send the buffer into a chest or pipe. Take XP from the screen, all of it or one level.
 
-It ignores items a player threw in the last 3 seconds, and can respect claims and Ward Crystals. Made by Fusion; see JEI.
+It ignores items a player threw in the last 3 seconds, and leaves other teams' claims and Ward Crystal areas alone (a server setting). Made by Fusion; see JEI.

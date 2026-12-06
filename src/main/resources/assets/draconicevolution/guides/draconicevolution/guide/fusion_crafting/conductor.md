@@ -64,4 +64,4 @@ The core's auto-craft, push output, show injectors and 1/64 buttons move to the 
 
 A comparator reads 1-14 while it crafts. With CC: Tweaked it is the peripheral **fusion_conductor**: status, start, lock, batch, stats.
 
-Only the player who placed it, their team and operators can change its settings. Breaking it drops everything, including a craft in progress.
+Only the player who placed it, their team and operators can change its settings. Breaking it drops everything, including a craft in progress. Its stored OP stays on the item, also when you pick it up with a wrench (sneak + right-click).

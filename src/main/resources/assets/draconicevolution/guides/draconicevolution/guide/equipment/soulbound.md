@@ -16,7 +16,7 @@ Install a **Soulbound** module in a piece of Wyvern, Draconic or Chaotic gear (a
 
 - It is taken out of your inventory before anything drops, so it never lands on the ground or in a grave.
 - When you respawn it comes back in the same slot (a piece worn in a Curios slot comes back into your inventory).
-- Each time it keeps a piece it costs **4,000,000 OP** (one Wyvern energy module's worth) from that piece. A piece holding less than that drops as usual, and chat tells you. A death that is cancelled (Undying module, totem) costs nothing.
+- Each time it keeps a piece it costs **4,000,000 OP** (one Wyvern energy module's worth) from that piece. A piece holding less than that drops as usual, and chat tells you. A death that is cancelled (Undying module, totem) costs nothing. If another mod cancels the death after Soulbound took the pieces, they come back at once, with their OP.
 - One per piece; it takes one grid cell.
 - With the `keepInventory` game rule on, it does nothing (you keep everything anyway).
 

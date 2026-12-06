@@ -14,6 +14,8 @@ The **Crystal Catalyst** shows where a Draconic energy network's power goes. It 
 
 **Graph**: every crystal it can reach; line thickness is the power on that link, a dot runs the way it flows, a bar shows charge. **Crystals**: each crystal's charge and power in and out. **Machines**: what Field and wireless crystals feed. **Alerts**: unpowered or capped machines, empty crystals, unloaded chunks, full I/O crystals.
 
-Sneak + right-click shows the flows in the world (only you see them). A comparator reads the whole network's charge, 0 empty to 15 full. It never loads chunks and stops at 256 crystals.
+Sneak + right-click shows the flows in the world (only you see them). On a big network only the 4,000 lines nearest you are drawn. A comparator reads the whole network's charge, 0 empty to 15 full. It never loads chunks and stops at 256 crystals.
+
+Only the owner, their team or an op see the full data. Anyone else gets the totals, the counts and the redstone state: no positions, block names or owner, and no world overlay.
 
 <Recipe id="draconicascension:crystal_catalyst" fallbackText="This recipe is switched off on this server." />

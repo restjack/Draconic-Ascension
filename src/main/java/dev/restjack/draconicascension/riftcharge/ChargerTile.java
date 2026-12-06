@@ -96,6 +96,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         super(RiftCharge.TILE.get(), pos, state);
         tier = state.getBlock() instanceof ChargerBlock b ? b.tier : 0;
         items = new ManagedItemHandler(this, 2);
+        items.setSlotLimit(1); // one item per slot, like the Rift Crystal's slots: a charged stack would multiply the power (audit L23)
         items.setStackValidator((slot, stack) -> slot == chargeSlot ? EnergyUtils.canReceiveEnergy(stack) : EnergyUtils.canExtractEnergy(stack));
         items.setContentsChangeListener(slot -> setChanged());
         long buffer = ChargeConfig.get(ChargeConfig.BUFFER[tier]);
@@ -145,6 +146,19 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         return tier >= ChargeLogic.WYVERN ? FieldLogic.box(radius, offset) : new int[]{0, 1, 0, 0, 1, 0};
     }
 
+    /** {@link #box()} kept for {@link #covers} (every player, every tick): rebuilt when the radius or offset changed (audit L11). */
+    private int[] boxCache;
+    private final int[] boxRadius = new int[3], boxOffset = new int[3];
+
+    private int[] cachedBox() {
+        if (boxCache == null || !Arrays.equals(radius, boxRadius) || !Arrays.equals(offset, boxOffset)) {
+            System.arraycopy(radius, 0, boxRadius, 0, 3);
+            System.arraycopy(offset, 0, boxOffset, 0, 3);
+            boxCache = box();
+        }
+        return boxCache;
+    }
+
     /** Owner turned "show area" on: the renderer outlines {@link #box()}. */
     public boolean showArea() {
         return showArea;
@@ -160,7 +174,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     boolean covers(ServerPlayer p) {
         if (p.level() != level) return false;
         BlockPos f = p.blockPosition();
-        return ChargeLogic.local(tier, box(), f.getX() - worldPosition.getX(), f.getY() - worldPosition.getY(), f.getZ() - worldPosition.getZ());
+        return ChargeLogic.local(tier, cachedBox(), f.getX() - worldPosition.getX(), f.getY() - worldPosition.getY(), f.getZ() - worldPosition.getZ());
     }
 
     // ------------------------------------------------------------------ cards (Draconic up)
@@ -359,7 +373,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
             }
         }
         ItemStack it = items.getStackInSlot(chargeSlot);
-        if (!it.isEmpty()) {
+        if (!it.isEmpty() && it.getCount() == 1) { // a stack (old save) is not charged: each item would get the power
             long want = Math.min(r, EnergyUtils.insertEnergy(it, r, true));
             if (want > 0) {
                 long paid = pay(null, want, false);
@@ -518,7 +532,9 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         o.addProperty("api", !RiftApi.channels().equals(RiftApi.RiftChannels.NONE));
         JsonArray list = new JsonArray();
         var server = viewer.level().getServer();
-        for (Paired c : cards) {
+        o.addProperty("ncards", cards.size());
+        // who paired and their codes: the owner, their team or an op only (audit L6); others see the count
+        if (dev.restjack.draconicascension.rift.RiftTeams.seesAll(owner, viewer)) for (Paired c : cards) {
             JsonObject s = new JsonObject();
             ServerPlayer p = server.getPlayerList().getPlayer(c.owner);
             s.addProperty("u", c.owner.toString());
@@ -545,8 +561,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         boolean area = tier >= ChargeLogic.WYVERN;
         switch (a) {
             case "name" -> {
-                String v = msg.get("v").getAsString().strip();
-                name = v.substring(0, Math.min(32, v.length()));
+                name = dev.restjack.draconicascension.rift.RiftLogic.cleanName(msg.get("v").getAsString(), ""); // no section signs or control characters (audit L24)
             }
             case "accept" -> accept = Math.floorMod(msg.get("v").getAsInt(), 3);
             case "show" -> showLocation = !showLocation;
@@ -652,7 +667,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     }
 
     void readSettings(CompoundTag t) {
-        name = t.getStringOr("name", name);
+        name = dev.restjack.draconicascension.rift.RiftLogic.cleanName(t.getStringOr("name", name), "");
         String c = t.getStringOr("channel", "");
         try {
             channel = c.isEmpty() ? null : UUID.fromString(c);
@@ -727,6 +742,16 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         port.save(tag);
         if (owner != null) tag.putString("rc_owner", owner.toString());
         tag.putString("rc_owner_name", ownerName);
+    }
+
+    /** The block sync carries no cards, codes or owner (audit L6): the client never needs them, the screen asks the server. */
+    @Override
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider provider) {
+        CompoundTag t = super.getUpdateTag(provider);
+        t.remove("rc_cards");
+        t.remove("rc_owner");
+        t.remove("rc_owner_name");
+        return t;
     }
 
     @Override

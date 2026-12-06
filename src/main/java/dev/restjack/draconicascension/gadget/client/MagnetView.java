@@ -41,7 +41,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Const
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
 
 /**
- * Rift Magnet screen, 312 x 236 (fits 320 x 240): energy bar, area box grid (radius + offset per axis, copy / paste / reset), toggles (on, items, XP, claims, area,
+ * Rift Magnet screen, 312 x 236 (fits 320 x 240): energy bar, area box grid (radius + offset per axis, copy / paste / reset), toggles (on, items, XP, area,
  * redstone, filter mode), power source picker (Rift channels from RiftApi, or cable only), status box, filter list with
  * a text field, output faces, XP tap and buffer eject.
  */
@@ -109,12 +109,12 @@ final class MagnetView extends GadgetView {
         place(toggle(root, () -> "power", () -> flip("on"), () -> b("on"), toggleTip("on", () -> b("on"))), root, 24, 53, 16, 16);
         place(toggle(root, () -> "items", () -> flip("items"), () -> b("items"), toggleTip("items", () -> b("items"))), root, 42, 53, 16, 16);
         place(toggle(root, () -> "xp", () -> flip("xpon"), () -> b("xpon"), toggleTip("xpon", () -> b("xpon"))), root, 60, 53, 16, 16);
-        place(toggle(root, () -> "claims", () -> flip("claims"), () -> b("claims") && b("claimsok"), this::claimsTip), root, 78, 53, 16, 16);
-        place(toggle(root, () -> "area", () -> flip("area"), () -> b("area"), toggleTip("area", () -> b("area"))), root, 96, 53, 16, 16);
-        place(cycleButton(root, () -> "field_crystal/red_" + red(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, 114, 53, 16, 16);
+        // claims and wards: set by the server config, shown in the status box's settings line (no switch since 1.8.0)
+        place(toggle(root, () -> "area", () -> flip("area"), () -> b("area"), toggleTip("area", () -> b("area"))), root, 78, 53, 16, 16);
+        place(cycleButton(root, () -> "field_crystal/red_" + red(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, 96, 53, 16, 16);
         for (int m = 0; m < 3; m++) {
             int mode = m;
-            place(toggle(root, () -> MODE_ICON[mode], () -> setMode(mode), () -> i("fmode") == mode, () -> modeTip(mode)), root, 140 + m * 18, 53, 16, 16);
+            place(toggle(root, () -> MODE_ICON[mode], () -> setMode(mode), () -> i("fmode") == mode, () -> modeTip(mode)), root, 122 + m * 18, 53, 16, 16);
         }
 
         // tier / stats box
@@ -257,7 +257,7 @@ final class MagnetView extends GadgetView {
         Component c = Component.empty()
                 .append(tk.translate("summary.items").withStyle(good(b("items")))).append("  ")
                 .append(tk.translate("summary.xp").withStyle(good(b("xpon")))).append("  ")
-                .append(tk.translate("summary.claims").withStyle(good(b("claims") && b("claimsok")))).append("  ")
+                .append(tk.translate(b("claimsok") ? "summary.claims" : "summary.claims_off").withStyle(good(b("claimsok")))).append("  ")
                 .append(tk.translate("summary.rs", tk.translate("summary.rs." + red()).withStyle(value()))).append("  ")
                 .append(tk.translate("summary.filter", tk.translate("summary.filter." + i("fmode")).withStyle(value())));
         return c;
@@ -269,15 +269,10 @@ final class MagnetView extends GadgetView {
                 Component.translatable("tooltip.draconicascension.rift_magnet.what").withStyle(ChatFormatting.GRAY),
                 tk.translate("info.power").withStyle(ChatFormatting.GRAY),
                 tk.translate("info.throw").withStyle(ChatFormatting.GRAY),
-                tk.translate("info.break").withStyle(ChatFormatting.GRAY)));
+                tk.translate("info.break").withStyle(ChatFormatting.GRAY),
+                tk.translate(b("claimsok") ? "info.claims" : "info.claims_off").withStyle(ChatFormatting.GRAY)));
         if (i("t") < 2) tip.add(Component.translatable("tooltip.draconicascension.rift_magnet.upgrade").withStyle(ChatFormatting.DARK_GRAY));
         return tip;
-    }
-
-    private List<Component> claimsTip() {
-        List<Component> t = new ArrayList<>(toggleTip("claims", () -> b("claims") && b("claimsok")).get());
-        if (!b("claimsok")) t.add(tk.translate("toggle.claims.disabled").withStyle(ChatFormatting.RED));
-        return t;
     }
 
     private List<Component> redTip() {
@@ -432,10 +427,6 @@ final class MagnetView extends GadgetView {
 
     private void flip(String key) {
         if (!editable()) return;
-        if (key.equals("claims") && !b("claimsok")) {
-            say("claims_disabled");
-            return;
-        }
         boolean on = !b(key);
         s.addProperty(key, on);
         say(key + (on ? "_on" : "_off"));
