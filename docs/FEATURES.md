@@ -81,27 +81,27 @@ Job 17 (2026-12-03) for `chaosCrop`, `pedestal`, `tablet` and `scythe`: point 6 
 
 | Key | Guide page (both formats) | Quest | JEI recipe | Wiki |
 |---|---|---|---|---|
-| `rift` | Y | Y | Y | ? |
-| `riftCharging` | Y | Y | Y | ? |
-| `gadgets` | Y | Y | Y | ? |
-| `fieldCrystal` | Y | Y | Y | ? |
-| `wardCrystal` | Y | Y | Y | ? |
-| `machines` | Y | Y | Y | ? |
-| `solarCrystal` | Y | Y | Y | ? |
-| `crusherOreRecipes` | - | - | Y | ? |
+| `rift` | Y | Y | Y | Y |
+| `riftCharging` | Y | Y | Y | Y |
+| `gadgets` | Y | Y | Y | Y |
+| `fieldCrystal` | Y | Y | Y | Y |
+| `wardCrystal` | Y | Y | Y | Y |
+| `machines` | Y | Y | Y | Y |
+| `solarCrystal` | Y | Y | Y | Y |
+| `crusherOreRecipes` | - | - | Y | Y |
 | `injectorKits` | Y | Y | Y | ? |
 | `soulbound` | Y | Y | Y | ? |
 | `looting` | Y | N | Y | ? |
-| `compactGenerator` | Y | Y | Y | ? |
-| `chaosCrop` | Y | Y | Y | ? |
-| `guardianRespawn` | Y | Y | Y | ? |
-| `celestial` | Y | Y | Y | ? |
-| `mobGrinder` | Y | Y | Y | ? |
+| `compactGenerator` | Y | Y | Y | Y |
+| `chaosCrop` | Y | Y | Y | Y |
+| `guardianRespawn` | Y | Y | Y | Y |
+| `celestial` | Y | Y | Y | Y |
+| `mobGrinder` | Y | Y | Y | Y |
 | `sensor` | Y | N | Y | ? |
-| `pedestal` | Y | Y | Y | ? |
-| `tablet` | Y | Y | Y | ? |
-| `drakeGear` | Y | Y | Y | ? |
-| `scythe` | Y | Y | Y | ? |
+| `pedestal` | Y | Y | Y | Y |
+| `tablet` | Y | Y | Y | Y |
+| `drakeGear` | Y | Y | Y | Y |
+| `scythe` | Y | Y | Y | Y |
 | `riftVault` | Y (short) | N | Y | ? |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests (Wyvern, Draconic and Chaotic injector kits, Wyvern Soulbound) are invisible until the feature goes on.
