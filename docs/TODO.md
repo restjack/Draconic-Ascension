@@ -39,8 +39,7 @@ Written 2026-12-05. Order: bugs, then graphics, then features. Update this file 
 - [x] Job 19 part 3: quests, guide pages, JEI pages, `docs/wiki/vault.md` (the gh-pages card is the wiki session's).
 - [x] Rift Vault open points (Eli, 2026-12-05): colour key stays Draconium Ingot + dye; 20,000 OP an open (x4 another
       dimension); tablets 3 / 6 / 12 / 24 pairs.
-- [ ] Eli: test the `feat/rift-tablet` jar in `da test` (tablet, terminal, Remote Range card, settings cleanups).
-      Then turn `riftVault` on by default (`Features.java`, FEATURES.md row, quest `invisible` flags, guide notes).
+- [x] Eli tested the `feat/rift-tablet` jar in `da test` (2026-12-05); `riftVault` is on by default (85%).
 - [ ] Low priority, still off: injectorKits, soulbound, looting, sensor.
 - [ ] Section D: Crystal Network Map and progression guide pages (no brief yet).
 

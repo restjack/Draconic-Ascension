@@ -10,11 +10,6 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Not craftable yet",
-      "text": "This feature is still being tested, so on most servers its recipe is switched off and it can't be crafted yet.$(br2)Server owners: set $(l)riftVault = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
-    },
-    {
-      "type": "patchouli:text",
       "title": "Colours and settings",
       "text": "Right-click one of the three inlays on its front with a $(item)Rift Colour Key$() (never used up), or pick colours on the settings page and press $(thing)Apply$() ($(thing)Undo$() drops them). Scope, name, colours, sides and the filter change only at the vault; scope only by its owner.$(br2)A new key moves the vault, never items or cards, and keeps its tier; a double splits. It asks first when a channel with items is left or joined."
     },
