@@ -53,7 +53,7 @@ out, when the block is broken or unloaded, or when the server stops. One block h
 
 ## Who may use it
 
-Set per tier in `config/draconicascension-celestial.toml`. By default anyone may use a Wyvern (its owner can lock it),
+Set per tier in `config/draconicascension-celestial.toml` (a server config: players see the server's rules). By default anyone may use a Wyvern (its owner can lock it),
 while a Draconic or Chaotic can only be used by its owner (whoever placed it), their team (FTB Teams, a scoreboard team
 or a `/rift party`) and operators. A server can make a tier operators only. In single player you can always use it.
 

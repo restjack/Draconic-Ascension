@@ -95,9 +95,11 @@ public final class Celestials {
     }
 
     public static void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, CelestialConfig.SPEC, MODID + "-celestial.toml");
+        // SERVER: NeoForge syncs it to every client, so tooltips show the server's costs and rules.
+        container.registerConfig(ModConfig.Type.SERVER, CelestialConfig.SPEC, MODID + "-celestial.toml");
         modBus.addListener(ModConfigEvent.Loading.class, CelestialConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, CelestialConfig::onConfig);
+        modBus.addListener(ModConfigEvent.Unloading.class, CelestialConfig::onUnload);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

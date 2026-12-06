@@ -8,7 +8,10 @@ import java.util.Arrays;
 
 import static dev.restjack.draconicascension.celestial.CelestialLogic.*;
 
-/** config/draconicascension-celestial.toml. Changes apply when the file is saved (also while running). */
+/**
+ * config/draconicascension-celestial.toml (SERVER config, synced to players on login and reload).
+ * Changes apply when the file is saved (also while running). Outside a world {@link #tuning()} returns the defaults.
+ */
 public final class CelestialConfig {
     private CelestialConfig() {}
 
@@ -67,8 +70,13 @@ public final class CelestialConfig {
         return !SPEC.isLoaded() || NOTICE_DEFAULT.get();
     }
 
+    /** Leaving a world unloads the SERVER config: back to the defaults until the next world sends its numbers. */
+    static void onUnload(ModConfigEvent.Unloading e) {
+        if (e.getConfig().getSpec() == SPEC) tuning = Tuning.DEFAULT;
+    }
+
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() != SPEC) return;
+        if (e.getConfig().getSpec() != SPEC || !SPEC.isLoaded()) return;
         Tuning d = Tuning.DEFAULT;
         long[] buf = d.buffer().clone(), wea = d.weatherCost().clone(), sto = d.stormCost().clone(), lock = d.lockPerTick().clone();
         int[] per = d.opPerSkippedTick().clone(), days = d.maxDays().clone(), warp = d.warpRate().clone(), cd = d.cooldownSeconds().clone(),
