@@ -518,6 +518,19 @@ public class VaultTile extends TileBCore implements IInteractTile {
         }
     }
 
+    /** All three inlays at once from the settings page (one re-key, so the screen opens again only once). */
+    @Nullable Component rekeyColours(ServerPlayer p, int[] c) {
+        if (key == null || c == null || c.length != 3) return null;
+        VaultKey to = key;
+        for (int i = 0; i < 3; i++) {
+            if (!VaultKey.validColour(c[i])) return null;
+            to = to.withColour(i, c[i]);
+        }
+        if (to.equals(key)) return null;
+        VaultNetwork.requestRekey(p, this, to, VaultNetwork.Via.SCREEN, -1);
+        return null;
+    }
+
     /** A channel name: printable, no formatting codes, at most 32 characters. */
     static String cleanName(String s) {
         if (s == null) return "";
