@@ -1,67 +1,9 @@
 {
-  "parent": "minecraft:block/block",
+  "parent": "draconicascension:block/field_crystal",
   "textures": {
-    "particle": "draconicascension:block/orbit_core_side_chaotic",
-    "side": "draconicascension:block/orbit_core_side_chaotic",
-    "top": "draconicascension:block/orbit_core_top_chaotic",
-    "bottom": "draconicascension:block/compact_core_bottom_chaotic"
-  },
-  "elements": [
-    {
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        6,
-        16
-      ],
-      "faces": {
-        "north": {
-          "texture": "#side",
-          "uv": [
-            0,
-            10,
-            16,
-            16
-          ]
-        },
-        "south": {
-          "texture": "#side",
-          "uv": [
-            0,
-            10,
-            16,
-            16
-          ]
-        },
-        "east": {
-          "texture": "#side",
-          "uv": [
-            0,
-            10,
-            16,
-            16
-          ]
-        },
-        "west": {
-          "texture": "#side",
-          "uv": [
-            0,
-            10,
-            16,
-            16
-          ]
-        },
-        "up": {
-          "texture": "#top"
-        },
-        "down": {
-          "texture": "#bottom"
-        }
-      }
-    }
-  ]
+    "side": "draconicascension:block/field_crystal_side_chaotic",
+    "top": "draconicascension:block/field_crystal_top_chaotic",
+    "bottom": "draconicascension:block/crystal_bottom_chaotic",
+    "particle": "#side"
+  }
 }

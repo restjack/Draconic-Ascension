@@ -35,7 +35,6 @@ TIER = {
 FAMILIES = {
     "crystal": ("field_crystal_side_{t}", ["drake", "wyvern", "draconic", "chaotic"],
                 lambda t: [f"{t}_{k}" for k in ("field_crystal", "ward_crystal", "rift_crystal", "solar_crystal")]),
-    "compact_core": ("orbit_core_side_{t}", ["wyvern", "draconic", "chaotic"], lambda t: [f"{t}_compact_energy_core"]),
     "rift_magnet": ("rift_magnet_side_{t}", ["wyvern", "draconic", "chaotic"], lambda t: [f"{t}_rift_magnet"]),
     "rift_charger": ("charge_pad_side_{t}", ["drake", "wyvern", "draconic", "chaotic"], lambda t: [f"{t}_rift_charger"]),
     "sensor": ("sensor_side_{t}", ["drake", "wyvern", "draconic", "chaotic"], lambda t: [f"{t}_sensor", f"{t}_sensor_on"]),

@@ -27,8 +27,8 @@ public class CompactCoreBlock extends EntityBlockBCore {
         setBlockEntity(() -> Gadgets.TILE_CORE.get(), true);
     }
 
-    /** The slab under the floating orb (CoreRenderer draws the orb and rings). */
-    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 6, 16);
+    /** The slab under the floating orb (CoreRenderer draws the orb and rings): the crystals' 5 px slab and base. */
+    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 5, 16);
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

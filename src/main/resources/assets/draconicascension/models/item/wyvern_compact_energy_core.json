@@ -1,10 +1,10 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "draconicascension:block/orbit_core_side_wyvern",
-    "side": "draconicascension:block/orbit_core_side_wyvern",
-    "top": "draconicascension:block/orbit_core_top_wyvern",
-    "bottom": "draconicascension:block/compact_core_bottom_wyvern",
+    "particle": "draconicascension:block/field_crystal_side_wyvern",
+    "side": "draconicascension:block/field_crystal_side_wyvern",
+    "top": "draconicascension:block/field_crystal_top_wyvern",
+    "bottom": "draconicascension:block/crystal_bottom_wyvern",
     "tier": "draconicascension:block/gadget_tier_wyvern",
     "frame": "draconicascension:block/gadget_frame"
   },
@@ -36,7 +36,7 @@
       ],
       "to": [
         16,
-        6,
+        5,
         16
       ],
       "faces": {
@@ -44,7 +44,7 @@
           "texture": "#side",
           "uv": [
             0,
-            10,
+            11,
             16,
             16
           ]
@@ -53,7 +53,7 @@
           "texture": "#side",
           "uv": [
             0,
-            10,
+            11,
             16,
             16
           ]
@@ -62,7 +62,7 @@
           "texture": "#side",
           "uv": [
             0,
-            10,
+            11,
             16,
             16
           ]
@@ -71,7 +71,7 @@
           "texture": "#side",
           "uv": [
             0,
-            10,
+            11,
             16,
             16
           ]
