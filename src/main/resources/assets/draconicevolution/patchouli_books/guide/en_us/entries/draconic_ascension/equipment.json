@@ -10,12 +10,12 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(li)$(l:equipment/drake_gear)Drake Gear$(/l): a step between Netherite and Wyvern, with a 2x2 module grid. ($(l)drakeGear$(), on)$(li)$(l:equipment/scythe)Draconic Scythe$(/l): a full-strength hit also hits every mob in an arc. ($(l)scythe$(), on)$(li)Looting Modules (on the scythe page): looting for the scythe only; also needs $(l)scythe$(). ($(l)looting$(), off)",
+      "text": "$(li)$(l:equipment/drake_gear)Drake Gear$(/l): a step between Netherite and Wyvern, with a 2x2 module grid. ($(l)drakeGear$(), on)$(li)$(l:equipment/scythe)Draconic Scythe$(/l): a full-strength hit also hits every mob in an arc. ($(l)scythe$(), on)$(li)Looting Modules (on the scythe page): looting for the scythe only; also needs $(l)scythe$(). ($(l)looting$(), on)",
       "title": "Added"
     },
     {
       "type": "patchouli:text",
-      "text": "$(li)$(l:equipment/soulbound)Soulbound Module$(/l): the piece stays with you when you die. ($(l)soulbound$(), off)$(li)$(l:equipment/dislocator_pedestal)Advanced Dislocator Pedestal$(/l): walk-through portals to saved points. ($(l)pedestal$(), on)$(li)$(l:equipment/dislocator_tablet)Draconic Tablet$(/l): a handheld pedestal: a portal in front of you. ($(l)tablet$(), on)"
+      "text": "$(li)$(l:equipment/soulbound)Soulbound Module$(/l): the piece stays with you when you die. ($(l)soulbound$(), on)$(li)$(l:equipment/dislocator_pedestal)Advanced Dislocator Pedestal$(/l): walk-through portals to saved points. ($(l)pedestal$(), on)$(li)$(l:equipment/dislocator_tablet)Draconic Tablet$(/l): a handheld pedestal: a portal in front of you. ($(l)tablet$(), on)"
     },
     {
       "type": "patchouli:text",
@@ -25,7 +25,7 @@
     {
       "type": "patchouli:text",
       "title": "Off by default",
-      "text": "Looting Modules (switch $(l)looting$()) and the Soulbound Module (switch $(l)soulbound$())."
+      "text": "No feature on this page is off."
     }
   ]
 }

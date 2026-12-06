@@ -15,7 +15,7 @@ What Draconic Ascension adds to Draconic's **Fusion Crafting** section, and what
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
 | [Fusion Conductor](../fusion_crafting/conductor.md) | - | Sits on a Fusion Crafting Core and runs it from pipes | `machines` (on) |
-| [Injector Upgrade Kits](../fusion_crafting/injector_kits.md) | Wyvern, Draconic, Chaotic | Raises a placed injector one tier | `injectorKits` (**off**) |
+| [Injector Upgrade Kits](../fusion_crafting/injector_kits.md) | Wyvern, Draconic, Chaotic | Raises a placed injector one tier | `injectorKits` (on) |
 
 [The Tier Ladder](../fusion_crafting/tier_ladder.md) shows how DE and DA share the four tiers. Most DA blocks climb them by fusion: the block itself is the catalyst and keeps its settings.
 
@@ -25,4 +25,4 @@ None. Fusion crafting, the core and the injectors work as in Draconic. DA only a
 
 ## Off by default
 
-Injector Upgrade Kits (switch `injectorKits`).
+No feature on this page is off.

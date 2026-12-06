@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(li)$(l:fusion_crafting/conductor)Fusion Conductor$(/l): sits on a Fusion Crafting Core and runs it from pipes. ($(l)machines$(), on)$(li)$(l:fusion_crafting/injector_kits)Injector Upgrade Kits$(/l): raises a placed injector one tier. ($(l)injectorKits$(), off)",
+      "text": "$(li)$(l:fusion_crafting/conductor)Fusion Conductor$(/l): sits on a Fusion Crafting Core and runs it from pipes. ($(l)machines$(), on)$(li)$(l:fusion_crafting/injector_kits)Injector Upgrade Kits$(/l): raises a placed injector one tier. ($(l)injectorKits$(), on)",
       "title": "Added"
     },
     {
@@ -25,7 +25,7 @@
     {
       "type": "patchouli:text",
       "title": "Off by default",
-      "text": "Injector Upgrade Kits (switch $(l)injectorKits$())."
+      "text": "No feature on this page is off."
     }
   ]
 }

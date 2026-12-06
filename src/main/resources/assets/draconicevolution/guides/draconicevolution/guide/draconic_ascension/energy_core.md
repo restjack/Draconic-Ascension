@@ -25,4 +25,4 @@ None. Draconic's Energy Core, pylons and stabilizers work as before. The monitor
 
 ## Off by default
 
-The Draconic Sensor (switch `sensor`). Everything else on this page is on.
+No feature on this page is off.

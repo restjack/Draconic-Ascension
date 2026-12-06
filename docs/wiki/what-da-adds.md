@@ -8,10 +8,7 @@ Draconic Ascension (DA) is an add-on for this port. It adds blocks and items to 
 
 Features still being tested can't be crafted yet: their recipes don't load and JEI doesn't show them. Server owners can switch one on: set its key to `true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
 
-- `injectorKits`: Injector Upgrade Kits
-- `soulbound`: Soulbound Module
-- `looting`: Looting Modules for the scythe
-- `sensor`: Draconic Sensors
+- `decorative`: Decorative Blocks
 
 ## Everywhere
 
@@ -30,7 +27,7 @@ What Draconic Ascension adds to Draconic's **Fusion Crafting** section, and what
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
 | Fusion Conductor | - | Sits on a Fusion Crafting Core and runs it from pipes | `machines` (on) |
-| Injector Upgrade Kits | Wyvern, Draconic, Chaotic | Raises a placed injector one tier | `injectorKits` (**off**) |
+| Injector Upgrade Kits | Wyvern, Draconic, Chaotic | Raises a placed injector one tier | `injectorKits` (on) |
 
 The Tier Ladder shows how DE and DA share the four tiers. Most DA blocks climb them by fusion: the block itself is the catalyst and keeps its settings.
 
@@ -40,7 +37,7 @@ None. Fusion crafting, the core and the injectors work as in Draconic. DA only a
 
 ### Off by default
 
-Injector Upgrade Kits (switch `injectorKits`).
+No feature on this page is off.
 
 ## Energy Core
 
@@ -61,7 +58,7 @@ None. Draconic's Energy Core, pylons and stabilizers work as before. The monitor
 
 ### Off by default
 
-The Draconic Sensor (switch `sensor`). Everything else on this page is on.
+No feature on this page is off.
 
 ## Energy Transport
 
@@ -102,8 +99,8 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 |---|---|---|---|
 | Drake Gear | Pickaxe, sword, bow, chestpiece | A step between Netherite and Wyvern, with a 2x2 module grid | `drakeGear` (on) |
 | Draconic Scythe | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
-| Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (**off**) |
-| Soulbound Module | Wyvern | The piece stays with you when you die | `soulbound` (**off**) |
+| Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (on) |
+| Soulbound Module | Wyvern | The piece stays with you when you die | `soulbound` (on) |
 | Advanced Dislocator Pedestal | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |
 | Draconic Tablet | Drake to Chaotic | A handheld pedestal: a portal in front of you | `tablet` (on) |
 
@@ -114,7 +111,7 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 
 ### Off by default
 
-Looting Modules (switch `looting`) and the Soulbound Module (switch `soulbound`).
+No feature on this page is off.
 
 ## Machines
 
@@ -126,7 +123,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 |---|---|---|---|
 | Mob Grinder Tiers | Wyvern, Draconic, Chaotic | Bigger zone, Looting, faster kills, a bigger XP tank | `mobGrinder` (on) |
 | Celestial Manipulator Tiers | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
-| Draconic Sensor | Drake to Chaotic | Redstone from weather, time, mobs, items or energy | `sensor` (**off**) |
+| Draconic Sensor | Drake to Chaotic | Redstone from weather, time, mobs, items or energy | `sensor` (on) |
 | Vaults, Rift Tablet, Rift Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
 
 The vault page also covers the Rift Colour Key, the Vault Upgrade Kits and the upgrade cards.
@@ -138,7 +135,7 @@ The vault page also covers the Rift Colour Key, the Vault Upgrade Kits and the u
 
 ### Off by default
 
-The Draconic Sensor (switch `sensor`; the Chaotic one also needs `rift`).
+Decorative Blocks (switch `decorative`).
 
 ## Endgame
 
@@ -162,4 +159,4 @@ A Chaotic Draconic Sensor can read a Draconic Reactor next to it.
 
 ### Off by default
 
-Harder repeat fights: `scaleRepeatFights` in `config/draconicascension-guardian.toml` (+25% health and shield each fight, up to +100%). The Draconic Sensor (switch `sensor`).
+Harder repeat fights: `scaleRepeatFights` in `config/draconicascension-guardian.toml` (+25% health and shield each fight, up to +100%).

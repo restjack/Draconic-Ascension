@@ -4,7 +4,7 @@ Every Draconic Ascension feature has a switch that decides whether its recipes l
 
 Features still being tested are **off by default**. A feature may go on at **80%** (see the definition of done below).
 
-Priority (Eli, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `sensor` are low-priority work in progress and stay off for now.
+Priority (Eli, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `sensor` are low-priority work in progress and stay off for now. Switched on for 1.9.1 (Eli's decision, 2026-12-06): all four are on by default since 1.9.1.
 
 ## Switching a feature on
 
@@ -68,15 +68,15 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `machines` | `machines/`, `crystal_catalyst.json`: Crystal Catalyst, Fusion Conductor, Core Monitor | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `solarCrystal` | `solar_crystal/`: Solar Crystals | on | 90 | ? | Y | ? | ? | ? | ? | ? | ? | ? | ? | Y |
 | `crusherOreRecipes` | `compat/`: Draconium ore in other mods' crushers (top level of the toml, not in `[features]`) | on | 90 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
-| `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | off | 75 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | N |
-| `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | off | 75 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | N |
-| `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | off | 75 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | N |
+| `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
+| `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
+| `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
 | `compactGenerator` | `generator/`: Compact Generators (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
 | `chaosCrop` | `chaos_crop/`: Chaos Seeds, Chaos Crux, Chaos Feeder, fragments from essence, AgriTech planter | on | 90 | ? | Y | Y | ? | Y | Y | Y | Y | Y | ? | Y |
 | `guardianRespawn` | `guardian/`: Chaos Summoning Crystal (point 3: Draconic's Chaos Crystal texture, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
 | `celestial` | `celestial/`: Celestial Manipulator tiers (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
 | `mobGrinder` | `grinder/`: Mob Grinder tiers (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
-| `sensor` | `sensor/`: Draconic Sensors (the Chaotic one also needs `rift`) | off | 75 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | N |
+| `sensor` | `sensor/`: Draconic Sensors (the Chaotic one also needs `rift`) | on | 80 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
 | `pedestal` | `pedestal/`: Advanced Dislocator Pedestals | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `tablet` | `tablet/`: Draconic Tablets | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades (point 3: own icons and model skins from #4, not seen in game yet; point 5: code checked in #4, server test left) | on | 90 | ? | ? | ? | ? | ? | Y | Y | - | Y | ? | Y |
@@ -116,7 +116,7 @@ Issue #9 (2026-12-06, branch `job/issue-9-sensor`, `docs/jobs/issue-9-sensor.md`
 | `riftVault` | Y | Y | Y | ? |
 | `decorative` | Y | Y | Y | ? |
 
-The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests (Wyvern, Draconic and Chaotic injector kits, Wyvern Soulbound) are invisible until the feature goes on.
+The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests are invisible until the feature goes on (only `decorative` is off since 1.9.1).
 
 Issue #67 (2026-12-06) for `decorative`: 84 blocks, 21 per tier (incl. inverted crystal light and Rift lamp), in the looks Eli picked from `docs/mockups/deco-*.html` (building set C, rune stone C, energy trim B, crystal light B, Rift lamp B, crystal lantern C, fences, gates and walls C, trophy pedestal C). Art from `tools/make_deco_blocks.py` (our own, final unless the in-game look says otherwise), recipes behind `decorative`, the guide page (both formats), 4 invisible quests, `docs/wiki/decorative.md`, `DecoFilesTest` and GameTests (light and redstone, lamp, trim joining, pedestal). 60%: nothing is seen in game yet. Point 6 is Y (new blocks), 8 is Y (names and the four tooltips, no Jade lines: plain blocks), 9 is Y (no optional mod used), 7 is - (decoration, cheap on purpose). Left: 1, 2, 5 and 10 in game (many lights and trims placed), the wiki upload.
 

@@ -10,8 +10,6 @@ item_ids:
 
 # Soulbound Module
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: set `soulbound = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 Install a **Soulbound** module in a piece of Wyvern, Draconic or Chaotic gear (armour, tools, weapons, the chestpiece: any module grid) and that piece stays with you when you die.
 
 - It is taken out of your inventory before anything drops, so it never lands on the ground or in a grave.

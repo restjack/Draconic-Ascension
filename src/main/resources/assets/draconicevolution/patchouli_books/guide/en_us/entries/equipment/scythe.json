@@ -34,11 +34,6 @@
       "text": "A Looting enchantment on the same scythe doesn't add to it: the higher level counts.$(br2)It works on every kill with the scythe in your main hand, sweep kills too, and changes mob drops only (blocks use Fortune).$(br2)In a Mob Grinder it counts as the weapon's own Looting."
     },
     {
-      "type": "patchouli:text",
-      "title": "Looting recipes",
-      "text": "The Looting module recipes are switched off by default while they are tested. The scythes themselves can always be crafted.$(br2)Server owners: set $(l)looting = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
-    },
-    {
       "type": "patchouli:crafting",
       "recipe": "draconicascension:modules/item_drake_looting"
     },

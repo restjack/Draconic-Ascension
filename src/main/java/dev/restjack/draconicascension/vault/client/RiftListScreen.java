@@ -476,7 +476,7 @@ public final class RiftListScreen implements GuiProvider {
                 return;
             }
             boolean renamingShown = false;
-            r.pushScissor(cx, ly, CW, LIST_H);
+            r.pushScissorRect(cx, ly, CW, LIST_H);   // x, y, width, height (pushScissor takes corners)
             double yy = ly - scroll;
             for (Line<JsonObject> it : items) {
                 double ih = height(it);

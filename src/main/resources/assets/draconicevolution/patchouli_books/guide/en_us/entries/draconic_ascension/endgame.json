@@ -29,7 +29,7 @@
     {
       "type": "patchouli:text",
       "title": "Off by default",
-      "text": "Harder repeat fights: $(l)scaleRepeatFights$() in $(l)config/draconicascension-guardian.toml$() (+25% health and shield each fight, up to +100%). The Draconic Sensor (switch $(l)sensor$())."
+      "text": "Harder repeat fights: $(l)scaleRepeatFights$() in $(l)config/draconicascension-guardian.toml$() (+25% health and shield each fight, up to +100%)."
     }
   ]
 }

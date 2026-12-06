@@ -16,7 +16,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(li)$(l)decorative$(): $(l:machines/decorative_blocks)Decorative Blocks$(/l)$(li)$(l)injectorKits$(): $(l:fusion_crafting/injector_kits)Injector Upgrade Kits$(/l)$(li)$(l)soulbound$(): $(l:equipment/soulbound)Soulbound Module$(/l)$(li)$(l)looting$(): $(l:equipment/scythe)Looting Modules for the scythe$(/l)$(li)$(l)sensor$(): $(l:machines/draconic_sensor)Draconic Sensors$(/l)"
+      "text": "$(li)$(l)decorative$(): $(l:machines/decorative_blocks)Decorative Blocks$(/l)"
     },
     {
       "type": "patchouli:text",

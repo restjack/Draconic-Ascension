@@ -1,7 +1,7 @@
 # Draconic Sensor (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `sensor`, **off** by default
-until Eli's in-game test; the Chaotic Sensor also needs `rift` (on by default). The full in-game page is
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `sensor`, **on** by default
+since 1.9.1; the Chaotic Sensor also needs `rift` (on by default). The full in-game page is
 `assets/draconicevolution/guides/draconicevolution/guide/machines/draconic_sensor.md`. Numbers are the defaults in
 `config/draconicascension-sensor.toml`.
 
@@ -44,7 +44,8 @@ top of its screen; **Invert** gives 15 minus the strength.
 
 ## Recipes
 
-Need `sensor = true` in `[features]` of `config/draconicascension-common.toml`, then `/reload`.
+On by default since 1.9.1. To turn them off, set `sensor = false` in `[features]` of
+`config/draconicascension-common.toml`, then `/reload`.
 
 - **Drake:** crafting table, `DKD / RSR / DCD`: Draconic's Rain Sensor, a Clock, 2 redstone, 4 Draconium Ingots, a
   Draconium Core.
@@ -65,16 +66,15 @@ Need `sensor = true` in `[features]` of `config/draconicascension-common.toml`, 
 | `sensor.wardMinScanTicks` | 20 | Ward scans |
 | `sensor.wardMaxChunks` | 64 | Loaded ward chunks scanned at most |
 | `sensor.energyMinScanTicks` | 10 | Energy reads |
-| `features.sensor` | `false` | Recipes on (`config/draconicascension-common.toml`) |
+| `features.sensor` | `true` | Recipes on (`config/draconicascension-common.toml`) |
 
 ## Site card
 
 `site/` on `main` is older than gh-pages (issue #5 resyncs it). Once issue #5 is merged, replace the "wip" Draconic
-Sensor card in `site/index.html` and `site/block.html` (both, they must stay identical) with this one. Keep it in the
-"Not craftable yet" page's `cards` list while the switch is off.
+Sensor card in `site/index.html` and `site/block.html` (both, they must stay identical) with this one.
 
 ```js
-  { cat: "Machines", st: "wip", name: "Draconic Sensor", chips: ["Drake / Wyvern / Draconic / Chaotic", "switch: sensor", "off by default"], what: "Not craftable yet on most servers. Turns one thing it watches into redstone on every side, with no power: rain, thunder or a time window (Drake); mobs and players in a box, strength by count (Wyvern, 8 blocks); items on the ground, a filter list, a Seen list and a comparator (Draconic, 32 blocks); a whole Ward or the energy level of a core, a reactor or a Rift store, and it sends its signal over a Rift channel (Chaotic, 64 blocks).", use: "Server owners can try it: set sensor = true in [features] of config/draconicascension-common.toml and run /reload (the Chaotic one also needs rift).", recipe: "Drake: crafted around Draconic's Rain Sensor. Wyvern, Draconic, Chaotic: fusion on the tier below with an Entity Detector (8M OP), an Advanced Entity Detector (64M OP), a Chaotic Core and a Drake Rift Crystal (256M OP); settings are kept.", tips: ["On at gives 1, Full at gives 15; the same number makes a plain switch. Invert gives 15 minus the strength.", "Rift Crystals set to wireless Receive on the sensor's channel give its signal a tick later, in any dimension.", "The owner's team or an op can change it; others can only look, and don't see names or positions.", "It never loads chunks. Limits are in config/draconicascension-sensor.toml."], cfg: C("config/draconicascension-sensor.toml", ["sensor.chaotic.maxRange", "64", "Largest box radius (Wyvern 8, Draconic 32)"], ["sensor.chaotic.minScanTicks", "5", "Fastest entity scan, ticks"], ["sensor.wardMaxChunks", "64", "Ward chunks scanned"]) },
+  { cat: "Machines", st: "changing", name: "Draconic Sensor", chips: ["Drake / Wyvern / Draconic / Chaotic", "switch: sensor", "on by default"], what: "Turns one thing it watches into redstone on every side, with no power: rain, thunder or a time window (Drake); mobs and players in a box, strength by count (Wyvern, 8 blocks); items on the ground, a filter list, a Seen list and a comparator (Draconic, 32 blocks); a whole Ward or the energy level of a core, a reactor or a Rift store, and it sends its signal over a Rift channel (Chaotic, 64 blocks).", use: "Server owners can switch it off: set sensor = false in [features] of config/draconicascension-common.toml and run /reload (the Chaotic one also needs rift).", recipe: "Drake: crafted around Draconic's Rain Sensor. Wyvern, Draconic, Chaotic: fusion on the tier below with an Entity Detector (8M OP), an Advanced Entity Detector (64M OP), a Chaotic Core and a Drake Rift Crystal (256M OP); settings are kept.", tips: ["On at gives 1, Full at gives 15; the same number makes a plain switch. Invert gives 15 minus the strength.", "Rift Crystals set to wireless Receive on the sensor's channel give its signal a tick later, in any dimension.", "The owner's team or an op can change it; others can only look, and don't see names or positions.", "It never loads chunks. Limits are in config/draconicascension-sensor.toml."], cfg: C("config/draconicascension-sensor.toml", ["sensor.chaotic.maxRange", "64", "Largest box radius (Wyvern 8, Draconic 32)"], ["sensor.chaotic.minScanTicks", "5", "Fastest entity scan, ticks"], ["sensor.wardMaxChunks", "64", "Ward chunks scanned"]) },
 ```
 
 Check the `C(...)` helper's signature in `site/` after issue #5 (the injector kit card passes one row); trim the rows to

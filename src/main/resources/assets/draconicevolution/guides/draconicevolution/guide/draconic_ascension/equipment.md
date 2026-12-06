@@ -16,8 +16,8 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 |---|---|---|---|
 | [Drake Gear](../equipment/drake_gear.md) | Pickaxe, sword, bow, chestpiece | A step between Netherite and Wyvern, with a 2x2 module grid | `drakeGear` (on) |
 | [Draconic Scythe](../equipment/scythe.md) | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
-| Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (**off**) |
-| [Soulbound Module](../equipment/soulbound.md) | Wyvern | The piece stays with you when you die | `soulbound` (**off**) |
+| Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (on) |
+| [Soulbound Module](../equipment/soulbound.md) | Wyvern | The piece stays with you when you die | `soulbound` (on) |
 | [Advanced Dislocator Pedestal](../equipment/dislocator_pedestal.md) | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |
 | [Draconic Tablet](../equipment/dislocator_tablet.md) | Drake to Chaotic | A handheld pedestal: a portal in front of you | `tablet` (on) |
 
@@ -28,4 +28,4 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 
 ## Off by default
 
-Looting Modules (switch `looting`) and the Soulbound Module (switch `soulbound`).
+No feature on this page is off.

@@ -53,8 +53,6 @@ Looting comes from a module: **Drake Looting I, Wyvern Looting II, Draconic Loot
 - In a Mob Grinder's weapon slot it counts as the weapon's own Looting, so the grinder uses the higher of its tier's Looting and the module's.
 - Each tier is crafted from two of the tier below, so a Chaotic module takes eight Drake ones in all.
 
-**The Looting module recipes are switched off by default** while they are tested. The scythes themselves can always be crafted. Server owners: set `looting = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 <Recipe id="draconicascension:modules/item_drake_looting" fallbackText="This recipe is switched off on this server." />
 
 <Recipe id="draconicascension:modules/item_wyvern_looting" fallbackText="This recipe is switched off on this server." />

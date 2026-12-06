@@ -28,4 +28,4 @@ A Chaotic [Draconic Sensor](../machines/draconic_sensor.md) can read a Draconic 
 
 ## Off by default
 
-Harder repeat fights: `scaleRepeatFights` in `config/draconicascension-guardian.toml` (+25% health and shield each fight, up to +100%). The Draconic Sensor (switch `sensor`).
+Harder repeat fights: `scaleRepeatFights` in `config/draconicascension-guardian.toml` (+25% health and shield each fight, up to +100%).

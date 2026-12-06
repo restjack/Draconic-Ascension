@@ -25,7 +25,7 @@
     {
       "type": "patchouli:text",
       "title": "Off by default",
-      "text": "The Draconic Sensor (switch $(l)sensor$()). Everything else on this page is on."
+      "text": "No feature on this page is off."
     }
   ]
 }
