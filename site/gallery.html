@@ -1,0 +1,226 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gallery · Draconic Ascension</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Text page (install, changelog): same dark look as the wiki. */
+:root { --bg: #121019; --panel: #1b1824; --line: #2f2a3b; --fg: #ece8f4; --dim: #bdb6cc; --accent: #ff6fb4; --display: "Pixelify Sans", "Courier New", monospace; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 "Inter", system-ui, sans-serif; }
+.wrap { max-width: 900px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 34px; }
+header, section { display: grid; gap: 12px; min-width: 0; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(28px, 5.5vw, 44px); margin: 0; line-height: 1.1; }
+h2 { font-family: var(--display); font-weight: 500; font-size: 26px; margin: 0; color: var(--accent); }
+h2 small { font: 13px "Inter", system-ui, sans-serif; color: var(--dim); margin-left: 8px; }
+h3 { font-size: 15px; margin: 6px 0 0; }
+p, li { color: var(--dim); max-width: 75ch; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 22px; display: grid; gap: 6px; }
+b { color: var(--fg); }
+a { color: var(--accent); }
+.lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--line); padding: 1px 5px; overflow-wrap: anywhere; color: var(--fg); }
+pre { font: 13px ui-monospace, Consolas, monospace; background: var(--panel); border: 1px solid var(--line); padding: 10px 12px; margin: 6px 0 0; overflow-x: auto; color: var(--fg); }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--panel); }
+</style>
+<style>
+.da-site { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; background: #0c0a10; border-bottom: 1px solid #2f2a3b; padding-block: 8px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); font-family: "Inter", system-ui, sans-serif; font-size: 14px; }
+.da-site b { font-family: "Pixelify Sans", "Courier New", monospace; font-weight: 700; color: #ece8f4; margin-right: 6px; }
+.da-site a { color: #bdb6cc; text-decoration: none; padding: 3px 0; border-bottom: 2px solid transparent; }
+.da-site a:hover, .da-site a:focus-visible { color: #ece8f4; outline: none; border-bottom-color: #2f2a3b; }
+.da-site a[aria-current="page"] { color: #ff6fb4; border-bottom-color: #ff6fb4; }
+/* block rail: every block as a thumbnail + name; fixed on the left on wide screens, a scrolling strip under the top bar on phones */
+.da-rail { position: fixed; left: 0; top: 0; bottom: 0; width: 148px; box-sizing: border-box; overflow-y: auto; z-index: 6; background: #0c0a10; border-right: 1px solid #2f2a3b;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 8px 10px max(8px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; font: 13px/1.25 "Inter", system-ui, sans-serif; }
+.da-rail a { display: grid; gap: 3px; color: #bdb6cc; text-decoration: none; padding: 4px; border: 1px solid transparent; }
+.da-rail a:hover, .da-rail a:focus-visible { color: #ece8f4; border-color: #2f2a3b; outline: none; }
+.da-rail a[aria-current="page"] { color: #ff6fb4; border-color: #ff6fb4; background: #1b1824; }
+.da-rail img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #121019; }
+.da-rail .home { font-family: "Pixelify Sans", "Courier New", monospace; font-size: 16px; color: #ece8f4; padding: 6px 4px; }
+.da-rail .grp { color: #8a8398; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 8px 4px 2px; }
+.da-rail .fork-group { display: contents; }
+@media (min-width: 900px) { body { padding-left: 148px !important; } }
+@media (max-width: 899px) {
+  .da-rail { position: static; width: auto; flex-direction: row; align-items: stretch; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid #2f2a3b;
+    padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+  .da-rail a { flex: 0 0 96px; font-size: 12px; }
+  .da-rail .grp { flex: 0 0 auto; align-self: center; }
+  .da-rail .home { display: none; } /* the top bar has Home */
+}
+html.embed .da-rail { display: none !important; }
+html.embed body { padding-left: 0 !important; }
+</style>
+</head><body>
+<div class="da-site" role="navigation" aria-label="Site"><b>Draconic Ascension</b><a href="index.html">Home</a><a href="install.html">Install</a><a href="changelog.html">Changelog</a><a href="gallery.html" aria-current="page">Gallery</a><a href="viewer.html">All blocks in 3D</a><a href="screens.html">All screens</a></div>
+<nav class="da-rail" aria-label="Blocks"><a class="home" href="index.html">Draconic Ascension</a><a href="block.html#rift-crystal"><img src="thumbs/rift-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Crystal</span></a><a href="block.html#void-crystal"><img src="thumbs/void-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Void Crystal</span></a><a href="block.html#rift-meter"><img src="thumbs/rift-meter.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Meter</span></a><a href="block.html#compact-core"><img src="thumbs/compact-core.webp" alt="" width="160" height="120" loading="lazy"><span>Compact Core</span></a><a href="block.html#field-crystal"><img src="thumbs/field-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Field Crystal</span></a><a href="block.html#rift-charger"><img src="thumbs/rift-charger.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Charger</span></a><a href="block.html#ward-crystal"><img src="thumbs/ward-crystal.webp" alt="" width="160" height="120" loading="lazy"><span>Ward Crystal</span></a><a href="block.html#crystal-catalyst"><img src="thumbs/crystal-catalyst.webp" alt="" width="160" height="120" loading="lazy"><span>Crystal Catalyst</span></a><a href="block.html#fusion-conductor"><img src="thumbs/fusion-conductor.webp" alt="" width="160" height="120" loading="lazy"><span>Fusion Conductor</span></a><a href="block.html#core-monitor"><img src="thumbs/core-monitor.webp" alt="" width="160" height="120" loading="lazy"><span>Core Monitor</span></a><a href="block.html#rift-magnet"><img src="thumbs/rift-magnet.webp" alt="" width="160" height="120" loading="lazy"><span>Rift Magnet</span></a><a href="block.html#items"><img src="thumbs/items.webp" alt="" width="160" height="120" loading="lazy"><span>Items</span></a><a href="block.html#compact-generator"><span>Compact Generator</span></a><a href="block.html#mob-grinder"><span>Mob Grinder</span></a><a href="block.html#celestial-manipulator"><span>Celestial Manipulator</span></a><a href="block.html#dislocator-pedestal"><span>Dislocator Pedestal</span></a><a href="block.html#draconic-tablet"><span>Draconic Tablet</span></a><a href="block.html#chaos-crop"><span>Chaos Crop</span></a><a href="block.html#guardian-respawn"><span>Guardian Respawn</span></a><a href="block.html#drake-gear"><span>Drake Gear</span></a><a href="block.html#draconic-scythe"><span>Draconic Scythe</span></a><a href="block.html#solar-crystal"><span>Solar Crystal</span></a><a href="block.html#ore-recipes"><span>Crusher ore recipes</span></a><a href="block.html#not-yet"><span>Not craftable yet</span></a><a href="block.html#vault"><span>Vault</span></a></nav>
+<script>(function () { // highlight the current page in the rail and scroll it into the rail's view
+  var r = document.currentScript.previousElementSibling, f = location.pathname.split("/").pop() || "index.html";
+  var cur = f === "block.html" ? "block.html#" + (location.hash.slice(1) || "rift-crystal") : f;
+  [].forEach.call(r.querySelectorAll("a"), function (a) { if (a.getAttribute("href") !== cur) return; a.setAttribute("aria-current", "page");
+    if (r.scrollHeight > r.clientHeight) r.scrollTop = a.offsetTop - 60; else r.scrollLeft = a.offsetLeft - 40; });
+})();</script>
+<main class="wrap">
+<header>
+  <span class="lbl">Draconic Ascension · every block and item</span>
+  <h1>Gallery</h1>
+  <p>Every block and item in the mod, every tier in one row. The pictures are drawn in your browser from the mod's own models and textures, so they show what the game shows: the <b>front</b>, the <b>side</b> and the <b>base</b> (from below) of each block, and the inventory icon of each item. Click a picture to see it bigger.</p>
+  <p><b>Grey</b> parts are Draconic Evolution's models or textures, which we may not publish. Crystals, the Compact Generator fan and other moving parts are drawn by the game's renderers and are not shown here; see each block's page or the <a href="viewer.html">3D viewer</a>.</p>
+  <p id="g-count" class="lbl"></p>
+  <input id="g-q" type="search" placeholder="Filter, e.g. vault, drake, card" aria-label="Filter the gallery">
+</header>
+<div id="g-rows"></div>
+<dialog id="g-zoom"><img alt=""><p></p><button type="button">Close</button></dialog>
+<p class="lbl">Made with <code>python gallery/build.py &lt;Draconic-Ascension checkout&gt;</code>, which reads the mod's blockstates, item models and textures. Run it again when blocks or items change.</p>
+<style>
+.wrap { max-width: 1500px; }
+#g-q { font: inherit; background: var(--panel); color: var(--fg); border: 1px solid var(--line); padding: 7px 10px; max-width: 340px; }
+#g-rows { display: grid; gap: 26px; }
+.g-row { display: grid; gap: 10px; min-width: 0; }
+.g-row[hidden] { display: none; }
+.g-row h2 { font-size: 22px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.g-row h2 a { font: 13px "Inter", system-ui, sans-serif; }
+.g-tiers { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.g-tile { background: var(--panel); border: 1px solid var(--line); padding: 8px; display: grid; gap: 6px; flex: 0 0 auto; align-content: start; }
+.g-tile b { font-size: 13.5px; }
+.g-tile code { font-size: 11.5px; justify-self: start; }
+.g-views { display: flex; gap: 4px; }
+.g-views figure { margin: 0; display: grid; gap: 2px; justify-items: center; }
+.g-views figcaption { font-size: 11px; color: var(--dim); }
+.g-views img { width: 112px; height: 112px; background: #0c0a11; cursor: zoom-in; display: block; }
+.g-views img.flat { image-rendering: pixelated; padding: 24px; }
+.g-tile small { color: var(--dim); font-size: 11.5px; max-width: 344px; }
+#g-zoom { background: var(--panel); color: var(--fg); border: 1px solid var(--line); padding: 14px; max-width: 92vw; }
+#g-zoom::backdrop { background: rgba(0, 0, 0, .7); }
+#g-zoom img { width: min(512px, 80vw); height: auto; display: block; background: #0c0a11; }
+#g-zoom img.flat { image-rendering: pixelated; }
+#g-zoom p { margin: 8px 0; }
+#g-zoom button { font: inherit; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(async function () {
+  const TN = { drake: "Drake", wyvern: "Wyvern", draconic: "Draconic", chaotic: "Chaotic", creative: "Creative" };
+  const data = await fetch("gallery/data.json").then(r => r.json());
+  const SIZE = 256, renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(SIZE, SIZE, false); renderer.setPixelRatio(1);
+  const texCache = {}, loader = new THREE.TextureLoader();
+  function tex(src) {
+    return texCache[src] || (texCache[src] = new Promise(ok => loader.load(src, t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; ok(t); }, undefined, () => ok(null))));
+  }
+  const SHADE = { up: 1, down: .5, north: .8, south: .8, east: .6, west: .6 };
+  const GREY = new THREE.MeshBasicMaterial({ color: 0x6a6a72, side: THREE.DoubleSide });
+  const mats = {};
+  async function mat(t, face) {
+    if (!t) return GREY;
+    const k = t.src + face; if (mats[k]) return mats[k];
+    const s = SHADE[face] ?? 1;
+    return mats[k] = new THREE.MeshBasicMaterial({ map: await tex(t.src), color: new THREE.Color(s, s, s), alphaTest: .1, transparent: true, side: THREE.DoubleSide });
+  }
+  // a JSON model element face: corners top-left, top-right, bottom-right, bottom-left as seen from outside
+  function corners(f, [x1, y1, z1], [x2, y2, z2]) {
+    return {
+      north: [[x2, y2, z1], [x1, y2, z1], [x1, y1, z1], [x2, y1, z1]], south: [[x1, y2, z2], [x2, y2, z2], [x2, y1, z2], [x1, y1, z2]],
+      east: [[x2, y2, z2], [x2, y2, z1], [x2, y1, z1], [x2, y1, z2]], west: [[x1, y2, z1], [x1, y2, z2], [x1, y1, z2], [x1, y1, z1]],
+      up: [[x1, y2, z1], [x2, y2, z1], [x2, y2, z2], [x1, y2, z2]], down: [[x1, y1, z2], [x2, y1, z2], [x2, y1, z1], [x1, y1, z1]],
+    }[f];
+  }
+  function defaultUV(f, [x1, y1, z1], [x2, y2, z2]) {
+    return { north: [16 - x2, 16 - y2, 16 - x1, 16 - y1], south: [x1, 16 - y2, x2, 16 - y1], east: [16 - z2, 16 - y2, 16 - z1, 16 - y1],
+      west: [z1, 16 - y2, z2, 16 - y1], up: [x1, z1, x2, z2], down: [x1, 16 - z2, x2, 16 - z1] }[f];
+  }
+  function rotate(p, r) {
+    if (!r) return p;
+    const o = r.origin, a = r.angle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), v = [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
+    const q = r.axis === "x" ? [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c] : r.axis === "y" ? [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c] : [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]];
+    return [q[0] + o[0], q[1] + o[1], q[2] + o[2]];
+  }
+  function quad(pts, uvs) { // 4 points in px, 4 uv pairs in 0..1 (v up)
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pts.flat().map(n => n / 16), 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs.flat(), 2));
+    g.setIndex([0, 3, 2, 0, 2, 1]); return g;
+  }
+  async function jsonModel(group, m) {
+    if (m.de) { const b = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), GREY); b.position.set(.5, .5, .5); group.add(b); return; }
+    for (const e of m.elements) for (const [f, d] of Object.entries(e.faces)) {
+      const [u1, v1, u2, v2] = d.uv || defaultUV(f, e.from, e.to), n = d.tex ? d.tex.frames : 1;
+      let uv = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]];
+      for (let r = 0; r < (d.rot || 0) / 90; r++) uv = [uv[3], uv[0], uv[1], uv[2]];
+      const pts = corners(f, e.from, e.to).map(p => rotate(p, e.rot));
+      group.add(new THREE.Mesh(quad(pts, uv.map(([u, v]) => [u / 16, 1 - v / 16 / n])), d.de ? GREY : await mat(d.tex, f)));
+    }
+  }
+  // the Vault: ModelPart boxes on its 64x64 sheet (VaultLook.parts), as the design mockup ports them; front is +z
+  const VAULT = [[[0, 19], [1, 0, 1, 14, 10, 14], 0], [[0, 0], [1, 0, 0, 14, 5, 14], 1], [[0, 0], [6, -4, 14, 4, 4, 1], 1], [[0, 43], [7, -3, 14.5, 2, 2, 1], 1],
+    [[16, 43], [3, 1, 13.5, 2, 2, 1], 1], [[16, 43], [7, 1, 13.5, 2, 2, 1], 1], [[16, 43], [11, 1, 13.5, 2, 2, 1], 1]];
+  async function vault(group, vt) {
+    const g = new THREE.Group();
+    for (const [[u, w0], [x0, y0, z0, w, h, d], lid] of VAULT) {
+      const oy = lid ? 9 : 0, oz = lid ? 1 : 0, X0 = x0, Y0 = y0 + oy, Z0 = z0 + oz, x1 = X0 + w, y1 = Y0 + h, z1 = Z0 + d, v = w0;
+      const t0 = [X0, Y0, Z0], t1 = [x1, Y0, Z0], t2 = [x1, y1, Z0], t3 = [X0, y1, Z0], l0 = [X0, Y0, z1], l1 = [x1, Y0, z1], l2 = [x1, y1, z1], l3 = [X0, y1, z1];
+      const U0 = u, U1 = u + d, U2 = u + d + w, U22 = u + d + w + w, U3 = u + d + w + d, U4 = u + d + w + d + w, V0 = v, V1 = v + d, V2 = v + d + h;
+      for (const [vs, a0, b0, a1, b1, f] of [[[l1, l0, t0, t1], U1, V0, U2, V1, "down"], [[t2, t3, l3, l2], U2, V1, U22, V0, "up"], [[t0, l0, l3, t3], U0, V1, U1, V2, "west"],
+        [[t1, t0, t3, t2], U1, V1, U2, V2, "north"], [[l1, t1, t2, l2], U2, V1, U3, V2, "east"], [[l0, l1, l2, l3], U3, V1, U4, V2, "south"]]) {
+        const uvs = [[a1, b0], [a0, b0], [a0, b1], [a1, b1]].map(([a, b]) => [a / 64, 1 - b / 64]);
+        const geo = quad(vs, uvs); geo.setIndex([0, 1, 2, 0, 2, 3]);
+        g.add(new THREE.Mesh(geo, await mat(vt.tex, f)));
+      }
+    }
+    g.rotation.y = Math.PI; g.position.set(1, 0, 1); group.add(g); // front to north, like the other blocks
+  }
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 20);
+  const VIEWS = { Front: [-.55, .45, -1], Side: [1, .45, .55], Base: [0, -1, 0] }; // Base: straight up from below, north at the top
+  function shot(scene, view) {
+    const box = new THREE.Box3().setFromObject(scene), c = box.getCenter(new THREE.Vector3()), r = Math.max(.55, box.getSize(new THREE.Vector3()).length() / 2);
+    const d = new THREE.Vector3(...VIEWS[view]).normalize();
+    cam.position.copy(c).addScaledVector(d, 8); if (view === "Base") cam.up.set(0, 0, -1); else cam.up.set(0, 1, 0); cam.lookAt(c);
+    cam.left = cam.bottom = -r * 1.02; cam.right = cam.top = r * 1.02; cam.updateProjectionMatrix();
+    renderer.render(scene, cam); return renderer.domElement.toDataURL();
+  }
+  async function flatIcon(layers) { // item/generated layers drawn on one canvas
+    const imgs = await Promise.all(layers.map(l => l.tex ? new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = l.tex.src; }) : null));
+    const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d");
+    imgs.forEach((i, k) => { if (i) x.drawImage(i, 0, 0, 16, 16, 0, 0, 16, 16); else { x.fillStyle = "#6a6a72"; x.fillRect(2, 2, 12, 12); } });
+    return c.toDataURL();
+  }
+  const zoom = document.getElementById("g-zoom");
+  zoom.querySelector("button").onclick = () => zoom.close();
+  zoom.onclick = e => { if (e.target === zoom) zoom.close(); };
+  function fig(src, cap, flat, title) {
+    const f = document.createElement("figure"), i = document.createElement("img");
+    i.src = src; i.alt = title + ", " + cap; if (flat) i.className = "flat";
+    i.onclick = () => { const z = zoom.querySelector("img"); z.src = src; z.className = flat ? "flat" : ""; zoom.querySelector("p").textContent = i.alt; zoom.showModal(); };
+    const c = document.createElement("figcaption"); c.textContent = cap; f.append(i, c); return f;
+  }
+  const rowsEl = document.getElementById("g-rows");
+  for (const r of data.rows) {
+    const sec = document.createElement("section"), h = document.createElement("h2"), tiers = document.createElement("div");
+    sec.className = "g-row"; sec.dataset.q = (r.name + " " + r.family + " " + r.tiers.map(e => e.id + " " + e.name).join(" ")).toLowerCase();
+    h.textContent = r.name;
+    if (r.page) { const a = document.createElement("a"); a.href = "block.html#" + r.page; a.textContent = "feature page →"; h.append(" ", a); }
+    tiers.className = "g-tiers"; sec.append(h, tiers); rowsEl.append(sec);
+    for (const e of r.tiers) {
+      const t = document.createElement("div"), b = document.createElement("b"), id = document.createElement("code"), views = document.createElement("div");
+      t.className = "g-tile"; b.textContent = e.name; id.textContent = e.id; views.className = "g-views"; t.append(b, id, views); tiers.append(t);
+      if (e.flat) views.append(fig(await flatIcon(e.flat), "Icon", true, e.name));
+      else {
+        const scene = new THREE.Group();
+        for (const p of e.parts) await jsonModel(scene, p);
+        if (e.vault) await vault(scene, e.vault);
+        if (scene.children.length) for (const v of Object.keys(VIEWS)) views.append(fig(shot(scene, v), v, false, e.name));
+        scene.traverse(o => o.geometry && o.geometry.dispose());
+      }
+      for (const n of e.notes) { const s = document.createElement("small"); s.textContent = n; t.append(s); }
+    }
+  }
+  const count = r => r.reduce((n, x) => n + x.tiers.length, 0);
+  document.getElementById("g-count").textContent = data.blocks + " blocks and " + (data.items - data.blocks) + " more items, in " + data.rows.length + " rows.";
+  document.getElementById("g-q").oninput = ev => { const q = ev.target.value.trim().toLowerCase(); for (const s of rowsEl.children) s.hidden = !!q && !s.dataset.q.includes(q); };
+})();
+</script>
+</main>
+</body></html>

@@ -20,6 +20,6 @@ Install a **Soulbound** module in a piece of Wyvern, Draconic or Chaotic gear (a
 - One per piece; it takes one grid cell.
 - With the `keepInventory` game rule on, it does nothing (you keep everything anyway).
 
-Server owners: the cost, a "keep it even without power" switch and an on/off switch are in `serverconfig/draconicascension-soulbound.toml`.
+Server owners: the cost, a "keep it even without power" switch and an on/off switch are in `config/draconicascension-soulbound.toml`.
 
 <Recipe id="draconicascension:modules/item_wyvern_soulbound" fallbackText="This recipe is switched off on this server." />
