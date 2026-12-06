@@ -1,16 +1,20 @@
 package dev.restjack.draconicascension.vault.client;
 
-import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.vault.VaultLayout;
 import dev.restjack.draconicascension.vault.VaultLogic;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.resources.Identifier;
 
 /**
- * The Rift Vault screen's "Forged" skin (run 2f): our own nine-slice textures from tools/make_vault_gui.py in
- * textures/gui/rift_vault/, tinted with the tier colour where they are drawn grey. Light theme: Brandon's Core's global
- * theme (Eli, 2026-12-05), which swaps the frame, plates and slots for light ones and darkens the text.
+ * The Rift Vault screen's skin: the vanilla look (Eli, 2026-12-05: "the same as the normal game"). Drawn from
+ * Minecraft's own textures at run time (the chest background's frame, the slot, button and text field sprites), so
+ * nothing of Mojang's is copied into DA and a resource pack that restyles the vanilla chest restyles the vault too.
+ * The tier shows in the title line and the fill bar. Small parts (icons, pin stripes, pop-ups, the side drawing) are
+ * still ours, from tools/make_vault_gui.py.
  */
 public final class VaultSkin {
     private VaultSkin() {}
@@ -32,8 +36,9 @@ public final class VaultSkin {
         return light() ? darker(accent(tier), 0.7F) : c;
     }
 
+    /** Always light: the vanilla panel is light grey whatever Brandon's Core's theme says. */
     public static boolean light() {
-        return !BCConfig.darkMode;
+        return true;
     }
 
     public static int text() {
@@ -57,52 +62,67 @@ public final class VaultSkin {
         return FieldCrystalClient.TEX.get("rift_vault/" + name);
     }
 
-    private static Material themed(String name) {
-        return tex(light() ? name + "_light" : name);
+    private static final Identifier CHEST = Identifier.withDefaultNamespace("textures/gui/container/generic_54.png");
+    private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button"),
+            BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted"),
+            FIELD = Identifier.withDefaultNamespace("widget/text_field"), FIELD_FOCUS = Identifier.withDefaultNamespace("widget/text_field_highlighted");
+    private static final Material SLOT = Material.fromAtlas(AtlasIds.GUI, "minecraft:container/slot");
+
+    /** A region of the chest background (256x256 in vanilla; a bigger pack texture scales with it), stretched. */
+    private static void chest(GuiRender r, double x, double y, double w, double h, int u, int v, int uw, int vh) {
+        if (w <= 0 || h <= 0) return;
+        r.withExtraction(() -> r.guiGraphicsWrapper().blit(RenderPipelines.GUI_TEXTURED, CHEST, (int) x, (int) y, u, v, (int) w, (int) h, uw, vh, 256, 256));
+    }
+
+    /** A vanilla GUI sprite; vanilla applies the sprite's own nine-slice rule (and a pack's). */
+    public static void sprite(GuiRender r, Identifier sprite, double x, double y, double w, double h) {
+        r.withExtraction(() -> r.guiGraphicsWrapper().blitSprite(RenderPipelines.GUI_TEXTURED, sprite, (int) x, (int) y, (int) w, (int) h));
     }
 
     /**
-     * The window. The body is a top-to-bottom gradient with faint plate seams every 16 px, drawn by code: dynamicTex
-     * tiles a nine-slice middle, so a texture can't carry a gradient or lines there. Then the forged frame (border 8,
-     * clear middle), the tier-colour edge in its groove, and four corner caps sitting 3 px outside the corners.
+     * The window: the vanilla chest background's 4 px rounded frame (corners as they are, edges and middle stretched
+     * from one pixel row or column), like every vanilla container.
      */
     public static void window(GuiRender r, double x, double y, double w, double h, int tier) {
-        boolean chaotic = VaultLogic.tier(tier) == VaultLogic.CHAOTIC;
-        int top = light() ? (chaotic ? 0xFFD8CCCC : 0xFFD4D4DA) : (chaotic ? 0xFF24100F : 0xFF262934);
-        int bottom = light() ? (chaotic ? 0xFFB9B0B0 : 0xFFB9B9C0) : (chaotic ? 0xFF16080A : 0xFF1D1F26);
-        r.gradientFillV(x + 1, y + 1, x + w - 1, y + h - 1, top, bottom);
-        for (double sy = y + 8; sy + 16 <= y + h - 8; sy += 16) {
-            r.rect(x + 8, sy, w - 16, 1, light() ? 0x28FFFFFF : 0x0DFFFFFF);
-            r.rect(x + 8, sy + 15, w - 16, 1, light() ? 0x14000000 : 0x30000000);
-        }
-        r.dynamicTex(themed("frame"), (int) x, (int) y, (int) w, (int) h, 8, 8, 8, 8);
-        r.dynamicTex(tex("frame_edge"), (int) x, (int) y, (int) w, (int) h, 8, 8, 8, 8, alpha(accent(tier), chaotic ? 255 : 220));
-        int c = accent(tier);
-        r.texRect(tex("corner"), 0, x - 3, y - 3, 14, 14, c);
-        r.texRect(tex("corner"), 1, x + w - 11, y - 3, 14, 14, c);
-        r.texRect(tex("corner"), 2, x + w - 11, y + h - 11, 14, 14, c);
-        r.texRect(tex("corner"), 3, x - 3, y + h - 11, 14, 14, c);
+        int b = 4;
+        chest(r, x, y, b, b, 0, 0, b, b);
+        chest(r, x + w - b, y, b, b, 172, 0, b, b);
+        chest(r, x, y + h - b, b, b, 0, 218, b, b);
+        chest(r, x + w - b, y + h - b, b, b, 172, 218, b, b);
+        chest(r, x + b, y, w - 2 * b, b, 8, 0, 1, b);
+        chest(r, x + b, y + h - b, w - 2 * b, b, 8, 218, 1, b);
+        chest(r, x, y + b, b, h - 2 * b, 0, 8, b, 1);
+        chest(r, x + w - b, y + b, b, h - 2 * b, 172, 8, b, 1);
+        chest(r, x + b, y + b, w - 2 * b, h - 2 * b, 8, 8, 1, 1);
     }
 
-    /** A riveted inset plate (border 6) behind the grid, the inventory, the model and the settings cards. */
+    /** An inset panel (settings cards, the crafting panel): vanilla's slot bevel, dark top-left and light bottom-right. */
     public static void plate(GuiRender r, double x, double y, double w, double h) {
-        r.dynamicTex(themed("plate"), (int) x, (int) y, (int) w, (int) h, 6, 6, 6, 6);
+        r.rect(x, y, w, h, 0x18000000);
+        r.rect(x, y, w, 1, 0xFF373737);
+        r.rect(x, y, 1, h, 0xFF373737);
+        r.rect(x + 1, y + h - 1, w - 1, 1, 0xFFFFFFFF);
+        r.rect(x + w - 1, y + 1, 1, h - 1, 0xFFFFFFFF);
     }
 
     public static void plate(GuiRender r, VaultLayout.Rect rect, int grow) {
         plate(r, rect.x() - grow, rect.y() - grow, rect.w() + 2 * grow, rect.h() + 2 * grow);
     }
 
-    /** A recessed slot socket (18x18) at the slot's top-left corner minus one, as vanilla slots are drawn. */
+    /** Vanilla's slot sprite (18x18). */
     public static Material slot() {
-        return themed("slot");
+        return SLOT;
     }
 
-    /** A raised metal button; {@code lit} tints its face with the tier colour (only the Pin mode button lights). */
+    /** A vanilla button; {@code lit} (only the Pin mode button) adds a tier-colour edge. */
     public static void button(GuiRender r, double x, double y, double w, double h, boolean hover, boolean lit, int tier) {
-        if (lit) r.dynamicTex(tex("button_on"), (int) x, (int) y, (int) w, (int) h, 3, 3, 3, 3, accent(tier));
-        else r.dynamicTex(tex(hover ? "button_hover" : "button"), (int) x, (int) y, (int) w, (int) h, 3, 3, 3, 3);
-        if (hover && lit) r.borderRect(x, y, w, h, 1, 0, accent2(tier));
+        sprite(r, hover || lit ? BUTTON_HOVER : BUTTON, x, y, w, h);
+        if (lit) r.borderRect(x, y, w, h, 1, 0, accent(tier));
+    }
+
+    /** Vanilla's text field (the search box). */
+    public static void field(GuiRender r, double x, double y, double w, double h, boolean focus) {
+        sprite(r, focus ? FIELD_FOCUS : FIELD, x, y, w, h);
     }
 
     /** A house-style switch (STYLE-CHECK: green on, grey with a red corner off), 20x10. */
