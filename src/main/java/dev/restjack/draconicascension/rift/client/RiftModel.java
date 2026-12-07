@@ -38,7 +38,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Offline: dim grey, slow. Same approach as WardModel (DE's shader + OBJ, steel rings as plain quads).
  */
 public final class RiftModel {
-    private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/models/crystal_no_shader.png"));
+    private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
     private static final RenderType STEEL = RenderTypes.entitySolid(Identifier.withDefaultNamespace("textures/block/iron_block.png"));
     private static final int FULL_BRIGHT = 0xF000F0;
     /** Portal rim: Draconium block texture. Portal tint: an emissive translucent layer over the End-portal starfield. */

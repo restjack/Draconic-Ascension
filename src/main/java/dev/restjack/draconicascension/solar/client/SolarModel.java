@@ -39,7 +39,7 @@ public final class SolarModel {
     /** CCL baseColour is RGBA, not ARGB. */
     static final int GEM_LIT = 0xC48CFFFF, GEM_DIM = 0x4A3560FF;
 
-    private static final RenderType GLASS = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/models/crystal_no_shader.png"));
+    private static final RenderType GLASS = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
     private static final RenderType STEEL = RenderTypes.entitySolid(Identifier.withDefaultNamespace("textures/block/iron_block.png"));
     private static final int FULL_BRIGHT = 0xF000F0;
 

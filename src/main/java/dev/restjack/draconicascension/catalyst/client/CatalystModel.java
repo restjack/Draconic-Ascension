@@ -38,7 +38,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  */
 public final class CatalystModel {
     private static final float[] GREEN = {0.12F, 0.62F, 0.22F};
-    private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/models/crystal_no_shader.png"));
+    private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
     private static final RenderType FLAT = RenderTypes.entityTranslucentEmissive(Identifier.fromNamespaceAndPath(MODID, "textures/block/field_crystal_white.png"));
     private static final int FULL_BRIGHT = 0xF000F0, LIGHT = 0x5FE080;
     static final float MAP_Y = 0.8F, MAP_R = 0.36F, CRYSTAL_SCALE = 0.2F;

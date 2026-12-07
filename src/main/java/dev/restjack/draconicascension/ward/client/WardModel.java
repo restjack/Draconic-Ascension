@@ -40,7 +40,7 @@ public final class WardModel {
     static final float[] ROSE = {0.7F, 0.05F, 0.35F}, LOW = {0.9F, 0.08F, 0.04F}, DOWN = {0.12F, 0.12F, 0.14F};
     static final int DOME_ROSE = 0xFF6FB0, DOME_LOW = 0xFF3020;
 
-    private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/models/crystal_no_shader.png"));
+    private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
     private static final RenderType STEEL = RenderTypes.entitySolid(Identifier.withDefaultNamespace("textures/block/iron_block.png"));
     private static final int FULL_BRIGHT = 0xF000F0;
 

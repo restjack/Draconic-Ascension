@@ -4,6 +4,7 @@ import com.brandon3055.draconicevolution.init.DEContent;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.gadget.client.LookGeo;
 import dev.restjack.draconicascension.pedestal.PedestalLogic;
 import dev.restjack.draconicascension.pedestal.PedestalTile;
@@ -40,7 +41,7 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
     static final float PX = 1F / 16F;
     static final float ORB_Y = 1.36F, CLAW = 0.34F, CRYSTAL_Y = 18F / 16F, ITEM_Y = 1.05F, FLOOR_Y = 0.02F;
     static final int RED = 0xFF3030;
-    private static final Identifier HALO = Identifier.fromNamespaceAndPath("draconicevolution", "textures/particle/portal.png");
+    private static final Identifier HALO = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/pedestal_halo.png");
     private static final RenderType HALO_TYPE = RenderTypes.eyes(HALO);
     private static ItemStack dislocator;
     /** Drawn from this far (the game's default, made explicit). */
@@ -108,7 +109,7 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
             s.item.submit(pose, collector, LookGeo.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
             pose.popPose();
         }
-        // the orb's halo (DE's portal particle texture), facing the camera
+        // the orb's halo (DA's soft glow, tinted by the orb colour), facing the camera
         pose.popPose();
         pose.pushPose();
         pose.translate(0.5F, ORB_Y, 0.5F);

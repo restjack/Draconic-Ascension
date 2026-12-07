@@ -158,11 +158,36 @@ def write_obj(mk, title, out):
     print("wrote", out)
 
 
+def write_textures(tex):
+    """crystal_far.png: the crystal's plain look when the shader is off (far away), light grain, tinted by the renderer.
+    pedestal_halo.png: the soft glow behind the Pedestal orb, white so the orb colour tints it."""
+    import random
+    rnd = random.Random(70)
+    far = Image.new("RGBA", (64, 64))
+    far.putdata([(v, v, v, 255) for v in (rnd.randint(205, 245) for _ in range(64 * 64))])
+    halo = Image.new("RGBA", (32, 32))
+    px = []
+    for y in range(32):
+        for x in range(32):
+            r = math.hypot(x - 15.5, y - 15.5) / 15.5
+            glow = max(0.0, 1 - r) ** 1.6 + 0.45 * math.exp(-((r - .78) / .07) ** 2)   # soft middle, faint rim
+            v = int(255 * min(1.0, glow))
+            px.append((v, v, v, 255 if v else 0))
+    halo.putdata(px)
+    os.makedirs(tex, exist_ok=True)
+    far.save(os.path.join(tex, "crystal_far.png"))
+    halo.save(os.path.join(tex, "pedestal_halo.png"))
+    print("wrote crystal_far.png, pedestal_halo.png in", tex)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--obj", choices=sorted(OPTIONS))
+    ap.add_argument("--textures", action="store_true", help="write crystal_far.png and pedestal_halo.png")
     a = ap.parse_args()
-    if a.obj:
+    if a.textures:
+        write_textures(os.path.join(ROOT, "src/main/resources/assets/draconicascension/textures/block"))
+    elif a.obj:
         models = os.path.join(ROOT, "src/main/resources/assets/draconicascension/models/block")
         write_obj(OPTIONS[a.obj][2], f"crystal, option {a.obj} ({OPTIONS[a.obj][0]})", os.path.join(models, "crystal.obj"))
         if a.obj == "A":

@@ -417,7 +417,7 @@ const BLOCKS = [];
     const t = S.tier, online = S.state > 0, flow = S.state === 2 ? S.flow : 0, active = flow > 0;
     const sc = t <= 1 ? .22 : .26, s = sc / .26;
     root.add(await Kit.model(`draconicascension:block/${S.model || TEX[t] + "_rift_crystal"}`));
-    const cm = Kit.crystalMat(), c = new THREE.Mesh(await Kit.obj("assets/draconicevolution/models/block/crystal.obj"), cm); c.scale.setScalar(sc);
+    const cm = Kit.crystalMat(), c = new THREE.Mesh(await Kit.obj("assets/draconicascension/models/block/crystal.obj"), cm); c.scale.setScalar(sc);
     cm.uniforms.uColor.value = online ? new THREE.Color(S.colour).multiplyScalar(.8) : new THREE.Color(.14, .14, .14); cm.uniforms.uOn.value = online ? 1 : .15;
     const spinner = new THREE.Group(); root.add(spinner); spinner.add(c);
     const upright = new THREE.Mesh(Kit.ring(.30 * s, .03 * s, .012), steel), flat = new THREE.Mesh(Kit.ring(.24 * s, .018 * s, .009), steel);
@@ -686,7 +686,7 @@ BLOCKS.push({
       root.add(await Kit.model(`draconicascension:block/${TEX[S.tier]}_field_crystal`));
       const flip = new THREE.Group(); flip.position.set(.5, SOCKET_Y - .005, .5); flip.rotation.x = Math.PI; flip.scale.setScalar(-SCALE); root.add(flip);
       const cm = Kit.crystalMat(); cm.uniforms.uColor.value = new THREE.Color(c[0] * 1.4, c[1] * 1.4, c[2] * 1.4);
-      const crystal = new THREE.Mesh(await Kit.obj("assets/draconicevolution/models/block/crystal_half.obj", "Crystal"), cm); crystal.material.side = THREE.DoubleSide; flip.add(crystal);
+      const crystal = new THREE.Mesh(await Kit.obj("assets/draconicascension/models/block/crystal_half.obj", "Crystal"), cm); crystal.material.side = THREE.DoubleSide; flip.add(crystal);
       const ringHold = new THREE.Group(), tilt = new THREE.Group(); tilt.rotation.x = .3; ringHold.add(tilt); root.add(ringHold);
       tilt.add(new THREE.Mesh(Kit.ring(.26, .03, .02, false, 24), steel));
       const inBox = MACHINES.filter(m => m.every(v => Math.abs(v) <= r));
@@ -824,7 +824,7 @@ BLOCKS.push({
       const root = new THREE.Group();
       root.add(await Kit.model(`draconicascension:block/${TEX[S.tier]}_ward_crystal`));
       const flip = new THREE.Group(); flip.position.set(.5, SOCKET_Y - .005, .5); flip.rotation.x = Math.PI; flip.scale.setScalar(-SCALE); root.add(flip);
-      const cm = Kit.crystalMat(), crystal = new THREE.Mesh(await Kit.obj("assets/draconicevolution/models/block/crystal_half.obj", "Crystal"), cm); cm.side = THREE.DoubleSide; flip.add(crystal);
+      const cm = Kit.crystalMat(), crystal = new THREE.Mesh(await Kit.obj("assets/draconicascension/models/block/crystal_half.obj", "Crystal"), cm); cm.side = THREE.DoubleSide; flip.add(crystal);
       const hold = new THREE.Group(); root.add(hold);
       const r1 = new THREE.Group(), r1s = new THREE.Group(); r1.rotation.x = .3; r1.add(r1s); r1s.add(new THREE.Mesh(Kit.ring(.26, .018, .009), steel));
       const r2a = new THREE.Group(), r2b = new THREE.Group(), r2c = new THREE.Group(); r2a.add(r2b); r2b.add(r2c); r2c.rotation.x = Math.PI / 2; r2c.add(new THREE.Mesh(Kit.ring(.215, .016, .008), steel));
@@ -876,7 +876,7 @@ BLOCKS.push({
       root.add(await Kit.model("draconicascension:block/crystal_catalyst"));
       const flip = new THREE.Group(); flip.rotation.x = Math.PI; flip.scale.setScalar(-CSCALE); root.add(flip);
       const cm = Kit.crystalMat(); cm.uniforms.uColor.value = new THREE.Color(GREEN[0] * 1.6, GREEN[1] * 1.6, GREEN[2] * 1.6);
-      const crystal = new THREE.Mesh(await Kit.obj("assets/draconicevolution/models/block/crystal.obj"), cm); flip.add(crystal);
+      const crystal = new THREE.Mesh(await Kit.obj("assets/draconicascension/models/block/crystal.obj"), cm); flip.add(crystal);
       // map: circle + links as thin lines, node squares, sweep wedge
       const map = new THREE.Group(); map.position.set(.5, MAP_Y, .5); root.add(map);
       const strips = (segs, w) => { const v = []; segs.forEach(([x0, z0, x1, z1]) => { const len = Math.hypot(x1 - x0, z1 - z0), px = -(z1 - z0) / len * w, pz = (x1 - x0) / len * w; // CatalystModel.segment
@@ -963,7 +963,7 @@ BLOCKS.push({
       INJ.forEach(([x, y, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.6, .8, .6), Kit.metal(0x55505f)); m.position.set(x + .5, Y0 + y + .4, z + .5); root.add(m); });
       const crystalHold = new THREE.Group(), flip = new THREE.Group(); flip.rotation.x = Math.PI; flip.scale.setScalar(-.3); crystalHold.add(flip); top.add(crystalHold);
       const cm = Kit.crystalMat(); cm.uniforms.uColor.value = new THREE.Color(ICE[0] * 1.5, ICE[1] * 1.5, ICE[2] * 1.5);
-      const crystal = new THREE.Mesh(await Kit.obj("assets/draconicevolution/models/block/crystal.obj"), cm); flip.add(crystal);
+      const crystal = new THREE.Mesh(await Kit.obj("assets/draconicascension/models/block/crystal.obj"), cm); flip.add(crystal);
       const ring = new THREE.Group(); crystalHold.add(ring);
       // ring points: (cos a * r, z * tilt, sin a * r): a band sheared by 0.25 in y, not rotated
       const band = new THREE.Mesh(Kit.ring(.3, .04, .025, false, 24), Kit.metal(0xa8a8ae)); const shear = new THREE.Group(); shear.add(band); ring.add(shear);

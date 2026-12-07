@@ -37,7 +37,7 @@ public final class FieldCrystalModel {
     /** Teal shader colours per tier, a little brighter each tier. */
     private static final float[][] CRYSTAL = {{0F, 0.45F, 0.42F}, {0F, 0.55F, 0.52F}, {0F, 0.62F, 0.58F}, {0.04F, 0.72F, 0.66F}};
 
-    private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/models/crystal_no_shader.png"));
+    private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
     /** Same steel as the Fusion Conductor ring. */
     private static final RenderType STEEL = RenderTypes.entitySolid(Identifier.withDefaultNamespace("textures/block/iron_block.png"));
     private static final int FULL_BRIGHT = 0xF000F0;
