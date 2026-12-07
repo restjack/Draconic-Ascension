@@ -47,8 +47,14 @@ class ConfigLangTest {
                 }
             }
         }
-        for (Features.Feature f : Features.ALL)
-            if (!lang.contains("\"" + PRE + f.key() + "\"")) missing.add("Features: " + PRE + f.key());
+        // [features] switches have their own keys (Config.FEATURE_LANG) and a /reload note; crusherOreRecipes is top level
+        for (Features.Feature f : Features.ALL) {
+            String key = f.key().equals(Features.CRUSHER_ORE_RECIPES) ? PRE + f.key() : PRE + "features." + f.key();
+            for (String k : new String[]{key, key + ".tooltip.warning"})
+                if (!lang.contains("\"" + k + "\"")) missing.add("Features: " + k);
+        }
+        String config = Files.readString(SRC.resolve("Config.java"));
+        assertTrue(config.contains("FEATURE_LANG = \"" + PRE + "features.\""), "Config.FEATURE_LANG changed: update this test");
         assertTrue(names > 200, "only " + names + " config names found: the pattern no longer matches the code");
         assertTrue(files >= 15, "only " + files + " config files found: the pattern no longer matches the code");
         assertTrue(missing.isEmpty(), "missing from en_us.json:\n" + String.join("\n", missing));

@@ -101,7 +101,7 @@ public final class PedestalConfig {
         T_ENABLED = B.comment("Master switch for tablet portals.").define("enabled", td.enabled());
         for (int t = 0; t < 4; t++) {
             B.push(TIER_NAMES[t]);
-            T_ACTIVE[t] = B.comment("Points that can be active (opened) at once; 0 = unlimited. Storage is always unlimited.").defineInRange("activePoints", td.activePoints()[t], 0, 100_000);
+            T_ACTIVE[t] = B.comment("Points that can be active (opened) at once; 0 = unlimited. How many it can store is maxPoints.").defineInRange("activePoints", td.activePoints()[t], 0, 100_000);
             T_PORTALS[t] = B.comment("Portals open at once.").defineInRange("portalsAtOnce", td.portalsAtOnce()[t], 1, 10);
             T_CAPACITY[t] = B.comment("Charge, OP.").defineInRange("capacity", td.capacity()[t], 1L, Long.MAX_VALUE / 4);
             T_CROSS[t] = B.comment("May open portals to another dimension.").define("crossDimension", td.crossDimension()[t]);

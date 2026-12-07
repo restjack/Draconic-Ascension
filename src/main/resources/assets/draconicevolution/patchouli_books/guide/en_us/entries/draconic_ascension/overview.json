@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "Off by default",
-      "text": "Features still being tested can't be crafted yet: their recipes don't load and JEI doesn't show them. Server owners can switch one on: set its key to $(l)true$() in the $(l)[features]$() section of $(l)config/draconicascension-common.toml$(), then run $(l)/reload$()."
+      "text": "A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Server owners can switch one on: set its key to $(l)true$() in the $(l)[features]$() section of $(l)config/draconicascension-common.toml$(), then run $(l)/reload$(). In single player: Mods, Draconic Ascension, Config, Features."
     },
     {
       "type": "patchouli:text",

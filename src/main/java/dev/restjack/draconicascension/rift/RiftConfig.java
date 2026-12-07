@@ -36,7 +36,7 @@ public final class RiftConfig {
 
     static {
         var d = RiftLogic.Tuning.DEFAULT;
-        B.comment("Rift: wireless OP over channels (DA 1.4.0). Every number is a starting value; changes apply when the file is saved.").push("rift");
+        B.comment("Rift: wireless OP over channels. Changes apply when the file is saved, also while the game runs.").push("rift");
         String[] tiers = {"drake", "wyvern", "draconic", "chaotic", "creative"};
         for (int i = 0; i < 5; i++) {
             B.push(tiers[i]);
@@ -58,8 +58,11 @@ public final class RiftConfig {
         FLAT_SAME = B.comment("FLAT model: OP per tick, same dimension.").defineInRange("flatSameDimension", d.flatSame(), 0L, 1L << 40);
         FLAT_CROSS = B.comment("FLAT model: OP per tick, across dimensions.").defineInRange("flatCrossDimension", d.flatCross(), 0L, 1L << 40);
         String[] purposes = {"block", "playerCharge", "magnet", "computer", "script"};
-        B.comment("Fee multiplier per use (RiftApi purpose).").push("purposeMultiplier");
-        for (int i = 0; i < 5; i++) PURPOSE[i] = B.defineInRange(purposes[i], d.purposeMult()[i], 0.0, 20.0);
+        String[] purposeText = {"Crystals and devices sending to blocks.", "Rift Chargers charging players straight from a channel.",
+                "Rift Magnets paying their upkeep from a channel.", "ComputerCraft computers drawing from a channel.",
+                "Scripts and other mods drawing through the Rift API."};
+        B.comment("Fee multiplier by what the power is for (1.0 = the normal fee, 0 = free).").push("purposeMultiplier");
+        for (int i = 0; i < 5; i++) PURPOSE[i] = B.comment(purposeText[i]).defineInRange(purposes[i], d.purposeMult()[i], 0.0, 20.0);
         B.pop(2);
         B.push("surge");
         SURGE_MULT = B.comment("Surge mode: rate multiplier.").defineInRange("rateMultiplier", d.surgeMult(), 1.0, 16.0);

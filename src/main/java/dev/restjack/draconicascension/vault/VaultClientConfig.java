@@ -42,9 +42,9 @@ public final class VaultClientConfig {
                 .translation("config.draconicascension.rift_vault.popups").define("popupHints", true);
         SORT = B.comment("Sort order: name_az, name_za, count_desc, count_asc, mod_az, mod_za.")
                 .translation("config.draconicascension.rift_vault.sort").define("sortOrder", "name_az");
-        RECENT = B.comment("The last searches (Enter in the search box saves one).")
+        RECENT = B.comment("The last searches (Enter in the search box saves one). Kept by the vault screen.")
                 .translation("config.draconicascension.rift_vault.recent").defineListAllowEmpty("recentSearches", List.of(), () -> "", o -> o instanceof String);
-        LOCKED = B.comment("Locked player inventory slots (Alt-click), a bit per slot 0-35. Deposit, Fill and Ctrl+Shift-click skip them.")
+        LOCKED = B.comment("Locked player inventory slots (Alt-click in the vault screen), a bit per slot 0-35. Deposit, Fill and Ctrl+Shift-click skip them.")
                 .translation("config.draconicascension.rift_vault.locked").defineInRange("lockedSlots", 0L, 0L, (1L << 36) - 1);
         B.pop();
         SPEC = B.build();

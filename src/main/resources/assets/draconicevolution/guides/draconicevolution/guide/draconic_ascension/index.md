@@ -11,7 +11,7 @@ Draconic Ascension (DA) is an add-on for this port. It adds blocks and items to 
 
 ## Off by default
 
-Features still being tested can't be crafted yet: their recipes don't load and JEI doesn't show them. Server owners can switch one on: set its key to `true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
+A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Server owners can switch one on: set its key to `true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`. In single player: Mods, Draconic Ascension, Config, Features.
 
 - `decorative`: [Decorative Blocks](../machines/decorative_blocks.md)
 

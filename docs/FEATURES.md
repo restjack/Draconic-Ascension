@@ -2,14 +2,14 @@
 
 Every Draconic Ascension feature has a switch that decides whether its recipes load. A switch that is off means the feature can't be crafted and JEI doesn't show its recipes. The items and blocks stay registered: ops can `/give` them for testing, and anything already placed keeps working (a feature's own `enabled` setting, where it has one, still decides whether it works).
 
-Features still being tested are **off by default**. A feature may go on at **80%** (see the definition of done below).
+A feature that isn't ready yet is **off by default**. A feature may go on at **80%** (see the definition of done below).
 
 Priority (Eli, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `sensor` are low-priority work in progress and stay off for now. Switched on for 1.9.1 (Eli's decision, 2026-12-06): all four are on by default since 1.9.1.
 
 ## Switching a feature on
 
 - **For everyone (a release):** change its default in `src/main/java/dev/restjack/draconicascension/Features.java` and its row below in the same commit. Remove any `"invisible": true` flag from its quests in `src/main/resources/draconicascension/install/config/ftbquests/quests/chapters/draconic_ascension.json5`, and the "Not craftable yet" note from its guide pages (GuideME `.md` and Patchouli `.json`). `FeatureSwitchesTest` checks this table against `Features.java`.
-- **On one server:** set the key in the `[features]` section of `config/draconicascension-common.toml` (`crusherOreRecipes` is at the top of that file), save, then run `/reload`. No restart is needed. Players need nothing on their side.
+- **On one server:** set the key in the `[features]` section of `config/draconicascension-common.toml` (`crusherOreRecipes` is at the top of that file), save, then run `/reload`. No restart is needed. Players need nothing on their side. In single player the Mods list's Config button (Draconic Ascension, Config, Features) does the same; the recipes still change only after `/reload` or rejoining the world.
 - `features.wardCrystal` only gates the Ward Crystal recipes; the `[wardCrystal]` section holds its numbers.
 - Recipes in more than one feature need every key: the Looting modules need `looting` and `scythe`, the Chaotic Sensor needs `sensor` and `rift`. A key the mod doesn't know counts as on.
 

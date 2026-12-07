@@ -22,7 +22,7 @@ public final class ChargeConfig {
     public static final ModConfigSpec.BooleanValue FORCE_SKIP_BATTERIES, ALERT_OWNER;
 
     static {
-        B.comment("Rift Chargers and Link Cards (Draconic Ascension 1.4.0).").push("riftCharging");
+        B.comment("Rift Chargers and Link Cards.").push("riftCharging");
         long[] buffer = {1_000_000L, 4_000_000L, 64_000_000L, 1_000_000_000L}, through = {32_000L, 128_000L, 4_000_000L, 64_000_000L},
                 player = {32_000L, 64_000L, 1_000_000L, 16_000_000L}, slot = {32_000L, 64_000L, 1_000_000L, 16_000_000L},
                 upkeep = {0, 0, 1_000L, 4_000L};
@@ -45,7 +45,7 @@ public final class ChargeConfig {
         }
         FEE = B.comment("Charging fee, percent of what a player receives (block-to-block Rift transfer is about 2%).",
                 "Applies to power from the charger's own buffer; power drawn live from a channel pays the channel's own fee instead",
-                "(Purpose PLAYER_CHARGE in the Rift engine), never both.").defineInRange("chargeFeePercent", 10.0, 0.0, 1000.0);
+                "(times playerCharge under [rift.fee.purposeMultiplier] in draconicascension-rift.toml), never both.").defineInRange("chargeFeePercent", 10.0, 0.0, 1000.0);
         DIM_FEE = B.comment("Extra percent when a Chaotic charger charges a Link Card's player in another dimension.").defineInRange("dimensionalFeePercent", 15.0, 0.0, 1000.0);
         FORCE_SKIP_BATTERIES = B.comment("Never charge batteries / capacitors in players' inventories, whatever their page says.",
                 "Stops players using the charger to carry power across dimensions.").define("forceSkipBatteries", false);

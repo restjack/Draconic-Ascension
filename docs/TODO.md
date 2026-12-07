@@ -45,7 +45,7 @@ Written 2026-12-05. Order: bugs, then graphics, then features. Update this file 
 - [x] Rift Vault open points (Eli, 2026-12-05): colour key stays Draconium Ingot + dye; 20,000 OP an open (x4 another
       dimension); tablets 3 / 6 / 12 / 24 pairs.
 - [x] Eli tested the `feat/rift-tablet` jar in `da test` (2026-12-05); `riftVault` is on by default (85%).
-- [ ] Low priority, still off: injectorKits, soulbound, looting, sensor.
+- [x] injectorKits, soulbound, looting, sensor: on by default since 1.9.1.
 - [ ] Section D: Crystal Network Map and progression guide pages (no brief yet).
 
 ## 5. Test automation

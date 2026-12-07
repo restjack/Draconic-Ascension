@@ -39,7 +39,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue WARD_MULT;
 
     static {
-        B.comment("Ward Crystal: protects chosen chunks, paid from the Draconic crystal network. Changes apply on restart (or when the file is saved while running).").push("wardCrystal");
+        B.comment("Ward Crystal: protects chosen chunks, paid from the Draconic crystal network. Changes apply when the file is saved, also while the game runs.").push("wardCrystal");
         for (int i = 0; i < 4; i++) {
             B.push(TIERS[i]);
             WARD_RANGE[i] = B.comment("Reach in chunks around the crystal (1 = 3x3, 3 = 7x7, 7 = 15x15, 12 = 25x25).").defineInRange("range", D_RANGE[i], 0, 32);
@@ -74,16 +74,19 @@ public final class Config {
     // ------------------------------------------------------------------ Feature switches (job 15), built from Features.
     /** The [features] values by key (crusherOreRecipes is not here: it stays at the top level). */
     private static final Map<String, ModConfigSpec.BooleanValue> FEATURE_VALUES = new LinkedHashMap<>();
+    /** Config screen name of a feature switch: this + key; + ".tooltip.warning" is the /reload note. */
+    public static final String FEATURE_LANG = "draconicascension.configuration.features.";
 
     static {
         B.comment("Feature switches. Off: that feature's recipes don't load, so it can't be crafted and JEI doesn't show its recipes.",
                 "Items and placed blocks keep working, and ops can still /give them. Change a value, save, then run /reload.",
-                "Features still being tested are off by default; see docs/FEATURES.md in the mod's repository.",
+                "What each switch covers and its default: docs/FEATURES.md in the mod's repository.",
                 "crusherOreRecipes is at the top of this file. features.wardCrystal only gates the Ward Crystal recipes;",
                 "the [wardCrystal] section holds its numbers.").push("features");
         for (Features.Feature f : Features.ALL) {
             if (f.key().equals(Features.CRUSHER_ORE_RECIPES)) continue;
-            FEATURE_VALUES.put(f.key(), B.comment(f.items()).define(f.key(), f.defaultOn()));
+            // own lang key: several feature keys are also section names in other files (rift, sensor, pedestal...)
+            FEATURE_VALUES.put(f.key(), B.comment(f.items()).translation(FEATURE_LANG + f.key()).define(f.key(), f.defaultOn()));
         }
         B.pop();
     }
