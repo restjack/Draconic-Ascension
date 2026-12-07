@@ -30,11 +30,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.client.SmoothFont;
 import dev.restjack.draconicascension.fieldcrystal.FieldCrystalTile;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -104,6 +106,43 @@ final class FieldCrystalScreen extends ModularGuiScreen {
 
     void receive(JsonObject msg) {
         view.receive(msg);
+    }
+
+    // ------------------------------------------------------------------- smooth text test (SmoothFont, "A" button)
+
+    private Font screenFont() {
+        Font smooth = SmoothFont.active();
+        return smooth != null ? smooth : minecraft.font;
+    }
+
+    @Override
+    protected void init() {
+        modularGui.onScreenInit(minecraft, screenFont(), width, height);   // ModularGuiScreen.init with our font
+    }
+
+    @Override
+    public void resize(int width, int height) {
+        super.resize(width, height);
+        modularGui.onScreenInit(minecraft, screenFont(), width, height);
+    }
+
+    /** Flips pixel / smooth text and lays the screen out again (text widths change). */
+    void toggleSmoothText() {
+        SmoothFont.enabled = !SmoothFont.enabled;
+        modularGui.onScreenInit(minecraft, screenFont(), width, height);
+    }
+
+    // Same as ModularGuiScreen's, with the font override around it so every text draw uses the chosen font.
+    @Override
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        GuiRender render = GuiRender.convert(graphics);
+        render.overrideFont(SmoothFont.active());
+        modularGui.render(render, partialTicks);
+        render.pose().pushPose();
+        render.pose().translate(0, 0, 400);
+        modularGui.renderOverlay(render, partialTicks);
+        render.pose().popPose();
+        render.overrideFont(null);
     }
 
     // ====================================================================================================== the GUI
@@ -205,6 +244,13 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::say));
             buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
                     .onPress(() -> say("info")));
+            buttons.addButton(e -> TOOLKIT.createFlat3DButton(e, () -> Component.literal(SmoothFont.enabled ? "A" : "a"))
+                    .setTooltip(() -> List.of(Component.literal("Text look test: " + (SmoothFont.enabled ? "smooth" : "pixel")),
+                            Component.literal("Click to switch").withStyle(ChatFormatting.GRAY)))
+                    .onPress(() -> {
+                        if (Minecraft.getInstance().screen instanceof FieldCrystalScreen screen) screen.toggleSmoothText();
+                        say(Component.literal("Text: " + (SmoothFont.enabled ? "smooth (Roboto)" : "pixel (Minecraft)")));
+                    }));
 
             // Energy bar down the left of the controls (DE's animated bar + its standard OP tooltip)
             var bar = TOOLKIT.createEnergyBar(root, null);
