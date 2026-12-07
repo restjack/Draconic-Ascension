@@ -30,6 +30,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
 /**
  * The Rift look (#7 "a spinning portal-style core"): Draconic's full energy crystal with its shader in the channel
  * colour, floating above the slab, inside a tall vertical portal ring that turns and a flat ring that counter-spins.
@@ -53,7 +55,7 @@ public final class RiftModel {
     private record TintKey(float r, int col, int base) {}
 
     public RiftModel(boolean backfaced) {
-        CCModel full = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values());
+        CCModel full = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values());
         crystal = backfaced ? full.backfacedCopy() : full;
         cache = new CrystalCache(crystal);
     }

@@ -52,7 +52,7 @@ public final class CatalystModel {
     private CachedGeo circle, links, sweep;
 
     public CatalystModel(boolean backfaced) {
-        Map<String, CCModel> map = new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse();
+        Map<String, CCModel> map = new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse();
         CCModel combined = CCModel.combine(map.values());
         crystal = backfaced ? combined.backfacedCopy() : combined;
         cache = new CrystalCache(crystal);

@@ -24,6 +24,8 @@ import org.joml.Vector3fc;
 
 import java.util.function.Consumer;
 
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
 /**
  * Solar Crystal look (owner's pick 2026-11-29, mockup "C gimbal" with the "cored shell" crystal): the slab (block model),
  * two steel posts holding a gimbal (a vertical ring turning about the east-west axis and a level ring turning about up),
@@ -49,7 +51,7 @@ public final class SolarModel {
     private final CCModel crystal;
 
     public SolarModel(boolean backfaced) {
-        CCModel full = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values());
+        CCModel full = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values());
         crystal = backfaced ? full.backfacedCopy() : full;
     }
 

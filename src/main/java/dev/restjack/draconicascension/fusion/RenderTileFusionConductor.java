@@ -65,7 +65,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     private final CrystalCache cache;
 
     public RenderTileFusionConductor(BlockEntityRendererProvider.Context context) {
-        Map<String, CCModel> map = new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse();
+        Map<String, CCModel> map = new OBJParser(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse();
         crystal = CCModel.combine(map.values());
         cache = new CrystalCache(crystal);
     }

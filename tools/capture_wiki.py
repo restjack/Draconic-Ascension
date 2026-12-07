@@ -179,6 +179,7 @@ def main():
     ap.add_argument("--repo", default=str(HERE.parent))
     ap.add_argument("--out", default=str(HERE.parent / "build" / "wiki-capture"))
     ap.add_argument("--only", default="blocks,screens,showcase")
+    ap.add_argument("--match", default="", help="only blocks whose id matches this regex")
     ap.add_argument("--devbridge-jar")
     ap.add_argument("--java-home", default=os.environ.get("JAVA_HOME"))
     ap.add_argument("--keep-open", action="store_true")
@@ -208,7 +209,7 @@ def main():
 
     script = harness / "results" / "capture.json"
     script.parent.mkdir(exist_ok=True)
-    script.write_text(json.dumps({"steps": steps(block_ids(repo), a.only.split(","))}, indent=1), encoding="utf-8")
+    script.write_text(json.dumps({"steps": steps([b for b in block_ids(repo) if re.search(a.match, b)], a.only.split(","))}, indent=1), encoding="utf-8")
     # The scripts' own pass/fail is not the point here (optional steps); the pictures are.
     subprocess.run(mctest + ["--scripts", str(script), "--accept-log"] + (["--keep-open"] if a.keep_open else []),
                    cwd=harness)

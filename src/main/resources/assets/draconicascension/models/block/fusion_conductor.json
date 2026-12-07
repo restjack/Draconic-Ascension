@@ -1,3 +1,4 @@
 {
+  "parent": "minecraft:block/block",
   "textures": { "particle": "draconicascension:block/fusion_conductor_particle" }
 }

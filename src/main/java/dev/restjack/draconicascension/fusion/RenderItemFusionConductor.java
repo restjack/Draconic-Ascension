@@ -13,9 +13,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
 /** Fusion Conductor item: the same ice crystal and steel ring the placed block draws. */
 public class RenderItemFusionConductor implements DEItemRenderer {
-    private final CCModel crystal = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values()).backfacedCopy();
+    private final CCModel crystal = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values()).backfacedCopy();
 
     @Override
     public void renderItem(ItemStack stack, ItemDisplayContext context, PoseStack mStack, MultiBufferSource getter, int packedLight, int packedOverlay) {

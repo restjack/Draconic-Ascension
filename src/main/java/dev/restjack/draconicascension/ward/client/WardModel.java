@@ -28,6 +28,8 @@ import org.joml.Vector3fc;
 
 import java.util.function.Consumer;
 
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
 /**
  * The Ward Crystal look from the spec mockup (v3): the Field Crystal slab (block model) with DE's half crystal and
  * energy-crystal shader in Rose, two thin crossed steel rings turning like a gyroscope, and a lattice dome (lines) that
@@ -54,7 +56,7 @@ public final class WardModel {
     private CachedGeo ring1, ring2;
 
     public WardModel(boolean backfaced) {
-        CCModel half = new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/crystal_half.obj")).quads().ignoreMtl().parse().get("Crystal");
+        CCModel half = new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal_half.obj")).quads().ignoreMtl().parse().get("Crystal");
         crystal = backfaced ? half.backfacedCopy() : half;
         cache = new CrystalCache(crystal);
     }

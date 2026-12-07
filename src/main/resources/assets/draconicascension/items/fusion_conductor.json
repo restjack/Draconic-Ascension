@@ -1,7 +1,7 @@
 {
   "model": {
     "type": "minecraft:special",
-    "base": "draconicevolution:item/wyvern_relay_crystal",
+    "base": "draconicascension:block/fusion_conductor",
     "model": {
       "type": "draconicascension:fusion_conductor"
     }

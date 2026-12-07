@@ -26,6 +26,8 @@ import org.joml.Vector3f;
 
 import java.util.function.Consumer;
 
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
 /**
  * The "Socket" look (restjack's pick, 2026-11-27): a teal half crystal (DE's I/O crystal OBJ and shader) growing out of the
  * socket on top of the slab, with one floating steel ring like the Fusion Conductor's. Tier lives in the block model
@@ -52,7 +54,7 @@ public final class FieldCrystalModel {
     private CachedGeo ringGeo;
 
     public FieldCrystalModel(boolean backfaced) {
-        CCModel half = new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/crystal_half.obj")).quads().ignoreMtl().parse().get("Crystal");
+        CCModel half = new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal_half.obj")).quads().ignoreMtl().parse().get("Crystal");
         crystal = backfaced ? half.backfacedCopy() : half;
         cache = new CrystalCache(crystal);
     }
