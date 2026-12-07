@@ -346,6 +346,13 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
+- **1.9.2** (2026-12-07)
+  - Config button in the Mods list: NeoForge's config screen with a name and tooltip for every DA option, section and
+    file (server files in single player only).
+  - Config option comments reviewed (#77); feature switches warn that recipes change after `/reload`. No key renames.
+  - Own crystal art (#70): six-sided crystal shape on the Catalyst, Field, Ward, Rift and Solar Crystals and the Fusion
+    Conductor, own far-crystal texture, and a halo behind the Dislocator Pedestal orb.
+  - No packet changes: works with a 1.9.1 server or players.
 - **1.9.1** (2026-12-06)
   - Injector Upgrade Kits, the Soulbound module, Looting modules and the Draconic Sensor are on by default
     (`injectorKits`, `soulbound`, `looting`, `sensor` in `[features]`). An existing `config/draconicascension-common.toml`
