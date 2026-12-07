@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redstone Crystal HD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Same layout and dark game-world look as the other DA 3D mockups (pedestal-3d-mockup.html). */
+:root {
+  --bg: #0f0d15; --panel: #1a1723; --line: #2d2838; --fg: #ece8f4; --dim: #b4aec4; --accent: #ff4a4a;
+  --display: "Pixelify Sans", "Courier New", monospace; --body: "Inter", system-ui, sans-serif; color-scheme: dark;
+}
+html, body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5; margin: 0; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 24px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 16px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(26px, 4.5vw, 38px); margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 72ch; color: var(--dim); }
+.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; background: var(--panel); border: 1px solid var(--line); padding: 10px 14px; }
+.grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); flex-wrap: wrap; }
+.seg button, .btn { font: inherit; font-size: 13px; cursor: pointer; background: transparent; color: var(--fg); border: 0; padding: 6px 11px; }
+.seg button[aria-pressed="true"] { background: var(--line); color: var(--accent); }
+.btn { border: 1px solid var(--accent); color: var(--accent); }
+.btn:hover { background: var(--line); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chans { display: grid; grid-template-columns: repeat(16, 26px); gap: 4px; }
+.chans button { width: 26px; height: 26px; border: 2px solid #000; cursor: pointer; padding: 0; opacity: .3; }
+.chans button[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 8px currentColor; }
+.chans button:disabled { opacity: .08; cursor: not-allowed; }
+.stage { position: relative; border: 1px solid var(--line); background: #07060b; aspect-ratio: 16 / 9; max-width: 100%; min-height: 320px; overflow: hidden; touch-action: none; cursor: grab; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+.hud { position: absolute; left: 12px; bottom: 10px; font-size: 12.5px; color: var(--dim); background: rgba(10, 8, 16, .7); padding: 6px 10px; pointer-events: none; max-width: calc(100% - 24px); }
+.hud b { color: var(--fg); font-family: var(--display); font-weight: 500; }
+.fallback { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--dim); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.notes div { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+ul { margin: 0; padding-left: 18px; color: var(--dim); display: grid; gap: 4px; font-size: 13.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:6px">
+    <h1>Redstone Crystal HD (issue #80)</h1>
+    <p>Look 1, Channel ring: a red diamond floats over a steel emitter, with 16 channel jewels round the tier slab. Drag to turn, scroll or pinch to zoom. Click a jewel colour to switch that channel on or off.</p>
+  </header>
+
+  <section class="controls" aria-label="Model controls">
+    <div class="grp"><span class="lbl">Tier</span><div class="seg" id="tiers" role="group" aria-label="Tier"></div></div>
+    <div class="grp"><span class="lbl">Textures</span><div class="seg" id="res" role="group" aria-label="Texture size"></div></div>
+    <div class="grp"><button class="btn" id="spin" aria-pressed="true">Turntable: on</button><button class="btn" id="alloff">All off</button></div>
+    <div class="grp"><span class="lbl">Channels</span><div class="chans" id="chans" role="group" aria-label="Channels"></div></div>
+  </section>
+
+  <div class="stage" id="stage">
+    <div class="fallback" id="fallback">Loading the 3D view…</div>
+    <div class="hud" id="hud"></div>
+  </div>
+
+  <section class="notes">
+    <div><span class="lbl">The block</span><ul>
+      <li>The tier slab, the same one the other DA crystals use, with a steel emitter plate on top.</li>
+      <li>The redstone diamond is a brilliant cut (table, crown, pavilion). It floats and turns slowly, and glows while any channel is on.</li>
+      <li>16 cut jewels round the slab top, one per dye colour. Bright means that channel is on.</li></ul></div>
+    <div><span class="lbl">Tiers</span><ul>
+      <li>Drake has 4 colours, Wyvern 8, Draconic 16, Chaotic 16 plus the Rift bridge.</li>
+      <li>Slots the tier lacks are empty steel sockets.</li></ul></div>
+    <div><span class="lbl">HD</span><ul>
+      <li>The textures here are 64×64, for the optional DA HD pack (#78). Switch to 16× to see the base mod's look.</li>
+      <li>All art is drawn here from scratch. No Draconic Evolution textures or models are used.</li></ul></div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  const stage = document.getElementById("stage"), hud = document.getElementById("hud"), fb = document.getElementById("fallback");
+  if (!window.THREE) { fb.textContent = "The 3D library did not load. Reload the page to try again."; return; }
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch (e) { fb.textContent = "This browser can't show 3D (WebGL is off)."; return; }
+  fb.remove();
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  stage.prepend(renderer.domElement);
+
+  const DYES = [["Red", "#dc2823"], ["Lime", "#80c71f"], ["Light Blue", "#3ab3da"], ["Yellow", "#fed83d"],
+    ["Orange", "#f9801d"], ["Magenta", "#c74ebd"], ["Cyan", "#169c9c"], ["Purple", "#8932b8"],
+    ["Blue", "#3c44aa"], ["Pink", "#f38baa"], ["Green", "#5e7c16"], ["Brown", "#835432"],
+    ["White", "#f0f0f0"], ["Light Gray", "#9d9d97"], ["Gray", "#5a6266"], ["Black", "#2a2a30"]];
+  const TIERS = [
+    { name: "Drake", stripe: "#c8c8d4", n: 4 },
+    { name: "Wyvern", stripe: "#8a2cf0", n: 8 },
+    { name: "Draconic", stripe: "#f07418", n: 16 },
+    { name: "Chaotic", stripe: "#d0163a", n: 16 },
+  ];
+  const S = { tier: 2, res: 64, spin: true, on: new Set([0, 1, 2, 3]) };
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x07060b);
+  scene.fog = new THREE.Fog(0x07060b, 3.5, 8);
+  const cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.05, 50);
+  scene.add(new THREE.HemisphereLight(0x8a8498, 0x0c0a10, 0.35));
+  const key = new THREE.DirectionalLight(0xfff6ee, 1.1); key.position.set(3, 6, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xff8080, 0.35); rim.position.set(-4, 2, -3); scene.add(rim);
+  const gemLight = new THREE.PointLight(0xff2020, 0, 1.1, 2); gemLight.position.set(0, .2, 0); scene.add(gemLight);
+
+  // Environment for the diamond's sparkle: a dark room with a few bright panels, prefiltered.
+  const envCanvas = document.createElement("canvas"); envCanvas.width = 512; envCanvas.height = 256;
+  { const g = envCanvas.getContext("2d"); g.fillStyle = "#0b0910"; g.fillRect(0, 0, 512, 256);
+    for (const [x, y, w, h, c] of [[40, 40, 90, 50, "#fff"], [300, 30, 60, 90, "#ffe8e8"], [420, 120, 70, 30, "#fff"], [180, 150, 120, 20, "#9c8cff"], [0, 220, 512, 36, "#2a2030"]]) { g.fillStyle = c; g.fillRect(x, y, w, h); } }
+  const envTex = new THREE.CanvasTexture(envCanvas); envTex.mapping = THREE.EquirectangularReflectionMapping; envTex.encoding = THREE.sRGBEncoding;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromEquirectangular(envTex).texture;
+
+  // ---------- procedural textures, drawn at 64 (HD) or 16 (base) ----------
+  function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+  function tex(draw, size) {
+    const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"); draw(g, size / 16);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+    if (size <= 16) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; }
+    return t;
+  }
+  function steel(g, k, seed, base = [62, 62, 72]) {
+    const r = rnd(seed), n = 16 * k;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const v = (r() - .5) * 14 + Math.sin((x + y * .3) * .4 / k) * 3;
+      g.fillStyle = `rgb(${base[0] + v | 0},${base[1] + v | 0},${base[2] + v + 2 | 0})`; g.fillRect(x, y, 1, 1);
+    }
+  }
+  function bevel(g, k, x0, y0, x1, y1) {
+    g.fillStyle = "rgba(255,255,255,.28)"; g.fillRect(x0 * k, y0 * k, (x1 - x0) * k, Math.max(1, k / 2)); g.fillRect(x0 * k, y0 * k, Math.max(1, k / 2), (y1 - y0) * k);
+    g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x0 * k, y1 * k - Math.max(1, k / 2), (x1 - x0) * k, Math.max(1, k / 2)); g.fillRect(x1 * k - Math.max(1, k / 2), y0 * k, Math.max(1, k / 2), (y1 - y0) * k);
+  }
+  function rivet(g, k, x, y) {
+    if (k < 2) { g.fillStyle = "#8a8a96"; g.fillRect(x, y, 1, 1); return; }
+    const gr = g.createRadialGradient((x + .35) * k, (y + .35) * k, 0, (x + .5) * k, (y + .5) * k, .6 * k);
+    gr.addColorStop(0, "#c8c8d4"); gr.addColorStop(.6, "#6a6a78"); gr.addColorStop(1, "#202028");
+    g.fillStyle = gr; g.beginPath(); g.arc((x + .5) * k, (y + .5) * k, .55 * k, 0, 7); g.fill();
+  }
+  function stripe(g, k, y, h, col) {
+    g.fillStyle = col; g.fillRect(1 * k, y * k, 14 * k, h * k);
+    if (k >= 2) { const gr = g.createLinearGradient(0, y * k, 0, (y + h) * k); gr.addColorStop(0, "rgba(255,255,255,.45)"); gr.addColorStop(.4, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(0,0,0,.35)"); g.fillStyle = gr; g.fillRect(1 * k, y * k, 14 * k, h * k); }
+  }
+  const T = {};
+  function buildTextures() {
+    const s = S.res, tier = TIERS[S.tier];
+    T.slabSide = tex((g, k) => { steel(g, k, 11); bevel(g, k, 0, 0, 16, 16); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, 10 * k, 16 * k, 6 * k);
+      stripe(g, k, 4, 1.5, tier.stripe); for (const x of [1.5, 13.5]) rivet(g, k, x, 7.5);
+      g.fillStyle = "rgba(0,0,0,.5)"; for (const x of [4, 7, 10]) g.fillRect(x * k, 7 * k, 2 * k, k / 2 > 1 ? k / 2 : 1); }, s);
+    T.slabTop = tex((g, k) => { steel(g, k, 23, [70, 70, 80]); bevel(g, k, 0, 0, 16, 16); bevel(g, k, 1, 1, 15, 15);
+      g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(4 * k, 4 * k, 8 * k, 8 * k); bevel(g, k, 4, 4, 12, 12);
+      for (const [x, y] of [[2, 2], [13, 2], [2, 13], [13, 13]]) { g.fillStyle = tier.stripe; g.fillRect(x * k, y * k, k, k); } }, s);
+    T.bottom = tex((g, k) => { steel(g, k, 5, [40, 40, 46]); bevel(g, k, 0, 0, 16, 16); }, s);
+    T.emitSide = tex((g, k) => { steel(g, k, 31, [84, 84, 94]); bevel(g, k, 0, 0, 16, 16); stripe(g, k, 6, 3, tier.stripe); }, s);
+    T.emitTop = tex((g, k) => { steel(g, k, 37, [84, 84, 94]); bevel(g, k, 0, 0, 16, 16);
+      g.fillStyle = "#16121c"; g.beginPath(); g.arc(8 * k, 8 * k, 5.5 * k, 0, 7); g.fill();
+      g.strokeStyle = "#ff3030"; g.lineWidth = Math.max(1, k * .8); g.beginPath(); g.arc(8 * k, 8 * k, 4 * k, 0, 7); g.stroke();
+      g.lineWidth = Math.max(1, k * .4); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo((8 + Math.cos(a) * 1.5) * k, (8 + Math.sin(a) * 1.5) * k); g.lineTo((8 + Math.cos(a) * 3.6) * k, (8 + Math.sin(a) * 3.6) * k); g.stroke(); } }, s);
+    T.socket = tex((g, k) => { steel(g, k, 41, [34, 34, 40]); bevel(g, k, 0, 0, 16, 16); g.fillStyle = "#0c0a10"; g.fillRect(4 * k, 4 * k, 8 * k, 8 * k); }, s);
+  }
+
+  // ---------- geometry ----------
+  const px = 1 / 16;
+  function boxMesh(w, h, d, side, top, bottom) {
+    const mats = [side, side, top, bottom, side, side].map(t => new THREE.MeshStandardMaterial({ map: t, roughness: .55, metalness: .45, envMap: env, envMapIntensity: .5 }));
+    return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
+  }
+  // Round brilliant: table, crown (star + kite facets), girdle, pavilion to a culet point.
+  function brilliant(r, n = 16) {
+    const pos = [], tri = (a, b, c) => pos.push(...a, ...b, ...c);
+    const crownH = r * .36, tableR = r * .56, pavH = r * .86, gird = r * .04;
+    const ring = (rad, y, off) => Array.from({ length: n }, (_, i) => { const a = (i + off) / n * Math.PI * 2; return [Math.cos(a) * rad, y, Math.sin(a) * rad]; });
+    const table = ring(tableR, crownH, .5), mid = ring(r * .84, crownH * .45, 0), gTop = ring(r, gird, 0), gBot = ring(r, -gird, 0);
+    const top = [0, crownH, 0], culet = [0, -pavH, 0];
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      tri(top, table[j], table[i]);
+      tri(table[i], table[j], mid[j]); tri(table[i], mid[j], mid[i]);
+      tri(mid[i], mid[j], gTop[j]); tri(mid[i], gTop[j], gTop[i]);
+      tri(gTop[i], gTop[j], gBot[j]); tri(gTop[i], gBot[j], gBot[i]);
+      const m = [(gBot[i][0] + gBot[j][0]) * .5 * .55, -pavH * .45, (gBot[i][2] + gBot[j][2]) * .5 * .55];
+      tri(gBot[i], gBot[j], m); tri(gBot[i], m, culet); tri(m, gBot[j], culet);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals(); return geo;
+  }
+  function glowSprite(col, size) {
+    const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.25, "rgba(255,255,255,.5)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    sp.scale.set(size, size, 1); return sp;
+  }
+
+  const block = new THREE.Group(); scene.add(block);
+  let slab, emitter, sockets = [];
+  const gemGroup = new THREE.Group(); block.add(gemGroup);
+  const gemMat = new THREE.MeshPhysicalMaterial({ color: 0xc8101c, metalness: 0, roughness: .04, clearcoat: 1, clearcoatRoughness: .02, flatShading: true,
+    envMap: env, envMapIntensity: .9, transparent: true, opacity: .96, emissive: 0xff0808, emissiveIntensity: 0, reflectivity: 1 });
+  const gem = new THREE.Mesh(brilliant(4.2 * px), gemMat); gemGroup.add(gem);
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0xff1a10, transparent: true, opacity: 0 });
+  const core = new THREE.Mesh(brilliant(2.4 * px, 8), coreMat); gemGroup.add(core);
+  const gemGlow = glowSprite(0xff2020, .9); gemGroup.add(gemGlow);
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2 * px, 2.6 * px, 3 * px, 24, 1, true), beamMat); block.add(beam);
+
+  const jewelGeo = brilliant(1.05 * px, 8);
+  const jewels = DYES.map(([name, hex], i) => {
+    const mat = new THREE.MeshPhysicalMaterial({ color: hex, roughness: .25, clearcoat: .6, flatShading: true, envMap: env, envMapIntensity: .35, emissive: hex, emissiveIntensity: 0 });
+    const m = new THREE.Mesh(jewelGeo, mat); const glow = glowSprite(new THREE.Color(hex), .24);
+    const grp = new THREE.Group(); grp.add(m, glow); block.add(grp); return { grp, m, mat, glow };
+  });
+  // Ground: a few stone blocks so the slab sits in a world.
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshStandardMaterial({ color: 0x111016, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -.5; scene.add(ground);
+
+  const SLAB_H = 5 * px, SLAB_Y = -.5 + SLAB_H / 2, TOP = -.5 + SLAB_H;
+  // 16 jewel spots: the edge of a 5x5 grid on the slab top, clockwise from the front-left corner.
+  const edge = [];
+  for (let i = 0; i < 5; i++) edge.push([i, 0]); for (let j = 1; j < 5; j++) edge.push([4, j]);
+  for (let i = 3; i >= 0; i--) edge.push([i, 4]); for (let j = 3; j > 0; j--) edge.push([0, j]);
+
+  function rebuild() {
+    buildTextures();
+    if (slab) block.remove(slab, emitter, ...sockets);
+    slab = boxMesh(1, SLAB_H, 1, T.slabSide, T.slabTop, T.bottom); slab.position.y = SLAB_Y; block.add(slab);
+    emitter = boxMesh(6 * px, 1.5 * px, 6 * px, T.emitSide, T.emitTop, T.bottom); emitter.position.y = TOP + .75 * px; block.add(emitter);
+    sockets = edge.map(([i, j]) => { const s = boxMesh(2.4 * px, .6 * px, 2.4 * px, T.socket, T.socket, T.socket);
+      s.position.set(-.5 + (2 + i * 3) * px, TOP + .3 * px, -.5 + (2 + j * 3) * px); block.add(s); return s; });
+    edge.forEach(([i, j], n) => jewels[n].grp.position.set(-.5 + (2 + (4 - i) * 3) * px, TOP + 1.6 * px, -.5 + (2 + (4 - j) * 3) * px));
+    refresh();
+  }
+
+  function refresh() {
+    const tier = TIERS[S.tier], any = [...S.on].some(i => i < tier.n);
+    jewels.forEach((j, i) => {
+      const has = i < tier.n, on = has && S.on.has(i);
+      j.grp.visible = has;
+      j.mat.emissiveIntensity = on ? .55 : 0;
+      j.mat.color.set(DYES[i][1]).multiplyScalar(on ? .9 : .14);
+      j.glow.visible = on;
+    });
+    S.any = any;
+    hud.innerHTML = `<b>${tier.name}</b> · ${tier.n} colours · on: ${[...S.on].filter(i => i < tier.n).map(i => DYES[i][0]).join(", ") || "none"}`;
+    document.querySelectorAll("#chans button").forEach((b, i) => { b.disabled = i >= tier.n; b.setAttribute("aria-pressed", S.on.has(i) && i < tier.n); });
+  }
+
+  // ---------- controls ----------
+  function seg(id, items, get, set) {
+    const el = document.getElementById(id);
+    items.forEach(([label, v]) => { const b = document.createElement("button"); b.textContent = label;
+      b.onclick = () => { set(v); [...el.children].forEach(c => c.setAttribute("aria-pressed", c === b)); rebuild(); };
+      b.setAttribute("aria-pressed", get() === v); el.append(b); });
+  }
+  seg("tiers", TIERS.map((t, i) => [t.name, i]), () => S.tier, v => S.tier = v);
+  seg("res", [["HD 64×", 64], ["16×", 16]], () => S.res, v => S.res = v);
+  const chans = document.getElementById("chans");
+  DYES.forEach(([name, hex], i) => { const b = document.createElement("button"); b.style.background = hex; b.style.color = hex; b.title = name; b.setAttribute("aria-label", name);
+    b.onclick = () => { S.on.has(i) ? S.on.delete(i) : S.on.add(i); refresh(); }; chans.append(b); });
+  const spinBtn = document.getElementById("spin");
+  spinBtn.onclick = () => { S.spin = !S.spin; spinBtn.setAttribute("aria-pressed", S.spin); spinBtn.textContent = "Turntable: " + (S.spin ? "on" : "off"); };
+  document.getElementById("alloff").onclick = () => { S.on.clear(); refresh(); };
+
+  // ---------- orbit ----------
+  let yaw = .75, pitch = .42, dist = 2.6, drag = null;
+  stage.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY, yaw, pitch]; stage.setPointerCapture(e.pointerId); stage.style.cursor = "grabbing"; });
+  stage.addEventListener("pointermove", e => { if (!drag) return; yaw = drag[2] - (e.clientX - drag[0]) * .008; pitch = Math.max(-.1, Math.min(1.3, drag[3] + (e.clientY - drag[1]) * .006)); });
+  stage.addEventListener("pointerup", () => { drag = null; stage.style.cursor = "grab"; });
+  stage.addEventListener("wheel", e => { e.preventDefault(); dist = Math.max(1.3, Math.min(6, dist * (1 + e.deltaY * .001))); }, { passive: false });
+
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(stage); resize();
+
+  let glow = 0;
+  const clock = new THREE.Clock();
+  function frame() {
+    const t = clock.getElapsedTime(), dt = Math.min(.05, clock.getDelta());
+    if (S.spin && !drag) yaw += .0035;
+    cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist - .05, Math.cos(yaw) * Math.cos(pitch) * dist);
+    cam.lookAt(0, -.12, 0);
+    glow += ((S.any ? 1 : 0) - glow) * .06;
+    gemGroup.position.y = .16 + Math.sin(t * 1.6) * .02;
+    gem.rotation.y = t * .5; core.rotation.y = -t * .8;
+    gemMat.emissiveIntensity = .03 + glow * (.28 + .06 * Math.sin(t * 3));
+    gemMat.color.setRGB(.42 + glow * .2, .005, .015);
+    coreMat.opacity = glow * .7;
+    gemGlow.material.opacity = glow * .45; gemGlow.scale.setScalar(.6 + .05 * Math.sin(t * 3));
+    gemLight.intensity = glow * 1.6; gemLight.position.y = gemGroup.position.y;
+    beam.position.y = (TOP + 1.5 * px + gemGroup.position.y - 3 * px) / 2 + 1.5 * px; beam.scale.y = Math.max(.1, (gemGroup.position.y - 3 * px - TOP) / (3 * px));
+    beamMat.opacity = glow * (.22 + .06 * Math.sin(t * 5));
+    jewels.forEach((j, i) => { j.m.rotation.y = t * .7 + i; j.glow.material.opacity = .35 + .1 * Math.sin(t * 4 + i); });
+    renderer.render(scene, cam);
+    requestAnimationFrame(frame);
+  }
+  rebuild(); frame();
+})();
+</script>
+</body>
+</html>

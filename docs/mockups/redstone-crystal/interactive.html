@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redstone Crystal (#80) – interactive mockup</title>
+<style>
+  :root { --bg:#18161e; --panel:#424242; --panel-dark:#1a1a1a; --edge:#555; --text:#e6e6e6; --dim:#9a9aa6; --accent:#ffd278; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; }
+  header { padding:14px 20px 6px; }
+  h1 { margin:0; font-size:20px; color:var(--accent); }
+  header p { margin:4px 0 0; color:var(--dim); max-width:1100px; }
+  main { display:flex; flex-wrap:wrap; gap:16px; padding:10px 20px 24px; align-items:flex-start; }
+  #stage { flex:1 1 640px; min-width:340px; background:#1e1c25; border:1px solid #2c2a35; border-radius:8px; }
+  #stage svg { display:block; width:100%; height:auto; user-select:none; }
+  aside { flex:0 1 430px; min-width:320px; display:flex; flex-direction:column; gap:14px; }
+  .gui { background:var(--panel); border:3px solid #141414; box-shadow: inset 0 0 0 1px #6e6e6e; padding:10px; }
+  .gui h2 { margin:0 0 8px; font-size:15px; text-align:center; color:#ddd; }
+  .rows { background:var(--panel-dark); border:1px solid var(--edge); }
+  .row { display:grid; grid-template-columns: 22px 1fr 84px 44px 92px 46px 22px; gap:6px; align-items:center; padding:4px 6px; border-bottom:1px solid #262626; }
+  .row:last-child { border-bottom:0; }
+  .row.head { color:var(--dim); font-size:12px; background:#2a2a2a; }
+  .sw { width:18px; height:18px; border:1px solid #000; border-radius:2px; cursor:pointer; padding:0; }
+  .io { font-size:12px; font-weight:600; }
+  .io.in { color:#78e678; } .io.out { color:#f0c85a; } .io.link { color:#b4b4ff; }
+  .bar { position:relative; height:9px; background:#2d2d2d; }
+  .bar > i { position:absolute; inset:0 auto 0 0; display:block; }
+  .num { font-variant-numeric: tabular-nums; text-align:right; }
+  button.small { background:#5a5a5a; color:#eee; border:1px solid #222; padding:1px 6px; font-size:12px; cursor:pointer; border-radius:2px; }
+  button.small:hover { background:#6a6a6a; }
+  button.x { background:none; border:0; color:#888; cursor:pointer; font-size:15px; }
+  button.x:hover { color:#ff7070; }
+  .status { margin-top:8px; background:#5a5a60; border:1px solid #2a2a2a; padding:6px 8px; font-size:13px; }
+  .adds { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+  .chan { display:grid; grid-template-columns: 18px 128px 1fr 24px 62px 30px; gap:6px; align-items:center; padding:2px 6px; font-size:13px; }
+  .chan input { width:100%; background:#262626; color:#eee; border:1px solid #3a3a3a; padding:1px 4px; font:inherit; font-size:12.5px; }
+  .chan input::placeholder { color:#8e8e98; }
+  .chan.hl { background:#3a3420; }
+  .eye { background:#4a4a4a; border:1px solid #222; color:#ddd; cursor:pointer; font-size:12px; padding:0 4px; border-radius:2px; }
+  .eye.on { background:#ffd278; color:#222; }
+  .tile.fade, .chip.fade, .beam.fade { opacity:.18; }
+  .hlbox { fill:none; stroke-width:3; stroke-dasharray:7 5; animation: march .5s linear infinite; }
+  @keyframes march { to { stroke-dashoffset:-12; } }
+  .chan.off { color:#8e8e98; }
+  #palette { position:fixed; display:none; background:#2b2b2b; border:2px solid #111; padding:6px; z-index:10; box-shadow:0 6px 20px #000a; }
+  #palette div { display:grid; grid-template-columns: repeat(8, 22px); gap:4px; }
+  #palette button { width:22px; height:22px; border:1px solid #000; cursor:pointer; padding:0; }
+  #palette p { margin:0 0 6px; font-size:12px; color:#bbb; }
+  .hint { color:var(--dim); font-size:12px; margin-top:6px; }
+  .tile { cursor:pointer; }
+  .tile:hover .tilebox { stroke:#fff; }
+  .crystal { cursor:pointer; }
+  input[type=range] { width:100%; }
+  kbd { background:#333; border:1px solid #555; border-radius:3px; padding:0 4px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Redstone Crystal (#80): option 1, interactive mockup</h1>
+  <p>Two of the same crystal, linked by one relay route that carries every colour <b>both ways</b>. Each crystal links straight to redstone blocks with the Crystal Binder.
+     Click a <b>lever</b>, <b>button</b> or <b>pressure plate</b> to switch it; drag the <b>daylight</b> slider in the list. Click a block's colour chip (or the swatch in the list) to change its channel.
+     Click a crystal to see its screen. Beams take the channel colour: bright and moving = on, thin and dim = off; a pulse runs along when a signal changes.</p>
+</header>
+<main>
+  <div id="stage"><svg id="svg" viewBox="0 0 1000 600" aria-label="Redstone Crystal network"></svg></div>
+  <aside>
+    <div class="gui" id="screen"></div>
+    <div class="gui">
+      <h2>Channels on this network: name them, ◎ to highlight</h2>
+      <div class="rows" id="channels"></div>
+      <div class="hint">Names are shared by both crystals and show on beams, blocks and screens. ◎ outlines every block on that channel at both ends and fades the rest; click it again to stop. Strength = the strongest input (like redstone dust).</div>
+    </div>
+  </aside>
+</main>
+<div id="palette"><p>Pick a channel colour</p><div></div></div>
+
+<script>
+const DYES = [["White","#f0f0f0"],["Orange","#f9801d"],["Magenta","#c74ebd"],["Light Blue","#3ab3da"],["Yellow","#fed83d"],["Lime","#80c71f"],
+  ["Pink","#f38baa"],["Gray","#474f52"],["Light Gray","#9d9d97"],["Cyan","#169c9c"],["Purple","#8932b8"],["Blue","#3c44aa"],
+  ["Brown","#835432"],["Green","#5e7c16"],["Red","#dc2823"],["Black","#3a3a40"]];
+const HEX = Object.fromEntries(DYES);
+const TYPES = {
+  lever:    { name:"Lever", io:"in" },
+  button:   { name:"Button", io:"in" },
+  plate:    { name:"Pressure Plate", io:"in" },
+  daylight: { name:"Daylight Sensor", io:"in" },
+  lamp:     { name:"Redstone Lamp", io:"out" },
+  door:     { name:"Iron Door", io:"out" },
+  piston:   { name:"Piston", io:"out" },
+  comparator:{ name:"Comparator", io:"out" },
+};
+const HUBS = { A:{x:250,y:300}, B:{x:750,y:300} };
+const SLOT_ANG = { A:[200,160,240,120,268,92,222,138,180], B:[340,20,300,60,272,88,318,42,0] };
+const R = 185;
+
+let nextId = 1;
+const L = (hub, type, colour, extra={}) => ({ id:nextId++, hub, type, colour, invert:false, on:false, level:0, ...extra });
+let links = [
+  L("A","lever","Red",{on:true}), L("A","lever","Lime",{on:true}), L("A","daylight","Yellow",{level:7}), L("A","plate","Light Blue"),
+  L("A","lamp","Purple"),
+  L("B","lamp","Red"), L("B","piston","Lime"), L("B","door","Light Blue"), L("B","comparator","Yellow"), L("B","button","Purple"),
+];
+let selected = "A";
+// Channel names live on the network (both crystals show them). Empty = just the colour.
+const names = { "Red":"Hall lights", "Lime":"Gate piston", "Yellow":"Night mode", "Light Blue":"Front door", "Purple":"Call bell" };
+let highlight = null;   // a colour: its blocks are outlined at both ends, the rest fades
+const label = n => names[n] ? names[n] : n;
+let prev = {};
+const pulses = [];
+
+// ------------------------------------------------------------------ logic
+function inputValue(k) {
+  let v = k.type === "daylight" ? k.level : (k.on ? 15 : 0);
+  return k.invert ? 15 - v : v;
+}
+function channels() {
+  const v = {};
+  for (const k of links) if (TYPES[k.type].io === "in") v[k.colour] = Math.max(v[k.colour] ?? 0, inputValue(k));
+  return v;
+}
+function outputValue(k, v) { const x = v[k.colour] ?? 0; return k.invert ? 15 - x : x; }
+function slotPos(k) {
+  const same = links.filter(o => o.hub === k.hub);
+  const i = same.indexOf(k);
+  const a = SLOT_ANG[k.hub][i % SLOT_ANG[k.hub].length] * Math.PI / 180;
+  const r = R + Math.floor(i / SLOT_ANG[k.hub].length) * 60;
+  return { x: HUBS[k.hub].x + Math.cos(a) * r, y: HUBS[k.hub].y + Math.sin(a) * r };
+}
+
+// ------------------------------------------------------------------ drawing
+const svg = document.getElementById("svg");
+const NS = "http://www.w3.org/2000/svg";
+function lit(hex, k) { // mix toward white for the bright core
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255;
+  return `rgb(${r + (255 - r) * k | 0},${g + (255 - g) * k | 0},${b + (255 - b) * k | 0})`;
+}
+
+function tileSVG(k, v) {
+  const t = TYPES[k.type], io = t.io;
+  const val = io === "in" ? inputValue(k) : outputValue(k, v);
+  const on = val > 0;
+  let art = "";
+  const stone = `<rect class="tilebox" x="-26" y="-26" width="52" height="52" rx="3" fill="#6f6f6f" stroke="#2a2a2a" stroke-width="2"/>`;
+  switch (k.type) {
+    case "lever":
+      art = stone + `<rect x="-11" y="-6" width="22" height="16" fill="#555" stroke="#333"/>
+        <line x1="0" y1="4" x2="${on ? 12 : -12}" y2="-18" stroke="#8a6234" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="${on ? 12 : -12}" cy="-18" r="4.5" fill="${on ? "#ff3b2f" : "#6a2420"}"/>`; break;
+    case "button":
+      art = stone + `<rect x="-11" y="${on ? -3 : -7}" width="22" height="${on ? 8 : 12}" rx="2" fill="${on ? "#a9a9a9" : "#8c8c8c"}" stroke="#333"/>`; break;
+    case "plate":
+      art = stone + `<rect x="-21" y="-21" width="42" height="42" rx="2" fill="${on ? "#9a9a9a" : "#8a8a8a"}" stroke="#444"/>` +
+        (on ? `<circle cx="0" cy="-4" r="7" fill="#c8a27a"/><rect x="-6" y="3" width="12" height="13" fill="#3c6ac8"/>` : ""); break;
+    case "daylight":
+      art = `<rect class="tilebox" x="-26" y="-26" width="52" height="52" rx="3" fill="#a08c6e" stroke="#2a2a2a" stroke-width="2"/>
+        <rect x="-20" y="-20" width="40" height="40" fill="#cfd9e6" stroke="#6e7d8c"/>
+        <circle cx="0" cy="0" r="${4 + k.level}" fill="#ffe27a" opacity="${0.25 + k.level / 20}"/>`; break;
+    case "lamp":
+      art = (on ? `<rect x="-36" y="-36" width="72" height="72" rx="10" fill="#ffc85a" opacity=".25" filter="url(#glow)"/>` : "") +
+        `<rect class="tilebox" x="-26" y="-26" width="52" height="52" rx="3" fill="${on ? "#ffd98a" : "#6e5236"}" stroke="#3b2a1a" stroke-width="2"/>
+        <path d="M-14 -14 L14 14 M14 -14 L-14 14" stroke="${on ? "#fff3c8" : "#4a3624"}" stroke-width="3"/>`; break;
+    case "door":
+      art = `<rect class="tilebox" x="-26" y="-26" width="52" height="52" rx="3" fill="#2d2d33" stroke="#2a2a2a" stroke-width="2"/>` +
+        (on ? `<rect x="-24" y="-24" width="9" height="48" fill="#d2d2d8" stroke="#888"/><text x="6" y="5" font-size="11" fill="#9f9" text-anchor="middle">open</text>`
+            : `<rect x="-24" y="-24" width="48" height="48" fill="#d2d2d8" stroke="#888"/><rect x="-14" y="-16" width="8" height="10" fill="#999"/><rect x="6" y="-16" width="8" height="10" fill="#999"/>`); break;
+    case "piston":
+      art = `<rect class="tilebox" x="-26" y="${on ? -10 : -26}" width="52" height="${on ? 36 : 52}" rx="3" fill="#7d776b" stroke="#2a2a2a" stroke-width="2"/>
+        <rect x="-26" y="${on ? -10 : -26}" width="52" height="10" fill="#b08a52" stroke="#5a4426"/>` +
+        (on ? `<rect x="-5" y="-30" width="10" height="20" fill="#9c7a48"/><rect x="-26" y="-40" width="52" height="10" fill="#b08a52" stroke="#5a4426"/>` : ""); break;
+    case "comparator":
+      art = `<rect class="tilebox" x="-26" y="-26" width="52" height="52" rx="3" fill="#a6a6a0" stroke="#2a2a2a" stroke-width="2"/>
+        <circle cx="-12" cy="10" r="4" fill="${on ? "#ff3b2f" : "#5a2420"}"/><circle cx="12" cy="10" r="4" fill="${on ? "#ff3b2f" : "#5a2420"}"/>
+        <circle cx="0" cy="-12" r="4" fill="${on ? "#ff3b2f" : "#5a2420"}"/>
+        <text x="0" y="5" font-size="15" font-weight="700" fill="#222" text-anchor="middle">${val}</text>`; break;
+  }
+  return { art, val, on };
+}
+
+function crystalSVG(hub, v) {
+  const p = HUBS[hub];
+  const used = new Set(links.map(k => k.colour));
+  let gems = "";
+  DYES.forEach(([n, hex], i) => {
+    const a = (i / 16) * Math.PI * 2 - Math.PI / 2, gx = p.x + Math.cos(a) * 46, gy = p.y + Math.sin(a) * 46;
+    const live = (v[n] ?? 0) > 0;
+    gems += `<rect x="${gx - 4}" y="${gy - 4}" width="8" height="8" transform="rotate(45 ${gx} ${gy})" fill="${live ? hex : "#2a2a2f"}"
+      stroke="${live ? lit(hex, .5) : used.has(n) ? hex : "#3a3a42"}" stroke-width="${live ? 1.5 : 1}" ${live ? 'filter="url(#glow)"' : ""}><title>${n}: ${v[n] ?? 0}</title></rect>`;
+  });
+  const sel = hub === selected;
+  return `<g class="crystal" data-hub="${hub}">
+    <circle cx="${p.x}" cy="${p.y}" r="58" fill="#26242c" stroke="${sel ? "#ffd278" : "#8c3cdc"}" stroke-width="${sel ? 3 : 2}"/>
+    <circle cx="${p.x}" cy="${p.y}" r="30" fill="#eb3c32" opacity=".22" filter="url(#glow)"/>
+    <polygon points="${p.x},${p.y - 30} ${p.x + 13},${p.y - 10} ${p.x + 13},${p.y + 10} ${p.x},${p.y + 30} ${p.x - 13},${p.y + 10} ${p.x - 13},${p.y - 10}"
+      fill="#eb3c32" stroke="#ff9a90" stroke-width="1.5"/>
+    <polygon points="${p.x},${p.y - 30} ${p.x + 13},${p.y - 10} ${p.x},${p.y - 4} ${p.x - 13},${p.y - 10}" fill="#ff7468"/>
+    ${gems}
+    <text x="${p.x}" y="${p.y + 80}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">Redstone Crystal ${hub}</text>
+    <text x="${p.x}" y="${p.y + 97}" text-anchor="middle" font-size="12" fill="${sel ? "#ffd278" : "#9a9aa6"}">${sel ? "screen open on the right" : "click to open its screen"}</text>
+  </g>`;
+}
+
+function beamSVG(x0, y0, x1, y1, hex, on, dir, extra = "") {
+  // dir: 1 = flow from (x0,y0) to (x1,y1), -1 = the other way
+  if (!on) return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${hex}" stroke-opacity=".45" stroke-width="2" stroke-dasharray="6 6" ${extra}/>`;
+  return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${hex}" stroke-width="7" stroke-opacity=".35" filter="url(#glow)" ${extra}/>
+    <line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${hex}" stroke-width="3.5" ${extra}/>
+    <line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${lit(hex, .7)}" stroke-width="1.5" stroke-dasharray="3 11" class="flow${dir < 0 ? " rev" : ""}" ${extra}/>`;
+}
+
+function relaySVG(v) {
+  const a = HUBS.A, b = HUBS.B;
+  const ins = { A: new Set(), B: new Set() }, outs = { A: new Set(), B: new Set() };
+  for (const k of links) (TYPES[k.type].io === "in" ? ins : outs)[k.hub].add(k.colour);
+  const strands = [];
+  for (const [n] of DYES) {
+    const ab = ins.A.has(n) && outs.B.has(n), ba = ins.B.has(n) && outs.A.has(n);
+    if (ab || ba) strands.push({ n, ab, ba, on: (v[n] ?? 0) > 0 });
+  }
+  let s = "";
+  const x0 = a.x + 60, x1 = b.x - 60;
+  strands.forEach((st, i) => {
+    const y = a.y + (i - (strands.length - 1) / 2) * 7;
+    const dir = st.ab && st.ba ? 0 : st.ab ? 1 : -1;
+    s += `<g class="beam${highlight && st.n !== highlight ? " fade" : ""}">` + beamSVG(x0, y, x1, y, HEX[st.n], st.on, dir || 1) + `</g>`;
+  });
+  // direction labels
+  const fwd = strands.filter(s => s.ab).map(s => s.n), back = strands.filter(s => s.ba).map(s => s.n);
+  const top = a.y - 14 - strands.length * 3.5, bot = a.y + 18 + strands.length * 3.5;
+  if (fwd.length) s += `<text x="500" y="${top - 6}" text-anchor="middle" font-size="13" fill="#ddd">A → B: ${fwd.map(label).join(", ")}</text>`;
+  if (back.length) s += `<text x="500" y="${bot + 12}" text-anchor="middle" font-size="13" fill="#ddd">B → A: ${back.map(label).join(", ")}</text>`;
+  if (!strands.length) s += `<line x1="${x0}" y1="${a.y}" x2="${x1}" y2="${a.y}" stroke="#666" stroke-width="2" stroke-dasharray="4 8"/>
+    <text x="500" y="${a.y - 10}" text-anchor="middle" font-size="13" fill="#888">relay link (no colour crosses it yet)</text>`;
+  return { svg: s, strands };
+}
+
+function render(keepChannels) {
+  const v = channels();
+  let defs = `<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>`;
+  let beams = "", tiles = "";
+  const rel = relaySVG(v);
+  for (const k of links) {
+    const p = slotPos(k), h = HUBS[k.hub], io = TYPES[k.type].io;
+    const { art, val, on } = tileSVG(k, v);
+    const ang = Math.atan2(p.y - h.y, p.x - h.x);
+    const sx = h.x + Math.cos(ang) * 58, sy = h.y + Math.sin(ang) * 58, ex = p.x - Math.cos(ang) * 34, ey = p.y - Math.sin(ang) * 34;
+    beams += `<g class="beam${highlight && k.colour !== highlight ? " fade" : ""}">` + beamSVG(sx, sy, ex, ey, HEX[k.colour], on, io === "in" ? -1 : 1, `data-beam="${k.id}"`) + `</g>`;
+    const lx = p.x, ly = p.y + 46;
+    const fade = highlight && k.colour !== highlight, hl = highlight === k.colour;
+    tiles += `<g class="tile${fade ? " fade" : ""}" data-id="${k.id}" transform="translate(${p.x} ${p.y})">${art}${hl ? `<rect class="hlbox" x="-33" y="-33" width="66" height="66" rx="4" stroke="${HEX[k.colour]}"/><rect class="hlbox" x="-33" y="-33" width="66" height="66" rx="4" stroke="#fff" style="stroke-dashoffset:6;stroke-width:1.5"/>` : ""}<title>${TYPES[k.type].name} (${io === "in" ? "In" : "Out"}) – ${k.colour} ${val}</title></g>
+      <g class="chip${fade ? " fade" : ""}" data-chip="${k.id}" style="cursor:pointer">
+        <rect x="${lx - 58}" y="${ly - 11}" width="116" height="30" rx="4" fill="#000" fill-opacity=".6"/>
+        <rect x="${lx - 54}" y="${ly - 7}" width="14" height="14" fill="${HEX[k.colour]}" stroke="#000"/>
+        <text x="${lx - 36}" y="${ly + 4}" font-size="11.5" fill="#eee">${TYPES[k.type].name}</text>
+        <text x="${lx - 36}" y="${ly + 16}" font-size="11" fill="${io === "in" ? "#78e678" : "#f0c85a"}">${io === "in" ? "In" : "Out"} · ${label(k.colour)} ${val}${k.invert ? " · inv" : ""}</text>
+      </g>`;
+  }
+  svg.innerHTML = defs + `<g>${rel.svg}</g><g>${beams}</g>` + crystalSVG("A", v) + crystalSVG("B", v) + `<g>${tiles}</g><g id="pulses"></g>` +
+    (highlight ? highlightBanner() : "") +
+    `<text x="16" y="590" font-size="12" fill="#a09eaa">Mockup only: top-down view, not game art. Bright moving beam = on (dashes run the way the signal goes); thin dashed = off.</text>`;
+  // pulses where a colour changed
+  for (const [n] of DYES) {
+    const was = prev[n] ?? 0, now = v[n] ?? 0;
+    if (was !== now) firePulse(n, rel.strands);
+  }
+  prev = v;
+  drawScreen(v, rel);
+  if (!keepChannels) drawChannels(v);
+}
+
+function highlightBanner() {
+  const on = links.filter(k => k.colour === highlight);
+  const where = h => on.filter(k => k.hub === h).map(k => TYPES[k.type].name).join(", ") || "nothing";
+  return `<rect x="10" y="8" width="980" height="44" rx="6" fill="#000" fill-opacity=".7" stroke="${HEX[highlight]}"/>
+    <rect x="22" y="20" width="20" height="20" fill="${HEX[highlight]}" stroke="#000"/>
+    <text x="52" y="27" font-size="14" font-weight="700" fill="#fff">Highlighting "${label(highlight)}" (${highlight})</text>
+    <text x="52" y="44" font-size="12" fill="#ddd">At A: ${where("A")}   ·   At B: ${where("B")}   ·   In game: outlines show through walls at both ends for 10 s</text>`;
+}
+
+function firePulse(colour, strands) {
+  const hex = HEX[colour], t0 = performance.now();
+  const ins = links.filter(k => k.colour === colour && TYPES[k.type].io === "in");
+  const outs = links.filter(k => k.colour === colour && TYPES[k.type].io === "out");
+  const hubCentre = h => HUBS[h];
+  const seg = (a, b, delay) => pulses.push({ a, b, hex, t0: t0 + delay, dur: 380 });
+  for (const k of ins) seg(slotPos(k), hubCentre(k.hub), 0);
+  const st = strands.find(s => s.n === colour);
+  if (st?.ab) seg(HUBS.A, HUBS.B, 380);
+  if (st?.ba) seg(HUBS.B, HUBS.A, 380);
+  for (const k of outs) seg(hubCentre(k.hub), slotPos(k), ins.some(i => i.hub === k.hub) ? 380 : 760);
+}
+
+function tick(now) {
+  const g = document.getElementById("pulses");
+  if (g) {
+    let s = "";
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      const p = pulses[i], t = (now - p.t0) / p.dur;
+      if (t > 1) { pulses.splice(i, 1); continue; }
+      if (t < 0) continue;
+      const x = p.a.x + (p.b.x - p.a.x) * t, y = p.a.y + (p.b.y - p.a.y) * t;
+      s += `<circle cx="${x}" cy="${y}" r="9" fill="${p.hex}" opacity=".5" filter="url(#glow)"/><circle cx="${x}" cy="${y}" r="4.5" fill="#fff"/>`;
+    }
+    g.innerHTML = s;
+  }
+  requestAnimationFrame(tick);
+}
+
+// ------------------------------------------------------------------ the crystal's screen (right)
+function drawScreen(v, rel) {
+  const mine = links.filter(k => k.hub === selected);
+  const other = selected === "A" ? "B" : "A";
+  const el = document.getElementById("screen");
+  let rows = `<div class="row head"><span></span><span>Linked block</span><span>Channel</span><span>In/Out</span><span>Strength</span><span>Invert</span><span></span></div>`;
+  for (const k of mine) {
+    const io = TYPES[k.type].io, val = io === "in" ? inputValue(k) : outputValue(k, v);
+    rows += `<div class="row"><button class="sw" data-sw="${k.id}" style="background:${HEX[k.colour]}" title="Change colour"></button>
+      <span>${TYPES[k.type].name}${k.type === "daylight" ? `<input type="range" min="0" max="15" value="${k.level}" data-level="${k.id}" title="Daylight strength">` : ""}</span>
+      <span style="color:${HEX[k.colour]}" title="${k.colour}">${label(k.colour)}</span>
+      <span class="io ${io}">${io === "in" ? "In" : "Out"}</span>
+      <span style="display:flex;gap:6px;align-items:center"><span class="bar" style="flex:1"><i style="width:${val / 15 * 100}%;background:${HEX[k.colour]}"></i></span><span class="num">${val}</span></span>
+      <button class="small" data-inv="${k.id}">${k.invert ? "On" : "Off"}</button>
+      <button class="x" data-del="${k.id}" title="Unlink">×</button></div>`;
+  }
+  const relayNames = rel.strands.map(s => s.n);
+  rows += `<div class="row"><span style="display:flex">${relayNames.slice(0, 4).map(n => `<i style="width:4px;height:16px;background:${HEX[n]}"></i>`).join("")}</span>
+    <span>Redstone Crystal ${other}</span><span>all</span><span class="io link">Relay</span>
+    <span style="font-size:12px;color:#aaa">${relayNames.length} colour${relayNames.length === 1 ? "" : "s"} cross</span><span></span><span></span></div>`;
+  const adds = Object.entries(TYPES).map(([t, d]) => `<button class="small" data-add="${t}">+ ${d.name}</button>`).join("");
+  el.innerHTML = `<h2>Draconic Redstone Crystal ${selected}</h2><div class="rows">${rows}</div>
+    <div class="status">Links ${mine.length} / 8 (blocks within 16)  ·  Relay links 1 / 2 (32 blocks)  ·  16 colours<br>
+    <span style="color:#ccc">Bind: Crystal Binder on the crystal, then on the block; a dye in your other hand sets the colour.</span></div>
+    <div class="adds">${adds}</div><div class="hint">Add a block to crystal ${selected} (it lands in the next free spot). New blocks take the first unused colour.</div>`;
+}
+
+function drawChannels(v) {
+  const el = document.getElementById("channels");
+  const used = new Set(links.map(k => k.colour));
+  el.innerHTML = DYES.map(([n, hex]) => {
+    const val = v[n] ?? 0, ins = links.filter(k => k.colour === n && TYPES[k.type].io === "in").length,
+          outs = links.filter(k => k.colour === n && TYPES[k.type].io === "out").length;
+    return `<div class="chan ${used.has(n) ? "" : "off"}${highlight === n ? " hl" : ""}"><i style="width:14px;height:14px;background:${hex};border:1px solid #000;display:block" title="${n}"></i>
+      <input data-name="${n}" value="${(names[n] ?? "").replace(/"/g, "&quot;")}" placeholder="${n}" maxlength="24" aria-label="Name for ${n}">
+      <span class="bar"><i style="width:${val / 15 * 100}%;background:${hex}"></i></span><span class="num">${used.has(n) ? val : ""}</span>
+      <span style="font-size:11.5px">${used.has(n) ? `${ins} in · ${outs} out` : ""}</span>
+      ${used.has(n) ? `<button class="eye${highlight === n ? " on" : ""}" data-hl="${n}" title="Highlight this channel at both ends">◎</button>` : "<span></span>"}</div>`;
+  }).join("");
+}
+
+// ------------------------------------------------------------------ input
+const palette = document.getElementById("palette");
+let paletteFor = null;
+palette.querySelector("div").innerHTML = DYES.map(([n, hex]) => `<button data-pick="${n}" title="${n}" style="background:${hex}"></button>`).join("");
+function openPalette(id, x, y) {
+  paletteFor = id;
+  palette.style.display = "block";
+  palette.style.left = Math.min(x, innerWidth - 230) + "px";
+  palette.style.top = Math.min(y, innerHeight - 90) + "px";
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-pick],[data-sw],[data-chip],[data-id],[data-inv],[data-del],[data-add],[data-hl],.crystal");
+  if (!t) { palette.style.display = "none"; return; }
+  if (t.dataset.pick) { const k = links.find(k => k.id == paletteFor); if (k) k.colour = t.dataset.pick; palette.style.display = "none"; render(); return; }
+  if (t.dataset.sw || t.dataset.chip) { e.stopPropagation(); openPalette(t.dataset.sw || t.dataset.chip, e.clientX + 8, e.clientY + 8); return; }
+  palette.style.display = "none";
+  if (t.dataset.id) {
+    const k = links.find(k => k.id == t.dataset.id);
+    selected = k.hub;
+    if (k.type === "lever" || k.type === "plate") k.on = !k.on;
+    else if (k.type === "button") { k.on = true; setTimeout(() => { k.on = false; render(); }, 1000); }
+    else if (k.type === "daylight") k.level = (k.level + 4) % 16;
+    render(); return;
+  }
+  if (t.dataset.hl) { highlight = highlight === t.dataset.hl ? null : t.dataset.hl; render(); return; }
+  if (t.dataset.inv) { const k = links.find(k => k.id == t.dataset.inv); k.invert = !k.invert; render(); return; }
+  if (t.dataset.del) { links = links.filter(k => k.id != t.dataset.del); render(); return; }
+  if (t.dataset.add) {
+    if (links.filter(k => k.hub === selected).length >= 8) { alert("This crystal's 8 block links are used (tier cap)."); return; }
+    const used = new Set(links.map(k => k.colour));
+    const free = DYES.find(([n]) => !used.has(n))?.[0] ?? "White";
+    links.push(L(selected, t.dataset.add, free, t.dataset.add === "lever" ? { on: true } : {}));
+    render(); return;
+  }
+  if (t.classList.contains("crystal")) { selected = t.dataset.hub; render(); }
+});
+document.addEventListener("input", e => {
+  if (e.target.dataset.name) { names[e.target.dataset.name] = e.target.value.trim(); render(true); return; }
+  if (e.target.dataset.level) { const k = links.find(k => k.id == e.target.dataset.level); k.level = +e.target.value; render();
+    const r = document.querySelector(`[data-level="${k.id}"]`); r && r.focus(); }
+});
+
+const style = document.createElement("style");
+style.textContent = `.flow { animation: flow .6s linear infinite; } .flow.rev { animation-direction: reverse; }
+  @keyframes flow { to { stroke-dashoffset: -14; } }`;
+document.head.appendChild(style);
+render();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
