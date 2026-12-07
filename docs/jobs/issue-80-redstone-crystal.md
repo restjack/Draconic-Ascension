@@ -86,6 +86,7 @@ Art steps (part of build step 2):
 | 11 | DA blocks listen to a channel | Field, Ward, Pedestal read a colour straight from the network; needs a small listener API on each block |
 | 12 | Sensor / Core Monitor output onto a channel | same API the other way; do with 11 |
 | 13 | Remote item / Tablet page | read and flip channels from anywhere; after the Tablet work settles |
+| 21 | Ride DE's relay network | a Redstone Crystal Binder-linked into a Draconic Evolution relay network sends its colours along DE's existing crystal links to every other Redstone Crystal on that network (reads `ICrystalLink` links the way `gadget/CrystalPort` does). DE draws only its energy beams, so the highlight and broken-link warnings stop at the DE part. Depends on DE crystal internals: guard it and test it on every DE update. Same routing as #69's item and fluid crystals |
 
 ## Build order
 
