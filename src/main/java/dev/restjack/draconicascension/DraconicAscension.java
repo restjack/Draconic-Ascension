@@ -77,6 +77,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.catalyst.client.CatalystClient.register(modBus);
             dev.restjack.draconicascension.ward.client.WardClient.register(modBus);
             DAClient.register(modBus);
+            DAClient.configScreen(container); // Mods list Config button
             dev.restjack.draconicascension.rift.client.RiftClient.register(modBus); // Rift (1.4.0)
             dev.restjack.draconicascension.riftcharge.client.ChargeClient.register(modBus);
             dev.restjack.draconicascension.gadget.client.GadgetClient.register(modBus); // gadget screens + magnet area

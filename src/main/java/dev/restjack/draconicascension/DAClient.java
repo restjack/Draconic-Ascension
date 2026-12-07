@@ -31,6 +31,16 @@ import java.util.function.Consumer;
 public final class DAClient {
     private DAClient() {}
 
+    /**
+     * Mods list: Config button opens NeoForge's screen built from every DA config file. Names come from
+     * draconicascension.configuration.* in en_us.json, tooltips from the option comments. Server files are editable
+     * only in single player (NeoForge's rule).
+     */
+    static void configScreen(net.neoforged.fml.ModContainer container) {
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
+    }
+
     static void register(IEventBus modBus) {
         AutoJoin.register(); // test instances: open a set world from the title screen
         // job 17: the server's pedestal, tablet and chaos crop numbers, kept while playing on it
