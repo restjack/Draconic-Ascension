@@ -1,0 +1,8 @@
+newmtl crystal
+map_Kd textures/draconic_crystal.png
+newmtl plate
+map_Kd textures/draconic_plate.png
+newmtl collar
+map_Kd textures/draconic_collar.png
+newmtl metal
+map_Kd textures/draconic_metal.png

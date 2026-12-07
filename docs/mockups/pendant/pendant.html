@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DA Crystal Pendant mockup</title>
+<style>
+  body { margin: 0; background: #16141c; color: #ddd; font: 15px system-ui, sans-serif; text-align: center; }
+  h1 { font-size: 20px; margin: 18px 0 4px; }
+  h2 { font-size: 16px; margin: 18px 0 2px; color: #bbb; }
+  p { margin: 4px 0 10px; color: #999; }
+  .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  figure { margin: 0; }
+  .view { width: 240px; height: 293px; background-repeat: no-repeat; background-size: 1920px 1760px; cursor: grab; touch-action: none; }
+  .view:active { cursor: grabbing; }
+  figcaption { margin-top: -6px; font-weight: 600; font-size: 13px; }
+  button { background: #2a2733; color: #ddd; border: 1px solid #444; border-radius: 6px; padding: 6px 14px; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Crystal Pendant: three versions, five tiers</h1>
+<p>Drag any pendant left or right to turn them all. <button id="spin">Pause spin</button></p>
+<div id="rows"></div>
+<script>
+  const TIERS = { drake: "#7fcfff", wyvern: "#c49aff", draconic: "#ffbb78", chaotic: "#f0707f", creative: "#ffffff" };
+  const VARIANTS = {
+    full: "With the top loop: whole pendant turns",
+    noloop: "Top loop removed: whole pendant turns",
+    ring: "Top loop removed: only the ring turns, the crystal stays still",
+  };
+  const N = 48, COLS = 8, W = 240, H = 1760 / 6;
+  const views = [];
+  for (const [v, title] of Object.entries(VARIANTS)) {
+    const h = document.createElement("h2");
+    h.textContent = title;
+    const row = document.createElement("div");
+    row.className = "row";
+    for (const [t, c] of Object.entries(TIERS)) {
+      const fig = document.createElement("figure");
+      fig.innerHTML = `<div class="view" style="background-image:url(sheet_${v}_${t}.png)"></div><figcaption style="color:${c}">${t[0].toUpperCase() + t.slice(1)}</figcaption>`;
+      row.append(fig);
+      views.push(fig.firstChild);
+    }
+    document.getElementById("rows").append(h, row);
+  }
+  let angle = 0, spinning = true, drag = null;
+  function draw() {
+    const f = ((Math.round(angle / 360 * N) % N) + N) % N;
+    for (const v of views) v.style.backgroundPosition = `-${(f % COLS) * W}px -${Math.floor(f / COLS) * H}px`;
+  }
+  const btn = document.getElementById("spin");
+  btn.onclick = () => { spinning = !spinning; btn.textContent = spinning ? "Pause spin" : "Resume spin"; };
+  for (const v of views) {
+    v.onpointerdown = e => { drag = { x: e.clientX, a: angle }; v.setPointerCapture(e.pointerId); };
+    v.onpointermove = e => { if (drag) { angle = drag.a - (e.clientX - drag.x) * 0.8; draw(); } };
+    v.onpointerup = v.onpointercancel = () => { drag = null; };
+  }
+  let last = performance.now();
+  (function tick(now) {
+    if (spinning && !drag) { angle += (now - last) * 0.12; draw(); }
+    last = now;
+    requestAnimationFrame(tick);
+  })(last);
+</script>
+</body>
+</html>
