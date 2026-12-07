@@ -346,7 +346,19 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
-- **1.9.0** (unreleased: release date to come)
+- **1.9.1** (2026-12-06)
+  - Injector Upgrade Kits, the Soulbound module, Looting modules and the Draconic Sensor are on by default
+    (`injectorKits`, `soulbound`, `looting`, `sensor` in `[features]`). An existing `config/draconicascension-common.toml`
+    keeps its old values: set them to `true` there.
+  - Fixed: the Rift Tablet and Rift Terminal list drew no rows (its clip box was passed as a size where corners were
+    expected). Renaming a row now sets the channel's own name for everyone who may use it, instead of a private label
+    on that tablet or terminal that an unpaired row lost.
+  - Own art in place of Draconic Evolution's textures and models: Compact Generator, Mob Grinder (own swords, no fan), Celestial
+    Manipulator (full-block hit box), Chaos Crux, Chaos Feeder, Chaos Summoning Crystal, Fusion Conductor ring, beam and
+    particles (its crystal is still Draconic's), and the Looting and Soulbound module icons.
+  - A newly placed Field Crystal starts with its area outline hidden; placed crystals keep their setting.
+  - The Rift list packet changed: the server and every player update together.
+- **1.9.0** (2026-12-06)
   - Players need CodeChicken Lib `4.7.0+26.1.2-port.3` (from the Draconic Evolution fork's `release/1.8.0` build), not
     only the server: Brandon's Core `port.6` sends its sound and entity packets in a form only `port.3` reads, so with
     `port.2` no Draconic sounds play. Draconic Evolution `3.1.4-unofficial-1.43` and Brandon's Core `port.6` as in
