@@ -63,7 +63,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
     private int listMode = FieldLogic.MODE_ALL;
     private int defaultMax;
     private int redstoneMode = FieldLogic.RS_IGNORE;
-    private boolean showArea = true;
+    private boolean showArea = false; // off until the player turns it on; placed crystals keep their saved choice
     private boolean showArcs = true;
     private final Set<Long> ticked = new LinkedHashSet<>();
     private final Map<Long, Integer> caps = new LinkedHashMap<>();
