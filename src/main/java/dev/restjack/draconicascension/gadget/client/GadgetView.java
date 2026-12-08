@@ -20,6 +20,7 @@ import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.ui.KeyHints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -27,6 +28,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -43,6 +45,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 abstract class GadgetView implements GuiProvider {
     final BlockPos pos;
     final GuiToolkit tk;
+    /** The lang prefix of {@link #tk}, with the dot: "screen.draconicascension.rift_magnet.". */
+    final String lang;
     JsonObject s;
     boolean loaded;
     private Component flash;
@@ -52,6 +56,7 @@ abstract class GadgetView implements GuiProvider {
     GadgetView(BlockPos pos, String name) {
         this.pos = pos;
         this.tk = new GuiToolkit("screen.draconicascension." + name);
+        this.lang = "screen.draconicascension." + name + ".";
         this.s = placeholder();
     }
 
@@ -184,6 +189,18 @@ abstract class GadgetView implements GuiProvider {
     /** The usual toggle tooltip: name, On/Off, what it does (keys toggle.KEY and toggle.KEY.info). */
     Supplier<List<Component>> toggleTip(String key, Supplier<Boolean> state) {
         return () -> List.of(tk.translate("toggle." + key), onOff(state.get()), tk.translate("toggle." + key + ".info").withStyle(ChatFormatting.GRAY));
+    }
+
+    /** Key hint lines (#104) for the end of a tooltip: grey, one per line, in the style guide's order. */
+    static List<Component> hints(KeyHints h) {
+        return ScreenKit.hints(h);
+    }
+
+    /** {@code tip} followed by its key hint lines. */
+    static List<Component> withHints(List<Component> tip, KeyHints h) {
+        List<Component> out = new ArrayList<>(tip);
+        out.addAll(hints(h));
+        return out;
     }
 
     private static void inset(GuiRectangle r, GuiButton b) {

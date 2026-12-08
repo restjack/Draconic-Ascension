@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.google.gson.JsonArray;
@@ -543,7 +544,8 @@ abstract class PedestalBase extends GadgetView {
             }
             List<Component> tip = pointTip(slotPoint(i), tk.translate("spot", i + 1).getString());
             tip.add(1, slotStateText(i));
-            tip.add(tk.translate(withInner ? "wheel.seg.info" : "ring.seg.info").withStyle(ChatFormatting.DARK_GRAY));
+            if (withInner) tip.add(tk.translate("wheel.seg.info").withStyle(ChatFormatting.DARK_GRAY));
+            tip.addAll(hints(KeyHints.of().click(lang + (withInner ? "wheel.seg.open" : "ring.seg.info")).rightClick(KeyHints.LOCATE)));
             return tip;
         }
 

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -124,8 +125,8 @@ final class PedestalSettingsPage {
     }
 
     private List<Component> accessTip() {
-        return List.of(v.tr("toggle.access"), v.tr("access." + accessKey()).withStyle(ChatFormatting.GOLD),
-                v.tr("toggle.access.info").withStyle(ChatFormatting.GRAY));
+        return GadgetView.withHints(List.of(v.tr("toggle.access"), v.tr("access." + accessKey()).withStyle(ChatFormatting.GOLD),
+                v.tr("toggle.access.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
     }
 
     private List<Component> petsTip() {

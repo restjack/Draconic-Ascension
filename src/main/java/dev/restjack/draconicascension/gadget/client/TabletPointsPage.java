@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -139,8 +140,8 @@ final class TabletPointsPage {
     }
 
     private List<Component> sortTip() {
-        return List.of(v.tr("sort"), v.tr("sort." + PedestalList.SORT_KEYS[v.libSort] + ".long").withStyle(ChatFormatting.GOLD),
-                v.tr("sort.info").withStyle(ChatFormatting.GRAY));
+        return GadgetView.withHints(List.of(v.tr("sort"), v.tr("sort." + PedestalList.SORT_KEYS[v.libSort] + ".long").withStyle(ChatFormatting.GOLD),
+                v.tr("sort.info").withStyle(ChatFormatting.GRAY)), KeyHints.of().click(v.lang + "sort.next").rightClick(KeyHints.BACK));
     }
 
     private int pages() {
@@ -252,7 +253,7 @@ final class TabletPointsPage {
         List<Component> tip = new ArrayList<>();
         tip.add(v.tr("icon"));
         if (sel() != null) tip.add(v.tr(jb(sel(), "ica") ? "icon.is_auto" : "icon.is_set").withStyle(ChatFormatting.GOLD));
-        tip.add(v.tr("icon.info").withStyle(ChatFormatting.GRAY));
+        tip.addAll(GadgetView.hints(KeyHints.of().click(v.lang + "icon.info").rightClick(v.lang + "icon.info.auto")));
         return tip;
     }
 
@@ -365,7 +366,8 @@ final class TabletPointsPage {
             JsonObject p = rowAt(my);
             if (p == null) return List.of(v.tr("lib"), v.tr("lib.info").withStyle(ChatFormatting.GRAY));
             List<Component> tip = v.pointTip(p, "");
-            tip.add(v.tr("lib.row.info").withStyle(ChatFormatting.DARK_GRAY));
+            tip.addAll(GadgetView.hints(KeyHints.of().click(v.lang + "lib.row.info").doubleClick(v.lang + "lib.row.open")
+                    .rightClick(v.lang + "lib.row.tick")));
             return tip;
         }
 

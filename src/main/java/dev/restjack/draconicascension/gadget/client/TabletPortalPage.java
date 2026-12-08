@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -181,6 +182,7 @@ final class TabletPortalPage {
             default -> "card.party.info";
         };
         tip.add(v.tr(key, v.i("secs"), v.i("psecs")).withStyle(ChatFormatting.GRAY));
+        if (card == OPEN) tip.addAll(GadgetView.hints(KeyHints.of().rightClick(v.lang + "card.open.next")));
         return tip;
     }
 
@@ -242,9 +244,9 @@ final class TabletPortalPage {
         private List<Component> tip() {
             JsonObject o = rowAt(getModularGui().computeMouseY());
             if (o == null) return List.of(v.tr("well"), v.tr("well.info", v.i("max")).withStyle(ChatFormatting.GRAY));
-            return List.of(Component.literal(js(o, "n")).withStyle(ChatFormatting.GOLD), state(o),
-                    v.tr(PointText.jb(o, "party") ? "well.party" : "well.normal").withStyle(ChatFormatting.GRAY),
-                    v.tr("well.row.info").withStyle(ChatFormatting.DARK_GRAY));
+            return GadgetView.withHints(List.of(Component.literal(js(o, "n")).withStyle(ChatFormatting.GOLD), state(o),
+                    v.tr(PointText.jb(o, "party") ? "well.party" : "well.normal").withStyle(ChatFormatting.GRAY)),
+                    KeyHints.of().click(v.lang + "well.row.info"));
         }
 
         private Component state(JsonObject o) {

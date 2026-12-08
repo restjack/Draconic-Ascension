@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -132,15 +133,15 @@ final class CompactCoreView extends GadgetView {
     }
 
     private List<Component> sideTip(int face) {
-        return List.of(face(face).copy().withStyle(ChatFormatting.GOLD),
+        return withHints(List.of(face(face).copy().withStyle(ChatFormatting.GOLD),
                 tk.translate("side." + side(face)).withStyle(value()),
                 tk.translate("next_to", near(face)).withStyle(ChatFormatting.GRAY),
-                tk.translate("side.info").withStyle(ChatFormatting.GRAY));
+                tk.translate("side.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
     }
 
     private List<Component> redTip() {
-        return List.of(tk.translate("toggle.red"), tk.translate("toggle.red." + red()).withStyle(ChatFormatting.GOLD),
-                tk.translate("toggle.red.info").withStyle(ChatFormatting.GRAY));
+        return withHints(List.of(tk.translate("toggle.red"), tk.translate("toggle.red." + red()).withStyle(ChatFormatting.GOLD),
+                tk.translate("toggle.red.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
     }
 
     private Component timeLine() {
@@ -207,9 +208,9 @@ final class CompactCoreView extends GadgetView {
     }
 
     private List<Component> chanTip() {
-        return List.of(tk.translate("store.pick"), chanText().copy().withStyle(ChatFormatting.GOLD),
+        return withHints(List.of(tk.translate("store.pick"), chanText().copy().withStyle(ChatFormatting.GOLD),
                 tk.translate(channels().isEmpty() ? "store.pick.none" : "store.pick.info", channels().size()).withStyle(ChatFormatting.GRAY),
-                tk.translate("store.pick.cycle").withStyle(ChatFormatting.GRAY));
+                tk.translate("store.pick.cycle").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
     }
 
     private List<Component> storeTip() {

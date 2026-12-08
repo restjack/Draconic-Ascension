@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.tablet;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
 import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
@@ -126,6 +127,7 @@ public class TabletItem extends Item implements IFusionDataTransfer, IDEEquipmen
         Component[] keys = clientKeys.get();
         if (keys.length == 4) tip.accept(Component.translatable(k + "keys", keys[0], keys[1], keys[2], keys[3]).withStyle(ChatFormatting.DARK_GRAY));
         if (tier < TabletLogic.CHAOTIC) tip.accept(Component.translatable(k + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
     }
 
     // ------------------------------------------------------------------ fusion upgrade, Curios

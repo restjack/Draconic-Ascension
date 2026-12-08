@@ -28,6 +28,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
 import org.lwjgl.glfw.GLFW;
@@ -117,6 +118,8 @@ final class WardScreen extends ModularGuiScreen {
 
     private static final class View implements GuiProvider {
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.ward_crystal");
+        /** The lang prefix of {@link #TOOLKIT}, with the dot. */
+        private static final String P = "screen.draconicascension.ward_crystal.";
         private static final int W = 312, H = 236;
         private static final int MAP_X = 24, MAP_Y = 36, MAP_S = 166, BX = 194;
         // Mockup colours
@@ -222,6 +225,13 @@ final class WardScreen extends ModularGuiScreen {
 
         private static MutableComponent tr(ChatFormatting f, String key, Object... args) {
             return TOOLKIT.translate(key, args).withStyle(f);
+        }
+
+        /** {@code tip} followed by its key hint lines (#104). */
+        private static List<Component> withHints(List<Component> tip, KeyHints hints) {
+            List<Component> out = new ArrayList<>(tip);
+            out.addAll(ScreenKit.hints(hints));
+            return out;
         }
 
         private static String str(String key, Object... args) {
@@ -491,7 +501,8 @@ final class WardScreen extends ModularGuiScreen {
                 });
             }
             action(page, BX + 54, 80, "fill", this::fill, () -> List.of(tr("fill"), tr(ChatFormatting.GRAY, "fill.info1"), tr(ChatFormatting.GRAY, "fill.info2")));
-            action(page, BX + 72, 80, "clear", this::clearMap, () -> List.of(tr("clear"), tr(ChatFormatting.GRAY, "clear.info1"), tr(ChatFormatting.GRAY, "clear.info2")));
+            action(page, BX + 72, 80, "clear", this::clearMap, () -> withHints(List.of(tr("clear")),
+                    KeyHints.of().click(P + "clear.info1").rightClick(P + "clear.info2")));
             optToggle(page, BX, 98, "claims", WardLogic.OV_CLAIMS, "ov_claims", null);
             optToggle(page, BX + 18, 98, "heat", WardLogic.OV_HEAT, "ov_heat", null);
             optToggle(page, BX + 36, 98, "anchor", WardLogic.LOADING, "loading", null);
@@ -748,7 +759,7 @@ final class WardScreen extends ModularGuiScreen {
 
         /** Hover box lines, in the mockup's colours: first line white, then green / red / purple / light grey. */
         private List<Component> hoverLines() {
-            List<Component> l = hover == Long.MIN_VALUE ? List.of(tr("hover.1"), tr("hover.2"), tr("hover.3")) : chunkLines(hover);
+            List<Component> l = hover == Long.MIN_VALUE ? withHints(List.of(tr("hover.1")), KeyHints.of().rightClick(P + "hover.3").drag(P + "hover.2")) : chunkLines(hover);
             List<Component> out = new ArrayList<>();
             for (int i = 0; i < l.size(); i++) out.add(l.get(i).copy().withColor(hoverColour(l.get(i), i) & 0xFFFFFF));
             return out;
@@ -899,7 +910,8 @@ final class WardScreen extends ModularGuiScreen {
                 setTooltip(() -> {
                     if (hover == Long.MIN_VALUE) return List.of();
                     List<Component> l = new ArrayList<>(chunkLines(hover));
-                    l.add(tr(ChatFormatting.DARK_GRAY, zoom > 1 ? "zoom.hint_pan" : "zoom.hint"));
+                    if (zoom > 1) l.add(tr(ChatFormatting.DARK_GRAY, "zoom.hint_pan"));
+                    l.addAll(ScreenKit.hints(KeyHints.of().scroll(P + "zoom.hint")));
                     return l;
                 });
                 setTooltipDelay(2);
@@ -1281,7 +1293,7 @@ final class WardScreen extends ModularGuiScreen {
             optToggle(page, 24, 36, "hostile", WardLogic.HOSTILE, "hostile", null);
             optToggle(page, 42, 36, "passive", WardLogic.PASSIVE, "passive", "+" + tu.passivePct() + "%");
             cycle(page, 60, 36, () -> "list_" + listMode(), () -> cycleList(1), () -> cycleList(-1),
-                    () -> List.of(tr("list"), tr(ChatFormatting.YELLOW, "list." + listMode() + ".long"), tr(ChatFormatting.GRAY, "cycle.info")));
+                    () -> withHints(List.of(tr("list"), tr(ChatFormatting.YELLOW, "list." + listMode() + ".long")), KeyHints.cycle()));
             optToggle(page, 78, 36, "spawner", WardLogic.SPAWNERS, "spawners", null);
             twoLine(page, 100, 36, 193, this::spawnSummary, () -> listMode() == WardLogic.LIST_ALLOW ? th("amber") : Palette.BG.text());
 
@@ -1882,7 +1894,8 @@ final class WardScreen extends ModularGuiScreen {
                 l.add(tr(ChatFormatting.GRAY, "wrow.owner", o.get("o").getAsString()));
                 l.add(tr(ChatFormatting.GRAY, "wrow.use", o.get("n").getAsInt(), o.get("b").getAsInt(), NumberFormat.shortNum(o.get("d").getAsLong())));
                 l.add(Component.literal(stateWord(o.get("st").getAsInt())).withStyle(WardLogic.pays(o.get("st").getAsInt()) ? ChatFormatting.GREEN : ChatFormatting.RED));
-                l.add(o.get("self").getAsBoolean() ? tr(ChatFormatting.YELLOW, "wrow.self") : tr(ChatFormatting.DARK_AQUA, lit(o) ? "wrow.locate_off" : "wrow.locate"));
+                if (o.get("self").getAsBoolean()) l.add(tr(ChatFormatting.YELLOW, "wrow.self"));
+                else l.addAll(ScreenKit.hints(KeyHints.of().click(P + (lit(o) ? "wrow.locate_off" : "wrow.locate"))));
                 return l;
             }
 
@@ -1931,7 +1944,7 @@ final class WardScreen extends ModularGuiScreen {
 
         private List<Component> redTip() {
             int r = s.get("red").getAsInt();
-            return List.of(tr("red"), tr(ChatFormatting.YELLOW, "red." + r), tr(ChatFormatting.GRAY, "cycle.info"), tr(ChatFormatting.GRAY, "red.comparator"));
+            return withHints(List.of(tr("red"), tr(ChatFormatting.YELLOW, "red." + r), tr(ChatFormatting.GRAY, "red.comparator")), KeyHints.cycle());
         }
 
         private List<Component> shareTip() {

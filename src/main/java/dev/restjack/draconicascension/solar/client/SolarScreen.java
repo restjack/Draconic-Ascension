@@ -25,6 +25,7 @@ import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.brandon3055.draconicevolution.client.gui.DEToggles;
 import com.brandon3055.draconicevolution.init.DEContent;
 import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
 import dev.restjack.draconicascension.solar.SolarCrystalTile;
 import dev.restjack.draconicascension.solar.SolarLogic;
@@ -39,6 +40,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
@@ -211,8 +213,11 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
 
     private GuiButton redstoneButton(GuiElement<?> parent, ModularGui gui) {
         GuiButton b = TOOLKIT.createFlat3DButton(parent, null)
-                .setTooltip(() -> List.of(TOOLKIT.translate("redstone"), TOOLKIT.translate("redstone." + RS_KEYS[rs()]).withStyle(ChatFormatting.GOLD),
-                        TOOLKIT.translate("redstone.info").withStyle(ChatFormatting.GRAY)))
+                .setTooltip(() -> {
+                    List<Component> t = new ArrayList<>(List.of(TOOLKIT.translate("redstone"), TOOLKIT.translate("redstone." + RS_KEYS[rs()]).withStyle(ChatFormatting.GOLD)));
+                    t.addAll(ScreenKit.hints(KeyHints.cycle()));
+                    return t;
+                })
                 .onPress(() -> cycleRs(1), GuiButton.LEFT_CLICK)
                 .onPress(() -> cycleRs(2), GuiButton.RIGHT_CLICK);
         Constraints.size(b, 16, 16);

@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.pedestal;
 
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
+import dev.restjack.draconicascension.ui.KeyHints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -76,6 +77,10 @@ public class PedestalBlock extends EntityBlockBCore {
         return level.getBlockEntity(pos) instanceof PedestalTile t ? t.comparator() : 0;
     }
 
+    /** World use (#104): right-click opens the wheel, sneak + right-click the full screen. */
+    public static final KeyHints USE_HINTS = KeyHints.of().rightClick("tooltip.draconicascension.dislocator_pedestal.use")
+            .sneakRightClick("tooltip.draconicascension.dislocator_pedestal.use.sneak");
+
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         PedestalLogic.Tuning u = PedestalConfig.tuning();
@@ -88,6 +93,7 @@ public class PedestalBlock extends EntityBlockBCore {
         if (saved != null && !saved.copyTag().getStringOr("id", "").isEmpty())
             tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.keeps").withStyle(ChatFormatting.AQUA));
         if (tier < 3) tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.addAll(USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)));
         super.appendHoverText(stack, tooltip);
     }
 }

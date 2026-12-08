@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.catalyst;
 
 import com.brandon3055.brandonscore.api.hud.IHudBlock;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
+import dev.restjack.draconicascension.ui.KeyHints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,10 +45,15 @@ public class CatalystBlock extends EntityBlockBCore implements IHudBlock {
         return level.getBlockEntity(pos) instanceof CatalystTile tile ? tile.comparatorLevel() : 0;
     }
 
+    /** World use (#104): right-click opens the screen, sneak + right-click shows the flows. */
+    public static final KeyHints USE_HINTS = KeyHints.of().rightClick("tooltip.draconicascension.crystal_catalyst.use")
+            .sneakRightClick("tooltip.draconicascension.crystal_catalyst.use.sneak");
+
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("tooltip.draconicascension.crystal_catalyst.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.crystal_catalyst.use").withStyle(ChatFormatting.DARK_GREEN));
+        tooltip.add(Component.translatable("tooltip.draconicascension.crystal_catalyst.comparator").withStyle(ChatFormatting.GRAY));
+        tooltip.addAll(USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)));
         super.appendHoverText(stack, tooltip);
     }
 

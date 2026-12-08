@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -540,8 +542,13 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                     b -> toggleSettings());
             if (settings) return;
             VaultSort.Order order = VaultClientConfig.sort();
-            button(1, "sort", false, () -> List.of(tr("sort").append(": ").append(tr("sort." + order.id)), tr("sort.info").withStyle(ChatFormatting.GRAY),
-                    tr("sort.info2").withStyle(ChatFormatting.DARK_GRAY)), b -> {
+            button(1, "sort", false, () -> {
+                List<Component> t = new ArrayList<>(List.of(tr("sort").append(": ").append(tr("sort." + order.id)), tr("sort.info").withStyle(ChatFormatting.GRAY),
+                        tr("sort.info2").withStyle(ChatFormatting.DARK_GRAY)));
+                t.addAll(ScreenKit.hints(KeyHints.of().click("screen.draconicascension.rift_vault.sort.info.click")
+                        .rightClick("screen.draconicascension.rift_vault.sort.info.right")));
+                return t;
+            }, b -> {
                 if (b == 1) {
                     sortMenu = !sortMenu;
                     show(tr(sortMenu ? "sort.menu" : "sort.menu_closed"));

@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
@@ -76,6 +78,9 @@ public final class RiftListScreen implements GuiProvider {
     RiftListScreen(JsonObject state) {
         this.state = state;
     }
+
+    /** The lang prefix of this screen, with the dot. */
+    private static final String R = "screen.draconicascension.rift_list.";
 
     static MutableComponent tr(String key, Object... args) {
         return Component.translatable(K + key, args);
@@ -416,7 +421,12 @@ public final class RiftListScreen implements GuiProvider {
             kbd(r, font, rmb, ex - kw2, fy2 + 3);
             small(r, "+", ex - kw2 - 5, fy2 + 4, DIM);
             kbd(r, font, sneak, ex - kw2 - 6 - kw1, fy2 + 3);
-            hit(cx, fy2 + 1, CW, FOOT_H, () -> List.of(tr(terminal() ? "foot.info.terminal" : "foot.info.tablet")), null);
+            hit(cx, fy2 + 1, CW, FOOT_H, () -> {
+                List<Component> t = new ArrayList<>(List.of(tr(terminal() ? "foot.info.terminal" : "foot.info.tablet")));
+                t.addAll(ScreenKit.hints(KeyHints.of().rightClick(R + (terminal() ? "foot.use.terminal" : "foot.use.tablet"))
+                        .sneakRightClick(R + "foot.use.sneak")));
+                return t;
+            }, null);
 
             // the sort menu and the row menu draw last, so they sit on top and their hits win
             if (sortOpen) {
@@ -606,7 +616,7 @@ public final class RiftListScreen implements GuiProvider {
                 else if (otherDim(row)) l.add(tr("tip.open_x", NumberFormat.full(l(row, "cost")), l(state, "costx")).withStyle(ChatFormatting.AQUA));
                 else l.add(tr("tip.open", NumberFormat.full(l(row, "cost"))).withStyle(ChatFormatting.AQUA));
             } else l.add(whyLong(row).withStyle(ChatFormatting.RED));
-            l.add(tr("tip.hint").withStyle(ChatFormatting.DARK_GRAY));
+            l.addAll(ScreenKit.hints(KeyHints.of().click(R + "tip.hint").rightClick(R + "tip.menu")));
             return l;
         }
 
