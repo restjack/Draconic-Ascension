@@ -42,14 +42,13 @@ import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargerMenu;
 import dev.restjack.draconicascension.riftcharge.ChargerTile;
 import dev.restjack.draconicascension.riftmagnet.MagnetLogic;
+import dev.restjack.draconicascension.ui.UiSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
@@ -683,7 +682,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             else if (z == 1) cardPrimary(r);
             else if (z == 3) cardRevoke(r);
             else say("card_" + state(r), r.get("who").getAsString(), r.get("code").getAsString(), NumberFormat.shortNum(r.get("last").getAsLong() / 20));
-            mc().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+            UiSounds.Client.click();
             return true;
         }
 

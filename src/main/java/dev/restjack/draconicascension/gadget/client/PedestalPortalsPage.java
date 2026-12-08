@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.LocateButton;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -189,10 +190,12 @@ final class PedestalPortalsPage {
                 return true;
             }
             if (button == 1) {
+                UiSounds.Client.click();
                 v.locate(v.slotPoint(slot));
                 return true;
             }
             if (button != 0) return false;
+            UiSounds.Client.click();
             long now = System.currentTimeMillis();
             boolean twice = slot == lastClickRow && now - lastClickAt < 350;
             lastClickRow = slot;

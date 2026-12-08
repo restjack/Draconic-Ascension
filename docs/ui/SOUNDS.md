@@ -1,0 +1,77 @@
+# DA sounds (#140)
+
+Every sound DA plays, as the base for the volume and repeat check. DA ships **no sound files**: every sound is
+vanilla, played through vanilla or Brandon's Core, or one of the Rift Vault's sound events, which point at vanilla
+sounds (`assets/draconicascension/sounds.json`).
+
+Shared set: `ui.UiSounds` (#140) holds the click, the alarm bell and the repeat gap. `UiSoundsFilesTest` fails the
+build if a file plays the click or the bell itself, or if a file that plays a sound is missing from this list.
+
+How to read the numbers: volume 1 is vanilla full volume. Above 1 a sound is not louder, it carries further
+(16 blocks x volume). Pitch 1 is the normal pitch; lower is deeper.
+
+## Screens
+
+| What | Where | Sound | Vol / pitch | Repeats |
+|---|---|---|---|---|
+| Button press | every Brandon's Core `GuiButton` (most DA buttons, toggles, tabs) | `ui.button.click` | UI, pitch 1 | once per press |
+| Row, cell, toggle and list clicks | DA's own clickable parts: `UiSounds.Client.click()` (Ward Crystal, Rift Crystal, Catalyst, Field Crystal, Rift Charger, Magnet and Sensor filters, Rift Vault panels, Channel list, Sides picker, Light shape, radial wheels, tablet and pedestal pages, Rift Vault search clear) | `ui.button.click` | UI, pitch 1 | once per click; drags and empty space are silent |
+| Light shape picker | `LightShapeScreen` | click | as above | mode cycle and shape pick |
+
+Same click everywhere: Brandon's Core's default press sound is the vanilla UI click at pitch 1, and `UiSounds`
+plays the same one. A click on empty space, a header or a "no row here" message stays silent; the status line says
+why.
+
+## Alarms and alerts
+
+| What | Where | Sound | Vol / pitch | Repeats |
+|---|---|---|---|---|
+| Alert, Sound way (Core Monitor and every block on the shared alerts, #123) | `AlertSender` via `UiSounds.alarmTo` | `block.note_block.bell` | 1 / 0.6, only the player hears it | once per turn to bad (`Alerts.Edge`) |
+| Alert Test button | `AlertSender.test` via `UiSounds.alarmTo` | bell | 1 / 0.6 | once per press |
+| Rift Meter alarm (sound on) | `RiftDeviceTile` via `UiSounds.alarmAt` | bell | 1 / 0.6, everyone near | every 2 s while alarming (`UiSounds.ALARM_GAP_TICKS`); was 1.5 volume |
+
+## Portals, vaults and machines
+
+| What | Where | Sound | Vol / pitch | Repeats |
+|---|---|---|---|---|
+| Portal opens (pedestal or tablet, both ends) | `PedestalPortalTile.opened` | `block.respawn_anchor.charge` | 0.6 / 0.8 | once per portal (new in #140; portals were silent) |
+| Portal closes | `PedestalPortalTile.closing` | `block.respawn_anchor.deplete` | 0.5 / 0.8 | once per portal (new in #140) |
+| Rift Vault lid opens (first viewer) | `VaultTile.viewerOpened` | `rift_vault.open` (ender chest open) + `rift_vault.whoosh` (enderman teleport) | 0.5 / 0.75 and 0.25 / 0.6 | once per opening, not per viewer |
+| Rift Vault lid closes (last viewer) | `VaultTile.viewerClosed` | `rift_vault.close` (ender chest close) + `rift_vault.chime` (amethyst chime) | 0.5 / 0.7 and 0.4 / 0.6 | once |
+| Rift Vault locked to you | `VaultTile.open` | `block.chest.locked` | 1 / 1 | once per try (vanilla's own locked chest) |
+| Rift Vault hum, lid open | `VaultBlock.animateTick` | `rift_vault.hum` (beacon ambient) | 0.25 / 0.6, client only | rare: a third of the random display ticks |
+| Rift Vault remote shimmer | `VaultEffects.shimmer` | `rift_vault.remote` (respawn anchor charge) | 0.3 / 1.4 | once per remote open |
+| Rift Vault kit tier-up | `VaultEffects.burst` | `rift_vault.upgrade` (beacon power select) + `rift_vault.upgrade_fill` (end portal frame fill) | 0.6 / 1 and 0.6 / 0.8 | once |
+| Rift Vault colour change | `VaultNetwork.applyRekey` | `rift_vault.colour` (amethyst hit) | 0.6 / 0.8 to 1.55 by colour | once |
+| Mob Grinder strike | `MobGrinderTile` | `item.trident.throw` | 0.7 / 0.55-0.65 | at most every 0.5 s (`UiSounds.MACHINE_GAP_TICKS`); was 1 volume on every strike (every 2-4 ticks) |
+| Celestial Manipulator weather set | `CelestialTile` | `block.beacon.power_select` | 1 / 0.6 | once |
+| Celestial Manipulator time warp starts / ends | `CelestialTile` | `block.beacon.activate` / `block.beacon.deactivate` | 1 / 1.2 | once each |
+| Injector Kit upgrade | `InjectorKits` | `block.smithing_table.use` | 0.8 / 1.2 | once per use |
+| Dismantle (sneak + wrench) | `Dismantle` | the block's own break sound | half-way to full / 0.8 of its pitch | once |
+| Scythe sweep | `ScytheItem` | `entity.player.attack.sweep` | 1 / 0.8, players | once per swing (vanilla attack cooldown) |
+| Guardian respawn ritual starts | `GuardianRespawn.tryStart` | `block.end_portal.spawn` | 4 / 0.8, hostile | once (4 = heard to 64 blocks, on purpose) |
+| Chaos Guardian returns | `GuardianRespawn` | `entity.wither.spawn` | 4 / 0.6, hostile | once |
+| Crystal Weave link / unlink | `WeaveTile` | `block.amethyst_block.chime` / `hit` | 0.5 / 1.4 | once per link (Weave rework: not changed here) |
+| Shared sounds | `UiSounds` | click and bell | see above | see above |
+
+## Block sounds (break, place, step)
+
+Vanilla sound types on the blocks; not changed here.
+
+| Blocks | Sound type |
+|---|---|
+| Machines (generators, grinders, gadgets, sensors, pedestals, Rift Vaults, Celestial, Chaos crop) | `METAL` |
+| Portal cells | `GLASS` |
+| Respawn crystal | `AMETHYST` |
+| Deco: bricks / trim, pedestal, lamp / lantern / cluster | `DEEPSLATE_BRICKS` / `METAL` / `LANTERN`, `AMETHYST_CLUSTER`; the deco gate uses the iron trapdoor open / close |
+
+## Needs an in-game listen
+
+1. Mob Grinder at the fastest tier with a full mob farm: the strike once every half second, at 0.7, should not drown
+   other machines.
+2. Rift Meter alarm at volume 1 (was 1.5): heard to 16 blocks now, not 24. Loud enough from where people stand?
+3. Portal open / close (respawn anchor charge / deplete): fits the portal look? Not too loud next to a busy pedestal?
+4. Alert bell and Rift Meter bell sound the same (one bell).
+5. Clicks on the newly clicking parts (tablet and pedestal pages, radial wheels, Light shape, Rift Vault search
+   clear): one click per action, no double click.
+6. Guardian ritual sounds at 4 (64 blocks): fine for a once-a-fight event?

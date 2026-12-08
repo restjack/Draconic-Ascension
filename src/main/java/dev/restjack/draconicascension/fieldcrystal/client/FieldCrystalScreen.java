@@ -12,6 +12,7 @@ import dev.restjack.draconicascension.ui.BoxOutline;
 import dev.restjack.draconicascension.ui.BoxPicker;
 import dev.restjack.draconicascension.ui.FilterEditor;
 import dev.restjack.draconicascension.ui.FilterList;
+import dev.restjack.draconicascension.ui.UiSounds;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -48,12 +49,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.resources.language.I18n;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
@@ -794,7 +793,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                 else if (z == 2 && rowEdit != key) startRowEdit(row, field);
                 else if (z == 3 || z == 5) say("row_hint", I18n.get(row.get("k").getAsString()));
                 else return false;
-                mc().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+                UiSounds.Client.click();
                 return true;
             }
 

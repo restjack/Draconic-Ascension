@@ -34,15 +34,14 @@ import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic.Group;
+import dev.restjack.draconicascension.ui.UiSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
@@ -544,7 +543,7 @@ final class ChargePageScreen extends ModularGuiScreen {
                 Cell c = hit(mouseX, mouseY);
                 if (c == null || button != 0) return false;
                 pin(c.key, slotName(c.key));
-                mc().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+                UiSounds.Client.click();
                 return true;
             }
 
@@ -652,7 +651,7 @@ final class ChargePageScreen extends ModularGuiScreen {
                 else if (button != 0) return false;
                 else if (z == 2) slotPrimary(r);
                 else locate(r);
-                mc().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+                UiSounds.Client.click();
                 return true;
             }
 

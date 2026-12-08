@@ -38,17 +38,16 @@ import dev.restjack.draconicascension.catalyst.CatalystBlock;
 import dev.restjack.draconicascension.catalyst.CatalystLogic;
 import dev.restjack.draconicascension.catalyst.CatalystTile;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.ui.UiSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.resources.language.I18n;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.NotNull;
 
@@ -309,7 +308,7 @@ final class CatalystScreen extends ModularGuiScreen {
         }
 
         private void click() {
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+            UiSounds.Client.click();
         }
 
         private void setTab(int t) {

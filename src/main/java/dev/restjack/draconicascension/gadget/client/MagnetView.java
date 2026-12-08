@@ -6,6 +6,7 @@ import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.XpPanel;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
@@ -42,12 +43,10 @@ import dev.restjack.draconicascension.riftmagnet.MagnetLogic;
 import dev.restjack.draconicascension.riftmagnet.MagnetTile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
 
@@ -696,7 +695,7 @@ final class MagnetView extends GadgetView {
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (entry() == null || !isMouseOver() || button != 0 || !onX(mouseX)) return false;
             removeEntry(idx);
-            mc().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+            UiSounds.Client.click();
             return true;
         }
 

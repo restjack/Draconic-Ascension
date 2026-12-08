@@ -3,11 +3,8 @@ package dev.restjack.draconicascension.ui;
 import dev.restjack.draconicascension.team.TeamAccess;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -44,7 +41,7 @@ public final class AlertSender {
         for (ServerPlayer p : recipients(server, owner, bits)) {
             if (Alerts.on(bits, Alerts.Channel.CHAT)) p.sendSystemMessage(chat);
             if (Alerts.on(bits, Alerts.Channel.TOAST)) toast(p, watched.getString(), what.getString());
-            if (Alerts.on(bits, Alerts.Channel.SOUND)) bell(p);
+            if (Alerts.on(bits, Alerts.Channel.SOUND)) UiSounds.alarmTo(p);
         }
     }
 
@@ -58,7 +55,7 @@ public final class AlertSender {
                     example.copy().withStyle(ChatFormatting.RED)).withStyle(ChatFormatting.LIGHT_PURPLE));
             case TOAST -> toast(player, Component.translatable(Alerts.TEST_TOAST, watched).getString(), example.getString());
             case SOUND -> {
-                bell(player);
+                UiSounds.alarmTo(player);
                 player.sendOverlayMessage(Component.translatable(Alerts.TEST_SOUND).withStyle(ChatFormatting.LIGHT_PURPLE));
             }
             case TEAM -> {
@@ -76,11 +73,5 @@ public final class AlertSender {
     /** DE's monitor toast (title, line); it takes plain text, so the lang lines are resolved on the server. */
     private static void toast(ServerPlayer p, String title, String line) {
         com.brandon3055.draconicevolution.network.DraconicNetwork.sendMonitorToast(p, title, line);
-    }
-
-    /** A note-block bell at the player, only they hear it. */
-    private static void bell(ServerPlayer p) {
-        p.connection.send(new ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_BELL, SoundSource.BLOCKS, p.getX(), p.getY(), p.getZ(), 1F, 0.6F,
-                p.getRandom().nextLong()));
     }
 }

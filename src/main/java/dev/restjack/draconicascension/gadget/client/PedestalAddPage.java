@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
@@ -210,6 +211,7 @@ final class PedestalAddPage {
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
             if (!isMouseOver() || button > 1) return false;
+            UiSounds.Client.click();
             cycle(button == 1);
             return true;
         }
@@ -268,6 +270,7 @@ final class PedestalAddPage {
                     v.say("dis.empty_list");
                     return true;
                 }
+                UiSounds.Client.click();
                 boolean all = picks.size() == l.size();
                 picks.clear();
                 if (!all) for (int i = 0; i < l.size(); i++) picks.add(i);
@@ -278,6 +281,7 @@ final class PedestalAddPage {
                 v.say(l.isEmpty() ? "dis.empty_list" : "no_row");
                 return true;
             }
+            UiSounds.Client.click();
             if (!picks.remove(k)) picks.add(k);
             v.say(picks.contains(k) ? "ticked" : "unticked", js(l.get(k), "n"));
             return true;

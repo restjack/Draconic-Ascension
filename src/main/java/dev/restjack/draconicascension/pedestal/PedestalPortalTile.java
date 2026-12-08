@@ -3,6 +3,8 @@ package dev.restjack.draconicascension.pedestal;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import dev.restjack.draconicascension.tablet.TabletPortals;
@@ -82,6 +84,9 @@ public class PedestalPortalTile extends TileBCore {
     public void opened(long now) {
         if (!lead) return;
         opened = now;
+        // #140: a soft rift charge as the portal opens (vanilla, like the Rift Vault's remote shimmer)
+        if (level != null && !level.isClientSide())
+            level.playSound(null, worldPosition, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.6F, 0.8F);
         sync();
     }
 
@@ -89,6 +94,8 @@ public class PedestalPortalTile extends TileBCore {
     public void closing(long now) {
         if (!lead || closing != 0) return;
         closing = now;
+        if (level != null && !level.isClientSide()) // #140: and a soft fade as it sinks
+            level.playSound(null, worldPosition, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 0.5F, 0.8F);
         sync();
     }
 
