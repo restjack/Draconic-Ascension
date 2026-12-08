@@ -1,0 +1,194 @@
+#Rift: wireless OP over channels. Changes apply when the file is saved, also while the game runs.
+[rift]
+	#A crystal's buffer holds this many ticks of its rate (kept small: the channel record does the work).
+	# Default: 2
+	# Range: 1 ~ 200
+	bufferTicks = 2
+	#Allow Rift crystals to keep their own chunk loaded.
+	allowChunkLoading = true
+	#OP per tick for a crystal keeping its chunk loaded.
+	# Default: 5000
+	# Range: 0 ~ 1099511627776
+	chunkLoadCost = 5000
+	#Most channels one player may own.
+	# Default: 8
+	# Range: 1 ~ 1000
+	channelsPerPlayer = 8
+	#Most channels one team may own.
+	# Default: 16
+	# Range: 1 ~ 1000
+	channelsPerTeam = 16
+	#Engine work per server tick: one unit per loaded crystal plus one per 100 source x sink pairs (the rest wait a tick).
+	# Default: 4000
+	# Range: 16 ~ 1000000
+	workLimitPerTick = 4000
+	#A channel that moved nothing this many ticks sleeps (checked once a second).
+	# Default: 40
+	# Range: 1 ~ 12000
+	idleTicks = 40
+	#Rift Meter alarm: 'store low' threshold a new Meter starts with (percent of the channel store, 0 = off).
+	# Default: 0
+	# Range: 0 ~ 100
+	alarmDefaultPercent = 0
+	#Most chunks one player's Rift crystals may keep loaded (0 = no limit). Crystals past the limit stay unloaded.
+	# Default: 16
+	# Range: 0 ~ 10000
+	chunkLoadingPerPlayer = 16
+	#false: a Charger or Magnet drawing from a channel uses its own block's tier for reach and fees.
+	#true: the old way, every such draw counts as Chaotic (no reach limit on that end, lowest fee).
+	drawsCountAsChaotic = false
+
+	[rift.drake]
+		#Rate cap, OP per tick.
+		# Default: 4096
+		# Range: 1 ~ 1125899906842624
+		rate = 4096
+		#Reach in blocks. -1 = the whole dimension, -2 = anywhere (any dimension).
+		# Default: 500
+		# Range: -2 ~ 30000000
+		range = 500
+		#Crosses dimensions without the Dimensional upgrade.
+		crossDimension = false
+		#Transfer fee multiplier for this tier (a transfer pays the mean of its two ends' multipliers).
+		# Default: 1.0
+		# Range: 0.0 ~ 10.0
+		feeMultiplier = 1.0
+
+	[rift.wyvern]
+		#Rate cap, OP per tick.
+		# Default: 256000
+		# Range: 1 ~ 1125899906842624
+		rate = 256000
+		#Reach in blocks. -1 = the whole dimension, -2 = anywhere (any dimension).
+		# Default: 2000
+		# Range: -2 ~ 30000000
+		range = 2000
+		#Crosses dimensions without the Dimensional upgrade.
+		crossDimension = false
+		#Transfer fee multiplier for this tier (a transfer pays the mean of its two ends' multipliers).
+		# Default: 0.75
+		# Range: 0.0 ~ 10.0
+		feeMultiplier = 0.75
+
+	[rift.draconic]
+		#Rate cap, OP per tick.
+		# Default: 8000000
+		# Range: 1 ~ 1125899906842624
+		rate = 8000000
+		#Reach in blocks. -1 = the whole dimension, -2 = anywhere (any dimension).
+		# Default: -1
+		# Range: -2 ~ 30000000
+		range = -1
+		#Crosses dimensions without the Dimensional upgrade.
+		crossDimension = false
+		#Transfer fee multiplier for this tier (a transfer pays the mean of its two ends' multipliers).
+		# Default: 0.5
+		# Range: 0.0 ~ 10.0
+		feeMultiplier = 0.5
+
+	[rift.chaotic]
+		#Rate cap, OP per tick.
+		# Default: 128000000
+		# Range: 1 ~ 1125899906842624
+		rate = 128000000
+		#Reach in blocks. -1 = the whole dimension, -2 = anywhere (any dimension).
+		# Default: -2
+		# Range: -2 ~ 30000000
+		range = -2
+		#Crosses dimensions without the Dimensional upgrade.
+		crossDimension = true
+		#Transfer fee multiplier for this tier (a transfer pays the mean of its two ends' multipliers).
+		# Default: 0.25
+		# Range: 0.0 ~ 10.0
+		feeMultiplier = 0.25
+
+	[rift.creative]
+		#Rate cap, OP per tick.
+		# Default: 1099511627776
+		# Range: 1 ~ 1125899906842624
+		rate = 1099511627776
+		#Reach in blocks. -1 = the whole dimension, -2 = anywhere (any dimension).
+		# Default: -2
+		# Range: -2 ~ 30000000
+		range = -2
+		#Crosses dimensions without the Dimensional upgrade.
+		crossDimension = true
+		#Transfer fee multiplier for this tier (a transfer pays the mean of its two ends' multipliers).
+		# Default: 0.0
+		# Range: 0.0 ~ 10.0
+		feeMultiplier = 0.0
+
+	#Transfer fee: power is spent moving it. Also stops free-power loops.
+	[rift.fee]
+		#PERCENT of what is sent, or FLAT OP per tick per sending pair.
+		#Allowed Values: PERCENT, FLAT
+		model = "PERCENT"
+		#Percent in the same dimension, next door.
+		# Default: 2.0
+		# Range: 0.0 ~ 99.0
+		basePercent = 2.0
+		#Extra percent per 1000 blocks in the same dimension.
+		# Default: 0.5
+		# Range: 0.0 ~ 99.0
+		percentPer1000Blocks = 0.5
+		#Most percent in the same dimension.
+		# Default: 6.0
+		# Range: 0.0 ~ 99.0
+		maxSameDimensionPercent = 6.0
+		#Percent across dimensions.
+		# Default: 8.0
+		# Range: 0.0 ~ 99.0
+		crossDimensionPercent = 8.0
+		#Cross fee multiplier when a lower tier crosses with the Dimensional upgrade.
+		# Default: 1.5
+		# Range: 1.0 ~ 10.0
+		upgradeMultiplier = 1.5
+		#FLAT model: OP per tick, same dimension.
+		# Default: 100
+		# Range: 0 ~ 1099511627776
+		flatSameDimension = 100
+		#FLAT model: OP per tick, across dimensions.
+		# Default: 400
+		# Range: 0 ~ 1099511627776
+		flatCrossDimension = 400
+
+		#Fee multiplier by what the power is for (1.0 = the normal fee, 0 = free).
+		[rift.fee.purposeMultiplier]
+			#Crystals and devices sending to blocks.
+			# Default: 1.0
+			# Range: 0.0 ~ 20.0
+			block = 1.0
+			#Rift Chargers charging players straight from a channel.
+			# Default: 1.5
+			# Range: 0.0 ~ 20.0
+			playerCharge = 1.5
+			#Rift Magnets paying their upkeep from a channel.
+			# Default: 1.0
+			# Range: 0.0 ~ 20.0
+			magnet = 1.0
+			#ComputerCraft computers drawing from a channel.
+			# Default: 1.0
+			# Range: 0.0 ~ 20.0
+			computer = 1.0
+			#Scripts and other mods drawing through the Rift API.
+			# Default: 1.0
+			# Range: 0.0 ~ 20.0
+			script = 1.0
+
+	[rift.surge]
+		#Surge mode: rate multiplier.
+		# Default: 2.0
+		# Range: 1.0 ~ 16.0
+		rateMultiplier = 2.0
+		#How long a surge lasts (seconds).
+		# Default: 10
+		# Range: 1 ~ 3600
+		seconds = 10
+		#Cooldown after a surge (seconds).
+		# Default: 60
+		# Range: 0 ~ 86400
+		cooldownSeconds = 60
+		#Extra fee percent while surging.
+		# Default: 4.0
+		# Range: 0.0 ~ 99.0
+		extraFeePercent = 4.0

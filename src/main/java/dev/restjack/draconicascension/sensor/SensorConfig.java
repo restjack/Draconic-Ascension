@@ -1,10 +1,12 @@
 package dev.restjack.draconicascension.sensor;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * config/draconicascension-sensor.toml (job 09): Sensor box sizes and scan intervals. The sensor uses no power;
+ * config/draconicascension-server.toml (job 09): Sensor box sizes and scan intervals. The sensor uses no power;
  * these limits are what keep its server cost down. Changes apply when the file is saved, also while the server runs.
  * <p>
  * SERVER config (issue #9): NeoForge sends it to every player on login and reload, so item tooltips show the server's
@@ -14,13 +16,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class SensorConfig {
     private SensorConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     public static final ModConfigSpec.IntValue[] MAX_RANGE = new ModConfigSpec.IntValue[4], MIN_INTERVAL = new ModConfigSpec.IntValue[4];
     public static final ModConfigSpec.IntValue WARD_MIN_INTERVAL, WARD_MAX_CHUNKS;
 
     static {
         SensorLogic.Tuning d = SensorLogic.Tuning.DEFAULT;
-        B.comment("Sensor: weather, time and entities to redstone. No power use; scans are limited here.").push("sensor");
+        B.comment("Sensor: weather, time and entities to redstone. No power use; scans are limited here.", ConfigFiles.LIVE).push("sensor");
         for (int t = 0; t < 4; t++) {
             B.push(SensorLogic.TIER_NAMES[t]);
             if (t > 0) MAX_RANGE[t] = B.comment("Largest box radius in blocks for entity scans (a cube around the sensor).")
@@ -34,7 +36,6 @@ public final class SensorConfig {
         B.pop();
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     private static volatile SensorLogic.Tuning tuning = SensorLogic.Tuning.DEFAULT;
 
@@ -44,12 +45,12 @@ public final class SensorConfig {
     }
 
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() == SPEC && SPEC.isLoaded()) tuning = read();
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) tuning = read();
     }
 
     /** Leaving a world unloads the SERVER config: back to the defaults until the next world sends its numbers. */
     static void onUnload(ModConfigEvent.Unloading e) {
-        if (e.getConfig().getSpec() == SPEC) tuning = SensorLogic.Tuning.DEFAULT;
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = SensorLogic.Tuning.DEFAULT;
     }
 
     private static SensorLogic.Tuning read() {

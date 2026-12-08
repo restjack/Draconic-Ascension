@@ -158,12 +158,12 @@ Each crystal has a **portal ring** floating about a block above it, tilted and s
 - Events are posted on the NeoForge bus (`RiftEvent$ChannelCreated`, `$ChannelRemoved`, `$Membership`, `$CrystalState`, `$Flow`, `$ChannelLow`, `$Signal`). In KubeJS:
   `NativeEvents.onEvent('dev.restjack.draconicascension.rift.api.RiftEvent$ChannelLow', e => ...)`.
 
-Every number is in `config/draconicascension-rift.toml`. The guide pages are in the Draconic guide under Energy Transport, and the "?" button on every Rift screen opens them.
+Every number is in `[rift]` in `config/draconicascension-common.toml`. The guide pages are in the Draconic guide under Energy Transport, and the "?" button on every Rift screen opens them.
 
 ## Rift charging (DA 1.4.0)
 
 Wireless charging for players, on top of the Rift channel system. Every number below is a starting value in the
-**server config** `config/draconicascension-rift-charging.toml` (a copy in `<world>/serverconfig/` overrides it for that world).
+**server config** `[riftCharging]` in `config/draconicascension-server.toml` (a copy in `<world>/serverconfig/` overrides it for that world).
 
 ### Rift Charger
 
@@ -307,7 +307,7 @@ With CC: Tweaked installed:
 
 ### Config
 
-All numbers above live in `config/draconicascension-gadgets.toml` (capacities and rates, magnet ranges, tanks, upkeep and
+All numbers above live in `config/draconicascension-common.toml` (capacities and rates, magnet ranges, tanks, upkeep and
 per-item / per-XP costs, throw delay, pull interval, whether magnets respect claims and wards, the Ward Crystal's Oxygen and Food costs and food store,
 switches to turn Oxygen or Food off, and the Field Crystal's largest box radius per tier: `fieldCrystal.drakeMaxRadius` ...
 `chaoticMaxRadius`, default 4 / 6 / 8 / 12).

@@ -67,4 +67,4 @@ Injectors:
 
 Wyvern injectors, 8M OP
 
-Server owners: the stats and built-in OP are in `config/draconicascension-drake-gear.toml`.
+Server owners: the stats and built-in OP are in `[drakeGear]` in `config/draconicascension-server.toml`.

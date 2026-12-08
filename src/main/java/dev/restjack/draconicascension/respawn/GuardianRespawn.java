@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.respawn;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import com.brandon3055.brandonscore.worldentity.WorldEntityHandler;
 import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileChaosCrystal;
@@ -38,7 +40,6 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -72,8 +73,11 @@ import static dev.restjack.draconicascension.respawn.RespawnLogic.*;
 public final class GuardianRespawn {
     private GuardianRespawn() {}
 
-    // ------------------------------------------------------------------ config (SERVER, config/draconicascension-guardian.toml)
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    // ------------------------------------------------------------------ config: [guardianRespawn] in draconicascension-server.toml (#134)
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER
+            .comment("Chaos Guardian respawn: four Chaos Summoning Crystals around a beaten Chaos Island bring its Chaos Guardian back.",
+                    ConfigFiles.LIVE)
+            .push("guardianRespawn");
     public static final ModConfigSpec.BooleanValue ENABLED = B
             .comment("Master switch: when false, Chaos Summoning Crystals do nothing.")
             .define("enabled", true);
@@ -89,7 +93,10 @@ public final class GuardianRespawn {
     public static final ModConfigSpec.IntValue SCALE_CAP = B
             .comment("With scaleRepeatFights: the most extra health and shield, in percent.")
             .defineInRange("scaleCapPercent", 100, 0, 10_000);
-    public static final ModConfigSpec SPEC = B.build();
+
+    static {
+        B.pop();
+    }
 
     // ------------------------------------------------------------------ block + item
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, MODID);
@@ -113,7 +120,6 @@ public final class GuardianRespawn {
     private static final Identifier HEALTH_ID = Identifier.fromNamespaceAndPath(MODID, "repeat_fight_health");
 
     public static void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.SERVER, SPEC, MODID + "-guardian.toml");
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, GuardianRespawn::onBreak);

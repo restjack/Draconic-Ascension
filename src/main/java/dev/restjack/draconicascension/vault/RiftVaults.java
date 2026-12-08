@@ -24,7 +24,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -43,7 +42,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 /**
  * Rift Vault (job 19, part 1): tiered chests that share one inventory over a channel (scope + 3 colours + tier). Four
  * vault tiers, the Rift Colour Key, three Upgrade Kits, the upgrade cards (run 2g), one block entity, one menu, the server config
- * ({@code draconicascension-vault.toml}), the confirm packets and {@code /rift vault}. Recipes are behind the
+ * ({@code draconicascension-server.toml}), the confirm packets and {@code /rift vault}. Recipes are behind the
  * {@code riftVault} switch. Only called with Draconic Evolution loaded.
  */
 public final class RiftVaults {
@@ -168,9 +167,7 @@ public final class RiftVaults {
     }
 
     public static void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.SERVER, VaultConfig.SPEC, MODID + "-vault.toml");
         // run 2e: each player's own screen settings (show the channel box)
-        container.registerConfig(ModConfig.Type.CLIENT, VaultClientConfig.SPEC, MODID + "-vault-client.toml");
         modBus.addListener(ModConfigEvent.Loading.class, VaultConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, VaultConfig::onConfig);
         modBus.addListener(ModConfigEvent.Unloading.class, VaultConfig::onUnload);

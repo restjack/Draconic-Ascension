@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.grinder;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import dev.restjack.draconicascension.DraconicAscension;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -10,7 +12,7 @@ import static dev.restjack.draconicascension.grinder.GrinderLogic.TIERS;
 import static dev.restjack.draconicascension.grinder.GrinderLogic.TIER_NAMES;
 
 /**
- * {@code config/draconicascension-grinder.toml} (a SERVER config; NeoForge 26.1 keeps these in {@code config/}). Changes apply when the file is saved
+ * {@code config/draconicascension-server.toml} (a SERVER config; NeoForge 26.1 keeps these in {@code config/}). Changes apply when the file is saved
  * (also while running). NeoForge sends the server's file to each player at login and on every change, so screens and
  * tooltips show the server's numbers; outside a world (main menu, JEI before joining) {@link #tuning()} is the defaults.
  * Draconic Evolution's own Grinder keeps its numbers in DE's config; its player switch and blacklist apply to these too.
@@ -18,7 +20,7 @@ import static dev.restjack.draconicascension.grinder.GrinderLogic.TIER_NAMES;
 public final class GrinderConfig {
     private GrinderConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     public static final ModConfigSpec.BooleanValue ENABLED;
     private static final ModConfigSpec.IntValue[] SIZE = new ModConfigSpec.IntValue[TIERS], LOOTING = new ModConfigSpec.IntValue[TIERS],
             INTERVAL = new ModConfigSpec.IntValue[TIERS], PER_STRIKE = new ModConfigSpec.IntValue[TIERS],
@@ -27,8 +29,8 @@ public final class GrinderConfig {
 
     static {
         GrinderLogic.Tuning d = GrinderLogic.Tuning.DEFAULT;
-        B.comment("Mob Grinder tiers (Wyvern, Draconic, Chaotic) above Draconic Evolution's Grinder.",
-                "Draconic Evolution's allowGrindingPlayers and grinderBlackList apply to these too.").push("mobGrinder");
+        B.comment("Mob Grinder: the Wyvern, Draconic and Chaotic tiers above Draconic Evolution's Grinder.",
+                "Draconic Evolution's allowGrindingPlayers and grinderBlackList apply to these too.", ConfigFiles.LIVE).push("mobGrinder");
         ENABLED = B.comment("Master switch: when false, the tiered grinders kill nothing.").define("enabled", true);
         for (int t = 0; t < TIERS; t++) {
             B.push(TIER_NAMES[t]);
@@ -48,7 +50,6 @@ public final class GrinderConfig {
         B.pop();
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     private static volatile GrinderLogic.Tuning tuning = GrinderLogic.Tuning.DEFAULT;
 
@@ -57,16 +58,16 @@ public final class GrinderConfig {
     }
 
     public static boolean enabled() {
-        return !SPEC.isLoaded() || ENABLED.get();
+        return !ConfigFiles.SERVER.isLoaded() || ENABLED.get();
     }
 
     /** Left the world (or the server stopped): back to the defaults until the next world's config loads. */
     static void onUnload(ModConfigEvent e) {
-        if (e.getConfig().getSpec() == SPEC) tuning = GrinderLogic.Tuning.DEFAULT;
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = GrinderLogic.Tuning.DEFAULT;
     }
 
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() != SPEC || !SPEC.isLoaded()) return;
+        if (e.getConfig().getSpec() != ConfigFiles.SERVER || !ConfigFiles.SERVER.isLoaded()) return;
         int[] size = new int[TIERS], loot = new int[TIERS], iv = new int[TIERS], per = new int[TIERS], op = new int[TIERS], xp = new int[TIERS];
         long[] buf = new long[TIERS], in = new long[TIERS];
         for (int t = 0; t < TIERS; t++) {

@@ -47,4 +47,4 @@ One feeder feeds one planter (any side). With two planters next to it, it takes 
 
 <Recipe id="draconicascension:chaos_crop/chaos_feeder" fallbackText="This recipe is switched off on this server." />
 
-Server owners: the time, the power, the buffers and the essence per harvest are in `config/draconicascension-chaoscrop.toml`; `enabled = false` turns the crop off.
+Server owners: the time, the power, the buffers and the essence per harvest are in `[chaosCrop]` in `config/draconicascension-common.toml`; `enabled = false` turns the crop off.

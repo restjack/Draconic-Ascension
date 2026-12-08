@@ -1,0 +1,121 @@
+#Celestial Manipulator tiers (Wyvern, Draconic, Chaotic). Drake is Draconic Evolution's own block and keeps DE's settings.
+#Weather and the Overworld clock are shared by every dimension in Minecraft 26.1, so every tier changes them for the whole server.
+[celestialManipulator]
+	#Master switch: when false, the DA tiers do nothing (no actions, no weather lock, no time speed).
+	enabled = true
+	#New blocks start with the chat notice on (tells everyone who changed the time, weather, weather lock or time speed).
+	noticeByDefault = false
+	#Chaotic time speed: OP per tick for each step away from normal (1/2 and 2 = one step, 1/4 and 4 = two, 0 and 8 = three).
+	# Default: 4096
+	# Range: 0 ~ 1000000000
+	timeSpeedOpPerTickPerStep = 4096
+
+	[celestialManipulator.wyvern]
+		#Energy buffer, OP.
+		# Default: 16000000
+		# Range: 1 ~ 2305843009213693951
+		bufferOP = 16000000
+		#OP to clear the sky or start rain.
+		# Default: 128000
+		# Range: 0 ~ 2305843009213693951
+		weatherCost = 128000
+		#OP to start a thunderstorm.
+		# Default: 192000
+		# Range: 0 ~ 2305843009213693951
+		stormCost = 192000
+		#OP per tick of time skipped (a day is 24,000 ticks).
+		# Default: 160
+		# Range: 0 ~ 1000000
+		opPerSkippedTick = 160
+		#Longest skip, in days.
+		# Default: 1
+		# Range: 1 ~ 365
+		maxSkipDays = 1
+		#Game ticks wound on per real tick during a skip.
+		# Default: 100
+		# Range: 1 ~ 24000
+		skipSpeed = 100
+		#Seconds before any block of this tier can run another action after one starts (server-wide; saved across restarts). Operators skip it.
+		# Default: 30
+		# Range: 0 ~ 86400
+		cooldownSeconds = 30
+		#Who may use it: ANYONE (the owner-lock toggle still works), TEAM (owner, owner's team, operators), OP (operators only).
+		#The single-player host always counts as an operator.
+		#Allowed Values: ANYONE, TEAM, OP
+		rule = "ANYONE"
+
+	[celestialManipulator.draconic]
+		#Energy buffer, OP.
+		# Default: 64000000
+		# Range: 1 ~ 2305843009213693951
+		bufferOP = 64000000
+		#OP to clear the sky or start rain.
+		# Default: 64000
+		# Range: 0 ~ 2305843009213693951
+		weatherCost = 64000
+		#OP to start a thunderstorm.
+		# Default: 96000
+		# Range: 0 ~ 2305843009213693951
+		stormCost = 96000
+		#OP per tick of time skipped (a day is 24,000 ticks).
+		# Default: 80
+		# Range: 0 ~ 1000000
+		opPerSkippedTick = 80
+		#Longest skip, in days.
+		# Default: 7
+		# Range: 1 ~ 365
+		maxSkipDays = 7
+		#Game ticks wound on per real tick during a skip.
+		# Default: 200
+		# Range: 1 ~ 24000
+		skipSpeed = 200
+		#Seconds before any block of this tier can run another action after one starts (server-wide; saved across restarts). Operators skip it.
+		# Default: 10
+		# Range: 0 ~ 86400
+		cooldownSeconds = 10
+		#Who may use it: ANYONE (the owner-lock toggle still works), TEAM (owner, owner's team, operators), OP (operators only).
+		#The single-player host always counts as an operator.
+		#Allowed Values: ANYONE, TEAM, OP
+		rule = "TEAM"
+		#Weather lock: OP per tick while it holds the weather.
+		# Default: 256
+		# Range: 0 ~ 1000000000
+		weatherLockOpPerTick = 256
+
+	[celestialManipulator.chaotic]
+		#Energy buffer, OP.
+		# Default: 256000000
+		# Range: 1 ~ 2305843009213693951
+		bufferOP = 256000000
+		#OP to clear the sky or start rain.
+		# Default: 32000
+		# Range: 0 ~ 2305843009213693951
+		weatherCost = 32000
+		#OP to start a thunderstorm.
+		# Default: 48000
+		# Range: 0 ~ 2305843009213693951
+		stormCost = 48000
+		#OP per tick of time skipped (a day is 24,000 ticks).
+		# Default: 40
+		# Range: 0 ~ 1000000
+		opPerSkippedTick = 40
+		#Longest skip, in days.
+		# Default: 30
+		# Range: 1 ~ 365
+		maxSkipDays = 30
+		#Game ticks wound on per real tick during a skip.
+		# Default: 400
+		# Range: 1 ~ 24000
+		skipSpeed = 400
+		#Seconds before any block of this tier can run another action after one starts (server-wide; saved across restarts). Operators skip it.
+		# Default: 0
+		# Range: 0 ~ 86400
+		cooldownSeconds = 0
+		#Who may use it: ANYONE (the owner-lock toggle still works), TEAM (owner, owner's team, operators), OP (operators only).
+		#The single-player host always counts as an operator.
+		#Allowed Values: ANYONE, TEAM, OP
+		rule = "TEAM"
+		#Weather lock: OP per tick while it holds the weather.
+		# Default: 128
+		# Range: 0 ~ 1000000000
+		weatherLockOpPerTick = 128

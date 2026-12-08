@@ -1,20 +1,24 @@
 package dev.restjack.draconicascension.drakegear;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import static dev.restjack.draconicascension.drakegear.DrakeStats.*;
 
 /**
- * Drake gear numbers, server config ({@code config/draconicascension-drake-gear.toml}; NeoForge sends it to the
- * clients, so tooltips match). Every value is read when it is used, so a change applies without a restart (a piece in
+ * Drake gear numbers: {@code [drakeGear]} in the server config ({@code config/draconicascension-server.toml}, #134;
+ * NeoForge sends it to the clients, so tooltips match). Every value is read when it is used, so a change applies without a restart (a piece in
  * hand picks it up on its next tick).
  */
 public final class DrakeConfig {
     private DrakeConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
 
     static {
+        B.comment("Drake gear: the Drake tier of Draconic's pickaxe, sword, bow and chestpiece, fused from Netherite.", ConfigFiles.LIVE)
+                .push("drakeGear");
         B.comment("Drake Pickaxe. Netherite: speed 9, damage 6, attack speed 1.2. Wyvern: 15, 6.25, 1.5.").push("pickaxe");
     }
     public static final ModConfigSpec.DoubleValue PICKAXE_MINING_SPEED = B.comment("Mining speed.")
@@ -55,21 +59,20 @@ public final class DrakeConfig {
             .defineInRange("chestpieceTransfer", CHEST_TRANSFER, 0L, Long.MAX_VALUE);
 
     static {
-        B.pop();
+        B.pop(2);
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     /** The value, or its default before the config is loaded (registration time, or a client not yet on a server). */
     static double get(ModConfigSpec.DoubleValue v) {
-        return SPEC.isLoaded() ? v.get() : v.getDefault();
+        return ConfigFiles.SERVER.isLoaded() ? v.get() : v.getDefault();
     }
 
     static long get(ModConfigSpec.LongValue v) {
-        return SPEC.isLoaded() ? v.get() : v.getDefault();
+        return ConfigFiles.SERVER.isLoaded() ? v.get() : v.getDefault();
     }
 
     static int get(ModConfigSpec.IntValue v) {
-        return SPEC.isLoaded() ? v.get() : v.getDefault();
+        return ConfigFiles.SERVER.isLoaded() ? v.get() : v.getDefault();
     }
 }

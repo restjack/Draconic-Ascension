@@ -156,4 +156,4 @@ What Draconic Ascension adds to Draconic's **Endgame** section, and what it chan
 
 ### Off by default
 
-Harder repeat fights: `scaleRepeatFights` in `config/draconicascension-guardian.toml` (+25% health and shield each fight, up to +100%).
+Harder repeat fights: `scaleRepeatFights` in `[guardianRespawn]` in `config/draconicascension-server.toml` (+25% health and shield each fight, up to +100%).

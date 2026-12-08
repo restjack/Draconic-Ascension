@@ -1,0 +1,9 @@
+#Pictures of where pedestal and tablet points lead, taken on this computer and kept here (never sent anywhere).
+[pictures]
+	enabled = true
+	onPortals = false
+	width = 256
+	maxPerServer = 400
+	maxDiskMB = 64
+	maxLoaded = 32
+	staleDays = 14

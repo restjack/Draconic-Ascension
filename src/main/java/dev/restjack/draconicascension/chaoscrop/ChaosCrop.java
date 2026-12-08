@@ -31,7 +31,6 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -108,7 +107,6 @@ public final class ChaosCrop {
 
     public static void register(IEventBus modBus, ModContainer container) {
         active = true;
-        container.registerConfig(ModConfig.Type.COMMON, CropConfig.SPEC, MODID + "-chaoscrop.toml");
         modBus.addListener(ModConfigEvent.Loading.class, CropConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, CropConfig::onConfig);
         BLOCKS.register(modBus);

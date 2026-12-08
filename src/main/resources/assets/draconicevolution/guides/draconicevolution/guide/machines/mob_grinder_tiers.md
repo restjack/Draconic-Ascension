@@ -55,4 +55,4 @@ Each tier is made by fusion from the tier below. Wyvern starts from Draconic's o
 <Recipe id="draconicascension:grinder/draconic_mob_grinder" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:grinder/chaotic_mob_grinder" fallbackText="This recipe is switched off on this server." />
 
-Server owners: every number is in `config/draconicascension-grinder.toml`; players see the server's numbers. Draconic's player switch and blacklist for the grinder apply to these too.
+Server owners: every number is in `[mobGrinder]` in `config/draconicascension-server.toml`; players see the server's numbers. Draconic's player switch and blacklist for the grinder apply to these too.

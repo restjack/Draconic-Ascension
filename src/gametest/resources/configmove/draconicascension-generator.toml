@@ -1,0 +1,122 @@
+#Compact Generator: burns fuel into OP. Drake and Wyvern burn items, Draconic and Chaotic burn fluids.
+#Fluid fuel values come from the data map draconicascension:fluid_fuels (burn ticks per mB), else the fluid's bucket burn time / 1000.
+[compactGenerator]
+	#Master switch: when false, generators make nothing.
+	enabled = true
+
+	[compactGenerator.drake]
+		#OP per tick in Normal mode.
+		# Default: 512
+		# Range: 1 ~ 1000000000
+		outputPerTick = 512
+		#OP per burn tick of fuel in Normal mode (coal = 1,600 burn ticks, lava = 20 per mB).
+		# Default: 50
+		# Range: 1 ~ 1000000
+		opPerBurnTick = 50
+		#Energy buffer, OP.
+		# Default: 512000
+		# Range: 1 ~ 2305843009213693951
+		bufferOP = 512000
+
+	[compactGenerator.wyvern]
+		#OP per tick in Normal mode.
+		# Default: 2048
+		# Range: 1 ~ 1000000000
+		outputPerTick = 2048
+		#OP per burn tick of fuel in Normal mode (coal = 1,600 burn ticks, lava = 20 per mB).
+		# Default: 60
+		# Range: 1 ~ 1000000
+		opPerBurnTick = 60
+		#Energy buffer, OP.
+		# Default: 2048000
+		# Range: 1 ~ 2305843009213693951
+		bufferOP = 2048000
+
+	[compactGenerator.draconic]
+		#OP per tick in Normal mode.
+		# Default: 8192
+		# Range: 1 ~ 1000000000
+		outputPerTick = 8192
+		#OP per burn tick of fuel in Normal mode (coal = 1,600 burn ticks, lava = 20 per mB).
+		# Default: 70
+		# Range: 1 ~ 1000000
+		opPerBurnTick = 70
+		#Energy buffer, OP.
+		# Default: 8192000
+		# Range: 1 ~ 2305843009213693951
+		bufferOP = 8192000
+		#Fuel tank, mB.
+		# Default: 16000
+		# Range: 1000 ~ 1000000
+		tankMb = 16000
+
+	[compactGenerator.chaotic]
+		#OP per tick in Normal mode.
+		# Default: 32768
+		# Range: 1 ~ 1000000000
+		outputPerTick = 32768
+		#OP per burn tick of fuel in Normal mode (coal = 1,600 burn ticks, lava = 20 per mB).
+		# Default: 80
+		# Range: 1 ~ 1000000
+		opPerBurnTick = 80
+		#Energy buffer, OP.
+		# Default: 32768000
+		# Range: 1 ~ 2305843009213693951
+		bufferOP = 32768000
+		#Fuel tank, mB.
+		# Default: 32000
+		# Range: 1000 ~ 1000000
+		tankMb = 32000
+
+	#Modes: output multiplier and fuel value multiplier (energy made per burn tick).
+	[compactGenerator.modes]
+
+		[compactGenerator.modes.eco_plus]
+			#Output multiplier.
+			# Default: 0.25
+			# Range: 0.0 ~ 100.0
+			outputMultiplier = 0.25
+			#Fuel value multiplier.
+			# Default: 2.0
+			# Range: 0.01 ~ 100.0
+			fuelMultiplier = 2.0
+
+		[compactGenerator.modes.eco]
+			#Output multiplier.
+			# Default: 0.5
+			# Range: 0.0 ~ 100.0
+			outputMultiplier = 0.5
+			#Fuel value multiplier.
+			# Default: 1.5
+			# Range: 0.01 ~ 100.0
+			fuelMultiplier = 1.5
+
+		[compactGenerator.modes.normal]
+			#Output multiplier.
+			# Default: 1.0
+			# Range: 0.0 ~ 100.0
+			outputMultiplier = 1.0
+			#Fuel value multiplier.
+			# Default: 1.0
+			# Range: 0.01 ~ 100.0
+			fuelMultiplier = 1.0
+
+		[compactGenerator.modes.performance]
+			#Output multiplier.
+			# Default: 1.5
+			# Range: 0.0 ~ 100.0
+			outputMultiplier = 1.5
+			#Fuel value multiplier.
+			# Default: 0.75
+			# Range: 0.01 ~ 100.0
+			fuelMultiplier = 0.75
+
+		[compactGenerator.modes.performance_plus]
+			#Output multiplier.
+			# Default: 2.0
+			# Range: 0.0 ~ 100.0
+			outputMultiplier = 2.0
+			#Fuel value multiplier.
+			# Default: 0.5
+			# Range: 0.01 ~ 100.0
+			fuelMultiplier = 0.5

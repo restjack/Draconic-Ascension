@@ -26,7 +26,6 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -107,7 +106,6 @@ public final class CompactGenerators {
     public static void register(IEventBus modBus, ModContainer container) {
         // SERVER: lives in config/ (NeoForge 26.1) and NeoForge syncs it to every client on login and reload,
         // so screens, tooltips and Jade show the server's numbers, not each player's own copy.
-        container.registerConfig(ModConfig.Type.SERVER, GeneratorConfig.SPEC, MODID + "-generator.toml");
         modBus.addListener(ModConfigEvent.Loading.class, GeneratorConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, GeneratorConfig::onConfig);
         modBus.addListener(ModConfigEvent.Unloading.class, GeneratorConfig::onUnload);

@@ -20,6 +20,6 @@ Install a **Soulbound** module in a piece of Wyvern, Draconic or Chaotic gear (a
 - `/kill` is a death like any other: the pieces are kept and paid for. Leaving the End through the exit portal is not a death: nothing is taken.
 - Machines that use a fake player (deployers, turtles) never respawn, so their soulbound gear drops as usual.
 
-Server owners: the cost, a "keep it even without power" switch and an on/off switch are in `config/draconicascension-soulbound.toml`.
+Server owners: the cost, a "keep it even without power" switch and an on/off switch are in `[soulbound]` in `config/draconicascension-server.toml`.
 
 <Recipe id="draconicascension:modules/item_wyvern_soulbound" fallbackText="This recipe is switched off on this server." />

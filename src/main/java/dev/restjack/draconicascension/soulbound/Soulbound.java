@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.soulbound;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import dev.restjack.draconicascension.ui.NumberFormat;
 
 import com.brandon3055.brandonscore.api.TechLevel;
@@ -34,7 +36,6 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
@@ -73,8 +74,10 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 public final class Soulbound {
     private Soulbound() {}
 
-    // ------------------------------------------------------------------ config (server, world/serverconfig)
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    // ------------------------------------------------------------------ config: [soulbound] in draconicascension-server.toml (#134)
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER
+            .comment("Soulbound module: a Draconic piece with it stays with you on death, paid in OP from the piece.", ConfigFiles.LIVE)
+            .push("soulbound");
     public static final ModConfigSpec.BooleanValue ENABLED = B.comment("Master switch: when false, soulbound pieces drop like anything else.")
             .define("enabled", true);
     public static final ModConfigSpec.LongValue OP_PER_TRIGGER = B
@@ -83,7 +86,10 @@ public final class Soulbound {
     public static final ModConfigSpec.BooleanValue KEEP_WITHOUT_POWER = B
             .comment("Keep the piece even when it holds less OP than opPerTrigger (it is then drained to 0). False: it drops.")
             .define("keepWithoutPower", false);
-    public static final ModConfigSpec SPEC = B.build();
+
+    static {
+        B.pop();
+    }
 
     // ------------------------------------------------------------------ module + item
     // Built on first use: ModuleTypeImpl reads Draconic's module registry, which doesn't exist during mod construction
@@ -145,7 +151,6 @@ public final class Soulbound {
                     .serialize(Kept.LENIENT_LIST.fieldOf("kept")).copyOnDeath().build());
 
     public static void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.SERVER, SPEC, MODID + "-soulbound.toml");
         com.brandon3055.draconicevolution.api.DraconicAPI.addModuleProvider(MODID);
         dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         MODULES.register(modBus);
@@ -326,7 +331,7 @@ public final class Soulbound {
 
         /** The client has no server config: show the default unless this is single player (then it is loaded). */
         private static String costText() {
-            long c = SPEC.isLoaded() ? OP_PER_TRIGGER.get() : OP_PER_TRIGGER.getDefault();
+            long c = ConfigFiles.SERVER.isLoaded() ? OP_PER_TRIGGER.get() : OP_PER_TRIGGER.getDefault();
             return NumberFormat.full(c);
         }
     }

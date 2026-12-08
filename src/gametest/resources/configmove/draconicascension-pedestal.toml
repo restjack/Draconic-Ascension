@@ -1,0 +1,310 @@
+#Portal Pedestal: opens walk-through portals to saved points, on a circle around it.
+[pedestal]
+	#Master switch: when false, no pedestal opens portals.
+	enabled = true
+
+	#Spots and portals, per tier.
+	[pedestal.portals]
+		#Portal height, blocks (rows of trigger cells).
+		# Default: 3
+		# Range: 2 ~ 5
+		height = 3
+		#Radius of the circle of portals, blocks.
+		# Default: 3
+		# Range: 2 ~ 8
+		ringRadius = 3
+
+		[pedestal.portals.drake]
+			#Portal spots on the circle (how many points can be on a spot at once). Spot i stands at 360*i/spots degrees, clockwise from the front.
+			# Default: 1
+			# Range: 1 ~ 20
+			spots = 1
+			#Portal width, blocks, before the 1-4 px trim at each end. When the portals would overlap on the circle, they get a bigger trim, then one block narrower, then the old square ring is used.
+			# Default: 3
+			# Range: 1 ~ 5
+			width = 3
+			#May open portals to another dimension.
+			crossDimension = false
+			#How long a portal stays open, ticks (20 = 1 s), unless held open.
+			# Default: 200
+			# Range: 20 ~ 72000
+			openTicks = 200
+
+		[pedestal.portals.wyvern]
+			#Portal spots on the circle (how many points can be on a spot at once). Spot i stands at 360*i/spots degrees, clockwise from the front.
+			# Default: 4
+			# Range: 1 ~ 20
+			spots = 4
+			#Portal width, blocks, before the 1-4 px trim at each end. When the portals would overlap on the circle, they get a bigger trim, then one block narrower, then the old square ring is used.
+			# Default: 3
+			# Range: 1 ~ 5
+			width = 3
+			#May open portals to another dimension.
+			crossDimension = false
+			#How long a portal stays open, ticks (20 = 1 s), unless held open.
+			# Default: 200
+			# Range: 20 ~ 72000
+			openTicks = 200
+
+		[pedestal.portals.draconic]
+			#Portal spots on the circle (how many points can be on a spot at once). Spot i stands at 360*i/spots degrees, clockwise from the front.
+			# Default: 8
+			# Range: 1 ~ 20
+			spots = 8
+			#Portal width, blocks, before the 1-4 px trim at each end. When the portals would overlap on the circle, they get a bigger trim, then one block narrower, then the old square ring is used.
+			# Default: 2
+			# Range: 1 ~ 5
+			width = 2
+			#May open portals to another dimension.
+			crossDimension = true
+			#How long a portal stays open, ticks (20 = 1 s), unless held open.
+			# Default: 200
+			# Range: 20 ~ 72000
+			openTicks = 200
+
+		[pedestal.portals.chaotic]
+			#Portal spots on the circle (how many points can be on a spot at once). Spot i stands at 360*i/spots degrees, clockwise from the front.
+			# Default: 10
+			# Range: 1 ~ 20
+			spots = 10
+			#Portal width, blocks, before the 1-4 px trim at each end. When the portals would overlap on the circle, they get a bigger trim, then one block narrower, then the old square ring is used.
+			# Default: 1
+			# Range: 1 ~ 5
+			width = 1
+			#May open portals to another dimension.
+			crossDimension = true
+			#How long a portal stays open, ticks (20 = 1 s), unless held open.
+			# Default: 200
+			# Range: 20 ~ 72000
+			openTicks = 200
+
+	#Costs, OP.
+	[pedestal.costs]
+		#Holding a portal open, OP per tick per portal.
+		# Default: 20000
+		# Range: 0 ~ 1000000000
+		holdOpenPerTick = 20000
+		#Opening a portal: base cost.
+		# Default: 50000
+		# Range: 0 ~ 1000000000000
+		openingCost = 50000
+		#Opening a portal: extra per block of distance.
+		# Default: 25
+		# Range: 0 ~ 1000000
+		perBlock = 25
+		#Opening cost multiplier to another dimension.
+		# Default: 4.0
+		# Range: 1.0 ~ 1000.0
+		crossDimensionMultiplier = 4.0
+
+	#Power.
+	[pedestal.power]
+		#Energy buffer, OP.
+		# Default: 10000000
+		# Range: 1 ~ 2305843009213693951
+		bufferOP = 10000000
+		#Most OP per tick taken from the capacitor slot.
+		# Default: 256000
+		# Range: 0 ~ 2305843009213693951
+		capacitorFeed = 256000
+		#Most OP per tick drawn from the Rift channel.
+		# Default: 256000
+		# Range: 0 ~ 2305843009213693951
+		riftFeed = 256000
+
+	#Loading the far side and landing safely.
+	[pedestal.loading]
+		#Give up (and refund) when the far side is not loaded after this many ticks.
+		# Default: 200
+		# Range: 20 ~ 6000
+		loadTimeout = 200
+		#How far from a point to look for a safe place to land, blocks.
+		# Default: 4
+		# Range: 0 ~ 16
+		landingSearchRadius = 4
+		#Highest drop allowed onto the landing, blocks.
+		# Default: 3
+		# Range: 0 ~ 16
+		maxSafeFall = 3
+		#Chunks loaded around the destination while a portal loads or is open (1 = 3x3).
+		# Default: 1
+		# Range: 0 ~ 2
+		ticketRadius = 1
+		#Ticks the destination stays loaded after the portal closes.
+		# Default: 100
+		# Range: 0 ~ 1200
+		ticketLinger = 100
+		#Most chunks all pedestal and tablet portals may keep loaded at once, server-wide, counting the linger after a portal closes. 0 = no cap.
+		# Default: 256
+		# Range: 0 ~ 100000
+		maxLoadedChunksServer = 256
+		#Most chunks one player's portals may keep loaded at once (the player who opened it, else the pedestal's owner). 90 = 10 portals at ticketRadius 1 (one full Chaotic pedestal). 0 = no cap.
+		# Default: 90
+		# Range: 0 ~ 100000
+		maxLoadedChunksPerPlayer = 90
+
+	#Who goes through.
+	[pedestal.passengers]
+		#A player's own tamed pets (not sitting) and leashed mobs go with them.
+		bringPets = true
+		#Pets within this many blocks go along.
+		# Default: 16
+		# Range: 0 ~ 64
+		petRadius = 16
+		#Leashed mobs within this many blocks go along.
+		# Default: 10
+		# Range: 0 ~ 64
+		leashRadius = 10
+		#Mobs that walk into a portal on their own go through too.
+		allowMobs = false
+		#Ticks after arriving before a player can go through another pedestal portal.
+		# Default: 60
+		# Range: 0 ~ 1200
+		arrivalCooldown = 60
+
+	#Rules.
+	[pedestal.rules]
+		#No portal into a ward with the player teleport lock whose owner is not on the opener's team.
+		respectWards = true
+		#No portal into a chunk claimed (FTB Chunks) by another team.
+		respectFtbClaims = true
+		#Who may use a new pedestal: PRIVATE, TEAM or PUBLIC.
+		#Allowed Values: PRIVATE, TEAM, PUBLIC
+		defaultAccess = "TEAM"
+		#Most points per pedestal, 0 = unlimited.
+		# Default: 500
+		# Range: 0 ~ 100000
+		maxPoints = 500
+
+#Portal Tablet: a handheld pedestal. Opens a portal in front of you; costs as the pedestal's [costs].
+[tablet]
+	#Master switch for tablet portals.
+	enabled = true
+	#Ticks after asking for a portal before the next one (300 = 15 s).
+	# Default: 300
+	# Range: 0 ~ 72000
+	cooldownTicks = 300
+	#How long a portal stays open, ticks.
+	# Default: 200
+	# Range: 20 ~ 72000
+	openTicks = 200
+	#How long a party portal stays open, ticks.
+	# Default: 400
+	# Range: 20 ~ 72000
+	partyOpenTicks = 400
+	#Party portal cost multiplier.
+	# Default: 2.0
+	# Range: 1.0 ~ 100.0
+	partyCostMultiplier = 2.0
+	#Portal width, blocks.
+	# Default: 1
+	# Range: 1 ~ 3
+	portalWidth = 1
+	#Portal height, blocks.
+	# Default: 2
+	# Range: 2 ~ 4
+	portalHeight = 2
+	#Party portal width, blocks.
+	# Default: 2
+	# Range: 1 ~ 3
+	partyWidth = 2
+	#Party portal height, blocks.
+	# Default: 3
+	# Range: 2 ~ 4
+	partyHeight = 3
+	#Blocks in front of you for the first place tried.
+	# Default: 2
+	# Range: 1 ~ 4
+	portalDistance = 2
+	#Charging rate: capacity / this, per tick.
+	# Default: 20
+	# Range: 1 ~ 72000
+	receivePerTickDivisor = 20
+	#Most points per tablet, 0 = unlimited.
+	# Default: 0
+	# Range: 0 ~ 100000
+	maxPoints = 0
+	#Shortest gap between automatic syncs of one tablet, ticks.
+	# Default: 40
+	# Range: 0 ~ 72000
+	autoSyncMinTicks = 40
+
+	[tablet.drake]
+		#Points that can be active (opened) at once; 0 = unlimited. How many it can store is maxPoints.
+		# Default: 1
+		# Range: 0 ~ 100000
+		activePoints = 1
+		#Portals open at once.
+		# Default: 1
+		# Range: 1 ~ 10
+		portalsAtOnce = 1
+		#Charge, OP.
+		# Default: 2000000
+		# Range: 1 ~ 2305843009213693951
+		capacity = 2000000
+		#May open portals to another dimension.
+		crossDimension = false
+		#Has Recall home.
+		recallHome = false
+		#Has the party portal (your team may follow).
+		partyPortal = false
+
+	[tablet.wyvern]
+		#Points that can be active (opened) at once; 0 = unlimited. How many it can store is maxPoints.
+		# Default: 4
+		# Range: 0 ~ 100000
+		activePoints = 4
+		#Portals open at once.
+		# Default: 1
+		# Range: 1 ~ 10
+		portalsAtOnce = 1
+		#Charge, OP.
+		# Default: 8000000
+		# Range: 1 ~ 2305843009213693951
+		capacity = 8000000
+		#May open portals to another dimension.
+		crossDimension = false
+		#Has Recall home.
+		recallHome = false
+		#Has the party portal (your team may follow).
+		partyPortal = false
+
+	[tablet.draconic]
+		#Points that can be active (opened) at once; 0 = unlimited. How many it can store is maxPoints.
+		# Default: 16
+		# Range: 0 ~ 100000
+		activePoints = 16
+		#Portals open at once.
+		# Default: 2
+		# Range: 1 ~ 10
+		portalsAtOnce = 2
+		#Charge, OP.
+		# Default: 32000000
+		# Range: 1 ~ 2305843009213693951
+		capacity = 32000000
+		#May open portals to another dimension.
+		crossDimension = true
+		#Has Recall home.
+		recallHome = true
+		#Has the party portal (your team may follow).
+		partyPortal = false
+
+	[tablet.chaotic]
+		#Points that can be active (opened) at once; 0 = unlimited. How many it can store is maxPoints.
+		# Default: 0
+		# Range: 0 ~ 100000
+		activePoints = 0
+		#Portals open at once.
+		# Default: 3
+		# Range: 1 ~ 10
+		portalsAtOnce = 3
+		#Charge, OP.
+		# Default: 128000000
+		# Range: 1 ~ 2305843009213693951
+		capacity = 128000000
+		#May open portals to another dimension.
+		crossDimension = true
+		#Has Recall home.
+		recallHome = true
+		#Has the party portal (your team may follow).
+		partyPortal = true

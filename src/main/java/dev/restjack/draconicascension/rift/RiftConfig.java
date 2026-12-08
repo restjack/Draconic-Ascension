@@ -1,23 +1,24 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import dev.restjack.draconicascension.DraconicAscension;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.Arrays;
 
 /**
- * config/draconicascension-rift.toml: every Rift number (all of them are starting values, design rule "numbers live in
+ * config/draconicascension-common.toml: every Rift number (all of them are starting values, design rule "numbers live in
  * the config"). Its own file so the Rift section never collides with the main DA config. Rebuilt into
  * {@link RiftLogic.Tuning} on load and on every save while the game runs.
  */
 public final class RiftConfig {
     private RiftConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.COMMON;
     private static final ModConfigSpec.LongValue[] RATE = new ModConfigSpec.LongValue[5];
     private static final ModConfigSpec.IntValue[] RANGE = new ModConfigSpec.IntValue[5];
     private static final ModConfigSpec.BooleanValue[] CROSS = new ModConfigSpec.BooleanValue[5];
@@ -36,7 +37,7 @@ public final class RiftConfig {
 
     static {
         var d = RiftLogic.Tuning.DEFAULT;
-        B.comment("Rift: wireless OP over channels. Changes apply when the file is saved, also while the game runs.").push("rift");
+        B.comment("Rift: wireless OP over channels.", ConfigFiles.LIVE).push("rift");
         String[] tiers = {"drake", "wyvern", "draconic", "chaotic", "creative"};
         for (int i = 0; i < 5; i++) {
             B.push(tiers[i]);
@@ -85,7 +86,6 @@ public final class RiftConfig {
         B.pop();
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     private static volatile RiftLogic.Tuning tuning = RiftLogic.Tuning.DEFAULT;
 
@@ -104,20 +104,19 @@ public final class RiftConfig {
 
     private static <T> T read(ModConfigSpec.ConfigValue<T> v, T fallback) {
         try {
-            return SPEC.isLoaded() ? v.get() : fallback;
+            return ConfigFiles.COMMON.isLoaded() ? v.get() : fallback;
         } catch (RuntimeException e) {
             return fallback;
         }
     }
 
     public static void register(ModContainer container, IEventBus modBus) {
-        container.registerConfig(ModConfig.Type.COMMON, SPEC, "draconicascension-rift.toml");
         modBus.addListener(ModConfigEvent.Loading.class, RiftConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, RiftConfig::onConfig);
     }
 
     private static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() != SPEC) return;
+        if (e.getConfig().getSpec() != ConfigFiles.COMMON) return;
         long[] rate = new long[5];
         int[] range = new int[5];
         boolean[] cross = new boolean[5];

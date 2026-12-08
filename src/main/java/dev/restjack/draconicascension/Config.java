@@ -22,7 +22,7 @@ import java.util.function.BooleanSupplier;
 public final class Config {
     private Config() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.COMMON;
     public static final ModConfigSpec.BooleanValue CRUSHER_ORE_RECIPES = B
             .comment("Draconium ore recipes for other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech).")
             .define("crusherOreRecipes", true);
@@ -39,7 +39,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue WARD_MULT;
 
     static {
-        B.comment("Ward Crystal: protects chosen chunks, paid from the Draconic crystal network. Changes apply when the file is saved, also while the game runs.").push("wardCrystal");
+        B.comment("Ward Crystal: protects chosen chunks, paid from the Draconic crystal network.", ConfigFiles.LIVE).push("wardCrystal");
         for (int i = 0; i < 4; i++) {
             B.push(TIERS[i]);
             WARD_RANGE[i] = B.comment("Reach in chunks around the crystal (1 = 3x3, 3 = 7x7, 7 = 15x15, 12 = 25x25).").defineInRange("range", D_RANGE[i], 0, 32);
@@ -75,7 +75,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue AUDIT_RIFT, AUDIT_CELESTIAL;
 
     static {
-        B.comment("Server-log lines for who changed what. They go to the server log only; no screen shows them.").push(AuditLog.SECTION);
+        B.comment("Audit log: server-log lines for who changed what. They go to the server log only; no screen shows them.", ConfigFiles.LIVE).push(AuditLog.SECTION);
         AUDIT_RIFT = B.comment("Rift channels: made, joined, left, renamed, visibility, balancing, roles, owner, members switched on or off.")
                 .define("riftChannels", AuditLog.Area.RIFT_CHANNELS.defaultOn);
         AUDIT_CELESTIAL = B.comment("Celestial Manipulator: who changed the time, weather, weather lock or time speed, and its settings.",
@@ -104,7 +104,6 @@ public final class Config {
         B.pop();
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     /** The config value behind a feature switch (crusherOreRecipes included), or null for an unknown key. */
     public static ModConfigSpec.BooleanValue featureValue(String key) {
@@ -119,7 +118,7 @@ public final class Config {
     }
 
     private static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() != SPEC) return;
+        if (e.getConfig().getSpec() != ConfigFiles.COMMON) return;
         AuditLog.set(AuditLog.Area.RIFT_CHANNELS, AUDIT_RIFT.get());
         AuditLog.set(AuditLog.Area.CELESTIAL, AUDIT_CELESTIAL.get());
         int[] r = new int[4], b = new int[4], l = new int[4];

@@ -1,0 +1,11 @@
+#Rift Vault screen settings for this computer.
+[riftVault]
+	craftingGrid = true
+	slotMemory = false
+	nameInTitle = true
+	showViewers = true
+	statusLine = false
+	popupHints = true
+	sortOrder = "count_desc"
+	recentSearches = ["diamond", "ingot"]
+	lockedSlots = 5

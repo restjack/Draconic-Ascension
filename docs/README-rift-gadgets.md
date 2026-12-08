@@ -86,6 +86,6 @@ With CC: Tweaked installed:
 
 ### Config
 
-All numbers above live in `config/draconicascension-gadgets.toml` (capacities and rates, magnet ranges, tanks, upkeep and
+All numbers above live in `config/draconicascension-common.toml` (capacities and rates, magnet ranges, tanks, upkeep and
 per-item / per-XP costs, throw delay, pull interval, whether magnets respect claims and wards, the Ward Crystal's Oxygen and Food costs and food store,
 and switches to turn Oxygen or Food off).

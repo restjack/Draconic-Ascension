@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.celestial;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import dev.restjack.draconicascension.DraconicAscension;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -9,13 +11,13 @@ import java.util.Arrays;
 import static dev.restjack.draconicascension.celestial.CelestialLogic.*;
 
 /**
- * config/draconicascension-celestial.toml (SERVER config, synced to players on login and reload).
+ * config/draconicascension-server.toml (SERVER config, synced to players on login and reload).
  * Changes apply when the file is saved (also while running). Outside a world {@link #tuning()} returns the defaults.
  */
 public final class CelestialConfig {
     private CelestialConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     public static final ModConfigSpec.BooleanValue ENABLED, NOTICE_DEFAULT;
     private static final ModConfigSpec.LongValue[] BUFFER = new ModConfigSpec.LongValue[4], WEATHER = new ModConfigSpec.LongValue[4],
             STORM = new ModConfigSpec.LongValue[4], LOCK = new ModConfigSpec.LongValue[4];
@@ -29,8 +31,8 @@ public final class CelestialConfig {
 
     static {
         Tuning d = Tuning.DEFAULT;
-        B.comment("Celestial Manipulator tiers (Wyvern, Draconic, Chaotic). Drake is Draconic Evolution's own block and keeps DE's settings.",
-                "Weather and the Overworld clock are shared by every dimension in Minecraft 26.1, so every tier changes them for the whole server.")
+        B.comment("Celestial Manipulator: the Wyvern, Draconic and Chaotic tiers. Drake is Draconic Evolution's own block and keeps DE's settings.",
+                "Weather and the Overworld clock are shared by every dimension in Minecraft 26.1, so every tier changes them for the whole server.", ConfigFiles.LIVE)
                 .push("celestialManipulator");
         ENABLED = B.comment("Master switch: when false, the DA tiers do nothing (no actions, no weather lock, no time speed).").define("enabled", true);
         NOTICE_DEFAULT = B.comment("New blocks start with the chat notice on (tells everyone who changed the time, weather, weather lock or time speed).").define("noticeByDefault", false);
@@ -54,7 +56,6 @@ public final class CelestialConfig {
         B.pop();
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     private static volatile Tuning tuning = Tuning.DEFAULT;
 
@@ -63,20 +64,20 @@ public final class CelestialConfig {
     }
 
     public static boolean enabled() {
-        return !SPEC.isLoaded() || ENABLED.get();
+        return !ConfigFiles.SERVER.isLoaded() || ENABLED.get();
     }
 
     public static boolean noticeByDefault() {
-        return !SPEC.isLoaded() || NOTICE_DEFAULT.get();
+        return !ConfigFiles.SERVER.isLoaded() || NOTICE_DEFAULT.get();
     }
 
     /** Leaving a world unloads the SERVER config: back to the defaults until the next world sends its numbers. */
     static void onUnload(ModConfigEvent.Unloading e) {
-        if (e.getConfig().getSpec() == SPEC) tuning = Tuning.DEFAULT;
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = Tuning.DEFAULT;
     }
 
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() != SPEC || !SPEC.isLoaded()) return;
+        if (e.getConfig().getSpec() != ConfigFiles.SERVER || !ConfigFiles.SERVER.isLoaded()) return;
         Tuning d = Tuning.DEFAULT;
         long[] buf = d.buffer().clone(), wea = d.weatherCost().clone(), sto = d.stormCost().clone(), lock = d.lockPerTick().clone();
         int[] per = d.opPerSkippedTick().clone(), days = d.maxDays().clone(), warp = d.warpRate().clone(), cd = d.cooldownSeconds().clone(),

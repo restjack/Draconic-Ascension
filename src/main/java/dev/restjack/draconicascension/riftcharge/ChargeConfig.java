@@ -1,9 +1,11 @@
 package dev.restjack.draconicascension.riftcharge;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * A SERVER config (world/serverconfig/draconicascension-rift-charging.toml), so a server can tune or force these per
+ * A SERVER config (config/draconicascension-server.toml), so a server can tune or force these per
  * world and clients get the values the server uses. Every number is a starting value (design: "all numbers live in
  * the server config"). Own file, so the shared Config.java stays untouched. Per-tier arrays hold null for a tier the
  * setting doesn't apply to (area: Wyvern up; cards: Draconic up).
@@ -11,7 +13,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class ChargeConfig {
     private ChargeConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     private static final String[] T = ChargeLogic.TIER_NAMES;
     private static final int N = T.length;
 
@@ -25,7 +27,7 @@ public final class ChargeConfig {
     public static final ModConfigSpec.EnumValue<FeeModel> FEE_MODEL;
 
     static {
-        B.comment("Rift Chargers and Link Cards.").push("riftCharging");
+        B.comment("Rift charging: Rift Chargers and Link Cards.", ConfigFiles.LIVE).push("riftCharging");
         long[] buffer = {1_000_000L, 4_000_000L, 64_000_000L, 1_000_000_000L}, through = {32_000L, 128_000L, 4_000_000L, 64_000_000L},
                 player = {32_000L, 64_000L, 1_000_000L, 16_000_000L}, slot = {32_000L, 64_000L, 1_000_000L, 16_000_000L},
                 upkeep = {0, 0, 1_000L, 4_000L};
@@ -47,14 +49,14 @@ public final class ChargeConfig {
             B.pop();
         }
         FEE_MODEL = B.comment("How charging fees work.",
-                "RIFT: the same fee rule as Rift channels (draconicascension-rift.toml [rift.fee], times playerCharge under purposeMultiplier).",
+                "RIFT: the same fee rule as Rift channels (draconicascension-common.toml [rift.fee], times playerCharge under purposeMultiplier).",
                 "  Power from the charger's own buffer pays one hop from the charger to the player, at the charger's tier;",
                 "  a player in another dimension pays the cross-dimension hop instead. Power drawn live from a channel pays the",
                 "  channel's own fee, plus the cross-dimension hop for a player in another dimension.",
                 "FLAT: the old fixed fees below (chargeFeePercent, dimensionalFeePercent).").defineEnum("feeModel", FeeModel.RIFT);
         FEE = B.comment("FLAT fee model only. Charging fee, percent of what a player receives (block-to-block Rift transfer is about 2%).",
                 "Applies to power from the charger's own buffer; power drawn live from a channel pays the channel's own fee instead",
-                "(times playerCharge under [rift.fee.purposeMultiplier] in draconicascension-rift.toml), never both.").defineInRange("chargeFeePercent", 10.0, 0.0, 1000.0);
+                "(times playerCharge under [rift.fee.purposeMultiplier] in draconicascension-common.toml), never both.").defineInRange("chargeFeePercent", 10.0, 0.0, 1000.0);
         DIM_FEE = B.comment("FLAT fee model only. Extra percent when a Chaotic charger charges a Link Card's player in another dimension.").defineInRange("dimensionalFeePercent", 15.0, 0.0, 1000.0);
         FORCE_SKIP_BATTERIES = B.comment("Never charge batteries / capacitors in players' inventories, whatever their page says.",
                 "Stops players using the charger to carry power across dimensions.").define("forceSkipBatteries", false);
@@ -62,7 +64,6 @@ public final class ChargeConfig {
         B.pop();
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     static int areaReach(int tier) {
         return AREA_REACH[tier] == null ? 0 : get(AREA_REACH[tier]);

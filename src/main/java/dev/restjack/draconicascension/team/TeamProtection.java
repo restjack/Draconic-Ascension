@@ -4,7 +4,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
@@ -18,7 +17,6 @@ public final class TeamProtection {
     private TeamProtection() {}
 
     public static void register(ModContainer container) {
-        container.registerConfig(ModConfig.Type.SERVER, TeamConfig.SPEC, MODID + "-teams.toml");
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, TeamProtection::onBreak);
     }
 

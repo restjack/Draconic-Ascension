@@ -3,7 +3,7 @@
 Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `sensor`, **on** by default
 since 1.9.1. The full in-game page is
 `assets/draconicevolution/guides/draconicevolution/guide/machines/draconic_sensor.md` (title "Sensors"). Numbers are the
-defaults in `config/draconicascension-sensor.toml`.
+defaults in `[sensor]` in `config/draconicascension-server.toml`.
 
 ## What it does
 
@@ -60,7 +60,7 @@ On by default since 1.9.1. To turn them off, set `sensor = false` in `[features]
 
 ## Config
 
-`config/draconicascension-sensor.toml` (server config, sent to players; changes apply when the file is saved):
+`[sensor]` in `config/draconicascension-server.toml` (server config, sent to players; changes apply when the file is saved):
 
 | Key | Default | What |
 |---|---|---|
@@ -76,7 +76,7 @@ On by default since 1.9.1. To turn them off, set `sensor = false` in `[features]
 Sensor card in `site/index.html` and `site/block.html` (both, they must stay identical) with this one.
 
 ```js
-  { cat: "Machines", st: "changing", name: "Sensors", chips: ["Drake / Wyvern / Draconic / Chaotic", "switch: sensor", "on by default"], what: "Turns one thing it watches in the world into redstone on every side, with no power: rain, thunder or a time window (Drake); mobs and players in a box, strength by count (Wyvern, 8 blocks); items on the ground, a filter list, a Seen list and a comparator (Draconic, 32 blocks); a whole Ward, scans every 0.25 s (Chaotic, 64 blocks).", use: "Server owners can switch it off: set sensor = false in [features] of config/draconicascension-common.toml and run /reload.", recipe: "Drake: crafted around Draconic's Rain Sensor. Wyvern, Draconic, Chaotic: fusion on the tier below with an Entity Detector (8M OP), an Advanced Entity Detector (64M OP), a Chaotic Core and a Calibrated Sculk Sensor (256M OP); settings are kept.", tips: ["On at gives 1, Full at gives 15; the same number makes a plain switch. Invert gives 15 minus the strength; the comparator reads the value before Invert.", "The owner's team or an op can change it; others can only look, and don't see names.", "Energy to redstone: the Core Monitor. It never loads chunks. Limits are in config/draconicascension-sensor.toml."], cfg: C("config/draconicascension-sensor.toml", ["sensor.chaotic.maxRange", "64", "Largest box radius (Wyvern 8, Draconic 32)"], ["sensor.chaotic.minScanTicks", "5", "Fastest entity scan, ticks"], ["sensor.wardMaxChunks", "64", "Ward chunks scanned"]) },
+  { cat: "Machines", st: "changing", name: "Sensors", chips: ["Drake / Wyvern / Draconic / Chaotic", "switch: sensor", "on by default"], what: "Turns one thing it watches in the world into redstone on every side, with no power: rain, thunder or a time window (Drake); mobs and players in a box, strength by count (Wyvern, 8 blocks); items on the ground, a filter list, a Seen list and a comparator (Draconic, 32 blocks); a whole Ward, scans every 0.25 s (Chaotic, 64 blocks).", use: "Server owners can switch it off: set sensor = false in [features] of config/draconicascension-common.toml and run /reload.", recipe: "Drake: crafted around Draconic's Rain Sensor. Wyvern, Draconic, Chaotic: fusion on the tier below with an Entity Detector (8M OP), an Advanced Entity Detector (64M OP), a Chaotic Core and a Calibrated Sculk Sensor (256M OP); settings are kept.", tips: ["On at gives 1, Full at gives 15; the same number makes a plain switch. Invert gives 15 minus the strength; the comparator reads the value before Invert.", "The owner's team or an op can change it; others can only look, and don't see names.", "Energy to redstone: the Core Monitor. It never loads chunks. Limits are in config/draconicascension-server.toml."], cfg: C("config/draconicascension-server.toml", ["sensor.chaotic.maxRange", "64", "Largest box radius (Wyvern 8, Draconic 32)"], ["sensor.chaotic.minScanTicks", "5", "Fastest entity scan, ticks"], ["sensor.wardMaxChunks", "64", "Ward chunks scanned"]) },
 ```
 
 Check the `C(...)` helper's signature in `site/` after issue #5 (the injector kit card passes one row); trim the rows to

@@ -13,7 +13,7 @@ import java.util.UUID;
 /**
  * Rift pure logic: no Minecraft classes, so every rule here has a JUnit test (RiftLogicTest). Tiers, reach, fees, the
  * per-tick channel ledger (who sends what to whom), refunds when a delivery falls short, roles, redstone, surge,
- * comparator and the flow history. Every number comes from {@link Tuning} (config/draconicascension-rift.toml).
+ * comparator and the flow history. Every number comes from {@link Tuning} (config/draconicascension-common.toml).
  */
 public final class RiftLogic {
 

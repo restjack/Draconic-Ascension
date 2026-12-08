@@ -41,7 +41,6 @@ import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -90,7 +89,6 @@ public final class DrakeGear {
     }
 
     public static void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.SERVER, DrakeConfig.SPEC, MODID + "-drake-gear.toml");
         dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         ITEMS.register(modBus);
         modBus.addListener(DrakeGear::capabilities);

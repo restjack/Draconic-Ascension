@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.generator;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import dev.restjack.draconicascension.DraconicAscension;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -10,14 +12,14 @@ import static dev.restjack.draconicascension.generator.GeneratorLogic.MODE_KEYS;
 import static dev.restjack.draconicascension.generator.GeneratorLogic.TIER_NAMES;
 
 /**
- * config/draconicascension-generator.toml (a SERVER config, kept in {@code config/} on NeoForge 26.1, so NeoForge sends the server's
+ * config/draconicascension-server.toml (a SERVER config, kept in {@code config/} on NeoForge 26.1, so NeoForge sends the server's
  * numbers to each player on login and on every reload). Changes apply when the file is saved (also while running).
  * Outside a world (main menu, JEI before joining) nothing is loaded and {@link #tuning()} returns the defaults.
  */
 public final class GeneratorConfig {
     private GeneratorConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     public static final ModConfigSpec.BooleanValue ENABLED;
     private static final ModConfigSpec.LongValue[] OUTPUT = new ModConfigSpec.LongValue[4], BUFFER = new ModConfigSpec.LongValue[4];
     private static final ModConfigSpec.IntValue[] OP_PER_BURN = new ModConfigSpec.IntValue[4], TANK = new ModConfigSpec.IntValue[4];
@@ -26,7 +28,7 @@ public final class GeneratorConfig {
     static {
         GeneratorLogic.Tuning d = GeneratorLogic.Tuning.DEFAULT;
         B.comment("Compact Generator: burns fuel into OP. Drake and Wyvern burn items, Draconic and Chaotic burn fluids.",
-                "Fluid fuel values come from the data map draconicascension:fluid_fuels (burn ticks per mB), else the fluid's bucket burn time / 1000.").push("compactGenerator");
+                "Fluid fuel values come from the data map draconicascension:fluid_fuels (burn ticks per mB), else the fluid's bucket burn time / 1000.", ConfigFiles.LIVE).push("compactGenerator");
         ENABLED = B.comment("Master switch: when false, generators make nothing.").define("enabled", true);
         for (int t = 0; t < 4; t++) {
             B.push(TIER_NAMES[t]);
@@ -49,7 +51,6 @@ public final class GeneratorConfig {
         B.pop();
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     private static volatile GeneratorLogic.Tuning tuning = GeneratorLogic.Tuning.DEFAULT;
 
@@ -58,16 +59,16 @@ public final class GeneratorConfig {
     }
 
     public static boolean enabled() {
-        return !SPEC.isLoaded() || ENABLED.get();
+        return !ConfigFiles.SERVER.isLoaded() || ENABLED.get();
     }
 
     /** Leaving a world unloads the SERVER config: go back to the defaults until the next world sends its numbers. */
     static void onUnload(ModConfigEvent.Unloading e) {
-        if (e.getConfig().getSpec() == SPEC) tuning = GeneratorLogic.Tuning.DEFAULT;
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = GeneratorLogic.Tuning.DEFAULT;
     }
 
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() != SPEC || !SPEC.isLoaded()) return;
+        if (e.getConfig().getSpec() != ConfigFiles.SERVER || !ConfigFiles.SERVER.isLoaded()) return;
         long[] out = new long[4], buf = new long[4];
         int[] op = new int[4], tank = new int[4];
         double[] mo = new double[5], mf = new double[5];

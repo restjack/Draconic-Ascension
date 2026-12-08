@@ -2,7 +2,7 @@
 
 Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `riftVault`; the full in-game
 page is `assets/draconicevolution/guides/draconicevolution/guide/machines/rift_vault.md`. Numbers are the defaults in
-`config/draconicascension-vault.toml`.
+`[riftVault]` in `config/draconicascension-server.toml`.
 
 ## Vault
 

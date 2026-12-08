@@ -1,0 +1,59 @@
+#Drake Pickaxe. Netherite: speed 9, damage 6, attack speed 1.2. Wyvern: 15, 6.25, 1.5.
+[pickaxe]
+	#Mining speed.
+	# Default: 11.0
+	# Range: 0.0 ~ 1000.0
+	miningSpeed = 11.0
+	#Attack damage (before damage modules).
+	# Default: 6.0
+	# Range: 0.0 ~ 1000.0
+	attackDamage = 6.0
+	#Attack speed (before speed modules).
+	# Default: 1.35
+	# Range: 0.1 ~ 100.0
+	attackSpeed = 1.35
+
+#Drake Sword. Netherite: damage 8, attack speed 1.6. Wyvern: 8.75, 2.0.
+[sword]
+	#Attack damage (before damage modules).
+	# Default: 8.4
+	# Range: 0.0 ~ 1000.0
+	attackDamage = 8.4
+	#Attack speed (before speed modules).
+	# Default: 1.8
+	# Range: 0.1 ~ 100.0
+	attackSpeed = 1.8
+
+#Drake Chestpiece (no shield at this tier). Netherite chestplate: 8, 3, 0.1.
+[chestpiece]
+	#Armour points.
+	# Default: 8
+	# Range: 0 ~ 30
+	armor = 8
+	#Armour toughness.
+	# Default: 3.0
+	# Range: 0.0 ~ 20.0
+	toughness = 3.0
+	#Knockback resistance (0.1 = 10 %).
+	# Default: 0.1
+	# Range: 0.0 ~ 1.0
+	knockbackResistance = 0.1
+
+#Built-in energy (OP). Energy modules add to it. The bow uses Draconic's own cost per shot (about 6,000 OP).
+[energy]
+	#OP the pickaxe, sword and bow hold with no energy module.
+	# Default: 1000000
+	# Range: 0 ~ 9223372036854775807
+	toolCapacity = 1000000
+	#OP per tick the pickaxe, sword and bow take in while charging.
+	# Default: 16000
+	# Range: 0 ~ 9223372036854775807
+	toolTransfer = 16000
+	#OP the chestpiece holds with no energy module.
+	# Default: 2000000
+	# Range: 0 ~ 9223372036854775807
+	chestpieceCapacity = 2000000
+	#OP per tick the chestpiece takes in while charging.
+	# Default: 32000
+	# Range: 0 ~ 9223372036854775807
+	chestpieceTransfer = 32000

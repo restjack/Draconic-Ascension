@@ -20,7 +20,6 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -82,7 +81,6 @@ public final class Sensors {
 
     public static void register(IEventBus modBus, ModContainer container) {
         // SERVER (issue #9): synced to every player, so tooltips show the server's ranges. Same file in config/.
-        container.registerConfig(ModConfig.Type.SERVER, SensorConfig.SPEC, MODID + "-sensor.toml");
         modBus.addListener(ModConfigEvent.Loading.class, SensorConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, SensorConfig::onConfig);
         modBus.addListener(ModConfigEvent.Unloading.class, SensorConfig::onUnload);
