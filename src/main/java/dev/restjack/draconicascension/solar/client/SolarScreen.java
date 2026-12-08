@@ -12,7 +12,6 @@ import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiItemStack;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
@@ -28,7 +27,6 @@ import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.brandon3055.draconicevolution.client.gui.DEToggles;
 import com.brandon3055.draconicevolution.init.DEContent;
 import dev.restjack.draconicascension.ScreenKit;
-import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.solar.SolarCrystalTile;
 import dev.restjack.draconicascension.solar.SolarLogic;
@@ -43,7 +41,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;

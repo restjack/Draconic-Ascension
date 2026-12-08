@@ -5,7 +5,6 @@ import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.client.RadialWheel;
-import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import dev.restjack.draconicascension.pedestal.PedestalTile;
 import dev.restjack.draconicascension.pedestal.WheelGeo;
 import net.minecraft.ChatFormatting;

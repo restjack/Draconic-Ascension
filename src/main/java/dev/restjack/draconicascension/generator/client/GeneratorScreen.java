@@ -26,9 +26,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import dev.restjack.draconicascension.ScreenKit;
-import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.generator.CompactGeneratorTile;
-import dev.restjack.draconicascension.generator.GeneratorLogic;
 import dev.restjack.draconicascension.generator.GeneratorMenu;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
@@ -36,7 +34,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
