@@ -61,6 +61,7 @@ public final class DAGameTests {
             list.addAll(FeatureCommandGameTests.tests()); // /da feature
             list.addAll(dev.restjack.draconicascension.team.TeamGameTests.tests()); // issue #14
             list.addAll(MigrationGameTests.tests()); // issue #145
+            list.addAll(dev.restjack.draconicascension.ui.BreakTimesGameTests.tests()); // issue #142
             all = List.copyOf(list);
         }
         return all;

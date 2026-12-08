@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward;
 
+import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
@@ -44,13 +45,12 @@ public final class WardCrystals {
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
 
     static {
-        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}}; // same as DE's crystals and our Field Crystals
         for (int tier = 0; tier < 4; tier++) {
             int t = tier;
             String name = WardLogic.TIER_NAMES[tier] + "_ward_crystal";
             var block = BLOCKS.register(name, id -> new WardCrystalBlock(BlockBehaviour.Properties.of()
                     .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PINK)
-                    .strength(strength[t][0], strength[t][1]).noOcclusion().lightLevel(s -> 7), TechLevel.byIndex(t)));
+                    .strength(BreakTimes.Table.CRYSTAL.hardness(t), BreakTimes.Table.CRYSTAL.resistance(t)).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 7), TechLevel.byIndex(t)));
             BLOCK_LIST.add(block);
             ITEM_LIST.add(ITEMS.register(name, id -> new CrystalItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())));

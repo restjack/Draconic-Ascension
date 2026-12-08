@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial;
 
+import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
@@ -61,14 +62,13 @@ public final class Celestials {
     public static final List<DeferredHolder<Item, CelestialItem>> ITEM_LIST = new ArrayList<>();
 
     static {
-        float[][] strength = {{0, 0}, {8F, 32F}, {12F, 64F}, {20F, 1200F}};
         Rarity[] rarity = {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
         for (int tier = CelestialLogic.WYVERN; tier <= CelestialLogic.CHAOTIC; tier++) {
             int t = tier;
             String name = CelestialLogic.TIER_NAMES[t] + "_celestial_manipulator";
             var block = BLOCKS.register(name, id -> new CelestialBlock(BlockBehaviour.Properties.of()
                     .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL)
-                    .strength(strength[t][0], strength[t][1]).noOcclusion().requiresCorrectToolForDrops(), t));
+                    .strength(BreakTimes.Table.MACHINE.hardness(t), BreakTimes.Table.MACHINE.resistance(t)).noOcclusion().requiresCorrectToolForDrops(), t));
             BLOCK_LIST.add(block);
             ITEM_LIST.add(ITEMS.register(name, id -> new CelestialItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));

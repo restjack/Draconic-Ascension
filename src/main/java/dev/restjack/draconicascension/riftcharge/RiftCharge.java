@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge;
 
+import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
 import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
@@ -53,13 +54,12 @@ public final class RiftCharge {
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
 
     static {
-        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}}; // DE's Drake / Wyvern / Draconic / Chaotic crystals
         for (int tier = 0; tier < ChargeLogic.TIER_NAMES.length; tier++) {
             int t = tier;
             String name = ChargeLogic.TIER_NAMES[tier] + "_rift_charger";
             var block = BLOCKS.register(name, id -> new ChargerBlock(BlockBehaviour.Properties.of()
                     .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE)
-                    .strength(strength[t][0], strength[t][1]).requiresCorrectToolForDrops().lightLevel(s -> 9), t));
+                    .strength(BreakTimes.Table.MACHINE.hardness(t), BreakTimes.Table.MACHINE.resistance(t)).requiresCorrectToolForDrops().lightLevel(s -> 9), t));
             BLOCK_LIST.add(block);
             ITEM_LIST.add(ITEMS.register(name, id -> new ChargerItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())));

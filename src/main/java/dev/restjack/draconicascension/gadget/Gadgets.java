@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget;
 
+import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
@@ -60,18 +61,17 @@ public final class Gadgets {
     public static final List<DeferredHolder<Item, GadgetItem>> ITEM_LIST = new ArrayList<>();
 
     static {
-        float[][] strength = {{8F, 32F}, {12F, 64F}, {20F, 1200F}};
         for (int tier = 0; tier < 3; tier++) {
             int t = tier;
             String core = GadgetConfig.TIERS[t] + "_compact_energy_core";
             var cb = BLOCKS.register(core, id -> new CompactCoreBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                    .mapColor(MapColor.COLOR_ORANGE).sound(SoundType.METAL).strength(strength[t][0], strength[t][1]).requiresCorrectToolForDrops()
+                    .mapColor(MapColor.COLOR_ORANGE).sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.WYVERN + t), BreakTimes.Table.MACHINE.resistance(BreakTimes.WYVERN + t)).requiresCorrectToolForDrops()
                     .lightLevel(s -> 5 + 3 * t), t));
             CORES.add(cb);
             ITEM_LIST.add(ITEMS.register(core, id -> new GadgetItem(cb.get(), props(id), CORE_DATA)));
             String magnet = GadgetConfig.TIERS[t] + "_rift_magnet";
             var mb = BLOCKS.register(magnet, id -> new MagnetBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                    .mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL).strength(strength[t][0], strength[t][1]).requiresCorrectToolForDrops()
+                    .mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.WYVERN + t), BreakTimes.Table.MACHINE.resistance(BreakTimes.WYVERN + t)).requiresCorrectToolForDrops()
                     .noOcclusion().lightLevel(s -> 7), t));
             MAGNETS.add(mb);
             ITEM_LIST.add(ITEMS.register(magnet, id -> new GadgetItem(mb.get(), props(id), MAGNET_DATA)));

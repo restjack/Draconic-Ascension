@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.grinder;
 
+import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.blocks.BlockBCore;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
@@ -61,14 +62,13 @@ public final class MobGrinders {
     public static final List<DeferredHolder<Item, GrinderItem>> ITEM_LIST = new ArrayList<>();
 
     static {
-        float[][] strength = {{8F, 32F}, {12F, 64F}, {20F, 1200F}};
         Rarity[] rarity = {Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
         for (int tier = 0; tier < GrinderLogic.TIERS; tier++) {
             int t = tier;
             String name = GrinderLogic.TIER_NAMES[t] + "_mob_grinder";
             var block = BLOCKS.register(name, id -> new MobGrinderBlock(BlockBehaviour.Properties.of()
                     .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_GRAY).sound(SoundType.METAL)
-                    .strength(strength[t][0], strength[t][1]).noOcclusion().requiresCorrectToolForDrops(), t));
+                    .strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.WYVERN + t), BreakTimes.Table.MACHINE.resistance(BreakTimes.WYVERN + t)).noOcclusion().requiresCorrectToolForDrops(), t));
             BLOCK_LIST.add(block);
             ITEM_LIST.add(ITEMS.register(name, id -> new GrinderItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));

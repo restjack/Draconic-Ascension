@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fieldcrystal;
 
+import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import net.minecraft.core.BlockPos;
@@ -37,14 +38,13 @@ public final class FieldCrystals {
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
 
     static {
-        // Strength and hardness follow DE's own crystal tiers (CRYSTAL_B/W/D/C in DEContent).
-        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}};
+        // Break time: the crystal table (#142), same as DE's own crystal tiers.
         for (int tier = 0; tier < 4; tier++) {
             int t = tier;
             String name = FieldLogic.TIER_NAMES[tier] + "_field_crystal";
             var block = BLOCKS.register(name, id -> new FieldCrystalBlock(BlockBehaviour.Properties.of()
                     .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_CYAN)
-                    .strength(strength[t][0], strength[t][1]).noOcclusion().lightLevel(s -> 7), TechLevel.byIndex(t)));
+                    .strength(BreakTimes.Table.CRYSTAL.hardness(t), BreakTimes.Table.CRYSTAL.resistance(t)).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 7), TechLevel.byIndex(t)));
             BLOCK_LIST.add(block);
             ITEM_LIST.add(ITEMS.register(name, id -> new ItemBlockBCore(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())));

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
 import net.minecraft.core.BlockPos;
@@ -55,21 +56,21 @@ public final class RiftContent {
     }
 
     static {
-        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}, {12F, 64F}}; // creative breaks like Chaotic (survival test worlds)
+        // Break time: the crystal table (#142); creative breaks like Chaotic (survival test worlds)
         for (int tier = 0; tier < 5; tier++) {
             int t = tier;
             String name = crystalName(tier);
             var block = BLOCKS.register(name, id -> new RiftCrystalBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                    .mapColor(MapColor.COLOR_PURPLE).strength(strength[t][0], strength[t][1]).noOcclusion().lightLevel(s -> 9), t));
+                    .mapColor(MapColor.COLOR_PURPLE).strength(BreakTimes.Table.CRYSTAL.hardness(t), BreakTimes.Table.CRYSTAL.resistance(t)).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 9), t));
             CRYSTALS.add(block);
             TAB.add(ITEMS.register(name, id -> new RiftItems.BlockItem(block.get(), props(id).rarity(t >= RiftLogic.CHAOTIC ? Rarity.EPIC : t >= RiftLogic.DRACONIC ? Rarity.RARE : Rarity.UNCOMMON))));
         }
         // Rift Void Crystal: creative tier, destroys what it gets (dev / testing trash can); no recipe
         VOID = BLOCKS.register("creative_rift_void_crystal", id -> new RiftCrystalBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                .mapColor(MapColor.COLOR_BLACK).strength(12F, 64F).noOcclusion().lightLevel(s -> 9), RiftLogic.CREATIVE, true));
+                .mapColor(MapColor.COLOR_BLACK).strength(BreakTimes.Table.CRYSTAL.hardness(BreakTimes.CREATIVE), BreakTimes.Table.CRYSTAL.resistance(BreakTimes.CREATIVE)).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 9), RiftLogic.CREATIVE, true));
         TAB.add(ITEMS.register("creative_rift_void_crystal", id -> new RiftItems.BlockItem(VOID.get(), props(id).rarity(Rarity.EPIC))));
         METER = BLOCKS.register("rift_meter", id -> new RiftDeviceBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                .mapColor(MapColor.COLOR_PURPLE).strength(5F, 16F).lightLevel(s -> 4)));
+                .mapColor(MapColor.COLOR_PURPLE).strength(BreakTimes.untieredHardness(), BreakTimes.untieredResistance()).lightLevel(s -> 4)));
         TAB.add(ITEMS.register("rift_meter", id -> new RiftItems.BlockItem(METER.get(), props(id))));
     }
 
