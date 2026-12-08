@@ -293,10 +293,10 @@ Ctrl-click: steps of 100
 | Draconic Sensor (family name) | **Sensor** (family); tiers stay Drake / Wyvern / Draconic / Chaotic Sensor | #118 | decided |
 | Chaos Feeder | **Chaos Planter Feeder** | #119 | decided |
 | Creative Rift Void Crystal | **Creative Rift Crystal** in Void mode (merge) | #128 | decided |
-| Dislocator Tablet / Draconic Tablet (two names today) | "Portal Tablet" suggested | #124 | ***Open*** (needs-decision) |
-| Rift Meter | may merge into the Core Monitor | #107 | ***Open*** (needs-decision) |
+| Dislocator Tablet / Draconic Tablet (two names today) | **Portal Tablet** | #124 | decided |
+| Rift Meter | merges into the Core Monitor (one Monitor block) | #107 | decided |
 
-Pairs: **Vault Terminal + Vault Tablet** open vaults; **Portal Pedestal + (Portal?) Tablet** open portals.
+Pairs: **Vault Terminal + Vault Tablet** open vaults; **Portal Pedestal + Portal Tablet** open portals.
 
 Block wording already decided elsewhere (follow it there): Celestial "Weather lock" (#122); Solar Crystal "Lasts N
 nights", "Night output", "Still to come tonight", "Noon output (Drake)" (#112); Mob Grinder "Drake (DE's Mob Grinder)" (#126).
@@ -350,13 +350,20 @@ Hardness / resistance per tier (Drake / Wyvern / Draconic / Chaotic). One shared
 |---|---|---|---|
 | **Crystals** | Rift, Field, Ward, Solar | 3 / 5 / 8 / 12 | 8 / 16 / 32 / 64 |
 | **Machines and storage** | Compact Generator, Compact Core, Rift Magnet, Mob Grinder, Celestial, Portal Pedestal, Rift Vault, Rift Charger, Sensor | 5 / 8 / 12 / 20 | 16 / 32 / 64 / 1200 (Chaotic blast-proof) |
-| **Untiered machines** | Crystal Network Monitor, Rift Meter / Monitor, Vault Terminal | 8 (Wyvern row) | 32 |
-| Own values | Chaos Crux (20), Chaos Summoning Crystal (3) | unchanged | unchanged |
+| **Rift Vault** (the one exception, #147) | every Rift Vault tier | 5 / 8 / 12 / 20 (machine row) | 1200 / 1200 / 1200 / 1200 (blast-proof on every tier) |
+| **Untiered machines** | Crystal Network Monitor, Rift Meter / Monitor, Vault Terminal, Core Monitor | 8 (Wyvern row) | 32 |
+| Own values | Chaos Crux (20), Chaos Summoning Crystal (3), Fusion Conductor (20, DE's hardened-machine values, #147) | unchanged | unchanged |
 | Decorative | lights etc. | unchanged, same for every colour | |
 | Creative | every creative block | Chaotic row | Chaotic row |
 
 - New Drake tiers (#116 Compact Core, #121 Rift Magnet) use the Drake row.
 - **Every tiered block needs a pickaxe to drop**, crystals included (`mineable/pickaxe` tag).
+- **Rift Vaults stay blast-proof on every tier** (#147): the one exception to the table. Hardness follows the machine
+  row; blast resistance is 1200 on every tier, so a vault and its items are never blown up.
+- **Untiered machines need a pickaxe to drop** too (#147): Crystal Network Monitor, Rift Meter, Vault Terminal, Core
+  Monitor.
+- **Fusion Conductor keeps DE's values** (hardness 20, resistance 600, pickaxe): it sits among DE's Fusion Injectors and
+  should break like them (#147).
 
 ---
 

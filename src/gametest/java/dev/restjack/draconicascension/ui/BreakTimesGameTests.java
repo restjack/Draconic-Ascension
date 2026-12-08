@@ -14,8 +14,9 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Break times (#142): every tiered DA block, as registered, has the hardness and blast resistance of its row in
- * {@link BreakTimes}, needs the right tool to drop and is in the {@code mineable/pickaxe} tag. Untiered machines use
- * the machine table's Wyvern row and are pickaxe-mined.
+ * {@link BreakTimes}, needs the right tool to drop and is in the {@code mineable/pickaxe} tag. Rift Vaults are
+ * blast-proof on every tier (#147). Untiered machines (Core Monitor too, #147) use the machine table's Wyvern row and
+ * need a pickaxe to drop. The Fusion Conductor keeps DE's hardened-machine values (#147).
  */
 public final class BreakTimesGameTests {
     private BreakTimesGameTests() {}
@@ -23,7 +24,8 @@ public final class BreakTimesGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("break_times_tiered_blocks", DAGameTests.AIR_5x4x5, 20, BreakTimesGameTests::tiered),
-                new DAGameTests.Test("break_times_untiered_machines", DAGameTests.AIR_5x4x5, 20, BreakTimesGameTests::untiered));
+                new DAGameTests.Test("break_times_untiered_machines", DAGameTests.AIR_5x4x5, 20, BreakTimesGameTests::untiered),
+                new DAGameTests.Test("break_times_exceptions", DAGameTests.AIR_5x4x5, 20, BreakTimesGameTests::exceptions));
     }
 
     private static Block block(GameTestHelper helper, String id) {
@@ -47,7 +49,7 @@ public final class BreakTimesGameTests {
             List<String> ids = f.ids();
             for (int i = 0; i < ids.size(); i++, count++) {
                 int tier = f.first() + i;
-                check(helper, bad, ids.get(i), f.table().hardness(tier), f.table().resistance(tier), true);
+                check(helper, bad, ids.get(i), f.hardness(tier), f.resistance(tier), true);
             }
         }
         for (String id : BreakTimes.CREATIVE_CRYSTALS) {
@@ -60,8 +62,18 @@ public final class BreakTimesGameTests {
 
     static void untiered(GameTestHelper helper) {
         List<String> bad = new ArrayList<>();
-        for (String id : BreakTimes.UNTIERED) check(helper, bad, id, BreakTimes.untieredHardness(), BreakTimes.untieredResistance(), false);
+        for (String id : BreakTimes.UNTIERED) check(helper, bad, id, BreakTimes.untieredHardness(), BreakTimes.untieredResistance(), true);
         helper.assertTrue(bad.isEmpty(), "untiered machines, wrong: " + bad);
+        helper.succeed();
+    }
+
+    /** #147: the Fusion Conductor keeps DE's hardened-machine values (20 / 600) and needs a pickaxe; Rift Vaults are blast-proof. */
+    static void exceptions(GameTestHelper helper) {
+        List<String> bad = new ArrayList<>();
+        check(helper, bad, "fusion_conductor", 20F, 600F, true);
+        for (String id : List.of("drake_rift_vault", "wyvern_rift_vault", "draconic_rift_vault", "chaotic_rift_vault"))
+            if (block(helper, id).getExplosionResistance() != BreakTimes.BLAST_PROOF) bad.add(id + " not blast-proof");
+        helper.assertTrue(bad.isEmpty(), "own values / vaults, wrong: " + bad);
         helper.succeed();
     }
 }

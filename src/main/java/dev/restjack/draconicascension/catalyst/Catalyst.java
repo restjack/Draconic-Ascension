@@ -37,7 +37,7 @@ public final class Catalyst {
 
     public static final DeferredHolder<Block, CatalystBlock> BLOCK = BLOCKS.register(NAME, id -> new CatalystBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_GREEN)
-            .strength(BreakTimes.untieredHardness(), BreakTimes.untieredResistance()).noOcclusion().lightLevel(s -> 7)));
+            .strength(BreakTimes.untieredHardness(), BreakTimes.untieredResistance()).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 7)));
     public static final DeferredHolder<Item, ItemBlockBCore> ITEM = ITEMS.register(NAME, id -> new ItemBlockBCore(BLOCK.get(),
             new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CatalystTile>> TILE = TILES.register(NAME,

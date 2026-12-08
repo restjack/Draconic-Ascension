@@ -66,7 +66,7 @@ moves them.
 | Block | Issue | Decision |
 |---|---|---|
 | Rift Crystal | #85, #89, #90, #95 | joined marker; priority wording; **wireless redstone removed**; item slots, chat alerts and Energy Core section removed |
-| Rift Meter | #107, #96 | look into merging into the Core Monitor (owner leans merge); chat alerts move to it |
+| Rift Meter | #107, #96 | **merges into the Core Monitor** (one Monitor block, decided); chat alerts move to it |
 | Rift Charger | #108 | Drake recipe built on DE's Energy Transfuser; Transfuser-style 4 charge / discharge slots; one fee model; Link Card stays |
 | Field Crystal | #110 | power only; **oxygen and food move to the Ward Crystal** |
 | Ward Crystal | #111 | review later; gains oxygen and food; tier colour + status glow (#97) |
@@ -84,17 +84,25 @@ moves them.
 | Mob Grinder | #126 | crystal links + Rift channel power; "Drake (DE's Mob Grinder)" label |
 | Trophy Pedestal | #127 | owner lock, spin toggle |
 | Creative crystals | #128 | one Creative Rift Crystal with Source / Void |
-| Decorative lights | #129 | inverted blocks removed; one redstone mode on every light |
+| Decorative lights | #129 | inverted blocks removed (old ids stay as hidden blocks, load in inverted mode); one redstone mode on every light |
 | Rift Vault | #130 | reference screen; Ping → Locate; Rift Tablet → **Vault Tablet**; work later |
 
 ## Still open
 
-- **Dislocator Tablet name:** "Portal Tablet" suggested to match the Portal Pedestal (#124), not decided.
-- **Rift Meter → Core Monitor merge:** investigate first (#107).
 - **Ward Crystal tweaks:** owner to add to #111.
 - **Item review:** #131 (Drake gear, scythe, tablets, cards, kits, Dimensional Upgrade, injector kit, looting, soulbound).
 - **Wrap-up passes:** commands #132, chat #133, config files #134, teams #135, guide #136, JEI + creative tab #137,
   Jade coverage #138, advancements + quests #139, sounds #140, wiki + site #141.
+
+Decided by the owner on 2026-12-07 (no longer open):
+
+- **Crystal status glow (#97):** every crystal keeps its tier colour; a small core glow shows status (steady running,
+  pulsing amber low power, none off), and Jade says it in words.
+- **Rift Meter → Core Monitor merge (#107):** merge into one Monitor block (Energy Core, Compact Core or Rift
+  channel); old Rift Meters load as a Monitor; Phase 3 after #123; keep the Rift Meter's art.
+- **Dislocator Tablet name (#124):** shown name **Portal Tablet**; item id and saved data stay.
+- **Inverted lights (#129):** option A, old inverted-lamp ids stay as hidden blocks (no tab, no recipe) and load in
+  the inverted mode, so old builds behave as before.
 
 ## Phases (GitHub milestones)
 
@@ -111,8 +119,8 @@ with a **Blocked by:** line; start an issue only when everything it names is clo
 | Phase 4: names and docs | #82, #136, #137, #139, #141 | #82 (GuideME only) before #136 |
 | Later | #96, #97, #107, #111, #130 to #135, #138, #140 | parked, or waiting on the owner |
 
-**Waiting on the owner (`needs-decision`):** Dislocator Tablet name (#124, "Portal Tablet" suggested), Rift Meter
-merge (#107), crystal status glow (#97), Ward tweaks (#111).
+**Waiting on the owner (`needs-decision`):** Ward tweaks (#111). Decided 2026-12-07: #97, #107, #124, #129 (see
+"Still open").
 
 **Watch for:** `RiftScreen` is one large file touched by #85, #89, #90, #93 and #95: run those one at a time (or split
 it into page files first). Removals may be in use on live servers: migrations must cover every placed block and item.
