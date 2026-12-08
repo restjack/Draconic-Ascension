@@ -1,0 +1,72 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "wside": "draconicascension:block/field_crystal_side_draconic",
+    "wtop": "draconicascension:block/field_crystal_top_draconic",
+    "bottom": "draconicascension:block/crystal_bottom_draconic",
+    "particle": "draconicascension:block/celestial/draconic_post"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#wtop"
+        },
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

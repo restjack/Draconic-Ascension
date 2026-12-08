@@ -95,6 +95,8 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
     public final ManagedByte speedState = register(new ManagedByte("speed_state", (byte) ST_OFF, DataFlags.SYNC_TILE));
     public final ManagedByte worldRate = register(new ManagedByte("world_rate", (byte) NORMAL_RATE, DataFlags.SYNC_CONTAINER));
     public final ManagedString heldBy = register(new ManagedString("held_by", "", DataFlags.SYNC_CONTAINER));
+    /** Client only (#72): the pendant's turn in degrees, its speed in degrees per tick, and the last frame's time. */
+    public float renderAngle, renderSpeed = CelestialLook.IDLE, renderTime = -1;
 
     private int lastComparator = -1;
 

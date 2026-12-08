@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "draconicascension:block/celestial/draconic"
+      "model": "draconicascension:block/celestial/draconic_base"
     }
   }
 }
