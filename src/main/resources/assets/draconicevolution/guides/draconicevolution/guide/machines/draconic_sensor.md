@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Sensors"
+  title: "Sensor"
   parent: machines/index.md
   icon: draconicascension:draconic_sensor
   position: 20
@@ -11,7 +11,7 @@ item_ids:
   - draconicascension:chaotic_sensor
 ---
 
-# Sensors
+# Sensor
 
 A **Sensor** turns one thing it watches in the world into redstone on every side. It takes the place of Draconic's Rain Sensor and Entity Detectors and uses no power. It comes in four tiers: the Drake, Wyvern, Draconic and Chaotic Sensor. Pick what it watches from the list at the top of its screen (watches a higher tier opens are greyed, with the tier that opens them); **Invert** flips the output (15 minus the strength).
 

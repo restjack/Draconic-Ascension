@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Injector Upgrade Kits"
+  title: "Injector Upgrade Kit"
   parent: fusion_crafting/index.md
   icon: draconicascension:wyvern_injector_kit
   position: 4
@@ -10,7 +10,7 @@ item_ids:
   - draconicascension:chaotic_injector_kit
 ---
 
-# Injector Upgrade Kits
+# Injector Upgrade Kit
 
 An **Injector Upgrade Kit** raises a placed Fusion Crafting Injector one tier without breaking it: right-click the injector with the kit. The injector keeps the way it faces, the item in it and its single item / stack mode, and the kit is used up.
 

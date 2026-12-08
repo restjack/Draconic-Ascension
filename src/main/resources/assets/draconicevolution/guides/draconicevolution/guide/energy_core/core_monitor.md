@@ -32,7 +32,7 @@ Right-click a panel with an empty hand. One row of tabs:
 - **Redstone**: what signal the panels give.
 - **Stats**: averages, peaks and a graph over 5 minutes, 1 hour or 24 hours.
 
-The **i** button opens Info: what it does, a quick start, the owner and the computer peripheral.
+The **Info** button opens what it does, a quick start, the owner and the computer peripheral.
 
 Levels and limits step with the - and + buttons (Shift, Ctrl and Ctrl+Shift for bigger steps), or click the number to type one.
 
