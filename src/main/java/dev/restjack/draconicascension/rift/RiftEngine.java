@@ -88,16 +88,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
             Set<RiftNode> s = nodes.get(old);
             if (s != null) {
                 s.remove(n);
-                if (s.isEmpty()) {
-                    nodes.remove(old);
-                    // the engine no longer visits this channel, so its last wireless signal would stay (issue #9: a
-                    // Chaotic Sensor that was its only loaded member unloads); nothing loaded sends 0
-                    RiftChannel och = old.equals(channel) ? null : channel(old);
-                    if (och != null && och.signal != 0) {
-                        och.signal = 0;
-                        NeoForge.EVENT_BUS.post(new RiftEvent.Signal(och.id, och.name, 0));
-                    }
-                }
+                if (s.isEmpty()) nodes.remove(old);
             }
         }
         if (channel == null) return;
@@ -189,7 +180,6 @@ public final class RiftEngine implements RiftApi.RiftChannels {
             // each channel keeps its own second, so one the work limit pushed to a later tick still gets it (audit L15)
             boolean second = ticks - ch.lastSecondTick >= 20;
             long t0 = System.nanoTime();
-            signal(ch, set);
             if (ch.idle < t.idleTicks() || second) process(ch, set, t);
             ch.nanosAvg = (int) ((ch.nanosAvg * 15L + (System.nanoTime() - t0)) / 16);
             if (second) {
@@ -197,25 +187,6 @@ public final class RiftEngine implements RiftApi.RiftChannels {
                 second(ch, set);
             }
         }
-    }
-
-    /**
-     * Channel signal (#60): the strongest online Chaotic Draconic Sensor sets it. Rift Crystals no longer send or give it
-     * (wireless redstone removed in #90); the Sensor's send goes in #118.
-     */
-    private void signal(RiftChannel ch, Set<RiftNode> set) {
-        int s = 0;
-        boolean any = false;
-        for (RiftNode n : set) {
-            if (n instanceof RiftSignalSender ss && n.riftOnline()) { // Chaotic Draconic Sensor (job 09)
-                any = true;
-                s = Math.max(s, Math.max(0, Math.min(15, ss.riftSignal())));
-            }
-        }
-        if (!any) s = 0;
-        if (s == ch.signal) return;
-        ch.signal = s;
-        NeoForge.EVENT_BUS.post(new RiftEvent.Signal(ch.id, ch.name, s));
     }
 
     private void process(RiftChannel ch, Set<RiftNode> set, RiftLogic.Tuning t) {
@@ -587,12 +558,6 @@ public final class RiftEngine implements RiftApi.RiftChannels {
     public List<RiftApi.ChannelView> all() {
         RiftData d = data();
         return d == null ? List.of() : d.channels.values().stream().map(this::viewOf).toList();
-    }
-
-    @Override
-    public int signal(UUID channel) {
-        RiftChannel ch = channel(channel);
-        return ch == null ? 0 : ch.signal;
     }
 
     @Override

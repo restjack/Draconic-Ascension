@@ -62,7 +62,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.chaoscrop.ChaosCrop.register(modBus, container);
         dev.restjack.draconicascension.drakegear.DrakeGear.register(modBus, container); // Drake gear from Netherite (job 04)
         dev.restjack.draconicascension.scythe.Scythes.register(modBus, container); // Draconic Scythe + Looting modules (job 10)
-        dev.restjack.draconicascension.sensor.Sensors.register(modBus, container); // Draconic Sensor (job 09)
+        dev.restjack.draconicascension.sensor.Sensors.register(modBus, container); // Sensor (job 09)
         dev.restjack.draconicascension.weave.Weave.register(modBus, container); // Crystal Weave part 1 (#80)
         dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
         dev.restjack.draconicascension.grinder.MobGrinders.register(modBus, container); // Mob Grinder tiers (job 12)

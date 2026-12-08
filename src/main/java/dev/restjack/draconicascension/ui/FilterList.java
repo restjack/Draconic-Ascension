@@ -279,12 +279,14 @@ public final class FilterList {
 
     /**
      * The held-item picker: what the held item can add, in this order: the item, its mod, then its tags (sorted).
-     * Only kinds the block takes. {@code tags} without the {@code #}.
+     * Only kinds the block takes. {@code tags} without the {@code #}. A world filter (Sensor, #118) gets the item as a
+     * dropped-item entry ({@code i:id}); {@link FilterEditor.HeldPicker} puts a spawn egg's mob in front.
      */
     public static List<String> choices(String itemId, Iterable<String> tags, Syntax syntax) {
         List<String> out = new ArrayList<>();
         if (itemId == null || itemId.isEmpty()) return out;
         if (syntax.takes(Kind.ITEM)) out.add(itemId);
+        if (syntax.takes(Kind.DROPPED)) out.add("i:" + itemId);
         int colon = itemId.indexOf(':');
         if (syntax.takes(Kind.MOD) && colon > 0) out.add("@" + itemId.substring(0, colon));
         if (syntax.takes(Kind.TAG) && tags != null) {

@@ -4,34 +4,25 @@ import com.brandon3055.brandonscore.blocks.TileBCore;
 import com.brandon3055.brandonscore.lib.IInteractTile;
 import com.brandon3055.brandonscore.lib.IRedstoneEmitter;
 import com.brandon3055.brandonscore.lib.ITilePlaceListener;
-import com.brandon3055.draconicevolution.api.ICoreBinderTarget;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.gadget.GadgetNet;
 import dev.restjack.draconicascension.gadget.Gadgets;
 import dev.restjack.draconicascension.rift.RiftChannel;
 import dev.restjack.draconicascension.rift.RiftEngine;
-import dev.restjack.draconicascension.rift.RiftLogic;
-import dev.restjack.draconicascension.rift.RiftMembers;
-import dev.restjack.draconicascension.rift.RiftSignalSender;
 import dev.restjack.draconicascension.rift.RiftTeams;
-import dev.restjack.draconicascension.rift.api.RiftApi;
 import dev.restjack.draconicascension.ward.WardCrystalTile;
 import dev.restjack.draconicascension.ward.WardIndex;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -60,12 +51,16 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Draconic Sensor (job 09). Watches one thing (rain, thunder, a time window, entities in a box or a ward, an energy
- * level) and turns it into redstone on every side; the Chaotic tier also sends that strength over a Rift channel (a
- * wireless sender, like a Rift Crystal in Send mode). No power. Settings travel with the item and the fusion upgrade.
+ * Sensor (job 09, #118). Watches one thing in the world (rain, thunder, a time window, entities in a box or a ward) and
+ * turns it into redstone on every side. No power. Settings travel with the item and the fusion upgrade.
+ * <p>
+ * #118 removed the Chaotic tier's Rift channel send and the Energy level watch (energy to redstone is the Monitor
+ * family's). Old saves: a sensor set to Energy level loads on {@link SensorLogic#W_DEFAULT} with its other settings
+ * kept ({@link SensorLogic#loadWatch}); one set to send loads as not sending and leaves its old channel's member list
+ * ({@link #leaveOldChannel}).
  */
 public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceListener, IRedstoneEmitter, GadgetNet.Screen,
-        RiftSignalSender, ICoreBinderTarget, dev.restjack.draconicascension.team.Owned {
+        dev.restjack.draconicascension.team.Owned {
     private final int tier;
 
     // settings
@@ -74,20 +69,19 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
     private int from = 6, to = 18;
     private int range;
     private int interval = SensorLogic.DEFAULT_INTERVAL;
-    private int countOn = 1, countFull = 15, pctOn = 1, pctFull = 100;
+    private int countOn = 1, countFull = 15;
     private int cats = SensorLogic.DEFAULT_CATS;
     private final List<String> filter = new ArrayList<>();
-    private int source = SensorLogic.SRC_CORE;
-    private GlobalPos core;
-    private UUID channel, owner;
+    private UUID owner;
     private String ownerName = "";
+    /** An old save's Rift channel (the removed send, #118): left once, on the first server tick, then forgotten. */
+    private UUID oldChannel;
 
     // runtime
     private long value;
-    private int out, lastComparator = -1, timer, riftTimer;
+    private int out, lastComparator = -1, timer;
     private String status = "starting";
     private int wardScanned, wardTotal;
-    private boolean online;
     private List<SensorLogic.Seen> seen = new ArrayList<>();
 
     public SensorTile(BlockPos pos, BlockState state) {
@@ -122,11 +116,8 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
     @Override
     public void tick() {
         super.tick();
-        if (!(level instanceof ServerLevel)) return;
-        if (++riftTimer >= 20) {
-            riftTimer = 0;
-            riftSecond();
-        }
+        if (!(level instanceof ServerLevel sl)) return;
+        if (oldChannel != null) leaveOldChannel(sl);
         if (++timer >= interval()) {
             timer = 0;
             scan();
@@ -149,11 +140,6 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
                 if (boxes == null) st = "no_ward";
                 else v = count(boxes, found);
             }
-            case SensorLogic.W_ENERGY -> {
-                SensorSources.Reading r = SensorSources.read(source, this, (ServerLevel) level);
-                if (r.ok()) v = r.value();
-                else st = r.status();
-            }
             default -> {}
         }
         value = v;
@@ -161,7 +147,6 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
         int strength;
         if (!st.equals("running")) strength = -1;
         else if (SensorLogic.isOnOff(w)) strength = v > 0 ? 15 : 0;
-        else if (w == SensorLogic.W_ENERGY) strength = SensorLogic.strength(v, pctOn, pctFull);
         else strength = SensorLogic.strength(v, countOn, countFull);
         int o = strength < 0 ? 0 : SensorLogic.output(strength, invert);
         if (SensorLogic.hasFilters(tier) && strength > 0 && !found.isEmpty()) seen = SensorLogic.seen(seen, found);
@@ -288,104 +273,19 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
         return out;
     }
 
-    // ------------------------------------------------------------------ Rift (Chaotic): wireless sender
-
-    @Override public UUID riftChannel() { return SensorLogic.hasRift(tier) ? channel : null; }
-    @Override public UUID riftOwner() { return owner; }
-    @Override public int riftKind() { return RiftLogic.KIND_SENSOR; }
-    @Override public int riftTier() { return tier; }
-    @Override public int riftMode() { return RiftLogic.MODE_IN; }
-    @Override public boolean riftOnline() { return online; }
-    @Override public int riftSignal() { return out; }
-
-    /** Once a second: on the channel while the owner may send on it and the member is switched on. */
-    private void riftSecond() {
-        if (!(level instanceof ServerLevel sl)) return;
-        RiftEngine eng = RiftEngine.INSTANCE;
-        RiftChannel ch = eng.channel(riftChannel());
-        boolean was = online;
-        online = ch != null && eng.role(ch, owner).send;
-        if (ch != null) {
-            RiftChannel.Member m = ch.members.get(RiftChannel.key(sl.dimension().identifier().toString(), worldPosition.asLong()));
-            if (m == null && online) RiftMembers.join(this, sl, null);
-            else if (m != null) {
-                m.lastSeen = sl.getGameTime();
-                if (!m.enabled) online = false;
-            }
-            if (was != online) {
-                if (online) eng.cameOnline(ch, sl, worldPosition);
-                else eng.wentOffline(ch, sl, worldPosition);
-            }
-        }
-    }
-
-    private void setChannel(UUID id, ServerPlayer actor) {
-        if (!(level instanceof ServerLevel sl)) return;
-        UUID before = riftChannel();
-        if (before != null && !before.equals(id)) RiftMembers.leave(this, sl, actor); // reads riftChannel() == before
-        channel = id;
-        if (id != null && !id.equals(before)) RiftMembers.join(this, sl, actor);
-        else if (id == null) RiftEngine.INSTANCE.unindex(this);
-        online = false;
-        riftTimer = 19;
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level instanceof ServerLevel && riftChannel() != null) RiftEngine.INSTANCE.index(this, riftChannel());
-    }
+    // ------------------------------------------------------------------ old saves (#118)
 
     /**
-     * Chunk unload: off the engine's list, so the channel stops counting this sensor's signal (a Receive crystal then
-     * follows the other senders, or 0), and the channel gets the same "offline" alert as for a crystal. The sensor stays
-     * a member and sends again when its chunk loads. Server only: the client copy must not touch it (singleplayer).
+     * A Chaotic sensor saved while it sent on a Rift channel: take it off that channel's member list, so the channel's
+     * network page no longer lists it. It never sends again (the send is gone).
      */
-    @Override
-    public void onChunkUnloaded() {
-        super.onChunkUnloaded();
-        if (!(level instanceof ServerLevel sl)) return;
-        RiftChannel ch = RiftEngine.INSTANCE.channel(riftChannel());
-        RiftEngine.INSTANCE.unindex(this);
-        if (online && ch != null) RiftEngine.INSTANCE.wentOffline(ch, sl, worldPosition);
-        online = false;
-    }
-
-    @Override
-    public void setRemoved() {
-        super.setRemoved();
-        if (level instanceof ServerLevel) RiftEngine.INSTANCE.unindex(this);
-    }
-
-    /** Broken or replaced: off the channel's member list (the item keeps the setting; placing it joins again). */
-    @Override
-    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        if (level instanceof ServerLevel sl && riftChannel() != null) RiftMembers.leave(this, sl, null);
-        super.preRemoveSideEffects(pos, state);
-    }
-
-    // ------------------------------------------------------------------ Crystal Binder: link an energy core
-
-    @Override
-    public boolean onCoreBinderUse(Player player, InteractionHand hand, @Nullable GlobalPos target) {
-        if (level == null || level.isClientSide()) {
-            player.swing(hand);
-            return true;
-        }
-        if (!(player instanceof ServerPlayer sp)) return true;
-        String k = "msg.draconicascension.sensor.";
-        if (!SensorLogic.hasRift(tier)) sp.sendOverlayMessage(Component.translatable(k + "binder_tier").withStyle(ChatFormatting.RED));
-        else if (!dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, sp)) sp.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName)); // issue #14
-        else if (target == null) sp.sendOverlayMessage(Component.translatable(k + "binder_empty").withStyle(ChatFormatting.RED));
-        else {
-            core = target;
-            source = SensorLogic.SRC_CORE;
-            watch = SensorLogic.W_ENERGY;
-            timer = Integer.MAX_VALUE - 1;
-            setChanged();
-            sp.sendOverlayMessage(Component.translatable(k + "binder_linked", target.pos().toShortString()).withStyle(ChatFormatting.GREEN));
-        }
-        return true;
+    void leaveOldChannel(ServerLevel sl) {
+        UUID id = oldChannel;
+        oldChannel = null;
+        RiftChannel ch = RiftEngine.INSTANCE.channel(id);
+        if (ch != null && ch.members.remove(RiftChannel.key(sl.dimension().identifier().toString(), worldPosition.asLong())) != null)
+            RiftEngine.INSTANCE.data().changed();
+        setChanged();
     }
 
     // ------------------------------------------------------------------ screen
@@ -429,8 +329,6 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
         o.addProperty("next", Math.max(0, interval() - timer));
         o.addProperty("con", countOn);
         o.addProperty("cfull", countFull);
-        o.addProperty("pon", pctOn);
-        o.addProperty("pfull", pctFull);
         o.addProperty("cats", cats & SensorLogic.catMask(tier));
         // run 4a's rule (issue #9): only the owner, their team or an op see player names and positions; others get counts
         boolean all = seesAll(viewer);
@@ -456,36 +354,13 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
         o.addProperty("st", status);
         o.addProperty("wards", wardScanned);
         o.addProperty("wardt", wardTotal);
-        o.addProperty("src", source);
-        o.addProperty("core", core == null || !all ? "" : core.pos().toShortString());
-        o.addProperty("cdim", core == null || !all ? "" : "(" + core.dimension().identifier().getPath() + ")");
-        o.addProperty("clinked", core != null);
         o.addProperty("edit", RiftTeams.mayEdit(owner, viewer));
         o.addProperty("owner", ownerName);
-        ItemStack hand = viewer.getMainHandItem();
-        o.addProperty("hand", hand.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(hand.getItem()).toString());
-        o.addProperty("chan", channel == null ? "" : channel.toString());
-        o.addProperty("son", online);
-        RiftApi.channels().view(channel == null ? new UUID(0, 0) : channel).ifPresent(v -> {
-            o.addProperty("chn", v.name());
-            o.addProperty("chc", v.color());
-            o.addProperty("chsig", RiftApi.channels().signal(v.id()));
-        });
-        JsonArray list = new JsonArray();
-        if (SensorLogic.hasRift(tier)) for (RiftApi.ChannelView v : RiftApi.channels().visibleTo(viewer)) {
-            if (!RiftApi.channels().canFeed(v.id(), viewer.getUUID())) continue;
-            JsonObject c = new JsonObject();
-            c.addProperty("id", v.id().toString());
-            c.addProperty("n", v.name());
-            c.addProperty("c", v.color());
-            list.add(c);
-        }
-        o.add("chans", list);
         return o;
     }
 
     private static final Set<String> ACTIONS = Set.of("watch", "inv", "from", "to", "range", "iv", "on", "full", "cat",
-            "fadd", "fhand", "fdel", "fclear", "src", "chan", "unlink");
+            "fadd", "fdel", "fclear");
 
     @Override
     public void action(ServerPlayer player, JsonObject msg) {
@@ -496,39 +371,44 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
             owner = player.getUUID();
             ownerName = player.getGameProfile().name();
         }
-        int d = msg.has("d") && msg.get("d").getAsInt() < 0 ? -1 : 1;
-        boolean big = msg.has("big") && msg.get("big").getAsBoolean();
         int w = watch();
+        // #88: the screen sends the new value of a watch or number ("v"); the server checks it
+        long v;
+        if (a.equals("watch") || SensorLogic.NUMBERS.contains(a)) {
+            if (!msg.has("v") || !msg.get("v").isJsonPrimitive() || !msg.get("v").getAsJsonPrimitive().isNumber()) return;
+            v = msg.get("v").getAsLong();
+        } else v = 0;
         switch (a) {
-            case "watch" -> watch = SensorLogic.nextWatch(tier, w, d);
+            case "watch" -> {
+                if (v < 0 || v >= SensorLogic.WATCH_KEYS.length || !SensorLogic.allowed(tier, (int) v)) return; // locked: opens at a higher tier
+                watch = (int) v;
+            }
             case "inv" -> invert = !invert;
-            case "from" -> from = Math.floorMod(from + d * SensorLogic.step("hour", big), 24);
-            case "to" -> to = Math.floorMod(to + d * SensorLogic.step("hour", big), 24);
+            case "from" -> from = (int) SensorLogic.hours().clamp(v);
+            case "to" -> to = (int) SensorLogic.hours().clamp(v);
             case "range" -> {
                 if (!SensorLogic.isCount(w)) return;
-                range = SensorLogic.range(tuning(), tier, range() + d * SensorLogic.step("range", big));
+                range = (int) SensorLogic.rangeInput(tuning(), tier).clamp(v);
             }
-            case "iv" -> interval = SensorLogic.interval(tuning(), tier, w, range(), interval() + d * SensorLogic.step("interval", big));
+            case "iv" -> {
+                if (SensorLogic.isOnOff(w)) return;
+                interval = (int) SensorLogic.intervalInput(tuning(), tier, w, range()).clamp(v);
+            }
             case "on", "full" -> {
-                int step = d * SensorLogic.step(w == SensorLogic.W_ENERGY ? "pct" : "count", big);
-                if (w == SensorLogic.W_ENERGY) {
-                    if (a.equals("on")) pctOn = SensorLogic.clampOn(w, pctOn + step);
-                    else pctFull = SensorLogic.clampFull(w, pctOn, pctFull + step);
-                    pctFull = SensorLogic.clampFull(w, pctOn, pctFull);
-                } else if (SensorLogic.isCount(w)) {
-                    if (a.equals("on")) countOn = SensorLogic.clampOn(w, countOn + step);
-                    else countFull = SensorLogic.clampFull(w, countOn, countFull + step);
-                    countFull = SensorLogic.clampFull(w, countOn, countFull);
-                } else return;
+                if (!SensorLogic.isCount(w)) return;
+                int n = (int) Math.max(0, Math.min(SensorLogic.COUNT_LIMIT, v));
+                if (a.equals("on")) countOn = SensorLogic.clampOn(n);
+                else countFull = SensorLogic.clampFull(countOn, n);
+                countFull = SensorLogic.clampFull(countOn, countFull);
             }
             case "cat" -> {
                 int bit = 1 << SensorLogic.clamp(msg.get("i").getAsInt(), 0, 3);
                 if ((SensorLogic.catMask(tier) & bit) == 0) return;
                 cats ^= bit;
             }
-            case "fadd", "fhand" -> {
-                if (!SensorLogic.hasFilters(tier) || filter.size() >= SensorLogic.FILTER_MAX) return;
-                String raw = a.equals("fhand") ? handEntry(player) : msg.get("v").getAsString();
+            case "fadd" -> {
+                if (!SensorLogic.hasFilters(tier) || filter.size() >= SensorLogic.FILTER_MAX || !msg.has("v")) return;
+                String raw = msg.get("v").getAsString();
                 String e = SensorLogic.normalize(raw, SensorTile::isEntity, SensorTile::isItem);
                 if (e == null || filter.contains(e)) return;
                 filter.add(e);
@@ -539,28 +419,12 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
                 filter.remove(i);
             }
             case "fclear" -> filter.clear();
-            case "src" -> {
-                if (!SensorLogic.hasRift(tier)) return;
-                source = Math.floorMod(source + d, SensorLogic.SRC_KEYS.length);
-            }
-            case "chan" -> {
-                if (!SensorLogic.hasRift(tier)) return;
-                UUID id = RiftChannel.uuid(msg.get("v").getAsString());
-                if (id != null && !RiftApi.channels().canFeed(id, player.getUUID())) return;
-                setChannel(id, player);
-            }
-            case "unlink" -> core = null;
             default -> {
                 return;
             }
         }
         timer = Integer.MAX_VALUE - 1; // read again on the next tick
         setChanged();
-    }
-
-    private static String handEntry(ServerPlayer p) {
-        ItemStack s = p.getMainHandItem();
-        return s.isEmpty() ? "" : "i:" + BuiltInRegistries.ITEM.getKey(s.getItem());
     }
 
     static boolean isEntity(String id) {
@@ -586,32 +450,23 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
         t.putInt("iv", interval);
         t.putInt("con", countOn);
         t.putInt("cfull", countFull);
-        t.putInt("pon", pctOn);
-        t.putInt("pfull", pctFull);
         t.putInt("cats", cats);
         ListTag l = new ListTag();
         for (String e : filter) l.add(StringTag.valueOf(e));
         t.put("filter", l);
-        t.putInt("src", source);
-        if (core != null) {
-            t.putString("cdim", core.dimension().identifier().toString());
-            t.putLong("cpos", core.pos().asLong());
-        }
-        if (channel != null) t.putString("chan", channel.toString());
         return t;
     }
 
     void readSettings(CompoundTag t) {
-        watch = SensorLogic.clamp(t.getIntOr("watch", watch), 0, SensorLogic.WATCH_KEYS.length - 1);
+        watch = SensorLogic.loadWatch(t.getIntOr("watch", watch)); // #118: Energy level (5) loads as the default watch
         invert = t.getBooleanOr("inv", invert);
         from = Math.floorMod(t.getIntOr("from", from), 24);
         to = Math.floorMod(t.getIntOr("to", to), 24);
         range = Math.max(1, t.getIntOr("range", range));
         interval = SensorLogic.clamp(t.getIntOr("iv", interval), 1, SensorLogic.MAX_INTERVAL);
-        countOn = SensorLogic.clampOn(SensorLogic.W_BOX, t.getIntOr("con", countOn));
-        countFull = SensorLogic.clampFull(SensorLogic.W_BOX, countOn, t.getIntOr("cfull", countFull));
-        pctOn = SensorLogic.clampOn(SensorLogic.W_ENERGY, t.getIntOr("pon", pctOn));
-        pctFull = SensorLogic.clampFull(SensorLogic.W_ENERGY, pctOn, t.getIntOr("pfull", pctFull));
+        countOn = SensorLogic.clampOn(t.getIntOr("con", countOn));
+        countFull = SensorLogic.clampFull(countOn, t.getIntOr("cfull", countFull));
+        // "pon", "pfull", "src", "cdim", "cpos" were the removed Energy level watch's (#118): not read
         cats = t.getIntOr("cats", cats) & 15;
         t.getList("filter").ifPresent(l -> {
             filter.clear();
@@ -620,13 +475,9 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
                 if (SensorLogic.kind(e) != '?') filter.add(e);
             }
         });
-        source = Math.floorMod(t.getIntOr("src", source), SensorLogic.SRC_KEYS.length);
-        String dim = t.getStringOr("cdim", "");
-        Identifier di = dim.isEmpty() ? null : Identifier.tryParse(dim);
-        core = di == null ? null : GlobalPos.of(ResourceKey.create(Registries.DIMENSION, di), BlockPos.of(t.getLongOr("cpos", 0L)));
-        UUID old = riftChannel();
-        channel = RiftChannel.uuid(t.getStringOr("chan", ""));
-        if (level instanceof ServerLevel && !isRemoved() && riftChannel() != null && !riftChannel().equals(old)) RiftEngine.INSTANCE.index(this, riftChannel());
+        // "chan": the removed Rift channel send (#118). Loads as not sending; a placed sensor leaves the channel once.
+        UUID chan = RiftChannel.uuid(t.getStringOr("chan", ""));
+        if (chan != null) oldChannel = chan;
     }
 
     private boolean isDefault() {
@@ -681,21 +532,12 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
         return literal ? Component.literal(text) : Component.translatable(text);
     }
 
-    public UUID channel() {
-        return channel;
-    }
-
-    @Nullable
-    GlobalPos core() {
-        return core;
-    }
-
     @Nullable
     UUID owner() {
         return owner;
     }
 
-    /** The owner, the owner's team or an op: the full data (core position, filter, Seen names). Others see counts only. */
+    /** The owner, the owner's team or an op: the full data (filter, Seen names). Others see counts only. */
     public boolean seesAll(ServerPlayer viewer) {
         return dev.restjack.draconicascension.rift.RiftTeams.seesAll(owner, viewer);
     }

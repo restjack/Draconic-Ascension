@@ -4,7 +4,7 @@ import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * config/draconicascension-sensor.toml (job 09): Draconic Sensor box sizes and scan intervals. The sensor uses no power;
+ * config/draconicascension-sensor.toml (job 09): Sensor box sizes and scan intervals. The sensor uses no power;
  * these limits are what keep its server cost down. Changes apply when the file is saved, also while the server runs.
  * <p>
  * SERVER config (issue #9): NeoForge sends it to every player on login and reload, so item tooltips show the server's
@@ -16,11 +16,11 @@ public final class SensorConfig {
 
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
     public static final ModConfigSpec.IntValue[] MAX_RANGE = new ModConfigSpec.IntValue[4], MIN_INTERVAL = new ModConfigSpec.IntValue[4];
-    public static final ModConfigSpec.IntValue WARD_MIN_INTERVAL, WARD_MAX_CHUNKS, ENERGY_MIN_INTERVAL;
+    public static final ModConfigSpec.IntValue WARD_MIN_INTERVAL, WARD_MAX_CHUNKS;
 
     static {
         SensorLogic.Tuning d = SensorLogic.Tuning.DEFAULT;
-        B.comment("Draconic Sensor: weather, time, entities and energy to redstone. No power use; scans are limited here.").push("sensor");
+        B.comment("Sensor: weather, time and entities to redstone. No power use; scans are limited here.").push("sensor");
         for (int t = 0; t < 4; t++) {
             B.push(SensorLogic.TIER_NAMES[t]);
             if (t > 0) MAX_RANGE[t] = B.comment("Largest box radius in blocks for entity scans (a cube around the sensor).")
@@ -31,7 +31,6 @@ public final class SensorConfig {
         }
         WARD_MIN_INTERVAL = B.comment("Chaotic ward scans: shortest time between two scans, in ticks.").defineInRange("wardMinScanTicks", d.wardMinInterval(), 1, 200);
         WARD_MAX_CHUNKS = B.comment("Chaotic ward scans: at most this many loaded chunks of the ward are scanned.").defineInRange("wardMaxChunks", d.wardMaxChunks(), 1, 1024);
-        ENERGY_MIN_INTERVAL = B.comment("Energy watch: shortest time between two reads, in ticks.").defineInRange("energyMinScanTicks", d.energyMinInterval(), 1, 200);
         B.pop();
     }
 
@@ -59,6 +58,6 @@ public final class SensorConfig {
             range[t] = t == 0 ? 0 : MAX_RANGE[t].get();
             min[t] = MIN_INTERVAL[t].get();
         }
-        return new SensorLogic.Tuning(range, min, WARD_MIN_INTERVAL.get(), WARD_MAX_CHUNKS.get(), ENERGY_MIN_INTERVAL.get());
+        return new SensorLogic.Tuning(range, min, WARD_MIN_INTERVAL.get(), WARD_MAX_CHUNKS.get());
     }
 }

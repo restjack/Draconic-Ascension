@@ -50,11 +50,11 @@ What Draconic Ascension adds to Draconic's **Energy Core** section, and what it 
 | Compact Energy Core | Wyvern, Draconic, Chaotic | A one-block energy store, no stabilizers; can be a Rift channel's store | `gadgets` (on) |
 | Core Monitor | - | A wall screen, 1x1 to 4x4, with a core's numbers from anywhere | `machines` (on) |
 
-A Chaotic Draconic Sensor gives redstone by a linked core's energy level.
+The Core Monitor gives redstone by a core's fill level. (The Chaotic Sensor's energy watch is gone: a Sensor watches the world.)
 
 ### Changes to Draconic
 
-None. Draconic's Energy Core, pylons and stabilizers work as before. The monitor and the sensor only read them.
+None. Draconic's Energy Core, pylons and stabilizers work as before. The monitor only reads them.
 
 ### Off by default
 
@@ -123,7 +123,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 |---|---|---|---|
 | Mob Grinder Tiers | Wyvern, Draconic, Chaotic | Bigger zone, Looting, faster kills, a bigger XP tank | `mobGrinder` (on) |
 | Celestial Manipulator Tiers | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
-| Draconic Sensor | Drake to Chaotic | Redstone from weather, time, mobs, items or energy | `sensor` (on) |
+| Sensors | Drake to Chaotic | Redstone from weather, time, mobs, players or items | `sensor` (on) |
 | Vaults, Rift Tablet, Rift Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
 
 The vault page also covers the Rift Colour Key, the Vault Upgrade Kits and the upgrade cards.
@@ -131,7 +131,7 @@ The vault page also covers the Rift Colour Key, the Vault Upgrade Kits and the u
 ### Changes to Draconic
 
 - Draconic's own Mob Grinder and Celestial Manipulator work as before. They are the first tier: fusion turns them into the Wyvern tier, and the grinder keeps its XP, filter and weapon.
-- Draconic's Rain Sensor and Entity Detectors are unchanged. The Draconic Sensor is made from them.
+- Draconic's Rain Sensor and Entity Detectors are unchanged. The Sensors are made from them.
 
 ### Off by default
 
@@ -147,8 +147,6 @@ What Draconic Ascension adds to Draconic's **Endgame** section, and what it chan
 |---|---|---|---|
 | Respawn the Chaos Guardian | - | Four Chaos Summoning Crystals regrow a beaten island's Chaos Crystal | `guardianRespawn` (on) |
 | Chaos Crop | - | Grow Chaos Shards with Mystical Agriculture: Chaos Seeds, Chaos Crux, Chaos Feeder | `chaosCrop` (on) |
-
-A Chaotic Draconic Sensor can read a Draconic Reactor next to it.
 
 ### Changes to Draconic
 

@@ -17,8 +17,6 @@ What Draconic Ascension adds to Draconic's **Endgame** section, and what it chan
 | [Respawn the Chaos Guardian](../endgame/guardian_respawn.md) | - | Four Chaos Summoning Crystals regrow a beaten island's Chaos Crystal | `guardianRespawn` (on) |
 | [Chaos Crop](../endgame/chaos_crop.md) | - | Grow Chaos Shards with Mystical Agriculture: Chaos Seeds, Chaos Crux, Chaos Feeder | `chaosCrop` (on) |
 
-A Chaotic [Draconic Sensor](../machines/draconic_sensor.md) can read a Draconic Reactor next to it.
-
 ## Changes to Draconic
 
 - A beaten Chaos Island can be fought again. Draconic's fight resets and gives the same reward, with a 24 hour cooldown per island.

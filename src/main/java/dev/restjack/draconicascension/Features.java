@@ -38,7 +38,7 @@ public final class Features {
             new Feature("guardianRespawn", true, "Chaos Summoning Crystal."),
             new Feature("celestial", true, "Celestial Manipulators (Wyvern to Chaotic)."),
             new Feature("mobGrinder", true, "Mob Grinders (Wyvern to Chaotic)."),
-            new Feature("sensor", true, "Draconic Sensors (Drake to Chaotic). The Chaotic one also needs rift."),
+            new Feature("sensor", true, "Sensors (Drake to Chaotic)."),
             new Feature("pedestal", true, "Advanced Dislocator Pedestals (Drake to Chaotic)."),
             new Feature("tablet", true, "Draconic Tablets (Drake to Chaotic)."),
             new Feature("drakeGear", true, "Drake bow, chestpiece, pickaxe and sword, and their upgrades to Wyvern."),

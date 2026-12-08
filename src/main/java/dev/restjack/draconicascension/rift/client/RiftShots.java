@@ -117,7 +117,7 @@ public final class RiftShots {
 
     private static void mainChannel(JsonObject o) {
         put(o, "ch", MAIN, "chn", "Main Base Power", "chc", 0xA850FF, "chi", 0, "cho", "Player", "team", "", "vis", 1, "bal", 0, "role", 0,
-                "isOwner", true, "signal", 0, "fin", 2_450_000L, "fout", 2_290_000L, "fees", 160_000L, "cs", 1_240_000_000L, "cc", 4_000_000_000L,
+                "isOwner", true, "fin", 2_450_000L, "fout", 2_290_000L, "fees", 160_000L, "cs", 1_240_000_000L, "cc", 4_000_000_000L,
                 "members", 7, "online", 5, "chId", MAIN);
         JsonObject store = row(OW, 124, 64, -344, 2, 0, 0, "Player", true, true, true, 0, 0, "running", true);
         store.addProperty("e", 1_240_000_000L);
@@ -148,7 +148,7 @@ public final class RiftShots {
 
     private static void bench(JsonObject o) {
         put(o, "ch", BENCH, "chn", "Test Bench", "chc", 0xFF4040, "chi", 6, "cho", "Player", "team", "", "vis", 0, "bal", 2, "role", 0,
-                "isOwner", true, "signal", 0, "fin", 6_900_000L, "fout", 6_820_000L, "fees", 0, "cs", 0, "cc", 0,
+                "isOwner", true, "fin", 6_900_000L, "fout", 6_820_000L, "fees", 0, "cs", 0, "cc", 0,
                 "members", 3, "online", 3, "chId", BENCH);
         put(o, "net", arr(
                 row(OW, -24, 70, 512, 0, 4, 1, "Player", true, true, true, 0, 6_820_000L, "void", true),

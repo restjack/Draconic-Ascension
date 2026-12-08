@@ -197,7 +197,6 @@ public final class RiftUi {
         o.addProperty("bal", see ? ch.balance : 0);
         o.addProperty("role", r.ordinal());
         o.addProperty("isOwner", viewer.getUUID().equals(ch.owner) || RiftEngine.admin(viewer));
-        o.addProperty("signal", see ? ch.signal : 0);
         o.addProperty("fin", see ? ch.flowIn : 0);
         o.addProperty("fout", see ? ch.flowOut : 0);
         o.addProperty("fees", see ? ch.feesPaid : 0);
@@ -240,11 +239,6 @@ public final class RiftUi {
                 e.addProperty("out", 0);
                 e.addProperty("st", n.riftOnline() ? "running" : "disabled");
                 e.addProperty("e", s.storeStored());
-            } else if (n instanceof RiftSignalSender ss) { // Draconic Sensor (job 09): no power, only its signal
-                e.addProperty("in", 0);
-                e.addProperty("out", 0);
-                e.addProperty("st", n.riftOnline() ? "running" : "disabled");
-                e.addProperty("sig", ss.riftSignal());
             }
             e.addProperty("mine", viewer.getUUID().equals(m.ownerId));
             if (seeAll) rows.add(e);

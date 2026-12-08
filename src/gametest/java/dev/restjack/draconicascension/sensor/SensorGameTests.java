@@ -5,6 +5,7 @@ import com.mojang.authlib.GameProfile;
 import dev.restjack.draconicascension.DAGameTests;
 import dev.restjack.draconicascension.rift.RiftChannel;
 import dev.restjack.draconicascension.rift.RiftEngine;
+import dev.restjack.draconicascension.rift.RiftLogic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,10 +22,10 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Draconic Sensor GameTests (issue #9): the redstone and comparator output at the "On at" / "Full at" thresholds, the
- * filter, the screen's settings surviving a save, the item and a non-owner's click, and the Chaotic sensor's wireless
- * link on a Rift channel (sending, Invert, chunk unload and load). Same package as the sensor, so the tests can call its
- * package-private {@code scan()}, {@code settings()} and {@code readSettings()} instead of waiting for the scan timer.
+ * Sensor GameTests (issue #9, #118): the redstone and comparator output at the "On at" / "Full at" thresholds, the
+ * filter, the screen's settings surviving a save, the item and a non-owner's click, and old saves from before #118 (an
+ * Energy level watch and a Chaotic sensor sending on a Rift channel). Same package as the sensor, so the tests can call
+ * its package-private {@code scan()}, {@code settings()} and {@code readSettings()} instead of waiting for the scan timer.
  */
 public final class SensorGameTests {
     private SensorGameTests() {}
@@ -33,7 +34,7 @@ public final class SensorGameTests {
         return List.of(
                 new DAGameTests.Test("sensor_redstone_thresholds", DAGameTests.AIR_9x5x9, 60, SensorGameTests::thresholds),
                 new DAGameTests.Test("sensor_settings_saved", DAGameTests.AIR_9x5x9, 40, SensorGameTests::settingsSaved),
-                new DAGameTests.Test("sensor_rift_wireless_link", DAGameTests.AIR_5x4x5, 400, SensorGameTests::wireless));
+                new DAGameTests.Test("sensor_old_save_loads", DAGameTests.AIR_9x5x9, 100, SensorGameTests::oldSave));
     }
 
     // ------------------------------------------------------------------ helpers
@@ -123,14 +124,30 @@ public final class SensorGameTests {
         ServerPlayer owner = player(h), stranger = player(h);
         SensorTile t = place(h, SensorLogic.DRACONIC, new BlockPos(2, 1, 2));
         CompoundTag fresh = t.settings();
-        for (int k = 0; k < 3; k++) click(t, owner, "watch", "d", 1); // rain -> thunder -> time -> box
-        same(h, t.watch(), SensorLogic.W_BOX, "watch after 3 clicks");
+        // #118: the watch list sends the watch's number; one a higher tier opens is refused
+        click(t, owner, "watch", "v", SensorLogic.W_WARD);
+        same(h, t.watch(), SensorLogic.W_RAIN, "Ward watch on a Draconic sensor (opens at Chaotic)");
+        click(t, owner, "watch", "v", SensorLogic.W_BOX);
+        same(h, t.watch(), SensorLogic.W_BOX, "watch picked from the list");
         same(h, owner.getUUID(), t.owner(), "first editor claims a sensor placed with no owner");
         click(t, owner, "inv");
-        click(t, owner, "range", "d", 1, "big", true);
-        click(t, owner, "iv", "d", 1);
-        click(t, owner, "on", "d", 1);
-        click(t, owner, "full", "d", -1);
+        // #88: numbers come as the new value; the server keeps them inside the limits
+        click(t, owner, "range", "v", 999);
+        same(h, t.settings().getIntOr("range", 0), 32, "range above the Draconic limit");
+        click(t, owner, "range", "v", 24);
+        click(t, owner, "iv", "v", 1);
+        same(h, t.settings().getIntOr("iv", 0), 10, "scan time below the Draconic limit (0.5 s)");
+        click(t, owner, "iv", "v", 25);
+        click(t, owner, "full", "v", 14);
+        click(t, owner, "on", "v", 20);
+        same(h, t.settings().getIntOr("cfull", 0), 20, "Full at follows On at up");
+        click(t, owner, "on", "v", 2);
+        click(t, owner, "full", "v", 14);
+        click(t, owner, "from", "v", 99);
+        same(h, t.settings().getIntOr("from", 0), 23, "hour above 23");
+        click(t, owner, "from", "v", 6);
+        click(t, owner, "on", "d", 1); // the old step message (no value) changes nothing
+        same(h, t.settings().getIntOr("con", 0), 2, "On at after an old-style step message");
         click(t, owner, "cat", "i", 3); // items on the ground (Draconic)
         click(t, owner, "fadd", "v", "minecraft:zombie");
         click(t, owner, "fadd", "v", "Steve");
@@ -138,7 +155,7 @@ public final class SensorGameTests {
         CompoundTag set = t.settings();
         h.assertTrue(!set.equals(fresh), "clicks changed nothing");
         same(h, set.getBooleanOr("inv", false), true, "invert");
-        same(h, set.getIntOr("range", 0), 16 + 8, "range (16 + a Shift step of 8)");
+        same(h, set.getIntOr("range", 0), 24, "range");
         same(h, set.getIntOr("iv", 0), 25, "interval");
         same(h, set.getIntOr("con", 0), 2, "On at");
         same(h, set.getIntOr("cfull", 0), 14, "Full at");
@@ -147,6 +164,7 @@ public final class SensorGameTests {
 
         click(t, stranger, "inv");
         click(t, stranger, "fclear");
+        click(t, stranger, "range", "v", 3);
         same(h, t.settings(), set, "settings after a stranger's clicks");
 
         // the screen: the owner sees the filter entries; a stranger only their number (run 4a's rule)
@@ -181,56 +199,83 @@ public final class SensorGameTests {
         h.succeed();
     }
 
-    // ------------------------------------------------------------------ Rift wireless sender
+    // ------------------------------------------------------------------ old saves (#118)
 
     /**
-     * A Chaotic sensor watching a time window that is always open (From = To) sends 15 on its Rift channel; Invert brings
-     * the channel to 0 and back; a chunk unload takes its signal off the channel (0, as no other sender is loaded) and a
-     * load puts it back. The sensor is a channel member of kind "sensor" the whole time.
+     * #118 load migration, with the real load code: a Chaotic sensor saved on the removed Energy level watch, set to send
+     * on a Rift channel, loads on the default watch (Rain) with its other settings kept, does not send, leaves the
+     * channel's member list on its first tick and saves none of the removed keys. An old item with the same data places
+     * a sensor on Rain too.
      */
-    static void wireless(GameTestHelper h) {
+    static void oldSave(GameTestHelper h) {
         ServerPlayer p = player(h);
         String[] why = new String[1];
-        RiftChannel ch = RiftEngine.INSTANCE.create(p, "da-test-sensor", false, why);
+        RiftChannel ch = RiftEngine.INSTANCE.create(p, "da-test-sensor-old", false, why);
         if (ch == null) {
             h.fail("could not make a channel: " + why[0]);
             return;
         }
-        UUID id = ch.id;
-        SensorTile t = place(h, SensorLogic.CHAOTIC, new BlockPos(2, 1, 2));
-        CompoundTag s = new CompoundTag();
-        s.putInt("watch", SensorLogic.W_TIME);
-        s.putInt("from", 0);
-        s.putInt("to", 0);
-        t.readSettings(s);
-        click(t, p, "chan", "v", id.toString());
-        same(h, t.channel(), id, "channel picked");
-        h.assertTrue(ch.members.values().stream().anyMatch(m -> m.kind == dev.restjack.draconicascension.rift.RiftLogic.KIND_SENSOR),
-                "the sensor is not a member of the channel");
-        Runnable cleanUp = () -> {
-            click(t, p, "chan", "v", "");
-            RiftChannel left = RiftEngine.INSTANCE.channel(id);
-            if (left != null) RiftEngine.INSTANCE.delete(left, "gametest");
-        };
+        BlockPos at = new BlockPos(2, 1, 2);
+        SensorTile t = place(h, SensorLogic.CHAOTIC, at);
+        BlockPos abs = h.absolutePos(at);
+        String key = RiftChannel.key(h.getLevel().dimension().identifier().toString(), abs.asLong());
+        RiftChannel.Member m = new RiftChannel.Member(); // what the old send left on the channel
+        m.dim = h.getLevel().dimension().identifier().toString();
+        m.pos = abs.asLong();
+        m.kind = RiftLogic.KIND_SENSOR;
+        m.tier = SensorLogic.CHAOTIC;
+        ch.members.put(key, m);
+
+        CompoundTag old = new CompoundTag();
+        old.putInt("watch", SensorLogic.W_ENERGY_REMOVED);
+        old.putBoolean("inv", true);
+        old.putInt("from", 7);
+        old.putInt("to", 19);
+        old.putInt("range", 40);
+        old.putInt("iv", 40);
+        old.putInt("con", 3);
+        old.putInt("cfull", 9);
+        old.putInt("pon", 20);
+        old.putInt("pfull", 90);
+        old.putInt("cats", SensorLogic.CAT_HOSTILE);
+        old.putInt("src", 0);
+        old.putString("cdim", "minecraft:overworld");
+        old.putLong("cpos", BlockPos.ZERO.asLong());
+        old.putString("chan", ch.id.toString());
+        CompoundTag tag = new CompoundTag();
+        tag.put("sensor", old.copy());
+        t.readExtraNBT(tag);
+
+        CompoundTag now = t.settings();
+        same(h, t.watch(), SensorLogic.W_RAIN, "Energy level watch loads as");
+        same(h, now.getBooleanOr("inv", false), true, "invert kept");
+        same(h, now.getIntOr("from", 0), 7, "From kept");
+        same(h, now.getIntOr("to", 0), 19, "To kept");
+        same(h, now.getIntOr("range", 0), 40, "range kept");
+        same(h, now.getIntOr("iv", 0), 40, "scan time kept");
+        same(h, now.getIntOr("con", 0), 3, "On at kept");
+        same(h, now.getIntOr("cfull", 0), 9, "Full at kept");
+        same(h, now.getIntOr("cats", 0), SensorLogic.CAT_HOSTILE, "categories kept");
+        for (String gone : List.of("pon", "pfull", "src", "cdim", "cpos", "chan"))
+            h.assertTrue(!now.contains(gone), "a removed setting is still saved: " + gone);
+
+        // an old item with the same data
+        ItemStack item = new ItemStack(Sensors.ITEM_LIST.get(SensorLogic.CHAOTIC).get());
+        item.set(Sensors.SENSOR_DATA.get(), net.minecraft.world.item.component.CustomData.of(old));
+        SensorTile placed = place(h, SensorLogic.CHAOTIC, new BlockPos(6, 1, 6));
+        placed.applyComponentsFromItemStack(item);
+        same(h, placed.watch(), SensorLogic.W_RAIN, "old item's Energy level watch places as");
+        same(h, placed.settings().getIntOr("con", 0), 3, "old item's On at");
+
         h.startSequence()
-                .thenWaitUntil(() -> same(h, RiftEngine.INSTANCE.signal(id), 15, "channel signal while sending"))
+                .thenWaitUntil(() -> h.assertTrue(!ch.members.containsKey(key), "the old sensor is still on the channel's member list"))
                 .thenExecute(() -> {
-                    same(h, t.output(), 15, "sensor output");
-                    h.assertTrue(t.riftOnline(), "sensor not online on the channel");
-                    click(t, p, "inv");
+                    CompoundTag saved = new CompoundTag();
+                    t.writeExtraNBT(saved);
+                    h.assertTrue(!saved.getCompoundOrEmpty("sensor").contains("chan"), "the old channel is saved again");
+                    RiftChannel left = RiftEngine.INSTANCE.channel(ch.id);
+                    if (left != null) RiftEngine.INSTANCE.delete(left, "gametest");
                 })
-                .thenWaitUntil(() -> same(h, RiftEngine.INSTANCE.signal(id), 0, "channel signal after Invert"))
-                .thenExecute(() -> click(t, p, "inv"))
-                .thenWaitUntil(() -> same(h, RiftEngine.INSTANCE.signal(id), 15, "channel signal after Invert off"))
-                .thenExecute(t::onChunkUnloaded)
-                .thenWaitUntil(() -> same(h, RiftEngine.INSTANCE.signal(id), 0, "channel signal after the chunk unloads"))
-                .thenExecute(() -> {
-                    h.assertTrue(ch.members.values().stream().anyMatch(m -> m.kind == dev.restjack.draconicascension.rift.RiftLogic.KIND_SENSOR),
-                            "an unload must not take the sensor off the member list");
-                    t.onLoad();
-                })
-                .thenWaitUntil(() -> same(h, RiftEngine.INSTANCE.signal(id), 15, "channel signal after the chunk loads again"))
-                .thenExecute(cleanUp)
                 .thenSucceed();
     }
 }

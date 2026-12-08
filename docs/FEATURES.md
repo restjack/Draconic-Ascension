@@ -11,7 +11,7 @@ Priority (the owner, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `se
 - **For everyone (a release):** change its default in `src/main/java/dev/restjack/draconicascension/Features.java` and its row below in the same commit. Remove any `"invisible": true` flag from its quests in `src/main/resources/draconicascension/install/config/ftbquests/quests/chapters/draconic_ascension.json5`, and the "Not craftable yet" note from its guide pages (GuideME `.md`). `FeatureSwitchesTest` checks this table against `Features.java`.
 - **On one server:** set the key in the `[features]` section of `config/draconicascension-common.toml` (`crusherOreRecipes` is at the top of that file), save, then run `/reload`. That needs NeoForge's config watcher: packs that turn it off in `config/fml.toml` (`disableConfigWatcher = true`, as FTB Evolution 2 does) read the file only at startup. Without a restart, an op runs `/da feature <key> on|off` (sets the live value and saves the file; `/da feature` lists them all), then `/reload`. Players need nothing on their side. In single player the Mods list's Config button (Draconic Ascension, Config, Features) does the same; the recipes still change only after `/reload` or rejoining the world.
 - `features.wardCrystal` only gates the Ward Crystal recipes; the `[wardCrystal]` section holds its numbers.
-- Recipes in more than one feature need every key: the Looting modules need `looting` and `scythe`, the Chaotic Sensor needs `sensor` and `rift`. A key the mod doesn't know counts as on.
+- Recipes in more than one feature need every key: the Looting modules need `looting` and `scythe`. (The Chaotic Sensor needed `sensor` and `rift` until #118.) A key the mod doesn't know counts as on.
 
 ## Definition of done (the owner, 2026-11-30): when a switch may go on
 
@@ -76,7 +76,7 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `guardianRespawn` | `guardian/`: Chaos Summoning Crystal (point 3: Draconic's Chaos Crystal texture, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
 | `celestial` | `celestial/`: Celestial Manipulator tiers (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
 | `mobGrinder` | `grinder/`: Mob Grinder tiers (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
-| `sensor` | `sensor/`: Draconic Sensors (the Chaotic one also needs `rift`) | on | 80 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
+| `sensor` | `sensor/`: Sensors (Drake to Chaotic) | on | 80 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
 | `pedestal` | `pedestal/`: Advanced Dislocator Pedestals | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `tablet` | `tablet/`: Draconic Tablets | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades (point 3: own icons and model skins from #4, not seen in game yet; point 5: code checked in #4, server test left) | on | 90 | ? | ? | ? | ? | ? | Y | Y | - | Y | ? | Y |

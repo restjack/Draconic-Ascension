@@ -9,7 +9,7 @@ import java.util.UUID;
 /**
  * One channel (#8), saved on the server in {@link RiftData}, never in a block. Settings, members and roles (#29), the
  * log (#30) and the list of every crystal / device that joined it, loaded or not (#19). Runtime
- * numbers (flow, history, signal) live here too but are not saved.
+ * numbers (flow, history) live here too but are not saved.
  */
 public final class RiftChannel {
     public final UUID id;
@@ -32,7 +32,7 @@ public final class RiftChannel {
     // runtime (not saved)
     public long flowIn, flowOut, feesPaid, secIn, secOut, secFee;
     public long[] histIn = new long[60], histOut = new long[60];
-    public int rr, idle, signal, nanosAvg;
+    public int rr, idle, nanosAvg;
     /** Source x sink pairs in the last plan (not saved): what the engine's work limit charges for this channel (audit #15). */
     public long pairs;
     /** Engine tick of this channel's last once-a-second pass (not saved; audit L15). */

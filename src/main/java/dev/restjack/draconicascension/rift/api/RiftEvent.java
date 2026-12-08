@@ -118,16 +118,4 @@ public abstract class RiftEvent extends Event {
 
         public String getReason() { return reason; }
     }
-
-    /** The wireless redstone signal on a channel changed (#60), 0..15. */
-    public static class Signal extends RiftEvent {
-        private final int strength;
-
-        public Signal(UUID channel, String name, int strength) {
-            super(channel, name);
-            this.strength = strength;
-        }
-
-        public int getStrength() { return strength; }
-    }
 }
