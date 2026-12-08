@@ -191,6 +191,19 @@ public final class TeamGameTests {
         h.assertTrue(dev.restjack.draconicascension.scythe.ScytheItem.ally(c.mate(), c.owner()), "scythe: both ways");
         h.assertFalse(dev.restjack.draconicascension.scythe.ScytheItem.ally(c.owner(), c.stranger()), "scythe: a stranger is not");
         h.assertFalse(dev.restjack.draconicascension.scythe.ScytheItem.ally(c.owner(), c.op()), "scythe: an op is not on the team");
+        // #162: pets count by their owner: a mate's dog and the swinger's own dog are spared, a stranger's is not
+        h.assertTrue(dev.restjack.draconicascension.scythe.ScytheItem.ally(c.owner(), dog(h, c.mate(), 1)), "scythe: the mate's dog is spared");
+        h.assertTrue(dev.restjack.draconicascension.scythe.ScytheItem.ally(c.owner(), dog(h, c.owner(), 2)), "scythe: the swinger's own dog is spared");
+        h.assertFalse(dev.restjack.draconicascension.scythe.ScytheItem.ally(c.owner(), dog(h, c.stranger(), 3)), "scythe: a stranger's dog is not");
+        h.assertFalse(dev.restjack.draconicascension.scythe.ScytheItem.ally(c.owner(), h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.WOLF, new BlockPos(1, 1, 3))), "scythe: a wild wolf is not");
+    }
+
+    /** A wolf tamed by {@code owner} (by id: the fake players are not in the world). */
+    static net.minecraft.world.entity.animal.wolf.Wolf dog(GameTestHelper h, ServerPlayer owner, int x) {
+        net.minecraft.world.entity.animal.wolf.Wolf w = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.WOLF, new BlockPos(x, 1, 1));
+        w.setTame(true, false);
+        w.setOwnerReference(net.minecraft.world.entity.EntityReference.of(owner.getUUID()));
+        return w;
     }
 
     /** A Portal Pedestal starts on Team use: owner and team walk through, a stranger does not. */

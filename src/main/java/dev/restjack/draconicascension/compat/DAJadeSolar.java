@@ -70,9 +70,9 @@ final class DAJadeSolar {
             tooltip.add(StatusBox.paint(Component.translatable(S + "state." + SolarLogic.STATUS_KEYS[st]), SolarLogic.statusState(st)));
             tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             tooltip.add(Component.translatable(S + "output", NumberFormat.shortNum(t.getLongOr("out", 0))).withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.translatable(S + "comparator", t.getIntOr("cmp", 0)).withStyle(ChatFormatting.GRAY));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
-            tooltip.add(Component.translatable(S + "comparator", t.getIntOr("cmp", 0)).withStyle(ChatFormatting.GRAY));
         }
 
         @Override

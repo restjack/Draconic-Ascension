@@ -132,8 +132,8 @@ public class RiftJade implements IWailaPlugin {
             if (f.isEmpty()) return;
             // Jade's generic energy bar reads the FE capability ("0 FE / 8.19k FE"); Rift shows its own OP lines instead
             tooltip.remove(snownee.jade.api.JadeIds.UNIVERSAL_ENERGY_STORAGE);
-            if (f.contains("ch")) tooltip.add(Component.literal(JadeText.fit(f.getStringOr("ch", ""), JadeText.MAX_CHARS)).withColor(f.getIntOr("col", 0xA850FF)));
-            else tooltip.add(Component.translatable(S + "no_channel").withStyle(ChatFormatting.GRAY));
+            if (f.contains("ch")) tooltip.add(JadeLines.channel(Component.literal(JadeText.fit(f.getStringOr("ch", ""), JadeText.MAX_CHARS)), f.getIntOr("col", -1)));
+            else tooltip.add(JadeLines.noChannel(S + "no_channel"));
             // the HUD's wording for "forbidden" is too wide for a Jade row: Jade has its own shorter one
             String st = f.getStringOr("st", "no_channel");
             // the screen's status colours and icon (#101, #102)
@@ -149,8 +149,6 @@ public class RiftJade implements IWailaPlugin {
             }
             if (f.contains("m") && f.getLongOr("m", 0) > 0)
                 tooltip.add(Component.translatable(P + "buffer", s(f.getLongOr("e", 0)), s(f.getLongOr("m", 0))).withStyle(ChatFormatting.GOLD));
-            Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(f.getIntOr("rs", 0)));
-            if (rs != null) tooltip.add(rs);
             if (f.getBooleanOr("al", false)) tooltip.add(Component.translatable("hud.draconicascension.rift.alarm").withStyle(ChatFormatting.RED));
             if (f.getBooleanOr("void", false)) {
                 long cap = f.getLongOr("vcap", 0);
@@ -160,6 +158,9 @@ public class RiftJade implements IWailaPlugin {
                 if (accessor.showDetails()) tooltip.add(Component.translatable(S + "void.total", s(f.getLongOr("vtotal", 0))).withStyle(ChatFormatting.DARK_GRAY));
             }
             if (f.getIntOr("surge", 0) > 0) tooltip.add(Component.translatable(S + "surge.on", NumberFormat.duration(f.getIntOr("surge", 0))).withStyle(ChatFormatting.GREEN));
+            // redstone last before the details (docs/ui/JADE.md, #162)
+            Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(f.getIntOr("rs", 0)));
+            if (rs != null) tooltip.add(rs);
             if (accessor.showDetails()) {
                 if (f.contains("ch")) {
                     tooltip.add(Component.translatable(P + "channel", s(f.getLongOr("cin", 0)), s(f.getLongOr("cout", 0))).withStyle(ChatFormatting.DARK_GRAY));

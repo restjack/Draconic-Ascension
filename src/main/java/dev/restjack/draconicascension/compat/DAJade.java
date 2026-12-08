@@ -114,10 +114,11 @@ public class DAJade implements IWailaPlugin {
                     TileFusionConductor.trim(TileFusionConductor.energyFactor(tier))).withStyle(ChatFormatting.DARK_PURPLE));
             if (!f.getBooleanOr("power", true))
                 tooltip.add(Component.translatable("jade.draconicascension.fusion_conductor.injectors_off").withStyle(ChatFormatting.DARK_PURPLE));
-            Component rs = RedstoneButton.jadeLine(RedstoneControl.CONDUCTOR.mode(f.getIntOr("rs", 0)));
-            if (rs != null) tooltip.add(rs);
             if (f.contains("lock")) tooltip.add(Component.translatable("jade.draconicascension.fusion_conductor.lock", BuiltInRegistries.ITEM.getValue(
                     Identifier.parse(f.getStringOr("lock", "minecraft:air"))).getDefaultInstance().getHoverName()).withStyle(ChatFormatting.LIGHT_PURPLE));
+            // redstone after the key values and modes (docs/ui/JADE.md, #162)
+            Component rs = RedstoneButton.jadeLine(RedstoneControl.CONDUCTOR.mode(f.getIntOr("rs", 0)));
+            if (rs != null) tooltip.add(rs);
             if (accessor.showDetails()) {
                 tooltip.add(Component.translatable("jade.draconicascension.fusion_conductor.crafts", NumberFormat.shortNum(f.getLongOr("crafts", 0))).withStyle(ChatFormatting.DARK_GRAY));
                 Component owner = JadeLines.ownerDetail(true, f.getStringOr("owner", ""));

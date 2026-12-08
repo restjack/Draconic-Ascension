@@ -104,7 +104,10 @@ final class DAJadeGadgets {
             t.putString("size", MagnetLogic.size(mg.radius()));
             t.putLong("vol", mg.volume());
             t.putLong("upkeep", mg.upkeep());
-            if (mg.channel() != null) RiftApi.channels().view(mg.channel()).ifPresent(v -> t.putString("chan", v.name()));
+            if (mg.channel() != null) RiftApi.channels().view(mg.channel()).ifPresent(v -> {
+                t.putString("chan", v.name());
+                t.putInt("col", v.color()); // #162: the channel line in the channel's colour
+            });
             t.putBoolean("haschan", mg.channel() != null);
             t.putInt("rs", mg.redstone());
             data.put("da_magnet", t);
@@ -128,14 +131,15 @@ final class DAJadeGadgets {
             tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             tooltip.add(Component.translatable("jade.draconicascension.rift_magnet.store", t.getIntOr("used", 0), MagnetTile.SLOTS).withStyle(ChatFormatting.GRAY));
             tooltip.add(JadeLines.xp(t.getIntOr("xp", 0), t.getIntOr("xpmax", 0)));
+            if (accessor.showDetails() || t.getBooleanOr("haschan", false))
+                tooltip.add(t.getBooleanOr("haschan", false)
+                        ? JadeLines.channel(Component.translatable("jade.draconicascension.rift_magnet.channel", JadeText.fit(t.getStringOr("chan", "?"), JadeText.NAME_CHARS)), t.getIntOr("col", -1))
+                        : Component.translatable("jade.draconicascension.rift_magnet.cable").withStyle(ChatFormatting.DARK_GRAY));
+            // channel before redstone (docs/ui/JADE.md, #162)
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
             if (accessor.showDetails())
                 tooltip.add(Component.translatable("jade.draconicascension.rift_magnet.box", t.getStringOr("size", "?"), op(t.getLongOr("upkeep", 0))).withStyle(ChatFormatting.GRAY));
-            if (accessor.showDetails() || t.getBooleanOr("haschan", false))
-                tooltip.add(t.getBooleanOr("haschan", false)
-                        ? Component.translatable("jade.draconicascension.rift_magnet.channel", JadeText.fit(t.getStringOr("chan", "?"), JadeText.NAME_CHARS)).withStyle(ChatFormatting.LIGHT_PURPLE)
-                        : Component.translatable("jade.draconicascension.rift_magnet.cable").withStyle(ChatFormatting.DARK_GRAY));
         }
 
         @Override

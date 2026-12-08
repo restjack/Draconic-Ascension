@@ -884,6 +884,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         o.addProperty("paid", upkeepPaid);
         o.addProperty("upk", upkeepNow);
         o.addProperty("ch", channel == null ? "" : RiftApi.channels().view(channel).map(RiftApi.ChannelView::name).orElse("?"));
+        if (channel != null) RiftApi.channels().view(channel).ifPresent(v -> o.addProperty("col", v.color())); // #162: Jade shows the channel in its colour
         o.addProperty("owner", ownerName);
         o.addProperty("name", name);
         return o;

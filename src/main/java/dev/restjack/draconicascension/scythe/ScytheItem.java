@@ -190,11 +190,15 @@ public class ScytheItem extends ModularSword {
     /**
      * #161: is {@code e} on the swinging player's team? Vanilla's check (scoreboard teams) or, for a player, the shared
      * team check ({@link TeamAccess#who}: FTB Teams, scoreboard team, /rift party).
+     * #162: a tamed pet counts when its owner is the swinger or on the swinger's team, so a team mate's dog is spared
+     * even with "spare pets" off.
      */
     public static boolean ally(Player player, LivingEntity e) {
         if (player.isAlliedTo(e)) return true;
-        return e instanceof Player other && player.level() instanceof ServerLevel level
-                && TeamAccess.who(level.getServer(), player.getUUID(), other.getUUID()).member();
+        java.util.UUID other = e instanceof Player p ? p.getUUID()
+                : e instanceof OwnableEntity o && o.getOwnerReference() != null ? o.getOwnerReference().getUUID() : null;
+        return other != null && player.level() instanceof ServerLevel level
+                && TeamAccess.who(level.getServer(), player.getUUID(), other).member();
     }
 
     /** Facts about one nearby living thing, for {@link ScytheMath#mayHit}. */

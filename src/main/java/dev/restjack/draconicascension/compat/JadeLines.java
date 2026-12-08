@@ -41,6 +41,10 @@ public final class JadeLines {
     public static final ChatFormatting DETAIL_COLOUR = ChatFormatting.DARK_GRAY;
     /** XP tank: green. */
     public static final ChatFormatting XP_COLOUR = ChatFormatting.GREEN;
+    /** A channel line whose colour is not known (old server data): the Rift's violet, the first channel colour. */
+    public static final int CHANNEL_FALLBACK = 0xA850FF;
+    /** "No channel": grey, like other "nothing here" lines. */
+    public static final ChatFormatting NO_CHANNEL_COLOUR = ChatFormatting.GRAY;
 
     /** "Stored: 1.23M / 4M OP (31%)", gold. */
     public static MutableComponent stored(long stored, long max) {
@@ -71,6 +75,20 @@ public final class JadeLines {
     public static MutableComponent xp(long xp, long tank) {
         return Component.translatable(XP, NumberFormat.shortNum(xp), NumberFormat.shortNum(tank), NumberFormat.shortNum(XpMath.wholeLevels(xp)))
                 .withStyle(XP_COLOUR);
+    }
+
+    /**
+     * A Rift channel line in the channel's own colour (#162), the same colour as its sigil in the channel list, so a
+     * channel looks the same on every block (Rift Crystal, Rift Meter, Rift Charger, Rift Magnet). {@code rgb} below 0
+     * (not sent) uses {@link #CHANNEL_FALLBACK}. Detail lines that name a channel stay dark grey like other details.
+     */
+    public static MutableComponent channel(MutableComponent line, int rgb) {
+        return line.withColor(rgb < 0 ? CHANNEL_FALLBACK : rgb & 0xFFFFFF);
+    }
+
+    /** "No channel" (the block's own key), grey (#162). */
+    public static MutableComponent noChannel(String key) {
+        return Component.translatable(key).withStyle(NO_CHANNEL_COLOUR);
     }
 
     /**

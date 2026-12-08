@@ -36,6 +36,7 @@ why.
 |---|---|---|---|---|
 | Portal opens (pedestal or tablet, both ends) | `PedestalPortalTile.opened` | `block.respawn_anchor.charge` | 0.6 / 0.8 | once per portal (new in #140; portals were silent) |
 | Portal closes | `PedestalPortalTile.closing` | `block.respawn_anchor.deplete` | 0.5 / 0.8 | once per portal (new in #140) |
+| Pedestal or tablet trip (whoosh) | `PedestalTravel.send` via `UiSounds.whoosh` | `entity.player.teleport` | 0.4 / 1.2, players; where you leave and where you land | once per traveller per 1 s (`UiSounds.TRAVEL_GAP_TICKS`, `UiSounds.Gaps`); new in #162, trips were silent |
 | Rift Vault lid opens (first viewer) | `VaultTile.viewerOpened` | `rift_vault.open` (ender chest open) + `rift_vault.whoosh` (enderman teleport) | 0.5 / 0.75 and 0.25 / 0.6 | once per opening, not per viewer |
 | Rift Vault lid closes (last viewer) | `VaultTile.viewerClosed` | `rift_vault.close` (ender chest close) + `rift_vault.chime` (amethyst chime) | 0.5 / 0.7 and 0.4 / 0.6 | once |
 | Rift Vault locked to you | `VaultTile.open` | `block.chest.locked` | 1 / 1 | once per try (vanilla's own locked chest) |
@@ -52,7 +53,11 @@ why.
 | Guardian respawn ritual starts | `GuardianRespawn.tryStart` | `block.end_portal.spawn` | 4 / 0.8, hostile | once (4 = heard to 64 blocks, on purpose) |
 | Chaos Guardian returns | `GuardianRespawn` | `entity.wither.spawn` | 4 / 0.6, hostile | once |
 | Crystal Weave link / unlink | `WeaveTile` | `block.amethyst_block.chime` / `hit` | 0.5 / 1.4 | once per link (Weave rework: not changed here) |
-| Shared sounds | `UiSounds` | click and bell | see above | see above |
+| Shared sounds | `UiSounds` | click, bell and teleport whoosh | see above | see above |
+
+Guardian sounds stay local (#162): vanilla plays the Wither's spawn and the dragon's death to every player (a global
+event), but Chaos Islands share the End with other players, so a global sound would reach people who have nothing
+to do with the fight. At 4 they carry 64 blocks, which covers the island and the people at the ritual.
 
 ## Block sounds (break, place, step)
 
@@ -75,3 +80,5 @@ Vanilla sound types on the blocks; not changed here.
 5. Clicks on the newly clicking parts (tablet and pedestal pages, radial wheels, Light shape, Rift Vault search
    clear): one click per action, no double click.
 6. Guardian ritual sounds at 4 (64 blocks): fine for a once-a-fight event?
+7. Pedestal and tablet trips (#162): the soft whoosh where you leave and where you land; one whoosh, not two, when a
+   pet or leashed mob comes along; a quick hop straight back stays quiet for a second.

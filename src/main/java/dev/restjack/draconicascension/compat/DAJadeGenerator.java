@@ -72,8 +72,6 @@ final class DAJadeGenerator {
             tooltip.add(Component.translatable("jade.draconicascension.compact_generator.rate", NumberFormat.shortNum(t.getLongOr("r", 0)),
                     Component.translatable("screen.draconicascension.compact_generator.mode." + GeneratorLogic.MODE_KEYS[mode])).withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("screen.draconicascension.compact_generator.fuel_left", NumberFormat.duration(t.getLongOr("left", 0))).withStyle(ChatFormatting.GRAY));
-            Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
-            if (rs != null) tooltip.add(rs);
             if (t.contains("mb")) {
                 Identifier id = Identifier.tryParse(t.getStringOr("fluid", ""));
                 var f = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getValue(id);
@@ -82,6 +80,9 @@ final class DAJadeGenerator {
                 tooltip.add(Component.translatable("jade.draconicascension.compact_generator.tank", name, NumberFormat.shortNum(t.getIntOr("mb", 0)),
                         NumberFormat.shortNum(t.getIntOr("cap", 0))).withStyle(ChatFormatting.AQUA));
             }
+            // redstone after the key values (docs/ui/JADE.md, #162)
+            Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
+            if (rs != null) tooltip.add(rs);
         }
 
         @Override
