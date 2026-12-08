@@ -62,7 +62,8 @@ public final class ConfigMove {
 
     /**
      * Every config file DA had before #134. Lines stay forever: a server that skips versions still has these files.
-     * The Crystal Weave file ({@code draconicascension-weave.toml}) and the start-up file stay as they are.
+     * The start-up file stays as it is. The Crystal Weave file joined the server file later (#80): its {@code [weave]}
+     * section keeps its path.
      */
     public static final List<OldFile> OLD_FILES = List.of(
             new OldFile("draconicascension-gadgets.toml", Target.COMMON, ""),
@@ -82,7 +83,8 @@ public final class ConfigMove {
             new OldFile("draconicascension-grinder.toml", Target.SERVER, ""),
             new OldFile("draconicascension-vault.toml", Target.SERVER, ""),
             new OldFile("draconicascension-vault-client.toml", Target.CLIENT, ""),
-            new OldFile("draconicascension-pictures-client.toml", Target.CLIENT, ""));
+            new OldFile("draconicascension-pictures-client.toml", Target.CLIENT, ""),
+            new OldFile("draconicascension-weave.toml", Target.SERVER, ""));
 
     /**
      * A key or section renamed inside a new file (#165): {@code from} (a path prefix) is now {@code to}. Applied to the

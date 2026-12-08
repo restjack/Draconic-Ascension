@@ -30,6 +30,7 @@ public final class ConfigMoveGameTests {
                 new DAGameTests.Test("config_move_pack_defaults", DAGameTests.AIR_5x4x5, 20, ConfigMoveGameTests::packDefaults),
                 new DAGameTests.Test("config_move_world_overrides", DAGameTests.AIR_5x4x5, 20, ConfigMoveGameTests::worldOverrides),
                 new DAGameTests.Test("config_move_renamed_keys", DAGameTests.AIR_5x4x5, 20, ConfigMoveGameTests::renamedKeys),
+                new DAGameTests.Test("config_move_weave_world", DAGameTests.AIR_5x4x5, 20, ConfigMoveGameTests::weaveWorld),
                 new DAGameTests.Test("config_world_edit_saves_to_world", DAGameTests.AIR_5x4x5, 20, ConfigMoveGameTests::worldEditSavesToWorld));
     }
 
@@ -54,6 +55,8 @@ public final class ConfigMoveGameTests {
             set(dir, "draconicascension-drake-gear.toml", List.of("pickaxe", "miningSpeed"), 11.5);
             set(dir, "draconicascension-gadgets.toml", List.of("wardCrystal", "allowOxygen"), false);
             set(dir, "draconicascension-rift-charging.toml", List.of("riftCharging", "feeModel"), "FLAT");
+            set(dir, "draconicascension-weave.toml", List.of("weave", "wyvern", "range"), 40);
+            set(dir, "draconicascension-weave.toml", List.of("weave", "clockLimit"), 6);
 
             // every old value, by new path and target
             List<String> problems = new ArrayList<>();
@@ -95,6 +98,10 @@ public final class ConfigMoveGameTests {
             helper.assertValueEqual(((Number) server.get(List.of("drakeGear", "pickaxe", "miningSpeed"))).doubleValue(), 11.5, "drake pickaxe");
             helper.assertValueEqual(String.valueOf(server.<Object>get(List.of("riftCharging", "feeModel"))), "FLAT", "charger fee model");
             helper.assertValueEqual(server.<Object>get(List.of("guardianRespawn", "cooldownHours")) != null, true, "guardian section");
+            // #80: the Crystal Weave file joined the server file, [weave] at the same path
+            helper.assertValueEqual(((Number) server.get(List.of("weave", "wyvern", "range"))).intValue(), 40, "weave range");
+            helper.assertValueEqual(((Number) server.get(List.of("weave", "clockLimit"))).intValue(), 6, "weave clock guard");
+            helper.assertValueEqual(((Number) server.get(List.of("weave", "chaotic", "colours"))).intValue(), 16, "weave default kept");
             helper.assertValueEqual(String.valueOf(client.<Object>get(List.of("riftVault", "sortOrder"))), "count_desc", "vault sort");
             helper.assertValueEqual(client.<List<?>>get(List.of("riftVault", "recentSearches")), List.of("diamond", "ingot"), "recent searches");
             helper.assertValueEqual(((Number) client.get(List.of("pictures", "width"))).intValue(), 256, "picture width");
@@ -154,6 +161,39 @@ public final class ConfigMoveGameTests {
             helper.assertValueEqual(((Number) world.get(List.of("sensor", "wardMaxChunks"))).intValue(), 7, "world file value");
             helper.assertTrue(world.get(List.of("riftVault")) != null, "world file is missing the other sections");
             helper.assertTrue(Files.exists(dir.resolve("draconicascension-sensor.toml" + ConfigMove.MOVED)), "old world file not renamed");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } finally {
+            delete(dir);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #80: a world that had its own Crystal Weave file ({@code serverconfig/draconicascension-weave.toml}) keeps its
+     * values: they go into the world's server file and into the loaded values, and the Weave reads them.
+     */
+    static void weaveWorld(GameTestHelper helper) {
+        Path dir = temp();
+        try {
+            copyFixture("draconicascension-weave.toml", dir);
+            set(dir, "draconicascension-weave.toml", List.of("weave", "drake", "links"), 5);
+            CommentedConfig live = CommentedConfig.inMemory();
+            ConfigFiles.SERVER.correct(live);
+            ConfigMove.Result r = ConfigFiles.moveWorld(dir, live, ConfigFiles.SERVER);
+            helper.assertTrue(r.moved() && r.files().contains("draconicascension-weave.toml"), "the Weave file did not move");
+            helper.assertValueEqual(((Number) live.get(List.of("weave", "drake", "links"))).intValue(), 5, "loaded value");
+            CommentedConfig world = ConfigMove.readToml(dir.resolve(ConfigMove.Target.SERVER.file));
+            helper.assertValueEqual(((Number) world.get(List.of("weave", "drake", "links"))).intValue(), 5, "world file value");
+            helper.assertTrue(Files.exists(dir.resolve("draconicascension-weave.toml" + ConfigMove.MOVED)), "old Weave file not renamed");
+            // the spec knows every old Weave value at its old path
+            for (var e : ConfigMove.leaves(ConfigMove.readToml(dir.resolve("draconicascension-weave.toml" + ConfigMove.MOVED))).entrySet())
+                helper.assertTrue(ConfigFiles.SERVER.getSpec().get(e.getKey()) instanceof ModConfigSpec.ValueSpec, "unknown Weave key " + e.getKey());
+            // the running server reads the Weave's numbers from the server file
+            helper.assertTrue(ConfigFiles.SERVER.isLoaded(), "server file not loaded");
+            helper.assertValueEqual(dev.restjack.draconicascension.weave.WeaveConfig.tuning().links()[0],
+                    ((Number) ConfigMove.readToml(ConfigFiles.serverConfig().getFullPath()).get(List.of("weave", "drake", "links"))).intValue(),
+                    "WeaveConfig.tuning() reads the server file");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         } finally {

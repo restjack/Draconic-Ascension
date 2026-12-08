@@ -5022,8 +5022,6 @@
   "draconicascension.configuration.remoteRange": "Remote range",
   "draconicascension.configuration.clockLimit": "Clock guard (changes per second)",
   "draconicascension.configuration.colours": "Colours",
-  "draconicascension.configuration.section.draconicascension.weave.toml": "Crystal Weave",
-  "draconicascension.configuration.section.draconicascension.weave.toml.title": "Draconic Ascension: Crystal Weave",
   "draconicascension.configuration.features.crystalWeave": "Crystal Weave",
   "draconicascension.configuration.features.crystalWeave.tooltip.warning": "Recipes change after /reload (or rejoining a single-player world).",
   "config.jade.plugin_draconicascension.weave_crystal": "Crystal Weave",

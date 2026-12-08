@@ -52,8 +52,8 @@ why.
 | Scythe sweep | `ScytheItem` | `entity.player.attack.sweep` | 1 / 0.8, players | once per swing (vanilla attack cooldown) |
 | Guardian respawn ritual starts | `GuardianRespawn.tryStart` | `block.end_portal.spawn` | 4 / 0.8, hostile | once (4 = heard to 64 blocks, on purpose) |
 | Chaos Guardian returns | `GuardianRespawn` | `entity.wither.spawn` | 4 / 0.6, hostile | once |
-| Crystal Weave link / unlink | `WeaveTile` | `block.amethyst_block.chime` / `hit` | 0.5 / 1.4 | once per link (Weave rework: not changed here) |
-| Shared sounds | `UiSounds` | click, bell and teleport whoosh | see above | see above |
+| Crystal Weave link, wireless card in / unlink | `WeaveTile` via `UiSounds.weave` | `block.amethyst_block.chime` / `hit` | 0.5 / 1.4, at the crystal clicked first | once per link or card; at most every 0.5 s per crystal (`UiSounds.WEAVE_GAP_TICKS`, #80): a held right-click with the binder was a chime every 4 ticks |
+| Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 
 Guardian sounds stay local (#162): vanilla plays the Wither's spawn and the dragon's death to every player (a global
 event), but Chaos Islands share the End with other players, so a global sound would reach people who have nothing
@@ -82,3 +82,6 @@ Vanilla sound types on the blocks; not changed here.
 6. Guardian ritual sounds at 4 (64 blocks): fine for a once-a-fight event?
 7. Pedestal and tablet trips (#162): the soft whoosh where you leave and where you land; one whoosh, not two, when a
    pet or leashed mob comes along; a quick hop straight back stays quiet for a second.
+8. Crystal Weave (#80): the chime when a link or a wireless card goes in, the hit when a link comes out, at 0.5:
+   soft next to a busy redstone build, still heard? Holding right-click with the binder gives one sound, not a
+   stream.

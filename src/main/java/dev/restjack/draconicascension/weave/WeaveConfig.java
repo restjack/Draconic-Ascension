@@ -1,16 +1,20 @@
 package dev.restjack.draconicascension.weave;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * config/draconicascension-weave.toml (#80): the Crystal Weave's tier numbers and the clock guard. SERVER config, so
- * tooltips and screens show the server's numbers; read once per load into {@link #tuning()}.
+ * The {@code [weave]} section of config/draconicascension-server.toml (#80): the Crystal Weave's tier numbers and the
+ * clock guard. SERVER config, so tooltips and screens show the server's numbers; read once per load into
+ * {@link #tuning()}. It had a file of its own ({@code draconicascension-weave.toml}) until #80 joined it to the server
+ * file (#134); {@code ConfigMove} moves an old file's values in once, at the same paths.
  */
 public final class WeaveConfig {
     private WeaveConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     private static final ModConfigSpec.IntValue[] COLOURS = new ModConfigSpec.IntValue[4],
             REMOTES = new ModConfigSpec.IntValue[4], LINKS = new ModConfigSpec.IntValue[4], RANGE = new ModConfigSpec.IntValue[4],
             REMOTE_RANGE = new ModConfigSpec.IntValue[4];
@@ -18,7 +22,7 @@ public final class WeaveConfig {
 
     static {
         WeaveLogic.Tuning d = WeaveLogic.DEFAULT;
-        B.comment("Crystal Weave: Weave Relays and Weave I/Os carry redstone channels between crystals.", dev.restjack.draconicascension.ConfigFiles.LIVE,
+        B.comment("Crystal Weave: Weave Relays and Weave I/Os carry redstone channels between crystals.", ConfigFiles.LIVE,
                 "The tier limits are checked when a link is made, a card is put in or a colour is picked: what is already set up stays.").push("weave");
         for (int t = 0; t < 4; t++) {
             B.push(WeaveLogic.TIER_NAMES[t]);
@@ -36,8 +40,6 @@ public final class WeaveConfig {
         B.pop();
     }
 
-    public static final ModConfigSpec SPEC = B.build();
-
     private static volatile WeaveLogic.Tuning tuning = WeaveLogic.DEFAULT;
 
     public static WeaveLogic.Tuning tuning() {
@@ -45,11 +47,11 @@ public final class WeaveConfig {
     }
 
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() == SPEC && SPEC.isLoaded()) tuning = read();
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) tuning = read();
     }
 
     static void onUnload(ModConfigEvent.Unloading e) {
-        if (e.getConfig().getSpec() == SPEC) tuning = WeaveLogic.DEFAULT;
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = WeaveLogic.DEFAULT;
     }
 
     private static WeaveLogic.Tuning read() {

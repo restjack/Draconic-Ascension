@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * #134: every class that adds to a shared config builder is loaded by {@link ConfigFiles} before that file is built
  * (a class missing there would add its options after the build, and they would never load), and no config class builds
- * a file of its own any more (except the Crystal Weave and start-up files).
+ * a file of its own any more (except the start-up file; the Crystal Weave joined the server file in #80).
  */
 class ConfigFilesTest {
     private static final Path SRC = Path.of("src/main/java");
@@ -41,7 +41,7 @@ class ConfigFilesTest {
                     String list = files.substring(start, end);
                     if (!list.matches("(?s).*\\b" + name + "\\.class.*")) missing.add(name + " (" + type + ")");
                 }
-                if (text.contains("new ModConfigSpec.Builder()") && !name.equals("WeaveConfig") && !name.equals("Installer"))
+                if (text.contains("new ModConfigSpec.Builder()") && !name.equals("Installer"))
                     ownSpec.add(name);
             }
         }

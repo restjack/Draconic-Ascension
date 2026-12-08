@@ -1,0 +1,96 @@
+#Crystal Weave: Weave Relays and Weave I/Os carry redstone channels between crystals.
+#Changes apply when the file is saved, also while the game runs, unless an option says otherwise.
+#The tier limits are checked when a link is made, a card is put in or a colour is picked: what is already set up stays.
+[weave]
+	#Clock guard: an Out card whose output would change more than this many times in one second is held until the next second (0 = off).
+	# Default: 10
+	# Range: 0 ~ 20
+	clockLimit = 10
+
+	[weave.drake]
+		#Channel colours this tier can use (in the fixed colour order: red, blue, green, yellow, ...).
+		# Default: 4
+		# Range: 1 ~ 16
+		colours = 4
+		#Wireless Weave Cards a Weave I/O holds (each reads one block further away).
+		# Default: 2
+		# Range: 0 ~ 32
+		wirelessCards = 2
+		#Links to other Weave crystals.
+		# Default: 2
+		# Range: 1 ~ 32
+		links = 2
+		#Longest link to another Weave crystal, in blocks (the shorter range of the two ends counts).
+		# Default: 16
+		# Range: 4 ~ 256
+		range = 16
+		#Farthest block a wireless card in the I/O can read, in blocks.
+		# Default: 8
+		# Range: 1 ~ 64
+		remoteRange = 8
+
+	[weave.wyvern]
+		#Channel colours this tier can use (in the fixed colour order: red, blue, green, yellow, ...).
+		# Default: 8
+		# Range: 1 ~ 16
+		colours = 8
+		#Wireless Weave Cards a Weave I/O holds (each reads one block further away).
+		# Default: 4
+		# Range: 0 ~ 32
+		wirelessCards = 4
+		#Links to other Weave crystals.
+		# Default: 4
+		# Range: 1 ~ 32
+		links = 4
+		#Longest link to another Weave crystal, in blocks (the shorter range of the two ends counts).
+		# Default: 32
+		# Range: 4 ~ 256
+		range = 32
+		#Farthest block a wireless card in the I/O can read, in blocks.
+		# Default: 12
+		# Range: 1 ~ 64
+		remoteRange = 12
+
+	[weave.draconic]
+		#Channel colours this tier can use (in the fixed colour order: red, blue, green, yellow, ...).
+		# Default: 16
+		# Range: 1 ~ 16
+		colours = 16
+		#Wireless Weave Cards a Weave I/O holds (each reads one block further away).
+		# Default: 8
+		# Range: 0 ~ 32
+		wirelessCards = 8
+		#Links to other Weave crystals.
+		# Default: 8
+		# Range: 1 ~ 32
+		links = 8
+		#Longest link to another Weave crystal, in blocks (the shorter range of the two ends counts).
+		# Default: 64
+		# Range: 4 ~ 256
+		range = 64
+		#Farthest block a wireless card in the I/O can read, in blocks.
+		# Default: 16
+		# Range: 1 ~ 64
+		remoteRange = 16
+
+	[weave.chaotic]
+		#Channel colours this tier can use (in the fixed colour order: red, blue, green, yellow, ...).
+		# Default: 16
+		# Range: 1 ~ 16
+		colours = 16
+		#Wireless Weave Cards a Weave I/O holds (each reads one block further away).
+		# Default: 16
+		# Range: 0 ~ 32
+		wirelessCards = 16
+		#Links to other Weave crystals.
+		# Default: 16
+		# Range: 1 ~ 32
+		links = 16
+		#Longest link to another Weave crystal, in blocks (the shorter range of the two ends counts).
+		# Default: 128
+		# Range: 4 ~ 256
+		range = 128
+		#Farthest block a wireless card in the I/O can read, in blocks.
+		# Default: 24
+		# Range: 1 ~ 64
+		remoteRange = 24

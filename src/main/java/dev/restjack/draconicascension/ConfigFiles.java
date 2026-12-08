@@ -23,8 +23,8 @@ import java.util.Map;
  * DA's config files (#134): one common, one server and one client file instead of one file per feature. Every
  * feature keeps its own top-level section. Old per-feature files are moved in once ({@link ConfigMove}).
  * <p>
- * The Crystal Weave file stays on its own for now (the Weave is being reworked), and so does the start-up file
- * ({@link Installer}, read before anything else).
+ * The start-up file stays on its own ({@link Installer}, read before anything else). The Crystal Weave joined the
+ * server file in #80.
  * <p>
  * Layout rules for every section: the section is named after the block or item (camelCase of its shown name); its
  * comment says what the feature is, then {@link #LIVE}; an option that needs a restart is marked {@code .worldRestart()}
@@ -60,6 +60,7 @@ public final class ConfigFiles {
             dev.restjack.draconicascension.grinder.GrinderConfig.class,
             dev.restjack.draconicascension.celestial.CelestialConfig.class,
             dev.restjack.draconicascension.sensor.SensorConfig.class,
+            dev.restjack.draconicascension.weave.WeaveConfig.class,
             dev.restjack.draconicascension.drakegear.DrakeConfig.class,
             dev.restjack.draconicascension.scythe.ScytheConfig.class,
             dev.restjack.draconicascension.soulbound.Soulbound.class,
