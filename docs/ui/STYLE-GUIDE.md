@@ -431,7 +431,7 @@ did not change). Code: `SavedSettings` in the `ui` package (the line, and the pa
 | Crystal Catalyst | yes, since #106 | redstone mode |
 | Fusion Conductor | yes, since #106 | power injectors, auto-craft, push output, redstone, recipe lock (Brandon's Core way, with its OP) |
 | Core Monitor | **no** (open) | a screen of up to 4x4 panels, and its link lets the holder change the core's limits: needs the owner |
-| Rift Terminal, Chaos Crux, Chaos Feeder | no settings | OP only, as before |
+| Vault Terminal, Chaos Crux, Chaos Planter Feeder | no settings | OP only, as before |
 | Trophy Pedestal | no | its item drops; spin on / off and the owner stay with the block (#127) |
 
 ### Jade (#105)
@@ -455,11 +455,11 @@ Jade says what the block's screen says, in a short line (about 45 characters, `J
 | Today | New name | Issue | State |
 |---|---|---|---|
 | Drake / Wyvern / Draconic / Chaotic Advanced Dislocator Pedestal | Drake / ... **Portal Pedestal** | #124 | done (#124) |
-| Rift Terminal | **Vault Terminal** | #119 | decided |
+| Rift Terminal | **Vault Terminal** | #119 | done (#119) |
 | Rift Tablet | **Vault Tablet** | #130 | decided |
 | Crystal Catalyst | **Crystal Network Monitor** | #113 | decided ("for now") |
 | Draconic Sensor (family name) | **Sensor** (family); tiers stay Drake / Wyvern / Draconic / Chaotic Sensor | #118 | done (#118) |
-| Chaos Feeder | **Chaos Planter Feeder** | #119 | decided |
+| Chaos Feeder | **Chaos Planter Feeder** | #119 | done (#119) |
 | Creative Rift Void Crystal | **Creative Rift Crystal** in Void mode (merge) | #128 | decided |
 | Dislocator Tablet / Draconic Tablet (two names before) | **Portal Tablet** | #124 | done (#124) |
 | Rift Meter | merges into the Core Monitor (one Monitor block) | #107 | decided |
@@ -484,7 +484,7 @@ nights", "Night output", "Still to come tonight", "Noon output (Drake)" (#112); 
 | Private | Personal | 0 (only in key names) |
 | OP/s, RF, FE | OP/t, OP | 1, 1, 2 |
 | Capacitor (as a slot label) | Battery / Upgrade | 10 uses of "Capacitor": check which are labels |
-| Crystal Catalyst, Rift Terminal, Rift Tablet, Advanced Dislocator Pedestal, Chaos Feeder, Draconic Sensor (family) | the new names above | 6, 1, 18, 0 (#124, checked by `PedestalFilesTest`), 6, 7 |
+| Crystal Catalyst, Rift Terminal, Rift Tablet, Advanced Dislocator Pedestal, Chaos Feeder, Draconic Sensor (family) | the new names above (counts 2026-12-08) | 6, 0 (#119, checked by `LangKeysTest`), 20, 0 (#124, checked by `PedestalFilesTest`), 0 (#119, checked by `LangKeysTest`), 1 (the Draconic tier's own name, kept; #118) |
 
 A lang check test that fails on these words is optional in #143 and left out: it only makes sense once the renames land
 (Phase 4). The table above is its list.
