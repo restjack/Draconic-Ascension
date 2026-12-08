@@ -3,8 +3,9 @@ package dev.restjack.draconicascension.gadget;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * config/draconicascension-gadgets.toml (DA 1.4.0): Compact Energy Core, Rift Magnet and the Field Crystal's Oxygen and
- * Food toggles. Its own file so the Rift channel settings (draconicascension-common.toml) stay readable. Every number is a
+ * config/draconicascension-gadgets.toml (DA 1.4.0): Compact Energy Core, Rift Magnet, the Field Crystal's box limits and
+ * the Ward Crystal's Oxygen and Food toggles (#110). Its own file so the Rift channel settings
+ * (draconicascension-common.toml) stay readable. Every number is a
  * starting value owner may tune; changes apply when the file is saved, also while the server runs.
  */
 public final class GadgetConfig {
@@ -25,11 +26,13 @@ public final class GadgetConfig {
     public static final ModConfigSpec.IntValue MAGNET_THROW_TICKS, MAGNET_INTERVAL;
     public static final ModConfigSpec.BooleanValue MAGNET_CLAIMS;
 
-    // ------------------------------------------------------------------ Field Crystal Oxygen / Food (#64)
-    public static final ModConfigSpec.LongValue FIELD_OXYGEN_OP, FIELD_FOOD_OP;
-    public static final ModConfigSpec.IntValue FIELD_FOOD_BUFFER;
+    // ------------------------------------------------------------------ Field Crystal box limits
     public static final ModConfigSpec.IntValue[] FIELD_RADIUS = new ModConfigSpec.IntValue[4];
-    public static final ModConfigSpec.BooleanValue FIELD_OXYGEN, FIELD_FOOD;
+
+    // ------------------------------------------------------------------ Ward Crystal Oxygen / Food (#64; moved from the Field Crystal in #110)
+    public static final ModConfigSpec.LongValue WARD_OXYGEN_OP, WARD_FOOD_OP;
+    public static final ModConfigSpec.IntValue WARD_FOOD_BUFFER;
+    public static final ModConfigSpec.BooleanValue WARD_OXYGEN, WARD_FOOD;
 
     static {
         long[] cap = {64_000_000L, 1_000_000_000L, 16_000_000_000L}, rate = {512_000L, 4_000_000L, 32_000_000L};
@@ -62,18 +65,22 @@ public final class GadgetConfig {
         MAGNET_CLAIMS = B.comment("Rift Magnets leave items and XP alone in another team's FTB Chunks claim or active Ward Crystal area, and an unowned magnet in any claimed or warded chunk. Always enforced when true; there is no per-magnet switch.").define("respectClaims", true);
         B.pop();
 
-        B.comment("Field Crystal: box size limits, and the toggles (Oxygen keeps players' air full, Food feeds hungry players from food put into the crystal).").push("fieldCrystal");
-        FIELD_OXYGEN = B.comment("Allow the Oxygen toggle.").define("allowOxygen", true);
-        FIELD_OXYGEN_OP = B.comment("OP per tick for each player in the field who is out of air (under water, in a space dimension).")
-                .defineInRange("oxygenOpPerPlayerTick", 2_000L, 0L, 1_000_000_000L);
-        FIELD_FOOD = B.comment("Allow the Food toggle.").define("allowFood", true);
-        FIELD_FOOD_OP = B.comment("OP for every food point (half a drumstick) given to a player.").defineInRange("foodOpPerPoint", 20_000L, 0L, 1_000_000_000L);
-        FIELD_FOOD_BUFFER = B.comment("Food points a crystal stores, times the tier (Drake 1 .. Chaotic 4). 20 = a full hunger bar.")
-                .defineInRange("foodBufferPerTier", 640, 20, 1_000_000);
+        B.comment("Field Crystal: box size limits.").push("fieldCrystal");
         String[] fieldTiers = {"drake", "wyvern", "draconic", "chaotic"};
         for (int t = 0; t < 4; t++)
             FIELD_RADIUS[t] = B.comment("Largest box radius on each axis for the " + fieldTiers[t] + " Field Crystal (box width = 2 x radius + 1).")
                     .defineInRange(fieldTiers[t] + "MaxRadius", dev.restjack.draconicascension.fieldcrystal.FieldLogic.RADIUS_MAX[t], 1, 64);
+        B.pop();
+
+        B.comment("Ward Crystal: Oxygen keeps the air of players in warded chunks full, Food feeds hungry players there from food put",
+                "into the crystal. Both are paid per use from the ward's buffer (other ward settings: draconicascension-common.toml).").push("wardCrystal");
+        WARD_OXYGEN = B.comment("Allow the Oxygen toggle.").define("allowOxygen", true);
+        WARD_OXYGEN_OP = B.comment("OP per tick for each player in a warded chunk who is out of air (under water, in a space dimension).")
+                .defineInRange("oxygenOpPerPlayerTick", 2_000L, 0L, 1_000_000_000L);
+        WARD_FOOD = B.comment("Allow the Food toggle and the food store.").define("allowFood", true);
+        WARD_FOOD_OP = B.comment("OP for every food point (half a drumstick) given to a player.").defineInRange("foodOpPerPoint", 20_000L, 0L, 1_000_000_000L);
+        WARD_FOOD_BUFFER = B.comment("Food points a crystal stores, times the tier (Drake 1 .. Chaotic 4). 20 = a full hunger bar.")
+                .defineInRange("foodBufferPerTier", 640, 20, 1_000_000);
         B.pop();
     }
 
@@ -90,5 +97,11 @@ public final class GadgetConfig {
 
     public static boolean get(ModConfigSpec.BooleanValue v) {
         return SPEC.isLoaded() ? v.get() : v.getDefault();
+    }
+
+    /** The Ward Crystal's Oxygen and Food numbers (#110). */
+    public static dev.restjack.draconicascension.ward.WardLife.Tuning wardLife() {
+        return new dev.restjack.draconicascension.ward.WardLife.Tuning(get(WARD_OXYGEN), get(WARD_OXYGEN_OP), get(WARD_FOOD),
+                get(WARD_FOOD_OP), get(WARD_FOOD_BUFFER));
     }
 }

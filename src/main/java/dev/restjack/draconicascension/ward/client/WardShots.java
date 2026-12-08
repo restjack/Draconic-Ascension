@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.monitor.client.ScreenExport.Shot;
 import dev.restjack.draconicascension.ward.WardCrystals;
+import dev.restjack.draconicascension.ward.WardLife;
 import dev.restjack.draconicascension.ward.WardLogic;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -25,7 +26,7 @@ public final class WardShots {
     private WardShots() {}
 
     private static final String K = "screen.draconicascension.ward_crystal.";
-    private static final String[] TABS = {"map", "spawns", "rules", "stats", "power", "wards"};
+    private static final String[] TABS = {"map", "spawns", "rules", "stats", "power", "wards", "players"};
     private static final Class<?> VIEW = view();
     private static final BlockPos POS = new BlockPos(120, 64, -340);
     private static final int TIER = 2, VR = WardLogic.viewRadius(WardLogic.Tuning.DEFAULT.range()[TIER]), N = 2 * VR + 1;
@@ -159,7 +160,7 @@ public final class WardShots {
     }
 
     private static int opts() {
-        return WardLogic.DEFAULT_OPTS | WardLogic.SPAWNERS | WardLogic.TP_LEAVE | WardLogic.LOADING;
+        return WardLogic.DEFAULT_OPTS | WardLogic.SPAWNERS | WardLogic.TP_LEAVE | WardLogic.LOADING | WardLogic.OXYGEN | WardLogic.FOOD;
     }
 
     private static long draw() {
@@ -231,6 +232,18 @@ public final class WardShots {
         tu.addProperty("mult", TU.costMultiplier());
         tu.addProperty("overlap", TU.allowOverlap());
         o.add("tu", tu);
+        // #110 Players page: Oxygen and Food (same keys as WardCrystalTile.screenState)
+        WardLife.Tuning lt = WardLife.Tuning.DEFAULT;
+        JsonObject lf = new JsonObject();
+        lf.addProperty("oxyok", lt.oxygenAllowed());
+        lf.addProperty("foodok", lt.foodAllowed());
+        lf.addProperty("oxyop", lt.oxygenOp());
+        lf.addProperty("foodop", lt.foodOp());
+        lf.addProperty("foodp", 1_180);
+        lf.addProperty("foodmax", WardLife.foodCapacity(TIER, lt.foodPerTier()));
+        lf.addProperty("aired", 1);
+        lf.addProperty("fed", 6);
+        o.add("life", lf);
         JsonObject clip = new JsonObject();
         clip.addProperty("n", 25);
         clip.addProperty("t", 1);

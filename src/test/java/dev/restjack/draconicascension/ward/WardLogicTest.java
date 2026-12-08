@@ -170,10 +170,10 @@ class WardLogicTest {
         assertFalse(validOpt(-1));
         assertFalse(validOpt(-HOSTILE));
         assertFalse(validOpt(HOSTILE | PASSIVE));
-        assertFalse(validOpt(OV_HEAT << 1));
+        assertFalse(validOpt(LAST_OPT << 1));
         assertFalse(validOpt(1 << 30));
         assertFalse(validOpt(OV_HEAT + 1));
-        for (int f = 1; f <= OV_HEAT; f <<= 1) assertTrue(validOpt(f), "flag " + f);
+        for (int f = 1; f <= LAST_OPT; f <<= 1) assertTrue(validOpt(f), "flag " + f);
     }
 
     @Test

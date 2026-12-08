@@ -29,14 +29,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
-import dev.restjack.draconicascension.gadget.GadgetConfig;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.minecraft.world.item.Items;
+import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.LoadMigrations;
+import dev.restjack.draconicascension.ward.WardCrystalTile;
+import dev.restjack.draconicascension.ward.WardIndex;
+import dev.restjack.draconicascension.ward.WardLife;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -73,11 +72,13 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
     private String ownerName = "";
     /** A screen change asks for a rescan; it runs once on the next tick however many packets came (audit #17). */
     private boolean rescanSoon;
-    /** DA 1.4.0 (#64): keep players' air full / feed hungry players in the box, paid from the buffer. */
-    private boolean oxygen, food;
-    /** Food put into the crystal, as hunger points and the saturation that came with them (saved; lost when broken). */
-    private int foodPoints;
-    private float foodSat;
+    /**
+     * #110: Oxygen and Food moved to the Ward Crystal. An old crystal's switches and stored food points (saved as fc_oxy,
+     * fc_food, fc_foodp) are read here and handed on once, on the first second after load: see {@link #moveLifeSupport}.
+     */
+    private boolean oldOxygen, oldFood;
+    private int oldFoodPoints;
+    private boolean lifeMoved;
 
     // Runtime (server), rebuilt every second
     private final List<Machine> machines = new ArrayList<>();
@@ -85,8 +86,6 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
     private final Map<Long, Long> lastSecond = new HashMap<>();
     private int scanTimer;
     private boolean signal;
-    /** Players helped: air refills and food points given, counted over the last second (screen only). */
-    private int airCount, fedCount, lastAir, lastFed;
 
     /** Powered machine positions, synced so the client can draw arcs and the HUD can count them. */
     private long[] targets = new long[0];
@@ -183,6 +182,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         if (++scanTimer >= 20) {
             scanTimer = 0;
             rescanSoon = false;
+            if (!lifeMoved) moveLifeSupport();
             rescan(true);
         } else if (rescanSoon) {
             rescanSoon = false;
@@ -198,7 +198,6 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
             updateBlock();
         }
         if (rsStop) return;
-        lifeSupport();
         for (Machine m : powered) {
             long stored = opStorage.getEnergyStored();
             if (stored <= 0) break;
@@ -215,105 +214,36 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         return FieldLogic.box(radius, offset);
     }
 
-    // ------------------------------------------------------------------ Oxygen and Food (DA 1.4.0)
-
-    private static boolean oxygenAllowed() {
-        return GadgetConfig.get(GadgetConfig.FIELD_OXYGEN);
-    }
-
-    private static boolean foodAllowed() {
-        return GadgetConfig.get(GadgetConfig.FIELD_FOOD);
-    }
-
-    public int foodCapacity() {
-        return FieldLogic.foodCapacity(getTier(), GadgetConfig.get(GadgetConfig.FIELD_FOOD_BUFFER));
-    }
+    // ------------------------------------------------------------------ Oxygen and Food moved to the Ward Crystal (#110)
 
     /**
-     * Players come before machines: air every tick (only while it is below max, e.g. under water or in a space
-     * dimension), food once a second. Spectators and creative players are left alone.
+     * Once, on the first second after load: an old crystal's stored food goes to the same owner's Ward Crystal that wards
+     * this chunk (cooked beef and dried kelp worth the same points; what does not fit, or all of it when there is no such
+     * ward, drops on the block, as {@code LoadMigrations} does for a removed slot). Its Oxygen / Food switches turn the
+     * same on in that ward.
      */
-    private void lifeSupport() {
-        if (scanTimer == 0) {
-            lastAir = airCount;
-            lastFed = fedCount;
-            airCount = fedCount = 0;
+    private void moveLifeSupport() {
+        lifeMoved = true;
+        if (oldFoodPoints <= 0 && !oldOxygen && !oldFood) return;
+        WardCrystalTile to = null; // only the same owner's ward: another player's ward is not ours to fill or switch on
+        for (WardCrystalTile w : WardIndex.at(level, worldPosition.getX() >> 4, worldPosition.getZ() >> 4))
+            if (owner != null && owner.equals(w.owner())) { to = w; break; }
+        int flags = to == null ? 0 : WardLife.carryOver(oldOxygen, oldFood, true);
+        if (flags != 0) to.addOpts(flags);
+        if (oldFoodPoints > 0) {
+            int[] n = WardLife.foodAsItems(oldFoodPoints);
+            List<ItemStack> food = new ArrayList<>();
+            if (n[0] > 0) food.add(new ItemStack(Items.COOKED_BEEF, n[0]));
+            if (n[1] > 0) food.add(new ItemStack(Items.DRIED_KELP, n[1]));
+            WardCrystalTile target = to;
+            LoadMigrations.moveOrDrop(level, worldPosition, food, target == null ? st -> st : target::insertFood);
         }
-        boolean ox = oxygen && oxygenAllowed(), fd = food && foodAllowed() && scanTimer == 0 && foodPoints > 0;
-        if (!ox && !fd) return;
-        int[] b = box();
-        long airCost = GadgetConfig.get(GadgetConfig.FIELD_OXYGEN_OP), foodCost = GadgetConfig.get(GadgetConfig.FIELD_FOOD_OP);
-        for (ServerPlayer p : ((net.minecraft.server.level.ServerLevel) level).players()) {
-            if (p.isSpectator() || p.isCreative() || !p.isAlive()) continue;
-            BlockPos at = p.blockPosition();
-            if (!FieldLogic.inBox(b, at.getX() - worldPosition.getX(), at.getY() - worldPosition.getY(), at.getZ() - worldPosition.getZ())) continue;
-            if (ox && FieldLogic.refillAir(p.getAirSupply(), p.getMaxAirSupply(), opStorage.getOPStored(), airCost)) {
-                p.setAirSupply(p.getMaxAirSupply());
-                opStorage.modifyEnergyStored(-airCost);
-                airCount++;
-            }
-            if (fd && foodPoints > 0) {
-                var data = p.getFoodData();
-                int n = FieldLogic.feed(data.getFoodLevel(), foodPoints, opStorage.getOPStored(), foodCost);
-                if (n <= 0) continue;
-                float sat = FieldLogic.saturationShare(foodSat, foodPoints, n);
-                int lvl = data.getFoodLevel() + n;
-                data.setFoodLevel(lvl);
-                data.setSaturation(Math.min(lvl, data.getSaturationLevel() + sat));
-                foodPoints -= n;
-                foodSat = Math.max(0, foodSat - sat);
-                opStorage.modifyEnergyStored(-foodCost * n);
-                fedCount += n;
-                setChanged();
-            }
-        }
-    }
-
-    /** Hunger points one item of this stack is worth, or 0 if the crystal does not take it (not food, or leaves a bowl / bottle). */
-    public static int foodValue(ItemStack stack) {
-        FoodProperties f = stack.get(DataComponents.FOOD);
-        if (f == null || f.nutrition() <= 0 || stack.has(DataComponents.USE_REMAINDER)) return 0;
-        return f.nutrition();
-    }
-
-    /** Put up to {@code count} of the stack into the food buffer; returns how many were (or would be) taken. */
-    public int absorbFood(ItemStack stack, int count, boolean simulate) {
-        int nut = foodValue(stack);
-        int n = FieldLogic.foodItemsThatFit(foodPoints, foodCapacity(), nut, count);
-        if (n > 0 && !simulate) {
-            FoodProperties f = stack.get(DataComponents.FOOD);
-            foodPoints = Math.min(foodCapacity(), foodPoints + n * nut);
-            foodSat = Math.min(foodPoints, foodSat + n * f.saturation());
-            setChanged();
-        }
-        return n;
-    }
-
-    /** Hoppers and pipes: insert-only, food only. Each item goes straight into the buffer. */
-    public final ResourceHandler<ItemResource> foodInput = new FoodInput();
-
-    private final class FoodInput extends SnapshotJournal<float[]> implements ResourceHandler<ItemResource> {
-        @Override public int size() { return 1; }
-        @Override public ItemResource getResource(int index) { return ItemResource.EMPTY; }
-        @Override public long getAmountAsLong(int index) { return 0; }
-        @Override public long getCapacityAsLong(int index, ItemResource resource) { return 64; }
-        @Override public boolean isValid(int index, ItemResource resource) { return foodAllowed() && foodValue(resource.toStack()) > 0; }
-        @Override public int extract(int index, ItemResource resource, int amount, TransactionContext tx) { return 0; }
-
-        @Override
-        public int insert(int index, ItemResource resource, int amount, TransactionContext tx) {
-            if (resource.isEmpty() || amount <= 0 || !isValid(index, resource)) return 0;
-            ItemStack stack = resource.toStack();
-            int n = absorbFood(stack, amount, true);
-            if (n <= 0) return 0;
-            updateSnapshots(tx);
-            absorbFood(stack, n, false);
-            return n;
-        }
-
-        @Override protected float[] createSnapshot() { return new float[]{foodPoints, foodSat}; }
-        @Override protected void revertToSnapshot(float[] snap) { foodPoints = (int) snap[0]; foodSat = snap[1]; }
-        @Override protected void onRootCommit(float[] original) { setChanged(); }
+        DraconicAscension.LOG.info("[migrations] Field Crystal at {}: Oxygen/Food moved to the Ward Crystal (food {} points {}, switches {})",
+                worldPosition, oldFoodPoints, to == null ? "dropped on the block" : "sent to the ward at " + to.getBlockPos(),
+                flags != 0 ? "turned on in that ward" : oldOxygen || oldFood ? "not carried (no ward of the same owner here)" : "none");
+        oldFoodPoints = 0;
+        oldOxygen = oldFood = false;
+        setChanged();
     }
 
     private static boolean skip(BlockEntity be) {
@@ -403,16 +333,6 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
     @Override
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         // Crystal Binder clicks never get here: DE handles them in its right-click event and cancels it.
-        ItemStack held = player.getItemInHand(hand);
-        if (foodAllowed() && foodValue(held) > 0) { // right-click with food: fill the food buffer instead of opening the screen
-            if (player instanceof ServerPlayer sp) {
-                int n = absorbFood(held, held.getCount(), false);
-                if (n > 0 && !sp.getAbilities().instabuild) held.shrink(n);
-                sp.sendOverlayMessage(Component.translatable(n > 0 ? "msg.draconicascension.field_crystal.food_added" : "msg.draconicascension.field_crystal.food_full",
-                        foodPoints, foodCapacity()).withStyle(n > 0 ? ChatFormatting.GREEN : ChatFormatting.GOLD));
-            }
-            return InteractionResult.SUCCESS;
-        }
         if (level.isClientSide() && hand == InteractionHand.MAIN_HAND) FieldCrystals.openScreen.accept(worldPosition);
         return InteractionResult.SUCCESS;
     }
@@ -446,16 +366,8 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         o.addProperty("sig", signal);
         o.addProperty("area", showArea);
         o.addProperty("arcs", showArcs);
-        o.addProperty("oxy", oxygen);
-        o.addProperty("food", food);
-        o.addProperty("oxyok", oxygenAllowed());
-        o.addProperty("foodok", foodAllowed());
-        o.addProperty("foodp", foodPoints);
-        o.addProperty("foodmax", foodCapacity());
-        o.addProperty("oxyop", GadgetConfig.get(GadgetConfig.FIELD_OXYGEN_OP));
-        o.addProperty("foodop", GadgetConfig.get(GadgetConfig.FIELD_FOOD_OP));
-        o.addProperty("aired", lastAir);
-        o.addProperty("fed", lastFed);
+        o.addProperty("tkn", ticked.size());
+        o.addProperty("tkmax", STORED_MAX);
         o.addProperty("links", getLinks().size());
         o.addProperty("found", machines.size());
         o.addProperty("powered", powered.size());
@@ -516,8 +428,6 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
             case "red" -> redstoneMode = RedstoneControl.STANDARD.step(redstoneMode, msg.has("d") ? msg.get("d").getAsInt() : 1);
             case "area" -> showArea = !showArea;
             case "arcs" -> showArcs = !showArcs;
-            case "oxy" -> oxygen = !oxygen && oxygenAllowed();
-            case "food" -> food = !food && foodAllowed();
             case "tick" -> {
                 boolean on = msg.get("v").getAsBoolean();
                 List<Long> keys = new ArrayList<>();
@@ -572,8 +482,8 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
 
     /**
      * Break: the item keeps the settings (#106, {@code ui.SavedSettings}) through our own component, copied by the loot
-     * table, and only when they differ from a fresh crystal, so untouched crystals still stack. The buffer and stored
-     * food are lost as before; the picked machines and their caps stay behind (they are positions near the old place).
+     * table, and only when they differ from a fresh crystal, so untouched crystals still stack. The buffer is lost as
+     * before; the picked machines and their caps stay behind (they are positions near the old place).
      */
     @Override
     public boolean saveToItem() {
@@ -593,8 +503,6 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         if (redstoneMode != FieldLogic.RS_IGNORE) t.putInt("red", redstoneMode);
         if (showArea) t.putBoolean("area", true);
         if (!showArcs) t.putBoolean("arcs", false);
-        if (oxygen) t.putBoolean("oxy", true);
-        if (food) t.putBoolean("food", true);
         return t;
     }
 
@@ -611,8 +519,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         redstoneMode = RedstoneControl.STANDARD.load(t.getIntOr("red", redstoneMode));
         showArea = t.getBooleanOr("area", showArea);
         showArcs = t.getBooleanOr("arcs", showArcs);
-        oxygen = t.getBooleanOr("oxy", oxygen);
-        food = t.getBooleanOr("food", food);
+        // "oxy" / "food" on items from before #110 are ignored: Oxygen and Food are on the Ward Crystal now
     }
 
     @Override
@@ -644,10 +551,11 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         tag.putIntArray("fc_cap_val", caps.values().stream().mapToInt(Integer::intValue).toArray());
         tag.putLongArray("fc_targets", targets);
         tag.putBoolean("fc_blocked", blocked);
-        tag.putBoolean("fc_oxy", oxygen);
-        tag.putBoolean("fc_food", food);
-        tag.putInt("fc_foodp", foodPoints);
-        tag.putFloat("fc_foodsat", foodSat);
+        if (!lifeMoved) { // not handed on yet (#110): keep the old values for the next load
+            if (oldOxygen) tag.putBoolean("fc_oxy", true);
+            if (oldFood) tag.putBoolean("fc_food", true);
+            if (oldFoodPoints > 0) tag.putInt("fc_foodp", oldFoodPoints);
+        }
         if (owner != null) tag.putString("fc_owner", owner.toString());
         tag.putString("fc_owner_name", ownerName);
     }
@@ -678,10 +586,11 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         }
         targets = tag.getLongArray("fc_targets").orElse(targets);
         blocked = tag.getBooleanOr("fc_blocked", false);
-        oxygen = tag.getBooleanOr("fc_oxy", oxygen);
-        food = tag.getBooleanOr("fc_food", food);
-        foodPoints = Math.max(0, tag.getIntOr("fc_foodp", foodPoints));
-        foodSat = Math.max(0, tag.getFloatOr("fc_foodsat", foodSat));
+        if (!lifeMoved) { // #110: read once; the client's update tag never carries them
+            oldOxygen = tag.getBooleanOr("fc_oxy", oldOxygen);
+            oldFood = tag.getBooleanOr("fc_food", oldFood);
+            oldFoodPoints = Math.max(0, tag.getIntOr("fc_foodp", oldFoodPoints));
+        }
         java.util.UUID ow = dev.restjack.draconicascension.rift.RiftChannel.uuid(tag.getStringOr("fc_owner", ""));
         if (ow != null) owner = ow;
         ownerName = tag.getStringOr("fc_owner_name", ownerName);

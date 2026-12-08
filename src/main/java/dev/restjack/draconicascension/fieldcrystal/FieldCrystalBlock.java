@@ -40,7 +40,8 @@ public class FieldCrystalBlock extends EntityBlockBCore implements IHudBlock {
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         int t = techLevel.index;
-        tooltip.add(Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(ChatFormatting.GRAY)); // #110
+        tooltip.add(Component.translatable("tooltip.draconicascension.field_crystal.how").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.field_crystal.stats",
                 NumberFormat.full(FieldLogic.perMachineMax(t)), FieldLogic.machineMax(t),
                 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(ChatFormatting.DARK_AQUA));

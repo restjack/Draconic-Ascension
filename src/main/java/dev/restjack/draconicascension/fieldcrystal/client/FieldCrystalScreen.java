@@ -8,6 +8,8 @@ import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.BoxArea;
 import dev.restjack.draconicascension.ui.BoxOutline;
 import dev.restjack.draconicascension.ui.BoxPicker;
+import dev.restjack.draconicascension.ui.FilterEditor;
+import dev.restjack.draconicascension.ui.FilterList;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -178,16 +180,8 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             o.addProperty("links", 0);
             o.addProperty("found", 0);
             o.addProperty("powered", 0);
-            o.addProperty("oxy", false);
-            o.addProperty("food", false);
-            o.addProperty("oxyok", true);
-            o.addProperty("foodok", true);
-            o.addProperty("foodp", 0);
-            o.addProperty("foodmax", 0);
-            o.addProperty("oxyop", 0);
-            o.addProperty("foodop", 0);
-            o.addProperty("aired", 0);
-            o.addProperty("fed", 0);
+            o.addProperty("tkn", 0);
+            o.addProperty("tkmax", 0);
             o.add("list", new JsonArray());
             return o;
         }
@@ -235,18 +229,16 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                         tierBox, 3, 3 + i * 11, 62, 9);
             }
 
-            // Toggle row: area, arcs, redstone, oxygen, food (1.4.0) | All, Allow, Deny | sort
+            // Toggle row: area, arcs, redstone | All, Allow, Deny | sort (#110: Oxygen and Food moved to the Ward Crystal)
             place(toggle(root, "area", () -> toggle("area"), () -> flag("area"), "area"), root, 24, 56, 16, 16);
             place(toggle(root, "arcs", () -> toggle("arcs"), () -> flag("arcs"), "arcs"), root, 42, 56, 16, 16);
             place(RedstoneButton.create(TOOLKIT, root, this::redMode, () -> cycleRedstone(1), () -> cycleRedstone(-1), this::redTip), root, 60, 56, 16, 16);
-            place(toggle(root, "oxygen", () -> lifeToggle("oxy"), () -> flag("oxy"), null).setTooltip(() -> lifeTip("oxy")), root, 78, 56, 16, 16);
-            place(toggle(root, "food", () -> lifeToggle("food"), () -> flag("food"), null).setTooltip(() -> lifeTip("food")), root, 96, 56, 16, 16);
             for (int i = 0; i < 3; i++) {
                 int mode = i;
                 GuiButton b = toggle(root, "mode_" + MODE_KEYS[mode], () -> setMode(mode), () -> s.get("mode").getAsInt() == mode, null);
-                place(b.setTooltip(() -> modeTip(mode)), root, 118 + i * 18, 56, 16, 16);
+                place(b.setTooltip(() -> modeTip(mode)), root, 82 + i * 18, 56, 16, 16);
             }
-            place(cycleButton(root, () -> "sort_" + SORT_KEYS[sort], this::cycleSort, this::cycleSort, this::sortTip), root, 176, 56, 16, 16);
+            place(cycleButton(root, () -> "sort_" + SORT_KEYS[sort], this::cycleSort, this::cycleSort, this::sortTip), root, 140, 56, 16, 16);
 
             // Max per machine (the default every machine without its own max gets)
             Supplier<List<Component>> defTip = () -> List.of(TOOLKIT.translate("default_max"),
@@ -364,17 +356,27 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             return TOOLKIT.translate(on ? "toggle.on" : "toggle.off").withStyle(good(on));
         }
 
+        /**
+         * #120: the shared filter words. The crystal picks machines by position (ticks in the list), not by a typed filter,
+         * so only the switch's name, tooltip and the count come from {@link FilterEditor}.
+         */
         private List<Component> modeTip(int mode) {
-            boolean on = s.get("mode").getAsInt() == mode;
-            return List.of(TOOLKIT.translate("mode." + MODE_KEYS[mode]),
-                    TOOLKIT.translate(on ? "toggle.selected" : "toggle.select").withStyle(good(on)),
-                    TOOLKIT.translate("msg.mode_" + mode).withStyle(ChatFormatting.GRAY));
+            List<Component> tip = new ArrayList<>(FilterEditor.modeTip(FilterList.Mode.of(mode), s.get("mode").getAsInt() == mode,
+                    TOOLKIT.translate("msg.mode_" + mode)));
+            if (mode != FieldLogic.MODE_ALL) tip.add(1, tickCount().withStyle(ChatFormatting.GOLD));
+            return tip;
+        }
+
+        /** "Entries: 3 / 1024": machines ticked in the list (#120 count). */
+        private MutableComponent tickCount() {
+            return FilterEditor.count(s.get("tkn").getAsInt(), s.get("tkmax").getAsInt());
         }
 
         private List<Component> infoTip() {
             int t = tier();
             return List.of(title(),
-                    Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(ChatFormatting.GRAY),
+                    Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(ChatFormatting.AQUA),
+                    Component.translatable("tooltip.draconicascension.field_crystal.how").withStyle(ChatFormatting.GRAY),
                     Component.translatable("tooltip.draconicascension.field_crystal.stats", NumberFormat.shortNum(FieldLogic.perMachineMax(t)),
                             FieldLogic.machineMax(t), 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(ChatFormatting.GOLD),
                     TOOLKIT.translate("info.list").withStyle(ChatFormatting.GRAY),
@@ -403,42 +405,27 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             return Component.empty()
                     .append(TOOLKIT.translate("summary.area").withStyle(good(flag("area")))).append("  ")
                     .append(TOOLKIT.translate("summary.arcs").withStyle(good(flag("arcs")))).append("  ")
-                    .append(TOOLKIT.translate("summary.oxy").withStyle(good(flag("oxy")))).append("  ")
-                    .append(TOOLKIT.translate(flag("food") && s.get("foodp").getAsInt() <= 0 ? "summary.food_empty" : "summary.food")
-                            .withStyle(good(flag("food") && s.get("foodp").getAsInt() > 0))).append("  ")
                     .append(Component.translatable(RedstoneControl.LINE, RedstoneButton.word(redMode()).withStyle(value))).append("  ")
-                    .append(TOOLKIT.translate("summary.list", TOOLKIT.translate("summary.list." + s.get("mode").getAsInt()).withStyle(value)));
+                    .append(TOOLKIT.translate("summary.list", FilterEditor.modeName(FilterList.Mode.of(s.get("mode").getAsInt())).withStyle(value)));
         }
 
         private int hidden() {
             return s.get("found").getAsInt() - rows.size();
         }
 
-        /** "Allow · Machine (+40)": the list mode, plus how many machines did not fit the list. */
+        /** "Allow list (+40)": the list mode (the shared filter name, #120), plus how many machines did not fit the list. */
         private Component head() {
-            MutableComponent c = TOOLKIT.translate("head." + s.get("mode").getAsInt());
+            int mode = s.get("mode").getAsInt();
+            MutableComponent c = mode == FieldLogic.MODE_ALL ? TOOLKIT.translate("head.0") : FilterEditor.modeName(FilterList.Mode.of(mode));
             return hidden() > 0 ? c.append(" ").append(TOOLKIT.translate("more", hidden())) : c;
         }
 
         private List<Component> headTip() {
-            List<Component> tip = new ArrayList<>(List.of(TOOLKIT.translate("mode." + MODE_KEYS[s.get("mode").getAsInt()]),
+            int mode = s.get("mode").getAsInt();
+            List<Component> tip = new ArrayList<>(List.of(FilterEditor.modeName(FilterList.Mode.of(mode)),
                     TOOLKIT.translate("tip.sort." + SORT_KEYS[sort]).withStyle(ChatFormatting.GRAY)));
+            if (mode != FieldLogic.MODE_ALL) tip.add(1, tickCount().withStyle(ChatFormatting.GOLD));
             if (hidden() > 0) tip.add(TOOLKIT.translate("more.info", hidden(), rows.size()).withStyle(ChatFormatting.GRAY));
-            return tip;
-        }
-
-        /** Oxygen / Food tooltip: name, On/Off, what it does and costs, the food buffer, and a line when the server turned it off. */
-        private List<Component> lifeTip(String key) {
-            List<Component> tip = new ArrayList<>(List.of(TOOLKIT.translate("toggle." + key), onOff(flag(key)),
-                    TOOLKIT.translate("toggle." + key + ".info", NumberFormat.shortNum(s.get(key + "op").getAsLong())).withStyle(ChatFormatting.GRAY)));
-            if (key.equals("food")) {
-                tip.add(TOOLKIT.translate("toggle.food.stored", s.get("foodp").getAsInt(), s.get("foodmax").getAsInt()).withStyle(ChatFormatting.GOLD));
-                tip.add(TOOLKIT.translate("toggle.food.fill").withStyle(ChatFormatting.GRAY));
-                if (s.get("fed").getAsInt() > 0) tip.add(TOOLKIT.translate("toggle.food.fed", s.get("fed").getAsInt()).withStyle(ChatFormatting.DARK_AQUA));
-            } else if (s.get("aired").getAsInt() > 0) {
-                tip.add(TOOLKIT.translate("toggle.oxy.aired", s.get("aired").getAsInt()).withStyle(ChatFormatting.DARK_AQUA));
-            }
-            if (!flag(key + "ok")) tip.add(TOOLKIT.translate("toggle.disabled").withStyle(ChatFormatting.RED));
             return tip;
         }
 
@@ -614,19 +601,6 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             send(key);
         }
 
-        private void lifeToggle(String key) {
-            if (!loaded) { say(ScreenKit.loading()); return; }
-            if (!flag(key + "ok")) {
-                say("disabled_" + key);
-                return;
-            }
-            boolean on = !flag(key);
-            s.addProperty(key, on);
-            if (on && key.equals("food") && s.get("foodp").getAsInt() <= 0) say("food_on_empty");
-            else say(key + (on ? "_on" : "_off"));
-            send(key);
-        }
-
         /** Click = next (+1), right-click = back (-1), in the shared order (#98). */
         private void cycleRedstone(int steps) {
             if (!loaded) { say(ScreenKit.loading()); return; }
@@ -653,7 +627,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             if (loaded) refreshList();
         }
 
-        /** Show / hide where this machine is in the world (client only, 10 s). */
+        /** Show / hide where this machine is in the world (client only, 30 s like every Locate, #91). */
         private void toggleHighlight(JsonObject row) {
             JsonArray p = row.getAsJsonArray("p");
             BlockPos target = new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());

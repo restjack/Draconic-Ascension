@@ -35,6 +35,14 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -93,6 +101,11 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     private final int[] spark = new int[30];
     private int minuteTicks, minutesRun;
     private long total;
+    /** #110 Food: hunger points put into the crystal and the saturation that came with them (saved; dropped as food when broken). */
+    private int foodPoints;
+    private float foodSat;
+    /** Players helped: air refills and food points given, counted over the last second (screen only). */
+    private int airCount, fedCount, lastAir, lastFed;
 
     public WardCrystalTile(BlockPos pos, BlockState blockState) {
         super(WardCrystals.TILE.get(), blockState.getBlock() instanceof WardCrystalBlock b ? b.techLevel : TechLevel.DRACONIUM, pos, blockState);
@@ -215,7 +228,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
      */
     public WardLogic.Applied applySettings(CompoundTag tag, boolean pattern, boolean sharing) {
         WardLogic.Tuning t = tuning();
-        opts = tag.getIntOr("opts", opts) & ((WardLogic.OV_HEAT << 1) - 1);
+        opts = tag.getIntOr("opts", opts) & ((WardLogic.LAST_OPT << 1) - 1);
         if (!t.playerLockAllowed()) opts &= ~WardLogic.TP_PLAYER;
         if (!t.loadingAllowed()) opts &= ~WardLogic.LOADING;
         listMode = WardLogic.clamp(tag.getIntOr("list", listMode), 0, 2);
@@ -343,6 +356,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         super.tick();
         if (!(level instanceof ServerLevel sl)) return;
         if (++minuteTicks >= 1200) rollMinute();
+        lifeSupport(sl, timer + 1 >= 20);
         if (++timer < 20) return;
         timer = 0;
         signal = level.hasNeighborSignal(worldPosition);
@@ -368,7 +382,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     /** Keep the buffer at graceSeconds of the current draw. */
     private void refreshPower() {
         draw = currentCost();
-        long cap = WardLogic.bufferFor(tuning(), draw);
+        long cap = WardLogic.bufferFor(tuning(), draw) + WardLife.reserve(life(), WardLogic.has(opts, WardLogic.OXYGEN), WardLogic.has(opts, WardLogic.FOOD));
         opStorage.setCapacity(cap).setMaxTransfer(cap);
         if (opStorage.getEnergyStored() > cap) opStorage.modifyEnergyStored(cap - opStorage.getEnergyStored());
     }
@@ -478,6 +492,145 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         if (removed > 0) dev.restjack.draconicascension.DraconicAscension.LOG.debug("Ward Crystal at {} cleared {} hostiles", worldPosition, removed);
     }
 
+    // ------------------------------------------------------------------ Oxygen and Food (#110, moved from the Field Crystal)
+
+    private static WardLife.Tuning life() {
+        return dev.restjack.draconicascension.gadget.GadgetConfig.wardLife();
+    }
+
+    public int foodCapacity() {
+        return WardLife.foodCapacity(getTier(), life().foodPerTier());
+    }
+
+    public int foodPoints() {
+        return foodPoints;
+    }
+
+    /** Is this block inside one of this crystal's warded chunks? */
+    public boolean wards(BlockPos at) {
+        return warded.contains(WardLogic.key((at.getX() >> 4) - cx(), (at.getZ() >> 4) - cz()));
+    }
+
+    /**
+     * Players in warded chunks, while the ward runs: air every tick (only while it is below max), food once a second.
+     * Paid from the buffer above one second of the ward's own draw. Spectators and creative players are left alone.
+     */
+    private void lifeSupport(ServerLevel sl, boolean second) {
+        if (second) {
+            lastAir = airCount;
+            lastFed = fedCount;
+            airCount = fedCount = 0;
+        }
+        WardLife.Tuning t = life();
+        boolean ox = WardLogic.has(opts, WardLogic.OXYGEN) && t.oxygenAllowed();
+        boolean fd = second && WardLogic.has(opts, WardLogic.FOOD) && t.foodAllowed() && foodPoints > 0;
+        if ((!ox && !fd) || !active()) return;
+        for (ServerPlayer p : sl.players()) {
+            if (p.isSpectator() || p.isCreative() || !p.isAlive() || !wards(p.blockPosition())) continue;
+            if (ox && WardLife.refillAir(p.getAirSupply(), p.getMaxAirSupply(), WardLife.spendable(opStorage.getOPStored(), draw), t.oxygenOp())) {
+                p.setAirSupply(p.getMaxAirSupply());
+                opStorage.modifyEnergyStored(-t.oxygenOp());
+                airCount++;
+            }
+            if (fd && foodPoints > 0) {
+                var data = p.getFoodData();
+                int n = WardLife.feed(data.getFoodLevel(), foodPoints, WardLife.spendable(opStorage.getOPStored(), draw), t.foodOp());
+                if (n <= 0) continue;
+                float sat = WardLife.saturationShare(foodSat, foodPoints, n);
+                int lvl = data.getFoodLevel() + n;
+                data.setFoodLevel(lvl);
+                data.setSaturation(Math.min(lvl, data.getSaturationLevel() + sat));
+                foodPoints -= n;
+                foodSat = Math.max(0, foodSat - sat);
+                opStorage.modifyEnergyStored(-t.foodOp() * n);
+                fedCount += n;
+                setChanged();
+            }
+        }
+    }
+
+    /** Hunger points one item of this stack is worth, or 0 if the crystal does not take it (not food, or leaves a bowl / bottle). */
+    public static int foodValue(ItemStack stack) {
+        FoodProperties f = stack.get(DataComponents.FOOD);
+        if (f == null || f.nutrition() <= 0 || stack.has(DataComponents.USE_REMAINDER)) return 0;
+        return f.nutrition();
+    }
+
+    /** Put up to {@code count} of the stack into the food store; returns how many were (or would be) taken. */
+    public int absorbFood(ItemStack stack, int count, boolean simulate) {
+        if (!life().foodAllowed()) return 0;
+        int nut = foodValue(stack);
+        int n = WardLife.foodItemsThatFit(foodPoints, foodCapacity(), nut, count);
+        if (n > 0 && !simulate) {
+            FoodProperties f = stack.get(DataComponents.FOOD);
+            foodPoints = Math.min(foodCapacity(), foodPoints + n * nut);
+            foodSat = Math.min(foodPoints, foodSat + n * f.saturation());
+            setChanged();
+        }
+        return n;
+    }
+
+    /** Insert for {@code LoadMigrations.moveOrDrop}: takes what fits, returns the rest. */
+    public ItemStack insertFood(ItemStack stack) {
+        int n = absorbFood(stack, stack.getCount(), false);
+        ItemStack rest = stack.copy();
+        rest.shrink(n);
+        return rest;
+    }
+
+    /** Turn options on (never off), e.g. an old Field Crystal's Oxygen / Food (#110). Returns the flags that were newly set. */
+    public int addOpts(int flags) {
+        int add = flags & ~opts & ((WardLogic.LAST_OPT << 1) - 1);
+        if (add != 0) {
+            opts |= add;
+            changed();
+        }
+        return add;
+    }
+
+    /** Hoppers and pipes: insert-only, food only. Each item goes straight into the store. */
+    public final ResourceHandler<ItemResource> foodInput = new FoodInput();
+
+    private final class FoodInput extends SnapshotJournal<float[]> implements ResourceHandler<ItemResource> {
+        @Override public int size() { return 1; }
+        @Override public ItemResource getResource(int index) { return ItemResource.EMPTY; }
+        @Override public long getAmountAsLong(int index) { return 0; }
+        @Override public long getCapacityAsLong(int index, ItemResource resource) { return 64; }
+        @Override public boolean isValid(int index, ItemResource resource) { return life().foodAllowed() && foodValue(resource.toStack()) > 0; }
+        @Override public int extract(int index, ItemResource resource, int amount, TransactionContext tx) { return 0; }
+
+        @Override
+        public int insert(int index, ItemResource resource, int amount, TransactionContext tx) {
+            if (resource.isEmpty() || amount <= 0 || !isValid(index, resource)) return 0;
+            ItemStack stack = resource.toStack();
+            int n = absorbFood(stack, amount, true);
+            if (n <= 0) return 0;
+            updateSnapshots(tx);
+            absorbFood(stack, n, false);
+            return n;
+        }
+
+        @Override protected float[] createSnapshot() { return new float[]{foodPoints, foodSat}; }
+        @Override protected void revertToSnapshot(float[] snap) { foodPoints = (int) snap[0]; foodSat = snap[1]; }
+        @Override protected void onRootCommit(float[] original) { setChanged(); }
+    }
+
+    /** Broken (by a player, an explosion, /setblock): the stored food drops as food, same points, so nothing is lost. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel) dropFood();
+        super.preRemoveSideEffects(pos, state);
+    }
+
+    private void dropFood() {
+        if (foodPoints <= 0 || level == null) return;
+        int[] n = WardLife.foodAsItems(foodPoints);
+        foodPoints = 0;
+        foodSat = 0;
+        if (n[0] > 0) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, new ItemStack(Items.COOKED_BEEF, n[0]));
+        if (n[1] > 0) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, new ItemStack(Items.DRIED_KELP, n[1]));
+    }
+
     // ------------------------------------------------------------------ hooks (WardEvents)
 
     public boolean blocksSpawn(EntityType<?> type, int group, int reason, boolean boss) {
@@ -528,6 +681,16 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
 
     @Override
     public InteractionResult onBlockUse(BlockState blockState, Player player, InteractionHand hand, BlockHitResult hit) {
+        ItemStack held = player.getItemInHand(hand);
+        if (life().foodAllowed() && foodValue(held) > 0) { // right-click with food: fill the food store instead of opening the screen
+            if (player instanceof ServerPlayer sp) {
+                int n = absorbFood(held, held.getCount(), false);
+                if (n > 0 && !sp.getAbilities().instabuild) held.shrink(n);
+                sp.sendOverlayMessage(Component.translatable(n > 0 ? "msg.draconicascension.ward_crystal.food_added" : "msg.draconicascension.ward_crystal.food_full",
+                        foodPoints, foodCapacity()).withStyle(n > 0 ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
             if (player instanceof ServerPlayer sp && hand == InteractionHand.MAIN_HAND) {
                 if (!canEdit(sp)) sp.sendOverlayMessage(refusal());
@@ -553,6 +716,13 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         };
         displayList.add(Component.translatable("hud.draconicascension.ward_crystal." + k, warded.size(), NumberFormat.shortNum(draw))
                 .withStyle(state == WardLogic.RUN ? ChatFormatting.LIGHT_PURPLE : state == WardLogic.LOW ? ChatFormatting.GOLD : ChatFormatting.RED));
+        // #110: Oxygen / Food line, only when one of them is on or food is stored
+        boolean ox = WardLogic.has(opts, WardLogic.OXYGEN), fd = WardLogic.has(opts, WardLogic.FOOD);
+        if (ox || fd || foodPoints > 0)
+            displayList.add(Component.translatable("hud.draconicascension.ward_crystal.life",
+                    Component.translatable(ox ? "hud.draconicascension.ward_crystal.life.on" : "hud.draconicascension.ward_crystal.life.off"),
+                    Component.translatable(fd ? "hud.draconicascension.ward_crystal.life.on" : "hud.draconicascension.ward_crystal.life.off"),
+                    NumberFormat.full(foodPoints), NumberFormat.full(foodCapacity())).withStyle(ChatFormatting.DARK_AQUA));
     }
 
     public int comparator() {
@@ -644,6 +814,17 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         tu.addProperty("mult", t.costMultiplier());
         tu.addProperty("overlap", t.allowOverlap());
         o.add("tu", tu);
+        WardLife.Tuning lt = life();
+        JsonObject lf = new JsonObject();
+        lf.addProperty("oxyok", lt.oxygenAllowed());
+        lf.addProperty("foodok", lt.foodAllowed());
+        lf.addProperty("oxyop", lt.oxygenOp());
+        lf.addProperty("foodop", lt.foodOp());
+        lf.addProperty("foodp", foodPoints);
+        lf.addProperty("foodmax", foodCapacity());
+        lf.addProperty("aired", lastAir);
+        lf.addProperty("fed", lastFed);
+        o.add("life", lf);
         CompoundTag clip = clipboard(viewer);
         if (clip != null) {
             JsonObject c = new JsonObject();
@@ -911,6 +1092,8 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
                 if (!WardLogic.validOpt(f)) return null;
                 if (f == WardLogic.TP_PLAYER && !t.playerLockAllowed()) return "plock_off";
                 if (f == WardLogic.LOADING && !t.loadingAllowed()) return "load_off_cfg";
+                if (f == WardLogic.OXYGEN && !life().oxygenAllowed() && !WardLogic.has(opts, f)) return "oxy_off_cfg";
+                if (f == WardLogic.FOOD && !life().foodAllowed() && !WardLogic.has(opts, f)) return "food_off_cfg";
                 opts ^= f;
                 if (f == WardLogic.LOADING && !WardLogic.has(opts, WardLogic.LOADING)) loaded.clear();
                 if (f == WardLogic.CLEAR) clearDone = false;
@@ -997,6 +1180,8 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         tag.putLong("wc_draw", draw);
         tag.putBoolean("wc_cleared", clearDone);
         tag.putInt("wc_stopped", stoppedSeconds);
+        tag.putInt("wc_foodp", foodPoints);
+        tag.putFloat("wc_foodsat", foodSat);
     }
 
     @Override
@@ -1037,6 +1222,8 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         draw = tag.getLongOr("wc_draw", draw);
         clearDone = tag.getBooleanOr("wc_cleared", clearDone);
         stoppedSeconds = Math.max(0, tag.getIntOr("wc_stopped", stoppedSeconds));
+        foodPoints = Math.max(0, tag.getIntOr("wc_foodp", foodPoints));
+        foodSat = Math.max(0, tag.getFloatOr("wc_foodsat", foodSat));
         if (level instanceof ServerLevel && !isRemoved()) reindex();
     }
 }

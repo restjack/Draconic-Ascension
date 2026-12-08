@@ -127,8 +127,8 @@ final class WardScreen extends ModularGuiScreen {
         // Mockup colours
         private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GREY = 0xFFA8A8A8,
                 VALUE = 0xFF7FD8FF, ROSE = 0xFFFF6FB0, LOADC = 0xFFFFB020, TEAM = 0xFF3FBF5A, OTHER = 0xFF4A8CFF, HEAT = 0xFFFF3A2A, AMBER_D = 0xFFFFC040;
-        private static final String[] TABS = {"map", "spawns", "rules", "stats", "power", "wards"};
-        private static final String[] TAB_ICONS = {"tab_map", "tab_spawns", "tab_rules", "tab_stats", "tab_power", "tab_wards"};
+        private static final String[] TABS = {"map", "spawns", "rules", "stats", "power", "wards", "players"};
+        private static final String[] TAB_ICONS = {"tab_map", "tab_spawns", "tab_rules", "tab_stats", "tab_power", "tab_wards", "tab_players"};
         /** Other crystals' markers / arrows; Locate highlight colour and length (30 s). */
         private static final int OTHER_CRYSTAL = 0xFFC890FF, LOCATE_RGB = 0xFF6FB0, LOCATE_TICKS = 20 * 30;
         private static final String[] TOOLS = {"ward", "load", "erase"};
@@ -216,6 +216,10 @@ final class WardScreen extends ModularGuiScreen {
             o.addProperty("bx", 8);
             o.addProperty("bz", 8);
             for (String k : new String[]{"w", "ld", "mobs", "cr", "mr", "spark"}) o.add(k, new JsonArray());
+            JsonObject lf = new JsonObject();
+            for (String k : new String[]{"oxyok", "foodok"}) lf.addProperty(k, true);
+            for (String k : new String[]{"oxyop", "foodop", "foodp", "foodmax", "aired", "fed"}) lf.addProperty(k, 0L);
+            o.add("life", lf);
             return o;
         }
 
@@ -364,6 +368,7 @@ final class WardScreen extends ModularGuiScreen {
 
             // top row: pages | presets | redstone, sharing, owner lock | draw
             // 1.3.0: six pages, so the rest of the row moved 8 px right (same 2 px / 4 px gaps)
+            // #110: seven pages (Players); presets moved 18 px right, the redstone group 16 px (2 px gap to the presets)
             for (int i = 0; i < TABS.length; i++) {
                 int t = i;
                 toggle(root, 24 + i * 18, 16, () -> TAB_ICONS[t], () -> tab == t, () -> {
@@ -374,19 +379,19 @@ final class WardScreen extends ModularGuiScreen {
             }
             for (int i = 0; i < 3; i++) {
                 int p = i;
-                toggle(root, 134 + i * 18, 16, () -> "pre_" + PRESETS[p], () -> WardLogic.presetIs(opts(), listMode(), p), () -> preset(p),
+                toggle(root, 152 + i * 18, 16, () -> "pre_" + PRESETS[p], () -> WardLogic.presetIs(opts(), listMode(), p), () -> preset(p),
                         () -> List.of(tr("preset", str("preset." + PRESETS[p])), tr(ChatFormatting.GRAY, "preset." + PRESETS[p] + ".info"),
                                 tr(ChatFormatting.GRAY, "preset.click")));
             }
-            place(RedstoneButton.create(TOOLKIT, root, this::redMode, () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, 190, 16, 16, 16);
-            cycle(root, 208, 16, () -> "share_" + s.get("share").getAsInt(), () -> cycleShare(1), () -> cycleShare(-1), this::shareTip);
-            toggle(root, 226, 16, () -> "lock", () -> s.get("lock").getAsBoolean(), this::toggleLock,
+            place(RedstoneButton.create(TOOLKIT, root, this::redMode, () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, 206, 16, 16, 16);
+            cycle(root, 224, 16, () -> "share_" + s.get("share").getAsInt(), () -> cycleShare(1), () -> cycleShare(-1), this::shareTip);
+            toggle(root, 242, 16, () -> "lock", () -> s.get("lock").getAsBoolean(), this::toggleLock,
                     () -> List.of(tr("lock"), onOff(s.get("lock").getAsBoolean()), tr(ChatFormatting.GRAY, "lock.info1"), tr(ChatFormatting.GRAY, "lock.info2")));
             // draw: number over its unit (one line of "−195.4k OP/t" is wider than the gap)
             Supplier<List<Component>> drawTip = () -> List.of(tr("draw"), tr(ChatFormatting.GRAY, "draw.info", NumberFormat.shortNum(cost())), tr(ChatFormatting.GRAY, "draw.more"));
             IntSupplier drawColour = () -> running() ? Palette.BG.text() : th("dim");
-            label(root, 244, 16, 50, () -> Component.literal("−" + NumberFormat.shortNum(cost())), drawColour, 2).setTooltip(drawTip);
-            label(root, 244, 25, 50, () -> Component.literal("OP/t"), drawColour, 2).setTooltip(drawTip);
+            label(root, 260, 16, 34, () -> Component.literal("−" + NumberFormat.shortNum(cost())), drawColour, 2).setTooltip(drawTip);
+            label(root, 260, 25, 34, () -> Component.literal("OP/t"), drawColour, 2).setTooltip(drawTip);
 
             buildMap(root);
             buildSpawns(root);
@@ -394,6 +399,7 @@ final class WardScreen extends ModularGuiScreen {
             buildStats(root);
             buildPower(root);
             buildWards(root);
+            buildPlayers(root);
 
             GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
             place(status, root, 24, 208, 283, 24);
@@ -542,6 +548,11 @@ final class WardScreen extends ModularGuiScreen {
             for (int i = 1; i <= 3; i++) if (I18n.exists("screen.draconicascension.ward_crystal.opt." + key + ".info" + i)) l.add(tr(ChatFormatting.GRAY, "opt." + key + ".info" + i));
             if (flag == WardLogic.TP_PLAYER && !tu.playerLockAllowed()) l.add(tr(ChatFormatting.RED, "cfg_off"));
             if (flag == WardLogic.LOADING && !tu.loadingAllowed()) l.add(tr(ChatFormatting.RED, "cfg_off"));
+            if (flag == WardLogic.OXYGEN || flag == WardLogic.FOOD) {
+                l.add(2, tr(ChatFormatting.YELLOW, flag == WardLogic.OXYGEN ? "opt.oxygen.cost" : "opt.food.cost",
+                        NumberFormat.shortNum(life().get(flag == WardLogic.OXYGEN ? "oxyop" : "foodop").getAsLong())));
+                if (!lifeAllowed(flag)) l.add(tr(ChatFormatting.RED, "cfg_off"));
+            }
             return l;
         }
 
@@ -553,6 +564,10 @@ final class WardScreen extends ModularGuiScreen {
             }
             if (flag == WardLogic.LOADING && !tu.loadingAllowed()) {
                 say("bad", "msg.load_off_cfg");
+                return;
+            }
+            if ((flag == WardLogic.OXYGEN || flag == WardLogic.FOOD) && !lifeAllowed(flag) && !has(flag)) {
+                say("bad", flag == WardLogic.OXYGEN ? "msg.oxy_off_cfg" : "msg.food_off_cfg");
                 return;
             }
             int o = opts() ^ flag;
@@ -1931,6 +1946,65 @@ final class WardScreen extends ModularGuiScreen {
             }
         }
 
+        // ============================================================================================ Players page (#110)
+
+        /** Oxygen and Food numbers from the server ("life"). */
+        private JsonObject life() {
+            return s.getAsJsonObject("life");
+        }
+
+        private boolean lifeAllowed(int flag) {
+            return life().get(flag == WardLogic.OXYGEN ? "oxyok" : "foodok").getAsBoolean();
+        }
+
+        private void buildPlayers(GuiElement<?> root) {
+            GuiElement<?> page = page(root, () -> tab == 6);
+            label(page, 24, 37, 269, () -> tr("h.players").withStyle(ChatFormatting.BOLD), () -> th("amber"), 0);
+            int[] ys = {48, 65};
+            int[] flags = {WardLogic.OXYGEN, WardLogic.FOOD};
+            String[] keys = {"oxygen", "food"};
+            for (int i = 0; i < 2; i++) {
+                int f = flags[i];
+                String k = keys[i];
+                optToggle(page, 24, ys[i], k, f, k, null);
+                label(page, 44, ys[i] + 4, 160, () -> tr("opt." + k), () -> Palette.BG.text(), 0);
+                label(page, 206, ys[i] + 4, 87, () -> tr("opt." + k + ".cost", NumberFormat.shortNum(life().get(f == WardLogic.OXYGEN ? "oxyop" : "foodop").getAsLong())),
+                        () -> lifeAllowed(f) ? th("dim") : th("bad"), 2);
+            }
+
+            // food store
+            GuiRectangle b = TOOLKIT.shadedBorder(page).fill(Palette.Slot::fill);
+            place(b, page, 24, 88, 269, 52);
+            b.setTooltip(() -> List.of(tr("food.store"), tr(ChatFormatting.GRAY, "food.fill"), tr(ChatFormatting.GRAY, "food.refused"),
+                    tr(ChatFormatting.GRAY, "food.broken")));
+            label(b, 3, 3, 263, () -> tr("food.stored", NumberFormat.full(life().get("foodp").getAsLong()), NumberFormat.full(life().get("foodmax").getAsLong())),
+                    () -> Palette.Slot.text(), 0);
+            place(new FoodBar(b), b, 3, 14, 263, 7);
+            place(new Wrap(b, () -> List.of(tr("food.fill")), () -> GREY, 10), b, 3, 25, 263, 20);
+
+            // last second + how it is paid
+            GuiRectangle n = TOOLKIT.shadedBorder(page).fill(Palette.Slot::fill);
+            place(n, page, 24, 144, 269, 60);
+            n.setTooltip(() -> List.of(tr("life.paid"), tr(ChatFormatting.GRAY, "life.paid.info1"), tr(ChatFormatting.GRAY, "life.paid.info2")));
+            label(n, 3, 3, 263, () -> tr("life.last", life().get("aired").getAsInt(), life().get("fed").getAsInt()), () -> Palette.Slot.text(), 0);
+            label(n, 3, 14, 263, () -> running() ? tr("life.running") : tr("life.stopped"), () -> running() ? th("good") : th("bad"), 0);
+            place(new Wrap(n, () -> List.of(tr("life.paid.info1"), tr("life.paid.info2")), () -> GREY, 10), n, 3, 25, 263, 32);
+        }
+
+        private final class FoodBar extends GuiElement<FoodBar> implements BackgroundRender {
+            FoodBar(@NotNull GuiParent<?> parent) {
+                super(parent);
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                long p = life().get("foodp").getAsLong(), m = life().get("foodmax").getAsLong();
+                double fill = m <= 0 ? 0 : Math.min(1, p / (double) m);
+                r.borderRect(xMin(), yMin(), xSize(), ySize(), 1, 0xFF111111, 0xFF555555);
+                r.rect(xMin() + 1, yMin() + 1, Math.round((xSize() - 2) * fill), ySize() - 2, 0xFFE0A040);
+            }
+        }
+
         // ============================================================================================ text
 
         private List<Component> barTip() {
@@ -1941,7 +2015,8 @@ final class WardScreen extends ModularGuiScreen {
 
         private List<Component> infoTip() {
             return List.of(title(), tr(ChatFormatting.GRAY, "info.1"), tr(ChatFormatting.GRAY, "info.2", range(), 2 * range() + 1, 2 * range() + 1, budget(), loadCap()),
-                    tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4", NumberFormat.duration(tu.graceSeconds())));
+                    tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4", NumberFormat.duration(tu.graceSeconds())),
+                    tr(ChatFormatting.GRAY, "info.5"));
         }
 
         private RedstoneControl.Mode redMode() {
@@ -1985,6 +2060,8 @@ final class WardScreen extends ModularGuiScreen {
             if (has(WardLogic.TP_LEAVE) || has(WardLogic.TP_ENTER)) w.add(str("w.tp"));
             if (has(WardLogic.GRIEF_PICK) || has(WardLogic.GRIEF_BLAST)) w.add(str("w.grief"));
             if (loading()) w.add(str("w.loaded_n", 1 + loadedSet.size()));
+            if (has(WardLogic.OXYGEN)) w.add(str("w.oxygen"));
+            if (has(WardLogic.FOOD)) w.add(str("w.food"));
             // sharing last, and only while the line still fits (it is also on the sharing and lock buttons)
             String line = String.join(" · ", w);
             String share = str("share." + s.get("share").getAsInt()) + (s.get("lock").getAsBoolean() ? " " + str("w.locked") : "");

@@ -26,15 +26,15 @@
   ],
   "quest.6C28E55C3438D76E.title": "&aDrake Field Crystal",
   "quest.6C28E55C3438D76E.quest_desc": [
-    "Powers every energy machine in a box around it, fed from a Draconic crystal network. Link it to a relay crystal with the &aCrystal Binder&r.",
+    "Powers every machine in a box around it, fed from a Draconic crystal network. Link it to a relay crystal with the &aCrystal Binder&r.",
     "",
     "Drake: up to &a8,000 OP/t&r per machine, &a16&r machines, box radius up to &a4&r, &a1&r link.",
     "",
-    "Crafted from a Drake Energy Relay Crystal, Draconium Ingots, diamonds and an Ender Pearl. It also keeps players fed and breathing inside its box if you switch Oxygen or Food on."
+    "Crafted from a Drake Energy Relay Crystal, Draconium Ingots, diamonds and an Ender Pearl."
   ],
   "quest.5EC5DED014FCE1A2.title": "&aDrake Ward Crystal",
   "quest.5EC5DED014FCE1A2.quest_desc": [
-    "Protects the chunks you paint on its map: stop mobs spawning, stop endermen teleporting, stop creeper and wither block damage.",
+    "Protects the chunks you paint on its map: stop mobs spawning, stop endermen teleporting, stop creeper and wither block damage. On its Players page, Oxygen and Food keep players in those chunks breathing and fed.",
     "",
     "Drake: &a3x3&r reach, up to &a9&r chunks. It pays about &a1,000 OP/t&r per warded chunk from the network.",
     "",
