@@ -65,4 +65,13 @@ class RiftAuditTest {
         assertTrue(reaches(Tuning.DEFAULT, src, new End("o", 5000, 64, 0, CHAOTIC, false)));
         assertFalse(reaches(Tuning.DEFAULT, src, new End("o", 5000, 64, 0, DRAKE, false)));
     }
+
+    @Test
+    void visibilityLogWordsFollowTheWordList() {
+        // #163: the audit log writes "personal", not "private"; the index is still the saved VIS_* int.
+        assertEquals("personal", VIS_NAMES[VIS_PRIVATE]);
+        assertEquals("team", VIS_NAMES[VIS_TEAM]);
+        assertEquals("public", VIS_NAMES[VIS_PUBLIC]);
+        assertEquals(3, VIS_NAMES.length);
+    }
 }
