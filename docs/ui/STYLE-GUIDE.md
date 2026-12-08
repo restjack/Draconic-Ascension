@@ -120,8 +120,8 @@ Keep the old files (owner rule 4) until #115 removes their use.
 | Info | `ui/info` | Brandon's Core "i", `rift/help` | side button |
 | Settings | `ui/settings` | `gadget/settings`, `rift_vault/icon_settings` | side button (gear) |
 | Permissions | `ui/permissions` | `rift/key`, `ward_crystal/lock` | side button |
-| Redstone control | `ui/redstone_always`, `ui/redstone_high`, `ui/redstone_low`, `ui/redstone_never`, `ui/redstone_pulse` | `gadget/redstone`, `*/red_0..2` (Field, Ward, Catalyst) | cycle button, icon = mode (#98) |
-| Redstone output | `ui/redstone_output` | `rift/alarm_redstone` | opens the output picker (#98) |
+| Redstone control | `ui/redstone_always`, `ui/redstone_high`, `ui/redstone_low`, `ui/redstone_never`, `ui/redstone_pulse` | `gadget/redstone`, `*/red_0..2` (Field, Ward) | cycle button, icon = mode (#98) |
+| Redstone output | `ui/redstone_output` | `rift/alarm_redstone`, `catalyst/red_0..2` (Crystal Network Monitor) | opens the output picker (#98, #148) |
 | Locate | `ui/locate` (eye), `ui/locate_small` (rows) | `gadget/locate`, `field_crystal/locate_small`, `ward_crystal/locate`, `rift_charge/locate`, `rift_vault/icon_ping`, `rift_charge/highlight` | #91: `LocateButton` (done) |
 | Power on / off | `ui/power` (lightning) | `ui/power` placeholder (#114, Fusion Conductor; `tools/make_ui_action_icons.py`), `gadget/power` | toggle; matches the guide's "lightning button" (#114) |
 | Auto / pause | `ui/auto` | `ui/auto` placeholder (#114), `rift_charge/pause` | toggle |
@@ -131,7 +131,7 @@ Keep the old files (owner rule 4) until #115 removes their use.
 | Paste settings | `ui/paste` | `rift_vault/icon_paste`, `ward_crystal/paste` | in Settings |
 | Reset settings | `ui/reset` | `rift_vault/icon_reset`, `rift_charge/reset`, `ward_crystal/reset_all` | in Settings |
 | Beams (looks only) | `ui/beams` | Solar / Rift beam toggles | in Settings (#86) |
-| Show flows in the world | `ui/overlay` | `catalyst/overlay` | in Settings (#113) |
+| Show flows in the world | `ui/overlay` | `catalyst/overlay` | a toggle in the Crystal Network Monitor's button column for now (#113); moves to Settings with #86 |
 | Recipe lock | `ui/lock` | Conductor ghost slot | label "Recipe: any" / "Locked: item" (#114, done: two-line label beside the slot) |
 | Injector stack mode | `ui/stack` | `ui/stack` placeholder (#114) | icon instead of the number; the word beside it says "1 item" / "Stack" (#114, done) |
 | Sides (open picker) | `ui/sides` | `rift/tab_sides`, Solar letters | `SidesPopup` (#87, done) |
@@ -229,7 +229,9 @@ A separate picker from redstone control. Pattern:
 - One meaning per block. The Celestial Manipulator reads fill level only since #122 (it used to read 15 while a skip
   ran); a running skip shows on its screen, status box and Jade.
 
-Sensor and Monitor output words follow this pattern when #98 / #107 / #118 build them.
+Sensor and Monitor output words follow this pattern when #98 / #107 / #118 build them. The Crystal Network Monitor
+already uses it (#113): **Off / On below 20% charge / On while there are warnings**, saved ints 0 / 1 / 2 unchanged; its
+screen message is "Redstone output: <mode>" like the Core Monitor's. The shared picker (`ui.RedstoneOutput`) is #148.
 
 ### Sides (#87)
 
@@ -411,6 +413,19 @@ Every block on a Rift channel uses the same channel parts, built from the Rift C
 - Code: `ui.ChannelRows` (the row the server sends, plain Java), `ui.ChannelJoin` (click words, plain Java), `ui.ChannelRoles` (role order, plain Java;
   `ChannelPartsTest`), `ui.ChannelList`, `ui.ChannelMembers`, `ui.ChannelPicker` (Brandon's Core), `AuditLog`.
 
+### Crystal networks: one network view (#113)
+
+- The **Crystal Network Monitor** (was Crystal Catalyst) is the one place that reads a Draconic crystal network: its
+  walk (`CatalystWalk`) is the only one in DA, called only by the Monitor's tile (`NetworkMonitorFilesTest`).
+- Any other view of a network shows a Monitor's data instead of walking the network itself. The Draconic Tablet's
+  **Network Map** (#10) lists your Monitors and shows their snapshot remotely (`CatalystNet` / `CatalystLogic`, the
+  same totals, counts and alerts; strangers get the limited view, audit L6). No network map code exists yet (2026-12-08).
+- Screen, Jade (`DAJadeCatalyst`) and the redstone output share one status rule, `CatalystLogic.statusState`: not
+  linked or a problem alert = stopped, warnings only = waiting, else working. Rates are OP/t only (owner, #113).
+- Alerts: the Alerts page lists live conditions (unpowered / capped machines, empty or low crystals, unloaded chunks,
+  full I/O crystals, Ward Crystals low or down). Chat / toast / sound / team delivery with a TEST, like the Core
+  Monitor's, comes with the shared alert model (#123, #107, #96).
+
 ### Saved settings on a broken block (#106)
 
 Every DA block that has settings keeps them on its item when broken (pickaxe, wrench, an explosion that drops it), the
@@ -436,7 +451,7 @@ did not change). Code: `SavedSettings` in the `ui` package (the line, and the pa
 | Celestial Manipulator, Compact Generator, Mob Grinder | yes | with OP (and XP); the generator also its tank and Out sides (#117) |
 | Field Crystal | yes, since #106 | box, list mode, default cap, redstone, area / arcs, air and food; picked machines and the buffer stay behind |
 | Solar Crystal | yes, since #106 | redstone, faces, beams; links and the buffer stay behind |
-| Crystal Catalyst | yes, since #106 | redstone mode |
+| Crystal Network Monitor | yes, since #106 | redstone output mode |
 | Fusion Conductor | yes, since #106 | power injectors, auto-craft, push output, redstone, recipe lock (Brandon's Core way, with its OP) |
 | Core Monitor | **no** (open) | a screen of up to 4x4 panels, and its link lets the holder change the core's limits: needs the owner |
 | Vault Terminal, Chaos Crux, Chaos Planter Feeder | no settings | OP only, as before |
@@ -465,7 +480,7 @@ Jade says what the block's screen says, in a short line (about 45 characters, `J
 | Drake / Wyvern / Draconic / Chaotic Advanced Dislocator Pedestal | Drake / ... **Portal Pedestal** | #124 | done (#124) |
 | Rift Terminal | **Vault Terminal** | #119 | done (#119) |
 | Rift Tablet | **Vault Tablet** | #130 | decided |
-| Crystal Catalyst | **Crystal Network Monitor** | #113 | decided ("for now") |
+| Crystal Catalyst | **Crystal Network Monitor** | #113 | done (#113; id `crystal_catalyst` stays) |
 | Draconic Sensor (family name) | **Sensor** (family); tiers stay Drake / Wyvern / Draconic / Chaotic Sensor | #118 | done (#118) |
 | Chaos Feeder | **Chaos Planter Feeder** | #119 | done (#119) |
 | Creative Rift Void Crystal | **Creative Rift Crystal** in Void mode (merge) | #128 | decided |
@@ -492,7 +507,7 @@ nights", "Night output", "Still to come tonight", "Noon output (Drake)" (#112); 
 | Private | Personal | 0 (only in key names) |
 | OP/s, RF, FE | OP/t, OP | 1, 1, 2 |
 | Capacitor (as a slot label) | Battery / Upgrade | 10 uses of "Capacitor": check which are labels |
-| Crystal Catalyst, Rift Terminal, Rift Tablet, Advanced Dislocator Pedestal, Chaos Feeder, Draconic Sensor (family) | the new names above (counts 2026-12-08) | 6, 0 (#119, checked by `LangKeysTest`), 20, 0 (#124, checked by `PedestalFilesTest`), 0 (#119, checked by `LangKeysTest`), 1 (the Draconic tier's own name, kept; #118) |
+| Crystal Catalyst, Rift Terminal, Rift Tablet, Advanced Dislocator Pedestal, Chaos Feeder, Draconic Sensor (family) | the new names above (counts 2026-12-08) | 0 (#113, checked by `LangKeysTest`), 0 (#119, checked by `LangKeysTest`), 20, 0 (#124, checked by `PedestalFilesTest`), 0 (#119, checked by `LangKeysTest`), 1 (the Draconic tier's own name, kept; #118) |
 
 A lang check test that fails on these words is optional in #143 and left out: it only makes sense once the renames land
 (Phase 4). The table above is its list.

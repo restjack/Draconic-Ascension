@@ -181,7 +181,7 @@ L = {
     S + "opt.journeymap.info2": "Team members see it too",
     S + "opt.clear": "Clear hostiles when the ward starts", S + "opt.clear.info1": "Off by default. Tamed, named and bosses are spared",
     S + "opt.clear.info2": "One-time 250k OP per chunk",
-    S + "opt.warn": "Low-power warning to team", S + "opt.warn.info1": "Action-bar message within 64 blocks + Catalyst alert",
+    S + "opt.warn": "Low-power warning to team", S + "opt.warn.info1": "Action-bar message within 64 blocks + Network Monitor alert",
     S + "free": "free", S + "one_off": "one-off", S + "cfg_off": "Disabled in the server config",
     # stats page
     S + "big": "Blocked spawns per minute", S + "big.info1": "All warded chunks together",
@@ -204,10 +204,10 @@ L = {
     S + "buffer.info2": "Low-power warning as soon as the network falls short", S + "buffer.info3": "Restarts at %s%% after a drop",
     S + "buffer.s": "Buffer %s s of %s s", S + "comparator": "Comparator: %s",
     S + "net": "Crystal network", S + "net.info1": "Linked with the Crystal Binder, like the Field Crystal",
-    S + "net.info2": "Shows up as a node in the Crystal Catalyst",
+    S + "net.info2": "Shows up as a node in the Crystal Network Monitor",
     S + "linked": "Linked: %s relay crystal%s", S + "net_in": "Network in: %s OP/t",
     S + "state.0": "State: Running", S + "state.1": "State: Low power", S + "state.2": "State: Down: no power", S + "state.3": "State: Off (redstone)",
-    S + "integrations": "Catalyst node · HUD · JourneyMap",
+    S + "integrations": "Monitor, HUD, JourneyMap",
     # status line
     S + "sum.low": "Low power: ward drops in %s s. Add power to the crystal network.",
     S + "sum.down": "Ward down: no power. Chunks kept, filters off.",
@@ -253,7 +253,7 @@ L = {
     S + "msg.owner_only": "Only the owner can change sharing and the lock.",
     S + "msg.plock_off": "Player teleport lock is disabled in the server config.",
     S + "msg.load_off_cfg": "Chunk loading is disabled in the server config.",
-    # Catalyst
+    # Crystal Network Monitor (id crystal_catalyst)
     "screen.draconicascension.crystal_catalyst.node.ward": "Ward: %s chunks, %s OP/t",
     "screen.draconicascension.crystal_catalyst.alert.ward_low": "Ward Crystal low on power: drops in %s s",
     "screen.draconicascension.crystal_catalyst.alert.ward_down": "Ward Crystal is down: no power",

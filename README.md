@@ -39,7 +39,7 @@ More in [Pictures](#pictures). Every block in 3D, with its screens: **[the wiki]
 |---|---|
 | **Field Crystals** (4 tiers) | One crystal powers every energy machine in a box around it, fed from Draconic's energy crystal network. Screen to set the box, mode, redstone, which machines get power<br><br><img src=".github/readme/anim/field-crystal.webp" width="300" alt="Field Crystals"> <img src=".github/readme/field_crystal_screen.webp" width="300" alt="Field Crystals screen"> |
 | **Ward Crystals** (4 tiers) | Protect chunks you pick on a map (FTB Chunks style): block hostile / passive / chosen mobs from spawning, keep endermen and shulkers from teleporting out or in, stop mob griefing and creeper / ghast / wither block damage, optional paid chunk loading (off by default). Paid per chunk from the crystal network, 30 s grace buffer. Bosses, spawners, eggs, breeding, commands, tamed and named mobs untouched. Every number in `config/draconicascension-common.toml`, section `wardCrystal`<br><br><img src=".github/readme/anim/ward-crystal.webp" width="300" alt="Ward Crystals"> <img src=".github/readme/ward_map.webp" width="300" alt="Ward Crystals screen"> |
-| **Crystal Catalyst** | Overview of a whole Draconic energy network: links, flow, alerts, a world overlay<br><br><img src=".github/readme/anim/crystal-catalyst.webp" width="300" alt="Crystal Catalyst"> <img src=".github/readme/crystal_catalyst_screen.webp" width="300" alt="Crystal Catalyst screen"> |
+| **Crystal Network Monitor** | Overview of a whole Draconic energy network: links, flow, alerts, a world overlay<br><br><img src=".github/readme/anim/crystal-catalyst.webp" width="300" alt="Crystal Network Monitor"> <img src=".github/readme/crystal_catalyst_screen.webp" width="300" alt="Crystal Network Monitor screen"> |
 | **Fusion Conductor** | Sits on a Fusion Crafting Core and automates it: auto-craft, push output, recipe lock (JEI "+"), batch count, capacitor speed tiers, redstone modes, CC: Tweaked peripheral, Jade lines<br><br><img src=".github/readme/anim/fusion-conductor.webp" width="300" alt="Fusion Conductor"> <img src=".github/readme/fusion_conductor_screen.webp" width="300" alt="Fusion Conductor screen"> |
 | **Core Monitor** | Wall screen (1x1 up to 4x4) for a Draconic energy core: live numbers, graphs, alerts, I/O limits, reserve, redstone output, CC: Tweaked peripheral<br><br><img src=".github/readme/anim/core-monitor.webp" width="300" alt="Core Monitor"> <img src=".github/readme/core_monitor_settings.webp" width="300" alt="Core Monitor screen"> |
 | **Rift** (Drake + 3 tiers + Creative) | Wireless OP over long distances on channels (private / team / public), across dimensions at Chaotic. Fee per transfer (lower for higher tiers), Owner / Manager / Member roles, a Meter with an alarm, load balancing, links into Draconic crystal networks. See [Rift](#rift-da-140-wireless-power-over-channels)<br><br><img src=".github/readme/anim/rift-crystal.webp" width="300" alt="Rift"> <img src=".github/readme/rift_screen_channel.webp" width="300" alt="Rift screen"> |
@@ -464,13 +464,13 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
   - Frame rate: Field, Ward, Rift and Catalyst crystals, the Compact Energy Core and the Fusion Conductor build their
     models once and only turn them each frame. Past 40 blocks, Field Crystal and Fusion Conductor arcs, Conductor
     injector beams and Rift beams are not drawn; past 32 blocks, the Compact Core's swirl shell; past 64 blocks, the
-    Crystal Catalyst's model (its overlay still reaches 160).
-  - Crystal Catalyst overlay: a very big network draws its 4,000 lines nearest you (with a note saying so) instead of
+    Crystal Network Monitor's model (its overlay still reaches 160).
+  - Crystal Network Monitor overlay: a very big network draws its 4,000 lines nearest you (with a note saying so) instead of
     all of them; the moving dashes no longer copy every line each frame.
   - Rift: only a block's owner or their team (or an op) can move it to another channel; channel managers keep its
     settings and the remote on/off. A Drake crystal's chunk-load switch is refused with a message (its buffer can't
     pay). Channels list at most 256 roles. Power fed through the Rift API follows reach and pays fees.
-  - Privacy: Crystal Catalyst positions and the overlay, Rift Charger card holders and the Rift flow graph are shown only
+  - Privacy: Crystal Network Monitor positions and the overlay, Rift Charger card holders and the Rift flow graph are shown only
     to the owner, their team or an op; others see status and counts.
   - Ward Crystal: chunks another team claims leave the ward within 30 s; a ward that stays down or off for 10 minutes
     lets its own chunk unload.
@@ -591,9 +591,9 @@ ones, so placed blocks, their settings and items keep working.
 
 Each block's screen is next to it in [What it adds](#what-it-adds). Larger shots:
 
-**Crystal Catalyst**: where a Draconic energy network's power goes (graph, crystals, machines, alerts):
+**Crystal Network Monitor**: where a Draconic energy network's power goes (graph, crystals, machines, alerts):
 
-![Crystal Catalyst](.github/readme/crystal_catalyst.webp)
+![Crystal Network Monitor](.github/readme/crystal_catalyst.webp)
 
 
 **Fusion Conductor** on a Fusion Crafting Core:

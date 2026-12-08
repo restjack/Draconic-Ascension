@@ -34,7 +34,6 @@ public final class CatalystShots {
             int tab = t;
             list.add(new Shot("crystal_catalyst_" + TABS[t], make, s -> {
                 ScreenExport.setField(null, VIEW, "tab", tab);
-                ScreenExport.setField(null, VIEW, "perSecond", false);
                 ScreenExport.setField(null, VIEW, "problemsOnly", false);
                 ((CatalystScreen) s).receive(POS, snapshot()); // re-runs refreshList for the tab
                 Object view = ScreenExport.getField(s, CatalystScreen.class, "view");

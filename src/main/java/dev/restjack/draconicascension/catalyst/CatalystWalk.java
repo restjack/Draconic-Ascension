@@ -27,10 +27,13 @@ import java.util.Map;
 import static dev.restjack.draconicascension.catalyst.CatalystLogic.*;
 
 /**
- * One breadth-first walk of the Draconic crystal network from a Catalyst, read-only, into the snapshot JSON that
+ * One breadth-first walk of the Draconic crystal network from a Crystal Network Monitor, read-only, into the snapshot JSON that
  * {@link CatalystLogic} describes. Only {@link LoadedLookup} is used, so the walk never loads or holds a chunk; a link
  * into an unloaded chunk becomes an "unl" node. Not DE's getLinkData(): that uses level.getBlockEntity (tickets chunks).
  * Flows come from each crystal's own 20-tick send history (getLinkFlow), the same numbers DE's beams are drawn from.
+ * <p>
+ * The only network walk in DA (#113, "one network view"): only {@link CatalystTile} calls it. Other views (the tablet's
+ * Network Map, #10) read a Monitor's snapshot instead; {@code NetworkMonitorFilesTest} fails on a call from anywhere else.
  */
 final class CatalystWalk {
     private CatalystWalk() {}

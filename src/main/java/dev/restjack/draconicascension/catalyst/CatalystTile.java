@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Crystal Catalyst: joins the Draconic crystal network through one Crystal Binder link and reports what flows through
+ * Crystal Network Monitor (shown name since #113; the id stays crystal_catalyst): joins the Draconic crystal network through one Crystal Binder link and reports what flows through
  * it. It moves no power: balanceMode() 2 makes DE's balance loop send it nothing ("diff <= 0 || balanceMode() == 2"
  * sends 0), and our balanceLinkedDevices() never sends. Its buffer is 1 OP only so nothing divides by zero.
  * <p>
@@ -72,7 +72,7 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter, d
     @Override
     public void balanceLinkedDevices() {
         if (level.isClientSide()) return;
-        // Keep DE's dead-link cleanup, skip the balancing: the Catalyst never sends power.
+        // Keep DE's dead-link cleanup, skip the balancing: the Monitor never sends power.
         for (BlockPos linked : new ArrayList<>(getLinks())) {
             if (LoadedLookup.isLoaded(level, linked) && !(LoadedLookup.blockEntity(level, linked) instanceof ICrystalLink)) {
                 breakLink(linked);
@@ -143,6 +143,18 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter, d
         o.addProperty("sig", signal);
         o.addProperty("cmp", comparator);
         o.addProperty("age", now - walkedAt);
+        return o;
+    }
+
+    /**
+     * What Jade shows (#113): the last snapshot cut to the totals and counts everyone may see ({@link CatalystLogic#limited},
+     * audit L6) with the redstone output and comparator; null before the first walk. Jade never starts a walk.
+     */
+    public JsonObject jadeState() {
+        if (snapshot == null) return null;
+        JsonObject o = CatalystLogic.limited(snapshot);
+        o.addProperty("rs", redstoneMode);
+        o.addProperty("cmp", comparator);
         return o;
     }
 

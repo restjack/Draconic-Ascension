@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.catalyst.client;
 
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -61,10 +62,12 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Const
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
 
 /**
- * Crystal Catalyst screen, Brandon's Core modular GUI like the Field Crystal and Fusion Conductor: theme + info top
- * right, DE energy bar (whole network), four view buttons (Graph, Crystals, Machines, Alerts), a toggle column
- * (world overlay, units, only problems, redstone mode), a totals box and a status box that shows the selected crystal.
- * State is the snapshot JSON from CatalystNet, asked for once a second while open. 312 x 236 like the Field Crystal.
+ * Crystal Network Monitor screen (the Crystal Catalyst before #113), Brandon's Core modular GUI like the Field Crystal
+ * and Fusion Conductor: theme + info top right, DE energy bar (whole network), four view buttons (Graph, Crystals,
+ * Machines, Alerts), a button column (Show flows in the world, Locate the selected crystal, only problems, redstone
+ * output), a totals box and a status box that shows the selected crystal. Crystal and machine rows have the Locate eye
+ * (#91). Rates are OP/t only (owner, #113: the per-second toggle is gone). State is the snapshot JSON from CatalystNet, asked
+ * for once a second while open. 312 x 236 like the Field Crystal.
  */
 final class CatalystScreen extends ModularGuiScreen {
     private final View view;
@@ -110,7 +113,9 @@ final class CatalystScreen extends ModularGuiScreen {
         private static final int[] TIER = {0xFF3A7DFF, 0xFF9B4DFF, 0xFFFF8A2A, 0xFFD0202A};
         /** Remembered for the session. */
         private static int tab;
-        private static boolean perSecond, problemsOnly;
+        private static boolean problemsOnly;
+        /** Right end of a row: the Locate eye (10 px) and its gap. */
+        private static final int EYE = 12;
 
         private final BlockPos pos;
         private JsonObject s;
@@ -176,15 +181,11 @@ final class CatalystScreen extends ModularGuiScreen {
             place(new GuiText(root, this::tabLine).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
                     root, 98, 20, 190, 9);
 
-            // Toggle column
+            // Button column: Show flows in the world (#113), Locate the selected crystal (#91), only problems, redstone output
             int tx = W - 21;
             place(toggle(root, "overlay", this::toggleOverlay, () -> CatalystClient.overlayOn(pos))
-                    .setTooltip(() -> tip("overlay", CatalystClient.overlayOn(pos))), root, tx, 36, 16, 16);
-            GuiButton unit = TOOLKIT.createFlat3DButton(root, null).onPress(this::toggleUnits)
-                    .setTooltip(() -> List.of(TOOLKIT.translate("toggle.unit"), Component.literal(perSecond ? "OP/s" : "OP/t").withStyle(ChatFormatting.GOLD),
-                            TOOLKIT.translate("toggle.unit.info").withStyle(ChatFormatting.GRAY)));
-            Constraints.bind(new GuiTexture(unit, icon(() -> perSecond ? "unit_s" : "unit_t")), unit);
-            place(unit, root, tx, 54, 16, 16);
+                    .setTooltip(this::overlayTip), root, tx, 36, 16, 16);
+            place(LocateButton.create(TOOLKIT, root, () -> LocateButton.isOn(selectedPos()), this::locateSelected, this::locateTip), root, tx, 54, 16, 16);
             place(toggle(root, "problems", this::toggleProblems, () -> problemsOnly)
                     .setTooltip(() -> tip("problems", problemsOnly)), root, tx, 72, 16, 16);
             GuiButton red = TOOLKIT.createFlat3DButton(root, null).setTooltip(this::redTip)
@@ -322,9 +323,48 @@ final class CatalystScreen extends ModularGuiScreen {
             say(on ? "overlay_on" : "overlay_off");
         }
 
-        private void toggleUnits() {
-            perSecond = !perSecond;
-            say("unit", perSecond ? "OP/s" : "OP/t");
+        /** The selected crystal's position, or null (nothing selected, or a limited view). */
+        private BlockPos selectedPos() {
+            JsonArray nodes = CatalystLogic.nodes(s);
+            if (selected < 0 || selected >= nodes.size()) return null;
+            return at(nodes.get(selected).getAsJsonObject());
+        }
+
+        private static BlockPos at(JsonObject o) {
+            JsonArray p = o.has("p") ? o.getAsJsonArray("p") : null;
+            return p == null || p.size() < 3 ? null : new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
+        }
+
+        /** Locate (#91) the selected crystal: 30 s, click again to stop, waypoint in chat. */
+        private void locateSelected() {
+            if (!loaded) {
+                say(ScreenKit.loading());
+                return;
+            }
+            BlockPos p = selectedPos();
+            if (p == null) {
+                say("locate_none");
+                return;
+            }
+            say(LocateButton.click(pos, p, Component.literal(name(CatalystLogic.node(s, selected)))));
+        }
+
+        /** Locate a crystal or machine from its row's eye. */
+        private void locate(BlockPos p, String name) {
+            if (p != null) say(LocateButton.click(pos, p, Component.literal(name)));
+        }
+
+        private List<Component> locateTip() {
+            BlockPos p = selectedPos();
+            Component line = p == null ? TOOLKIT.translate("locate.none").withStyle(ChatFormatting.GRAY)
+                    : TOOLKIT.translate("locate.selected", name(CatalystLogic.node(s, selected))).withStyle(ChatFormatting.LIGHT_PURPLE);
+            return LocateButton.tooltip(LocateButton.isOn(p), line);
+        }
+
+        private List<Component> overlayTip() {
+            List<Component> t = new ArrayList<>(tip("overlay", CatalystClient.overlayOn(pos)));
+            t.addAll(ScreenKit.hints(KeyHints.of().click("screen.draconicascension.crystal_catalyst.toggle.overlay.hint")));
+            return t;
         }
 
         private void toggleProblems() {
@@ -348,7 +388,7 @@ final class CatalystScreen extends ModularGuiScreen {
             }
             int v = Math.floorMod(red() + d, CatalystLogic.RS_MODES);
             s.addProperty("rs", v);
-            say("red_" + v, CatalystLogic.LOW_PERCENT);
+            say("red", TOOLKIT.translate("toggle.red." + v, CatalystLogic.LOW_PERCENT).withStyle(ChatFormatting.GOLD));
             JsonObject m = new JsonObject();
             m.addProperty("a", "red");
             m.addProperty("d", d);
@@ -403,10 +443,9 @@ final class CatalystScreen extends ModularGuiScreen {
             return TOOLKIT.translate(tab == 3 ? "empty.alerts" : problemsOnly ? "empty.problems" : "empty.list");
         }
 
-        private String flow(long opt) {
-            String sign = opt < 0 ? "-" : "";
-            long v = Math.abs(opt) * (perSecond ? 20 : 1);
-            return sign + NumberFormat.shortNum(v) + (perSecond ? " OP/s" : " OP/t");
+        /** A rate, OP/t only (#99, #113). */
+        private static String flow(long opt) {
+            return (opt < 0 ? "-" : "") + NumberFormat.opt(Math.abs(opt));
         }
 
         private static String amount(long op) {
@@ -446,28 +485,28 @@ final class CatalystScreen extends ModularGuiScreen {
 
         private Component summary(int line) {
             if (CatalystLogic.isLimited(s)) { // not the owner's team (audit L6): counts only
-                long warn = s.get("nw").getAsLong();
                 return switch (line) {
-                    case 0 -> s.get("lk").getAsInt() == 0 ? StatusBox.paint(TOOLKIT.translate("sum.no_link"), StatusState.STOPPED)
-                            : StatusBox.paint(TOOLKIT.translate("sum.head", s.get("nn").getAsInt(), s.get("nm").getAsInt(), warn), warn == 0 ? StatusState.WORKING : StatusState.WAITING);
+                    case 0 -> headLine(s.get("nn").getAsInt(), s.get("nm").getAsInt());
                     case 1 -> TOOLKIT.translate("sum.limited");
                     default -> TOOLKIT.translate("sum.red", TOOLKIT.translate("toggle.red." + red(), CatalystLogic.LOW_PERCENT),
                             s.has("cmp") ? s.get("cmp").getAsInt() : 0);
                 };
             }
             JsonArray nodes = CatalystLogic.nodes(s);
-            long warn = alerts.stream().filter(a -> a.severity() >= CatalystLogic.WARN).count();
-            // #101: a problem alert = stopped, warnings only = waiting, none = working
-            StatusState state = alerts.stream().anyMatch(a -> a.severity() >= CatalystLogic.BAD) ? StatusState.STOPPED : warn > 0 ? StatusState.WAITING : StatusState.WORKING;
-            int linkCount = nodes.isEmpty() ? 0 : nodes.get(0).getAsJsonObject().has("links") ? nodes.get(0).getAsJsonObject().get("links").getAsInt() : 0;
             return switch (line) {
-                case 0 -> linkCount == 0 ? StatusBox.paint(TOOLKIT.translate("sum.no_link"), StatusState.STOPPED)
-                        : StatusBox.paint(TOOLKIT.translate("sum.head", nodes.size() - 1, CatalystLogic.machines(s).size(), warn), state);
+                case 0 -> headLine(nodes.size() - 1, CatalystLogic.machines(s).size());
                 case 1 -> s.has("trunc") && s.get("trunc").getAsBoolean() ? TOOLKIT.translate("sum.trunc", s.get("cap").getAsInt())
                         : TOOLKIT.translate("sum.hint");
                 default -> TOOLKIT.translate("sum.red", TOOLKIT.translate("toggle.red." + red(), CatalystLogic.LOW_PERCENT),
                         s.has("cmp") ? s.get("cmp").getAsInt() : 0);
             };
+        }
+
+        /** First status line, coloured by {@link CatalystLogic#statusState} (#101); Jade says the same (DAJadeCatalyst). */
+        private Component headLine(int crystals, int machines) {
+            StatusState state = CatalystLogic.statusState(s);
+            if (CatalystLogic.ownLinks(s) == 0) return StatusBox.paint(TOOLKIT.translate("sum.no_link"), state);
+            return StatusBox.paint(TOOLKIT.translate("sum.head", crystals, machines, CatalystLogic.warnings(s)), state);
         }
 
         private Component nodeLine(int i, int line) {
@@ -767,9 +806,13 @@ final class CatalystScreen extends ModularGuiScreen {
 
         // -------------------------------------------------------------------------------------- list rows
 
-        /** One row of the Crystals, Machines or Alerts view, drawn by hand. Click selects the crystal it belongs to. */
+        /**
+         * One row of the Crystals, Machines or Alerts view, drawn by hand. Click selects the crystal it belongs to; the
+         * eye at the right end of a crystal or machine row is Locate (#91).
+         */
         private final class Row extends GuiElement<Row> implements BackgroundRender {
             private final int key;
+            private double mx;
 
             Row(@NotNull GuiParent<?> parent, int key) {
                 super(parent);
@@ -788,9 +831,37 @@ final class CatalystScreen extends ModularGuiScreen {
                 return key < alerts.size() ? alerts.get(key).node() : -1;
             }
 
+            /** The block this row's eye locates (a crystal or a machine), or null (Alerts rows, unloaded, the Monitor). */
+            private BlockPos target() {
+                if (tab == 1) {
+                    JsonArray nodes = CatalystLogic.nodes(s);
+                    if (key >= nodes.size()) return null;
+                    JsonObject n = nodes.get(key).getAsJsonObject();
+                    return CatalystLogic.kind(n).equals(CatalystLogic.CAT) ? null : at(n);
+                }
+                if (tab == 2) {
+                    JsonArray ms = CatalystLogic.machines(s);
+                    return key < ms.size() ? at(ms.get(key).getAsJsonObject()) : null;
+                }
+                return null;
+            }
+
+            private String targetName() {
+                if (tab == 1) return name(CatalystLogic.node(s, key));
+                return machineName(CatalystLogic.machines(s).get(key).getAsJsonObject());
+            }
+
+            private boolean onEye(double x) {
+                return tab != 3 && x >= xMax() - EYE;
+            }
+
             private List<Component> tip() {
                 if (!loaded) return List.of();
                 if (tab == 3 && key < alerts.size()) return List.of(alertText(alerts.get(key)));
+                if (onEye(mx)) {
+                    BlockPos p = target();
+                    return p == null ? List.of() : LocateButton.tooltip(LocateButton.isOn(p), Component.literal(targetName()).withStyle(ChatFormatting.AQUA));
+                }
                 if (tab == 2) {
                     JsonArray ms = CatalystLogic.machines(s);
                     if (key >= ms.size()) return List.of();
@@ -818,6 +889,11 @@ final class CatalystScreen extends ModularGuiScreen {
                     click();
                     return true;
                 }
+                if (onEye(mouseX) && target() != null) {
+                    locate(target(), targetName());
+                    click();
+                    return true;
+                }
                 int n = node();
                 select(n);
                 if (n >= 0) say("selected", name(CatalystLogic.node(s, n)));
@@ -829,13 +905,18 @@ final class CatalystScreen extends ModularGuiScreen {
             @Override
             public void renderBackground(GuiRender render, double mouseX, double mouseY, float partialTicks) {
                 if (!loaded) return;
+                mx = mouseX;
                 Font font = render.font();
                 double x = xMin(), y = yMin(), w = xSize();
                 if (isMouseOver()) render.rect(x, y, w, ySize(), 0x30FFFFFF);
                 if (node() == selected && selected >= 0) render.rect(x, y, w, ySize(), 0x2040FF60);
-                if (tab == 1) crystalRow(render, font, x, y, w);
-                else if (tab == 2) machineRow(render, font, x, y, w);
+                if (tab == 1) crystalRow(render, font, x, y, w - EYE);
+                else if (tab == 2) machineRow(render, font, x, y, w - EYE);
                 else alertRow(render, font, x, y, w);
+                if (tab != 3) {
+                    BlockPos p = target();
+                    LocateButton.drawEye(render, x + w - 11, y + 1, LocateButton.isOn(p), isMouseOver() && onEye(mouseX), p != null);
+                }
             }
 
             private void crystalRow(GuiRender render, Font font, double x, double y, double w) {
@@ -893,7 +974,7 @@ final class CatalystScreen extends ModularGuiScreen {
             }
 
             private String shortFlow(long v) {
-                return NumberFormat.shortNum(Math.abs(v) * (perSecond ? 20 : 1));
+                return NumberFormat.shortNum(Math.abs(v));
             }
         }
     }
