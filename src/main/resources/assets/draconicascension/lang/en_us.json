@@ -4955,7 +4955,7 @@
   "screen.draconicascension.weave.problem.short": "!",
   "screen.draconicascension.weave.held.short": "||",
   "screen.draconicascension.weave.problem.broken": "The target is gone (removed block or remote target)",
-  "screen.draconicascension.weave.problem.remote_out": "Out to a remote target is not supported yet: use a side",
+  "screen.draconicascension.weave.problem.remote_out": "Remote targets are In only: aim an Out card at a side",
   "screen.draconicascension.weave.problem.held": "Held by the clock guard: changing too fast",
   "screen.draconicascension.weave.info.io": "Reads and powers blocks with redstone cards on 16 colour channels, carried by Weave links.",
   "screen.draconicascension.weave.info.relay": "Carries every colour on to the crystals it links to, both ways.",

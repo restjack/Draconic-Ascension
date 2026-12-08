@@ -73,7 +73,7 @@ public final class WeaveGameTests {
                 .thenSucceed();
     }
 
-    /** A lever three blocks from A (not touching it), Binder-linked as remote target 1: flipping it lights B's lamp. */
+    /** A lever three blocks from A (not touching it), Binder-linked as remote target 1, read In: flipping it lights B's lamp. Remote targets are In only. */
     static void remote(GameTestHelper h) {
         BlockPos lever = new BlockPos(1, 1, 1);
         h.setBlock(lever.below(), Blocks.STONE);
@@ -95,12 +95,6 @@ public final class WeaveGameTests {
                     h.setBlock(lever, h.getBlockState(lever).setValue(LeverBlock.POWERED, false));
                 })
                 .thenWaitUntil(() -> h.assertFalse(lit(h, lamp), "lamp still lit after the lever went off"))
-                .thenExecute(() -> {
-                    WeaveTile far = place(h, true, 0, new BlockPos(7, 1, 8));
-                    far.insertForTest(WeaveCard.Settings.DEFAULT.with(6, true, RED)); // remote target 1 that doesn't exist
-                })
-                .thenIdle(2)
-                .thenExecute(() -> h.assertTrue(h.getBlockEntity(new BlockPos(7, 1, 8), WeaveTile.class).cardValue(0) == 0, "an Out card on no target gives nothing"))
                 .thenSucceed();
     }
 

@@ -39,7 +39,7 @@ The colours come in a fixed order: red, blue, green, yellow (Drake), then purple
 
 ## Cards
 
-- **Target:** one of the I/O's six sides (the touching block), or a **remote target**: with the binder holding a saved I/O, click any block close by to add it (click again to remove it). Remote targets can be read (In) only for now.
+- **Target:** one of the I/O's six sides (the touching block), or a **remote target**: with the binder holding a saved I/O, click any block close by to add it (click again to remove it). Remote targets are read (In) only: an Out card works on the I/O's own six sides. Powering a block far away needs a small block placed at it, which comes in a later update.
 - **In** puts the target's power on its colour. Several In cards on one colour: the strongest wins, like redstone dust. A colour's strength is worked out once from the In cards, so it never loops round the Weave.
 - **Out** gives the colour's strength to its side (strong power, like a repeater). Options: **Invert** (15 minus it), **Threshold** (on, at 15, only from that strength up), **Toggle** (flips at each rising edge), **Pulse** (one pulse of N ticks on each change), **Delay** (0 to 40 ticks; a change inside the wait replaces it).
 - **Clock guard:** an Out card that would change more than 10 times in a second is held until the next second (the screen and Jade say so).

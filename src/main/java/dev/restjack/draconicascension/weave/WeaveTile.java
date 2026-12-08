@@ -166,6 +166,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         long wake = -1;
         for (Slot sl : slots) {
             if (!sl.s.out()) continue;
+            // Remote targets are In only (#80 part 1). A later Weave Pin at the target would take remote Out here.
             if (!sl.s.remote() && sl.s.target() < 6) side[sl.s.target()] = Math.max(side[sl.s.target()], sl.st.output);
             long w = sl.st.nextWake();
             if (w >= 0 && (wake < 0 || w < wake)) wake = w;
