@@ -7,7 +7,7 @@ import com.brandon3055.draconicevolution.inventory.DETileMenu;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 
-/** Zones: 0 player, 1 weapon slot, 2 charge slot (a capacitor that powers the grinder). */
+/** Zones: 0 player, 1 weapon slot, 2 Battery slot (#126: a capacitor drained to power the grinder; the field name stays). */
 public class GrinderMenu extends DETileMenu<MobGrinderTile> {
     public final SlotGroup main = createSlotGroup(0, 1, 2);
     public final SlotGroup hotBar = createSlotGroup(0, 1, 2);

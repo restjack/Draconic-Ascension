@@ -110,4 +110,56 @@ class GrinderLogicTest {
         assertArrayEquals(new long[]{0, 500}, carriedXp(500, 0));
         assertArrayEquals(new long[]{0, 0}, carriedXp(-5, 50_000));
     }
+
+    /** #126: an old zone size becomes the shared box (front anchor) and covers exactly the same blocks, every facing. */
+    @Test
+    void oldSizeIsTheSameZoneAsABox() {
+        int[][] steps = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
+        for (int size = 1; size <= 11; size++) {
+            for (int[] st : steps) {
+                int[] rel = dev.restjack.draconicascension.ui.BoxPicker.box(radiusFromSize(size), new int[3],
+                        dev.restjack.draconicascension.ui.BoxPicker.Anchor.FRONT, dev.restjack.draconicascension.ui.BoxPicker.Face.of(st[0], 0, st[1]));
+                int[] old = zone(100, 64, -40, st[0], st[1], size);
+                int[] abs = {rel[0] + 100, rel[1] + 64, rel[2] - 40, rel[3] + 100, rel[4] + 64, rel[5] - 40};
+                assertArrayEquals(old, abs, "size " + size + " facing " + st[0] + "," + st[1]);
+            }
+        }
+        assertArrayEquals(new int[]{0, 0, 0}, radiusFromSize(0));
+    }
+
+    /** #126: the tier's limits keep the largest old zone and allow moving it by up to the same radius. */
+    @Test
+    void zoneLimitsAreTheOldLargestCube() {
+        var l = limits(D.maxSize()[CHAOTIC]);
+        assertEquals(10, l.radiusMax());
+        assertEquals(10, l.offsetMax());
+        assertFalse(l.byReach());
+        int[] r = {50, 3, 3}, o = {0, -40, 0};
+        dev.restjack.draconicascension.ui.BoxPicker.clamp(r, o, l, dev.restjack.draconicascension.ui.BoxPicker.Anchor.FRONT,
+                dev.restjack.draconicascension.ui.BoxPicker.Face.of(0, 0, -1));
+        assertArrayEquals(new int[]{10, 3, 3}, r);
+        assertArrayEquals(new int[]{0, -10, 0}, o);
+        assertEquals(0, limits(1).radiusMax());
+    }
+
+    /** #126: drop sides, all on by default and for old saves; one side flips at a time. */
+    @Test
+    void dropSides() {
+        for (int side = 0; side < 6; side++) assertTrue(sideOn(ALL_SIDES, side));
+        int m = toggleSide(ALL_SIDES, 5);
+        assertFalse(sideOn(m, 5));
+        assertTrue(sideOn(m, 4));
+        assertEquals(ALL_SIDES, toggleSide(m, 5));
+        assertEquals(m, toggleSide(m, 9), "a bad side changes nothing");
+        assertFalse(sideOn(ALL_SIDES, -1));
+    }
+
+    /** #126: a channel draw asks for the room, at most ten ticks of the tier's input. */
+    @Test
+    void channelDrawAmount() {
+        assertEquals(1_000, channelWant(1_000, 512_000));
+        assertEquals(5_120_000, channelWant(4_000_000_000L, 512_000));
+        assertEquals(0, channelWant(-5, 512_000));
+        assertEquals(0, channelWant(1_000, 0));
+    }
 }

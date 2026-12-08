@@ -56,7 +56,8 @@ public final class GrinderShots {
         };
         tile.active.set(true);
         tile.status.set((byte) GrinderLogic.ST_RUNNING);
-        tile.size.set((byte) Math.max(1, tile.maxSize() - 2));
+        int r = Math.max(0, tile.maxSize() - 3);
+        tile.setBox(new int[]{r, Math.max(0, r - 2), r}, new int[]{0, 1, 0});
         tile.showArea.set(true);
         tile.collectItems.set(true);
         tile.collectXp.set(t != GrinderLogic.WYVERN);
