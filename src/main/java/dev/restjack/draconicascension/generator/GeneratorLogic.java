@@ -12,14 +12,17 @@ public final class GeneratorLogic {
 
     public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
     public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
-    /** Draconic and Chaotic burn fluids; Drake and Wyvern burn items. */
+    /** Draconic and Chaotic also burn fluids (a tank); every tier burns items (#117: a tier keeps what the lower ones do). */
     public static final int FIRST_FLUID_TIER = DRACONIC;
 
     public static final String[] MODE_KEYS = {"eco_plus", "eco", "normal", "performance", "performance_plus"};
     public static final int ECO_PLUS = 0, ECO = 1, NORMAL = 2, PERFORMANCE = 3, PERFORMANCE_PLUS = 4;
 
-    /** Fuel slots on the solid tiers; the fluid tiers use slot 0 as bucket in and slot 1 as bucket out. */
+    /** Item fuel slots, on every tier (#117). On the fluid tiers a fuel bucket in one is poured into the tank. */
     public static final int FUEL_SLOTS = 4;
+
+    /** Output faces (#117): one bit per side ({@code Direction} index, 0 down ... 5 east); all on by default. */
+    public static final int ALL_FACES = 0x3F;
 
     /** Every number the config sets. Arrays: per tier (4) or per mode (5). */
     public record Tuning(long[] output, int[] opPerBurnTick, long[] buffer, int[] tankMb, double[] modeOutput, double[] modeFuel) {
@@ -32,6 +35,22 @@ public final class GeneratorLogic {
                 new double[]{2.0, 1.5, 1.0, 0.75, 0.5});
     }
 
+    /** Is the side {@code face} (0-5) an Out side in this face mask? */
+    public static boolean faceOn(int faces, int face) {
+        return face >= 0 && face < 6 && (faces & (1 << face)) != 0;
+    }
+
+    /** The mask with one side switched (Out / Off); a bad side index changes nothing. */
+    public static int toggleFace(int faces, int face) {
+        return face >= 0 && face < 6 ? (faces ^ (1 << face)) & ALL_FACES : faces & ALL_FACES;
+    }
+
+    /** A saved face mask read back: only the six side bits count. */
+    public static int loadFaces(int saved) {
+        return saved & ALL_FACES;
+    }
+
+    /** The tier has a tank (and also burns fluids). */
     public static boolean burnsFluid(int tier) {
         return tier >= FIRST_FLUID_TIER;
     }

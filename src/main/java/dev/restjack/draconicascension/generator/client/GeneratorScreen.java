@@ -6,6 +6,9 @@ import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusState;
+import dev.restjack.draconicascension.ui.SideControl;
+import dev.restjack.draconicascension.ui.SidesPicker;
+import dev.restjack.draconicascension.ui.SidesPopup;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.InfoPanel;
@@ -44,9 +47,10 @@ import static dev.restjack.draconicascension.generator.GeneratorLogic.*;
 
 /**
  * Compact Generator screen, 236 x 206 (style rule: fits 320 x 240, a tooltip on every control, a status message on
- * every click): energy bar and charge slot on the left; fuel slots (Drake, Wyvern) or the tank with bucket slots
- * (Draconic, Chaotic); five mode buttons (picked = green, others grey with a red corner); a stats box; theme, info and
- * redstone buttons in the corner; the player inventory; a status line above it.
+ * every click): energy bar on the left; the 4 fuel slots on every tier, and the tank beside them on Draconic and
+ * Chaotic (#117); the Sides button (shared sides picker in a window, #87); five mode buttons (picked = green, others
+ * grey with a red corner); a stats box; theme, info and redstone buttons in the corner; the player inventory; a status
+ * line above it. The charge slot is gone (#117).
  */
 public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.compact_generator");
@@ -127,36 +131,26 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         new StatusLine(root).constrain(LEFT, relative(root.get(LEFT), 5)).constrain(RIGHT, relative(root.get(RIGHT), -5))
                 .constrain(BOTTOM, relative(playInv.container().get(TOP), -12)).constrain(HEIGHT, literal(12));
 
-        // Energy bar down the left, charge slot under it.
-        GuiSlots charge = GuiSlots.singleSlot(root, screenAccess, menu.charge, 0)
-                .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
-                .setEmptyIcon(BCGuiTextures.get("slots/energy"))
-                .setTooltip(() -> List.of(TOOLKIT.translate("charge"), TOOLKIT.translate("charge.info").withStyle(ChatFormatting.GRAY)))
-                .constrain(LEFT, relative(root.get(LEFT), 5))
-                .constrain(TOP, relative(root.get(TOP), 78));
+        // Energy bar down the left (the charge slot under it went away in #117).
         var energyBar = TOOLKIT.createEnergyBar(root, tile.opStorage);
         energyBar.container()
                 .constrain(TOP, relative(root.get(TOP), 18))
                 .constrain(LEFT, relative(root.get(LEFT), 6))
-                .constrain(BOTTOM, relative(charge.get(TOP), -2))
+                .constrain(BOTTOM, relative(root.get(TOP), 94))
                 .constrain(WIDTH, literal(14));
 
-        // Fuel.
+        // Fuel: 4 item slots on every tier; the tank beside them on the fluid tiers (#117).
+        GuiSlots fuel = new GuiSlots(root, screenAccess, menu.fuel, 2)
+                .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
+                .setEmptyIcon(BCGuiTextures.get("slots/fuel"))
+                .setTooltip(() -> List.of(TOOLKIT.translate("fuel"), TOOLKIT.translate(burnsFluid(t) ? "fuel.info.fluid" : "fuel.info")
+                        .withStyle(ChatFormatting.GRAY)));
+        Constraints.placeInside(fuel, root, Constraints.LayoutPos.TOP_LEFT, 28, 18);
         if (burnsFluid(t)) {
             GuiFluidTank.FluidTank tank = GuiFluidTank.simpleTank(root);
             tank.tank().setCapacity(() -> (long) Math.max(1, tile.tuning().tankMb()[t])).setFluidStack(tile::clientTank);
-            tank.container().constrain(LEFT, relative(root.get(LEFT), 28)).constrain(TOP, relative(root.get(TOP), 18))
+            tank.container().constrain(LEFT, relative(root.get(LEFT), 70)).constrain(TOP, relative(root.get(TOP), 18))
                     .constrain(WIDTH, literal(18)).constrain(HEIGHT, literal(58));
-            GuiSlots buckets = new GuiSlots(root, screenAccess, menu.fuel, 1)
-                    .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
-                    .setTooltip(() -> List.of(TOOLKIT.translate("buckets"), TOOLKIT.translate("buckets.info").withStyle(ChatFormatting.GRAY)));
-            Constraints.placeInside(buckets, root, Constraints.LayoutPos.TOP_LEFT, 50, 18);
-        } else {
-            GuiSlots fuel = new GuiSlots(root, screenAccess, menu.fuel, 2)
-                    .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
-                    .setEmptyIcon(BCGuiTextures.get("slots/fuel"))
-                    .setTooltip(() -> List.of(TOOLKIT.translate("fuel"), TOOLKIT.translate("fuel.info").withStyle(ChatFormatting.GRAY)));
-            Constraints.placeInside(fuel, root, Constraints.LayoutPos.TOP_LEFT, 28, 18);
         }
 
         // Modes.
@@ -168,6 +162,62 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         // Stats.
         new StatsBox(root).constrain(LEFT, relative(root.get(LEFT), 132)).constrain(RIGHT, relative(root.get(RIGHT), -5))
                 .constrain(TOP, relative(root.get(TOP), 18)).constrain(HEIGHT, literal(80));
+
+        // Out sides (#117): the shared sides picker (#87) in a window; last, so the window lies over everything
+        SidesPopup.add(TOOLKIT, root, 110, 18, sides(), this::faceCodes, this::show);
+    }
+
+    // ------------------------------------------------------------------ sides
+
+    /** Out sides as saved ints for the shared picker: 1 = Out (pushes OP into the block there), 0 = Off. */
+    private int[] faceCodes() {
+        int[] c = new int[6];
+        for (int f = 0; f < 6; f++) c[f] = faceOn(tile.faces.get(), f) ? 1 : 0;
+        return c;
+    }
+
+    private SidesPicker sidesPicker;
+
+    /** Out or Off by world side, one bit each (SideControl.OUT_ONLY, like the Solar Crystal); the server flips a side. */
+    private SidesPicker sides() {
+        if (sidesPicker != null) return sidesPicker;
+        sidesPicker = SidesPicker.world(SideControl.OUT_ONLY, new SidesPicker.Host() {
+            @Override
+            public int code(int side) {
+                return faceOn(tile.faces.get(), side) ? 1 : 0;
+            }
+
+            @Override
+            public boolean change(int side, int code, boolean back) {
+                if ((code == 1) != faceOn(tile.faces.get(), side))
+                    tile.sendPacketToServer(out -> out.writeByte(side), CompactGeneratorTile.PKT_FACE);
+                return true;
+            }
+
+            @Override
+            public void say(Component message) {
+                show(message);
+            }
+
+            @Override
+            public Component info(SideControl.Mode mode) {
+                return TOOLKIT.translate("side." + SideControl.OUT_ONLY.code(mode));
+            }
+
+            @Override
+            public Component detail(int side) {
+                var l = tile.getLevel();
+                if (l == null) return null;
+                var state = l.getBlockState(tile.getBlockPos().relative(net.minecraft.core.Direction.from3DDataValue(side)));
+                return state.isAir() ? null : TOOLKIT.translate("next_to", state.getBlock().getName());
+            }
+
+            @Override
+            public List<Component> notes() {
+                return List.of(TOOLKIT.translate("sides.info"));
+            }
+        }).look(SidesPicker.Look.theme(0xFFB0602F));
+        return sidesPicker;
     }
 
     private GuiButton modeButton(GuiElement<?> parent, int m) {

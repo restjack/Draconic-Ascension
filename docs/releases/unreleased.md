@@ -17,6 +17,10 @@ following TEMPLATE.md, and delete this file.
 - **One channel screen (#93):** the Rift Charger, the Compact Core's storage channel, the Rift Vault's push card, the
   Rift Magnet's power source and the Portal Pedestal's power page (#156) now pick a channel from the same list as the Rift Crystal (click the channel button; right-click still steps back
   one). The Rift Crystal's members and roles list is wider.
+- **Compact Generator (#117):** Draconic and Chaotic generators now burn items from 4 fuel slots too, and burn their
+  tank first. A fuel bucket put in a fuel slot is poured into the tank. A new **Sides** button picks which sides push
+  power (Out or Off); all six are Out to start, as before. The fusion upgrade keeps the Out sides with the mode,
+  redstone setting, stored OP and tank.
 
 ## Removed / changed
 
@@ -31,6 +35,7 @@ following TEMPLATE.md, and delete this file.
 | Sensor "Energy level" watch (linked core, reactor next to it, Rift channel store) (#118) | Sensors set to Energy level load on Rain, with Invert, hours, range, scan time, On at / Full at and the filter kept. A Crystal Binder no longer links a core to a sensor. | Energy to redstone is the Monitor family's: the Core Monitor's redstone output (fill level, below the alarm, full, draining). The Rift Meter joins it as one Monitor block later (#107). |
 | Field Crystal Oxygen and Food (#110) | They move to the **Ward Crystal**. An old Field Crystal hands its stored food to the same owner's Ward Crystal that wards its chunk, or drops it on the block as cooked beef and dried kelp worth the same points; nothing is lost. Its Oxygen / Food switches turn on in that ward. The Field Crystal keeps powering machines as before. | The Ward Crystal's new **Players** page: Oxygen and Food for every player in its warded chunks, paid from its buffer. Feed it food by right-click, hopper or pipe. |
 | Channel log on the Rift Crystal's Channel page (#93) | Gone from every screen; old log lines in your world are dropped on load. Nothing else about your channels changes. | Server owners can write who joined, left or changed what to the server log (see below). |
+| Compact Generator charge slot (#117), and the Draconic / Chaotic bucket in / out slots | Items in the charge slot move to the fuel slots if they are fuel and fit, else drop on the generator; nothing is lost. Buckets already in the old bucket slots stay where they are: a full one is poured into the tank, an empty one can be taken out by hand, hopper or pipe. | A Rift Charger or Draconic's Energy Transfuser to charge items; any fuel slot for buckets. |
 | Rift Charger failover priority (charger screen and the K page) tried lower numbers first (#149) | It now tries **higher numbers first**, like the Rift Crystal. Saved numbers (0 to 9) are kept as they are, so if you set several chargers' priorities, the order they are tried in flips. Primaries still come before Backups, and pads / areas before card Backups. | Check your chargers on the K page and swap the numbers if you want the old order. |
 
 ### For server owners
@@ -54,6 +59,12 @@ following TEMPLATE.md, and delete this file.
 - **Rift Charger failover now tries higher numbers first (#149):** same direction as the Rift Crystal's priority. Saved
   priorities (0 to 9) are not changed, so players with several chargers may find them tried in the opposite order.
   No config, command or saved-data changes.
+
+- **Compact Generator charge slot removed (#117):** saved data keeps its 5-slot inventory; the old charge slot (4) is
+  hidden and takes nothing, and what is in it moves or drops on the generator's first tick after load. Out sides save
+  as `faces` (one bit per side) in the generator's data and on its item, only when not all on; old generators have
+  none and load with every side on. Hoppers and pipes can now put fuel into a Draconic / Chaotic generator's 4 fuel
+  slots (before, only slot 0 took a fuel bucket). No config or command changes.
 
 - **Inverted lights removed (#129):** the 9 old ids (`*_inverted_crystal_light`, `*_inverted_rift_lamp`) stay
   registered, hidden, so old worlds and items load; placed ones are swapped for the plain block with `mode=...` when
