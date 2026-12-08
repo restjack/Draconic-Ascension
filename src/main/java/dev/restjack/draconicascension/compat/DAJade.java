@@ -23,7 +23,10 @@ import snownee.jade.api.IWailaPlugin;
 import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 
-/** Jade lines for the Fusion Conductor (moved from the fork's DEJadePlugin). Jade loads this only when installed. */
+/**
+ * Jade lines for the Fusion Conductor (moved from the fork's DEJadePlugin), and the list of DA's other providers. Jade loads
+ * this only when installed. Which provider covers which block: {@code docs/ui/JADE.md} (#138).
+ */
 @WailaPlugin(DraconicAscension.MODID)
 public class DAJade implements IWailaPlugin {
     static final Identifier UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "fusion_conductor");
@@ -42,6 +45,9 @@ public class DAJade implements IWailaPlugin {
         DAJadeVault.register(registration); // Rift Vault (job 19)
         DAJadeSolar.register(registration); // Solar Crystal (#112)
         DAJadeCatalyst.register(registration); // Crystal Network Monitor (#113)
+        DAJadeCrystals.register(registration); // Field Crystal, Ward Crystal (#138)
+        DAJadeMonitor.register(registration); // Core Monitor (#138)
+        DAJadeTerminal.register(registration); // Vault Terminal (#138)
     }
 
     @Override
@@ -57,6 +63,9 @@ public class DAJade implements IWailaPlugin {
         DAJadeVault.registerClient(registration);
         DAJadeSolar.registerClient(registration); // Solar Crystal (#112)
         DAJadeCatalyst.registerClient(registration); // Crystal Network Monitor (#113)
+        DAJadeCrystals.registerClient(registration); // Field Crystal, Ward Crystal (#138)
+        DAJadeMonitor.registerClient(registration); // Core Monitor (#138)
+        DAJadeTerminal.registerClient(registration); // Vault Terminal (#138)
         DAJadeLight.registerClient(registration); // crystal light shape (issue #67)
         DAJadeTrophy.registerClient(registration); // Trophy Pedestal item and owner (#127)
     }
@@ -98,7 +107,7 @@ public class DAJade implements IWailaPlugin {
             Component status = f.get("status") == null ? Component.empty()
                     : ComponentSerialization.CODEC.parse(ops, f.get("status")).result().orElse(Component.empty());
             for (String line : status.getString().split("\n")) if (!line.isBlank()) tooltip.add(Component.literal(line).withStyle(ChatFormatting.GRAY)); // already translated
-            tooltip.add(JadeLines.stored(f.getLongOr("stored", 0), f.getLongOr("max", 0)).withStyle(ChatFormatting.GOLD));
+            tooltip.add(JadeLines.stored(f.getLongOr("stored", 0), f.getLongOr("max", 0)));
             int tier = f.getIntOr("tier", 0);
             // the screen's speed line (capacitor tooltip)
             tooltip.add(Component.translatable("screen.draconicascension.fusion_conductor.speed", TileFusionConductor.speed(tier),
@@ -111,7 +120,8 @@ public class DAJade implements IWailaPlugin {
                     Identifier.parse(f.getStringOr("lock", "minecraft:air"))).getDefaultInstance().getHoverName()).withStyle(ChatFormatting.LIGHT_PURPLE));
             if (accessor.showDetails()) {
                 tooltip.add(Component.translatable("jade.draconicascension.fusion_conductor.crafts", NumberFormat.shortNum(f.getLongOr("crafts", 0))).withStyle(ChatFormatting.DARK_GRAY));
-                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(JadeLines.owner(f.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
+                Component owner = JadeLines.ownerDetail(true, f.getStringOr("owner", ""));
+                if (owner != null) tooltip.add(owner);
             }
         }
 

@@ -76,8 +76,8 @@ final class DAJadeCatalyst {
             tooltip.add(StatusBox.paint(Component.translatable(S + "sum.head", count("crystals", num(s, "nn")),
                     count("machines", num(s, "nm")), count("warnings", warns)), state));
             CatalystLogic.Totals t = CatalystLogic.totals(s);
-            tooltip.add(JadeLines.stored(t.stored(), t.capacity()).withStyle(ChatFormatting.GOLD));
-            tooltip.add(JadeLines.flow(t.in(), t.out()).withStyle(ChatFormatting.AQUA));
+            tooltip.add(JadeLines.stored(t.stored(), t.capacity()));
+            tooltip.add(JadeLines.flow(t.in(), t.out()));
             int rs = CatalystLogic.OUTPUT.load((int) num(s, "rs"));
             tooltip.add(Component.translatable(S + "sum.red", Component.translatable(CatalystLogic.OUTPUT.option(rs).key()),
                     num(s, "cmp")).withStyle(ChatFormatting.GRAY));

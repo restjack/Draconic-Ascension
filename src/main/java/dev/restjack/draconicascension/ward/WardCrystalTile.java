@@ -725,6 +725,19 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
                     NumberFormat.full(foodPoints), NumberFormat.full(foodCapacity())).withStyle(ChatFormatting.DARK_AQUA));
     }
 
+    /** The screen's status line, for Jade (#138): the same inputs the screen reads from {@link #screenState}. */
+    public dev.restjack.draconicascension.ui.StatusLine statusLine() {
+        long blocked = chunkRates().values().intStream().boxed().sorted(Comparator.reverseOrder()).limit(64).mapToLong(Integer::longValue).sum();
+        var tu = tuning();
+        return WardLogic.status(state, capRefused, tu.serverLoadedCap(), WardLogic.secondsLeft(getEnergyStored(), Math.max(1, draw)),
+                RedstoneControl.STANDARD.mode(redstone), warded.size(), tu.budget()[getTier()], blocked);
+    }
+
+    /** The saved redstone control code ({@link RedstoneControl#STANDARD}). */
+    public int redstoneMode() {
+        return redstone;
+    }
+
     public int comparator() {
         return WardLogic.comparator(opStorage.getEnergyStored(), opStorage.getMaxEnergyStored());
     }

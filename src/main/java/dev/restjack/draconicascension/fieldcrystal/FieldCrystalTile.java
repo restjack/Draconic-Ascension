@@ -344,6 +344,17 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
                 : Component.translatable("hud.draconicascension.field_crystal.powering", targets.length).withStyle(ChatFormatting.DARK_AQUA));
     }
 
+    /** The screen's status line, for Jade (#138). */
+    public dev.restjack.draconicascension.ui.StatusLine statusLine() {
+        return FieldLogic.status(FieldLogic.redstoneAllows(redstoneMode, signal), getEnergyStored(), getLinks().size(), machines.size(), powered.size(),
+                FieldLogic.machineMax(getTier()));
+    }
+
+    /** The saved redstone control code ({@link RedstoneControl#STANDARD}). */
+    public int redstoneMode() {
+        return redstoneMode;
+    }
+
     public JsonObject screenState() {
         return screenState(null);
     }

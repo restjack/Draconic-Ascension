@@ -1,0 +1,56 @@
+# Jade: every DA block (#138)
+
+Which Jade provider shows each DA block, and what it says. Part of #65; the wording rules are in
+[STYLE-GUIDE.md](STYLE-GUIDE.md) section 3, "Jade" (#105). `JadeCoverageTest` fails when a DA block class is in
+neither column below, so a new block gets a provider or a reason here.
+
+## Line order (the same on every block)
+
+1. **State**: the screen's status line in its colour and icon (`StatusBox`), when the block has one.
+2. **Stored**: `JadeLines.stored`, gold.
+3. **Key values**: flow (`JadeLines.flow`, aqua), output, progress, XP (`JadeLines.xp`, green), item.
+4. **Modes and channel**.
+5. **Redstone**: `RedstoneButton.jadeLine` ("Redstone: With signal", hidden when Always on), or
+   `JadeLines.redstoneOutput` for a block that gives a signal ("Redstone output: Fill level", hidden when Off).
+6. **With details** (Jade's details key): extra numbers, then **Owner** last (`JadeLines.ownerDetail`, dark grey).
+   The Trophy Pedestal shows its owner always: who placed it is what it is for.
+
+## Blocks with a provider
+
+| Block (shown name) | Block class | Provider | Lines |
+|---|---|---|---|
+| Fusion Conductor | `FusionConductor` | `DAJade` | status, stored, speed, injectors off, redstone, locked recipe; details: crafts, owner |
+| Core Monitor | `CoreMonitor` | `DAJadeMonitor` (#138) | state word or "Not linked", stored, flow, redstone output; details: owner |
+| Compact Energy Core (4 tiers) | `CompactCoreBlock` | `DAJadeGadgets` | stored, flow, redstone; details: faces |
+| Rift Magnet (3 tiers) | `MagnetBlock` | `DAJadeGadgets` | state, stored, store slots, XP, redstone, channel; details: box and upkeep |
+| Compact Generator (4 tiers) | `CompactGeneratorBlock` | `DAJadeGenerator` | stored, rate, fuel left, redstone, tank |
+| Chaos Crux | `ChaosCruxBlock` | `DAJadeCrop` | stored, crop progress |
+| Chaos Planter Feeder | `ChaosFeederBlock` | `DAJadeCrop` | stored, planter it feeds |
+| Celestial Manipulator (4 tiers) | `CelestialBlock` | `DAJadeCelestial` | stored, running, lock, speed, redstone; details: owner (#138: was always shown) |
+| Mob Grinder (3 tiers) | `MobGrinderBlock` | `DAJadeGrinder` | state (#138: first, coloured), stored, zone, XP, redstone, kills |
+| Portal Pedestal (4 tiers) | `PedestalBlock` | `DAJadePedestal` | stored, portals, points, hold; details: Use, channel, owner |
+| Chaos Summoning Crystal | `SummoningCrystalBlock` | `DAJadeSummoning` | state, crystals |
+| Vault (4 tiers) | `VaultBlock` | `DAJadeVault` | key, size, fill; details: sides, filter, owner |
+| Vault Terminal | `RiftTerminalBlock` | `DAJadeTerminal` (#138) | state ("Ready" / "No power"), stored |
+| Solar Crystal (4 tiers) | `SolarCrystalBlock` | `DAJadeSolar` | state (#138: now first), stored, output, redstone, comparator |
+| Crystal Network Monitor | `CatalystBlock` | `DAJadeCatalyst` | state with counts, stored, flow, redstone output |
+| Field Crystal (4 tiers) | `FieldCrystalBlock` | `DAJadeCrystals` (#138) | state ("Powering 3 of 5 machines"), stored, redstone; details: owner |
+| Ward Crystal (4 tiers) | `WardCrystalBlock` | `DAJadeCrystals` (#138) | state ("Running (4 / 9 chunks warded, ...)"), stored, redstone; details: owner |
+| Rift Crystal, Creative Rift Crystal | `RiftCrystalBlock` | `RiftJade` | channel, state, mode, sides, flow, buffer, redstone, Void; details: channel totals, owner |
+| Rift Meter | `RiftDeviceBlock` | `RiftJade` | channel, state, redstone, alarm; details: owner |
+| Rift Charger (4 tiers) | `ChargerBlock` | `ChargeJade` | cards, channel, last second, upkeep; details: owner |
+| Sensor (4 tiers) | `SensorBlock` | `SensorJade` | watch, value, redstone output, seen; details: owner |
+| Weave I/O, Weave Relay | `WeaveBlock` | `DAJadeWeave` | **hub rework**: left as it is until the Crystal Weave rework |
+| Crystal Light, Inverted, Rainbow | `CrystalLightBlock` | `DAJadeLight` | shape, light mode |
+| Rift Lamp, Inverted | `RiftLampBlock` | `DAJadeLight` | light mode |
+| Crystal Lantern | `PillarLanternBlock` | `DAJadeLight` | light mode |
+| Trophy Pedestal (4 tiers) | `TrophyPedestalBlock` | `DAJadeTrophy` | item, owner |
+
+## Blocks with no provider
+
+| Block (shown name) | Block class | Why |
+|---|---|---|
+| Pedestal Portal | `PedestalPortalBlock` | lives a few seconds; Jade shows its name |
+| Energy Trim | `EnergyTrimBlock` | decoration, no state |
+| Chaos crop | `ChaosCropBlock` | Mystical Agriculture's crop; the Chaos Crux and planter lines give its progress |
+| Stone, bricks, tiles, chiseled, stairs, slabs, walls, fences, gates, Rift Rune Stone | vanilla classes | decoration, no state |

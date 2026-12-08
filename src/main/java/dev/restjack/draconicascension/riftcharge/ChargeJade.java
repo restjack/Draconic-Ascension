@@ -65,7 +65,8 @@ public class ChargeJade implements IWailaPlugin {
             if (!o.get("paid").getAsBoolean()) tooltip.add(Component.translatable(k + "no_upkeep", NumberFormat.shortNum(o.get("upk").getAsLong())).withStyle(ChatFormatting.RED));
             if (accessor.showDetails()) {
                 tooltip.add(Component.translatable(k + "upkeep", NumberFormat.shortNum(o.get("upk").getAsLong())).withStyle(ChatFormatting.DARK_GRAY));
-                if (!o.get("owner").getAsString().isEmpty()) tooltip.add(JadeLines.owner(o.get("owner").getAsString()).withStyle(ChatFormatting.DARK_GRAY));
+                Component owner = JadeLines.ownerDetail(true, o.get("owner").getAsString());
+                if (owner != null) tooltip.add(owner);
             }
         }
 

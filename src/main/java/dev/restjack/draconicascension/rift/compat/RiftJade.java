@@ -170,7 +170,8 @@ public class RiftJade implements IWailaPlugin {
                 if (f.getBooleanOr("load", false)) tooltip.add(Component.translatable(S + "load.now").withStyle(ChatFormatting.DARK_GRAY));
                 if (f.getBooleanOr("up", false)) tooltip.add(Component.translatable(S + "flow.upgrade").withStyle(ChatFormatting.DARK_GRAY));
                 tooltip.add(Component.translatable(S + "msg.cmp", f.getIntOr("cmp", 0)).withStyle(ChatFormatting.DARK_GRAY));
-                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(JadeLines.owner(f.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
+                Component owner = JadeLines.ownerDetail(true, f.getStringOr("owner", ""));
+                if (owner != null) tooltip.add(owner);
             }
         }
 

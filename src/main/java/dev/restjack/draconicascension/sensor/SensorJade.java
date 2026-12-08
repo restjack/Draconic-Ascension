@@ -80,9 +80,8 @@ public class SensorJade implements IWailaPlugin {
             tooltip.add(Component.translatable(dev.restjack.draconicascension.ui.RedstoneOutput.LINE, f.getIntOr("out", 0)).withStyle(f.getIntOr("out", 0) > 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
             if (f.contains("seen")) tooltip.add(Component.translatable(k + "seen",
                     Component.literal(JadeText.fit(SensorTile.seenName(f.getStringOr("seen", ""), f.getBooleanOr("lit", false)).getString(), JadeText.NAME_CHARS))).withStyle(ChatFormatting.LIGHT_PURPLE));
-            if (accessor.showDetails()) {
-                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(JadeLines.owner(f.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
-            }
+            Component owner = JadeLines.ownerDetail(accessor.showDetails(), f.getStringOr("owner", ""));
+            if (owner != null) tooltip.add(owner);
         }
 
         @Override

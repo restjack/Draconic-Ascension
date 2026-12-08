@@ -392,15 +392,9 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             // #101: green = working, amber = waiting, red = stopped
             if (s.has("edit") && !s.get("edit").getAsBoolean()) return StatusBox.paint(TOOLKIT.translate("locked", s.get("owner").getAsString()), StatusState.STOPPED);
             boolean signal = s.get("sig").getAsBoolean();
-            int found = s.get("found").getAsInt(), powered = s.get("powered").getAsInt(), limit = FieldLogic.machineMax(tier());
-            if (!FieldLogic.redstoneAllows(red(), signal)) return StatusBox.paint(TOOLKIT.translate("sum.redstone"), StatusState.STOPPED);
-            if (s.get("e").getAsLong() <= 0) {
-                boolean noLink = s.get("links").getAsInt() == 0;
-                return StatusBox.paint(TOOLKIT.translate(noLink ? "sum.no_link" : "sum.empty"), noLink ? StatusState.STOPPED : StatusState.WAITING);
-            }
-            if (found == 0) return StatusBox.paint(TOOLKIT.translate("sum.none"), StatusState.WAITING);
-            if (powered >= limit && found > powered) return StatusBox.paint(TOOLKIT.translate("sum.limit", powered, found, limit), StatusState.WORKING);
-            return StatusBox.paint(TOOLKIT.translate("sum.powering", powered, found), StatusState.WORKING);
+            // the same line Jade shows (#138)
+            return StatusBox.text(FieldLogic.status(FieldLogic.redstoneAllows(red(), signal), s.get("e").getAsLong(), s.get("links").getAsInt(),
+                    s.get("found").getAsInt(), s.get("powered").getAsInt(), FieldLogic.machineMax(tier())));
         }
 
         /** "Area  Arcs  RS: Ignore  List: All": Area/Arcs green when on, red when off; the two modes highlighted. */
