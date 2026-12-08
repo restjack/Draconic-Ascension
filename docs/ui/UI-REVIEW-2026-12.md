@@ -113,11 +113,11 @@ with a **Blocked by:** line; start an issue only when everything it names is clo
 | Milestone | Issues | Notes |
 |---|---|---|
 | Phase 0: groundwork | #143 style guide + word list, #144 shared widget package, #145 migration helper | #143 first: writing only, no game; #144 after it; #145 any time |
-| Phase 1: shared parts | #86, #87, #88, #91, #92, #93, #94, #98 to #106, #109, #115, #120, #125, #142 | one part per session; parts live in their own files (#144), so sessions can run side by side |
+| Phase 1: shared parts | #86, #87, #88, #91, #92, #93, #94, #98 to #106, #109, #115, #120, #125, #142, #146, #147 | one part per session; parts live in their own files (#144), so sessions can run side by side |
 | Phase 2: removals and merges | #90, #95, #110, #117, #118, #128, #129 | each uses #145; ship together in one release with "Removed / changed" notes |
-| Phase 3: new tiers and block passes | #84, #85, #89, #108, #112, #113, #114, #116, #119, #121 to #124, #126, #127 | per block, using the shared parts |
+| Phase 3: new tiers and block passes | #84, #85, #89, #107, #108, #112, #113, #114, #116, #119, #121 to #124, #126, #127 | per block, using the shared parts; #107 after #123 |
 | Phase 4: names and docs | #82, #136, #137, #139, #141 | #82 (GuideME only) before #136 |
-| Later | #96, #97, #107, #111, #130 to #135, #138, #140 | parked, or waiting on the owner |
+| Later | #96, #97, #111, #130 to #135, #138, #140 | parked (#97 is decided; built with the crystal passes) |
 
 **Waiting on the owner (`needs-decision`):** Ward tweaks (#111). Decided 2026-12-07: #97, #107, #124, #129 (see
 "Still open").
