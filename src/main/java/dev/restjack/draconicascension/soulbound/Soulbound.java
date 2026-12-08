@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.soulbound;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
+
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.api.power.IOPStorage;
 import com.brandon3055.brandonscore.utils.EnergyUtils;
@@ -325,7 +327,7 @@ public final class Soulbound {
         /** The client has no server config: show the default unless this is single player (then it is loaded). */
         private static String costText() {
             long c = SPEC.isLoaded() ? OP_PER_TRIGGER.get() : OP_PER_TRIGGER.getDefault();
-            return String.format(java.util.Locale.ROOT, "%,d", c);
+            return NumberFormat.full(c);
         }
     }
 }

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -439,7 +440,7 @@ public final class RiftRemote {
                     src.terminal.energy.getOPStored());
         } else return false;
         if (why != null) {
-            p.sendOverlayMessage(Component.translatable("vault.draconicascension.tablet.why." + why, VaultLogic.num(cost)).withStyle(ChatFormatting.RED));
+            p.sendOverlayMessage(Component.translatable("vault.draconicascension.tablet.why." + why, NumberFormat.full(cost)).withStyle(ChatFormatting.RED));
             return false;
         }
         VaultStorage st = VaultNetwork.storage(s, chId);

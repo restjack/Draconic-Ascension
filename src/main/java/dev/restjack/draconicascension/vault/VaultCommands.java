@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -132,7 +133,7 @@ final class VaultCommands {
                 .append(VaultNetwork.channelName(ch).withStyle(ChatFormatting.WHITE))
                 .append(Component.literal(" ").append(VaultNetwork.scopeName(ch.key.scope())).append(" " + owner + " ").withStyle(ChatFormatting.GRAY))
                 .append(VaultNetwork.tierColours(ch.key).withStyle(ChatFormatting.AQUA))
-                .append(Component.literal((ch.doubled ? " (double)" : "") + ", " + VaultLogic.num(items(s, ch)) + " items, "
+                .append(Component.literal((ch.doubled ? " (double)" : "") + ", " + NumberFormat.full(items(s, ch)) + " items, "
                         + ch.members.size() + " vaults" + (VaultNetwork.broken(ch.id) ? ", LOCKED (file unreadable)" : "")).withStyle(ChatFormatting.GRAY));
     }
 

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.hud.IHudBlock;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import net.minecraft.ChatFormatting;
@@ -36,8 +37,8 @@ public class ChargerBlock extends EntityBlockBCore implements IHudBlock {
         tooltip.add(Component.translatable(k + "pad").withStyle(ChatFormatting.GRAY));
         if (tier >= ChargeLogic.WYVERN) tooltip.add(Component.translatable(k + "area", ChargeConfig.areaReach(tier)).withStyle(ChatFormatting.GRAY));
         if (tier >= ChargeLogic.DRACONIC) tooltip.add(Component.translatable(k + "cards." + ChargeLogic.TIER_NAMES[tier], ChargeConfig.cardCap(tier),
-                ChargeLogic.shortNumber(ChargeConfig.cardUpkeep(tier))).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable(k + "rate", ChargeLogic.shortNumber(ChargeConfig.get(ChargeConfig.PLAYER_RATE[tier]))).withStyle(ChatFormatting.LIGHT_PURPLE));
+                NumberFormat.shortNum(ChargeConfig.cardUpkeep(tier))).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(k + "rate", NumberFormat.shortNum(ChargeConfig.get(ChargeConfig.PLAYER_RATE[tier]))).withStyle(ChatFormatting.LIGHT_PURPLE));
         tooltip.add(Component.translatable(k + "how").withStyle(ChatFormatting.DARK_GRAY));
         if (stack.get(RiftCharge.SETTINGS.get()) != null) tooltip.add(Component.translatable(k + "configured").withStyle(ChatFormatting.AQUA));
         super.appendHoverText(stack, tooltip);

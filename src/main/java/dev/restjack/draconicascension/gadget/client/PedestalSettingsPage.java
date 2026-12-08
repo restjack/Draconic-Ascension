@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -119,7 +120,7 @@ final class PedestalSettingsPage {
 
     private List<Component> holdTip() {
         return List.of(v.tr("toggle.hold"), GadgetView.onOff(v.b("hold")),
-                v.tr("toggle.hold.info", PedestalLogic.num(v.l("holdcost")), v.i("secs")).withStyle(ChatFormatting.GRAY));
+                v.tr("toggle.hold.info", NumberFormat.full(v.l("holdcost")), v.i("secs")).withStyle(ChatFormatting.GRAY));
     }
 
     private List<Component> accessTip() {

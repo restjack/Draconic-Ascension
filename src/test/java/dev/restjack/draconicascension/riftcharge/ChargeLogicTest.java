@@ -199,7 +199,5 @@ class ChargeLogicTest {
         assertEquals(1, s.below());
         assertEquals(ChargeLogic.ORDERS.length - 1, s.order());
         assertEquals(ChargeLogic.ALL_GROUPS, s.groups());
-        assertEquals("2.5M", ChargeLogic.shortNumber(2_500_000));
-        assertEquals("128M", ChargeLogic.shortNumber(128_000_000));
     }
 }

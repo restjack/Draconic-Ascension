@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.monitor;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.client.render.tile.*; // was in this fork package before the split
 
 import com.brandon3055.draconicevolution.DEConfig;
@@ -244,7 +245,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         }
 
         String num(long op) {
-            return EnergyCoreGui.shortNumber(t.toUnit(op));
+            return NumberFormat.shortNum(t.toUnit(op));
         }
 
         String signed(long op) {
@@ -646,14 +647,6 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         pose.popPose();
     }
 
-    /** 1234 -> "1.2k", 999 -> "999", millions and up like the rest of the screen (271.781M). */
-    private static String compact(long v) {
-        long a = Math.abs(v);
-        if (a < 1000) return Long.toString(v);
-        if (a < 1_000_000) return String.format(Locale.ROOT, "%.1fk", v / 1000D).replace(".0k", "k");
-        return EnergyCoreGui.shortNumber(v);
-    }
-
     // ### Graph: bars (green in, red out) with 15 % headroom and the scale written on the left
 
     /** Shared layout of a graph: value range, zero line and plot area. */
@@ -701,13 +694,13 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         float zeroY = sc.zero - ls / 2;
         boolean zeroFree = true;
         if (sc.maxPos > 0) {
-            String s = compact((long) (sc.maxPos * g.unitScale));
+            String s = NumberFormat.shortNum((long) (sc.maxPos * g.unitScale));
             float y = Math.max(g.y0 + 1, (float) (sc.zero - sc.maxPos / (sc.up + sc.down) * sc.hgt) - ls / 2);
             ops.add(new Txt(s, sc.gx0 - 4 - font.width(s) * ls / 12F, y, ls, GREEN));
             if (Math.abs(y - zeroY) < ls) zeroFree = false;
         }
         if (sc.maxNeg > 0) {
-            String s = compact((long) (-sc.maxNeg * g.unitScale));
+            String s = NumberFormat.shortNum((long) (-sc.maxNeg * g.unitScale));
             float y = Math.min(g.y1 - ls - 1, (float) (sc.zero + sc.maxNeg / (sc.up + sc.down) * sc.hgt) - ls / 2);
             ops.add(new Txt(s, sc.gx0 - 4 - font.width(s) * ls / 12F, y, ls, RED));
             if (Math.abs(y - zeroY) < ls) zeroFree = false;

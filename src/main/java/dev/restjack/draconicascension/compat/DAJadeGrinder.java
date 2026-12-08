@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.compat;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.grinder.GrinderLogic;
 import dev.restjack.draconicascension.grinder.MobGrinderBlock;
@@ -61,15 +62,15 @@ final class DAJadeGrinder {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_grinder");
             if (t.isEmpty()) return;
             long e = t.getLongOr("e", 0), m = Math.max(1, t.getLongOr("m", 1));
-            tooltip.add(Component.literal(GrinderLogic.num(e) + " / " + GrinderLogic.num(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.literal(NumberFormat.full(e) + " / " + NumberFormat.full(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
             int st = GrinderLogic.clamp(t.getIntOr("st", 0), 0, STATE_KEYS.length - 1);
             tooltip.add(Component.translatable("screen.draconicascension.mob_grinder.state." + STATE_KEYS[st]).withStyle(ChatFormatting.GRAY));
             int z = t.getIntOr("zone", 1);
             tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.zone", z + "x" + z + "x" + z,
                     GrinderLogic.roman(t.getIntOr("loot", 0))).withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.xp", GrinderLogic.num(t.getIntOr("xp", 0)),
-                    GrinderLogic.num(t.getIntOr("tank", 0))).withStyle(ChatFormatting.GREEN));
-            tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.kills", GrinderLogic.num(t.getLongOr("kills", 0))).withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.xp", NumberFormat.full(t.getIntOr("xp", 0)),
+                    NumberFormat.full(t.getIntOr("tank", 0))).withStyle(ChatFormatting.GREEN));
+            tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.kills", NumberFormat.full(t.getLongOr("kills", 0))).withStyle(ChatFormatting.DARK_GRAY));
         }
 
         @Override

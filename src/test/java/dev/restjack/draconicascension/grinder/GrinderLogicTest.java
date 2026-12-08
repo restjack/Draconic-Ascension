@@ -185,14 +185,6 @@ class GrinderLogicTest {
         assertEquals(10_000, clampLevels(Integer.MAX_VALUE));
     }
 
-    @Test
-    void numbers() {
-        assertEquals("1,234", num(1_234));
-        assertEquals("9,999", shortNum(9_999));
-        assertEquals("50.0k", shortNum(50_000));
-        assertEquals("1.5M", shortNum(1_500_000));
-        assertEquals("1.0G", shortNum(1_000_000_000L));
-    }
 
     @Test
     void deGrinderXpFillsTheTankAndTheRestIsLost() {

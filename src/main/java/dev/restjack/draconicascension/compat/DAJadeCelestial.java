@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.compat;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.celestial.CelestialBlock;
 import dev.restjack.draconicascension.celestial.CelestialLogic;
@@ -64,7 +65,7 @@ final class DAJadeCelestial {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_celestial");
             if (t.isEmpty()) return;
             long e = t.getLongOr("e", 0), m = Math.max(1, t.getLongOr("m", 1));
-            tooltip.add(Component.literal(CelestialLogic.num(e) + " / " + CelestialLogic.num(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.literal(NumberFormat.shortNum(e) + " / " + NumberFormat.shortNum(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
             if (t.getBooleanOr("run", false))
                 tooltip.add(Component.translatable("jade.draconicascension.celestial.running", CelestialTile.label(t.getIntOr("act", -1))).withStyle(ChatFormatting.AQUA));
             int tier = t.getIntOr("tier", 1);

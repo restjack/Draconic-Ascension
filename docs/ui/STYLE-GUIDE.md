@@ -243,7 +243,9 @@ item's name, never the slot's label.
 ### Numbers and units (#99)
 
 - **Up to 3 significant digits**, no trailing zeros: 999, 1.2k, 4.1k (not 4.10k), 12.5k, 125k, 1.25M, 4M.
-- Suffixes: k, M, G, T, P (proposed; #99 confirms).
+- Suffixes: k, M, G, T, P (#99; E only past 1000P, the top of a long). Rounded half up, so 999,500 shows 1M.
+- One formatter: `ui/NumberFormat` (`shortNum`, `full`, `op`, `opt`, `fullOp`, `fullOpt`, `duration`, `percent`).
+  No per-block number helpers.
 - The full value, with thousands commas, in the tooltip: "4,100 OP".
 - Energy: **OP** for amounts, **OP/t** for rates, everywhere. Never OP/s, RF, FE (in DA's own text).
 - Time: "30 s", "5 min", "2 h" (space before the unit). Percent: "45%".

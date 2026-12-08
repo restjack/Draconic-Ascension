@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -398,11 +399,11 @@ final class CatalystScreen extends ModularGuiScreen {
         private String flow(long opt) {
             String sign = opt < 0 ? "-" : "";
             long v = Math.abs(opt) * (perSecond ? 20 : 1);
-            return sign + FieldLogic.shortNumber(v) + (perSecond ? " OP/s" : " OP/t");
+            return sign + NumberFormat.shortNum(v) + (perSecond ? " OP/s" : " OP/t");
         }
 
         private static String amount(long op) {
-            return FieldLogic.shortNumber(Math.max(0, op));
+            return NumberFormat.shortNum(Math.max(0, op));
         }
 
         private static String duration(long seconds) {
@@ -891,7 +892,7 @@ final class CatalystScreen extends ModularGuiScreen {
             }
 
             private String shortFlow(long v) {
-                return FieldLogic.shortNumber(Math.abs(v) * (perSecond ? 20 : 1));
+                return NumberFormat.shortNum(Math.abs(v) * (perSecond ? 20 : 1));
             }
         }
     }

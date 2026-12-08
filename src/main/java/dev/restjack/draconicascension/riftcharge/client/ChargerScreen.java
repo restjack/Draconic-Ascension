@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -514,9 +515,9 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private Component statusLine() {
         if (flash.get() != null) return flash.get();
         if (!loaded) return TOOLKIT.translate("loading");
-        if (!bool(s, "paid")) return TOOLKIT.translate("sum.no_upkeep", ChargeLogic.shortNumber(lng("upk"))).withStyle(good(false));
+        if (!bool(s, "paid")) return TOOLKIT.translate("sum.no_upkeep", NumberFormat.shortNum(lng("upk"))).withStyle(good(false));
         if (lng("e") <= 0 && str("ch").isEmpty()) return TOOLKIT.translate("sum.no_power").withStyle(good(false));
-        if (lng("sec") > 0) return TOOLKIT.translate("sum.charging", ChargeLogic.shortNumber(lng("sec") / 20), ChargeLogic.shortNumber(lng("upk"))).withStyle(good(true));
+        if (lng("sec") > 0) return TOOLKIT.translate("sum.charging", NumberFormat.shortNum(lng("sec") / 20), NumberFormat.shortNum(lng("upk"))).withStyle(good(true));
         return TOOLKIT.translate("sum.ready_" + ChargeLogic.TIER_NAMES[tier()], MagnetLogic.size(rad()));
     }
 
@@ -546,8 +547,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     /** Title, then the two box lines in full (long owner / channel names and messages are trimmed in the box), then the rates. */
     private List<Component> boxTip() {
         return List.of(TOOLKIT.translate("box"), TOOLKIT.translate("box.head", str("owner"), channelText()), statusLine().copy(),
-                TOOLKIT.translate("box.info", ChargeLogic.shortNumber(lng("thr")), ChargeLogic.shortNumber(lng("cap"))).withStyle(ChatFormatting.GRAY),
-                TOOLKIT.translate("box.rates", ChargeLogic.shortNumber(lng("sec") / 20), ChargeLogic.shortNumber(lng("upk"))).withStyle(ChatFormatting.GRAY),
+                TOOLKIT.translate("box.info", NumberFormat.shortNum(lng("thr")), NumberFormat.shortNum(lng("cap"))).withStyle(ChatFormatting.GRAY),
+                TOOLKIT.translate("box.rates", NumberFormat.shortNum(lng("sec") / 20), NumberFormat.shortNum(lng("upk"))).withStyle(ChatFormatting.GRAY),
                 TOOLKIT.translate("summary.fee", trim(s.has("fee") ? s.get("fee").getAsDouble() : 0), trim(s.has("dfee") ? s.get("dfee").getAsDouble() : 0))
                         .withStyle(ChatFormatting.DARK_GRAY));
     }
@@ -555,7 +556,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private List<Component> listTip() {
         if (!ChargeLogic.canPair(tier())) return List.of(TOOLKIT.translate("cards"), TOOLKIT.translate("cards.none_" + ChargeLogic.TIER_NAMES[tier()]).withStyle(ChatFormatting.GRAY));
         return List.of(TOOLKIT.translate("cards"), TOOLKIT.translate("cards.count", s.has("ncards") ? integer("ncards") : rows.size(), integer("ccap")).withStyle(ChatFormatting.GOLD),
-                TOOLKIT.translate("cards.info", ChargeLogic.shortNumber(lng("cupk"))).withStyle(ChatFormatting.GRAY));
+                TOOLKIT.translate("cards.info", NumberFormat.shortNum(lng("cupk"))).withStyle(ChatFormatting.GRAY));
     }
 
     private List<Component> infoTip() {
@@ -564,7 +565,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         out.add(tile == null ? Component.empty() : tile.getBlockState().getBlock().getName());
         out.add(TOOLKIT.translate("info.pad").withStyle(ChatFormatting.GRAY));
         if (t >= ChargeLogic.WYVERN) out.add(TOOLKIT.translate("info.area", integer("rmax")).withStyle(ChatFormatting.GRAY));
-        if (t >= ChargeLogic.DRACONIC) out.add(TOOLKIT.translate("info.cards_" + ChargeLogic.TIER_NAMES[t], integer("ccap"), ChargeLogic.shortNumber(lng("cupk")))
+        if (t >= ChargeLogic.DRACONIC) out.add(TOOLKIT.translate("info.cards_" + ChargeLogic.TIER_NAMES[t], integer("ccap"), NumberFormat.shortNum(lng("cupk")))
                 .withStyle(ChatFormatting.GRAY));
         out.add(TOOLKIT.translate("info.fee").withStyle(ChatFormatting.GRAY));
         out.add(TOOLKIT.translate("info.others").withStyle(ChatFormatting.DARK_GRAY));
@@ -629,7 +630,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             else if (button != 0) return false;
             else if (z == 1) cardPrimary(r);
             else if (z == 3) cardRevoke(r);
-            else say("card_" + state(r), r.get("who").getAsString(), r.get("code").getAsString(), ChargeLogic.shortNumber(r.get("last").getAsLong() / 20));
+            else say("card_" + state(r), r.get("who").getAsString(), r.get("code").getAsString(), NumberFormat.shortNum(r.get("last").getAsLong() / 20));
             mc().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
             return true;
         }
@@ -646,7 +647,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
                         TOOLKIT.translate("card." + st).withStyle(st.equals("charging") ? ChatFormatting.GREEN : ChatFormatting.GRAY),
                         TOOLKIT.translate("card." + st + ".info").withStyle(ChatFormatting.DARK_GRAY),
                         TOOLKIT.translate("tip.code", r.get("code").getAsString()).withStyle(ChatFormatting.DARK_PURPLE),
-                        TOOLKIT.translate("tip.last", ChargeLogic.shortNumber(r.get("last").getAsLong() / 20)).withStyle(ChatFormatting.GOLD));
+                        TOOLKIT.translate("tip.last", NumberFormat.shortNum(r.get("last").getAsLong() / 20)).withStyle(ChatFormatting.GOLD));
             };
         }
 
@@ -665,7 +666,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             String word = TOOLKIT.translate("card." + st + ".short").getString();
             render.drawString(fit(font, word, 48), x + 4, y + 2, colour(st), false);
             // only the player name may shorten (full name in the tooltip); code and rate always show whole
-            String tail = "  " + r.get("code").getAsString() + "  " + ChargeLogic.shortNumber(r.get("last").getAsLong() / 20) + " OP/t";
+            String tail = "  " + r.get("code").getAsString() + "  " + NumberFormat.shortNum(r.get("last").getAsLong() / 20) + " OP/t";
             double tx = x + 56;
             String text = fit(font, r.get("who").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(tail)) + tail;
             render.drawString(text, tx, y + 2, LIST_TEXT, false);

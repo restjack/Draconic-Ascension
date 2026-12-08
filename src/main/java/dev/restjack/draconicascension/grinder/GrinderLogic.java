@@ -209,18 +209,6 @@ public final class GrinderLogic {
 
     // ------------------------------------------------------------------ text
 
-    public static String num(long v) {
-        return String.format(Locale.ROOT, "%,d", v);
-    }
-
-    /** 1,234 / 12.3k / 4.5M style for tight spaces. */
-    public static String shortNum(long v) {
-        if (v < 10_000) return num(v);
-        if (v < 1_000_000) return String.format(Locale.ROOT, "%.1fk", v / 1_000.0);
-        if (v < 1_000_000_000) return String.format(Locale.ROOT, "%.1fM", v / 1_000_000.0);
-        return String.format(Locale.ROOT, "%.1fG", v / 1_000_000_000.0);
-    }
-
     /** Kills a second with at most one decimal (5, 13.3, 40). */
     public static String rate(double perSecond) {
         double r = Math.round(perSecond * 10) / 10.0;

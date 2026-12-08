@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.solar;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.api.hud.IHudBlock;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
@@ -50,7 +51,7 @@ public class SolarCrystalBlock extends EntityBlockBCore implements IHudBlock {
         int t = techLevel.index;
         SolarLogic.Tuning u = SolarConfig.tuning();
         tooltip.add(Component.translatable("tooltip.draconicascension.solar_crystal.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.solar_crystal.stats", SolarLogic.num(u.peak()[t]),
+        tooltip.add(Component.translatable("tooltip.draconicascension.solar_crystal.stats", NumberFormat.shortNum(u.peak()[t]),
                 SolarLogic.links(t), Math.round(u.nightFloor()[t] * 100)).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("tooltip.draconicascension.solar_crystal.where." + t).withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, tooltip);

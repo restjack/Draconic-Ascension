@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
@@ -317,7 +318,7 @@ public final class TabletWheelView extends TabletBase {
                 var mc = Minecraft.getInstance();
                 boolean cross = mc.level != null && !js(p, "d").equals(mc.level.dimension().identifier().toString());
                 if (why.isEmpty()) {
-                    line = FieldLogic.shortNumber(jl(p, "c")) + " OP";
+                    line = NumberFormat.shortNum(jl(p, "c")) + " OP";
                     if (cross) colour = 0xFFFF6060; // x4 to another dimension
                 } else {
                     line = why.equals("cooldown") ? TabletLogic.seconds(cooldown()) + " s" : whyText(why).getString();

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -203,7 +204,7 @@ public final class RiftListScreen implements GuiProvider {
 
     /** "1 item", "2 items" (count.item / count.items). */
     static String count(long n, String what) {
-        return tr("count." + RiftListLogic.plural(n, what), VaultLogic.num(n)).getString();
+        return tr("count." + RiftListLogic.plural(n, what), NumberFormat.full(n)).getString();
     }
 
     static void small(GuiRender r, String s, double x, double y, int colour) {
@@ -332,17 +333,17 @@ public final class RiftListScreen implements GuiProvider {
 
             // line 2: the charge or power bar, its numbers to the right; line 3, on its own: the open cost or the drain
             long op = l(state, "op"), cap = Math.max(1, l(state, "cap"));
-            String nums = tr("op", RiftListLogic.shortNum(op), RiftListLogic.shortNum(cap)).getString();
+            String nums = tr("op", NumberFormat.shortNum(op), NumberFormat.shortNum(cap)).getString();
             int nw = smallWidth(font, nums);
             double bw = CW - nw - BAR_GAP, f = Math.min(1, op / (double) cap);
             r.rect(cx, y + BAR_Y, bw, BAR_H, 0xB0000000);
             r.rect(cx, y + BAR_Y, bw * f, BAR_H, OP);
             r.rect(cx, y + BAR_Y, bw * f, 1, 0x60FFFFFF);
             small(r, nums, cx + CW - nw, y + BAR_Y - 1, TXT);
-            String line2 = terminal() ? tr("drain", VaultLogic.num(l(state, "use"))).getString()
-                    : tr("open_cost", RiftListLogic.shortNum(l(state, "cost")), l(state, "costx")).getString();
+            String line2 = terminal() ? tr("drain", NumberFormat.full(l(state, "use"))).getString()
+                    : tr("open_cost", NumberFormat.shortNum(l(state, "cost")), l(state, "costx")).getString();
             small(r, fitSmall(font, line2, CW), cx, y + LINE2_Y, DIM);
-            Component full = tr(terminal() ? "power" : "charge", VaultLogic.num(op), VaultLogic.num(cap));
+            Component full = tr(terminal() ? "power" : "charge", NumberFormat.full(op), NumberFormat.full(cap));
             hit(cx, y + BAR_Y - 2, CW, LINE2_Y - BAR_Y + 9, () -> List.of(full, Component.literal(line2).withStyle(ChatFormatting.GRAY)), null);
 
             // tools: search, sort menu, reverse
@@ -551,11 +552,11 @@ public final class RiftListScreen implements GuiProvider {
             double fw = (FILL_W - 2) * Math.min(1, used / (double) slots);
             if (used > 0) fw = Math.max(1.5, fw);
             r.rect(fx + 1, ry + 5, fw, 2, used >= slots ? TC2[t] : TC[t]);
-            String sl = fitSmall(font, tr("slots", VaultLogic.num(used), VaultLogic.num(slots)).getString(), FILL_W);
+            String sl = fitSmall(font, tr("slots", NumberFormat.full(used), NumberFormat.full(slots)).getString(), FILL_W);
             small(r, sl, fx + FILL_W - smallWidth(font, sl), ry + 11, DIM);
             // where it is, or why it won't open
             String where = !ok ? tr("why." + s(row, "why")).getString() : lost ? tr("no_vault").getString()
-                    : row.has("dist") ? tr("dist", VaultLogic.num(l(row, "dist"))).getString() : RiftListLogic.dimName(s(row, "dim"));
+                    : row.has("dist") ? tr("dist", NumberFormat.full(l(row, "dist"))).getString() : RiftListLogic.dimName(s(row, "dim"));
             where = fitSmall(font, where, WHERE_W);
             double wx = rx + c.whereX();
             small(r, where, wx + WHERE_W - smallWidth(font, where), ry + 7, ok ? DIM : BAD);
@@ -595,15 +596,15 @@ public final class RiftListScreen implements GuiProvider {
             if (!s(row, "label").isEmpty() && !s(row, "name").isEmpty()) l.add(tr("tip.channel", s(row, "name")).withStyle(ChatFormatting.GRAY));
             if (!label(row).equals(keyName(row))) l.add(tr("tip.keys", keyName(row)).withStyle(ChatFormatting.GRAY));
             long vaults = l(row, "vaults");
-            l.add(tr("tip.fill", count(l(row, "items"), "item"), VaultLogic.num(l(row, "used")), VaultLogic.num(l(row, "slots")),
+            l.add(tr("tip.fill", count(l(row, "items"), "item"), NumberFormat.full(l(row, "used")), NumberFormat.full(l(row, "slots")),
                     vaults > 0 ? ", " + count(vaults, "vault") : "").withStyle(ChatFormatting.GRAY));
             String dim = RiftListLogic.dimName(s(row, "dim"));
-            l.add((lost ? tr("tip.where.lost") : row.has("dist") ? tr("tip.where.near", dim, VaultLogic.num(l(row, "dist"))) : Component.literal(dim))
+            l.add((lost ? tr("tip.where.lost") : row.has("dist") ? tr("tip.where.near", dim, NumberFormat.full(l(row, "dist"))) : Component.literal(dim))
                     .withStyle(ChatFormatting.GRAY));
             if (ok(row)) {
-                if (terminal()) l.add(tr("tip.open.terminal", VaultLogic.num(l(state, "use"))).withStyle(ChatFormatting.AQUA));
-                else if (otherDim(row)) l.add(tr("tip.open_x", VaultLogic.num(l(row, "cost")), l(state, "costx")).withStyle(ChatFormatting.AQUA));
-                else l.add(tr("tip.open", VaultLogic.num(l(row, "cost"))).withStyle(ChatFormatting.AQUA));
+                if (terminal()) l.add(tr("tip.open.terminal", NumberFormat.full(l(state, "use"))).withStyle(ChatFormatting.AQUA));
+                else if (otherDim(row)) l.add(tr("tip.open_x", NumberFormat.full(l(row, "cost")), l(state, "costx")).withStyle(ChatFormatting.AQUA));
+                else l.add(tr("tip.open", NumberFormat.full(l(row, "cost"))).withStyle(ChatFormatting.AQUA));
             } else l.add(whyLong(row).withStyle(ChatFormatting.RED));
             l.add(tr("tip.hint").withStyle(ChatFormatting.DARK_GRAY));
             return l;
@@ -654,7 +655,7 @@ public final class RiftListScreen implements GuiProvider {
         private List<MenuItem> menuItems(JsonObject row) {
             List<MenuItem> out = new ArrayList<>();
             boolean ok = ok(row), lost = b(row, "lost");
-            Component open = !ok || terminal() ? tr("menu.open") : tr("menu.open_cost", RiftListLogic.shortNum(l(row, "cost")));
+            Component open = !ok || terminal() ? tr("menu.open") : tr("menu.open_cost", NumberFormat.shortNum(l(row, "cost")));
             out.add(new MenuItem(open, ok, false, () -> open(row)));
             if (!lost) out.add(new MenuItem(tr(b(row, "fav") ? "unpin" : "pin"), true, false, () -> pin(row)));
             out.add(new MenuItem(tr("rename"), true, false, () -> startRename(row)));

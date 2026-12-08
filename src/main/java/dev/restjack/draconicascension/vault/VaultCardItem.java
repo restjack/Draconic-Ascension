@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -101,7 +102,7 @@ public class VaultCardItem extends Item {
         String k = "tooltip.draconicascension.vault_card.";
         if (card.isStack()) {
             int mult = VaultConfig.tuning().stackCard(card.tier());
-            tip.accept(Component.translatable(k + "stack", VaultLogic.num(mult), VaultLogic.num(64L * mult)).withStyle(ChatFormatting.GRAY));
+            tip.accept(Component.translatable(k + "stack", NumberFormat.full(mult), NumberFormat.full(64L * mult)).withStyle(ChatFormatting.GRAY));
             tip.accept(Component.translatable(k + "stack.tier", RiftVaults.tierName(card.tier())).withStyle(ChatFormatting.DARK_GRAY));
             tip.accept(Component.translatable(k + "stack.one").withStyle(ChatFormatting.DARK_GRAY));
         } else {

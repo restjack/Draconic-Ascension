@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.grinder;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -70,15 +71,15 @@ public class MobGrinderBlock extends EntityBlockBCore {
         tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.what").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.stats", w + "x" + w + "x" + w,
                 GrinderLogic.roman(u.looting()[tier]), GrinderLogic.rate(GrinderLogic.killsPerSecond(u.interval()[tier], u.perStrike()[tier]))).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.power", GrinderLogic.num(u.opPerHealth()[tier]),
-                GrinderLogic.num(u.xpTank()[tier])).withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.power", NumberFormat.full(u.opPerHealth()[tier]),
+                NumberFormat.full(u.xpTank()[tier])).withStyle(ChatFormatting.DARK_GRAY));
         var saved = stack.get(MobGrinders.GRINDER_DATA.get());
         if (saved != null) {
             var t = saved.copyTag();
             long e = t.getLongOr("e", 0L);
             int xp = t.getIntOr("xp", 0);
             if (e > 0 || xp > 0) tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.stored",
-                    GrinderLogic.num(e), GrinderLogic.num(xp)).withStyle(ChatFormatting.AQUA));
+                    NumberFormat.full(e), NumberFormat.full(xp)).withStyle(ChatFormatting.AQUA));
         }
         super.appendHoverText(stack, tooltip);
     }

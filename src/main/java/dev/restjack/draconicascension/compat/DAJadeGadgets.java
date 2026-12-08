@@ -1,6 +1,6 @@
 package dev.restjack.draconicascension.compat;
 
-import com.brandon3055.brandonscore.utils.Utils;
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.compactcore.CompactCoreBlock;
 import dev.restjack.draconicascension.compactcore.CompactCoreTile;
@@ -39,7 +39,7 @@ final class DAJadeGadgets {
     }
 
     private static String op(long v) {
-        return Utils.formatNumber(v);
+        return NumberFormat.shortNum(v);
     }
 
     enum CoreData implements IServerDataProvider<BlockAccessor> {

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -280,10 +281,6 @@ final class WardScreen extends ModularGuiScreen {
             return a.size() / 2;
         }
 
-        private static String sn(long v) {
-            return WardLogic.shortNumber(v);
-        }
-
         private static ChatFormatting good(boolean on) {
             return on ? (BCConfig.darkMode ? ChatFormatting.GREEN : ChatFormatting.DARK_GREEN) : (BCConfig.darkMode ? ChatFormatting.RED : ChatFormatting.DARK_RED);
         }
@@ -374,9 +371,9 @@ final class WardScreen extends ModularGuiScreen {
             toggle(root, 226, 16, () -> "lock", () -> s.get("lock").getAsBoolean(), this::toggleLock,
                     () -> List.of(tr("lock"), onOff(s.get("lock").getAsBoolean()), tr(ChatFormatting.GRAY, "lock.info1"), tr(ChatFormatting.GRAY, "lock.info2")));
             // draw: number over its unit (one line of "−195.4k OP/t" is wider than the gap)
-            Supplier<List<Component>> drawTip = () -> List.of(tr("draw"), tr(ChatFormatting.GRAY, "draw.info", sn(cost()), sn(cost() * 20)), tr(ChatFormatting.GRAY, "draw.more"));
+            Supplier<List<Component>> drawTip = () -> List.of(tr("draw"), tr(ChatFormatting.GRAY, "draw.info", NumberFormat.shortNum(cost())), tr(ChatFormatting.GRAY, "draw.more"));
             IntSupplier drawColour = () -> running() ? Palette.BG.text() : th("dim");
-            label(root, 244, 16, 50, () -> Component.literal("−" + sn(cost())), drawColour, 2).setTooltip(drawTip);
+            label(root, 244, 16, 50, () -> Component.literal("−" + NumberFormat.shortNum(cost())), drawColour, 2).setTooltip(drawTip);
             label(root, 244, 25, 50, () -> Component.literal("OP/t"), drawColour, 2).setTooltip(drawTip);
 
             buildMap(root);
@@ -742,7 +739,7 @@ final class WardScreen extends ModularGuiScreen {
                     : tr(ChatFormatting.RED, "warded_down"));
             else l.add(tr(ChatFormatting.GRAY, "not_warded"));
             if (dx == 0 && dz == 0) l.add(tr(ChatFormatting.YELLOW, loading() ? "crystal_here_loaded" : "crystal_here"));
-            if (loadedSet.contains(k)) l.add(tr(ChatFormatting.YELLOW, "kept_loaded", WardLogic.num(tu.scaled(tu.extraChunkLoad()))));
+            if (loadedSet.contains(k)) l.add(tr(ChatFormatting.YELLOW, "kept_loaded", NumberFormat.full(tu.scaled(tu.extraChunkLoad()))));
             int c = claimAt(dx, dz) & 0x7F;
             if (c > 0 && c < claimNames.size()) l.add(tr(ChatFormatting.GRAY, c == ownClaim ? "claim_yours" : "claim_other", claimNames.get(c)));
             if (otherWard(dx, dz)) l.add(tr(ChatFormatting.GRAY, tu.allowOverlap() ? "other_ward" : "other_ward_no"));
@@ -820,7 +817,7 @@ final class WardScreen extends ModularGuiScreen {
                             : WardLogic.Paint.OK;
                     switch (r) {
                         case LOADING_OFF -> say("bad", "msg.loading_off_tool");
-                        case OWN_CHUNK -> say("bad", "msg.own_load", WardLogic.num(tu.scaled(tu.ownChunkLoad())));
+                        case OWN_CHUNK -> say("bad", "msg.own_load", NumberFormat.full(tu.scaled(tu.ownChunkLoad())));
                         case NOT_WARDED -> say("bad", "msg.ward_first");
                         case NO_LOAD_TIER -> say("bad", "msg.no_load_tier", tn);
                         case LOAD_CAP -> say("bad", "msg.load_cap", loadCap(), loadCap(), tn);
@@ -846,7 +843,7 @@ final class WardScreen extends ModularGuiScreen {
             dragCells.add(dz);
             String word = str(dragTool == 1 ? (dragAdd ? "w.loaded" : "w.unloaded") : dragTool == 2 || !dragAdd ? "w.removed" : "w.warded");
             boolean minus = dragTool == 2 || !dragAdd;
-            say(minus ? "amber" : "good", "msg.painted", word, dragCount, dragCount > 1 ? "s" : "", warded.size(), budget(), loadedSet.size(), loadCap(), sn(cost()));
+            say(minus ? "amber" : "good", "msg.painted", word, dragCount, dragCount > 1 ? "s" : "", warded.size(), budget(), loadedSet.size(), loadCap(), NumberFormat.shortNum(cost()));
         }
 
         private void paintEnd() {
@@ -1542,7 +1539,7 @@ final class WardScreen extends ModularGuiScreen {
             big.setTooltip(() -> List.of(tr("big"), tr(ChatFormatting.GRAY, "big.info1"), tr(ChatFormatting.GRAY, "big.info2")));
             label(big, 3, 3, 84, () -> tr("big.label"), () -> Palette.Slot.text(), 0);
             place(new Label(big, () -> Component.literal(Long.toString(blockedNow())), () -> VALUE, 0, 1.75F), big, 3, 12, 84, 16);
-            label(big, 3, 30, 84, () -> tr("since", sn(s.get("total").getAsLong())), () -> GREY, 0);
+            label(big, 3, 30, 84, () -> tr("since", NumberFormat.shortNum(s.get("total").getAsLong())), () -> GREY, 0);
 
             GuiRectangle graph = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
             place(graph, page, 118, 36, 175, 40);
@@ -1692,7 +1689,7 @@ final class WardScreen extends ModularGuiScreen {
                 Supplier<Boolean> has = () -> row < rows().size();
                 label(f, 4, 14 + i * 10, 130, () -> has.get() ? tr("row." + rows().get(row).key()) : Component.empty(), () -> LIST_TEXT, 0).setEnabled(has);
                 label(f, 136, 14 + i * 10, 69, () -> has.get() ? Component.literal(rateText(rows().get(row))) : Component.empty(), () -> GREY, 2).setEnabled(has);
-                label(f, 208, 14 + i * 10, 57, () -> has.get() ? Component.literal(sn(rows().get(row).value())) : Component.empty(), () -> LIST_TEXT, 2).setEnabled(has);
+                label(f, 208, 14 + i * 10, 57, () -> has.get() ? Component.literal(NumberFormat.shortNum(rows().get(row).value())) : Component.empty(), () -> LIST_TEXT, 2).setEnabled(has);
             }
             place(new TotalLine(f), f, 0, 0, 269, 112);
 
@@ -1701,7 +1698,7 @@ final class WardScreen extends ModularGuiScreen {
             b.setTooltip(() -> List.of(tr("buffer"), tr(ChatFormatting.GRAY, "buffer.info1", tu.graceSeconds()), tr(ChatFormatting.GRAY, "buffer.info2"),
                     tr(ChatFormatting.GRAY, "buffer.info3", tu.restartPercent())));
             label(b, 3, 3, 124, () -> tr("buffer.s", secondsLeft(), tu.graceSeconds()), () -> Palette.Slot.text(), 0);
-            label(b, 3, 13, 124, () -> Component.literal(sn(s.get("e").getAsLong()) + " / " + sn(s.get("m").getAsLong()) + " OP"), () -> GREY, 0);
+            label(b, 3, 13, 124, () -> Component.literal(NumberFormat.shortNum(s.get("e").getAsLong()) + " / " + NumberFormat.shortNum(s.get("m").getAsLong()) + " OP"), () -> GREY, 0);
             place(new BufferBar(b), b, 3, 25, 123, 7);
             label(b, 3, 37, 124, () -> tr("comparator", WardLogic.comparator(s.get("e").getAsLong(), s.get("m").getAsLong())), () -> GREY, 0);
 
@@ -1709,7 +1706,7 @@ final class WardScreen extends ModularGuiScreen {
             place(n, page, 158, 152, 135, 52);
             n.setTooltip(() -> List.of(tr("net"), tr(ChatFormatting.GRAY, "net.info1"), tr(ChatFormatting.GRAY, "net.info2")));
             label(n, 3, 3, 129, () -> tr("linked", s.get("links").getAsInt(), s.get("links").getAsInt() == 1 ? "" : "s"), () -> Palette.Slot.text(), 0);
-            label(n, 3, 13, 129, () -> tr("net_in", sn(s.get("in").getAsLong())), () -> s.get("in").getAsLong() > 0 ? GREY : 0xFFFF6060, 0);
+            label(n, 3, 13, 129, () -> tr("net_in", NumberFormat.shortNum(s.get("in").getAsLong())), () -> s.get("in").getAsLong() > 0 ? GREY : 0xFFFF6060, 0);
             label(n, 3, 25, 129, () -> tr("state." + st()).withStyle(ChatFormatting.BOLD), this::stateColour, 0);
             label(n, 3, 37, 131, () -> tr("integrations"), () -> GREY, 0);
         }
@@ -1742,7 +1739,7 @@ final class WardScreen extends ModularGuiScreen {
                 r.rect(x + 4, y + ty - 1, 261, 1, 0xFF555555);
                 Font font = r.font();
                 drawFit(r, font, Component.literal(str("total")).withStyle(ChatFormatting.BOLD), x + 4, y + ty + 1, 150, 0xFFFFFFFF, 0, 1F);
-                drawFit(r, font, Component.literal(sn(cost()) + " OP/t").withStyle(ChatFormatting.BOLD), x + 150, y + ty + 1, 115, VALUE, 2, 1F);
+                drawFit(r, font, Component.literal(NumberFormat.shortNum(cost()) + " OP/t").withStyle(ChatFormatting.BOLD), x + 150, y + ty + 1, 115, VALUE, 2, 1F);
             }
         }
 
@@ -1826,7 +1823,7 @@ final class WardScreen extends ModularGuiScreen {
                 chunks += e.getAsJsonObject().get("n").getAsInt();
                 draw += e.getAsJsonObject().get("d").getAsLong();
             }
-            return tr("wtotals", a.size(), a.size() == 1 ? "" : "s", chunks, sn(draw));
+            return tr("wtotals", a.size(), a.size() == 1 ? "" : "s", chunks, NumberFormat.shortNum(draw));
         }
 
         private void copy() {
@@ -1883,7 +1880,7 @@ final class WardScreen extends ModularGuiScreen {
                 List<Component> l = new ArrayList<>();
                 l.add(tr(ChatFormatting.LIGHT_PURPLE, "other.named", str("tier." + o.get("t").getAsInt()), at(o)));
                 l.add(tr(ChatFormatting.GRAY, "wrow.owner", o.get("o").getAsString()));
-                l.add(tr(ChatFormatting.GRAY, "wrow.use", o.get("n").getAsInt(), o.get("b").getAsInt(), sn(o.get("d").getAsLong())));
+                l.add(tr(ChatFormatting.GRAY, "wrow.use", o.get("n").getAsInt(), o.get("b").getAsInt(), NumberFormat.shortNum(o.get("d").getAsLong())));
                 l.add(Component.literal(stateWord(o.get("st").getAsInt())).withStyle(WardLogic.pays(o.get("st").getAsInt()) ? ChatFormatting.GREEN : ChatFormatting.RED));
                 l.add(o.get("self").getAsBoolean() ? tr(ChatFormatting.YELLOW, "wrow.self") : tr(ChatFormatting.DARK_AQUA, lit(o) ? "wrow.locate_off" : "wrow.locate"));
                 return l;
@@ -1914,7 +1911,7 @@ final class WardScreen extends ModularGuiScreen {
                 drawFit(r, font, str("tier." + o.get("t").getAsInt()), x + 74, y + 2, 44, text, 0);
                 int n = o.get("n").getAsInt(), b = o.get("b").getAsInt();
                 drawFit(r, font, n + "/" + b, x + 116, y + 2, 44, n >= b ? AMBER_D : text, 2);
-                drawFit(r, font, sn(o.get("d").getAsLong()), x + 164, y + 2, 35, text, 2);
+                drawFit(r, font, NumberFormat.shortNum(o.get("d").getAsLong()), x + 164, y + 2, 35, text, 2);
                 drawFit(r, font, stateWord(st), x + 205, y + 2, 49, st == WardLogic.RUN ? 0xFF55E055 : st == WardLogic.LOW ? 0xFFFFC040 : 0xFFFF6060, 0);
             }
         }
@@ -1923,7 +1920,7 @@ final class WardScreen extends ModularGuiScreen {
 
         private List<Component> barTip() {
             long e = s.get("e").getAsLong(), m = s.get("m").getAsLong(), d = s.get("draw").getAsLong();
-            return List.of(tr("bar"), tr(ChatFormatting.GRAY, "bar.info1", sn(e), sn(m)), tr(ChatFormatting.GRAY, "bar.info2", secondsLeft(), sn(d)),
+            return List.of(tr("bar"), tr(ChatFormatting.GRAY, "bar.info1", NumberFormat.shortNum(e), NumberFormat.shortNum(m)), tr(ChatFormatting.GRAY, "bar.info2", secondsLeft(), NumberFormat.shortNum(d)),
                     tr(ChatFormatting.GRAY, "bar.info3"));
         }
 

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -157,8 +158,8 @@ public class RiftSlotsScreen extends ContainerGuiProvider<RiftSlotsMenu> {
         t.add(TOOLKIT.translate(i == 0 ? "charge" : "discharge"));
         t.add(line(i));
         JsonObject it = item(i);
-        if (it.has("id")) t.add(Component.literal(ChargeLogic.shortNumber(it.get("e").getAsLong()) + " / "
-                + ChargeLogic.shortNumber(it.get("m").getAsLong()) + " OP").withStyle(ChatFormatting.GOLD));
+        if (it.has("id")) t.add(Component.literal(NumberFormat.shortNum(it.get("e").getAsLong()) + " / "
+                + NumberFormat.shortNum(it.get("m").getAsLong()) + " OP").withStyle(ChatFormatting.GOLD));
         if (!flow(i).getString().isEmpty()) t.add(flow(i));
         t.add(TOOLKIT.translate(i == 0 ? "charge.info" : "discharge.info").withStyle(ChatFormatting.GRAY));
         return t;
@@ -180,7 +181,7 @@ public class RiftSlotsScreen extends ContainerGuiProvider<RiftSlotsMenu> {
         long v = s.get(i == 0 ? "out" : "in").getAsLong();
         String why = idle(i);
         if (why != null) return TOOLKIT.translate("idle." + why).withStyle(ChatFormatting.GRAY);
-        return TOOLKIT.translate(i == 0 ? "flow.charge" : "flow.discharge", ChargeLogic.shortNumber(v / 20)).withStyle(v > 0 ? good(true) : ChatFormatting.GRAY);
+        return TOOLKIT.translate(i == 0 ? "flow.charge" : "flow.discharge", NumberFormat.shortNum(v / 20)).withStyle(v > 0 ? good(true) : ChatFormatting.GRAY);
     }
 
     /** Why a slot moves nothing, or null. */
@@ -204,14 +205,14 @@ public class RiftSlotsScreen extends ContainerGuiProvider<RiftSlotsMenu> {
         if (!s.get("ch").getAsBoolean()) return TOOLKIT.translate("sum.no_channel").withStyle(good(false));
         if (!s.get("on").getAsBoolean()) return TOOLKIT.translate("sum.offline").withStyle(good(false));
         long in = s.get("in").getAsLong(), out = s.get("out").getAsLong();
-        if (in > 0 || out > 0) return TOOLKIT.translate("sum.moving", ChargeLogic.shortNumber(out / 20), ChargeLogic.shortNumber(in / 20)).withStyle(good(true));
+        if (in > 0 || out > 0) return TOOLKIT.translate("sum.moving", NumberFormat.shortNum(out / 20), NumberFormat.shortNum(in / 20)).withStyle(good(true));
         return TOOLKIT.translate("sum.idle");
     }
 
     private Component summaryLine() {
         if (!loaded) return Component.empty();
         return TOOLKIT.translate("summary", TOOLKIT.translate("mode." + Math.floorMod(s.get("mode").getAsInt(), 3)).withStyle(value()),
-                ChargeLogic.shortNumber(s.get("rate").getAsLong()));
+                NumberFormat.shortNum(s.get("rate").getAsLong()));
     }
 
     private List<Component> infoTip() {

@@ -440,8 +440,6 @@ class RiftLogicTest {
 
     @Test
     void textHelpers() {
-        assertEquals("256k", shortNumber(256_000));
-        assertEquals("8.00M", shortNumber(8_000_000));
         assertEquals("Channel", cleanName("  "));
         assertEquals("Base", cleanName("Base §"), "section signs are dropped");
         assertEquals(32, cleanName("x".repeat(80)).length());

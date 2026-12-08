@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.monitor;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
 
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -321,7 +322,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             String state = !tile.isLinked() ? "Link a core first" : !live ? "Last values shown" : on ? "Running" : "Stopped";
             String amount = !tile.isLinked() ? "" : on
                     ? "Net " + signed(net) + " " + tile.unitName() + "/t"
-                    : EnergyCoreGui.shortNumber(tile.toUnit(tile.stored.get())) + " " + tile.unitName() + " kept";
+                    : NumberFormat.shortNum(tile.toUnit(tile.stored.get())) + " " + tile.unitName() + " kept";
             str(r, fit(state, w - 10), x + 5, y + 16, 0xFFAAAAAA);
             str(r, fit(amount, w - 10), x + 5, y + 27, 0xFFAAAAAA);
         }).setTooltip(() -> tip(tr("power"), tr("power.info")));
@@ -437,12 +438,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     private String capText(int tier) {
         long c = capacity(tier);
-        return c < 0 ? "Unlimited" : EnergyCoreGui.shortNumber(tile.toUnit(c)) + " " + tile.unitName();
+        return c < 0 ? "Unlimited" : NumberFormat.shortNum(tile.toUnit(c)) + " " + tile.unitName();
     }
 
     private String shortCap(int tier) {
         long c = capacity(tier);
-        return c < 0 ? "Unlimited" : EnergyCoreGui.shortNumber(tile.toUnit(c));
+        return c < 0 ? "Unlimited" : NumberFormat.shortNum(tile.toUnit(c));
     }
 
     private static int total(Map<Block, Integer> m) {
@@ -496,7 +497,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 var p = pylon(row);
                 if (p == null) return;
                 card(r, x, y, w, h, p.input() ? 0xFF3A7A3A : 0xFF8B3A3A);
-                String rate = (p.input() ? "+" : "-") + EnergyCoreGui.shortNumber(tile.toUnit(p.rate())) + "/t";
+                String rate = (p.input() ? "+" : "-") + NumberFormat.shortNum(tile.toUnit(p.rate())) + "/t";
                 int rw = font().width(rate);
                 str(r, rate, x + w - 66 - rw, y + 4, p.rate() == 0 ? 0xFFAAAAAA : p.input() ? 0xFF55FF55 : 0xFFFF5555);
                 str(r, fit(coords(p.pos()), w - 76 - rw), x + 5, y + 4, 0xFFE8E6F0);
@@ -694,7 +695,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             double gy = cy + ch * g / 4D;
             r.fill(cx, gy, cx + cw, gy + 1, 0xFF22222A);
             long v = top - (top + bottom) * g / 4;
-            String lab = compact(tile.toUnit(v));
+            String lab = NumberFormat.shortNum(tile.toUnit(v));
             str(r, lab, cx - 4 - font().width(lab), gy - 4, 0xFF6A6A78);
         }
         r.fill(cx, zero, cx + cw, zero + 1, 0xFF4A4A58);
@@ -718,8 +719,8 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         // cards
         boolean none = tile.statMinutes == 0;
         String[] labels = {"Average 1 h", "Peak in", "Peak out", "Low 24 h"};
-        String[] values = {none ? "-" : signed(tile.statAvg) + "/t", none ? "-" : "+" + EnergyCoreGui.shortNumber(tile.toUnit(tile.statPeakIn)) + "/t",
-                none ? "-" : "-" + EnergyCoreGui.shortNumber(tile.toUnit(tile.statPeakOut)) + "/t",
+        String[] values = {none ? "-" : signed(tile.statAvg) + "/t", none ? "-" : "+" + NumberFormat.shortNum(tile.toUnit(tile.statPeakIn)) + "/t",
+                none ? "-" : "-" + NumberFormat.shortNum(tile.toUnit(tile.statPeakOut)) + "/t",
                 tile.statLow < 0 ? "-" : String.format(Locale.ROOT, "%.1f%%", tile.statLow)};
         double cardW = (w - 16 - 3 * 4) / 4, cardY = y + h - 34;
         for (int i = 0; i < 4; i++) {
@@ -895,7 +896,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     private String signed(long op) {
-        return (op > 0 ? "+" : "") + EnergyCoreGui.shortNumber(tile.toUnit(op));
+        return (op > 0 ? "+" : "") + NumberFormat.shortNum(tile.toUnit(op));
     }
 
     private static int mixCol(int a, int b, float t) {
@@ -987,14 +988,6 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         r.fill(x + 6.5, y + 11, x + 7.5, y + 12, c);
         r.fill(x + 9, y + 4, x + 10, y + 8, d); // shade on the right
         r.fill(x + 6, y + 4, x + 8, y + 6, 0xFFFFFFFF);
-    }
-
-    /** -1000 -> "-1k", 1500 -> "1.5k"; millions and up like elsewhere (271.781M). */
-    private static String compact(long v) {
-        long a = Math.abs(v);
-        if (a < 1000) return Long.toString(v);
-        if (a < 1_000_000) return String.format(Locale.ROOT, "%.1fk", v / 1000D).replace(".0k", "k");
-        return EnergyCoreGui.shortNumber(v);
     }
 
     private static long parse(String s) {

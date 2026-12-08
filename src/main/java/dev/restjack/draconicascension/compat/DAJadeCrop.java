@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.compat;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.chaoscrop.ChaosCrop;
 import dev.restjack.draconicascension.chaoscrop.ChaosCruxBlock;
@@ -56,11 +57,11 @@ final class DAJadeCrop {
 
     private static void energy(ITooltip tooltip, CompoundTag t) {
         long e = t.getLongOr("e", 0), m = Math.max(1, t.getLongOr("m", 1));
-        tooltip.add(Component.literal(CropLogic.num(e) + " / " + CropLogic.num(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.literal(NumberFormat.full(e) + " / " + NumberFormat.full(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
     }
 
     private static void starved(ITooltip tooltip) {
-        tooltip.add(Component.translatable("jade.draconicascension.chaos_crop.no_power", CropLogic.num(CropConfig.tuning().opPerTick())).withStyle(ChatFormatting.RED));
+        tooltip.add(Component.translatable("jade.draconicascension.chaos_crop.no_power", NumberFormat.full(CropConfig.tuning().opPerTick())).withStyle(ChatFormatting.RED));
     }
 
     // ------------------------------------------------------------------ crux

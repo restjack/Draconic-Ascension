@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.generator;
 
-import java.util.Locale;
 
 /**
  * Compact Generator maths, with no Minecraft classes so the unit tests can run it.
@@ -113,14 +112,6 @@ public final class GeneratorLogic {
     public static int comparator(long stored, long capacity) {
         if (stored <= 0 || capacity <= 0) return 0;
         return (int) Math.max(1, Math.min(15, Math.round(15.0 * stored / capacity)));
-    }
-
-    /** 1,234 / 12.3k / 4.5M / 2.1B. */
-    public static String num(long v) {
-        if (v < 10_000) return String.format(Locale.ROOT, "%,d", v);
-        if (v < 1_000_000) return String.format(Locale.ROOT, "%.1fk", v / 1e3);
-        if (v < 1_000_000_000) return String.format(Locale.ROOT, "%.1fM", v / 1e6);
-        return String.format(Locale.ROOT, "%.1fB", v / 1e9);
     }
 
     /** "45 s", "12 min", "3 h 5 min". */

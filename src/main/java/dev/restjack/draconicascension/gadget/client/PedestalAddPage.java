@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -242,7 +243,7 @@ final class PedestalAddPage {
             List<Component> tip = new ArrayList<>();
             tip.add(Component.literal(js(p, "n")).withStyle(GadgetView.value()));
             tip.add(v.where(p).withStyle(ChatFormatting.GRAY));
-            tip.add(v.tr("cost", dev.restjack.draconicascension.pedestal.PedestalLogic.num(jl(p, "c"))).withStyle(ChatFormatting.GRAY));
+            tip.add(v.tr("cost", NumberFormat.full(jl(p, "c"))).withStyle(ChatFormatting.GRAY));
             tip.add(GadgetView.onOff(picks.contains(k)).copy().append(" ").append(v.tr(jb(p, "dup") ? "ticks.dup" : "ticks.new")));
             tip.add(v.tr("ticks.info").withStyle(ChatFormatting.DARK_GRAY));
             return tip;
@@ -312,7 +313,7 @@ final class PedestalAddPage {
                 PedestalBase.drawTrim(r, js(p, "n"), x + 16, ry + 3, 150, c);
                 String place = (js(p, "d").equals(v.str("dim")) ? "" : PedestalList.dimLetter(js(p, "d")) + " ") + ji(p, "px") + " " + ji(p, "py") + " " + ji(p, "pz");
                 PedestalBase.drawTrim(r, place, x + 168, ry + 3, 89, c);
-                PedestalBase.drawTrim(r, PedestalList.shortNumber(jl(p, "c")), x + 260, ry + 3, 43, c);
+                PedestalBase.drawTrim(r, NumberFormat.shortNum(jl(p, "c")), x + 260, ry + 3, 43, c);
             }
             if (l.size() > ROWS) {
                 double track = ROWS * ROW_H, bar = Math.max(8, track * ROWS / l.size());

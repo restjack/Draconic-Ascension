@@ -132,13 +132,6 @@ public final class SolarLogic {
         return String.format("%.1fh", seconds / 3600.0);
     }
 
-    public static String num(long v) {
-        if (Math.abs(v) >= 1_000_000_000L) return String.format("%.2fB", v / 1e9);
-        if (Math.abs(v) >= 1_000_000L) return String.format("%.1fM", v / 1e6);
-        if (Math.abs(v) >= 10_000L) return String.format("%.1fk", v / 1e3);
-        return String.format("%,d", v);
-    }
-
     public static int clamp(int v, int lo, int hi) {
         return Math.max(lo, Math.min(hi, v));
     }

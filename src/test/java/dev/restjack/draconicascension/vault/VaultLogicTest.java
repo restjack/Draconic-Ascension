@@ -167,7 +167,6 @@ class VaultLogicTest {
         assertEquals(-1, VaultLogic.colourId("teal"));
         assertEquals("1 MB", VaultLogic.bytes(1 << 20));
         assertEquals("64 KB", VaultLogic.bytes(64 << 10));
-        assertEquals("1,234", VaultLogic.num(1234));
     }
 
     // ------------------------------------------------------------------ the look (run 2b)

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.google.gson.JsonArray;
 import dev.restjack.draconicascension.team.TeamAccess;
 import com.google.gson.JsonObject;
@@ -461,7 +462,7 @@ public final class RiftUi {
                 yield ch != null && !RiftMembers.mayJoin(p, ch, v) ? new Reply("mode_denied") : null;
             }
             case "load" -> !RiftConfig.get().chunkLoading() ? new Reply("load_off_cfg")
-                    : !c.loadChunkOn() && !c.canChunkLoad() ? new Reply("load_no_buffer", RiftLogic.shortNumber(c.chunkLoadSecond()), RiftLogic.shortNumber(c.bufferOP()))
+                    : !c.loadChunkOn() && !c.canChunkLoad() ? new Reply("load_no_buffer", NumberFormat.shortNum(c.chunkLoadSecond()), NumberFormat.shortNum(c.bufferOP()))
                     : null;
             case "surge" -> c.surgeLeft() > 0 && c.channel() != null ? new Reply("surging", String.valueOf(c.surgeLeft()))
                     : c.channel() == null ? new Reply("no_channel") : new Reply("surge_wait", String.valueOf(c.surgeCooldown()));

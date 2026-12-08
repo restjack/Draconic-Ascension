@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.chaoscrop;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -47,10 +48,10 @@ public class ChaosCruxBlock extends EntityBlockBCore {
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         CropLogic.Tuning u = CropConfig.tuning();
         tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crux.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crop.stats", CropLogic.num(u.opPerTick()),
+        tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crop.stats", NumberFormat.full(u.opPerTick()),
                 CropLogic.hours(u.hoursPerShard())).withStyle(ChatFormatting.GOLD));
         long e = ChaosCrop.savedOp(stack);
-        if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crop.stored", CropLogic.num(e)).withStyle(ChatFormatting.AQUA));
+        if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crop.stored", NumberFormat.full(e)).withStyle(ChatFormatting.AQUA));
         super.appendHoverText(stack, tooltip);
     }
 }

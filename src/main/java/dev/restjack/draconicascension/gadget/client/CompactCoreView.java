@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -72,12 +73,12 @@ final class CompactCoreView extends GadgetView {
                 tk.translate("stats.info").withStyle(ChatFormatting.GRAY)));
         place(stats, root, 24, 16, 146, 72);
         List<Supplier<Component>> lines = List.of(
-                () -> tk.translate("stored", FieldLogic.shortNumber(l("e")), FieldLogic.shortNumber(l("m"))),
+                () -> tk.translate("stored", NumberFormat.shortNum(l("e")), NumberFormat.shortNum(l("m"))),
                 () -> tk.translate("fill", (int) Math.round(100.0 * l("e") / Math.max(1, l("m")))),
-                () -> tk.translate("in", FieldLogic.shortNumber(l("in"))),
-                () -> tk.translate("out", FieldLogic.shortNumber(l("out"))),
+                () -> tk.translate("in", NumberFormat.shortNum(l("in"))),
+                () -> tk.translate("out", NumberFormat.shortNum(l("out"))),
                 this::timeLine,
-                () -> tk.translate("rate", FieldLogic.shortNumber(l("rate"))));
+                () -> tk.translate("rate", NumberFormat.shortNum(l("rate"))));
         for (int i = 0; i < lines.size(); i++)
             place(new GuiText(stats, lines.get(i)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
                     stats, 3, 3 + i * 11, 140, 9);
@@ -166,8 +167,8 @@ final class CompactCoreView extends GadgetView {
         if (outs > 0 && outsBlocked) return tk.translate("sum.redstone").withStyle(good(false));
         long net = l("in") - l("out");
         if (l("e") >= l("m") && l("m") > 0) return tk.translate("sum.full").withStyle(good(true));
-        if (net > 0) return tk.translate("sum.charging", FieldLogic.shortNumber(net));
-        if (net < 0) return tk.translate("sum.draining", FieldLogic.shortNumber(-net));
+        if (net > 0) return tk.translate("sum.charging", NumberFormat.shortNum(net));
+        if (net < 0) return tk.translate("sum.draining", NumberFormat.shortNum(-net));
         if (count(CompactCoreLogic.SIDE_IN) == 0 && outs == 0) return tk.translate("sum.all_off").withStyle(good(false));
         return tk.translate("sum.idle");
     }

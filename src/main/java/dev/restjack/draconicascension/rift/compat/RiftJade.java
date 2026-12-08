@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift.compat;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.compat.JadeText;
 import dev.restjack.draconicascension.rift.RiftChannel;
@@ -163,7 +164,7 @@ public class RiftJade implements IWailaPlugin {
         }
 
         private static String s(long v) {
-            return RiftLogic.shortNumber(v);
+            return NumberFormat.shortNum(v);
         }
 
         @Override

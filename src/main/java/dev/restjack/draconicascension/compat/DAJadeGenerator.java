@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.compat;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.generator.CompactGeneratorBlock;
 import dev.restjack.draconicascension.generator.CompactGeneratorTile;
@@ -64,9 +65,9 @@ final class DAJadeGenerator {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_gen");
             if (t.isEmpty()) return;
             long e = t.getLongOr("e", 0), m = Math.max(1, t.getLongOr("m", 1));
-            tooltip.add(Component.literal(GeneratorLogic.num(e) + " / " + GeneratorLogic.num(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.literal(NumberFormat.shortNum(e) + " / " + NumberFormat.shortNum(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
             int mode = GeneratorLogic.clamp(t.getIntOr("mode", GeneratorLogic.NORMAL), 0, 4);
-            tooltip.add(Component.translatable("jade.draconicascension.compact_generator.rate", GeneratorLogic.num(t.getLongOr("r", 0)),
+            tooltip.add(Component.translatable("jade.draconicascension.compact_generator.rate", NumberFormat.shortNum(t.getLongOr("r", 0)),
                     Component.translatable("screen.draconicascension.compact_generator.mode." + GeneratorLogic.MODE_KEYS[mode])).withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("jade.draconicascension.compact_generator.fuel", GeneratorLogic.duration(t.getLongOr("left", 0))).withStyle(ChatFormatting.GRAY));
             if (t.contains("mb")) {
@@ -74,8 +75,8 @@ final class DAJadeGenerator {
                 var f = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getValue(id);
                 Component name = f == null || f == Fluids.EMPTY ? Component.literal("-")
                         : new net.neoforged.neoforge.fluids.FluidStack(f, 1).getHoverName();
-                tooltip.add(Component.translatable("jade.draconicascension.compact_generator.tank", name, GeneratorLogic.num(t.getIntOr("mb", 0)),
-                        GeneratorLogic.num(t.getIntOr("cap", 0))).withStyle(ChatFormatting.AQUA));
+                tooltip.add(Component.translatable("jade.draconicascension.compact_generator.tank", name, NumberFormat.shortNum(t.getIntOr("mb", 0)),
+                        NumberFormat.shortNum(t.getIntOr("cap", 0))).withStyle(ChatFormatting.AQUA));
             }
         }
 

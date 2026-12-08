@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.grinder.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.init.DEContent;
 import dev.restjack.draconicascension.grinder.GrinderConfig;
 import dev.restjack.draconicascension.grinder.GrinderLogic;
@@ -29,7 +30,7 @@ public final class GrinderClient {
         if (!e.getItemStack().is(DEContent.ITEM_GRINDER.get())) return;
         int xp = MobGrinders.deGrinderXp(e.getItemStack());
         if (xp <= 0) return;
-        e.getToolTip().add(Component.translatable("tooltip.draconicascension.mob_grinder.de_xp", GrinderLogic.num(xp),
-                GrinderLogic.num(GrinderConfig.tuning().xpTank()[GrinderLogic.WYVERN])).withStyle(ChatFormatting.GREEN));
+        e.getToolTip().add(Component.translatable("tooltip.draconicascension.mob_grinder.de_xp", NumberFormat.full(xp),
+                NumberFormat.full(GrinderConfig.tuning().xpTank()[GrinderLogic.WYVERN])).withStyle(ChatFormatting.GREEN));
     }
 }

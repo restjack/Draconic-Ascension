@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.lib.Vec3D;
 import com.brandon3055.draconicevolution.api.energy.ICrystalLink;
@@ -549,7 +550,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
             case WardLogic.OFF -> "off";
             default -> "run";
         };
-        displayList.add(Component.translatable("hud.draconicascension.ward_crystal." + k, warded.size(), WardLogic.shortNumber(draw))
+        displayList.add(Component.translatable("hud.draconicascension.ward_crystal." + k, warded.size(), NumberFormat.shortNum(draw))
                 .withStyle(state == WardLogic.RUN ? ChatFormatting.LIGHT_PURPLE : state == WardLogic.LOW ? ChatFormatting.GOLD : ChatFormatting.RED));
     }
 

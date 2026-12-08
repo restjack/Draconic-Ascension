@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.grinder.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -116,9 +117,9 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         info.labeledValue(TOOLKIT.translate("info.speed").withStyle(ChatFormatting.GOLD),
                 () -> TOOLKIT.translate("info.speed.value", tile.tuning().interval()[tile.tier()], tile.tuning().perStrike()[tile.tier()]).withStyle(ChatFormatting.GRAY));
         info.labeledValue(TOOLKIT.translate("info.cost").withStyle(ChatFormatting.GOLD),
-                () -> Component.literal(GrinderLogic.num(tile.opPerHealth()) + " OP").withStyle(ChatFormatting.GRAY));
+                () -> Component.literal(NumberFormat.full(tile.opPerHealth()) + " OP").withStyle(ChatFormatting.GRAY));
         info.labeledValue(TOOLKIT.translate("info.tank").withStyle(ChatFormatting.GOLD),
-                () -> Component.literal(GrinderLogic.num(tile.tankSize())).withStyle(ChatFormatting.GRAY));
+                () -> Component.literal(NumberFormat.full(tile.tankSize())).withStyle(ChatFormatting.GRAY));
 
         ButtonRow corner = ButtonRow.topRightInside(root, Direction.LEFT, 3, 3).setSpacing(1);
         corner.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::show));
@@ -284,8 +285,8 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     private class XpPanel extends Panel {
         XpPanel(@NotNull GuiParent<?> parent) {
             super(parent);
-            setTooltip(() -> List.of(TOOLKIT.translate("xp.tank"), TOOLKIT.translate("xp.tank.info", GrinderLogic.num(tile.xp()), GrinderLogic.num(tile.tankSize()),
-                    GrinderLogic.num(GrinderLogic.mb(tile.xp()))).withStyle(ChatFormatting.GRAY)));
+            setTooltip(() -> List.of(TOOLKIT.translate("xp.tank"), TOOLKIT.translate("xp.tank.info", NumberFormat.full(tile.xp()), NumberFormat.full(tile.tankSize()),
+                    NumberFormat.full(GrinderLogic.mb(tile.xp()))).withStyle(ChatFormatting.GRAY)));
         }
 
         @Override
@@ -296,7 +297,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
             double level = GrinderLogic.levelOf(tile.xp());
             String left = TOOLKIT.translate("xp.level_short", (int) level).getString();
             r.drawString(left, x + 3, y + 3, GREEN, false);
-            String right = GrinderLogic.shortNum(tile.xp()) + " / " + GrinderLogic.shortNum(tile.tankSize());
+            String right = NumberFormat.shortNum(tile.xp()) + " / " + NumberFormat.shortNum(tile.tankSize());
             r.drawString(fit(font, right, (int) w - 12 - font.width(left)), x + w - 3 - Math.min(font.width(right), w - 12 - font.width(left)), y + 3, TEXT, false);
             r.rect(x + 3, y + 14, w - 6, 5, 0xFF000000);
             r.rect(x + 4, y + 15, (w - 8) * (level - (int) level), 3, GREEN);
@@ -325,9 +326,9 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
             int loot = GrinderLogic.looting(tile.looting(), weaponLoot);
             r.drawString(fit(font, TOOLKIT.translate(weaponLoot > tile.looting() ? "stat.looting.weapon" : "stat.looting", GrinderLogic.roman(loot)).getString(), tw),
                     x + 3, y + 21, AQUA, false);
-            r.drawString(fit(font, TOOLKIT.translate("stat.speed", GrinderLogic.rate(tile.killsPerSecond()), GrinderLogic.num(tile.opPerHealth())).getString(), tw),
+            r.drawString(fit(font, TOOLKIT.translate("stat.speed", GrinderLogic.rate(tile.killsPerSecond()), NumberFormat.full(tile.opPerHealth())).getString(), tw),
                     x + 3, y + 30, GOLD, false);
-            r.drawString(fit(font, TOOLKIT.translate("stat.kills", GrinderLogic.num(tile.kills.get())).getString(), tw), x + 3, y + 39, DIM, false);
+            r.drawString(fit(font, TOOLKIT.translate("stat.kills", NumberFormat.full(tile.kills.get())).getString(), tw), x + 3, y + 39, DIM, false);
         }
     }
 

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -309,7 +310,7 @@ final class PedestalPointsPage {
             case 0 -> Component.literal((jb(sel, "fav") ? "★" : "") + js(sel, "n")).withStyle(ChatFormatting.GOLD);
             case 1 -> Component.literal(ji(sel, "px") + " " + ji(sel, "py") + " " + ji(sel, "pz"));
             case 2 -> v.dimName(js(sel, "d")).copy().append(" · ").append(js(sel, "far"));
-            case 3 -> v.tr("cost.short", PedestalList.shortNumber(jl(sel, "c")));
+            case 3 -> v.tr("cost.short", NumberFormat.shortNum(jl(sel, "c")));
             default -> v.tr("used", PedestalList.ago(jl(sel, "u")));
         };
     }

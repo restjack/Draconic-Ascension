@@ -136,10 +136,6 @@ public final class CropLogic {
         return (int) Math.min(15, 1 + 14 * stored / cap);
     }
 
-    public static String num(long n) {
-        return String.format(Locale.ROOT, "%,d", n);
-    }
-
     /** "1h 05m", "4m 12s", "38s". */
     public static String duration(long ticks) {
         long s = Math.max(0, ticks) / 20;

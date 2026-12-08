@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ModularGuiContainerMenu;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.SlotGroup;
 import net.minecraft.core.BlockPos;
@@ -767,7 +768,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
     }
 
     private static Component moved(long n, String done, String none) {
-        return n > 0 ? Component.translatable(MSG + done, VaultLogic.num(n)) : Component.translatable(MSG + none);
+        return n > 0 ? Component.translatable(MSG + done, NumberFormat.full(n)) : Component.translatable(MSG + none);
     }
 
     /** The player's 36 inventory slots for {@link VaultInventoryOps}. */
@@ -823,7 +824,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
             ItemResource k = storage.key(vs.channelSlot);
             if (k == null) return Component.translatable(MSG + "move_all_nothing");
             long n = VaultInventoryOps.moveAllOut(player(p), store(), k);
-            return n > 0 ? Component.translatable(MSG + "move_all_out", VaultLogic.num(n), k.toStack(1).getHoverName())
+            return n > 0 ? Component.translatable(MSG + "move_all_out", NumberFormat.full(n), k.toStack(1).getHoverName())
                     : Component.translatable(MSG + "move_all_no_room");
         }
         int pi = playerIndex(menuSlot);
@@ -832,7 +833,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
         if (st.isEmpty()) return Component.translatable(MSG + "move_all_nothing");
         ItemResource k = ItemResource.of(st);
         long n = VaultInventoryOps.moveAllIn(player(p), store(), k, mask);
-        return n > 0 ? Component.translatable(MSG + "move_all_in", VaultLogic.num(n), k.toStack(1).getHoverName())
+        return n > 0 ? Component.translatable(MSG + "move_all_in", NumberFormat.full(n), k.toStack(1).getHoverName())
                 : Component.translatable(MSG + "move_all_full");
     }
 
@@ -1024,7 +1025,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
         ItemResource k = storage.key(slot);
         int ms = k.getMaxStackSize();
         long cap = ms <= 1 ? 1 : (long) ms * newMult;
-        return Component.translatable(MSG + "card_loss", k.toStack(1).getHoverName(), VaultLogic.num(storage.count(slot)), VaultLogic.num(cap));
+        return Component.translatable(MSG + "card_loss", k.toStack(1).getHoverName(), NumberFormat.full(storage.count(slot)), NumberFormat.full(cap));
     }
 
     /** A card taken out or swapped goes onto the cursor, or into the inventory, or drops at the player's feet. */

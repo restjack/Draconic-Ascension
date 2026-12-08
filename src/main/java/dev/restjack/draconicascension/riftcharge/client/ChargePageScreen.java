@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -420,7 +421,7 @@ final class ChargePageScreen extends ModularGuiScreen {
             if (!loaded) return TOOLKIT.translate("loading");
             if (bool(s, "paused")) return TOOLKIT.translate("sum.paused").withStyle(good(false));
             if (!str("lead").isEmpty())
-                return TOOLKIT.translate(bool(s, "leadPrimary") ? "sum.charging" : "sum.backup", str("lead"), ChargeLogic.shortNumber(s.get("sec").getAsLong() / 20))
+                return TOOLKIT.translate(bool(s, "leadPrimary") ? "sum.charging" : "sum.backup", str("lead"), NumberFormat.shortNum(s.get("sec").getAsLong() / 20))
                         .withStyle(bool(s, "leadPrimary") ? good(true) : ChatFormatting.GOLD);
             if (rows.isEmpty()) return TOOLKIT.translate("sum.no_chargers");
             return TOOLKIT.translate("sum.idle");
@@ -555,8 +556,8 @@ final class ChargePageScreen extends ModularGuiScreen {
                 t.add(slotName(c.key).copy().withStyle(ChatFormatting.AQUA));
                 if (!st.isEmpty()) {
                     t.add(st.getHoverName());
-                    if (EnergyUtils.isEnergyItem(st)) t.add(Component.literal(ChargeLogic.shortNumber(EnergyUtils.getEnergyStored(st)) + " / "
-                            + ChargeLogic.shortNumber(EnergyUtils.getMaxEnergyStored(st)) + " OP").withStyle(ChatFormatting.GOLD));
+                    if (EnergyUtils.isEnergyItem(st)) t.add(Component.literal(NumberFormat.shortNum(EnergyUtils.getEnergyStored(st)) + " / "
+                            + NumberFormat.shortNum(EnergyUtils.getMaxEnergyStored(st)) + " OP").withStyle(ChatFormatting.GOLD));
                     else t.add(TOOLKIT.translate("slot.no_energy").withStyle(ChatFormatting.DARK_GRAY));
                 }
                 if (!groupOn) t.add(TOOLKIT.translate("slot.group_off").withStyle(ChatFormatting.RED));

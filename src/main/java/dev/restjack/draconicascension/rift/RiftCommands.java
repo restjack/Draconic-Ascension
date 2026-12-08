@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -92,7 +93,7 @@ public final class RiftCommands {
         ok(c, Component.translatable("command.draconicascension.rift.list", d.channels.size()).withStyle(ChatFormatting.LIGHT_PURPLE));
         for (RiftChannel ch : d.channels.values())
             ok(c, Component.literal("  " + ch.name + " [" + ch.id.toString().substring(0, 8) + "] " + (ch.team != null ? "team " + ch.teamName : ch.ownerName)
-                    + ", " + ch.members.size() + " members, " + RiftLogic.shortNumber(ch.flowOut) + " OP/t").withStyle(ChatFormatting.GRAY));
+                    + ", " + ch.members.size() + " members, " + NumberFormat.shortNum(ch.flowOut) + " OP/t").withStyle(ChatFormatting.GRAY));
         return d.channels.size();
     }
 
@@ -103,8 +104,8 @@ public final class RiftCommands {
         ok(c, Component.literal(ch.name + " (" + ch.id + ")").withStyle(ChatFormatting.LIGHT_PURPLE));
         ok(c, Component.literal("  owner " + ch.ownerName + (ch.team != null ? ", team " + ch.teamName : "") + ", visibility " + ch.visibility
                 + ", balance " + RiftLogic.BAL_NAMES[ch.balance]).withStyle(ChatFormatting.GRAY));
-        ok(c, Component.literal("  flow in " + RiftLogic.shortNumber(ch.flowIn) + " out " + RiftLogic.shortNumber(ch.flowOut) + " fees "
-                + RiftLogic.shortNumber(ch.feesPaid) + " OP/t, store " + RiftLogic.shortNumber(st[0]) + " / " + RiftLogic.shortNumber(st[1])).withStyle(ChatFormatting.GRAY));
+        ok(c, Component.literal("  flow in " + NumberFormat.shortNum(ch.flowIn) + " out " + NumberFormat.shortNum(ch.flowOut) + " fees "
+                + NumberFormat.shortNum(ch.feesPaid) + " OP/t, store " + NumberFormat.shortNum(st[0]) + " / " + NumberFormat.shortNum(st[1])).withStyle(ChatFormatting.GRAY));
         for (RiftChannel.Member m : ch.members.values()) {
             RiftNode n = RiftEngine.INSTANCE.node(ch.id, m.dim, m.pos);
             ok(c, Component.literal("  " + RiftLogic.KIND_NAMES[m.kind] + " " + m.dim + " " + net.minecraft.core.BlockPos.of(m.pos).toShortString() + " by "

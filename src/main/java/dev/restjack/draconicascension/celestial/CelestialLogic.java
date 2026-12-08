@@ -273,10 +273,4 @@ public final class CelestialLogic {
         return String.format(Locale.ROOT, "%02d:%02d", h, m);
     }
 
-    public static String num(long v) {
-        if (v < 10_000) return String.format(Locale.ROOT, "%,d", v);
-        if (v < 1_000_000) return String.format(Locale.ROOT, "%.1fk", v / 1e3);
-        if (v < 1_000_000_000) return String.format(Locale.ROOT, "%.1fM", v / 1e6);
-        return String.format(Locale.ROOT, "%.1fB", v / 1e9);
-    }
 }
