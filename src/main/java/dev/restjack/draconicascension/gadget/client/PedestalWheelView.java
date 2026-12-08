@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.google.gson.JsonObject;
@@ -105,7 +106,7 @@ public final class PedestalWheelView extends PedestalBase {
                 else if (js(p, "why").equals("no_cross_dim")) {
                     line = tr("wheel.cross").getString();
                     colour = 0xFFFF6060;
-                } else if (eta == 0) line = FieldLogic.shortNumber(jl(p, "c")) + " OP";
+                } else if (eta == 0) line = NumberFormat.shortNum(jl(p, "c")) + " OP";
                 else {
                     line = eta < 0 ? tr("state.no_power").getString() : tr("wheel.ready_in", eta).getString();
                     colour = 0xFFFFD040;
@@ -115,7 +116,7 @@ public final class PedestalWheelView extends PedestalBase {
             JsonObject b = back();
             icon = new ItemStack(net.minecraft.world.item.Items.RECOVERY_COMPASS);
             long eta = jl(b, "eta");
-            line = eta == 0 ? FieldLogic.shortNumber(jl(b, "c")) + " OP" : eta < 0 ? tr("state.no_power").getString() : tr("wheel.ready_in", eta).getString();
+            line = eta == 0 ? NumberFormat.shortNum(jl(b, "c")) + " OP" : eta < 0 ? tr("state.no_power").getString() : tr("wheel.ready_in", eta).getString();
         } else if (hover.ring() == WheelGeo.CENTRE) {
             line = tr("wheel.cancel").getString();
         }

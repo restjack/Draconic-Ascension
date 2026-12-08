@@ -127,14 +127,6 @@ public final class RiftListLogic {
         return b.toString();
     }
 
-    /** 128,000,000 to 128M; 18,400,000 to 18.4M (one decimal under 100); 20,000 to 20k; 9,999 stays. */
-    public static String shortNum(long v) {
-        if (v >= 1_000_000_000L) return trim(v / 1e9) + "G";
-        if (v >= 1_000_000L) return trim(v / 1e6) + "M";
-        if (v >= 10_000L) return Math.round(v / 1e3) + "k";
-        return VaultLogic.num(v);
-    }
-
     private static String trim(double d) {
         String s = String.format(Locale.ROOT, d >= 100 ? "%.0f" : "%.1f", d);
         return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -63,18 +64,18 @@ final class PedestalPowerPage {
     private Component line(int k) {
         long in = v.l("in"), rift = v.l("inr"), cap = v.l("inc"), crystal = Math.max(0, in - rift - cap);
         return switch (k) {
-            case 0 -> v.tr("pw.buffer.line", PedestalList.shortNumber(v.l("e")), PedestalList.shortNumber(v.l("m")),
+            case 0 -> v.tr("pw.buffer.line", NumberFormat.shortNum(v.l("e")), NumberFormat.shortNum(v.l("m")),
                     PedestalHistory.percent(v.l("e"), v.l("m"))).withStyle(GadgetView.value());
-            case 1 -> v.tr("pw.crystal.line", PedestalList.shortNumber(crystal), v.i("links"));
-            default -> v.tr("pw.rift.line", PedestalList.shortNumber(rift), PedestalList.shortNumber(cap));
+            case 1 -> v.tr("pw.crystal.line", NumberFormat.shortNum(crystal), v.i("links"));
+            default -> v.tr("pw.rift.line", NumberFormat.shortNum(rift), NumberFormat.shortNum(cap));
         };
     }
 
     private Component cost(int k) {
         return switch (k) {
-            case 0 -> v.tr("costs.open", PedestalLogic.num(v.l("base")), PedestalLogic.num(v.l("pb")));
+            case 0 -> v.tr("costs.open", NumberFormat.full(v.l("base")), NumberFormat.full(v.l("pb")));
             case 1 -> v.tr(v.b("cross") ? "costs.cross" : "costs.cross.no", trimDouble(v.s.has("xm") ? v.s.get("xm").getAsDouble() : 4));
-            case 2 -> v.tr("costs.hold", PedestalLogic.num(v.l("holdcost")));
+            case 2 -> v.tr("costs.hold", NumberFormat.full(v.l("holdcost")));
             default -> v.tr("costs.time", v.i("secs"));
         };
     }
@@ -121,7 +122,7 @@ final class PedestalPowerPage {
     private Component capLine() {
         JsonObject c = capItem();
         if (c == null) return v.tr("cap.empty");
-        return v.tr("cap.charge", PedestalList.shortNumber(jl(c, "e")), PedestalList.shortNumber(jl(c, "m")));
+        return v.tr("cap.charge", NumberFormat.shortNum(jl(c, "e")), NumberFormat.shortNum(jl(c, "m")));
     }
 
     private List<Component> capTip() {
@@ -130,7 +131,7 @@ final class PedestalPowerPage {
         JsonObject c = capItem();
         if (c != null) {
             tip.add(Component.literal(js(c, "n")).withStyle(GadgetView.value()));
-            tip.add(Component.literal(PedestalLogic.num(jl(c, "e")) + " / " + PedestalLogic.num(jl(c, "m")) + " OP").withStyle(ChatFormatting.GOLD));
+            tip.add(Component.literal(NumberFormat.full(jl(c, "e")) + " / " + NumberFormat.full(jl(c, "m")) + " OP").withStyle(ChatFormatting.GOLD));
         }
         tip.add(v.tr("cap.info").withStyle(ChatFormatting.GRAY));
         return tip;
@@ -209,7 +210,7 @@ final class PedestalPowerPage {
                 double x0 = x + 2 + (k - 0.5) * colW;
                 r.rect(x0, Math.min(y0, y1), colW, Math.max(1, Math.abs(y1 - y0)), 0xFF40E0F0);
             }
-            r.drawString(v.tr("graph.scale", PedestalList.shortNumber(max)).getString(), x + 3, y + 2, 0xFFB090F0, false);
+            r.drawString(v.tr("graph.scale", NumberFormat.shortNum(max)).getString(), x + 3, y + 2, 0xFFB090F0, false);
             String span = v.tr("graph.span").getString();
             r.drawString(span, x + w - 3 - r.font().width(span), y + 2, 0xFF40E0F0, false);
         }

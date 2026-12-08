@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.vault;
 
-import java.text.NumberFormat;
 import java.util.Locale;
 
 /**
@@ -306,10 +305,6 @@ public final class VaultLogic {
     /** Highest first visible row when {@code visible} rows show. */
     public static int maxScroll(int slots, int visible) {
         return Math.max(0, rows(slots) - visible);
-    }
-
-    public static String num(long v) {
-        return NumberFormat.getIntegerInstance(Locale.ROOT).format(v);
     }
 
     /** Short size: 512 B, 64 KB, 1 MB. */

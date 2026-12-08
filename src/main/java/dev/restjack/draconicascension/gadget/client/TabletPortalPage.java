@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
@@ -130,7 +131,7 @@ final class TabletPortalPage {
         if (p == null) return Component.empty();
         long c = jl(p, "c");
         if (card == PARTY) c = (long) Math.ceil(c * (v.s.has("pmult") ? v.s.get("pmult").getAsDouble() : 2.0));
-        return v.tr("cost", PedestalLogic.num(c)).withStyle(ChatFormatting.GRAY);
+        return v.tr("cost", NumberFormat.full(c)).withStyle(ChatFormatting.GRAY);
     }
 
     /** The third line: ready, or why not (in grey). */

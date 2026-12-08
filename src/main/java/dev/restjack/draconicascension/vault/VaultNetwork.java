@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.rift.RiftEngine;
 import dev.restjack.draconicascension.rift.RiftTeams;
@@ -548,9 +549,9 @@ public final class VaultNetwork {
         MutableComponent body = Component.empty();
         if (old != null && oldItems > 0)
             body.append(Component.translatable(leavingLast ? "vault.draconicascension.confirm.leave_last" : "vault.draconicascension.confirm.leave",
-                    channelName(old), VaultLogic.num(oldItems))).append("\n");
+                    channelName(old), NumberFormat.full(oldItems))).append("\n");
         if (target != null && newItems > 0)
-            body.append(Component.translatable("vault.draconicascension.confirm.join", channelName(target), VaultLogic.num(newItems))).append("\n");
+            body.append(Component.translatable("vault.draconicascension.confirm.join", channelName(target), NumberFormat.full(newItems))).append("\n");
         body.append(Component.translatable("vault.draconicascension.confirm.safe"));
         p.closeContainer();
         VaultNet.ask(p, nonce, Component.translatable("vault.draconicascension.confirm.title", colours(to), scopeName(to.scope())), body);
@@ -659,7 +660,7 @@ public final class VaultNetwork {
             extras.append(c.getHoverName());
             if (!p.getInventory().add(c.copy())) p.drop(c.copy(), false);
         }
-        MutableComponent msg = Component.translatable("vault.draconicascension.msg.moved_up", VaultLogic.num(items), moved - merge.extras().size(),
+        MutableComponent msg = Component.translatable("vault.draconicascension.msg.moved_up", NumberFormat.full(items), moved - merge.extras().size(),
                 tierColours(low.key), tierColours(highKey));
         if (!merge.extras().isEmpty()) msg.append(" ").append(Component.translatable("vault.draconicascension.msg.moved_up_extras", extras));
         DraconicAscension.LOG.info("Rift Vault: channel {} ({}) moved {} items up to channel {} ({})", low.id, low.key, items, high.id, highKey);
@@ -695,11 +696,11 @@ public final class VaultNetwork {
         }
         int nonce = ++nonces;
         UP.put(p.getUUID(), new UpPending(nonce, tile.getLevel().dimension(), tile.getBlockPos(), low.id, to, kit, hand, kits, s.getTickCount()));
-        MutableComponent body = Component.translatable("vault.draconicascension.confirm.up_moves", VaultLogic.num(n), cards, tierColours(low.key), tierColours(to))
+        MutableComponent body = Component.translatable("vault.draconicascension.confirm.up_moves", NumberFormat.full(n), cards, tierColours(low.key), tierColours(to))
                 .append("\n");
         VaultData.Channel high = index(s).byKey(to);
         long have = high == null ? 0 : itemsOf(s, high);
-        if (have > 0) body.append(Component.translatable("vault.draconicascension.confirm.up_merge", tierColours(to), VaultLogic.num(have))).append("\n");
+        if (have > 0) body.append(Component.translatable("vault.draconicascension.confirm.up_merge", tierColours(to), NumberFormat.full(have))).append("\n");
         if (low.members.size() > (tile.partner() != null ? 2 : 1))
             body.append(Component.translatable("vault.draconicascension.confirm.up_others", tierColours(low.key))).append("\n");
         body.append(Component.translatable("vault.draconicascension.confirm.safe"));
@@ -823,7 +824,7 @@ public final class VaultNetwork {
             VaultData.Channel low = data.byKey(key.withTier(t));
             if (low == null) continue;
             long n = itemsOf(s, low);
-            if (n > 0) return Component.translatable("vault.draconicascension.msg.lower_tier", RiftVaults.tierName(t), colours(key), VaultLogic.num(n));
+            if (n > 0) return Component.translatable("vault.draconicascension.msg.lower_tier", RiftVaults.tierName(t), colours(key), NumberFormat.full(n));
         }
         return null;
     }

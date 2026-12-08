@@ -175,8 +175,6 @@ class CelestialLogicTest {
         assertEquals("12:00", clock(6000));
         assertEquals("00:00", clock(18_000));
         assertEquals("06:30", clock(24_000 + 500));
-        assertEquals("9,999", num(9_999));
-        assertEquals("3.8M", num(3_840_000));
     }
 
     @Test

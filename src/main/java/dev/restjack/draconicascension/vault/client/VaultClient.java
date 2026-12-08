@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.vault.RiftVaults;
 import dev.restjack.draconicascension.vault.VaultNet;
 import net.minecraft.client.Minecraft;
@@ -49,7 +50,7 @@ public final class VaultClient {
                 slots++;
             }
         e.getToolTip().add(1, net.minecraft.network.chat.Component.translatable("screen.draconicascension.rift_vault.slot_total",
-                dev.restjack.draconicascension.vault.VaultLogic.num(menu.slotCount(vs.channelSlot)), dev.restjack.draconicascension.vault.VaultLogic.num(total), slots)
+                NumberFormat.full(menu.slotCount(vs.channelSlot)), NumberFormat.full(total), slots)
                 .withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 }

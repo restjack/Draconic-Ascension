@@ -1,6 +1,6 @@
 package dev.restjack.draconicascension.compat;
 
-import com.brandon3055.brandonscore.utils.Utils;
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.pedestal.PedestalBlock;
 import dev.restjack.draconicascension.pedestal.PedestalLogic;
@@ -53,7 +53,7 @@ final class DAJadePedestal {
             if (t.isEmpty()) return;
             String k = "jade.draconicascension.dislocator_pedestal.";
             long e = t.getLongOr("e", 0), m = Math.max(1, t.getLongOr("m", 1));
-            tooltip.add(Component.literal(Utils.formatNumber(e) + " / " + Utils.formatNumber(m) + " OP (" + Math.round(100.0 * e / m) + "%)")
+            tooltip.add(Component.literal(NumberFormat.shortNum(e) + " / " + NumberFormat.shortNum(m) + " OP (" + Math.round(100.0 * e / m) + "%)")
                     .withStyle(ChatFormatting.GOLD));
             int open = t.getIntOr("open", 0), loading = t.getIntOr("loading", 0);
             if (open > 0 || loading > 0) tooltip.add(Component.translatable(k + "portals", open, loading).withStyle(ChatFormatting.LIGHT_PURPLE));

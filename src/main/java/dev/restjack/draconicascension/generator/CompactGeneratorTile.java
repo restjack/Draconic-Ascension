@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.generator;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import codechicken.lib.data.MCDataInput;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
@@ -371,8 +372,8 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         // Right-click with a bucket on a fluid tier: pour it into the tank.
         if (burnsFluid(tier) && player.getItemInHand(hand).getItem() instanceof BucketItem
                 && FluidUtil.interactWithFluidHandler(player, hand, worldPosition, tank)) {
-            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.compact_generator.tank", GeneratorLogic.num(tankAmountNow()),
-                    GeneratorLogic.num(tank.capacity())).withStyle(ChatFormatting.GOLD));
+            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.compact_generator.tank", NumberFormat.shortNum(tankAmountNow()),
+                    NumberFormat.shortNum(tank.capacity())).withStyle(ChatFormatting.GOLD));
             return InteractionResult.CONSUME;
         }
         player.openMenu(this, worldPosition);
@@ -427,7 +428,7 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
     }
 
     public void addDisplayData(List<Component> list) {
-        list.add(Component.translatable("hud.draconicascension.compact_generator.rate", GeneratorLogic.num(rate.get())).withStyle(ChatFormatting.GOLD));
+        list.add(Component.translatable("hud.draconicascension.compact_generator.rate", NumberFormat.shortNum(rate.get())).withStyle(ChatFormatting.GOLD));
     }
 
     // ------------------------------------------------------------------ save + item

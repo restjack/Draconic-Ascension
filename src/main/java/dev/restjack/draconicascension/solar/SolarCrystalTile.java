@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.solar;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import codechicken.lib.data.MCDataInput;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.api.power.IOPStorage;
@@ -305,7 +306,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
             items.setStackInSlot(CAP_SLOT, held.split(1));
             if (!old.isEmpty() && !player.getInventory().add(old)) player.drop(old, false);
             sp.sendOverlayMessage(Component.translatable("msg.draconicascension.solar_crystal.capacitor",
-                    SolarLogic.num(opStorage.getMaxOPStored())).withStyle(ChatFormatting.LIGHT_PURPLE));
+                    NumberFormat.shortNum(opStorage.getMaxOPStored())).withStyle(ChatFormatting.LIGHT_PURPLE));
             return InteractionResult.CONSUME;
         }
         if (!canEdit(sp)) {
@@ -358,7 +359,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     public void addDisplayData(List<Component> displayList) {
         super.addDisplayData(displayList);
         int st = SolarLogic.clamp(status.get(), 0, SolarLogic.STATUS_KEYS.length - 1);
-        displayList.add(Component.translatable("hud.draconicascension.solar_crystal." + SolarLogic.STATUS_KEYS[st], SolarLogic.num(output.get()))
+        displayList.add(Component.translatable("hud.draconicascension.solar_crystal." + SolarLogic.STATUS_KEYS[st], NumberFormat.shortNum(output.get()))
                 .withStyle(st == SolarLogic.RUN || st == SolarLogic.DARK ? ChatFormatting.GOLD : st == SolarLogic.NIGHT ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY));
     }
 

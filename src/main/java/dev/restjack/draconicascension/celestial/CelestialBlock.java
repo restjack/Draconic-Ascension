@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -59,7 +60,7 @@ public class CelestialBlock extends EntityBlockBCore {
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         Tuning u = CelestialConfig.tuning();
         tooltip.add(Component.translatable("tooltip.draconicascension.celestial.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.celestial.costs", num(u.weatherCost()[tier]), num(u.opPerSkippedTick()[tier]),
+        tooltip.add(Component.translatable("tooltip.draconicascension.celestial.costs", NumberFormat.shortNum(u.weatherCost()[tier]), NumberFormat.shortNum(u.opPerSkippedTick()[tier]),
                 u.maxDays()[tier]).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("tooltip.draconicascension.celestial.tier." + TIER_NAMES[tier]).withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.translatable("tooltip.draconicascension.celestial.rule." + RULE_NAMES[u.rule()[tier]].toLowerCase(java.util.Locale.ROOT))
@@ -67,7 +68,7 @@ public class CelestialBlock extends EntityBlockBCore {
         var saved = stack.get(Celestials.DATA.get());
         if (saved != null) {
             long e = saved.copyTag().getLongOr("e", 0L);
-            if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.celestial.stored", num(e)).withStyle(ChatFormatting.AQUA));
+            if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.celestial.stored", NumberFormat.shortNum(e)).withStyle(ChatFormatting.AQUA));
         }
         super.appendHoverText(stack, tooltip);
     }

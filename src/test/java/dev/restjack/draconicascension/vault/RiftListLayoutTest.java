@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.restjack.draconicascension.vault.RiftListLayout.Cols;
@@ -109,12 +111,12 @@ class RiftListLayoutTest {
         assertTrue(width(lang("block.draconicascension.rift_terminal")) + small(width(tr("free"))) + 8 <= CW);
         // the charge numbers leave a real bar
         for (long cap : new long[]{2_000_000L, 128_000_000L, 999_000_000L}) {
-            String nums = tr("op", RiftListLogic.shortNum(cap - 1), RiftListLogic.shortNum(cap));
+            String nums = tr("op", NumberFormat.shortNum(cap - 1), NumberFormat.shortNum(cap));
             assertTrue(CW - small(width(nums)) - BAR_GAP >= BAR_MIN, nums);
         }
         // the cost line (its own line, not trimmed)
-        assertTrue(small(width(tr("open_cost", RiftListLogic.shortNum(999_000L), 16))) <= CW);
-        assertTrue(small(width(tr("drain", VaultLogic.num(1_000_000L)))) <= CW);
+        assertTrue(small(width(tr("open_cost", NumberFormat.shortNum(999_000L), 16))) <= CW);
+        assertTrue(small(width(tr("drain", NumberFormat.full(1_000_000L)))) <= CW);
     }
 
     @Test
@@ -137,7 +139,7 @@ class RiftListLayoutTest {
     void rowTextsFit() {
         Cols c = cols(rowW(true));
         // slots under the fill bar, up to the most a channel can have
-        String slots = tr("slots", VaultLogic.num(VaultLogic.MAX_SLOTS), VaultLogic.num(VaultLogic.MAX_SLOTS));
+        String slots = tr("slots", NumberFormat.full(VaultLogic.MAX_SLOTS), NumberFormat.full(VaultLogic.MAX_SLOTS));
         assertTrue(small(width(slots)) <= FILL_W, slots);
         // where: the short refusals, the vanilla dimensions, distances up to the world border
         for (String why : new String[]{"no_access", "dimension", "reach", "charge", "power", "gone"}) {
@@ -148,7 +150,7 @@ class RiftListLayoutTest {
             String s = RiftListLogic.dimName(d);
             assertTrue(small(width(s)) <= WHERE_W, s);
         }
-        assertTrue(small(width(tr("dist", VaultLogic.num(30_000_000L)))) <= WHERE_W, "30,000,000 m");
+        assertTrue(small(width(tr("dist", NumberFormat.full(30_000_000L)))) <= WHERE_W, "30,000,000 m");
         assertTrue(small(width(tr("no_vault"))) <= WHERE_W);
         // a tier name and a 16-letter player name side by side (Personal)
         for (int t = 0; t < 4; t++) {
@@ -173,7 +175,7 @@ class RiftListLayoutTest {
         // the left half shows the reopen hint; with no vault opened yet it is not cut
         assertTrue(keyW + small(width(" " + tr("foot.reopens", tr("foot.last")))) <= CW / 2, "footer left half");
         for (String k : new String[]{"menu.open", "pin", "unpin", "rename", "unpair"}) assertTrue(width(tr(k)) + 12 <= W, k);
-        assertTrue(width(tr("menu.open_cost", RiftListLogic.shortNum(999_000L))) + 12 <= W);
+        assertTrue(width(tr("menu.open_cost", NumberFormat.shortNum(999_000L))) + 12 <= W);
     }
 
     @Test

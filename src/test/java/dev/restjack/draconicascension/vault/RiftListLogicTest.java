@@ -157,15 +157,6 @@ class RiftListLogicTest {
         assertEquals("vault", RiftListLogic.plural(1, "vault"));
     }
 
-    @Test
-    void shortNumbers() {
-        assertEquals("128M", RiftListLogic.shortNum(128_000_000L));
-        assertEquals("18.4M", RiftListLogic.shortNum(18_400_000L));
-        assertEquals("2M", RiftListLogic.shortNum(2_000_000L));
-        assertEquals("20k", RiftListLogic.shortNum(20_000L));
-        assertEquals("9,999", RiftListLogic.shortNum(9_999L));
-        assertEquals("1.5G", RiftListLogic.shortNum(1_500_000_000L));
-    }
 
     @Test
     void everySortAndFilterHasAKnownName() {

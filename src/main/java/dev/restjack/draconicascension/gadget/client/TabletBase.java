@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
@@ -241,7 +242,7 @@ abstract class TabletBase extends GadgetView {
     }
 
     Component chargeText() {
-        return Component.literal(FieldLogic.shortNumber(l("e")) + " / " + FieldLogic.shortNumber(l("m")) + " OP").withStyle(value());
+        return Component.literal(NumberFormat.shortNum(l("e")) + " / " + NumberFormat.shortNum(l("m")) + " OP").withStyle(value());
     }
 
     /** "⟳ ready" or "⟳ 12 s". */
@@ -277,7 +278,7 @@ abstract class TabletBase extends GadgetView {
 
     /** "Cost: 74,000 OP" plus " (x4: other dimension)" when it crosses. */
     MutableComponent costLine(JsonObject p) {
-        MutableComponent c = tk.translate("cost", PedestalLogic.num(jl(p, "c")));
+        MutableComponent c = tk.translate("cost", NumberFormat.full(jl(p, "c")));
         Minecraft mc = Minecraft.getInstance();
         String here = mc.level == null ? "" : mc.level.dimension().identifier().toString();
         if (!js(p, "d").equals(here)) c.append(tk.translate("cost.cross", trimNum(s.has("xm") ? s.get("xm").getAsDouble() : 4.0)).withStyle(ChatFormatting.RED));

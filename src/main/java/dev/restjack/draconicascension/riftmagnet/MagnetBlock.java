@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.riftmagnet;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
+
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import dev.restjack.draconicascension.gadget.GadgetConfig;
 import dev.restjack.draconicascension.gadget.Gadgets;
@@ -47,7 +49,7 @@ public class MagnetBlock extends EntityBlockBCore {
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.what").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.stats", MagnetTile.maxRange(tier),
-                String.format(java.util.Locale.ROOT, "%,d", MagnetTile.tankSize(tier)),
+                NumberFormat.full(MagnetTile.tankSize(tier)),
                 MagnetLogic.upkeep(GadgetConfig.get(GadgetConfig.MAGNET_UPKEEP), tier, MagnetTile.maxRange(tier))).withStyle(ChatFormatting.LIGHT_PURPLE));
         var saved = stack.get(Gadgets.MAGNET_DATA.get());
         if (saved != null) {

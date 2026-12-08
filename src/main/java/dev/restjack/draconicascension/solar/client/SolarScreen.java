@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.solar.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -92,7 +93,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
 
         InfoPanel info = InfoPanel.create(root);
         info.labeledValue(TOOLKIT.translate("info.owner").withStyle(ChatFormatting.GOLD), () -> Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get()).withStyle(ChatFormatting.GRAY));
-        info.labeledValue(TOOLKIT.translate("info.peak").withStyle(ChatFormatting.GOLD), () -> Component.literal(SolarLogic.num(peak()) + " OP/t").withStyle(ChatFormatting.GRAY));
+        info.labeledValue(TOOLKIT.translate("info.peak").withStyle(ChatFormatting.GOLD), () -> Component.literal(NumberFormat.shortNum(peak()) + " OP/t").withStyle(ChatFormatting.GRAY));
         info.labeledValue(TOOLKIT.translate("info.links").withStyle(ChatFormatting.GOLD), () -> Component.literal(tile.getLinks().size() + " / " + tile.maxLinks()).withStyle(ChatFormatting.GRAY));
         ButtonRow corner = ButtonRow.topRightInside(root, Direction.LEFT, 3, 3).setSpacing(1);
         corner.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, flash::show));
@@ -112,7 +113,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         };
         for (int i = 0; i < bar.length; i++)
             bar[i].constrain(LEFT, relative(root.get(LEFT), CX + i * 18 + (i >= 3 ? 8 : 0))).constrain(TOP, relative(heading.get(BOTTOM), 3));
-        new GuiText(root, () -> Component.literal("+" + SolarLogic.num(tile.output.get()) + " OP/t").withStyle(ChatFormatting.AQUA))
+        new GuiText(root, () -> Component.literal("+" + NumberFormat.shortNum(tile.output.get()) + " OP/t").withStyle(ChatFormatting.AQUA))
                 .setShadow(false).setAlignment(com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align.RIGHT)
                 .constrain(RIGHT, relative(root.get(RIGHT), -6)).constrain(TOP, relative(heading.get(BOTTOM), 7))
                 .constrain(WIDTH, literal(110)).constrain(HEIGHT, literal(9));
@@ -370,11 +371,11 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             int row = 0;
             String[][] rows = {
                     {TOOLKIT.translate("f.factor").getString(), TOOLKIT.translate("f.rate").getString(), "OP/t"},
-                    {TOOLKIT.translate("f.peak", TOOLKIT.translate("tier." + SolarLogic.TIER_NAMES[tier]).getString()).getString(), "", SolarLogic.num(pk)},
-                    {TOOLKIT.translate("f.sun").getString(), dark ? "" : d == SolarLogic.DIM_FIXED ? "100%" : Math.round(sun * 100) + "%", dark ? "-" : SolarLogic.num(Math.round(pk * (d == SolarLogic.DIM_FIXED ? 1 : sun)))},
+                    {TOOLKIT.translate("f.peak", TOOLKIT.translate("tier." + SolarLogic.TIER_NAMES[tier]).getString()).getString(), "", NumberFormat.shortNum(pk)},
+                    {TOOLKIT.translate("f.sun").getString(), dark ? "" : d == SolarLogic.DIM_FIXED ? "100%" : Math.round(sun * 100) + "%", dark ? "-" : NumberFormat.shortNum(Math.round(pk * (d == SolarLogic.DIM_FIXED ? 1 : sun)))},
                     {TOOLKIT.translate("f.weather", TOOLKIT.translate("weather." + weatherWord(wx)).getString()).getString(), "x" + trim(wm), ""},
                     {TOOLKIT.translate("f.sky").getString(), TOOLKIT.translate(sky ? "f.open" : "f.blocked").getString(), ""},
-                    {TOOLKIT.translate("f.floor").getString(), Math.round(floor * 100) + "%", st == SolarLogic.NIGHT ? SolarLogic.num(Math.round(pk * floor * wm)) : TOOLKIT.translate("f.idle").getString()},
+                    {TOOLKIT.translate("f.floor").getString(), Math.round(floor * 100) + "%", st == SolarLogic.NIGHT ? NumberFormat.shortNum(Math.round(pk * floor * wm)) : TOOLKIT.translate("f.idle").getString()},
                     {TOOLKIT.translate("f.dim").getString(), "", TOOLKIT.translate("dim." + d).getString()},
             };
             for (String[] rw : rows) {
@@ -390,10 +391,10 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             }
             double ty = y + 3 + row * 9.5 + 2;
             r.rect(x + 3, ty - 2, w - 6, 1, TEXT);
-            String total = SolarLogic.num(tile.output.get()) + " OP/t";
+            String total = NumberFormat.shortNum(tile.output.get()) + " OP/t";
             r.drawString(TOOLKIT.translate("f.total").getString(), x + 3, ty, 0xFFFFFFFF, false);
             r.drawString(total, rx - font.width(total), ty, AQUA, false);
-            String rest = "~" + SolarLogic.num(rest()) + " OP";
+            String rest = "~" + NumberFormat.shortNum(rest()) + " OP";
             String rl = TOOLKIT.translate(SolarLogic.isDay(t) ? "f.rest_day" : "f.rest_night").getString();
             r.drawString(rl, x + 3, ty + 10, DIM, false);
             r.drawString(rest, rx - font.width(rest), ty + 10, GOLD, false);
@@ -432,7 +433,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                     r.drawString("◆ " + corner(i).getString(), x + 3, ty, PURPLE, false);
                     r.drawString(fit(font, name, 119), x + 46, ty, GOOD, false);
                     r.drawString(Math.round(Math.sqrt(p.distSqr(tile.getBlockPos()))) + " m", x + 170, ty, TEXT, false);
-                    String s = SolarLogic.num(each);
+                    String s = NumberFormat.shortNum(each);
                     r.drawString(s, x + w - 20 - font.width(s), ty, AQUA, false);
                 } else if (i < max) {
                     r.drawString("◇ " + corner(i).getString(), x + 3, ty, DIM, false);
@@ -444,7 +445,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             }
             r.drawString(TOOLKIT.translate("links.help1").getString(), x + 1, y + 70, Palette.BG.text(), false);
             r.drawString(TOOLKIT.translate("links.help2").getString(), x + 1, y + 80, Palette.BG.text(), false);
-            r.drawString(TOOLKIT.translate("links.sent", SolarLogic.num(tile.toLinks.get())).getString(), x + 1, y + 91, Palette.BG.text(), false);
+            r.drawString(TOOLKIT.translate("links.sent", NumberFormat.shortNum(tile.toLinks.get())).getString(), x + 1, y + 91, Palette.BG.text(), false);
         }
     }
 
@@ -479,7 +480,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                 row++;
             }
             if (row == 0) r.drawString(TOOLKIT.translate("sides.none").getString(), x + 3, y + 39, DIM, false);
-            r.drawString(TOOLKIT.translate("sides.sent", SolarLogic.num(tile.toFaces.get())).getString(), x + 1, y + 93, Palette.BG.text(), false);
+            r.drawString(TOOLKIT.translate("sides.sent", NumberFormat.shortNum(tile.toFaces.get())).getString(), x + 1, y + 93, Palette.BG.text(), false);
         }
     }
 
@@ -510,7 +511,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             int mult = tile.tuning().capMult()[tile.capTier()];
             // Rows 9 px apart so the last one ends inside the box (inventory height, 76 px).
             r.drawString(TOOLKIT.translate("buffer", SolarLogic.duration(stored / pk / 20), SolarLogic.duration(cap / pk / 20)).getString(), x + 3, y + 22, TEXT, false);
-            String amount = SolarLogic.num(stored) + " / " + SolarLogic.num(cap);
+            String amount = NumberFormat.shortNum(stored) + " / " + NumberFormat.shortNum(cap);
             r.drawString(amount, x + 3, y + 31, DIM, false);
             if (mult > 1) r.drawString("x" + mult, x + 3 + font.width(amount + " "), y + 31, PURPLE, false);
             r.rect(x + 3, y + 40, w - 6, 3, 0xFF111111);

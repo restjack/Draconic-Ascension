@@ -101,8 +101,6 @@ class WardLogicTest {
         assertEquals(1_082_000, cost(T, 300, all, 12));
         // 21 chunks, Base, loading on with 1 extra: 21,000 + 2 × 3,150 + 2,000 + 20,000
         assertEquals(49_300, cost(T, 21, base | LOADING, 1));
-        assertEquals("49.3k", shortNumber(49_300));
-        assertEquals("9,000", shortNumber(9_000));
         assertEquals(19_500_000, bufferFor(T, 32_500));
     }
 

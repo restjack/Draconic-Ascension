@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiScrolling;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -344,7 +345,7 @@ final class VaultSettingsPage {
             if (v.used() > 0) r.gradientFillH(bx + 1, by + 1, bx + 1 + filled, by + 5, VaultSkin.accent(s.tier()), VaultSkin.accent2(s.tier()));
             hit(bx, by - 2, bw, 10, () -> List.of(s.fillLine(), tr("fill.why").withStyle(ChatFormatting.DARK_GRAY)), b -> s.show(s.fillLine()));
             r.drawString(fit(r.font(), s.fillLine().getString(), (int) bw), bx, by + 9, VaultSkin.text(), false);
-            r.drawString(fit(r.font(), tr("fill.items", VaultLogic.num(v.items())).getString(), (int) bw), bx, by + 19, VaultSkin.dim(), false);
+            r.drawString(fit(r.font(), tr("fill.items", NumberFormat.full(v.items())).getString(), (int) bw), bx, by + 19, VaultSkin.dim(), false);
         }
 
         private void remoteCard(double x, double w) {
@@ -654,7 +655,7 @@ final class VaultSettingsPage {
             switch (c.kind()) {
                 case STACK -> {
                     int mult = s.view().mult();
-                    wrap(r, tr("cards.stack.info", VaultLogic.num(mult), VaultLogic.num(64L * mult)), kx, y, (int) iw, VaultSkin.dim(), 2);
+                    wrap(r, tr("cards.stack.info", NumberFormat.full(mult), NumberFormat.full(64L * mult)), kx, y, (int) iw, VaultSkin.dim(), 2);
                 }
                 case COMPACTING -> wrap(r, tr("cards.compacting.info"), kx, y, (int) iw, VaultSkin.dim(), 2);
                 case REMOTE_RANGE -> wrap(r, tr("cards.remote_range.info"), kx, y, (int) iw, VaultSkin.dim(), 2);
@@ -724,9 +725,9 @@ final class VaultSettingsPage {
             y += 14;
             String state = !c.hereIsThis() ? tr("push.state.not_here").getString()
                     : tr("push.state." + (c.pushState() == 2 ? "waiting" : c.pushState() == 1 ? "working" : "idle")).getString();
-            String power = tr("push.stored", VaultLogic.num(c.energy()), VaultLogic.num(c.energyMax())).getString();
+            String power = tr("push.stored", NumberFormat.full(c.energy()), NumberFormat.full(c.energyMax())).getString();
             r.drawString(fit(r.font(), power + " · " + state, (int) iw), kx, y + 2, c.pushState() == 2 ? VaultSkin.RED : VaultSkin.dim(), false);
-            hit(kx, y, iw, 12, () -> List.of(tr("push.stored", VaultLogic.num(c.energy()), VaultLogic.num(c.energyMax())),
+            hit(kx, y, iw, 12, () -> List.of(tr("push.stored", NumberFormat.full(c.energy()), NumberFormat.full(c.energyMax())),
                     tr("push.cost").withStyle(ChatFormatting.GRAY)), b -> s.show(tr("push.cost")));
         }
 
@@ -821,19 +822,19 @@ final class VaultSettingsPage {
                 if (!t.isEmpty()) {
                     r.renderItem(t, bx + 1, y + 1);
                     if (t.getCount() > 1) {
-                        String n = t.getCount() > 999 ? VaultLogic.num(t.getCount() / 1000) + "k" : String.valueOf(t.getCount());
+                        String n = t.getCount() > 999 ? NumberFormat.full(t.getCount() / 1000) + "k" : String.valueOf(t.getCount());
                         r.drawString(n, bx + 17 - r.font().width(n), y + 9, 0xFFFFFFFF, true);
                     }
                 }
                 hit(bx, y, 18, 18, () -> t.isEmpty() ? List.of(tr("void.tray"), tr("void.tray.info").withStyle(ChatFormatting.GRAY))
-                        : List.of(t.getHoverName().copy().append(" ×" + VaultLogic.num(t.getCount())), tr("void.tray.take").withStyle(ChatFormatting.GRAY)), b -> {
+                        : List.of(t.getHoverName().copy().append(" ×" + NumberFormat.full(t.getCount())), tr("void.tray.take").withStyle(ChatFormatting.GRAY)), b -> {
                     if (t.isEmpty()) return;
                     sendCard(VaultMenu.C_TRAY, socket, idx, 0, "");
                     s.show(tr("void.tray.taking", t.getHoverName()));
                 });
             }
             y += 22;
-            r.drawString(fit(r.font(), tr("void.today", VaultLogic.num(c.destroyedToday())).getString() + " · " + tr("void.hand").getString(), (int) iw),
+            r.drawString(fit(r.font(), tr("void.today", NumberFormat.full(c.destroyedToday())).getString() + " · " + tr("void.hand").getString(), (int) iw),
                     kx, y, VaultSkin.dim(), false);
         }
 

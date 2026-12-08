@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.compat;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.vault.RiftVaults;
 import dev.restjack.draconicascension.vault.VaultBlock;
@@ -110,7 +111,7 @@ final class DAJadeVault {
             tooltip.add(Component.translatable("jade.draconicascension.rift_vault.size", RiftVaults.tierName(t.getIntOr("tier", 0)), slots,
                     t.getIntOr("mult", 1)).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("jade.draconicascension.rift_vault.fill", used, slots, VaultLogic.fillText(used, slots),
-                    VaultLogic.num(t.getLongOr("items", 0))).withStyle(ChatFormatting.GOLD));
+                    NumberFormat.full(t.getLongOr("items", 0))).withStyle(ChatFormatting.GOLD));
             if (t.getBooleanOr("left", false))
                 tooltip.add(Component.translatable("jade.draconicascension.rift_vault.owner_left").withStyle(ChatFormatting.RED));
             if (accessor.showDetails()) {

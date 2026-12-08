@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -43,7 +44,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -193,10 +193,6 @@ final class RiftScreen extends ModularGuiScreen {
 
         private RiftLogic.Role role() {
             return hasChannel() ? RiftLogic.Role.of(i("role")) : RiftLogic.Role.NONE;
-        }
-
-        private static String sn(long v) {
-            return RiftLogic.shortNumber(v);
         }
 
         private static ChatFormatting good(boolean on) {
@@ -612,8 +608,8 @@ final class RiftScreen extends ModularGuiScreen {
             para(page, 24, 110, 120, 4, () -> tr("faces.foot"), () -> DIM);
 
             // rate limit, priority, overflow
-            label(page, 150, 36, 157, () -> tr("rate", s.has("lim") && l("lim") > 0 ? sn(l("lim")) : tr("rate.cap").getString(), sn(tierCap())), () -> Palette.BG.text(), 0)
-                    .setTooltip(() -> List.of(tr("rate.tip"), tr(ChatFormatting.GRAY, "rate.info1", sn(tierCap())), tr(ChatFormatting.GRAY, "rate.info2")));
+            label(page, 150, 36, 157, () -> tr("rate", s.has("lim") && l("lim") > 0 ? NumberFormat.shortNum(l("lim")) : tr("rate.cap").getString(), NumberFormat.shortNum(tierCap())), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("rate.tip"), tr(ChatFormatting.GRAY, "rate.info1", NumberFormat.shortNum(tierCap())), tr(ChatFormatting.GRAY, "rate.info2")));
             action(page, 150, 48, "minus", () -> rate(false), () -> List.of(tr("rate.down"), tr(ChatFormatting.GRAY, "rate.down.info")));
             action(page, 168, 48, "plus", () -> rate(true), () -> List.of(tr("rate.up"), tr(ChatFormatting.GRAY, "rate.up.info")));
             action(page, 186, 48, "cmp_flow", this::rateReset, () -> List.of(tr("rate.reset"), tr(ChatFormatting.GRAY, "rate.reset.info")));
@@ -636,8 +632,8 @@ final class RiftScreen extends ModularGuiScreen {
 
             GuiRectangle info = box(page, 150, 138, 157, 66);
             info.setTooltip(() -> List.of(tr("flow"), tr(ChatFormatting.GRAY, "flow.info"), tr(ChatFormatting.GRAY, "flow.info2")));
-            label(info, 4, 3, 149, () -> tr("flow.channel", sn(l("sent")), sn(l("got"))), () -> LIST_TEXT, 0);
-            label(info, 4, 13, 149, () -> tr("flow.faces", sn(l("sfin")), sn(l("sfout"))), () -> LIST_TEXT, 0);
+            label(info, 4, 3, 149, () -> tr("flow.channel", NumberFormat.shortNum(l("sent")), NumberFormat.shortNum(l("got"))), () -> LIST_TEXT, 0);
+            label(info, 4, 13, 149, () -> tr("flow.faces", NumberFormat.shortNum(l("sfin")), NumberFormat.shortNum(l("sfout"))), () -> LIST_TEXT, 0);
             label(info, 4, 23, 149, () -> tr("flow.links", i("links"), i("maxLinks")), () -> LIST_TEXT, 0);
             label(info, 4, 33, 149, () -> b("forb") ? tr("flow.forbidden") : tr("flow.allowed"), () -> b("forb") ? th("bad") : DIM, 0);
             label(info, 4, 43, 149, () -> tr("flow.fee", feeLine()), () -> DIM, 0);
@@ -654,7 +650,7 @@ final class RiftScreen extends ModularGuiScreen {
         private String feeLine() {
             JsonObject t = tu();
             if (!t.has("base")) return "";
-            if (t.get("model").getAsInt() == RiftLogic.FEE_FLAT) return str("fee.flat", sn(t.get("flatS").getAsLong()), sn(t.get("flatX").getAsLong()));
+            if (t.get("model").getAsInt() == RiftLogic.FEE_FLAT) return str("fee.flat", NumberFormat.shortNum(t.get("flatS").getAsLong()), NumberFormat.shortNum(t.get("flatX").getAsLong()));
             return str("fee.pct", RiftLogic.pct(t.get("base").getAsDouble()), RiftLogic.pct(t.get("max").getAsDouble()), RiftLogic.pct(t.get("xdim").getAsDouble()));
         }
 
@@ -681,7 +677,7 @@ final class RiftScreen extends ModularGuiScreen {
             long v = up ? Math.min(cap, cur * 2) : Math.max(1_000, cur / 2);
             if (v >= cap) v = 0;
             s.addProperty("lim", v);
-            say("good", "msg.rate", v == 0 ? str("rate.cap") : sn(v));
+            say("good", "msg.rate", v == 0 ? str("rate.cap") : NumberFormat.shortNum(v));
             JsonObject o = new JsonObject();
             o.addProperty("v", v);
             send("rate", o);
@@ -750,7 +746,7 @@ final class RiftScreen extends ModularGuiScreen {
             // totals on two lines (flow, then store + online) so neither is shrunk
             Supplier<List<Component>> totalsTip = () -> List.of(tr("totals"), tr(ChatFormatting.GRAY, "totals.info1"), tr(ChatFormatting.GRAY, "totals.info2"));
             label(page, 24, 35, 283, this::totals, () -> Palette.BG.text(), 0).setTooltip(totalsTip);
-            label(page, 24, 45, 283, () -> hasChannel() ? tr("totals.line2", sn(l("cs")), sn(l("cc")), i("online"), i("members")) : Component.empty(),
+            label(page, 24, 45, 283, () -> hasChannel() ? tr("totals.line2", NumberFormat.shortNum(l("cs")), NumberFormat.shortNum(l("cc")), i("online"), i("members")) : Component.empty(),
                     () -> Palette.BG.text(), 0).setTooltip(totalsTip);
             String[] cols = {"ncol.where", "ncol.what", "ncol.in", "ncol.out", "ncol.state"};
             // row x + 15 / 106 / 156 / 188 / 222 (see NetRow), rows start 1 px inside the list
@@ -768,7 +764,7 @@ final class RiftScreen extends ModularGuiScreen {
 
         private Component totals() {
             if (!hasChannel()) return tr("no_channel");
-            return tr("totals.line", sn(l("fin")), sn(l("fout")), sn(l("fees")));
+            return tr("totals.line", NumberFormat.shortNum(l("fin")), NumberFormat.shortNum(l("fout")), NumberFormat.shortNum(l("fees")));
         }
 
         private JsonObject member(int k) {
@@ -856,7 +852,7 @@ final class RiftScreen extends ModularGuiScreen {
                 String st = m.has("st") ? m.get("st").getAsString() : "unloaded";
                 l.add(Component.translatable("hud.draconicascension.rift.status." + (m.get("ld").getAsBoolean() ? st : "unloaded"))
                         .withStyle(m.get("on").getAsBoolean() ? ChatFormatting.GREEN : ChatFormatting.RED));
-                if (m.has("e")) l.add(tr(ChatFormatting.GOLD, "row.cell", sn(m.get("e").getAsLong())));
+                if (m.has("e")) l.add(tr(ChatFormatting.GOLD, "row.cell", NumberFormat.shortNum(m.get("e").getAsLong())));
                 if (!m.get("en").getAsBoolean()) l.add(tr(ChatFormatting.RED, "row.switched_off"));
                 l.add(tr(ChatFormatting.DARK_AQUA, sameDim(m) ? "row.locate" : "row.no_locate"));
                 l.add(tr(ChatFormatting.DARK_AQUA, "row.toggle"));
@@ -891,8 +887,8 @@ final class RiftScreen extends ModularGuiScreen {
                 // only a 5-digit x and z together overflow the place column; then it is trimmed (the tooltip has it all)
                 drawTrim(r, font, whereShort(m), x + 15, y + 2, 88, text, 0);
                 drawFit(r, font, whatShort(m), x + 106, y + 2, 48, text, 0);
-                drawFit(r, font, m.has("in") ? sn(m.get("in").getAsLong()) : "—", x + 156, y + 2, 30, IN_C, 2);
-                drawFit(r, font, m.has("out") ? sn(m.get("out").getAsLong()) : "—", x + 188, y + 2, 30, OUT_C, 2);
+                drawFit(r, font, m.has("in") ? NumberFormat.shortNum(m.get("in").getAsLong()) : "—", x + 156, y + 2, 30, IN_C, 2);
+                drawFit(r, font, m.has("out") ? NumberFormat.shortNum(m.get("out").getAsLong()) : "—", x + 188, y + 2, 30, OUT_C, 2);
                 boolean ld = m.get("ld").getAsBoolean(), on = m.get("on").getAsBoolean(), en = m.get("en").getAsBoolean();
                 String st = !en ? str("state.off") : !ld ? str("state.unloaded") : on ? str("state.online") : str("state.offline");
                 drawFit(r, font, st, x + 222, y + 2, 48, !en ? 0xFFFFC040 : on ? 0xFF55E055 : 0xFFFF6060, 0);
@@ -908,7 +904,7 @@ final class RiftScreen extends ModularGuiScreen {
                 sumIn += in[k];
                 sumOut += out[k];
             }
-            return List.of(tr("graph"), tr(ChatFormatting.LIGHT_PURPLE, "graph.in", sn(sumIn / 60), sn(maxIn)), tr(ChatFormatting.AQUA, "graph.out", sn(sumOut / 60), sn(maxOut)),
+            return List.of(tr("graph"), tr(ChatFormatting.LIGHT_PURPLE, "graph.in", NumberFormat.shortNum(sumIn / 60), NumberFormat.shortNum(maxIn)), tr(ChatFormatting.AQUA, "graph.out", NumberFormat.shortNum(sumOut / 60), NumberFormat.shortNum(maxOut)),
                     tr(ChatFormatting.GRAY, "graph.info"));
         }
 
@@ -941,7 +937,7 @@ final class RiftScreen extends ModularGuiScreen {
                 }
                 boolean any = false;
                 for (int k = 0; k < 60; k++) any |= in[k] > 0 || out[k] > 0;
-                drawFit(r, r.font(), !hasChannel() ? str("no_channel") : any ? str("graph.scale", sn(max)) : str("graph.none"), x + 3, y + 2, w - 40, DIM, 0, 1F);
+                drawFit(r, r.font(), !hasChannel() ? str("no_channel") : any ? str("graph.scale", NumberFormat.shortNum(max)) : str("graph.none"), x + 3, y + 2, w - 40, DIM, 0, 1F);
                 drawFit(r, r.font(), str("graph.span"), x + 3, y + 2, w - 6, DIM, 2, 1F);
             }
         }
@@ -1233,7 +1229,7 @@ final class RiftScreen extends ModularGuiScreen {
                             tu().has("sSec") ? tu().get("sSec").getAsInt() : 0), tr(ChatFormatting.GRAY, "surge.info2", tu().has("sFee") ? RiftLogic.pct(tu().get("sFee").getAsDouble()) : "0",
                             tu().has("sCd") ? tu().get("sCd").getAsInt() : 0), surgeNow()));
             toggle(page, 42, 82, () -> "chunk_load", () -> b("load"), this::toggleLoad,
-                    () -> List.of(tr("load"), onOff(b("load")), tr(ChatFormatting.GRAY, "load.info1", sn(tu().has("loadCost") ? tu().get("loadCost").getAsLong() : 0)),
+                    () -> List.of(tr("load"), onOff(b("load")), tr(ChatFormatting.GRAY, "load.info1", NumberFormat.shortNum(tu().has("loadCost") ? tu().get("loadCost").getAsLong() : 0)),
                             tr(ChatFormatting.GRAY, "load.info2"), tu().has("loadOk") && !tu().get("loadOk").getAsBoolean() ? tr(ChatFormatting.RED, "cfg_off") : b("lc") ? tr(ChatFormatting.GREEN, "load.now") : Component.empty()));
             toggle(page, 60, 82, () -> "meter_flow", () -> b("beam"), () -> flip("beam", "beam"),
                     () -> List.of(tr("beam"), onOff(b("beam")), tr(ChatFormatting.GRAY, "beam.info1"), tr(ChatFormatting.GRAY, "beam.info2")));
@@ -1243,7 +1239,7 @@ final class RiftScreen extends ModularGuiScreen {
             GuiRectangle core = box(page, 24, 104, 126, 100);
             core.setTooltip(() -> List.of(tr("core"), tr(ChatFormatting.GRAY, "core.info1"), tr(ChatFormatting.GRAY, "core.info2")));
             label(core, 4, 4, 118, () -> tr("core"), () -> LIST_TEXT, 0);
-            label(core, 4, 15, 118, () -> s.has("core") ? tr("core.fill", pctOf(a("core")), sn(a("core").get(0).getAsLong())) : tr("core.none"), () -> s.has("core") ? VALUE : DIM, 0);
+            label(core, 4, 15, 118, () -> s.has("core") ? tr("core.fill", pctOf(a("core")), NumberFormat.shortNum(a("core").get(0).getAsLong())) : tr("core.none"), () -> s.has("core") ? VALUE : DIM, 0);
             label(core, 4, 31, 120, () -> tr("reserve.line"), () -> LIST_TEXT, 0);
             action(core, 4, 42, "minus", () -> step("res", -10), () -> List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")));
             action(core, 22, 42, "plus", () -> step("res", 10), () -> List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")));
@@ -1284,7 +1280,7 @@ final class RiftScreen extends ModularGuiScreen {
             JsonObject sl = s.has("slots") ? s.getAsJsonObject("slots") : new JsonObject();
             long v = sl.has(k == 0 ? "out" : "in") ? sl.get(k == 0 ? "out" : "in").getAsLong() : 0;
             if (!slot(k).has("id")) return tr(k == 0 ? "slots.charge.empty" : "slots.discharge.empty");
-            return tr(k == 0 ? "slots.charge.flow" : "slots.discharge.flow", sn(v / 20));
+            return tr(k == 0 ? "slots.charge.flow" : "slots.discharge.flow", NumberFormat.shortNum(v / 20));
         }
 
         private void openSlots() {
@@ -1306,7 +1302,7 @@ final class RiftScreen extends ModularGuiScreen {
                     t.add(tr(k == 0 ? "slots.charge" : "slots.discharge"));
                     if (it.has("id")) {
                         t.add(Component.literal(it.get("n").getAsString()).withStyle(ChatFormatting.AQUA));
-                        t.add(Component.literal(sn(it.get("e").getAsLong()) + " / " + sn(it.get("m").getAsLong()) + " OP").withStyle(ChatFormatting.GOLD));
+                        t.add(Component.literal(NumberFormat.shortNum(it.get("e").getAsLong()) + " / " + NumberFormat.shortNum(it.get("m").getAsLong()) + " OP").withStyle(ChatFormatting.GOLD));
                     } else {
                         t.add(tr(ChatFormatting.GRAY, k == 0 ? "slots.charge.empty" : "slots.discharge.empty"));
                     }
@@ -1369,12 +1365,12 @@ final class RiftScreen extends ModularGuiScreen {
             boolean cross = t.getAsJsonArray("cross").get(Math.min(tier, 4)).getAsBoolean() || b("up");
             return switch (kind() == RiftLogic.KIND_CRYSTAL ? k : k + 10) {
                 case 0 -> tr("about.tier", str("tier." + tier));
-                case 1 -> tr("about.rate", sn(tierCap()));
+                case 1 -> tr("about.rate", NumberFormat.shortNum(tierCap()));
                 case 2 -> range == RiftLogic.RANGE_ANY ? tr("about.range_any") : range == RiftLogic.RANGE_DIM ? tr("about.range_dim") : tr("about.range", range);
                 case 3 -> tr(cross ? "about.cross" : "about.no_cross");
                 case 4 -> tr("about.fee", feeLine());
                 case 5 -> tr("about.tierfee", t.has("tfee") ? RiftLogic.pct(100 * t.getAsJsonArray("tfee").get(Math.min(tier, 4)).getAsDouble()) : "100");
-                case 6 -> tr("about.buffer", sn(l("m")));
+                case 6 -> tr("about.buffer", NumberFormat.shortNum(l("m")));
                 case 7 -> tr("about.owner", t("own"));
                 default -> Component.empty();
             };
@@ -1461,7 +1457,7 @@ final class RiftScreen extends ModularGuiScreen {
         private GuiTextField voidField;
 
         private String capText(long cap) {
-            return cap <= 0 ? str("void.unlimited") : sn(cap) + " OP/t";
+            return cap <= 0 ? str("void.unlimited") : NumberFormat.shortNum(cap) + " OP/t";
         }
 
         private static final String[] VOID_LABEL = {"1k", "10k", "100k", "1M", "10M", "100M", "1G", "∞"};
@@ -1486,10 +1482,10 @@ final class RiftScreen extends ModularGuiScreen {
 
             GuiRectangle box = box(page, 24, 90, 245, 62);
             box.setTooltip(() -> List.of(tr("void.stats"), tr(ChatFormatting.GRAY, "void.stats.info")));
-            label(box, 4, 4, 237, () -> tr("void.now", sn(l("vlast"))), () -> VALUE, 0);
-            label(box, 4, 15.5, 237, () -> tr("void.avg", sn(l("vavg"))), () -> LIST_TEXT, 0);
-            label(box, 4, 27, 237, () -> tr("void.peak", sn(l("vpeak"))), () -> LIST_TEXT, 0);
-            label(box, 4, 38.5, 237, () -> tr("void.total", sn(l("vtotal"))), () -> LIST_TEXT, 0);
+            label(box, 4, 4, 237, () -> tr("void.now", NumberFormat.shortNum(l("vlast"))), () -> VALUE, 0);
+            label(box, 4, 15.5, 237, () -> tr("void.avg", NumberFormat.shortNum(l("vavg"))), () -> LIST_TEXT, 0);
+            label(box, 4, 27, 237, () -> tr("void.peak", NumberFormat.shortNum(l("vpeak"))), () -> LIST_TEXT, 0);
+            label(box, 4, 38.5, 237, () -> tr("void.total", NumberFormat.shortNum(l("vtotal"))), () -> LIST_TEXT, 0);
             label(box, 4, 50, 237, () -> tr("void.cmp", i("cmpOut")), () -> DIM, 0);
             action(page, 273, 113, "void_rpeak", () -> resetVoid("vpeak"), () -> List.of(tr("void.rpeak"), tr(ChatFormatting.GRAY, "void.rpeak.info")));
             action(page, 273, 136, "void_rtotal", () -> resetVoid("vtotal"), () -> List.of(tr("void.rtotal"), tr(ChatFormatting.GRAY, "void.rtotal.info")));
@@ -1551,7 +1547,7 @@ final class RiftScreen extends ModularGuiScreen {
             // flow below X (0 = off): steps 0, 1k, 10k ... 1G OP/t
             action(al, 24, 86, "minus", () -> stepFlow(-1), () -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")));
             action(al, 42, 86, "plus", () -> stepFlow(1), () -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")));
-            label(al, 62, 90, 114, () -> l("fb") <= 0 ? tr("alarm.flow_off") : tr("alarm.flow", sn(l("fb"))), () -> Palette.BG.text(), 0)
+            label(al, 62, 90, 114, () -> l("fb") <= 0 ? tr("alarm.flow_off") : tr("alarm.flow", NumberFormat.shortNum(l("fb"))), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.info")));
             toggle(al, 24, 104, () -> "alarm_sound", () -> b("snd"), () -> flip("snd", "alarm.sound"), () -> List.of(tr("alarm.sound"), onOff(b("snd")), tr(ChatFormatting.GRAY, "alarm.sound.info")));
             toggle(al, 42, 104, () -> "alarm_redstone", () -> b("rso"), () -> flip("rso", "alarm.rs"), () -> List.of(tr("alarm.rs"), onOff(b("rso")), tr(ChatFormatting.GRAY, "alarm.rs.info")));
@@ -1588,10 +1584,10 @@ final class RiftScreen extends ModularGuiScreen {
             if (!hasChannel()) return k == 0 ? tr("no_channel") : Component.empty();
             return switch (k) {
                 case 0 -> Component.literal(t("chn")).withColor(i("chc"));
-                case 1 -> tr("dev.in", sn(l("fin")));
-                case 2 -> tr("dev.out", sn(l("fout")));
-                case 3 -> tr("dev.fees", sn(l("fees")));
-                case 4 -> tr("dev.store", sn(l("cs")), sn(l("cc")));
+                case 1 -> tr("dev.in", NumberFormat.shortNum(l("fin")));
+                case 2 -> tr("dev.out", NumberFormat.shortNum(l("fout")));
+                case 3 -> tr("dev.fees", NumberFormat.shortNum(l("fees")));
+                case 4 -> tr("dev.store", NumberFormat.shortNum(l("cs")), NumberFormat.shortNum(l("cc")));
                 case 5 -> tr("dev.online", i("online"), i("members"));
                 case 6 -> tr("dev.signal", i("signal"));
                 case 7 -> b("al") ? tr("dev.alarm_on") : tr("dev.alarm_off");
@@ -1606,7 +1602,7 @@ final class RiftScreen extends ModularGuiScreen {
             if (d > 0) v = cur <= 0 ? 1_000 : Math.min(1_000_000_000_000L, cur * 10);
             else v = cur <= 1_000 ? 0 : cur / 10;
             s.addProperty("fb", v);
-            say("good", v <= 0 ? "msg.flow_off" : "msg.flow", sn(v));
+            say("good", v <= 0 ? "msg.flow_off" : "msg.flow", NumberFormat.shortNum(v));
             JsonObject o = new JsonObject();
             o.addProperty("v", v);
             send("fb", o);
@@ -1625,7 +1621,7 @@ final class RiftScreen extends ModularGuiScreen {
         // ============================================================================================ text
 
         private List<Component> barTip() {
-            return List.of(tr("bar"), tr(ChatFormatting.GRAY, "bar.info1", sn(l("e")), sn(l("m"))), tr(ChatFormatting.GRAY, "bar.info2"));
+            return List.of(tr("bar"), tr(ChatFormatting.GRAY, "bar.info1", NumberFormat.shortNum(l("e")), NumberFormat.shortNum(l("m"))), tr(ChatFormatting.GRAY, "bar.info2"));
         }
 
         private List<Component> infoTip() {
@@ -1660,10 +1656,10 @@ final class RiftScreen extends ModularGuiScreen {
             List<String> w = new ArrayList<>();
             if (isVoid()) {
                 w.add(str("void.short", capText(l("vcap"))));
-                w.add(str("void.now", sn(l("vlast"))));
+                w.add(str("void.now", NumberFormat.shortNum(l("vlast"))));
             } else if (kind() == RiftLogic.KIND_CRYSTAL) {
                 w.add(str("mode." + i("mode")));
-                w.add(l("lim") > 0 ? sn(l("lim")) + " OP/t" : str("rate.cap") + " " + sn(tierCap()) + " OP/t");
+                w.add(l("lim") > 0 ? NumberFormat.shortNum(l("lim")) + " OP/t" : str("rate.cap") + " " + NumberFormat.shortNum(tierCap()) + " OP/t");
                 if (b("load")) w.add(str("w.loaded"));
                 if (i("wr") != 0) w.add(str("wr." + i("wr")));
             } else if (kind() > 0) w.add(str("kind." + RiftLogic.KIND_NAMES[kind()]));
@@ -1691,7 +1687,7 @@ final class RiftScreen extends ModularGuiScreen {
         private final class Chip extends GuiElement<Chip> implements BackgroundRender {
             Chip(@NotNull GuiParent<?> parent) {
                 super(parent);
-                setTooltip(() -> hasChannel() ? List.of(Component.literal(t("chn")).withColor(i("chc")), tr(ChatFormatting.GRAY, "chip.flow", sn(l("fin")), sn(l("fout"))),
+                setTooltip(() -> hasChannel() ? List.of(Component.literal(t("chn")).withColor(i("chc")), tr(ChatFormatting.GRAY, "chip.flow", NumberFormat.shortNum(l("fin")), NumberFormat.shortNum(l("fout"))),
                         tr(ChatFormatting.GRAY, "chip.info")) : List.of(tr("no_channel"), tr(ChatFormatting.GRAY, "pick")));
             }
 
@@ -1704,7 +1700,7 @@ final class RiftScreen extends ModularGuiScreen {
                 }
                 r.texRect(FieldCrystalClient.TEX.get("rift/sigil_" + i("chi")), x, y, 16, 16, 0xFF000000 | i("chc"));
                 // flow at full size on the right; the name gets the rest (trimmed if long, full in the tooltip)
-                String flow = "▲" + sn(l("fin")) + " ▼" + sn(l("fout"));
+                String flow = "▲" + NumberFormat.shortNum(l("fin")) + " ▼" + NumberFormat.shortNum(l("fout"));
                 int fw = r.font().width(flow);
                 r.drawString(flow, x + xSize() - fw, y + 4, Palette.BG.text(), false);
                 drawTrim(r, r.font(), t("chn"), x + 19, y + 4, xSize() - 19 - fw - 6, 0xFF000000 | i("chc"), 0);

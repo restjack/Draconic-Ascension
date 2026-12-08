@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
 import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
 import com.brandon3055.draconicevolution.integration.equipment.IDEEquipment;
@@ -113,13 +114,13 @@ public class RiftTabletItem extends Item implements IFusionDataTransfer, IDEEqui
         String k = "tooltip.draconicascension.rift_tablet.";
         RiftTabletLogic.Tuning t = VaultConfig.remote();
         tip.accept(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
-        tip.accept(Component.translatable(k + "charge", VaultLogic.num(TabletEnergy.stored(stack)), VaultLogic.num(TabletEnergy.capacity(stack)))
+        tip.accept(Component.translatable(k + "charge", NumberFormat.full(TabletEnergy.stored(stack)), NumberFormat.full(TabletEnergy.capacity(stack)))
                 .withStyle(ChatFormatting.AQUA));
         int r = t.reach(tier);
         Component reach = r == RiftTabletLogic.ANY_DIMENSION ? Component.translatable(k + "reach.any") : r == RiftTabletLogic.WHOLE_DIMENSION
-                ? Component.translatable(k + "reach.dimension") : Component.translatable(k + "reach.blocks", VaultLogic.num(r));
+                ? Component.translatable(k + "reach.dimension") : Component.translatable(k + "reach.blocks", NumberFormat.full(r));
         tip.accept(Component.translatable(k + "tier", t.pairs(tier), reach).withStyle(ChatFormatting.LIGHT_PURPLE));
-        tip.accept(Component.translatable(k + "cost", VaultLogic.num(RiftTabletLogic.cost(t, true)), VaultLogic.num(RiftTabletLogic.cost(t, false)))
+        tip.accept(Component.translatable(k + "cost", NumberFormat.full(RiftTabletLogic.cost(t, true)), NumberFormat.full(RiftTabletLogic.cost(t, false)))
                 .withStyle(ChatFormatting.GRAY));
         tip.accept(Component.translatable(k + "pair").withStyle(ChatFormatting.DARK_GRAY));
         Component key = clientKey.get();

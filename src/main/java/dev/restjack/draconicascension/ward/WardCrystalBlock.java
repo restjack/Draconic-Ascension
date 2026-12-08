@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.api.hud.IHudBlock;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
@@ -66,7 +67,7 @@ public class WardCrystalBlock extends EntityBlockBCore implements IHudBlock {
         var tu = Config.ward();
         tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.what").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.stats", 2 * tu.range()[t] + 1, 2 * tu.range()[t] + 1,
-                tu.budget()[t], tu.extraLoaded()[t], WardLogic.num(tu.scaled(tu.perChunk()))).withStyle(ChatFormatting.LIGHT_PURPLE));
+                tu.budget()[t], tu.extraLoaded()[t], NumberFormat.full(tu.scaled(tu.perChunk()))).withStyle(ChatFormatting.LIGHT_PURPLE));
         var saved = stack.get(WardCrystals.SETTINGS.get());
         if (saved != null) {
             var tag = saved.copyTag();

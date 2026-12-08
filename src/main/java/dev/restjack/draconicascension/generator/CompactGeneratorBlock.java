@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.generator;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -64,13 +65,13 @@ public class CompactGeneratorBlock extends EntityBlockBCore {
         GeneratorLogic.Tuning u = GeneratorConfig.tuning();
         tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.what").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.stats",
-                GeneratorLogic.num(GeneratorLogic.modeOutput(u, tier, GeneratorLogic.NORMAL)), u.opPerBurnTick()[tier]).withStyle(ChatFormatting.GOLD));
+                NumberFormat.shortNum(GeneratorLogic.modeOutput(u, tier, GeneratorLogic.NORMAL)), u.opPerBurnTick()[tier]).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable(GeneratorLogic.burnsFluid(tier) ? "tooltip.draconicascension.compact_generator.fluid"
                 : "tooltip.draconicascension.compact_generator.solid").withStyle(ChatFormatting.DARK_GRAY));
         var saved = stack.get(CompactGenerators.GEN_DATA.get());
         if (saved != null) {
             long e = saved.copyTag().getLongOr("e", 0L);
-            if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.stored", GeneratorLogic.num(e)).withStyle(ChatFormatting.AQUA));
+            if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.stored", NumberFormat.shortNum(e)).withStyle(ChatFormatting.AQUA));
         }
         super.appendHoverText(stack, tooltip);
     }

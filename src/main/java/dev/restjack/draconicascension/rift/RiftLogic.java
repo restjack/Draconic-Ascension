@@ -751,18 +751,6 @@ public final class RiftLogic {
 
     // ------------------------------------------------------------------ text
 
-    public static String shortNumber(long v) {
-        double a = Math.abs((double) v);
-        String[] u = {"", "k", "M", "G", "T", "P"};
-        int i = 0;
-        while (a >= 1000 && i < u.length - 1) {
-            a /= 1000;
-            i++;
-        }
-        String s = i == 0 ? Long.toString(Math.abs(v)) : (a >= 100 ? String.format(Locale.ROOT, "%.0f", a) : a >= 10 ? String.format(Locale.ROOT, "%.1f", a) : String.format(Locale.ROOT, "%.2f", a));
-        return (v < 0 ? "-" : "") + s + u[i];
-    }
-
     public static String pct(double p) {
         return String.format(Locale.ROOT, p >= 10 ? "%.0f" : "%.1f", p);
     }

@@ -6,7 +6,6 @@ import com.google.gson.JsonObject;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Advanced Dislocator Pedestal maths, with no Minecraft classes so the unit tests can run it: tiers, the portal spots
@@ -478,10 +477,6 @@ public final class PedestalLogic {
     }
 
     // ------------------------------------------------------------------ text
-
-    public static String num(long v) {
-        return String.format(Locale.ROOT, "%,d", v);
-    }
 
     // ------------------------------------------------------------------ tuning as JSON (TuningSync)
 

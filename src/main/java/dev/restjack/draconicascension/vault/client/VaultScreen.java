@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
@@ -415,7 +416,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
     Component fillLine() {
         VaultMenu.View v = view();
-        return tr(v.mult() > 1 ? "fill.bar" : "fill.bar.no_card", v.used(), v.slots(), VaultLogic.num(64L * v.mult()), VaultLogic.num(v.mult()),
+        return tr(v.mult() > 1 ? "fill.bar" : "fill.bar.no_card", v.used(), v.slots(), NumberFormat.full(64L * v.mult()), NumberFormat.full(v.mult()),
                 VaultLogic.fillText(v.used(), v.slots()));
     }
 

@@ -1,10 +1,10 @@
 package dev.restjack.draconicascension.ward;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.LongPredicate;
 
 /**
@@ -192,7 +192,7 @@ public final class WardLogic {
     public static List<Row> costRows(Tuning t, int chunks, double units, int opts, int extraLoaded) {
         List<Row> rows = new ArrayList<>();
         long per = t.scaled(t.perChunk());
-        rows.add(new Row("chunks", chunks + " × " + num(per), Math.round(units * per)));
+        rows.add(new Row("chunks", chunks + " × " + NumberFormat.full(per), Math.round(units * per)));
         surcharge(rows, opts, PASSIVE, "passive", t.passivePct(), units, per);
         surcharge(rows, opts, TP_LEAVE, "tp_leave", t.tpLeavePct(), units, per);
         surcharge(rows, opts, TP_ENTER, "tp_enter", t.tpEnterPct(), units, per);
@@ -202,7 +202,7 @@ public final class WardLogic {
         boolean loading = has(opts, LOADING) && t.loadingAllowed();
         if (loading) rows.add(new Row("own_load", "flat", t.scaled(t.ownChunkLoad())));
         if (loading && extraLoaded > 0)
-            rows.add(new Row("extra_load", extraLoaded + " × " + shortNumber(t.scaled(t.extraChunkLoad())), extraLoaded * t.scaled(t.extraChunkLoad())));
+            rows.add(new Row("extra_load", extraLoaded + " × " + NumberFormat.shortNum(t.scaled(t.extraChunkLoad())), extraLoaded * t.scaled(t.extraChunkLoad())));
         return rows;
     }
 
@@ -313,25 +313,5 @@ public final class WardLogic {
         if (isOwner) return true;
         if (ownerLock) return false;
         return share == SHARE_TEAM_EDIT && sameTeam;
-    }
-
-    // ---------------------------------------------------------------------------------------------- text
-
-    public static String num(long v) {
-        return String.format(Locale.ROOT, "%,d", v);
-    }
-
-    /** Mockup style: 950, 9,600 -> "9,600", 12,345 -> "12.3k", 1,500,000 -> "1.5M". */
-    public static String shortNumber(long v) {
-        if (v >= 1_000_000_000L) return trim(v / 1e9, 2) + "G";
-        if (v >= 1_000_000L) return trim(v / 1e6, 1) + "M";
-        if (v >= 10_000L) return trim(v / 1e3, 1) + "k";
-        return num(v);
-    }
-
-    private static String trim(double v, int places) {
-        String s = String.format(Locale.ROOT, "%." + places + "f", v);
-        if (s.contains(".")) s = s.replaceAll("0+$", "").replaceAll("\\.$", "");
-        return s;
     }
 }

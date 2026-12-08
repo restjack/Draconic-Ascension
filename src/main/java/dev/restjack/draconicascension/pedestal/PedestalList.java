@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.pedestal;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -104,26 +105,13 @@ public final class PedestalList {
      * between the Overworld and the Nether at the 8:1 scale ("N 2.3k"). Coordinates are block positions.
      */
     public static String far(String hereDim, double hx, double hz, String dim, double x, double z, long sameDimDistance) {
-        if (hereDim.equals(dim)) return shortNumber(sameDimDistance);
+        if (hereDim.equals(dim)) return NumberFormat.shortNum(sameDimDistance);
         String letter = dimLetter(dim);
         boolean owToNether = hereDim.equals("minecraft:overworld") && dim.equals("minecraft:the_nether");
         boolean netherToOw = hereDim.equals("minecraft:the_nether") && dim.equals("minecraft:overworld");
-        if (owToNether) return letter + " " + shortNumber(Math.round(Math.hypot(hx / 8 - x, hz / 8 - z)));
-        if (netherToOw) return letter + " " + shortNumber(Math.round(Math.hypot(hx * 8 - x, hz * 8 - z)));
+        if (owToNether) return letter + " " + NumberFormat.shortNum(Math.round(Math.hypot(hx / 8 - x, hz / 8 - z)));
+        if (netherToOw) return letter + " " + NumberFormat.shortNum(Math.round(Math.hypot(hx * 8 - x, hz * 8 - z)));
         return letter;
-    }
-
-    /** 1234 -> "1.2k", 12_345_678 -> "12.3M". */
-    public static String shortNumber(long n) {
-        if (n < 1000) return Long.toString(Math.max(0, n));
-        String[] units = {"k", "M", "G", "T"};
-        double v = n;
-        int u = -1;
-        while (v >= 1000 && u < units.length - 1) {
-            v /= 1000;
-            u++;
-        }
-        return (v >= 100 ? String.format(Locale.ROOT, "%.0f", v) : String.format(Locale.ROOT, "%.1f", v)) + units[u];
     }
 
     /**

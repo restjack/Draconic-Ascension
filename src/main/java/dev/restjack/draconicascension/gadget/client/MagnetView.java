@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -119,12 +120,12 @@ final class MagnetView extends GadgetView {
 
         // tier / stats box
         GuiRectangle box = tk.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(() -> List.of(tk.translate("stats"),
-                tk.translate("stats.info", num(l("pitem")), num(l("pxp"))).withStyle(ChatFormatting.GRAY)));
+                tk.translate("stats.info", NumberFormat.full(l("pitem")), NumberFormat.full(l("pxp"))).withStyle(ChatFormatting.GRAY)));
         place(box, root, W - 98, 16, 80, 47);
         List<java.util.function.Supplier<Component>> lines = List.of(
-                () -> tk.translate("xp", FieldLogic.shortNumber(l("xp")), FieldLogic.shortNumber(l("xpmax"))),
+                () -> tk.translate("xp", NumberFormat.shortNum(l("xp")), NumberFormat.shortNum(l("xpmax"))),
                 () -> tk.translate("slots", i("used"), i("slots")),
-                () -> tk.translate("upkeep", FieldLogic.shortNumber(l("upkeep"))),
+                () -> tk.translate("upkeep", NumberFormat.shortNum(l("upkeep"))),
                 () -> tk.translate("reach", i("rmax")));
         for (int k = 0; k < lines.size(); k++)
             place(new GuiText(box, lines.get(k)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true), box, 3, 3 + k * 11, 74, 9);
@@ -179,20 +180,20 @@ final class MagnetView extends GadgetView {
             place(toggle(root, () -> "push", () -> togglePush(f), () -> pushOn(f), () -> faceTip(f)), root, rx + f * 18, 127, 16, 16);
             place(label(root, () -> tk.translate("face." + d.getSerializedName() + ".short"), Align.CENTER).setTooltip(() -> faceTip(f)), root, rx + f * 18, 145, 16, 9);
         }
-        place(label(root, () -> tk.translate("xp.head", num(l("xp"))), Align.LEFT).setTooltip(this::xpTip), root, rx, 158, 110, 9);
+        place(label(root, () -> tk.translate("xp.head", NumberFormat.full(l("xp"))), Align.LEFT).setTooltip(this::xpTip), root, rx, 158, 110, 9);
         place(iconButton(root, "take_xp", () -> takeXp(false), () -> List.of(tk.translate("take_all"),
                 tk.translate("take_all.info").withStyle(ChatFormatting.GRAY))), root, rx, 169, 16, 16);
         place(iconButton(root, "take_level", () -> takeXp(true), () -> List.of(tk.translate("take_level"),
                 tk.translate("take_level.info").withStyle(ChatFormatting.GRAY))), root, rx + 18, 169, 16, 16);
         place(toggle(root, () -> "liquid", () -> { if (ready()) say(b("liquid") ? "liquid_yes" : "liquid_no"); }, () -> b("liquid"), this::liquidTip), root, rx + 36, 169, 16, 16);
-        place(label(root, () -> tk.translate("buffer.head", num(l("count"))), Align.LEFT)
+        place(label(root, () -> tk.translate("buffer.head", NumberFormat.full(l("count"))), Align.LEFT)
                 .setTooltip(() -> List.of(tk.translate("buffer"), tk.translate("buffer.info").withStyle(ChatFormatting.GRAY))), root, rx, 190, 112, 9);
         place(iconButton(root, "eject", this::eject, () -> List.of(tk.translate("eject"),
                 tk.translate("eject.info").withStyle(ChatFormatting.GRAY))), root, rx, 201, 16, 16);
         Supplier<List<Component>> pulledTip = () -> List.of(tk.translate("pulled.head"),
-                tk.translate("pulled.info", num(l("pulled")), num(l("pulledxp"))).withStyle(ChatFormatting.GRAY));
-        place(label(root, () -> tk.translate("pulled", FieldLogic.shortNumber(l("pulled"))), Align.LEFT).setTooltip(pulledTip), root, rx + 20, 200, 92, 9);
-        place(label(root, () -> tk.translate("pulled.xp", FieldLogic.shortNumber(l("pulledxp"))), Align.LEFT).setTooltip(pulledTip), root, rx + 20, 210, 92, 9);
+                tk.translate("pulled.info", NumberFormat.full(l("pulled")), NumberFormat.full(l("pulledxp"))).withStyle(ChatFormatting.GRAY));
+        place(label(root, () -> tk.translate("pulled", NumberFormat.shortNum(l("pulled"))), Align.LEFT).setTooltip(pulledTip), root, rx + 20, 200, 92, 9);
+        place(label(root, () -> tk.translate("pulled.xp", NumberFormat.shortNum(l("pulledxp"))), Align.LEFT).setTooltip(pulledTip), root, rx + 20, 210, 92, 9);
         place(label(root, () -> b("edit") ? Component.empty() : tk.translate("locked", str("owner")).withStyle(good(false)), Align.LEFT)
                 .setTooltip(() -> b("edit") ? List.of() : List.of(tk.translate("locked", str("owner")), tk.translate("locked.info").withStyle(ChatFormatting.GRAY))), root, rx, 222, 112, 9);
     }
@@ -237,7 +238,7 @@ final class MagnetView extends GadgetView {
         t.add(sourceText().copy().withStyle(ChatFormatting.AQUA));
         JsonObject c = current();
         if (!str("chan").isEmpty() && c != null)
-            t.add(tk.translate("source.stored", FieldLogic.shortNumber(c.get("st").getAsLong()), FieldLogic.shortNumber(c.get("cap").getAsLong()),
+            t.add(tk.translate("source.stored", NumberFormat.shortNum(c.get("st").getAsLong()), NumberFormat.shortNum(c.get("cap").getAsLong()),
                     c.get("on").getAsInt()).withStyle(ChatFormatting.GOLD));
         t.add(tk.translate(channels().isEmpty() ? "source.none" : "source.info", channels().size()).withStyle(ChatFormatting.GRAY));
         t.add(tk.translate("source.cable.info").withStyle(ChatFormatting.GRAY));
@@ -247,7 +248,7 @@ final class MagnetView extends GadgetView {
     private Component summary() {
         String st = str("state");
         return switch (st) {
-            case "running" -> tk.translate("sum.box", MagnetLogic.size(rad()), num(l("vol"))).withStyle(good(true));
+            case "running" -> tk.translate("sum.box", MagnetLogic.size(rad()), NumberFormat.full(l("vol"))).withStyle(good(true));
             case "full" -> tk.translate("sum.full").withStyle(good(false));
             default -> tk.translate("sum." + st).withStyle(good(false));
         };
@@ -304,7 +305,7 @@ final class MagnetView extends GadgetView {
     }
 
     private List<Component> xpTip() {
-        return List.of(tk.translate("xp.tank"), tk.translate("xp.tank.info", num(l("xp")), num(l("xpmax"))).withStyle(ChatFormatting.GRAY));
+        return List.of(tk.translate("xp.tank"), tk.translate("xp.tank.info", NumberFormat.full(l("xp")), NumberFormat.full(l("xpmax"))).withStyle(ChatFormatting.GRAY));
     }
 
     private List<Component> liquidTip() {
@@ -568,7 +569,7 @@ final class MagnetView extends GadgetView {
             say("xp_empty");
             return;
         }
-        say(level ? "took_level" : "took_all", num(l("xp")));
+        say(level ? "took_level" : "took_all", NumberFormat.full(l("xp")));
         JsonObject m = new JsonObject();
         m.addProperty("level", level);
         send("takexp", m);
@@ -576,7 +577,7 @@ final class MagnetView extends GadgetView {
 
     private void eject() {
         if (!editable()) return;
-        say(i("used") == 0 ? "buffer_empty" : "ejected", num(l("count")));
+        say(i("used") == 0 ? "buffer_empty" : "ejected", NumberFormat.full(l("count")));
         send("eject");
     }
 

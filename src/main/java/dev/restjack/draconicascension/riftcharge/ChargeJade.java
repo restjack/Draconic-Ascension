@@ -1,6 +1,6 @@
 package dev.restjack.draconicascension.riftcharge;
 
-import com.brandon3055.brandonscore.utils.Utils;
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.restjack.draconicascension.DraconicAscension;
@@ -60,10 +60,10 @@ public class ChargeJade implements IWailaPlugin {
             String ch = o.get("ch").getAsString();
             tooltip.add(ch.isEmpty() ? Component.translatable(k + "no_channel").withStyle(ChatFormatting.GRAY)
                     : Component.translatable(k + "channel", JadeText.fit(ch, JadeText.NAME_CHARS)).withStyle(ChatFormatting.AQUA));
-            tooltip.add(Component.translatable(k + "rate", Utils.formatNumber(o.get("sec").getAsLong() / 20)).withStyle(ChatFormatting.GOLD));
-            if (!o.get("paid").getAsBoolean()) tooltip.add(Component.translatable(k + "no_upkeep", Utils.formatNumber(o.get("upk").getAsLong())).withStyle(ChatFormatting.RED));
+            tooltip.add(Component.translatable(k + "rate", NumberFormat.shortNum(o.get("sec").getAsLong() / 20)).withStyle(ChatFormatting.GOLD));
+            if (!o.get("paid").getAsBoolean()) tooltip.add(Component.translatable(k + "no_upkeep", NumberFormat.shortNum(o.get("upk").getAsLong())).withStyle(ChatFormatting.RED));
             if (accessor.showDetails()) {
-                tooltip.add(Component.translatable(k + "upkeep", Utils.formatNumber(o.get("upk").getAsLong())).withStyle(ChatFormatting.DARK_GRAY));
+                tooltip.add(Component.translatable(k + "upkeep", NumberFormat.shortNum(o.get("upk").getAsLong())).withStyle(ChatFormatting.DARK_GRAY));
                 if (!o.get("owner").getAsString().isEmpty()) tooltip.add(Component.translatable(k + "owner", JadeText.fit(o.get("owner").getAsString(), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
             }
         }

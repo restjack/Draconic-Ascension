@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.api.power.IOPStorage;
 import com.brandon3055.brandonscore.lib.Vec3D;
@@ -568,7 +569,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         if (isVoid()) fl = (online || voidLocal()) && voidAvg() >= 1_000 ? RiftLogic.clamp((int) Math.ceil(8 * Math.log10(voidAvg()) / 12), 1, 8) : 0;
         List<BlockPos> pe = peers(sl, ch);
         // the Draconic HUD reads the client copy: send status + flow when what it shows changed
-        String hud = status + "|" + RiftLogic.shortNumber(lastSent + faceIn) + "|" + RiftLogic.shortNumber(lastGot + faceOut);
+        String hud = status + "|" + NumberFormat.shortNum(lastSent + faceIn) + "|" + NumberFormat.shortNum(lastGot + faceOut);
         boolean hudChanged = !hud.equals(lastHud);
         lastHud = hud;
         if (col != colour || ic != icon || fl != flowLevel || !pe.equals(peers) || was != online || hudChanged) {
@@ -903,7 +904,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     @Override
     public void addDisplayData(List<Component> displayList) {
         displayList.add(Component.translatable("hud.draconicascension.rift.status." + status).withStyle(online ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
-        displayList.add(Component.translatable("hud.draconicascension.rift.flow", RiftLogic.shortNumber(lastSent + faceIn), RiftLogic.shortNumber(lastGot + faceOut))
+        displayList.add(Component.translatable("hud.draconicascension.rift.flow", NumberFormat.shortNum(lastSent + faceIn), NumberFormat.shortNum(lastGot + faceOut))
                 .withStyle(ChatFormatting.GRAY));
     }
 

@@ -43,15 +43,11 @@ class FieldLogicTest {
         assertTrue(FieldLogic.redstoneAllows(FieldLogic.RS_IGNORE, false));
         assertFalse(FieldLogic.redstoneAllows(FieldLogic.RS_NEED_SIGNAL, false));
         assertFalse(FieldLogic.redstoneAllows(FieldLogic.RS_NEED_NO_SIGNAL, true));
-        assertEquals("999", FieldLogic.shortNumber(999));
-        assertEquals("1.2k", FieldLogic.shortNumber(1_234));
-        assertEquals("128k", FieldLogic.shortNumber(128_000));
-        assertEquals("12.3M", FieldLogic.shortNumber(12_345_678));
     }
 
     @Test
     void machineStorage() {
-        assertEquals("12.4M/16.0M", FieldLogic.storage(12_400_000, 16_000_000));
+        assertEquals("12.4M/16M", FieldLogic.storage(12_400_000, 16_000_000));
         assertEquals("0/500", FieldLogic.storage(-5, 500));
         assertEquals("-", FieldLogic.storage(10, 0));
         assertTrue(FieldLogic.full(16_000_000, 16_000_000));

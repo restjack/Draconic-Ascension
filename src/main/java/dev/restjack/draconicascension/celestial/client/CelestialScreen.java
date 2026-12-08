@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.InfoPanel;
@@ -98,7 +99,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         info.labeledValue(tr("info.rule").withStyle(ChatFormatting.GOLD),
                 () -> tr("rule." + RULE_NAMES[tile.rule()].toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GRAY));
         info.labeledValue(tr("info.weather").withStyle(ChatFormatting.GOLD),
-                () -> Component.literal(num(tile.tuning().weatherCost()[t]) + " / " + num(tile.tuning().stormCost()[t]) + " OP").withStyle(ChatFormatting.GRAY));
+                () -> Component.literal(NumberFormat.shortNum(tile.tuning().weatherCost()[t]) + " / " + NumberFormat.shortNum(tile.tuning().stormCost()[t]) + " OP").withStyle(ChatFormatting.GRAY));
         info.labeledValue(tr("info.skip").withStyle(ChatFormatting.GOLD),
                 () -> tr("info.skip.value", tile.tuning().opPerSkippedTick()[t], tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY));
 
@@ -172,7 +173,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                 int l = i;
                 GuiButton b = radio(root, () -> tr("lock." + LOCK_KEYS[l]), () -> tile.lockIndex() == l,
                         () -> List.of(tr("lock"), tr("lock." + LOCK_KEYS[l]).withStyle(ChatFormatting.GOLD),
-                                tr(l == LOCK_OFF ? "lock.off.info" : "lock.on.info", num(tile.tuning().lockPerTick()[t])).withStyle(ChatFormatting.GRAY)),
+                                tr(l == LOCK_OFF ? "lock.off.info" : "lock.on.info", NumberFormat.shortNum(tile.tuning().lockPerTick()[t])).withStyle(ChatFormatting.GRAY)),
                         () -> setting(CelestialTile.SET_LOCK, l, tr("lock").append(": ").append(tr("lock." + LOCK_KEYS[l]).withStyle(ChatFormatting.GOLD))));
                 place(b, root, 24 + i * 44, 94, 42, 14);
             }
@@ -187,7 +188,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                 GuiButton b = radio(root, () -> Component.literal(RATE_LABELS[s]), () -> tile.speedIndex() == s,
                         () -> List.of(tr("speed"), Component.literal(RATE_LABELS[s] + "x").withStyle(ChatFormatting.GOLD),
                                 tr(s == NORMAL_RATE ? "speed.normal.info" : s == 0 ? "speed.stop.info" : "speed.info",
-                                        num(speedCost(tile.tuning(), s))).withStyle(ChatFormatting.GRAY),
+                                        NumberFormat.shortNum(speedCost(tile.tuning(), s))).withStyle(ChatFormatting.GRAY),
                                 tr("speed.crops").withStyle(ChatFormatting.DARK_GRAY)),
                         () -> setting(CelestialTile.SET_SPEED, s, tr("speed").append(": ").append(Component.literal(RATE_LABELS[s] + "x").withStyle(ChatFormatting.GOLD))));
                 place(b, root, 24 + i * 26, 124, 24, 14);
@@ -287,7 +288,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         if (already != null) return tr("why." + already);
         if (isWeather(action) && hasLock(tile.tier()) && tile.lockIndex() != LOCK_OFF) return tr("why.lock");
         long cost = tile.costOf(action), have = tile.opStorage.getOPStored();
-        if (have < cost) return tr("why.power", num(cost), num(have));
+        if (have < cost) return tr("why.power", NumberFormat.shortNum(cost), NumberFormat.shortNum(have));
         return null;
     }
 
@@ -295,7 +296,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         List<Component> list = new ArrayList<>();
         list.add(CelestialTile.label(action));
         if (action == SKIP_DAYS) list.add(tr("skip_days", tile.pickedDays()).withStyle(ChatFormatting.GRAY));
-        list.add(tr("cost", num(tile.costOf(action))).withStyle(ChatFormatting.GOLD));
+        list.add(tr("cost", NumberFormat.shortNum(tile.costOf(action))).withStyle(ChatFormatting.GOLD));
         if (!isWeather(action)) list.add(tr("takes", skipSeconds(tile.tuning(), tile.tier(), tile.skipLength(action))).withStyle(ChatFormatting.GRAY));
         Component no = why(action);
         if (no != null) list.add(no.copy().withStyle(ChatFormatting.RED));
@@ -353,7 +354,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
             long time = tile.getLevel() == null ? 0 : tile.getLevel().getOverworldClockTime();
             String weather = tr(tile.raining.get() && tile.thundering.get() ? "word.storm" : tile.raining.get() ? "word.rain" : "word.clear").getString();
             r.drawString(fit(font, clock(time) + "  " + weather, tw), x + 3, y + 3, TEXT, false);
-            r.drawString(fit(font, num(tile.opStorage.getOPStored()) + " OP", tw), x + 3, y + 13, GOLD, false);
+            r.drawString(fit(font, NumberFormat.shortNum(tile.opStorage.getOPStored()) + " OP", tw), x + 3, y + 13, GOLD, false);
             int t = tile.tier();
             int ls = tile.lockState.get(), ss = tile.speedState.get();
             String lock = hasLock(t) ? tr("stat.lock", tr("lock." + LOCK_KEYS[tile.lockIndex()])).getString() : tr("stat.lock.none").getString();

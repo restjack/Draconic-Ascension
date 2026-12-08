@@ -28,7 +28,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.literal;
@@ -246,10 +245,6 @@ abstract class GadgetView implements GuiProvider {
 
     static MutableComponent onOff(boolean on) {
         return Component.translatable(on ? "screen.draconicascension.gadget.on" : "screen.draconicascension.gadget.off").withStyle(good(on));
-    }
-
-    static String num(long v) {
-        return String.format(Locale.ROOT, "%,d", v);
     }
 
     void say(String key, Object... args) {

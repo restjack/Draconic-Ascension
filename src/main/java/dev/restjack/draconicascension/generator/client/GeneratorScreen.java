@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.generator.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.InfoPanel;
@@ -86,7 +87,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
 
         InfoPanel info = InfoPanel.create(root);
         info.labeledValue(TOOLKIT.translate("info.normal").withStyle(ChatFormatting.GOLD),
-                () -> Component.literal(num(modeOutput(tile.tuning(), t, NORMAL)) + " OP/t").withStyle(ChatFormatting.GRAY));
+                () -> Component.literal(NumberFormat.shortNum(modeOutput(tile.tuning(), t, NORMAL)) + " OP/t").withStyle(ChatFormatting.GRAY));
         info.labeledValue(TOOLKIT.translate("info.fuel").withStyle(ChatFormatting.GOLD),
                 () -> Component.literal(tile.tuning().opPerBurnTick()[t] + " OP").withStyle(ChatFormatting.GRAY));
         info.labeledValue(TOOLKIT.translate("info.kind").withStyle(ChatFormatting.GOLD),
@@ -160,7 +161,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         Supplier<Boolean> picked = () -> tile.modeIndex() == m;
         GuiButton b = TOOLKIT.createFlat3DButton(parent, () -> Component.literal(MODE_SHORT[m]))
                 .setTooltip(() -> List.of(TOOLKIT.translate("mode." + MODE_KEYS[m]),
-                        TOOLKIT.translate("mode.output", num(modeOutput(tile.tuning(), tile.tier(), m))).withStyle(ChatFormatting.GOLD),
+                        TOOLKIT.translate("mode.output", NumberFormat.shortNum(modeOutput(tile.tuning(), tile.tier(), m))).withStyle(ChatFormatting.GOLD),
                         TOOLKIT.translate("mode.fuel", String.format(java.util.Locale.ROOT, "%.1f", opPerBurnTick(tile.tuning(), tile.tier(), m)))
                                 .withStyle(ChatFormatting.AQUA),
                         TOOLKIT.translate(picked.get() ? "mode.picked" : "mode.pick").withStyle(picked.get() ? ChatFormatting.GREEN : ChatFormatting.GRAY)))
@@ -209,18 +210,18 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
             long made = tile.rate.get();
             r.drawString(fit(font, TOOLKIT.translate(made > 0 ? "state.running" : tile.isTileEnabled() ? "state.idle" : "state.off").getString(), tw),
                     x + 3, y + 3, made > 0 ? 0xFF55E055 : DIM, false);
-            r.drawString(fit(font, TOOLKIT.translate("making", num(made), num(modeOutput(u, t, m))).getString(), tw), x + 3, y + 13, GOLD, false);
+            r.drawString(fit(font, TOOLKIT.translate("making", NumberFormat.shortNum(made), NumberFormat.shortNum(modeOutput(u, t, m))).getString(), tw), x + 3, y + 13, GOLD, false);
             r.drawString(fit(font, TOOLKIT.translate("per_fuel", String.format(java.util.Locale.ROOT, "%.1f", opPerBurnTick(u, t, m))).getString(), tw),
                     x + 3, y + 23, AQUA, false);
             long secs = secondsLeft(u, t, m, tile.fuelOnHand());
             r.drawString(fit(font, TOOLKIT.translate("fuel_left", duration(secs)).getString(), tw), x + 3, y + 33, TEXT, false);
             long stored = tile.opStorage.getOPStored(), cap = Math.max(1, tile.opStorage.getMaxOPStored());
-            r.drawString(fit(font, num(stored) + " / " + num(cap) + " OP", tw), x + 3, y + 45, TEXT, false);
+            r.drawString(fit(font, NumberFormat.shortNum(stored) + " / " + NumberFormat.shortNum(cap) + " OP", tw), x + 3, y + 45, TEXT, false);
             r.rect(x + 3, y + 55, w - 6, 3, 0xFF111111);
             r.rect(x + 3, y + 55, (w - 6) * Math.min(1, stored / (double) cap), 3, 0xFF4CCF4C);
             if (burnsFluid(t)) {
                 var fs = tile.clientTank();
-                String fluid = fs.isEmpty() ? TOOLKIT.translate("tank.empty").getString() : fs.getHoverName().getString() + " " + num(fs.getAmount()) + " mB";
+                String fluid = fs.isEmpty() ? TOOLKIT.translate("tank.empty").getString() : fs.getHoverName().getString() + " " + NumberFormat.shortNum(fs.getAmount()) + " mB";
                 r.drawString(fit(font, fluid, tw), x + 3, y + 61, DIM, false);
             }
             r.drawString(fit(font, TOOLKIT.translate("comparator", tile.comparator()).getString(), tw), x + 3, Math.min(y + 71, y + h - 10), DIM, false);

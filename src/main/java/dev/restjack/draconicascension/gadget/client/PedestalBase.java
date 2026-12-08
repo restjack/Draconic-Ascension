@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -220,7 +221,7 @@ abstract class PedestalBase extends GadgetView {
         tip.add(Component.literal((jb(p, "fav") ? "★ " : "") + js(p, "n")).withStyle(value()));
         tip.add(where(p).withStyle(ChatFormatting.GRAY));
         tip.add(tk.translate("far", js(p, "far")).withStyle(ChatFormatting.GRAY));
-        tip.add(tk.translate("cost", PedestalLogic.num(jl(p, "c"))).withStyle(ChatFormatting.GRAY));
+        tip.add(tk.translate("cost", NumberFormat.full(jl(p, "c"))).withStyle(ChatFormatting.GRAY));
         tip.add(tk.translate("used", PedestalList.ago(jl(p, "u"))).withStyle(ChatFormatting.GRAY));
         if (js(p, "why").equals("no_cross_dim")) tip.add(tk.translate("err.no_cross_dim").withStyle(good(false)));
         else tip.add(eta(jl(p, "eta")));
@@ -230,7 +231,7 @@ abstract class PedestalBase extends GadgetView {
     }
 
     Component powerLine() {
-        return tk.translate("power", FieldLogic.shortNumber(l("e")), FieldLogic.shortNumber(l("m")), FieldLogic.shortNumber(l("in")))
+        return tk.translate("power", NumberFormat.shortNum(l("e")), NumberFormat.shortNum(l("m")), NumberFormat.shortNum(l("in")))
                 .withStyle(value());
     }
 
@@ -573,7 +574,7 @@ abstract class PedestalBase extends GadgetView {
         else {
             tip.add(where(b).withStyle(value()));
             tip.add(tk.translate("far", js(b, "far")).withStyle(ChatFormatting.GRAY));
-            tip.add(tk.translate("cost", PedestalLogic.num(jl(b, "c"))).withStyle(ChatFormatting.GRAY));
+            tip.add(tk.translate("cost", NumberFormat.full(jl(b, "c"))).withStyle(ChatFormatting.GRAY));
             if (js(b, "why").equals("no_cross_dim")) tip.add(tk.translate("err.no_cross_dim").withStyle(good(false)));
             else tip.add(eta(jl(b, "eta")));
         }

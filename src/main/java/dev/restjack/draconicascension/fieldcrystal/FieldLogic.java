@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fieldcrystal;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 /**
  * Field Crystal rules with no Minecraft or Draconic types, so the unit test can load them.
  * Tier index 0..3 = Drake, Wyvern, Draconic, Chaotic.
@@ -99,20 +100,7 @@ public final class FieldLogic {
 
     /** "12.4M/16.0M", or "-" when the machine reports no capacity. */
     public static String storage(long stored, long max) {
-        return max <= 0 ? "-" : shortNumber(Math.max(0, stored)) + "/" + shortNumber(max);
-    }
-
-    /** 1234 -> "1.2k", 12_345_678 -> "12.3M". */
-    public static String shortNumber(long n) {
-        if (n < 1000) return Long.toString(n);
-        String[] units = {"k", "M", "G", "T"};
-        double v = n;
-        int u = -1;
-        while (v >= 1000 && u < units.length - 1) {
-            v /= 1000;
-            u++;
-        }
-        return (v >= 100 ? String.format(java.util.Locale.ROOT, "%.0f", v) : String.format(java.util.Locale.ROOT, "%.1f", v)) + units[u];
+        return max <= 0 ? "-" : NumberFormat.shortNum(Math.max(0, stored)) + "/" + NumberFormat.shortNum(max);
     }
 
     // ------------------------------------------------------------------ Oxygen and Food toggles (DA 1.4.0, design #64)

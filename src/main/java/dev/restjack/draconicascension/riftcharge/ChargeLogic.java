@@ -302,19 +302,4 @@ public final class ChargeLogic {
     public static int clampPriority(int v) {
         return Math.max(0, Math.min(MAX_PRIORITY, v));
     }
-
-    // ------------------------------------------------------------------ text
-
-    public static String shortNumber(long v) {
-        if (v >= 1_000_000_000_000L) return trim(v / 1e12) + "T";
-        if (v >= 1_000_000_000L) return trim(v / 1e9) + "G";
-        if (v >= 1_000_000L) return trim(v / 1e6) + "M";
-        if (v >= 10_000L) return trim(v / 1e3) + "k";
-        return Long.toString(v);
-    }
-
-    private static String trim(double v) {
-        String s = String.format(Locale.ROOT, v >= 100 ? "%.0f" : "%.1f", v);
-        return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
-    }
 }

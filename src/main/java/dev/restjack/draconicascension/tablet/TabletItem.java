@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.tablet;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
 import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
 import com.brandon3055.draconicevolution.integration.equipment.IDEEquipment;
@@ -111,7 +112,7 @@ public class TabletItem extends Item implements IFusionDataTransfer, IDEEquipmen
         TabletLogic.Tuning t = PedestalConfig.tablet();
         int max = TabletLogic.activeMax(t, tier);
         tip.accept(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
-        tip.accept(Component.translatable(k + "charge", PedestalLogic.num(TabletEnergy.stored(stack)), PedestalLogic.num(TabletEnergy.capacity(stack)))
+        tip.accept(Component.translatable(k + "charge", NumberFormat.full(TabletEnergy.stored(stack)), NumberFormat.full(TabletEnergy.capacity(stack)))
                 .withStyle(ChatFormatting.AQUA));
         tip.accept(Component.translatable(k + "tier", max == 0 ? Component.translatable(k + "unlimited") : Component.literal(String.valueOf(max)),
                 TabletLogic.portalsAtOnce(t, tier)).withStyle(ChatFormatting.LIGHT_PURPLE));

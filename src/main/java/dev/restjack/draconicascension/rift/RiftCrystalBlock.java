@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.hud.IHudBlock;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import net.minecraft.ChatFormatting;
@@ -89,7 +90,7 @@ public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
         Component range = r == RiftLogic.RANGE_ANY ? Component.translatable("tooltip.draconicascension.rift.range_any")
                 : r == RiftLogic.RANGE_DIM ? Component.translatable("tooltip.draconicascension.rift.range_dim")
                 : Component.translatable("tooltip.draconicascension.rift.range_blocks", r);
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift.stats", tier == RiftLogic.CREATIVE ? "∞" : RiftLogic.shortNumber(t.rate(tier)), range,
+        tooltip.add(Component.translatable("tooltip.draconicascension.rift.stats", tier == RiftLogic.CREATIVE ? "∞" : NumberFormat.shortNum(t.rate(tier)), range,
                 Component.translatable(t.crossDim()[tier] ? "tooltip.draconicascension.rift.cross_yes" : "tooltip.draconicascension.rift.cross_no")).withStyle(ChatFormatting.LIGHT_PURPLE));
         var saved = stack.get(RiftContent.SETTINGS.get());
         if (saved != null) {

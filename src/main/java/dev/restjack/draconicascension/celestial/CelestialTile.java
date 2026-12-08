@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import codechicken.lib.data.MCDataInput;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
@@ -376,7 +377,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         }
         long cost = costOf(action);
         if (opStorage.getOPStored() < cost) {
-            if (!quiet) setStatus(Component.translatable("msg.draconicascension.celestial.power", num(cost), num(opStorage.getOPStored())).withStyle(ChatFormatting.RED));
+            if (!quiet) setStatus(Component.translatable("msg.draconicascension.celestial.power", NumberFormat.shortNum(cost), NumberFormat.shortNum(opStorage.getOPStored())).withStyle(ChatFormatting.RED));
             return;
         }
         if (player != null && owner.isNull()) setOwner(player); // first allowed user claims an unowned block
@@ -405,7 +406,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
             targetTime.set(sl.getOverworldClockTime() + skipLength(action));
             active.set(true);
             sl.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1F, 1.2F);
-            setStatus(Component.translatable("msg.draconicascension.celestial.running", label(action), num(cost)).withStyle(ChatFormatting.AQUA));
+            setStatus(Component.translatable("msg.draconicascension.celestial.running", label(action), NumberFormat.shortNum(cost)).withStyle(ChatFormatting.AQUA));
         }
     }
 
@@ -534,7 +535,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
             switch (which) {
                 case SET_DAYS -> {
                     days.set((byte) days(tuning(), tier, v));
-                    setStatus(Component.translatable("msg.draconicascension.celestial.days", pickedDays(), num(costOf(SKIP_DAYS))));
+                    setStatus(Component.translatable("msg.draconicascension.celestial.days", pickedDays(), NumberFormat.shortNum(costOf(SKIP_DAYS))));
                 }
                 case SET_RS_MODE -> {
                     rsMode.set((byte) clamp(v, RS_OFF, RS_NIGHT));
@@ -551,7 +552,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
                     int before = lockIndex();
                     lock.set((byte) clamp(v, LOCK_OFF, LOCK_STORM));
                     Component name = Component.translatable("screen.draconicascension.celestial.lock." + LOCK_KEYS[lockIndex()]);
-                    setStatus(Component.translatable("msg.draconicascension.celestial.lock_set", name, num(lockIndex() == LOCK_OFF ? 0 : tuning().lockPerTick()[tier])));
+                    setStatus(Component.translatable("msg.draconicascension.celestial.lock_set", name, NumberFormat.shortNum(lockIndex() == LOCK_OFF ? 0 : tuning().lockPerTick()[tier])));
                     if (before != lockIndex()) {
                         logSetting(sl, client, "weather lock", LOCK_KEYS[lockIndex()]);
                         tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice.lock", client.getName(), name));
@@ -562,7 +563,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
                     int before = speedIndex();
                     speed.set((byte) rateIndex(v));
                     Component name = Component.literal(RATE_LABELS[speedIndex()] + "x");
-                    setStatus(Component.translatable("msg.draconicascension.celestial.speed_set", name, num(speedCost(tuning(), speedIndex()))));
+                    setStatus(Component.translatable("msg.draconicascension.celestial.speed_set", name, NumberFormat.shortNum(speedCost(tuning(), speedIndex()))));
                     if (before != speedIndex()) {
                         logSetting(sl, client, "day speed", RATE_LABELS[speedIndex()] + "x");
                         tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice.speed", client.getName(), name));
@@ -630,7 +631,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
     }
 
     public void addDisplayData(List<Component> list) {
-        list.add(Component.literal(num(opStorage.getOPStored()) + " OP").withStyle(ChatFormatting.GOLD));
+        list.add(Component.literal(NumberFormat.shortNum(opStorage.getOPStored()) + " OP").withStyle(ChatFormatting.GOLD));
     }
 
     // ------------------------------------------------------------------ save + item

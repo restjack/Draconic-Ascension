@@ -149,7 +149,6 @@ class CropLogicTest {
 
     @Test
     void text() {
-        assertEquals("110,592,000,000", num(opPerShard(T)));
         assertEquals("4m 26s", duration(5_333));
         assertEquals("6h 00m", duration(432_000));
         assertEquals("6", hours(6.0));

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
+import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -51,7 +52,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -223,7 +223,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                     .setTooltip(() -> List.of(TOOLKIT.translate("tier"), TOOLKIT.translate("tier.info").withStyle(ChatFormatting.GRAY)));
             place(tierBox, root, W - 86, 16, 68, 36);
             List<Supplier<Component>> lines = List.of(
-                    () -> Component.literal(FieldLogic.shortNumber(FieldLogic.perMachineMax(tier())) + " OP/t"),
+                    () -> Component.literal(NumberFormat.shortNum(FieldLogic.perMachineMax(tier())) + " OP/t"),
                     () -> TOOLKIT.translate("at_once", FieldLogic.machineMax(tier())),
                     () -> TOOLKIT.translate("links", s.get("links").getAsInt(), FieldLogic.links(tier())));
             for (int i = 0; i < lines.size(); i++) {
@@ -246,7 +246,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
 
             // Max per machine (the default every machine without its own max gets)
             Supplier<List<Component>> defTip = () -> List.of(TOOLKIT.translate("default_max"),
-                    TOOLKIT.translate("default_max.info", FieldLogic.shortNumber(FieldLogic.perMachineMax(tier()))).withStyle(ChatFormatting.GRAY));
+                    TOOLKIT.translate("default_max.info", NumberFormat.shortNum(FieldLogic.perMachineMax(tier()))).withStyle(ChatFormatting.GRAY));
             place(new GuiText(root, TOOLKIT.translate("default_max.tiny")).setTextColour(Palette.BG::text).setShadow(false)
                     .setAlignment(Align.RIGHT).setTrim(true).setTooltip(defTip), root, 196, 60, 31, 9);
             var def = TOOLKIT.createTextField(root);
@@ -385,7 +385,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             int t = tier();
             return List.of(title(),
                     Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(ChatFormatting.GRAY),
-                    Component.translatable("tooltip.draconicascension.field_crystal.stats", FieldLogic.shortNumber(FieldLogic.perMachineMax(t)),
+                    Component.translatable("tooltip.draconicascension.field_crystal.stats", NumberFormat.shortNum(FieldLogic.perMachineMax(t)),
                             FieldLogic.machineMax(t), 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(ChatFormatting.GOLD),
                     TOOLKIT.translate("info.list").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.max").withStyle(ChatFormatting.GRAY),
@@ -440,7 +440,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         /** Oxygen / Food tooltip: name, On/Off, what it does and costs, the food buffer, and a line when the server turned it off. */
         private List<Component> lifeTip(String key) {
             List<Component> tip = new ArrayList<>(List.of(TOOLKIT.translate("toggle." + key), onOff(flag(key)),
-                    TOOLKIT.translate("toggle." + key + ".info", FieldLogic.shortNumber(s.get(key + "op").getAsLong())).withStyle(ChatFormatting.GRAY)));
+                    TOOLKIT.translate("toggle." + key + ".info", NumberFormat.shortNum(s.get(key + "op").getAsLong())).withStyle(ChatFormatting.GRAY)));
             if (key.equals("food")) {
                 tip.add(TOOLKIT.translate("toggle.food.stored", s.get("foodp").getAsInt(), s.get("foodmax").getAsInt()).withStyle(ChatFormatting.GOLD));
                 tip.add(TOOLKIT.translate("toggle.food.fill").withStyle(ChatFormatting.GRAY));
@@ -632,7 +632,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             defText = Integer.toString(clamped);
             if (clamped == s.get("def").getAsInt() && clamped == v) return;
             s.addProperty("def", clamped);
-            say(clamped < v ? "default_capped" : "default_set", num(clamped));
+            say(clamped < v ? "default_capped" : "default_set", NumberFormat.full(clamped));
             JsonObject m = new JsonObject();
             m.addProperty("v", clamped);
             send("def", m);
@@ -683,7 +683,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             row.addProperty("c", v);
             String name = I18n.get(row.get("k").getAsString());
             if (v < 0) say("cap_default", name);
-            else say("cap_set", name, num(v));
+            else say("cap_set", name, NumberFormat.full(v));
             JsonObject m = new JsonObject();
             m.addProperty("p", posKey(row));
             m.addProperty("v", v);
@@ -693,10 +693,6 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         private static long posKey(JsonObject row) {
             JsonArray p = row.getAsJsonArray("p");
             return BlockPos.asLong(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
-        }
-
-        private static String num(long v) {
-            return String.format(Locale.ROOT, "%,d", v);
         }
 
         private static String at(JsonObject row) {
@@ -800,8 +796,8 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                 return switch (zone(mx)) {
                     case 0 -> List.of(TOOLKIT.translate("tip.tick"));
                     case 2 -> List.of(TOOLKIT.translate("head.max.full"), row.get("c").getAsInt() >= 0
-                                    ? Component.literal(num(row.get("c").getAsInt()) + " OP/t").withStyle(ChatFormatting.GOLD)
-                                    : TOOLKIT.translate("default_is", num(s.get("def").getAsInt())).withStyle(ChatFormatting.GRAY),
+                                    ? Component.literal(NumberFormat.full(row.get("c").getAsInt()) + " OP/t").withStyle(ChatFormatting.GOLD)
+                                    : TOOLKIT.translate("default_is", NumberFormat.full(s.get("def").getAsInt())).withStyle(ChatFormatting.GRAY),
                             TOOLKIT.translate("tip.cap").withStyle(ChatFormatting.GRAY));
                     case 3 -> FieldLogic.full(st, sm)
                             ? List.of(TOOLKIT.translate("tip.full").withStyle(ChatFormatting.GREEN),
@@ -814,7 +810,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                         t.add(TOOLKIT.translate("tip.at", at(row)).withStyle(ChatFormatting.GRAY));
                         t.add(row.get("on").getAsBoolean() ? TOOLKIT.translate("tip.on").withStyle(ChatFormatting.GREEN)
                                 : TOOLKIT.translate("tip.off").withStyle(ChatFormatting.RED));
-                        t.add(sm > 0 ? TOOLKIT.translate("tip.stored", num(st), num(sm), (int) (100 * FieldLogic.fill(st, sm))).withStyle(ChatFormatting.GRAY)
+                        t.add(sm > 0 ? TOOLKIT.translate("tip.stored", NumberFormat.full(st), NumberFormat.full(sm), (int) (100 * FieldLogic.fill(st, sm))).withStyle(ChatFormatting.GRAY)
                                 : TOOLKIT.translate("tip.no_storage").withStyle(ChatFormatting.GRAY));
                         t.add(TOOLKIT.translate(lit() ? "tip.locate.off" : "tip.locate").withStyle(ChatFormatting.DARK_AQUA));
                         yield t;
@@ -864,14 +860,14 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                 render.borderRect(bx, y + 1, MAX_W, 9, 1, 0xFF222222,
                         rowEdit == key || (hover && zone == 2) ? 0xFFFFFFFF : c >= 0 ? 0xFFE0A640 : 0xFF555555);
                 if (rowEdit != key) {
-                    String capText = c >= 0 ? FieldLogic.shortNumber(c) : I18n.get(K + "default");
+                    String capText = c >= 0 ? NumberFormat.shortNum(c) : I18n.get(K + "default");
                     render.drawString(fit(font, capText, MAX_W - 4), bx + 3, y + 2, c >= 0 ? MARK : DIM, false);
                 }
 
                 // last second; a full machine says so instead of "off" / 0
-                String last = full ? I18n.get(K + "full") : on ? FieldLogic.shortNumber(row.get("s").getAsLong()) : I18n.get(K + "off_short");
+                String last = full ? I18n.get(K + "full") : on ? NumberFormat.shortNum(row.get("s").getAsLong()) : I18n.get(K + "off_short");
                 render.drawString(last, right - 3 - font.width(last), y + 2, full ? FULL : on ? VALUE : DIM, false);
             }
         }
     }
-}
+}
