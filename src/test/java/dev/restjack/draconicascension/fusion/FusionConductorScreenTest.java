@@ -98,10 +98,13 @@ class FusionConductorScreenTest {
         assertTrue(width(tr(K + "lock.label.locked")) <= FusionConductorGui.LOCK_LABEL_W);
         assertTrue(width(tr(K + "lock.none")) <= FusionConductorGui.LOCK_LABEL_W);
         int max = TileFusionConductor.BATCH_MAX;
-        assertTrue(width(tr(K + "batch.left_of", max, max)) <= FusionConductorGui.BATCH_TEXT_W, "Batch: max/max");
-        assertTrue(width(tr(K + "batch.off")) <= FusionConductorGui.BATCH_TEXT_W);
-        // lock (18) + label + batch - text + (12 + 1 + text + 1 + 12) end left of the live view (75 px square at the right)
-        int end = 28 + 18 + 3 + FusionConductorGui.LOCK_LABEL_W + 3 + 12 + 1 + FusionConductorGui.BATCH_TEXT_W + 1 + 12;
+        // #150: - box + and then "N left" / "off" in what is left of the batch width
+        int text = FusionConductorGui.BATCH_LEFT_W;
+        assertTrue(width(tr(K + "batch.short_left", max)) <= text, "max left");
+        assertTrue(width(tr(K + "batch.short_off")) <= text);
+        assertTrue(width(String.valueOf(max)) <= FusionConductorGui.BATCH_BOX_W - 8, "the box shows the max batch");
+        // lock (18) + label + (12 + 1 + box + 1 + 12 + 3 + text) end left of the live view (75 px square at the right)
+        int end = 28 + 18 + 3 + FusionConductorGui.LOCK_LABEL_W + 3 + 12 + 1 + FusionConductorGui.BATCH_BOX_W + 1 + 12 + 3 + text;
         assertTrue(end <= FusionConductorGui.GUI_WIDTH - 5 - 75 - 2, "batch row ends at " + end);
     }
 }

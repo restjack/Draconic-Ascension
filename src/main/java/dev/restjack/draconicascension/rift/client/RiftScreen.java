@@ -1527,12 +1527,16 @@ final class RiftScreen extends ModularGuiScreen {
             // one row each: - + and the value beside them (full width, never shrunk)
             action(al, 24, 68, "minus", () -> stepLow(-1), () -> withHints(List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")), PERCENT.hints(-1)));
             action(al, 42, 68, "plus", () -> stepLow(1), () -> withHints(List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")), PERCENT.hints(1)));
-            label(al, 62, 72, 114, () -> i("low") <= 0 ? tr("alarm.low_off") : tr("alarm.low", i("low")), () -> Palette.BG.text(), 0)
+            numberBox(al, 62, 69.5, () -> PERCENT, () -> i("low"), Long::toString, this::lowTyped,
+                    () -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info"), tr(ChatFormatting.GRAY, "alarm.flow.step")));
+            label(al, 121, 72, 55, () -> i("low") <= 0 ? tr("alarm.unit_off") : tr("alarm.low.unit"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")));
             // flow below X (0 = off): steps of 1k OP/t (#88)
             action(al, 24, 86, "minus", () -> stepFlow(-1), () -> withHints(List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")), FLOW_BELOW.hints(-1)));
             action(al, 42, 86, "plus", () -> stepFlow(1), () -> withHints(List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")), FLOW_BELOW.hints(1)));
-            label(al, 62, 90, 114, () -> l("fb") <= 0 ? tr("alarm.flow_off") : tr("alarm.flow", NumberFormat.shortNum(l("fb"))), () -> Palette.BG.text(), 0)
+            numberBox(al, 62, 87.5, () -> FLOW_BELOW, () -> l("fb"), NumberFormat::shortNum, this::flowTyped,
+                    () -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.info"), tr(ChatFormatting.GRAY, "alarm.flow.step")));
+            label(al, 121, 90, 55, () -> l("fb") <= 0 ? tr("alarm.unit_off") : tr("alarm.flow.unit"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.info")));
             toggle(al, 24, 104, () -> "alarm_sound", () -> b("snd"), () -> flip("snd", "alarm.sound"), () -> List.of(tr("alarm.sound"), onOff(b("snd")), tr(ChatFormatting.GRAY, "alarm.sound.info")));
             toggle(al, 42, 104, () -> "alarm_redstone", () -> b("rso"), () -> cycleAlarmOut(1), this::alarmOutTip)
@@ -1570,7 +1574,21 @@ final class RiftScreen extends ModularGuiScreen {
 
         private void stepFlow(int d) {
             if (!editable()) return;
-            long v = FLOW_BELOW.next(l("fb"), d, NumberBox.shift(), NumberBox.ctrl());
+            flowSet(FLOW_BELOW.next(l("fb"), d, NumberBox.shift(), NumberBox.ctrl()));
+        }
+
+        /** A typed flow alarm (#150): BAD says so; SNAPPED sets the clamped value. */
+        private void flowTyped(NumberInput.Typed t) {
+            if (!editable()) return;
+            if (!t.ok()) {
+                say(NumberBox.message(t, NumberFormat::shortNum).copy().withColor(th("bad") & 0xFFFFFF));
+                return;
+            }
+            flowSet(t.value());
+            if (t.result() == NumberInput.Result.SNAPPED) say(NumberBox.message(t, NumberFormat::shortNum).copy().withColor(th("amber") & 0xFFFFFF));
+        }
+
+        private void flowSet(long v) {
             s.addProperty("fb", v);
             say("good", v <= 0 ? "msg.flow_off" : "msg.flow", NumberFormat.shortNum(v));
             JsonObject o = new JsonObject();
@@ -1580,7 +1598,21 @@ final class RiftScreen extends ModularGuiScreen {
 
         private void stepLow(int d) {
             if (!editable()) return;
-            int v = PERCENT.next(i("low"), d, NumberBox.shift(), NumberBox.ctrl());
+            lowSet(PERCENT.next(i("low"), d, NumberBox.shift(), NumberBox.ctrl()));
+        }
+
+        /** A typed low threshold (#150): BAD says so; SNAPPED sets the clamped value. */
+        private void lowTyped(NumberInput.Typed t) {
+            if (!editable()) return;
+            if (!t.ok()) {
+                say(NumberBox.message(t, Long::toString).copy().withColor(th("bad") & 0xFFFFFF));
+                return;
+            }
+            lowSet((int) t.value());
+            if (t.result() == NumberInput.Result.SNAPPED) say(NumberBox.message(t, Long::toString).copy().withColor(th("amber") & 0xFFFFFF));
+        }
+
+        private void lowSet(int v) {
             s.addProperty("low", v);
             say("good", "msg.low", v);
             JsonObject o = new JsonObject();

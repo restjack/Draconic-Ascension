@@ -3,9 +3,11 @@ package dev.restjack.draconicascension.ui;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
+import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -66,7 +68,33 @@ public final class NumberBox {
             apply.accept(read.apply(typed));
         });
         field.setEnterPressed(() -> field.setFocus(false));
+        // #150: Esc while typing drops the typed text and keeps the screen open (the field itself lets Esc through)
+        Constraints.bind(new EscKey(tf.container(), field, () -> st.text = shown.apply(current.getAsLong())), tf.container());
         return tf;
+    }
+
+    /**
+     * #150: Esc while typing drops the typed text and keeps the screen open (the field itself lets Esc through, and
+     * the screen would close). Invisible, sized like the box; {@code reset} puts the value back so the edit-complete
+     * hook sees no change.
+     */
+    private static final class EscKey extends GuiElement<EscKey> {
+        private final GuiTextField field;
+        private final Runnable reset;
+
+        EscKey(GuiElement<?> parent, GuiTextField field, Runnable reset) {
+            super(parent);
+            this.field = field;
+            this.reset = reset;
+        }
+
+        @Override
+        public boolean keyPressed(int key, int scancode, int modifiers) {
+            if (key != GLFW.GLFW_KEY_ESCAPE || !field.isFocused()) return false;
+            reset.run();
+            field.setFocus(false);
+            return true;
+        }
     }
 
     /** Shift held (steps of 10, or 16 for item counts). */

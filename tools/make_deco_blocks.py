@@ -7,7 +7,7 @@ Writes, under src/main/resources:
   data/draconicascension/loot_table/blocks/*.json, data/draconicascension/recipe/deco/*.json
   data/minecraft/tags/block/{mineable/pickaxe,walls,fences,fence_gates,stairs,slabs}.json (entries added)
   data/minecraft/tags/item/{walls,fences,fence_gates,stairs,slabs}.json (entries added)
-  assets/draconicascension/lang/en_us.json (names added)
+  assets/draconicascension/lang/en_us.json (missing names added; existing text is kept)
 
 The textures are the designs the owner picked from docs/mockups/deco-*.html (2026-12-06), drawn by the same functions as
 tools/make_deco_mockups.py: building set C, rune stone C, energy trim B, crystal light B (cluster), rift lamp B,
@@ -740,6 +740,7 @@ def write_lang():
     with open(path, encoding="utf-8") as f:
         text = f.read()
     lang = json.loads(text)
+    kept = dict(lang)
     assert json.dumps(lang, indent=2, ensure_ascii=False) + "\n" == text, "en_us.json layout changed: update write_lang"
     for t in TIERS:
         for fam, id_ in ids(t).items():
@@ -769,7 +770,7 @@ def write_lang():
         "crystal_fence": "A heavy stone fence with glowing crystal bands. Gives light 7.",
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one.",
         "rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6.",
-        "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up. You can walk through it.",
+        "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up. You can walk through it. Gives light 7.",
         "crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. 36 shapes and a redstone mode: sneak + use it in your hand, or sneak + use a placed light with an empty hand. The mode starts as Without signal (a signal turns it off); With signal and Always on are the others.",
         "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal. Sneak + use with an empty hand to change the redstone mode: With signal (at first), Without signal or Always on.",
         "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one. Sneak + use with an empty hand to change the redstone mode: Always on (at first), With signal or Without signal.",
@@ -777,6 +778,8 @@ def write_lang():
     }
     for fam, text in info.items():
         lang[f"jei.{MOD}.info.{fam}"] = text
+    # #152: only add missing keys; text already in en_us.json was hand-edited since and wins
+    lang.update(kept)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(lang, indent=2, ensure_ascii=False) + "\n")
 
