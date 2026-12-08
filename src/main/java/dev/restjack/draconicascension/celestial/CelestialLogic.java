@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.celestial;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
+
 import java.util.Locale;
 
 /**
@@ -20,9 +22,19 @@ public final class CelestialLogic {
     public static final int[] TARGETS = {-1, -1, -1, 0, 5900, 12000, 13000, 17900, 22500, -1};
     public static final int DAY = 24_000;
 
-    /** Redstone modes. */
+    /** Redstone modes (saved ints; never renumbered). */
     public static final int RS_OFF = 0, RS_PULSE = 1, RS_STRENGTH = 2, RS_NIGHT = 3;
     public static final String[] RS_KEYS = {"off", "pulse", "strength", "night"};
+    private static final String RS_LANG = "screen.draconicascension.celestial.rs.";
+    /**
+     * The redstone button on the shared control (#98, #122): Off, Pulse (the shared word), and the block's own Strength
+     * and Night. The saved ints above keep their meaning.
+     */
+    public static final RedstoneControl RS = RedstoneControl.withOwn(
+            new RedstoneControl.Extra("off", RS_LANG + "off", RS_LANG + "off.info"),
+            RedstoneControl.Mode.PULSE,
+            new RedstoneControl.Extra("strength", RS_LANG + "strength", RS_LANG + "strength.info"),
+            new RedstoneControl.Extra("night", RS_LANG + "night", RS_LANG + "night.info"));
 
     /** Weather lock targets. */
     public static final int LOCK_OFF = 0, LOCK_CLEAR = 1, LOCK_RAIN = 2, LOCK_STORM = 3;
@@ -230,6 +242,14 @@ public final class CelestialLogic {
         return -2;
     }
 
+    /** The lowest signal strength for Stop in Strength mode. */
+    public static final int STOP_STRENGTH = ACTIONS + 1;
+
+    /** Strength mode, the other way round (#122, the table on screen): the signal that runs an action, 1-10. */
+    public static int strengthFor(int action) {
+        return validAction(action) ? action + 1 : 0;
+    }
+
     /** Night mode: is it night now (moonrise up to moonset), so a skip to sunrise should start? */
     public static boolean isNight(long now) {
         int t = (int) Math.floorMod(now, (long) DAY);
@@ -259,11 +279,14 @@ public final class CelestialLogic {
 
     // ------------------------------------------------------------------ display
 
-    /** Comparator: 15 while running, else stored charge 0-14 (as DE's). */
-    public static int comparator(boolean running, long stored, long max) {
-        if (running) return 15;
+    /**
+     * Comparator: fill level only (#122), 0 when empty, 1-15 by stored OP (15 = full), like a container. A running skip
+     * no longer reads as 15: the screen, the status box and Jade show it.
+     */
+    public static int comparator(long stored, long max) {
         if (max <= 0 || stored <= 0) return 0;
-        return (int) Math.min(14, stored * 14 / max);
+        if (stored >= max) return 15;
+        return 1 + (int) Math.min(13, stored * 14 / max);
     }
 
     /** "06:30" from a clock value (tick 0 = 06:00). */

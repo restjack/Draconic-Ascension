@@ -153,6 +153,36 @@ class RedstoneControlTest {
     void badTablesAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> new RedstoneControl(WITH_SIGNAL, ALWAYS_ON));
         assertThrows(IllegalArgumentException.class, () -> new RedstoneControl(ALWAYS_ON, ALWAYS_ON));
+        assertThrows(IllegalArgumentException.class, () -> new RedstoneControl());
+        RedstoneControl.Extra a = new RedstoneControl.Extra("a", "k.a", null);
+        assertThrows(IllegalArgumentException.class, () -> RedstoneControl.withOwn(PULSE, a), "code 0: Always on or the block's own");
+        assertThrows(IllegalArgumentException.class, () -> RedstoneControl.withOwn(a, new RedstoneControl.Extra("a", "k.b", null)));
+    }
+
+    /** #122: a block adds its own modes; shared and own mix, saved ints keep their place, the cycle is predictable. */
+    @Test
+    void blocksAddTheirOwnModes() {
+        RedstoneControl.Extra off = new RedstoneControl.Extra("off", "k.off", "k.off.info"),
+                strength = new RedstoneControl.Extra("strength", "k.strength", null);
+        RedstoneControl c = RedstoneControl.withOwn(off, PULSE, strength, WITH_SIGNAL);
+        assertEquals(4, c.size());
+        assertEquals(off, c.choice(0));
+        assertNull(c.mode(0), "an own mode is not a shared Mode");
+        assertEquals(PULSE, c.mode(1));
+        assertEquals(2, c.code(strength));
+        assertEquals(-1, c.code(ALWAYS_OFF));
+        // shown: the default first, then shared in the shared order, then the block's own
+        assertEquals(List.of(off, WITH_SIGNAL, PULSE, strength), c.choices());
+        assertEquals(List.of(WITH_SIGNAL, PULSE), c.modes());
+        assertEquals(3, c.step(0, 1));
+        assertEquals(2, c.step(0, -1));
+        assertFalse(c.runs(0, true) || c.runs(2, true), "the block acts on its own modes itself");
+        assertTrue(c.runs(3, true));
+        assertEquals(0, c.load(7));
+        assertNull(strength.sprite());
+        // the old tables did not change
+        assertEquals(List.of(ALWAYS_ON, WITH_SIGNAL, WITHOUT_SIGNAL, ALWAYS_OFF), S.modes());
+        assertTrue(S.isDefault(0) && !S.isDefault(1));
     }
 
     @Test

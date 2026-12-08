@@ -1,6 +1,6 @@
 package dev.restjack.draconicascension.compat;
 
-import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.celestial.CelestialBlock;
 import dev.restjack.draconicascension.celestial.CelestialLogic;
@@ -77,10 +77,9 @@ final class DAJadeCelestial {
                 tooltip.add(Component.translatable("jade.draconicascension.celestial.speed", CelestialLogic.RATE_LABELS[CelestialLogic.rateIndex(t.getIntOr("speed", 3))] + "x",
                         state(t.getIntOr("ss", 0))).withStyle(ChatFormatting.GRAY));
             }
-            int rs = CelestialLogic.clamp(t.getIntOr("rs", 0), 0, 3);
-            if (rs != CelestialLogic.RS_OFF)
-                // its triggers are not redstone control (#98), but the line reads the same: "Redstone: Pulse"
-                tooltip.add(Component.translatable(RedstoneControl.LINE, Component.translatable(S + "rs." + CelestialLogic.RS_KEYS[rs])).withStyle(ChatFormatting.GRAY));
+            // the shared redstone control with the block's own modes (#98, #122): "Redstone: Strength", hidden when Off
+            Component rs = RedstoneButton.jadeLine(CelestialLogic.RS, t.getIntOr("rs", 0));
+            if (rs != null) tooltip.add(rs);
             String owner = t.getStringOr("owner", "");
             if (!owner.isEmpty()) tooltip.add(JadeLines.owner(owner).withStyle(ChatFormatting.DARK_GRAY));
         }
