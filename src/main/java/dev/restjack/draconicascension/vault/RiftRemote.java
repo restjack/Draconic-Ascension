@@ -130,7 +130,7 @@ public final class RiftRemote {
                 if (ch != null && open(p, ch, src)) return; // the vault screen replaces the list
             }
             case "rename" -> {
-                // Eli, 2026-12-06: a rename from the tablet or terminal names the channel itself, for everyone (the
+                // The owner, 2026-12-06: a rename from the tablet or terminal names the channel itself, for everyone (the
                 // vault's own name field does the same at the block). Same access rule: anyone who may use it.
                 VaultData index = VaultNetwork.index(p.level().getServer());
                 VaultData.Channel c = ch == null ? null : index.channel(ch);
@@ -204,7 +204,7 @@ public final class RiftRemote {
     }
 
     /**
-     * Right-click the tablet (Eli, 2026-12-05): reopen the vault it opened last. Sneaking, with none opened yet, or
+     * Right-click the tablet (the owner, 2026-12-05): reopen the vault it opened last. Sneaking, with none opened yet, or
      * when that open is refused (the refusal shows), the list instead.
      */
     static void rightClick(ServerPlayer p, ItemStack stack, int tier, boolean sneak) {

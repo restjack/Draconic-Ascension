@@ -131,7 +131,7 @@ class VaultLogicTest {
         assertFalse(VaultLogic.mayTakeOver(Scope.PERSONAL, true, false, false));
     }
 
-    /** Rule A (Eli, 2026-12-03): scope, name and colours change only when the screen was opened at the vault. */
+    /** Rule A (the owner, 2026-12-03): scope, name and colours change only when the screen was opened at the vault. */
     @Test
     void ruleAChangesOnlyAtTheVault() {
         for (Change c : Change.values()) {

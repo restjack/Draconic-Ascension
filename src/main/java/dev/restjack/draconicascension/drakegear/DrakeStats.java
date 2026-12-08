@@ -15,7 +15,7 @@ public final class DrakeStats {
     /** Module grid of every Drake piece: 2 x 2, Draconium-tier modules only (a module can't go in a lower-tier host). */
     public static final int GRID = 2;
 
-    // Defaults (Eli 2026-11-29). For comparison, Netherite / Wyvern are in the comments.
+    // Defaults (owner 2026-11-29). For comparison, Netherite / Wyvern are in the comments.
     /** Pickaxe mining speed (Netherite 9, Wyvern 15). */
     public static final double PICKAXE_SPEED = 11.0;
     /** Pickaxe attack damage (Netherite 6, Wyvern 6.25). */

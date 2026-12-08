@@ -14,7 +14,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Jade lines stay on one short row (Eli: the vault's side line ran across the whole top of a 1440p screen). */
+/** Jade lines stay on one short row (the owner: the vault's side line ran across the whole top of a 1440p screen). */
 class JadeTextTest {
     private static JsonObject lang;
 

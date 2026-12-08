@@ -20,7 +20,7 @@ import java.util.Optional;
 
 /**
  * The Compacting card (job 19, run 2g): every few seconds, 9 ingots or gems in the channel become a block. Only items in
- * {@code #c:ingots} or {@code #c:gems} whose block crafts back into 9 of them (Eli, 2026-12-05), so wheat never turns
+ * {@code #c:ingots} or {@code #c:gems} whose block crafts back into 9 of them (the owner, 2026-12-05), so wheat never turns
  * into hay. Plain items only (no components). Pinned slots are left alone, like pipes. All or nothing per item: if the
  * blocks don't fit, nothing changes.
  */

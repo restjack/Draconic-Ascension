@@ -85,7 +85,7 @@ class VaultCardsTest {
         assertFalse(VaultCards.freeCard(VaultKey.Scope.TEAM, true, true), "it already has a stack card");
     }
 
-    /** Card clash on an upgrade (Eli, 2026-12-05): the stronger stack card stays, the extras go to the player. */
+    /** Card clash on an upgrade (the owner, 2026-12-05): the stronger stack card stays, the extras go to the player. */
     @Test
     void mergeKeepsTheStrongerStackCard() {
         var m = VaultCards.merge(List.of(W, VOID), Arrays.asList(D, null, null), 3, c -> c);

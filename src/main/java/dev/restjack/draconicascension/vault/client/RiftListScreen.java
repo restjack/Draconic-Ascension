@@ -39,7 +39,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 import static dev.restjack.draconicascension.vault.RiftListLayout.*;
 
 /**
- * The Rift Tablet's and Rift Terminal's channel list, design A "Compact list" (Eli, 2026-12-05; issue #1; spec
+ * The Rift Tablet's and Rift Terminal's channel list, design A "Compact list" (the owner, 2026-12-05; issue #1; spec
  * {@code docs/mockups/rift-remote-A.html}): a 314 x 231 dark window with a gold (tablet) or blue (terminal) frame; the
  * title and pair count, the charge or power bar with its numbers, the open cost on its own line under it; a search
  * field, a sort menu and a reverse button; All / Public / Team / Personal chips with counts; Pinned / Recent /
@@ -57,7 +57,7 @@ public final class RiftListScreen implements GuiProvider {
     static final int ROW_BG = 0x0AFFFFFF, ROW_HI = 0x1AFFFFFF, BAD = 0xFFFF6A5C, OP = 0xFF3FA8E0, LOST = 0xFFFF9A5C, GOLD = 0xFFFFCF4A;
     static final int[] TC = {0xFF8D84A6, 0xFF9B59FF, 0xFFF2B632, 0xFFE0303A}, TC2 = {0xFFC4BCDC, 0xFFC9A2FF, 0xFFFFE08A, 0xFFFF7A5C};
 
-    /** The visibility filter and the sort (Eli, 2026-12-05): kept while the game runs. */
+    /** The visibility filter and the sort (the owner, 2026-12-05): kept while the game runs. */
     static String filter = "all", sort = "name";
     static boolean reverse;
 

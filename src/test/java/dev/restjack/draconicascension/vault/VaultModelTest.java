@@ -34,7 +34,7 @@ class VaultModelTest {
     }
 
     /**
-     * Run 2g (Eli, 2026-12-05): a slot holds one stack without a card; the stack cards give 4 / 16 / 64 / 1,024 stacks.
+     * Run 2g (the owner, 2026-12-05): a slot holds one stack without a card; the stack cards give 4 / 16 / 64 / 1,024 stacks.
      * Reference: Chaotic + Chaotic Stack = 180 x 65,536 = 11,796,480 items, double 23,592,960; tools stay 1 a slot.
      */
     @Test

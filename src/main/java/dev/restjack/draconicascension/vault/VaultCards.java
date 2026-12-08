@@ -120,7 +120,7 @@ public final class VaultCards {
     public record Merge<T>(List<T> sockets, List<T> extras) {}
 
     /**
-     * Moving a lower tier's cards into the higher tier's channel (Eli, 2026-12-05): the higher channel's own cards stay
+     * Moving a lower tier's cards into the higher tier's channel (the owner, 2026-12-05): the higher channel's own cards stay
      * where they are; the stronger stack card of the two is kept (the other goes to the player); each other card goes
      * into the first free socket, unless one of its kind is there already or no socket is free (then to the player).
      * Nothing is ever dropped: every card ends up in {@code sockets} or {@code extras}.
@@ -169,7 +169,7 @@ public final class VaultCards {
     }
 
     /**
-     * Run 2g migration (Eli, 2026-12-05): a channel that is not Public and has a slot over what it holds without a card
+     * Run 2g migration (the owner, 2026-12-05): a channel that is not Public and has a slot over what it holds without a card
      * ({@code overCapacityWithoutCard}) gets a free stack card of its tier, so nothing it held before is over capacity.
      */
     public static boolean freeCard(VaultKey.Scope scope, boolean overCapacityWithoutCard, boolean hasStackCard) {

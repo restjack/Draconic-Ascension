@@ -9,7 +9,7 @@ Writes, under src/main/resources:
   data/minecraft/tags/item/{walls,fences,fence_gates,stairs,slabs}.json (entries added)
   assets/draconicascension/lang/en_us.json (names added)
 
-The textures are the designs Eli picked from docs/mockups/deco-*.html (2026-12-06), drawn by the same functions as
+The textures are the designs the owner picked from docs/mockups/deco-*.html (2026-12-06), drawn by the same functions as
 tools/make_deco_mockups.py: building set C, rune stone C, energy trim B, crystal light B (cluster), rift lamp B,
 crystal lantern C, crystal fence/gate/wall C, trophy pedestal C. All our own art.
 
@@ -373,7 +373,7 @@ def trim(t):
 
 # ---------------------------------------------------------------- crystal light shapes (round 3, 2026-12-06)
 # One crystal light per tier (and its inverted twin) with a `shape` block state property: 8 designs (A-H, from
-# docs/mockups/deco-lights-v2.html) and the 28 crystal forms (docs/mockups/deco-light-forms.html). Eli picked
+# docs/mockups/deco-lights-v2.html) and the 28 crystal forms (docs/mockups/deco-light-forms.html). The owner picked
 # "build them all", sneak + use to pick a shape; cube is the default. Keys must match deco/LightShapes.java.
 def light_shapes():
     import make_deco_lights_v2 as V

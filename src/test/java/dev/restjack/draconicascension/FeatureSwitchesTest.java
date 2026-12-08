@@ -45,7 +45,7 @@ class FeatureSwitchesTest {
             Map.entry("tablet", List.of("tablet")), Map.entry("drake_gear", List.of("drakeGear")),
             Map.entry("scythe", List.of("scythe")), Map.entry("rift_vault", List.of("riftVault")),
             Map.entry("deco", List.of("decorative")),
-            // a recipe fix, not a feature (Eli 2026-11-30)
+            // a recipe fix, not a feature (owner 2026-11-30)
             Map.entry("mysticalagriculture", List.of()));
 
     /** The guide pages (both formats) of the features that are off by default, and their keys; the first key is the page's own item. */

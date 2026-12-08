@@ -3,10 +3,10 @@
 Usage: python -I tools/make_deco_lights_v2.py
 Writes docs/mockups/deco-lights-v2.html and docs/mockups/deco-v2/*.png.
 
-Eli found the first crystal light rough in game although its mockup looked fine: the mockup was drawn freehand, the
+The owner found the first crystal light rough in game although its mockup looked fine: the mockup was drawn freehand, the
 game drew the model. Here every picture is rendered from Minecraft model elements (from/to, element rotation, explicit
 UVs on 16x16 textures, blockstate x/y rotation, vanilla face shading, block light levels), the same data the block's
-model JSON will hold once Eli picks one. All art is our own.
+model JSON will hold once the owner picks one. All art is our own.
 """
 import math
 import os

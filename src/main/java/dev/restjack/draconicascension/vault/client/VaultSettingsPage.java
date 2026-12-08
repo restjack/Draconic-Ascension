@@ -67,7 +67,7 @@ final class VaultSettingsPage {
         scroll = new GuiScrolling(frame);
         scroll.constrain(LEFT, relative(frame.get(LEFT), 0)).constrain(TOP, relative(frame.get(TOP), 0))
                 .constrain(RIGHT, relative(frame.get(RIGHT), -8)).constrain(BOTTOM, relative(frame.get(BOTTOM), 0));
-        // a thin bar (6 px, vanilla's list scroller width), not the 8 px one Eli found too thick
+        // a thin bar (6 px, vanilla's list scroller width), not the 8 px one the owner found too thick
         var bar = VaultScreen.TOOLKIT.vanillaScrollBar(frame, Axis.Y);
         bar.container().constrain(LEFT, relative(frame.get(RIGHT), -6)).constrain(TOP, relative(frame.get(TOP), 0))
                 .constrain(WIDTH, literal(6)).constrain(BOTTOM, relative(frame.get(BOTTOM), 0));
@@ -570,7 +570,7 @@ final class VaultSettingsPage {
                 double sx = x + 7 + i * 26;
                 boolean locked = pub || i >= c.sockets();
                 ItemStack card = c.card(i);
-                // vanilla style (Eli, 2026-12-05): an inset bevel; a slot this channel lacks gets a red bar
+                // vanilla style (the owner, 2026-12-05): an inset bevel; a slot this channel lacks gets a red bar
                 VaultSkin.plate(r, sx, y, 22, 22);
                 r.texRect(VaultSkin.slot(), sx + 2, y + 2, 18, 18);
                 if (locked && card.isEmpty()) for (int d = 3; d < 19; d++) r.rect(sx + d, y + 21 - d, 2, 1, 0xC0A03030);

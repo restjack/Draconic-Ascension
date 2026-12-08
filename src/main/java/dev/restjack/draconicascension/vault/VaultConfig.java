@@ -42,7 +42,7 @@ public final class VaultConfig {
     }
 
     /**
-     * The Push / Pull card's power (Eli, 2026-12-05, the Rift Magnet's numbers): upkeep per working vault while it moves
+     * The Push / Pull card's power (the owner, 2026-12-05, the Rift Magnet's numbers): upkeep per working vault while it moves
      * items, OP per item, items per side each round, ticks between rounds, and each vault's own OP store.
      */
     public record PushPull(long upkeep, long perItem, int perSide, int interval, long store) {

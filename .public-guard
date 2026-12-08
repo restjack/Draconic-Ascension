@@ -1,0 +1,15 @@
+# Words and patterns that must never appear in this public repo (one Java / grep -E regex per line).
+# Private notes (job briefs, task list, build-server guide, server details) live in the private notes repo.
+# Checked by PublicRepoTest (every build) and .githooks/pre-commit (staged lines; enable with
+# `git config core.hooksPath .githooks`).
+\bEli('s)?\b
+\bTower\b
+\bUnraid\b
+\bAMP\b
+\bNextcloud\b
+\b[Tt]ailscale\b
+\b10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\b
+\b192\.168\.[0-9]{1,3}\.[0-9]{1,3}\b
+\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b
+\b[A-Za-z]:[\\/](Users|Modding)\b
+@yahoo\.

@@ -1,4 +1,4 @@
-"""Crystal light, round 3: the 28 crystal forms from Eli's chart, each as a floating crystal on the IO mount.
+"""Crystal light, round 3: the 28 crystal forms from the owner's chart, each as a floating crystal on the IO mount.
 
 Usage: python -I tools/make_deco_light_forms.py
 Writes docs/mockups/deco-light-forms.html and docs/mockups/deco-forms/*.png.
@@ -181,7 +181,7 @@ game would load. Shown in Chaotic; open a form for all four tiers, lit and off, 
 """
     with open(os.path.join(DOCS, "deco-light-forms.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(html)
-    # overview sheets for Eli: all forms in each tier
+    # overview sheets for the owner: all forms in each tier
     for t in V.TIERS:
         cols, cell = 7, 220
         sheet = Image.new("RGB", (cols * cell, 4 * (cell + 24)), V.BG)

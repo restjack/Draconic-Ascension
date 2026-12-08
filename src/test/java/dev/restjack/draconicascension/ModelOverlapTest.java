@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * No block model has two faces that z-fight: in the same plane, facing the same way, overlapping, but not the very same
- * quad (the very same quad twice is an overlay, drawn in order, and doesn't flicker). Eli saw flicker on the crystal
+ * quad (the very same quad twice is an overlay, drawn in order, and doesn't flicker). The owner saw flicker on the crystal
  * lights (a box and its 45-degree twin share a top face) and the crystal fence gate. Same check as
  * tools/model_faces.py, which nudges such faces apart when it writes the decorative models.
  */

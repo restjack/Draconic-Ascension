@@ -38,7 +38,7 @@ import java.util.function.Consumer;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * The Rift Vault's look (job 19, run 2b), shared by the block renderer and the item renderer. Built to Eli's approved
+ * The Rift Vault's look (job 19, run 2b), shared by the block renderer and the item renderer. Built to the owner's approved
  * design (docs/jobs/19-vault-design.md, mockup docs/jobs/19-assets/rift-vault.html): vanilla's chest shape and UV
  * layout on a 64x64 texture per tier, a latch with the scope gem (none for Public, emerald for Team, sapphire for
  * Personal), three tinted full-bright inlays in the lid's front strip, and a tier-tinted rift swirl under the lid and
@@ -125,7 +125,7 @@ public final class VaultLook {
     }
 
     /**
-     * The lid grows 0.1 px on every side (Eli, 2026-12-05: a flickering stripe under the lid trim). Vanilla's chest shape
+     * The lid grows 0.1 px on every side (the owner, 2026-12-05: a flickering stripe under the lid trim). Vanilla's chest shape
      * has the lid (y 9-14 px) overlap the base (y 0-10) by 1 px with their side, front and back faces in the same planes,
      * so the lid's dark-gold bottom row and the base's dark top row fought. Now the lid always wins, as if it closes over
      * the base. 0.1 px (not 0.01) so the depth buffer still tells them apart at the far end of the render distance; the
@@ -164,7 +164,7 @@ public final class VaultLook {
 
     /**
      * One half of a double vault: base and lid 15 px wide toward the partner, the base's face against it left out (as
-     * vanilla's double chest), the latch as on a single vault (each half keeps its own latch and inlays, Eli 2026-12-05). UVs from
+     * vanilla's double chest), the latch as on a single vault (each half keeps its own latch and inlays, owner 2026-12-05). UVs from
      * the 128x64 double texture: the +x half in u 0-63, the -x half in u 64-127.
      */
     private static Parts half(boolean partnerPlusX) {

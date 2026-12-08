@@ -12,7 +12,7 @@ public final class ScytheMath {
 
     public static final String[] TIERS = {"drake", "wyvern", "draconic", "chaotic"};
 
-    /** Sweep arc per tier (Eli 2026-11-29): each about 1/3 wider than the one below. */
+    /** Sweep arc per tier (owner 2026-11-29): each about 1/3 wider than the one below. */
     public static final double[] ARC = {90, 120, 160, 213};
     /** Sweep radius per tier, in blocks: 3 at Drake, then x4/3 per tier like the arc. */
     public static final double[] RADIUS = {3.0, 4.0, 5.33, 7.11};

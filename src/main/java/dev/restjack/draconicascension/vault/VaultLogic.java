@@ -14,7 +14,7 @@ public final class VaultLogic {
     public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3, TIERS = 4;
     public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
     /**
-     * Default slots per tier (Eli, 2026-12-03). Run 2g: the tier sets slots and card slots; without a stack card a slot
+     * Default slots per tier (the owner, 2026-12-03). Run 2g: the tier sets slots and card slots; without a stack card a slot
      * holds one stack. The per-tier stack multiplier is gone (upgrade cards replace it, docs/jobs/19-run-2f-2g.md).
      */
     public static final int[] DEFAULT_SLOTS = {60, 90, 135, 180};
@@ -79,7 +79,7 @@ public final class VaultLogic {
     }
 
     /**
-     * A new vault's mode on every side (run 2f, Eli 2026-12-05): Both for Public; In for Team and Personal, so a hopper or
+     * A new vault's mode on every side (run 2f, owner 2026-12-05): Both for Public; In for Team and Personal, so a hopper or
      * pipe someone puts against it can feed it but never empty it until the owner sets a side to Out or Both.
      */
     public static int defaultMode(VaultKey.Scope scope) {
@@ -162,7 +162,7 @@ public final class VaultLogic {
     }
 
     /**
-     * Why a change is refused, or null when it is allowed. Rule A (Eli, 2026-12-03): every change needs the screen to
+     * Why a change is refused, or null when it is allowed. Rule A (the owner, 2026-12-03): every change needs the screen to
      * have been opened at the vault itself (a remote screen, the Rift Tablet's, only views and moves items); the server
      * sets that flag, never the client. Then the player needs access to the channel; scope needs the vault's owner
      * (or an op).
@@ -229,7 +229,7 @@ public final class VaultLogic {
     // ------------------------------------------------------------------ the screen's own settings (run 2f, VaultClientConfig)
 
     /**
-     * The status line and the pop-up hints after a change, {status line, pop-ups}: one of them always shows (Eli,
+     * The status line and the pop-up hints after a change, {status line, pop-ups}: one of them always shows (the owner,
      * 2026-12-05), so turning both off brings the pop-ups back.
      */
     public static boolean[] messageSwitches(boolean status, boolean popups) {

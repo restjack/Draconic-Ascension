@@ -799,7 +799,7 @@ ITEM_DIR = "src/main/resources/assets/draconicascension/textures/item"
 
 
 def main_2g(out):
-    # card sockets and the tray use the vanilla slot sprite (compact vanilla look, Eli 2026-12-05): no textures of their own
+    # card sockets and the tray use the vanilla slot sprite (compact vanilla look, owner 2026-12-05): no textures of their own
     parts = {"iso_double": iso_double(), "iso_double_edge": iso_double(edge=True)}
     for name, art in POWER_ICONS.items():
         parts["icon_" + name] = icon(art)

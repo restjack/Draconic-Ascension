@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * A Rift Vault channel's key: scope plus 3 colours plus tier (job 19; the tier since run 2g, Eli 2026-12-05: each tier
+ * A Rift Vault channel's key: scope plus 3 colours plus tier (job 19; the tier since run 2g, owner 2026-12-05: each tier
  * is its own channel, so Red/Red/Blue Drake and Red/Red/Blue Wyvern are different stores). Public keys have no owner;
  * Team keys carry the team id and Personal keys the player's UUID, so every player and team has the whole colour space.
  * The channel's name is a label on the channel, not part of the key: renaming never moves items. Plain Java, so it can

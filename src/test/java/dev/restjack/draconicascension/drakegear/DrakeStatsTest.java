@@ -37,7 +37,7 @@ class DrakeStatsTest {
         // sword: Netherite 8 / 1.6
         assertTrue(8 < SWORD_DAMAGE && SWORD_DAMAGE < WYVERN_DAMAGE * M_SWORD_DMG);
         assertTrue(1.6 < SWORD_SWING && SWORD_SWING < WYVERN_SWING * M_SWORD_SWING);
-        // decided numbers (Eli 2026-11-29)
+        // decided numbers (owner 2026-11-29)
         assertEquals(6.25, WYVERN_DAMAGE * M_PICK_DMG, 1e-9);
         assertEquals(8.75, WYVERN_DAMAGE * M_SWORD_DMG, 1e-9);
         assertEquals(2.0, WYVERN_SWING * M_SWORD_SWING, 1e-9);

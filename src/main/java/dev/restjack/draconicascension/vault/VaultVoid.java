@@ -12,7 +12,7 @@ import java.util.Objects;
  * The list: 9 items (by id) plus tag and mod chips ({@code #c:armors}, {@code @minecraft}); quick picks "Anything that
  * doesn't stack" and "Damaged items" (off by default); "Keep enchanted items" (on by default) wins over everything.
  * The setup lives on the card item, so it travels with the card. The "Recently destroyed" tray (last 9, kept 5 minutes)
- * and "Destroyed today" are in memory only; "today" ends at real midnight, server time (Eli, 2026-12-05).
+ * and "Destroyed today" are in memory only; "today" ends at real midnight, server time (the owner, 2026-12-05).
  */
 public final class VaultVoid {
     private VaultVoid() {}

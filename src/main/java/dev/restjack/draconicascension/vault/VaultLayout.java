@@ -4,7 +4,7 @@ package dev.restjack.draconicascension.vault;
  * The Rift Vault screen's layout in GUI pixels, kept pure so it can be unit-tested (run 2e, redone in run 2f). The
  * screen reads every position from a {@link Layout}; nothing here touches Minecraft.
  * <p>
- * Compact vanilla layout (Eli, 2026-12-05), Sophisticated Storage style:
+ * Compact vanilla layout (the owner, 2026-12-05), Sophisticated Storage style:
  * <ul>
  *     <li>Header, one line: the title (channel name or tier); the search field on the right while it is open. The
  *     scope, colours and fill bar live on the settings page.</li>

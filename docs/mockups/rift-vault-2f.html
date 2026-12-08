@@ -432,7 +432,7 @@ function settingsPage(cols, rows) {
    <div class="card"><h3>CHANNEL</h3>
      <div class="row"><span class="k">Name</span><input class="txt" id="nm" placeholder="Name this channel" value="${S.name}"><button class="pill acc" id="setnm">Set</button></div>
      <div class="row" style="margin-bottom:calc(var(--u)*9)"><span class="k">Colours</span>${S.cols.map((c,i)=>`<div class="swatch" data-c="${i}" style="background:${DYES[c][1]}"><span>${DYES[c][0]}</span></div>`).join("")}</div>
-     <div class="row"><span class="k">Scope</span><span class="seg">${["Public","Team","Personal"].map((s,i)=>`<button data-scope="${i}" class="${S.scope===i?"on":""}">${s}</button>`).join("")}</span><span class="owner">${["Anyone","Team: Dragonforge","Owner: Eli"][S.scope]}</span></div>
+     <div class="row"><span class="k">Scope</span><span class="seg">${["Public","Team","Personal"].map((s,i)=>`<button data-scope="${i}" class="${S.scope===i?"on":""}">${s}</button>`).join("")}</span><span class="owner">${["Anyone","Team: Dragonforge","Owner: Alex"][S.scope]}</span></div>
      <div class="hint">Colours and scope move this vault to another channel. Items never move.</div></div>
    <div class="card"><h3>SCREEN</h3><div class="toggles" style="grid-template-columns:1fr">
      ${[["craft","Crafting grid (3x3)"],["mem","Slot memory"],["status","Status line"],["toasts","Pop-up hints"],["light","Light theme"]]

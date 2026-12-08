@@ -312,7 +312,7 @@ public final class PedestalLogic {
     }
 
     /**
-     * M1 (Eli, 2026-12-04): whose rights the claim and ward check at the landing uses. A walker the pedestal lets in
+     * M1 (the owner, 2026-12-04): whose rights the claim and ward check at the landing uses. A walker the pedestal lets in
      * (both pedestals for a return portal) is checked with the pedestal owner's rights, so a friend on the access list
      * may walk into the owner's claimed base; anyone else (and an unowned pedestal) is checked as themselves.
      */

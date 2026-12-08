@@ -401,7 +401,7 @@ It replaces the first pass: icons recoloured from Draconic's Wyvern icons, and n
 The same shapes in three colour schemes. Draconic's 3D models (held in hand and worn) read the 32x32 skins; the
 gem, trace and blade edge are drawn by Draconic's shaders, so only the metal, grip and trim parts are painted.</p>
 {"".join(cards)}
-<p>Picked: option A (Tower, 2026-12-05, needs Eli review). Change the pick in the script's OPTIONS and run it again.</p>
+<p>Picked: option A (build server, 2026-12-05, needs the owner review). Change the pick in the script's OPTIONS and run it again.</p>
 </main></body></html>
 """
     os.makedirs(os.path.dirname(MOCKUP), exist_ok=True)

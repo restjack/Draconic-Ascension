@@ -24,7 +24,7 @@ import java.util.function.Consumer;
  * the old one's settings. Run 2g: each tier is its own channel, so the vault joins the same colours on the new tier and
  * the channel's items and cards move up with it, after a confirm when there is anything to move
  * ({@link VaultNetwork#requestUpgrade}); if they don't fit, nothing happens. A double vault upgrades both halves and
- * costs 2 kits, one per half (Eli, 2026-12-05).
+ * costs 2 kits, one per half (the owner, 2026-12-05).
  */
 public class VaultKitItem extends Item {
     private final int tier;

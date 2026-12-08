@@ -47,7 +47,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * and fence gates, Rift rune stone, energy trim, crystal lights and Rift lamps (each also inverted), crystal lanterns and a trophy pedestal.
  * <p>
  * Every model, texture, loot table, recipe, tag and name comes from tools/make_deco_blocks.py; the ids here and there
- * must match ({@code DecoFilesTest}). Eli picked the looks from docs/mockups/deco-*.html (2026-12-06).
+ * must match ({@code DecoFilesTest}). The owner picked the looks from docs/mockups/deco-*.html (2026-12-06).
  */
 public final class Deco {
     private Deco() {}

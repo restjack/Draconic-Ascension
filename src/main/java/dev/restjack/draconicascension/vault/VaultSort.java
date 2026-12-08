@@ -7,7 +7,7 @@ import java.util.function.Function;
 
 /**
  * The vault's sort orders (run 2f): right-click the sort button to pick one; the button's badge shows it. Name sort
- * uses the server's names, so on a server it follows English (Eli, 2026-12-05). Each player's choice is remembered on
+ * uses the server's names, so on a server it follows English (the owner, 2026-12-05). Each player's choice is remembered on
  * their own computer ({@link VaultClientConfig}) and sent with each sort. No Minecraft types.
  */
 public final class VaultSort {

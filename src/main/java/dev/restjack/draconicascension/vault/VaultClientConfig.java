@@ -12,7 +12,7 @@ import java.util.List;
  * Run 2f: the "Screen" card of the settings page (crafting grid, slot memory, channel name in title, who's viewing,
  * status line, pop-up hints), the sort order, the last 5 searches and the locked player slots. Run 2e's
  * {@code showInfo} is gone with the info panel. The light theme is Brandon's Core's global theme, not stored here.
- * Turning the status line or the pop-ups off turns the other on (Eli, 2026-12-05: a click always answers somewhere).
+ * Turning the status line or the pop-ups off turns the other on (the owner, 2026-12-05: a click always answers somewhere).
  */
 public final class VaultClientConfig {
     private VaultClientConfig() {}

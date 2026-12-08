@@ -61,7 +61,7 @@ public class VaultBlock extends EntityBlockBCore {
     }
 
     /**
-     * Run 2g, double vaults (Eli, 2026-12-05): placed beside a single vault of the same tier, facing the same way, whose
+     * Run 2g, double vaults (the owner, 2026-12-05): placed beside a single vault of the same tier, facing the same way, whose
      * key (scope, owner, colours, tier) is the key the new vault will have, the two join into one wide vault. Sneaking
      * never joins.
      */

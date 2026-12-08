@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuse commits that add private words or addresses to this public repo (list: .public-guard).
+patterns=$(mktemp)
+grep -v '^#' .public-guard | grep -v '^$' > "$patterns"
+hits=$(git diff --cached -U0 --no-color -- . ':!.public-guard' | grep '^+' | grep -v '^+++' | grep -n -E -f "$patterns")
+rm -f "$patterns"
+if [ -n "$hits" ]; then
+  echo "pre-commit: private words or addresses in staged lines (see .public-guard):" >&2
+  echo "$hits" >&2
+  exit 1
+fi

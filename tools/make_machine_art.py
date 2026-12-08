@@ -2,7 +2,7 @@
 
 Usage: python -I tools/make_machine_art.py            (writes the shipped Option A assets)
        python -I tools/make_machine_art.py --mockups  (also redraws the mockup sheets)
-Eli picked Option A for all three blocks (2026-12-06). The shipped assets: textures/block/{generator,grinder,celestial}/,
+The owner picked Option A for all three blocks (2026-12-06). The shipped assets: textures/block/{generator,grinder,celestial}/,
 models/block/{generator,grinder,celestial}/<tier>[_on].json, blockstates and item definitions, and the grinder's sword
 textures (textures/block/grinder/sword_<tier>.png, drawn on by GrinderRenderer).
 Mockup sheets: docs/mockups/art-machines/<block>.png (two options per block, every tier, idle and active) and overview.png.

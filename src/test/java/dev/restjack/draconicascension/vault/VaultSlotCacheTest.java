@@ -189,7 +189,7 @@ class VaultSlotCacheTest {
     }
 
     /**
-     * Eli's decision (2026-12-05): a right-click with a bundle on the cursor over a filled vault slot takes nothing. The
+     * The owner's decision (2026-12-05): a right-click with a bundle on the cursor over a filled vault slot takes nothing. The
      * slot's item, the bundle's contents and the totals stay as they were; nothing is given back.
      */
     @Test

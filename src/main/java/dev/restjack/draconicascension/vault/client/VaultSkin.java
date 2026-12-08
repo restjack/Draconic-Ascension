@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.resources.Identifier;
 
 /**
- * The Rift Vault screen's skin: the vanilla look (Eli, 2026-12-05: "the same as the normal game"). Drawn from
+ * The Rift Vault screen's skin: the vanilla look (the owner, 2026-12-05: "the same as the normal game"). Drawn from
  * Minecraft's own textures at run time (the chest background's frame, the slot, button and text field sprites), so
  * nothing of Mojang's is copied into DA and a resource pack that restyles the vanilla chest restyles the vault too.
  * The tier shows in the title line and the fill bar. Small parts (icons, pin stripes, pop-ups, the side drawing) are

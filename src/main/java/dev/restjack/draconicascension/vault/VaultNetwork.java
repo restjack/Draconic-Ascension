@@ -119,7 +119,7 @@ public final class VaultNetwork {
     }
 
     /**
-     * Run 2g migration (Eli, 2026-12-05): a channel from before the cards that is not Public and has a slot over one
+     * Run 2g migration (the owner, 2026-12-05): a channel from before the cards that is not Public and has a slot over one
      * stack gets a free stack card of its tier in its first socket, so nothing it held is over capacity. Once per channel.
      */
     private static void freeCard(VaultData.Channel ch, VaultStorage st) {
@@ -368,7 +368,7 @@ public final class VaultNetwork {
     /**
      * One row of the settings page's "Vaults on this channel": the vault's anvil name ("" when it has none or is not
      * loaded), dimension and position. On a Public channel the position of a vault the viewer doesn't own is hidden
-     * ({@code hasPos} false): a stranger's base is not shown to everyone (Eli, 2026-12-05).
+     * ({@code hasPos} false): a stranger's base is not shown to everyone (the owner, 2026-12-05).
      */
     public record VaultEntry(String member, String name, String dimension, boolean hasPos, int x, int y, int z, boolean loaded) {
         void write(net.minecraft.network.RegistryFriendlyByteBuf b) {

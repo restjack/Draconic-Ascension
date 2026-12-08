@@ -3,7 +3,7 @@
 
 Usage: python -I tools/make_fusion_conductor_mockups.py          (mockup sheets)
        python -I tools/make_fusion_conductor_mockups.py ship     (the picked set into the assets)
-Eli picked set 6, Runes, in game (2026-12); the other nine stay as mockups only.
+The owner picked set 6, Runes, in game (2026-12); the other nine stay as mockups only.
 Writes docs/mockups/art-chaos/fusion/<n>_<name>.png and overview.png.
 The sheets are mockups; only "ship" writes assets. Every texture is drawn here from scratch; no DE, Brandon's Core or vanilla file is read.
 

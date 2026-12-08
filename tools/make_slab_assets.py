@@ -16,7 +16,10 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "..", "src", "main", "resources", "assets", "draconicascension")
-DE_SIDE = r"E:\Modding\Draconic-Evolution\src\main\resources\assets\draconicevolution\textures\block\core_monitor\core_monitor_side.png"
+# DE checkout beside this repo (override with DE_DIR); the texture is read locally, never copied into this repo.
+DE_DIR = os.environ.get("DE_DIR", os.path.join(HERE, "..", "..", "Draconic-Evolution"))
+DE_SIDE = os.path.join(DE_DIR, "src", "main", "resources", "assets", "draconicevolution", "textures", "block",
+                       "core_monitor", "core_monitor_side.png")
 
 PURPLE = (0x88, 0x00, 0xFF)
 # DE tier colours: Draconium silver, Wyvern purple, Draconic orange, Chaotic red

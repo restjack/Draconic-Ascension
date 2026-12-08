@@ -253,7 +253,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
                 Block.UPDATE_ALL);
     }
 
-    /** One set of side settings for the whole double (Eli, 2026-12-05): each half keeps a copy; a change copies it over. */
+    /** One set of side settings for the whole double (the owner, 2026-12-05): each half keeps a copy; a change copies it over. */
     private void copyToPartner() {
         VaultTile p = partner();
         if (p == null) return;

@@ -8,7 +8,7 @@ import java.util.UUID;
  * The Push / Pull card's rules (job 19, run 2g), no Minecraft types. Out sides push into the block next to them, In
  * sides pull (Both does both); "Here only" (the default: the vault where it was set up) or "Every vault" on the channel.
  * It needs power: each working vault has its own OP store, filled by a cable or from a Rift channel chosen on the card
- * (Eli, 2026-12-05). The numbers are the Rift Magnet's (config): 256 OP/t for each vault while it moves items plus
+ * (the owner, 2026-12-05). The numbers are the Rift Magnet's (config): 256 OP/t for each vault while it moves items plus
  * 200 OP per item, 64 items per side every 10 ticks. Without power it stops and waits.
  */
 public final class VaultPushPull {

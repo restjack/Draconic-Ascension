@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Every vault tier has its blockstate, item definition, loot table (copying the vault's key) and recipe; the guide
  * pages show every tier in both formats and the Patchouli fusion pages match the recipes; the recipes' OP and tech
- * level follow the decided table (Eli, 2026-12-03: in line with DA's other tier fusion recipes).
+ * level follow the decided table (the owner, 2026-12-03: in line with DA's other tier fusion recipes).
  */
 class VaultFilesTest {
     private static final String R = "data/draconicascension/recipe/rift_vault/";
@@ -99,7 +99,7 @@ class VaultFilesTest {
             k.add(0, kit.get("catalyst").getAsString());
             assertEquals(up, k, n + " kit = the upgrade's ingredients");
         }
-        assertTrue(OP[3] < 1_024_000_000L, "Chaotic is not the 1,024M of the big machines (Eli, 2026-12-03)");
+        assertTrue(OP[3] < 1_024_000_000L, "Chaotic is not the 1,024M of the big machines (the owner, 2026-12-03)");
     }
 
     @Test
