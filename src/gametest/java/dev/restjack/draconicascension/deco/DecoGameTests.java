@@ -1,6 +1,16 @@
 package dev.restjack.draconicascension.deco;
 
+import com.mojang.authlib.GameProfile;
 import dev.restjack.draconicascension.DAGameTests;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -12,6 +22,7 @@ import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
+import java.util.UUID;
 
 /** Decorative blocks (issue #67): the four that do something. */
 public final class DecoGameTests {
@@ -24,7 +35,9 @@ public final class DecoGameTests {
                 new DAGameTests.Test("deco_inverted_light_and_lamp", DAGameTests.AIR_5x4x5, 40, DecoGameTests::inverted),
                 new DAGameTests.Test("deco_crystal_light_shape_kept", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lightShape),
                 new DAGameTests.Test("deco_energy_trim_joins", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimJoins),
-                new DAGameTests.Test("deco_trophy_pedestal_holds_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestal));
+                new DAGameTests.Test("deco_trophy_pedestal_holds_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestal),
+                new DAGameTests.Test("deco_trophy_pedestal_old_save_claimed", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestalOldSave),
+                new DAGameTests.Test("deco_trophy_pedestal_placer_owns", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestalPlacerOwns));
     }
 
     /** A crystal light glows at 14 and goes dark (0) while a redstone block is next to it. */
@@ -115,5 +128,84 @@ public final class DecoGameTests {
         helper.assertTrue(tile.item().is(Items.DIAMOND_SWORD), "holds the sword");
         helper.destroyBlock(pos);
         helper.succeedWhen(() -> helper.assertItemEntityPresent(Items.DIAMOND_SWORD));
+    }
+
+    // ------------------------------------------------------------------ #127 owner lock and spin toggle
+
+    static FakePlayer fake(GameTestHelper helper, String role) {
+        UUID id = UUID.randomUUID();
+        return new FakePlayer(helper.getLevel(), new GameProfile(id, "da-" + role + "-" + id.toString().substring(0, 6)));
+    }
+
+    /** A right-click on the pedestal the way the server does it: with the item, then (if passed on) with the empty hand. */
+    static void click(GameTestHelper helper, FakePlayer p, BlockPos pos, boolean sneak) {
+        BlockPos abs = helper.absolutePos(pos);
+        p.setShiftKeyDown(sneak);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false);
+        var state = helper.getLevel().getBlockState(abs);
+        ItemStack held = p.getMainHandItem();
+        boolean suppressed = sneak && !held.isEmpty(); // vanilla: sneaking with an item uses the item, not the block
+        if (!suppressed && !state.useItemOn(held, helper.getLevel(), p, InteractionHand.MAIN_HAND, hit).consumesAction())
+            state.useWithoutItem(helper.getLevel(), p, hit);
+        p.setShiftKeyDown(false);
+    }
+
+    /**
+     * A pedestal saved before #127 (only its item, no owner, no spin key) loads with its item, spinning and unowned.
+     * The first player to take claims it; after that a stranger can't take, put or toggle, the owner can.
+     */
+    static void pedestalOldSave(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        helper.setBlock(pos, Deco.PEDESTALS.get(1).get());
+        TrophyPedestalTile tile = helper.getBlockEntity(pos, TrophyPedestalTile.class);
+        var regs = helper.getLevel().registryAccess();
+        CompoundTag old = new CompoundTag();
+        old.store("item", ItemStack.CODEC, RegistryOps.create(NbtOps.INSTANCE, regs), new ItemStack(Items.DRAGON_EGG));
+        tile.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, regs, old));
+        helper.assertTrue(tile.item().is(Items.DRAGON_EGG), "the old pedestal keeps its item");
+        helper.assertTrue(tile.spins(), "an old pedestal spins");
+        helper.assertTrue(tile.accessOwner() == null, "an old pedestal has no owner");
+
+        FakePlayer first = fake(helper, "first"), stranger = fake(helper, "stranger");
+        click(helper, first, pos, false);
+        helper.assertTrue(tile.item().isEmpty(), "the first player took the item");
+        helper.assertTrue(first.getInventory().contains(new ItemStack(Items.DRAGON_EGG)), "into their inventory");
+        helper.assertValueEqual(tile.accessOwner(), first.getUUID(), "the first taker claimed it");
+
+        first.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND, 2));
+        click(helper, first, pos, false);
+        helper.assertTrue(tile.item().is(Items.DIAMOND) && tile.item().getCount() == 1, "the owner put one diamond on");
+
+        click(helper, stranger, pos, false);
+        helper.assertTrue(tile.item().is(Items.DIAMOND), "a stranger can't take it");
+        helper.assertTrue(!stranger.getInventory().contains(new ItemStack(Items.DIAMOND)), "the stranger got nothing");
+        click(helper, stranger, pos, true);
+        helper.assertTrue(tile.spins(), "a stranger can't stop the spin");
+
+        first.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); // the toggle needs an empty hand
+        click(helper, first, pos, true);
+        helper.assertTrue(!tile.spins(), "the owner's sneak + right-click stops the spin");
+        CompoundTag saved = tile.saveCustomOnly(regs);
+        helper.assertTrue(!saved.getBooleanOr("spin", true), "spin off is saved");
+        helper.assertTrue(saved.getStringOr("owner", "").equals(first.getUUID().toString()), "the owner is saved");
+        click(helper, first, pos, true);
+        helper.assertTrue(tile.spins(), "and on again");
+        helper.succeed();
+    }
+
+    /** A pedestal placed by a player is theirs: a stranger with an item can't put it on the empty pedestal. */
+    static void pedestalPlacerOwns(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        FakePlayer owner = fake(helper, "owner"), stranger = fake(helper, "stranger");
+        ItemStack stack = new ItemStack(Deco.PEDESTALS.get(0).get());
+        owner.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        helper.placeAt(owner, stack, pos.below(), Direction.UP);
+        TrophyPedestalTile tile = helper.getBlockEntity(pos, TrophyPedestalTile.class);
+        helper.assertValueEqual(tile.accessOwner(), owner.getUUID(), "the placer owns it");
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD));
+        click(helper, stranger, pos, false);
+        helper.assertTrue(tile.item().isEmpty(), "a stranger can't put an item on");
+        helper.assertTrue(stranger.getMainHandItem().is(Items.EMERALD), "and keeps it");
+        helper.succeed();
     }
 }

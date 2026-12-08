@@ -49,4 +49,4 @@ The tier part of every recipe:
 
 ## Trophy Pedestal
 
-Recipe: the tier part over Chiseled Stone over 3 Polished Stone Slabs. Shows one item floating over its top: use it with an item to put one in, with an empty hand to take it back. Breaking it drops the item. A comparator reads 15 while it holds something. Light 7.
+Recipe: the tier part over Chiseled Stone over 3 Polished Stone Slabs. Shows one item floating over its top: right-click with an item to put one in, with an empty hand to take it back. Sneak + right-click with an empty hand turns spinning on or off. Four colour versions that work the same. The player who places it owns it: only the owner, their team or an operator can put, take or turn spinning on or off (anyone can look); a pedestal from before this belongs to the first player who puts or takes an item. Breaking it drops the item. A comparator reads 15 while it holds something. Light 7.

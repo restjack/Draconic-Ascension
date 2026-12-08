@@ -43,7 +43,8 @@ public final class TeamGameTests {
     /** Every owned DA block with an item of its own (the Compact Core and the Core Monitor get their owner differently). */
     static final List<String> OWNED = List.of("drake_ward_crystal", "drake_field_crystal", "drake_solar_crystal", "drake_rift_crystal",
             "rift_meter", "drake_rift_charger", "drake_dislocator_pedestal", "wyvern_celestial_manipulator", "wyvern_mob_grinder",
-            "drake_compact_generator", "drake_sensor", "wyvern_rift_magnet", "crystal_catalyst", "fusion_conductor");
+            "drake_compact_generator", "drake_sensor", "wyvern_rift_magnet", "crystal_catalyst", "fusion_conductor",
+            "drake_trophy_pedestal"); // #127
 
     public static List<DAGameTests.Test> tests() {
         List<DAGameTests.Test> list = new ArrayList<>();

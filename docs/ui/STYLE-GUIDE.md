@@ -321,7 +321,7 @@ did not change). Code: `SavedSettings` in the `ui` package (the line, and the pa
 | Fusion Conductor | yes, since #106 | power injectors, auto-craft, push output, redstone, recipe lock (Brandon's Core way, with its OP) |
 | Core Monitor | **no** (open) | a screen of up to 4x4 panels, and its link lets the holder change the core's limits: needs the owner |
 | Rift Terminal, Chaos Crux, Chaos Feeder | no settings | OP only, as before |
-| Trophy Pedestal | no settings | its item drops |
+| Trophy Pedestal | no | its item drops; spin on / off and the owner stay with the block (#127) |
 
 ### Names (shown names only; ids and saved data stay, owner rule 5)
 

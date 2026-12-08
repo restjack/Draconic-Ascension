@@ -54,6 +54,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeSummoning.registerClient(registration);
         DAJadeVault.registerClient(registration);
         DAJadeLight.registerClient(registration); // crystal light shape (issue #67)
+        DAJadeTrophy.registerClient(registration); // Trophy Pedestal item and owner (#127)
     }
 
     enum Data implements IServerDataProvider<BlockAccessor> {
