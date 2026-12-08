@@ -352,27 +352,32 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             live = t.loaded.get();
             pct = t.fillPercent();
             int warn = t.warnAt.get(), alarm = t.alarmAt.get();
-            boolean alarmNow = live && pct >= 0 && pct < alarm;
-            pctColour = !live ? GRAY : pct < 0 ? GOLD : alarmNow ? RED : pct < warn ? YELLOW : pct >= 100 ? GREEN : GOLD;
+            boolean reactor = t.watchesReactor(); // #15: the big number is the field; the alarm is the reactor's own rule
+            boolean alarmNow = reactor ? live && t.ringing.get() : live && pct >= 0 && pct < alarm;
+            pctColour = !live ? GRAY : pct < 0 ? GOLD : alarmNow ? RED : reactor ? GOLD : pct < warn ? YELLOW : pct >= 100 ? GREEN : GOLD;
             state = t.word(); // #107: every kind's word (a channel: no access, gone, paused ...)
             word = StatusBox.prefixed(tr(state.key), state.state); // #102: the state's icon, not colour alone
+            if (reactor && t.isLinked()) word += " \u00B7 " + ReactorWatch.temp(t.reactorTemp.get()); // #15: the temperature beside the state
             wordColour = !live ? GRAY : !t.coreActive.get() || !t.stabilizersOk.get() || alarmNow || t.ringing.get() ? RED : net < 0 && pct < warn ? YELLOW : GREEN;
             boolean flash = ((long) (s.time / 10)) % 2 == 0;
-            frame = !live ? 0xFF55555F : alarmNow ? (flash ? RED : 0xFF7A2020) : pct >= 0 && pct < warn ? YELLOW : PURPLE;
+            frame = !live ? 0xFF55555F : alarmNow ? (flash ? RED : 0xFF7A2020) : !reactor && pct >= 0 && pct < warn ? YELLOW : PURPLE;
             title = !t.name.get().isEmpty() ? t.name.get().toUpperCase(Locale.ROOT)
                     : t.watchesRift() ? (t.riftName.get().isEmpty() ? tr(K + "rift_title") : t.riftName.get().toUpperCase(Locale.ROOT))
                     : t.watch() == CoreMonitorLogic.WATCH_COMPACT ? tr(K + "compact_title")
+                    : reactor ? tr(K + "reactor_title")
                     : tr(m >= 3 ? K + "tier_energy_core" : K + "tier_core", t.tier.get());
             if (!live) {
                 long ago = Math.max(0, (level.getGameTime() - t.lastSeen.get()) / 20);
                 eta = t.lastSeen.get() == 0 ? tr(K + "not_loaded") : tr(K + "last_seen", NumberFormat.duration(ago));
+            } else if (reactor) {
+                eta = ""; // a reactor's net does not fill or empty anything: no "full in" / "empty in"
             } else if (net > 0 && pct >= 0 && pct < 100) {
                 eta = tr(K + "full_in", NumberFormat.duration((long) Math.ceil((cap - stored) / (double) net / 20D)));
             } else if (net < 0 && stored > 0) {
                 eta = tr(K + "empty_in", NumberFormat.duration((long) Math.ceil(stored / (double) -net / 20D)));
             }
             int tg = t.target.get();
-            if (live && tg > 0 && pct >= 0 && ((net > 0 && pct < tg) || (net < 0 && pct > tg))) {
+            if (live && !reactor && tg > 0 && pct >= 0 && ((net > 0 && pct < tg) || (net < 0 && pct > tg))) {
                 targetEta = tr(K + "target_in", tg, NumberFormat.duration((long) Math.ceil(Math.abs(cap * (tg / 100D) - stored) / Math.abs(net) / 20D)));
             }
         }

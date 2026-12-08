@@ -109,7 +109,10 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private static boolean info; // the Info page is open (over the tabs)
     private static int statRange = 0;
     /** #107: kind bits for {@link #forKinds} (1 << watch). */
-    private static final int K_CORE = 1, K_COMPACT = 2, K_RIFT = 4, K_CORES = K_CORE | K_COMPACT, K_ALL = 7;
+    private static final int K_CORE = 1, K_COMPACT = 2, K_RIFT = 4, K_REACTOR = 8, K_CORES = K_CORE | K_COMPACT, K_ALL = 15;
+    /** #15: reactor temperature alarm, steps of 100 C (0 = off), and fuel conversion in percent (0 = off). */
+    private static final NumberInput TEMP = NumberInput.numbers(0, ReactorWatch.MAX_TEMP).unit(100).suffix(" C").unlimited(0);
+    private Pending tempAbove, fuelAbove;
     /** Flow below: steps of 1k OP/t (0 = off), as the Rift Meter's. */
     private static final NumberInput FLOW = NumberInput.numbers(0, Long.MAX_VALUE).unit(1000).suffix(" OP/t").unlimited(0);
     /** Kinds the elements being built show for (0 = every kind). */
@@ -228,7 +231,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             return;
         }
         Component core = !tile.name.get().isEmpty() ? Component.literal(tile.name.get()) : tile.watch() == CoreMonitorLogic.WATCH_COMPACT
-                ? tr("compact_core") : Component.translatable("block.draconicevolution.energy_core");
+                ? tr("compact_core") : tile.watchesReactor() ? tr("reactor.heading") : Component.translatable("block.draconicevolution.energy_core");
         say(GOOD, LocateButton.click(tile.linkDim.get(), tile.getBlockPos(), tile.linkPos.get(), core));
     }
 
@@ -297,10 +300,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             boolean live = tile.loaded.get();
             String dim = tile.linkDim.get();
             dim = dim.substring(dim.indexOf(':') + 1).replace("the_", "");
-            line = tile.watch() == CoreMonitorLogic.WATCH_COMPACT
+            line = tile.watchesReactor() // #15
+                    ? tr("link.reactor", coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : "link.unloaded"), Component.translatable(tile.word().key)).getString()
+                    : tile.watch() == CoreMonitorLogic.WATCH_COMPACT
                     ? tr("link.compact", tierName(tile.tier.get()), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : "link.unloaded")).getString()
                     : tr("link.line", tile.tier.get(), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : "link.unloaded")).getString();
-            state = live ? StatusState.WORKING : StatusState.WAITING;
+            state = !live ? StatusState.WAITING : tile.watchesReactor() ? tile.word().state : StatusState.WORKING;
         }
         str(r, fit(StatusBox.prefixed(line, state), w - 10), x + 5, y + 3, StatusBox.argb(state));
         boolean showFlash = flash != null && System.currentTimeMillis() < flashUntil;
@@ -350,7 +355,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     private void buildTabs() {
         forKinds(K_CORE, () -> buildTabRow(true));
-        forKinds(K_COMPACT | K_RIFT, () -> buildTabRow(false));
+        forKinds(K_COMPACT | K_RIFT | K_REACTOR, () -> buildTabRow(false));
         // the line under the tabs, broken under the active one
         paint(8, 32, W - 16, 1, -1, (r, lx, ly, w, h, hov) -> {
             int cx = 8;
@@ -472,8 +477,9 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         forKinds(K_CORE, this::buildCoreControl);
         forKinds(K_COMPACT, this::buildCompactControl);
         forKinds(K_RIFT, this::buildRiftControl);
-        // every core kind: watch a Rift channel instead (#107)
-        forKinds(K_CORES, () -> {
+        forKinds(K_REACTOR, this::buildReactorControl);
+        // every core kind (and a reactor, #15): watch a Rift channel instead (#107)
+        forKinds(K_CORES | K_REACTOR, () -> {
             paint(8, 116, 140, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("rift.heading").getString(), x, y, head()));
             click(8, 128, 140, 16, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr("rift.watch").getString(), btn(), hov, false),
                     this::pickChannel).setTooltip(() -> tip(tr("rift.watch"), tr("rift.watch.info"), tr("rift.not_member")));
@@ -495,6 +501,33 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             str(r, fit(tr(live ? "card.running" : "card.last_values").getString(), w - 10), x + 5, y + 39, 0xFFAAAAAA);
         }).setTooltip(() -> tip(tr("compact_core"), tr("compact.info")));
         paint(156, 36, 134, 80, T_CONTROL, (r, x, y, w, h, hov) -> r.drawWordWrap(tr("compact.link"), x, y, (int) w, muted()));
+    }
+
+    /** #15: the reactor's state and numbers (read only), how to link one, and how to keep it safe. */
+    private void buildReactorControl() {
+        paint(8, 36, 140, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("reactor.heading").getString(), x, y, head()));
+        paint(8, 48, 140, 64, T_CONTROL, (r, x, y, w, h, hov) -> {
+            boolean live = tile.loaded.get();
+            CoreMonitorLogic.Word word = tile.word();
+            card(r, x, y, w, h, !tile.isLinked() ? 0xFFFF5555 : !live ? 0xFF6A6A78 : word.state == StatusState.STOPPED ? 0xFFFF5555 : 0xFF8800FF);
+            if (!tile.isLinked()) {
+                r.drawWordWrap(tr("card.unlinked"), x + 5, y + 5, (int) w - 10, 0xFFFF5555);
+                return;
+            }
+            ReactorReading rd = tile.reactorNow();
+            str(r, fit(StatusBox.prefixed(Component.translatable(word.key).getString(), word.state), w - 10), x + 5, y + 4, StatusBox.argb(word.state));
+            str(r, fit(tr("reactor.card.temp", ReactorWatch.temp(rd.temperature())).getString(), w - 10), x + 5, y + 15, 0xFFAAAAAA);
+            str(r, fit(tr("reactor.card.field", NumberFormat.percent(rd.fieldPct()), NumberFormat.percent(rd.saturationPct())).getString(), w - 10), x + 5, y + 26, 0xFFAAAAAA);
+            str(r, fit(tr("reactor.card.fuel", NumberFormat.percent(rd.fuelPct())).getString(), w - 10), x + 5, y + 37, 0xFFAAAAAA);
+            str(r, fit(tr(live ? "reactor.card.net" : "card.last_values", signed(rd.net()), tile.unitName()).getString(), w - 10), x + 5, y + 48, 0xFFAAAAAA);
+        }).setTooltip(() -> tip(tr("reactor.heading"), tr("reactor.card.info")));
+        paint(156, 36, 134, 150, T_CONTROL, (r, x, y, w, h, hov) -> {
+            int ly = (int) y;
+            for (Component c : new Component[]{tr("reactor.link"), tr("reactor.safe_note")}) {
+                r.drawWordWrap(c, x, ly, (int) w, muted());
+                ly += font().wordWrapHeight(c, (int) w) + 4;
+            }
+        });
     }
 
     private void buildRiftControl() {
@@ -833,6 +866,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         forKinds(K_CORE, () -> whenLines("alerts.when.low", "alerts.when.stabilizer", "alerts.when.off", "alerts.who"));
         forKinds(K_COMPACT, () -> whenLines("alerts.when.low", "alerts.who"));
         forKinds(K_RIFT, this::buildRiftWhen);
+        forKinds(K_REACTOR, this::buildReactorWhen);
 
         paint(160, 36, 130, 70, T_ALERTS, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("levels").getString());
@@ -910,6 +944,39 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 v -> sendAlarms(v, flags(0, false), tile.alarmRedstone.get(), tile.comparatorMode.get()), tr("flow_below"), tr("flow_below.info"));
     }
 
+    /**
+     * #15: a reactor's conditions: the field below the alarm level, temperature above, fuel conversion at, and the
+     * optional "Shut down on alarm" (Draconic's own Shutdown, off by default).
+     */
+    private void buildReactorWhen() {
+        paint(8, 104, 146, 98, T_ALERTS, (r, x, y, w, h, hov) -> {
+            fieldset(r, x, y, w, h, tr("alerts.when").getString());
+            str(r, fit(tr("alerts.when.r_field", alarm.value()).getString(), w - 12), x + 6, y + 11, text());
+            str(r, fit(tr("temp_above").getString(), w - 12), x + 6, y + 23, text());
+            str(r, fit(tr("fuel_above").getString(), w - 12), x + 6, y + 49, text());
+            str(r, "%", x + 98, y + 61, muted());
+        });
+        tempAbove = stepper(14, 137, 134, T_ALERTS, TEMP, () -> tile.tempAbove.get(), v -> v <= 0 ? tr("off").getString() : ReactorWatch.temp(v),
+                v -> sendReactor(), tr("temp_above"), tr("temp_above.info"));
+        fuelAbove = stepper(14, 163, 82, T_ALERTS, PERCENT, () -> tile.fuelAbove.get(), v -> v <= 0 ? tr("off").getString() : Long.toString(v),
+                v -> sendReactor(), tr("fuel_above"), tr("fuel_above.info"));
+        click(14, 184, 134, 10, T_ALERTS, (r, x, y, w, h, hov) -> check(r, x, y, w, h, tr("safety").getString(), tile.reactorSafety.get(), hov, false), () -> {
+            boolean on = !tile.reactorSafety.get();
+            sendReactor(on);
+            good(on ? "msg.safety_on" : "msg.safety_off");
+        }).setTooltip(() -> tipState(tr("safety"), onOff(tile.reactorSafety.get()), tr("safety.info1"), tr("safety.info2")));
+    }
+
+    private void sendReactor() {
+        sendReactor(tile.reactorSafety.get());
+    }
+
+    /** The reactor alarms and the safety switch (the values being stepped, not the synced ones). */
+    private void sendReactor(boolean safety) {
+        int ta = (int) tempAbove.value(), fa = (int) fuelAbove.value();
+        tile.sendPacketToServer(o -> { o.writeInt(ta); o.writeByte(fa); o.writeBoolean(safety); }, TileCoreMonitor.MSG_REACTOR);
+    }
+
     // ### Redstone (#123: the shared redstone output, RedstoneOutput.MONITOR)
 
     private void buildRedstone() {
@@ -950,6 +1017,10 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         forKinds(K_CORES, () -> paint(160, 124, 130, 40, T_REDSTONE, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("comparator").getString());
             r.drawWordWrap(tr("comparator.fill"), x + 6, y + 12, (int) w - 12, text());
+        }));
+        forKinds(K_REACTOR, () -> paint(160, 124, 130, 40, T_REDSTONE, (r, x, y, w, h, hov) -> { // #15
+            fieldset(r, x, y, w, h, tr("comparator").getString());
+            r.drawWordWrap(tr("comparator.temp"), x + 6, y + 12, (int) w - 12, text());
         }));
         forKinds(K_RIFT, () -> {
             paint(160, 124, 130, 14 + 3 * 12, T_REDSTONE, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("comparator").getString()));
