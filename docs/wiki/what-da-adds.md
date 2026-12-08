@@ -8,7 +8,7 @@ Draconic Ascension (DA) is an add-on for this port. It adds blocks and items to 
 
 A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Server owners can switch one on: set its key to `true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`. In single player: Mods, Draconic Ascension, Config, Features.
 
-- `decorative`: Decorative Blocks
+Every feature is on by default since 1.9.2.
 
 ## Everywhere
 
@@ -135,7 +135,7 @@ The vault page also covers the Rift Colour Key, the Vault Upgrade Kits and the u
 
 ### Off by default
 
-Decorative Blocks (switch `decorative`).
+No feature on this page is off.
 
 ## Endgame
 

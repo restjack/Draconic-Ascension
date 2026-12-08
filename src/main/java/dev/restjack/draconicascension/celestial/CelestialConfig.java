@@ -33,7 +33,7 @@ public final class CelestialConfig {
                 "Weather and the Overworld clock are shared by every dimension in Minecraft 26.1, so every tier changes them for the whole server.")
                 .push("celestialManipulator");
         ENABLED = B.comment("Master switch: when false, the DA tiers do nothing (no actions, no weather lock, no time speed).").define("enabled", true);
-        NOTICE_DEFAULT = B.comment("New blocks start with the chat notice on (tells everyone who changed the time or weather).").define("noticeByDefault", true);
+        NOTICE_DEFAULT = B.comment("New blocks start with the chat notice on (tells everyone who changed the time, weather, weather lock or time speed).").define("noticeByDefault", false);
         for (int t = WYVERN; t <= CHAOTIC; t++) {
             B.push(TIER_NAMES[t]);
             BUFFER[t] = B.comment("Energy buffer, OP.").defineInRange("bufferOP", d.buffer()[t], 1L, Long.MAX_VALUE / 4);

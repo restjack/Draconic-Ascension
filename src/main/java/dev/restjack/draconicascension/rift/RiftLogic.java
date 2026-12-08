@@ -46,7 +46,7 @@ public final class RiftLogic {
     /** Visibility (#9), same order as RiftApi.Visibility. */
     public static final int VIS_PRIVATE = 0, VIS_TEAM = 1, VIS_PUBLIC = 2;
     /** Alert types (#36), bit per type in a player's mute mask. */
-    public static final int AL_DRY = 1, AL_OFFLINE = 2, AL_SOURCE = 4, AL_JOIN = 8;
+    public static final int AL_DRY = 1, AL_OFFLINE = 2, AL_SOURCE = 4, AL_JOIN = 8, AL_ALL = 15;
     public static final String[] AL_NAMES = {"dry", "offline", "source", "join"};
     /** Fee model (#13). */
     public static final int FEE_PERCENT = 0, FEE_FLAT = 1;

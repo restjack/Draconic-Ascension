@@ -6,11 +6,6 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "title": "Not craftable yet",
-      "text": "This feature is still being tested, so on most servers its recipes are switched off and these blocks can't be crafted yet.$(br2)Server owners: set $(l)decorative = true$() in the $(l)[features]$() section of $(l)draconicascension-common.toml$(), then run $(l)/reload$()."
-    },
-    {
-      "type": "patchouli:text",
       "text": "Blocks to build with in all four tier colours: Drake, Wyvern, Draconic and Chaotic. The tier part of each recipe is Draconium Dust, a Draconium Ingot, Awakened Draconium Dust or a Small Chaos Fragment.$(br2)$(item)Polished Stone$(): 8 Cobbled Deepslate around the tier part makes 8. The stonecutter turns it into bricks, tiles, chiseled stone, stairs, slabs and the $(item)Crystal Wall$()."
     },
     {

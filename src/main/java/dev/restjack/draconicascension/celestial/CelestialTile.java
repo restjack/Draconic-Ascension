@@ -78,7 +78,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
     public final ManagedByte lock = register(new ManagedByte("lock", (byte) LOCK_OFF, DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedByte speed = register(new ManagedByte("speed", (byte) NORMAL_RATE, DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedBool ownerOnly = register(new ManagedBool("owner_only", false, DataFlags.SAVE_NBT_SYNC_TILE));
-    public final ManagedBool notice = register(new ManagedBool("notice", true, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedBool notice = register(new ManagedBool("notice", false, DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedUUID owner = register(new ManagedUUID("owner", (UUID) null, DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedString ownerName = register(new ManagedString("owner_name", "", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedByte rsLast = register(new ManagedByte("rs_last", (byte) 0, DataFlags.SAVE_NBT));
@@ -438,12 +438,12 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         Component who = whoName();
         DraconicAscension.LOG.info("Celestial Manipulator ({}) at {} in {}: {} -> {}", TIER_NAMES[tier], worldPosition.toShortString(), sl.dimension().identifier(), who.getString(), what.getString());
         cooldown.set(cooldownLeft());
-        tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice", who, what), false);
+        tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice", who, what));
     }
 
-    /** Chat notice to everyone. {@code always}: lock and speed changes, sent whatever the block's notice toggle says. */
-    private void tellEveryone(ServerLevel sl, Component what, boolean always) {
-        if (!always && !notice.get()) return;
+    /** Chat notice to everyone, only with the block's notice toggle on (off by default). Every change is logged anyway. */
+    private void tellEveryone(ServerLevel sl, Component what) {
+        if (!notice.get()) return;
         Component msg = Component.literal("[Celestial] ").withStyle(ChatFormatting.LIGHT_PURPLE).append(what.copy().withStyle(ChatFormatting.YELLOW));
         sl.getServer().getPlayerList().broadcastSystemMessage(msg, false);
     }
@@ -554,7 +554,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
                     setStatus(Component.translatable("msg.draconicascension.celestial.lock_set", name, num(lockIndex() == LOCK_OFF ? 0 : tuning().lockPerTick()[tier])));
                     if (before != lockIndex()) {
                         logSetting(sl, client, "weather lock", LOCK_KEYS[lockIndex()]);
-                        tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice.lock", client.getName(), name), true);
+                        tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice.lock", client.getName(), name));
                     }
                 }
                 case SET_SPEED -> {
@@ -565,7 +565,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
                     setStatus(Component.translatable("msg.draconicascension.celestial.speed_set", name, num(speedCost(tuning(), speedIndex()))));
                     if (before != speedIndex()) {
                         logSetting(sl, client, "day speed", RATE_LABELS[speedIndex()] + "x");
-                        tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice.speed", client.getName(), name), true);
+                        tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice.speed", client.getName(), name));
                     }
                 }
                 case SET_NOTICE -> {

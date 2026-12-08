@@ -16,7 +16,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(li)$(l)decorative$(): $(l:machines/decorative_blocks)Decorative Blocks$(/l)"
+      "text": "Every feature is on by default since 1.9.2."
     },
     {
       "type": "patchouli:text",

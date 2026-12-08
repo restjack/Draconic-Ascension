@@ -4,7 +4,7 @@ Every Draconic Ascension feature has a switch that decides whether its recipes l
 
 A feature that isn't ready yet is **off by default**. A feature may go on at **80%** (see the definition of done below).
 
-Priority (Eli, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `sensor` are low-priority work in progress and stay off for now. Switched on for 1.9.1 (Eli's decision, 2026-12-06): all four are on by default since 1.9.1.
+Priority (Eli, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `sensor` are low-priority work in progress and stay off for now. Switched on for 1.9.1 (Eli's decision, 2026-12-06): all four are on by default since 1.9.1. `decorative` on by default since 1.9.2 (Eli's decision, 2026-12-07, below the 80% bar: decoration only, nothing to lose).
 
 ## Switching a feature on
 
@@ -82,7 +82,7 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades (point 3: own icons and model skins from #4, not seen in game yet; point 5: code checked in #4, server test left) | on | 90 | ? | ? | ? | ? | ? | Y | Y | - | Y | ? | Y |
 | `scythe` | `scythe/`: Draconic Scythes | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `riftVault` | `rift_vault/`: Vaults (Drake to Chaotic), Rift Colour Keys, Upgrade Kits, Upgrade Cards, Rift Tablets, Rift Terminal | on | 85 | Y | Y | Y | ? | ? | Y | ? | Y | Y | ? | Y |
-| `decorative` | `deco/`: decorative blocks (Drake to Chaotic): building set, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals | off | 60 | ? | ? | Y | Y | ? | Y | ? | - | Y | ? | N |
+| `decorative` | `deco/`: decorative blocks (Drake to Chaotic): building set, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals | on | 60 | ? | ? | Y | Y | ? | Y | ? | - | Y | ? | N |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
 
@@ -116,9 +116,9 @@ Issue #9 (2026-12-06, branch `job/issue-9-sensor`, `docs/jobs/issue-9-sensor.md`
 | `riftVault` | Y | Y | Y | ? |
 | `decorative` | Y | Y | Y | ? |
 
-The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests are invisible until the feature goes on (only `decorative` is off since 1.9.1).
+The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests are invisible until the feature goes on (none is off since 1.9.2).
 
-Issue #67 (2026-12-06) for `decorative`: 84 blocks, 21 per tier (incl. inverted crystal light and Rift lamp), in the looks Eli picked from `docs/mockups/deco-*.html` (building set C, rune stone C, energy trim B, crystal light B, Rift lamp B, crystal lantern C, fences, gates and walls C, trophy pedestal C). Art from `tools/make_deco_blocks.py` (our own, final unless the in-game look says otherwise), recipes behind `decorative`, the guide page (both formats), 4 invisible quests, `docs/wiki/decorative.md`, `DecoFilesTest` and GameTests (light and redstone, lamp, trim joining, pedestal). 60%: nothing is seen in game yet. Point 6 is Y (new blocks), 8 is Y (names and the four tooltips, no Jade lines: plain blocks), 9 is Y (no optional mod used), 7 is - (decoration, cheap on purpose). Left: 1, 2, 5 and 10 in game (many lights and trims placed), the wiki upload.
+Issue #67 (2026-12-06) for `decorative`: 84 blocks, 21 per tier (incl. inverted crystal light and Rift lamp), in the looks Eli picked from `docs/mockups/deco-*.html` (building set C, rune stone C, energy trim B, crystal light B, Rift lamp B, crystal lantern C, fences, gates and walls C, trophy pedestal C). Art from `tools/make_deco_blocks.py` (our own, final unless the in-game look says otherwise), recipes behind `decorative`, the guide page (both formats), 4 quests (visible since the switch went on in 1.9.2), `docs/wiki/decorative.md`, `DecoFilesTest` and GameTests (light and redstone, lamp, trim joining, pedestal). 60%: nothing is seen in game yet. Point 6 is Y (new blocks), 8 is Y (names and the four tooltips, no Jade lines: plain blocks), 9 is Y (no optional mod used), 7 is - (decoration, cheap on purpose). Left: 1, 2, 5 and 10 in game (many lights and trims placed), the wiki upload.
 
 Crystal light shapes (2026-12-06): Eli found the cluster rough in game; after rounds of model-rendered mockups (`docs/mockups/deco-lights-v2.html`, `deco-light-forms.html`) he chose "build them all". Each crystal light (and inverted) has a `shape` property, 36 shapes (designs A-H and the 28 crystal forms), cube by default; sneak + use opens a picture picker (`LightShapeScreen`, packet `LightShapeNet`), the item keeps its shape in the `block_state` component and the loot table copies it. Models from `tools/make_deco_blocks.py` (shapes drawn by `make_deco_lights_v2.py` and `make_deco_light_forms.py`). Not seen in game yet; turned elements (E, F-H arms, form 20) need a look.
 

@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "Cooldown and chat",
-      "text": "Each run starts a short cooldown (Wyvern 30 s, Draconic 10 s, Chaotic none; operators skip it). It is saved, so a restart doesn't clear it.$(br2)The $(l)Chat$() toggle tells everyone who changed the time or weather. Weather lock and time speed changes are always told to everyone and logged, whatever the toggle says."
+      "text": "Each run starts a short cooldown (Wyvern 30 s, Draconic 10 s, Chaotic none; operators skip it). It is saved, so a restart doesn't clear it.$(br2)The $(l)Chat$() toggle (off by default) tells everyone who changed the time, weather, weather lock or time speed. Every change is logged either way."
     }
   ]
 }

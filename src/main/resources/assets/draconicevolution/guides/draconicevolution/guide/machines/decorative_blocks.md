@@ -95,8 +95,6 @@ item_ids:
 
 # Decorative Blocks
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: set `decorative = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 Blocks to build with, in all four tier colours: **Drake** (blue), **Wyvern** (purple), **Draconic** (orange) and **Chaotic** (red). The tier part of each recipe is Draconium Dust (Drake), a Draconium Ingot (Wyvern), Awakened Draconium Dust (Draconic) or a Small Chaos Fragment (Chaotic).
 
 ## Building set

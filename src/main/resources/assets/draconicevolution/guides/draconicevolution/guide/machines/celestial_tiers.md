@@ -57,8 +57,8 @@ Set per tier in `config/draconicascension-celestial.toml` (a server config: play
 while a Draconic or Chaotic can only be used by its owner (whoever placed it), their team (FTB Teams, a scoreboard team
 or a `/rift party`) and operators. A server can make a tier operators only. In single player you can always use it.
 
-The **Chat** toggle tells everyone who changed the time or weather. Weather lock and time speed changes are always
-told to everyone and written to the server log, whatever the toggle says. A comparator reads 15 while a skip runs, otherwise
+The **Chat** toggle (off by default) tells everyone who changed the time, weather, weather lock or time speed. Every
+change is written to the server log either way. A comparator reads 15 while a skip runs, otherwise
 how full it is. Breaking it keeps its OP and settings, and so does each upgrade.
 
 <Recipe id="draconicascension:celestial/wyvern_celestial_manipulator" fallbackText="This recipe is switched off on this server." />

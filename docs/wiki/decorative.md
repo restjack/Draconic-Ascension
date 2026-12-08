@@ -1,6 +1,6 @@
 # Decorative Blocks
 
-Blocks to build with, in the four tier colours: **Drake** (blue), **Wyvern** (purple), **Draconic** (orange) and **Chaotic** (red). 21 blocks per tier, 84 in all. Feature switch: `decorative` (off by default while it is tested; set `decorative = true` in the `[features]` section of `config/draconicascension-common.toml` and run `/reload`).
+Blocks to build with, in the four tier colours: **Drake** (blue), **Wyvern** (purple), **Draconic** (orange) and **Chaotic** (red). 21 blocks per tier, 84 in all. Feature switch: `decorative` (on by default since 1.9.2).
 
 The tier part of every recipe:
 

@@ -100,7 +100,7 @@ public final class RiftUi {
             if (list.size() >= 200) break;
         }
         o.add("list", list);
-        o.addProperty("mutes", d.mutes.getOrDefault(viewer.getUUID(), 0));
+        o.addProperty("mutes", d.mutes(viewer.getUUID()));
         CompoundTag clip = clipboard(viewer);
         if (clip != null) {
             JsonObject c = new JsonObject();
@@ -353,7 +353,7 @@ public final class RiftUi {
                 int bit = msg.get("v").getAsInt();
                 if (Integer.bitCount(bit) != 1 || bit > RiftLogic.AL_JOIN) return null;
                 RiftData d = eng().data();
-                int m = d.mutes.getOrDefault(p.getUUID(), 0) ^ bit;
+                int m = d.mutes(p.getUUID()) ^ bit;
                 d.mutes.put(p.getUUID(), m);
                 d.changed();
                 return new Reply((m & bit) != 0 ? "muted" : "unmuted", "alert." + RiftLogic.AL_NAMES[Integer.numberOfTrailingZeros(bit)]);

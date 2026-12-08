@@ -31,6 +31,11 @@ public final class RiftData extends SavedData {
     public final Map<UUID, Set<UUID>> parties = new LinkedHashMap<>();
     public final Map<UUID, String> partyNames = new HashMap<>();
     public final Map<UUID, Integer> mutes = new HashMap<>();
+
+    /** A player's muted alert types. Everything is muted until the player turns a type on (on a Rift Crystal's screen). */
+    public int mutes(UUID player) {
+        return mutes.getOrDefault(player, RiftLogic.AL_ALL);
+    }
     /** Version the data was read from (for the log and tests); always written as the current one. */
     int loadedVersion = RiftLogic.DATA_VERSION;
 

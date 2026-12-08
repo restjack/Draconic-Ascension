@@ -385,7 +385,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         ch.hadPower = !starving;
     }
 
-    /** Chat alert (#36) to the channel's owner, managers and (team channel) team, unless muted; 30 s cool-down per type. */
+    /** Chat alert (#36) to the channel's owner, managers and (team channel) team who turned it on (off by default); 30 s cool-down per type. */
     public void alert(RiftChannel ch, int type, Component text) {
         if (server == null) return;
         String k = ch.id + "|" + type;
@@ -393,9 +393,12 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         if (alertAt.getOrDefault(k, 0L) > now) return;
         alertAt.put(k, now + 600);
         RiftData d = data();
-        Component line = Component.translatable("msg.draconicascension.rift.alert", text).withStyle(ChatFormatting.LIGHT_PURPLE);
+        Component line = Component.translatable("msg.draconicascension.rift.alert", text).withStyle(ChatFormatting.LIGHT_PURPLE)
+                .append(" ").append(Component.translatable("msg.draconicascension.rift.alert.mute").withStyle(st -> st.withColor(ChatFormatting.DARK_GRAY)
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/rift alerts off"))
+                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.translatable("msg.draconicascension.rift.alert.mute.info")))));
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if ((d.mutes.getOrDefault(p.getUUID(), 0) & type) != 0) continue;
+            if ((d.mutes(p.getUUID()) & type) != 0) continue;
             RiftLogic.Role r = role(ch, p.getUUID());
             if (r == RiftLogic.Role.OWNER || r == RiftLogic.Role.MANAGER || (ch.team != null && r != RiftLogic.Role.NONE))
                 p.sendSystemMessage(line);

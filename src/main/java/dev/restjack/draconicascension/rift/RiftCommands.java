@@ -32,6 +32,9 @@ public final class RiftCommands {
                         .then(Commands.literal("name").then(Commands.argument("name", StringArgumentType.greedyString()).executes(RiftCommands::setName)))
                         .then(Commands.literal("delete").executes(RiftCommands::delete))))
                 .then(Commands.literal("prune").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).then(Commands.argument("channel", StringArgumentType.greedyString()).executes(RiftCommands::prune)))
+                .then(Commands.literal("alerts").executes(c -> alerts(c, null))
+                        .then(Commands.literal("on").executes(c -> alerts(c, true)))
+                        .then(Commands.literal("off").executes(c -> alerts(c, false))))
                 .then(Commands.literal("party")
                         .then(Commands.literal("create").then(Commands.argument("name", StringArgumentType.greedyString()).executes(RiftCommands::partyCreate)))
                         .then(Commands.literal("add").then(Commands.argument("player", EntityArgument.player()).executes(RiftCommands::partyAdd)))
@@ -47,6 +50,22 @@ public final class RiftCommands {
     private static int fail(CommandContext<CommandSourceStack> c, String key, Object... args) {
         c.getSource().sendFailure(Component.translatable("command.draconicascension.rift." + key, args));
         return 0;
+    }
+
+    /** Every alert type at once (the crystal screen mutes them one by one): /rift alerts [on|off]. Any player. */
+    private static int alerts(CommandContext<CommandSourceStack> c, Boolean on) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        RiftData d = RiftEngine.INSTANCE.data();
+        if (d == null) return fail(c, "unknown");
+        int all = RiftLogic.AL_ALL;
+        if (on != null) {
+            d.mutes.put(p.getUUID(), on ? 0 : all);
+            d.changed();
+        }
+        int muted = Integer.bitCount(d.mutes(p.getUUID()) & all);
+        ok(c, Component.translatable("command.draconicascension.rift.alerts." + (muted == 0 ? "on" : muted == 4 ? "off" : "some"), muted)
+                .withStyle(ChatFormatting.LIGHT_PURPLE));
+        return 1;
     }
 
     private static RiftChannel find(String s) {
