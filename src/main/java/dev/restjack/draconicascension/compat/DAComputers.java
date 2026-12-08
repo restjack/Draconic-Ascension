@@ -26,4 +26,10 @@ public final class DAComputers {
         event.registerBlockEntity(PeripheralCapability.get(), dev.restjack.draconicascension.sensor.Sensors.TILE.get(),
                 (be, side) -> new dev.restjack.draconicascension.sensor.PeripheralSensor(be));
     }
+
+    /** Crystal Weave (#80): read-only peripheral "weave_io" on Weave I/Os and Relays. */
+    public static void registerWeave(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(PeripheralCapability.get(), dev.restjack.draconicascension.weave.Weave.TILE.get(),
+                (be, side) -> new dev.restjack.draconicascension.weave.PeripheralWeave(be));
+    }
 }

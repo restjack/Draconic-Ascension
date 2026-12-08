@@ -63,6 +63,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.drakegear.DrakeGear.register(modBus, container); // Drake gear from Netherite (job 04)
         dev.restjack.draconicascension.scythe.Scythes.register(modBus, container); // Draconic Scythe + Looting modules (job 10)
         dev.restjack.draconicascension.sensor.Sensors.register(modBus, container); // Draconic Sensor (job 09)
+        dev.restjack.draconicascension.weave.Weave.register(modBus, container); // Crystal Weave part 1 (#80)
         dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
         dev.restjack.draconicascension.grinder.MobGrinders.register(modBus, container); // Mob Grinder tiers (job 12)
         dev.restjack.draconicascension.pedestal.Pedestals.register(modBus, container); // Advanced Dislocator Pedestal
@@ -83,6 +84,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.rift.client.RiftClient.register(modBus); // Rift (1.4.0)
             dev.restjack.draconicascension.riftcharge.client.ChargeClient.register(modBus);
             dev.restjack.draconicascension.gadget.client.GadgetClient.register(modBus); // gadget screens + magnet area
+            dev.restjack.draconicascension.weave.client.WeaveClient.register(modBus); // Crystal Weave renderer (#80)
             dev.restjack.draconicascension.drakegear.client.DrakeGearClient.register(modBus); // Drake gear models
             dev.restjack.draconicascension.pedestal.client.PedestalClient.register(modBus); // pedestal renderer + screen
             dev.restjack.draconicascension.tablet.client.TabletClient.register(modBus); // tablet keys, screens, wheel

@@ -83,6 +83,7 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `scythe` | `scythe/`: Draconic Scythes | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `riftVault` | `rift_vault/`: Vaults (Drake to Chaotic), Rift Colour Keys, Upgrade Kits, Upgrade Cards, Rift Tablets, Rift Terminal | on | 85 | Y | Y | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `decorative` | `deco/`: decorative blocks (Drake to Chaotic): building set, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals | on | 60 | ? | ? | Y | Y | ? | Y | ? | - | Y | ? | N |
+| `crystalWeave` | `crystal_weave/`: Weave Relays and Weave I/Os (Drake to Chaotic), Weave Redstone Card | off | 40 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
 
@@ -115,11 +116,14 @@ Issue #9 (2026-12-06, branch `job/issue-9-sensor`, `docs/jobs/issue-9-sensor.md`
 | `scythe` | Y | Y | Y | Y |
 | `riftVault` | Y | Y | Y | ? |
 | `decorative` | Y | Y | Y | ? |
+| `crystalWeave` | Y | - | Y | ? |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests are invisible until the feature goes on (none is off since 1.9.2).
 
 Since #82 (2026-12-07) the guide ships for GuideME only: the Patchouli copies are gone. Older notes on this page that
 say "both formats" or "GuideME and Patchouli" describe the guide as it was then.
+
+Issue #80 (2026-12-07) for `crystalWeave`, Crystal Weave part 1: Weave Relay and Weave I/O at four tiers, the redstone card (In / Out, 16 colours, strongest wins, Invert, threshold, toggle, pulse, delay, clock guard), Binder links and remote In targets, network and colour names, comparator colour, owner lock, Jade, a read-only CC peripheral, our own art (`tools/make_weave_art.py`), recipes, the GuideME page, `RedstoneChannelsTest` and GameTests (`WeaveGameTests`). 40%, off until the owner tests it in game. Point 6 is Y (new blocks), 8 is Y (names, tooltips, Jade, `LangKeysTest`), 9 is Y (Jade only in `DAJadeWeave`, CC only through `DAComputers`), 10 is Y (no per-tick work: a crystal recomputes its network only on a change). Not in part 1: Out to a remote target, the Rift bridge, the highlight, beam options, copy / paste, jewel hover names, quests, the wiki page. Left: 1, 2, 3, 5 and 7 in game.
 
 Issue #67 (2026-12-06) for `decorative`: 84 blocks, 21 per tier (incl. inverted crystal light and Rift lamp), in the looks the owner picked from `docs/mockups/deco-*.html` (building set C, rune stone C, energy trim B, crystal light B, Rift lamp B, crystal lantern C, fences, gates and walls C, trophy pedestal C). Art from `tools/make_deco_blocks.py` (our own, final unless the in-game look says otherwise), recipes behind `decorative`, the guide page (both formats), 4 quests (visible since the switch went on in 1.9.2), `docs/wiki/decorative.md`, `DecoFilesTest` and GameTests (light and redstone, lamp, trim joining, pedestal). 60%: nothing is seen in game yet. Point 6 is Y (new blocks), 8 is Y (names and the four tooltips, no Jade lines: plain blocks), 9 is Y (no optional mod used), 7 is - (decoration, cheap on purpose). Left: 1, 2, 5 and 10 in game (many lights and trims placed), the wiki upload.
 

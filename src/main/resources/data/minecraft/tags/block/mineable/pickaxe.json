@@ -575,6 +575,38 @@
     {
       "id": "draconicascension:rainbow_inverted_crystal_light",
       "required": false
+    },
+    {
+      "id": "draconicascension:drake_weave_relay",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_weave_io",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_weave_relay",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_weave_io",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_weave_relay",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_weave_io",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_weave_relay",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_weave_io",
+      "required": false
     }
   ]
 }

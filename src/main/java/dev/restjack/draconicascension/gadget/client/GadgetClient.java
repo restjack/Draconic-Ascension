@@ -32,6 +32,7 @@ public final class GadgetClient {
             if (be instanceof CompactCoreTile) Minecraft.getInstance().setScreen(new GadgetScreen(new CompactCoreView(pos)));
             else if (be instanceof MagnetTile) Minecraft.getInstance().setScreen(new GadgetScreen(new MagnetView(pos)));
             else if (be instanceof dev.restjack.draconicascension.sensor.SensorTile) Minecraft.getInstance().setScreen(new GadgetScreen(new SensorView(pos))); // job 09
+            else if (be instanceof dev.restjack.draconicascension.weave.WeaveTile) Minecraft.getInstance().setScreen(new GadgetScreen(new WeaveView(pos))); // #80
         };
     }
 

@@ -1,0 +1,165 @@
+package dev.restjack.draconicascension.weave;
+
+import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
+import com.brandon3055.draconicevolution.api.energy.ICrystalBinder;
+import com.brandon3055.draconicevolution.init.ItemData;
+import dev.restjack.draconicascension.ui.BreakTimes;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
+/**
+ * Crystal Weave part 1 (#80): Weave Relay and Weave I/O (Drake to Chaotic), the redstone card, the Binder hook and the
+ * config file. Feature switch {@code crystalWeave} (recipes only).
+ */
+public final class Weave {
+    private Weave() {}
+
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, MODID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
+    private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+
+    /** A card's settings (on the card item). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> CARD_DATA = DATA.register("weave_card",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+    /** The Weave crystal saved on a Crystal Binder (kept apart from Draconic's own saved crystal). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> BINDER = DATA.register("weave_binder",
+            () -> DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC).build());
+
+    /** Index = tier; RELAYS then IOS. */
+    public static final List<DeferredHolder<Block, WeaveBlock>> RELAYS = new ArrayList<>(), IOS = new ArrayList<>();
+    public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
+
+    static {
+        for (boolean io : new boolean[]{false, true})
+            for (int tier = 0; tier < 4; tier++) {
+                int t = tier;
+                String name = WeaveLogic.TIER_NAMES[t] + (io ? "_weave_io" : "_weave_relay");
+                var block = BLOCKS.register(name, id -> new WeaveBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
+                        .mapColor(MapColor.COLOR_RED).sound(SoundType.METAL).strength(BreakTimes.Table.CRYSTAL.hardness(t), BreakTimes.Table.CRYSTAL.resistance(t))
+                        .requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 4), t, io));
+                (io ? IOS : RELAYS).add(block);
+                ITEM_LIST.add(ITEMS.register(name, id -> new ItemBlockBCore(block.get(),
+                        new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())));
+            }
+    }
+
+    public static final DeferredHolder<Item, WeaveCard> REDSTONE_CARD = ITEMS.register("weave_redstone_card",
+            id -> new WeaveCard(WeaveCard.REDSTONE, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WeaveTile>> TILE = TILES.register("weave_crystal",
+            () -> new BlockEntityType<>(WeaveTile::new, java.util.stream.Stream.concat(RELAYS.stream(), IOS.stream()).map(DeferredHolder::get).toArray(Block[]::new)));
+
+    public static void register(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, WeaveConfig.SPEC, MODID + "-weave.toml");
+        modBus.addListener(ModConfigEvent.Loading.class, WeaveConfig::onConfig);
+        modBus.addListener(ModConfigEvent.Reloading.class, WeaveConfig::onConfig);
+        modBus.addListener(ModConfigEvent.Unloading.class, WeaveConfig::onUnload);
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        TILES.register(modBus);
+        DATA.register(modBus);
+        modBus.addListener(Weave::capabilities);
+        modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
+                ITEM_LIST.forEach(item -> e.accept(item.get()));
+                e.accept(REDSTONE_CARD.get());
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Weave::binderClick); // before Draconic's own binder handler
+        NeoForge.EVENT_BUS.addListener(Weave::binderAir);
+        NeoForge.EVENT_BUS.addListener(WeaveNet::onNotify);
+    }
+
+    private static void capabilities(RegisterCapabilitiesEvent event) {
+        if (ModList.get().isLoaded("computercraft")) dev.restjack.draconicascension.compat.DAComputers.registerWeave(event);
+    }
+
+    // ------------------------------------------------------------------ Crystal Binder
+
+    /**
+     * Sneak-click a Weave crystal: save it on the binder. Then click another Weave crystal to link (or unlink) them, or
+     * any other block to make it (or stop it being) a remote target of the saved I/O. Sneak-clicking anything else
+     * gives the binder back to Draconic (its crystals, energy cores).
+     */
+    static void binderClick(PlayerInteractEvent.RightClickBlock e) {
+        ItemStack stack = e.getItemStack();
+        if (e.isCanceled() || !(stack.getItem() instanceof ICrystalBinder)) return;
+        var level = e.getLevel();
+        var be = level.getBlockEntity(e.getPos());
+        boolean weave = be instanceof WeaveTile;
+        if (e.getEntity().isShiftKeyDown()) {
+            if (!weave) {
+                stack.remove(BINDER.get());
+                return;
+            }
+            stack.set(BINDER.get(), GlobalPos.of(level.dimension(), e.getPos().immutable()));
+            stack.remove(ItemData.BINDER_POS);
+            if (e.getEntity() instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.translatable("msg.draconicascension.weave.saved").withStyle(ChatFormatting.GREEN));
+            cancel(e);
+            return;
+        }
+        GlobalPos bound = stack.get(BINDER.get());
+        if (bound == null) return;
+        cancel(e);
+        if (!(e.getEntity() instanceof ServerPlayer sp)) return;
+        if (bound.dimension() != level.dimension()) {
+            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.weave.other_dimension").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (!level.isLoaded(bound.pos()) || !(level.getBlockEntity(bound.pos()) instanceof WeaveTile src)) {
+            stack.remove(BINDER.get());
+            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.weave.saved_gone").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (weave) src.toggleLink((WeaveTile) be, sp);
+        else src.toggleRemote(e.getPos(), sp);
+    }
+
+    /** Sneak + right-click in the air clears the saved Weave crystal (Draconic clears its own the same way). */
+    static void binderAir(PlayerInteractEvent.RightClickItem e) {
+        ItemStack stack = e.getItemStack();
+        if (e.getEntity().isShiftKeyDown() && stack.getItem() instanceof ICrystalBinder && stack.has(BINDER.get())) {
+            stack.remove(BINDER.get());
+            if (e.getEntity() instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.translatable("msg.draconicascension.weave.cleared"));
+        }
+    }
+
+    private static void cancel(PlayerInteractEvent.RightClickBlock e) {
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.SUCCESS);
+        e.getEntity().swing(e.getHand());
+    }
+}

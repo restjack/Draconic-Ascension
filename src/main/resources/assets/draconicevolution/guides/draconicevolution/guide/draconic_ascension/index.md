@@ -13,7 +13,7 @@ Draconic Ascension (DA) is an add-on for this port. It adds blocks and items to 
 
 A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Server owners can switch one on: `/da feature <key> on` (ops), then `/reload`. Editing `config/draconicascension-common.toml` works too, but packs that turn off NeoForge's config watcher (FTB Evolution 2 does) only read it at a restart. In single player: Mods, Draconic Ascension, Config, Features.
 
-Every feature is on by default since 1.9.2.
+- `crystalWeave`: [Crystal Weave](../machines/crystal_weave.md)
 
 ## Everywhere
 
