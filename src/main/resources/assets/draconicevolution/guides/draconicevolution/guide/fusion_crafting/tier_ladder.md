@@ -57,6 +57,6 @@ The **Draconic Ascension** quest chapter follows this page, one column per tier.
 | Compact Energy Core (stores) | - | 64M OP | 1G OP | 16G OP |
 | Injector Upgrade Kit (makes) | - | Wyvern | Draconic | Chaotic |
 
-One tier only: Rift Meter, Core Monitor (Drake parts); Crystal Catalyst, Fusion Conductor, Soulbound Module (Wyvern); Link Card, Rift Dimensional Upgrade (Draconic). Creative Rift Crystal and Creative Rift Void Crystal have no recipe.
+One tier only: Rift Meter, Core Monitor (Drake parts); Crystal Catalyst, Fusion Conductor, Soulbound Module (Wyvern); Link Card, Rift Dimensional Upgrade (Draconic). The Creative Rift Crystal (Source or Void) has no recipe.
 
 Every number here is a default. Server owners can change them in the Draconic Ascension config files.

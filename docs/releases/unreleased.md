@@ -18,6 +18,7 @@ following TEMPLATE.md, and delete this file.
 |---|---|---|
 | Wireless redstone on the Rift Crystal (Send / Give, "Signal N" in the Control row) (#90) | Crystals that were set to Send or Give load as Off; their channel, sides, rates and every other setting are kept. A crystal no longer gives out redstone. Items carrying saved crystal settings load the same way. | Nothing yet: redstone over distance comes back with the Crystal Weave redstone card. |
 | Inverted Crystal Light (every tier and rainbow) and Inverted Rift Lamp (every tier) (#129) | Placed ones become the plain Crystal Light / Rift Lamp of the same tier with a redstone mode that keeps them working the same way (light: With signal, lamp: Without signal); shape, facing and colour are kept. Old items in chests still place them that way. They can no longer be crafted and are not in the creative tab or JEI. | The plain light, lamp or Crystal Lantern: each now has a redstone mode, Always on / With signal / Without signal. Sneak + use a lamp or lantern with an empty hand for the next mode; a Crystal Light's mode is a row in its shape screen. |
+| Creative Rift Void Crystal (#128) | It is now the **Creative Rift Crystal in Void mode**. Placed ones keep their channel, intake limit, sides, redstone setting, total destroyed and peak, and keep destroying power. Old items in chests place a Creative Rift Crystal in Void mode, with any settings they carry. It is no longer in the creative tab or JEI. | The Creative Rift Crystal: its new **Creative** page has a **Source / Void** switch. Void keeps the intake limit (presets, Unlimited, or type a value in the shared number box), now / 10 s average / peak / total destroyed, the resets and the comparator. |
 | Rift Charger failover priority (charger screen and the K page) tried lower numbers first (#149) | It now tries **higher numbers first**, like the Rift Crystal. Saved numbers (0 to 9) are kept as they are, so if you set several chargers' priorities, the order they are tried in flips. Primaries still come before Backups, and pads / areas before card Backups. | Check your chargers on the K page and swap the numbers if you want the old order. |
 
 ### For server owners
@@ -34,6 +35,13 @@ following TEMPLATE.md, and delete this file.
   registered, hidden, so old worlds and items load; placed ones are swapped for the plain block with `mode=...` when
   their chunk loads. Their recipes (both ways) are gone, so datapacks or scripts that used those recipe ids need
   updating. No config or command changes.
+
+- **Creative Rift Void Crystal merged (#128):** the block id `creative_rift_void_crystal` is now an alias of
+  `creative_rift_crystal` (same block entity type, `rift_crystal`), so placed ones load with all their data; the tile
+  sees the old void's saved totals and switches to Void mode. The item id stays registered, hidden, and places a
+  Creative Rift Crystal in Void mode. Crystal settings (items, clipboards) gain a `void` flag on Creative crystals.
+  Commands or datapacks that place or give `creative_rift_void_crystal` as a block need `creative_rift_crystal` now.
+  No config or command changes.
 
 - **GuideME is now recommended:** without GuideME a pack has no in-game Draconic Ascension guide. Nothing else
   changes: no blocks, items, saved data or config keys.

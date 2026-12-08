@@ -82,7 +82,9 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     // client copy (synced)
     private int colour = RiftLogic.COLOURS[0], icon, flowLevel;
     private final List<BlockPos> peers = new ArrayList<>();
-    // Rift Void Crystal: intake cap (0 = unlimited, saved with the settings) and its numbers (total / peak saved)
+    /** Creative Rift Crystal only: Void (destroys power) instead of Source (#128; was the Creative Rift Void Crystal). Saved with the settings. */
+    private boolean voidMode;
+    // Void mode: intake cap (0 = unlimited, saved with the settings) and its numbers (total / peak saved)
     private long voidCap;
     private long voidLast, voidPeak, voidTotal, voidSum;
     private final long[] voidHist = new long[200];
@@ -94,16 +96,26 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     public RiftCrystalTile(BlockPos pos, BlockState state) {
         super(RiftContent.CRYSTAL_TILE.get(), techOf(state), pos, state);
         timer = Math.floorMod(pos.hashCode(), 20);
-        if (isVoid()) {
-            mode = RiftLogic.MODE_OUT;
-            java.util.Arrays.fill(faces, RiftLogic.FACE_PULL);
-        }
         resize();
     }
 
-    /** The Rift Void Crystal: a creative crystal that destroys every OP it receives. */
+    /** A Creative Rift Crystal in Void mode: destroys every OP it receives (#128; was the Creative Rift Void Crystal). */
     public boolean isVoid() {
-        return getBlockState().getBlock() instanceof RiftCrystalBlock b && b.voidSink;
+        return voidMode && tier() == RiftLogic.CREATIVE;
+    }
+
+    /**
+     * The Creative Rift Crystal's Source / Void switch (#128). Void: always an output ({@link RiftLogic#voidMode}), and
+     * all sides pull when none did. Source: an input again. Other tiers have no switch.
+     */
+    public void setVoidMode(boolean v) {
+        if (tier() != RiftLogic.CREATIVE || v == voidMode) return;
+        voidMode = v;
+        mode = RiftLogic.switchMode(v);
+        if (v) RiftLogic.voidSides(faces);
+        else voidLast = 0;
+        resize();
+        changed();
     }
 
     /** A void with no channel still eats from its sides and its Draconic links (redstone permitting). */
@@ -795,13 +807,14 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         t.putInt("res", reservePct);
         t.putInt("emg", emergencyPct);
         t.putInt("tier", tier());
+        if (tier() == RiftLogic.CREATIVE) t.putBoolean(RiftLogic.VOID_KEY, voidMode);
         if (voidCap > 0) t.putLong("vcap", voidCap);
         return t;
     }
 
     private boolean isDefault() {
         return channel == null && mode == RiftLogic.MODE_IN && java.util.Arrays.stream(faces).allMatch(f -> f == 0) && rateLimit == 0 && priority == 0
-                && !overflow && redstone == 0 && cmpMode == 0 && !loadChunk && !upgrade && beam && reservePct == 0 && emergencyPct == 100;
+                && !overflow && redstone == 0 && cmpMode == 0 && !loadChunk && !upgrade && beam && reservePct == 0 && emergencyPct == 100 && !voidMode && voidCap == 0;
     }
 
     /** Apply saved settings; the channel (and the installed upgrade) only when {@code withChannel}. */
@@ -820,6 +833,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         emergencyPct = RiftLogic.clamp(t.getIntOr("emg", 100), 0, 100);
         if (withChannel) upgrade = t.getBooleanOr("up", false);
         voidCap = Math.max(0, t.getLongOr("vcap", 0));
+        // Source / Void (#128) travels with the settings; an item or clipboard from before #128 has no switch: keep the mode
+        if (tier() == RiftLogic.CREATIVE && t.contains(RiftLogic.VOID_KEY)) voidMode = t.getBooleanOr(RiftLogic.VOID_KEY, false);
         if (isVoid()) mode = RiftLogic.MODE_OUT;
         resize();
         changed();
@@ -926,7 +941,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         tag.putLong("rc_fo", faceOut);
         tag.putBoolean("rc_lc", loadedChunk);
         if (isVoid()) {
-            tag.putLong("rv_total", voidTotal);
+            tag.putLong(RiftLogic.OLD_VOID_TOTAL, voidTotal);
             tag.putLong("rv_peak", voidPeak);
             tag.putLong("rv_last", voidLast);
         }
@@ -955,7 +970,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         UUID oldChannel = channel;
         if (!s.isEmpty()) {
             channel = RiftChannel.uuid(s.getStringOr("ch", ""));
-            applyFields(s);
+            applyFields(s, tag.contains(RiftLogic.OLD_VOID_TOTAL));
             // #90: wireless redstone is gone; an old Send / Give loads as Off (its key is read only here, never written)
             if (RiftLogic.oldWirelessGave(s.getIntOr(RiftLogic.OLD_WIRELESS_KEY, RiftLogic.OLD_WIRELESS_OFF))) oldWirelessGave = true;
         }
@@ -973,7 +988,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
             faceOut = tag.getLongOr("rc_fo", faceOut);
         }
         loadedChunk = tag.getBooleanOr("rc_lc", loadedChunk);
-        voidTotal = tag.getLongOr("rv_total", voidTotal);
+        voidTotal = tag.getLongOr(RiftLogic.OLD_VOID_TOTAL, voidTotal);
         voidPeak = tag.getLongOr("rv_peak", voidPeak);
         voidLast = tag.getLongOr("rv_last", voidLast);
         if (tag.contains("rc_slots")) {
@@ -989,7 +1004,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         if (level instanceof ServerLevel && !isRemoved() && channel != null && !channel.equals(oldChannel)) RiftEngine.INSTANCE.index(this, channel);
     }
 
-    private void applyFields(CompoundTag t) {
+    /** {@code voidTotals}: the save has the void's totals, which only a Creative Rift Void Crystal wrote before #128. */
+    private void applyFields(CompoundTag t, boolean voidTotals) {
         mode = RiftLogic.clamp(t.getIntOr("mode", mode), 0, 2);
         int[] f = t.getIntArray("faces").orElse(new int[6]);
         for (int i = 0; i < 6 && i < f.length; i++) faces[i] = RiftLogic.clamp(f[i], 0, 2);
@@ -1004,6 +1020,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         reservePct = RiftLogic.clamp(t.getIntOr("res", 0), 0, 100);
         emergencyPct = RiftLogic.clamp(t.getIntOr("emg", 100), 0, 100);
         voidCap = Math.max(0, t.getLongOr("vcap", 0));
+        // #128: an old Creative Rift Void Crystal loads (its block id is now an alias) as a Creative Rift Crystal in Void mode
+        voidMode = tier() == RiftLogic.CREATIVE && RiftLogic.loadsAsVoid(t.contains(RiftLogic.VOID_KEY), t.getBooleanOr(RiftLogic.VOID_KEY, false), voidTotals);
         if (isVoid()) mode = RiftLogic.MODE_OUT;
     }
 

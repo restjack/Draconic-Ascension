@@ -42,7 +42,7 @@ class JeiInfoTest {
     @Test
     void familyStripsTierAndItemPrefix() {
         assertEquals("solar_crystal", JeiInfo.family("chaotic_solar_crystal"));
-        assertEquals("rift_void_crystal", JeiInfo.family("creative_rift_void_crystal"));
+        assertNull(JeiInfo.family("creative_rift_void_crystal"), "#128: the old void item is hidden, no page of its own");
         assertEquals("looting", JeiInfo.family("item_drake_looting"));
         assertEquals("soulbound", JeiInfo.family("item_wyvern_soulbound"));
         assertEquals("drake_gear", JeiInfo.family("drake_chestpiece"));

@@ -334,21 +334,47 @@ class RiftLogicTest {
         assertEquals(15, addCapped(5, 10));
     }
 
+    /** The void's typed limit uses the shared number input (#88, #128); "0", "unlimited" and "max" mean no limit. */
     @Test
     void voidTypedValues() {
-        assertEquals(2_500, parseOp("2500"));
-        assertEquals(10_000, parseOp("10k"));
-        assertEquals(2_500_000, parseOp("2.5M"));
-        assertEquals(1_000_000_000, parseOp(" 1 G "));
-        assertEquals(1_000, parseOp("1,000 OP/t"));
-        assertEquals(0, parseOp("unlimited"));
-        assertEquals(0, parseOp("0"));
-        assertEquals(0, parseOp("99999999t"), "beyond the unlimited size is unlimited");
-        assertEquals(-1, parseOp("lots"));
-        assertEquals(-1, parseOp("-5"));
-        assertEquals(-1, parseOp(""));
+        assertEquals(2_500, typedCap("2500"));
+        assertEquals(10_000, typedCap("10k"));
+        assertEquals(2_500_000, typedCap("2.5M"));
+        assertEquals(1_000_000_000, typedCap(" 1 G "));
+        assertEquals(1_000, typedCap("1,000"));
+        assertEquals(0, typedCap("unlimited"));
+        assertEquals(0, typedCap("Unlimited"), "the box shows Unlimited: typing it back changes nothing");
+        assertEquals(0, typedCap("∞"));
+        assertEquals(0, typedCap("max"));
+        assertEquals(0, typedCap("0"));
+        assertEquals(0, typedCap("99999999t"), "beyond the unlimited size is unlimited");
+        assertEquals(-1, typedCap("lots"));
+        assertEquals(-1, typedCap("-5"));
+        assertEquals(-1, typedCap(""));
+        assertEquals(1_000, VOID_INPUT.step(false, false), "steps of 1k OP/t");
         assertEquals(8, VOID_PRESETS.length);
         assertEquals(0, VOID_PRESETS[7], "last preset is unlimited");
+    }
+
+    private static long typedCap(String text) {
+        return voidCapOf(VOID_INPUT.typed(text));
+    }
+
+    /** #128: an old Creative Rift Void Crystal (no switch saved, the void's totals there) loads in Void mode; a new save says it. */
+    @Test
+    void creativeSourceVoidSwitch() {
+        assertTrue(loadsAsVoid(false, false, true), "old void: no switch, totals saved -> Void");
+        assertFalse(loadsAsVoid(false, false, false), "old Creative Rift Crystal: no switch, no totals -> Source");
+        assertTrue(loadsAsVoid(true, true, false), "saved Void");
+        assertFalse(loadsAsVoid(true, false, true), "saved Source wins over leftover totals");
+        assertEquals(MODE_OUT, switchMode(true), "Void takes from its channel");
+        assertEquals(MODE_IN, switchMode(false), "Source fills its channel");
+        int[] none = {0, FACE_PUSH, 0, 0, 0, 0};
+        voidSides(none);
+        assertArrayEquals(new int[]{FACE_PULL, FACE_PULL, FACE_PULL, FACE_PULL, FACE_PULL, FACE_PULL}, none, "no pull side: every side pulls");
+        int[] some = {FACE_PULL, FACE_PUSH, 0, 0, 0, 0};
+        voidSides(some);
+        assertArrayEquals(new int[]{FACE_PULL, FACE_PUSH, 0, 0, 0, 0}, some, "sides the player set stay");
     }
 
     private static Tuning flat() {

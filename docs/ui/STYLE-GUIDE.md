@@ -420,8 +420,8 @@ Same on every block:
 - Unit-aware steps (#88): an OP/t setting steps in **1k OP/t** (Click 1k, Shift 10k, Ctrl 100k, Ctrl+Shift 1M OP/t):
   the Rift Crystal's rate limit and the Rift Meter's flow alarm. Big values are typed.
 - Code: `ui.NumberInput` (plain Java: steps, clamp, typed values, key hints; `NumberInputTest`) and `ui.NumberBox`
-  (the typed-value box for Brandon's Core screens, the held keys, the shared status lines). `RiftLogic.parseOp` reads
-  with `NumberInput.parse`.
+  (the typed-value box for Brandon's Core screens, the held keys, the shared status lines). The Creative Rift Crystal's
+  Void limit is a `NumberBox` too (`RiftLogic.VOID_INPUT`, #128).
 - Built in #88 on: Field Crystal, Rift Magnet and Rift Charger area (steps and a type box per axis), Rift Crystal
   rate limit and priority (steps and a type box), Rift Crystal core reserve / emergency, Rift Meter store-low and flow
   alarms (steps), Fusion Conductor batch (item steps), Celestial Manipulator days (steps).

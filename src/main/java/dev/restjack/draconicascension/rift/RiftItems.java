@@ -35,6 +35,28 @@ public final class RiftItems {
         }
     }
 
+    /**
+     * #128: an old Creative Rift Void Crystal item (id kept, hidden). It places a Creative Rift Crystal in Void mode; the
+     * settings it carries (intake limit, sides, channel, ...) load on top, as on any crystal item. It does not take
+     * over the Creative Rift Crystal's own item ({@link #registerBlocks}), so pick-block and drops stay that item.
+     */
+    public static final class OldVoidItem extends ItemBlockBCore {
+        public OldVoidItem(Block block, Item.Properties properties) {
+            super(block, properties);
+        }
+
+        @Override
+        public void registerBlocks(java.util.Map<Block, Item> map, Item item) {}
+
+        /** Runs after the block is placed and before the item's saved settings are applied. */
+        @Override
+        protected boolean updateCustomBlockEntityTag(net.minecraft.core.BlockPos pos, net.minecraft.world.level.Level level, net.minecraft.world.entity.player.@org.jspecify.annotations.Nullable Player player,
+                                                     ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
+            if (!level.isClientSide() && level.getBlockEntity(pos) instanceof RiftCrystalTile t) t.setVoidMode(true);
+            return super.updateCustomBlockEntityTag(pos, level, player, stack, state);
+        }
+    }
+
     /** Right-click a Drake, Wyvern or Draconic crystal to let it cross dimensions (higher fee). */
     public static final class Upgrade extends Item {
         public Upgrade(Properties p) {
