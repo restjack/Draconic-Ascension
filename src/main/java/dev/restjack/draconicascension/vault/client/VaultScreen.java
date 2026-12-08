@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.vault.client;
 
 import dev.restjack.draconicascension.ui.UiSounds;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -502,7 +503,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         protected void draw(GuiRender r, double x, double y, double w, double h) {
             boolean focus = searchField != null && searchField.isFocused();
             VaultSkin.field(r, x, y, w, h, focus);
-            r.texRect(VaultSkin.tex("icon_search"), x + 2, y + 2, 8, 8, VaultSkin.accent(tier()));
+            r.texRect(UiIcons.Client.material(UiIcons.SEARCH), x + 2, y + 2, 8, 8, VaultSkin.accent(tier()));
             if (!parsed.isEmpty()) {
                 String n = String.valueOf(matchCount());
                 r.drawString(n, x + w - 4 - r.font().width(n), y + 2, VaultSkin.accent(tier()), false);
@@ -530,22 +531,26 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             super(parent);
         }
 
+        /** {@code icon}: a shared {@link UiIcons} sprite (Settings, Sort, Search, #115) or the Vault's own "icon_<name>". */
         private void button(int i, String icon, boolean lit, Supplier<List<Component>> tip, IntConsumer click) {
             VaultLayout.Rect b = lay.button(i);
             double x = xMin() + b.x() - lay.buttons().x(), y = yMin() + b.y() - lay.buttons().y();
             VaultSkin.button(renderer, x, y, 18, 18, hover(x, y, 18, 18), lit, tier());
-            renderer.texRect(VaultSkin.tex("icon_" + icon), x + 3, y + 3, 12, 12, lit ? VaultSkin.accent(tier()) : VaultSkin.iconColour(icon));
+            boolean shared = icon.contains("/");
+            String name = shared ? icon.substring(icon.indexOf('/') + 1) : icon; // the tint's key: "settings", "sort", ...
+            renderer.texRect(shared ? UiIcons.Client.material(icon) : VaultSkin.tex("icon_" + icon), x + 3, y + 3, 12, 12,
+                    lit ? VaultSkin.accent(tier()) : VaultSkin.iconColour(name));
             hit(x, y, 18, 18, tip, click);
         }
 
         @Override
         protected void draw(GuiRender r, double x, double y, double w, double h) {
             renderer = r;
-            button(0, "settings", false, () -> List.of(tr(settings ? "tab.grid" : "tab.settings"), tr("tab.info").withStyle(ChatFormatting.GRAY)),
+            button(0, UiIcons.SETTINGS.sprite(), false, () -> List.of(tr(settings ? "tab.grid" : "tab.settings"), tr("tab.info").withStyle(ChatFormatting.GRAY)),
                     b -> toggleSettings());
             if (settings) return;
             VaultSort.Order order = VaultClientConfig.sort();
-            button(1, "sort", false, () -> {
+            button(1, UiIcons.SORT.sprite(), false, () -> {
                 List<Component> t = new ArrayList<>(List.of(tr("sort").append(": ").append(tr("sort." + order.id)), tr("sort.info").withStyle(ChatFormatting.GRAY),
                         tr("sort.info2").withStyle(ChatFormatting.DARK_GRAY)));
                 t.addAll(ScreenKit.hints(KeyHints.of().click("screen.draconicascension.rift_vault.sort.info.click")
@@ -578,7 +583,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 menu.sendPacketToServer(VaultMenu.PKT_RESTOCK, p -> {});
                 show(tr("restock.sent"));
             });
-            button(6, "search", searchShown(), () -> List.of(tr("search"), tr("search.info").withStyle(ChatFormatting.GRAY),
+            button(6, UiIcons.SEARCH.sprite(), searchShown(), () -> List.of(tr("search"), tr("search.info").withStyle(ChatFormatting.GRAY),
                     tr("search.info2").withStyle(ChatFormatting.DARK_GRAY)), b -> {
                 if (b == 1) {
                     setQuery("");

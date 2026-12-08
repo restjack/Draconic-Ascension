@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.generator.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.UiIcons;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
@@ -238,12 +239,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
                 })
                 .setToggleMode(picked);
         Constraints.size(b, 18, 14);
-        new GuiRectangle(b).fill(0x7040C040).setEnabled(picked)
-                .constrain(LEFT, relative(b.get(LEFT), 1)).constrain(TOP, relative(b.get(TOP), 1))
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1));
-        new GuiRectangle(b).fill(0xFFD03030).setEnabled(() -> !picked.get())
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1))
-                .constrain(WIDTH, literal(3)).constrain(HEIGHT, literal(3));
+        UiIcons.Client.wordLook(b, picked);
         return b;
     }
 

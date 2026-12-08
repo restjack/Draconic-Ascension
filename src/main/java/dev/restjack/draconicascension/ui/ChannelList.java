@@ -46,7 +46,6 @@ public final class ChannelList {
             HOVER = 0x30FFFFFF, NO_COLOUR = 0xC890FF;
     /** #85: the joined marker's colours (bar and tick, badge fill, badge text): green like a working state. */
     private static final int JOINED = 0xFF40C040, JOINED_BG = 0xFF1F4A1F, JOINED_TEXT = 0xFFB8F0B8;
-    static final String[] VIS_ICON = {"vis_private", "vis_team", "vis_public"};
     /** Width the visibility icon and the member count take at the right of a row. */
     private static final int RIGHT = 35;
 
@@ -310,7 +309,7 @@ public final class ChannelList {
             r.drawString(Texts.trim(font, str(c, ChannelRows.NAME), nameW), x + 15, y + 2, cur ? VALUE : TEXT, false);
             if (ow > 0) r.drawString(Texts.trim(font, str(c, ChannelRows.OWNER), ow), x + 15 + nameW + 6, y + 2, DIM, false);
             if (c.has(ChannelRows.VIS))
-                r.texRect(FieldCrystalClient.TEX.get("rift/" + VIS_ICON[Math.floorMod(num(c, ChannelRows.VIS, 0), 3)]), x + w - RIGHT + 8, y + 1, 10, 10, 0xFFFFFFFF);
+                r.texRect(UiIcons.Client.material(UiIcons.scope(num(c, ChannelRows.VIS, 0))), x + w - RIGHT + 8, y + 1, 10, 10, 0xFFFFFFFF);
             if (c.has(ChannelRows.MEMBERS)) drawFit(r, font, String.valueOf(num(c, ChannelRows.MEMBERS, 0)), x + w - 16, y + 2, 14, DIM, 2);
         }
     }

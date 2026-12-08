@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.SideControl;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.SideFrame;
 import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.ui.SidesPopup;
@@ -119,7 +120,7 @@ final class MagnetView extends GadgetView {
         BoxArea area = BoxArea.build(tk, root, 24, 16, new AreaHost(), () -> tk.translate("box.step"));
 
         // toggles
-        place(toggle(root, () -> "power", () -> flip("on"), () -> b("on"), toggleTip("on", () -> b("on"))), root, 24, 53, 16, 16);
+        place(toggle(root, () -> UiIcons.POWER.sprite(), () -> flip("on"), () -> b("on"), toggleTip("on", () -> b("on"))), root, 24, 53, 16, 16);
         place(toggle(root, () -> "items", () -> flip("items"), () -> b("items"), toggleTip("items", () -> b("items"))), root, 42, 53, 16, 16);
         place(toggle(root, () -> "xp", () -> flip("xpon"), () -> b("xpon"), toggleTip("xpon", () -> b("xpon"))), root, 60, 53, 16, 16);
         // claims and wards: set by the server config, shown in the status box's settings line (no switch since 1.8.0)
@@ -145,9 +146,9 @@ final class MagnetView extends GadgetView {
         GuiButton src = tk.createFlat3DButton(root, this::sourceText).setTooltip(this::sourceTip)
                 .onPress(this::pickChannel, GuiButton.LEFT_CLICK).onPress(() -> cycleChannel(-1), GuiButton.RIGHT_CLICK);
         place(src, root, 24, 72, 142, 14);
-        place(iconButton(root, "ward_crystal/copy", area::copy, area::copyTip), root, 170, 71, 16, 16);
-        place(iconButton(root, "ward_crystal/paste", area::paste, area::pasteTip), root, 188, 71, 16, 16);
-        place(iconButton(root, "rift_charge/reset", area::reset, area::resetTip), root, 206, 71, 16, 16);
+        place(iconButton(root, UiIcons.COPY.sprite(), area::copy, area::copyTip), root, 170, 71, 16, 16);
+        place(iconButton(root, UiIcons.PASTE.sprite(), area::paste, area::pasteTip), root, 188, 71, 16, 16);
+        place(iconButton(root, UiIcons.RESET.sprite(), area::reset, area::resetTip), root, 206, 71, 16, 16);
         new GuiRectangle(src).fill(() -> 0xFF000000 | channelColour()).setEnabled(() -> !str("chan").isEmpty())
                 .constrain(LEFT, relative(src.get(LEFT), 3)).constrain(TOP, relative(src.get(TOP), 3))
                 .constrain(WIDTH, literal(8)).constrain(HEIGHT, literal(8));
@@ -162,10 +163,10 @@ final class MagnetView extends GadgetView {
         tf.container().setTooltip(() -> FilterEditor.typeTip(MagnetLogic.SYNTAX));
         field = tf.field().setMaxLength(MagnetLogic.ENTRY_MAX).setEnterPressed(this::addTyped);
         field.setTextState(TextState.create(() -> text, v -> text = v));
-        place(iconButton(root, "add", this::addTyped, () -> List.of(tk.translate("filter.add"),
+        place(iconButton(root, UiIcons.ADD.sprite(), this::addTyped, () -> List.of(tk.translate("filter.add"),
                 tk.translate("filter.add.info").withStyle(ChatFormatting.GRAY))), root, 124, 127, 16, 16);
         place(cycleButton(root, () -> "hand", this::addHand, this::nextHeld, this::handTip), root, 142, 127, 16, 16);
-        place(iconButton(root, "clear", this::clearFilter, FilterEditor::clearTip), root, 160, 127, 16, 16);
+        place(iconButton(root, UiIcons.CLEAR.sprite(), this::clearFilter, FilterEditor::clearTip), root, 160, 127, 16, 16);
         GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
         place(frame, root, 24, 146, 141, H - 151);
         list = new GuiList<Integer>(frame).setDisplayBuilder((parent, idx) -> new EntryRow(parent, idx)).setItemSpacing(0);
@@ -230,7 +231,7 @@ final class MagnetView extends GadgetView {
     @Override
     void settings(GuiElement<?> body) {
         super.settings(body);
-        SidePanel.toggleRow(tk, body, 0, 30, icon(() -> "area"), () -> b("area"), () -> flip("area"), tk.translate("toggle.area"), toggleTip("area", () -> b("area")));
+        SidePanel.toggleRow(tk, body, 0, 30, icon(() -> UiIcons.AREA.sprite()), () -> b("area"), () -> flip("area"), tk.translate("toggle.area"), toggleTip("area", () -> b("area")));
     }
 
     // ------------------------------------------------------------------ state helpers

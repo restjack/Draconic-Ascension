@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
 import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
@@ -147,7 +148,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
         // Channel | name (#86: who may charge, show location / area and reset moved to Settings; Locate and the page to the side)
         int y = 43;
-        place(button(TOOLKIT, root, () -> str("ch").isEmpty() ? "no_channel" : "channel", this::pickChannel, () -> cycleChannel(-1),
+        place(button(TOOLKIT, root, () -> (str("ch").isEmpty() ? UiIcons.NO_CHANNEL : UiIcons.CHANNEL).sprite(), this::pickChannel, () -> cycleChannel(-1),
                 this::channelTip), root, 24, y, 16, 16);
         place(new GuiText(root, TOOLKIT.translate("name")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                 .setTooltip(this::nameTip), root, 46, y + 4, 28, 9);
@@ -163,9 +164,9 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         if (area) {
             // the shared box rows (#109); the outline shows only with "Show area" on (#166)
             BoxArea box = BoxArea.build(TOOLKIT, root, 24, 62, new AreaHost(), () -> TOOLKIT.translate("box.step"));
-            place(button(TOOLKIT, root, () -> "ward_crystal/copy", box::copy, box::copy, box::copyTip), root, 216, 71, 16, 16);
-            place(button(TOOLKIT, root, () -> "ward_crystal/paste", box::paste, box::paste, box::pasteTip), root, 234, 71, 16, 16);
-            place(button(TOOLKIT, root, () -> "reset", box::reset, box::reset, box::resetTip), root, 252, 71, 16, 16);
+            place(button(TOOLKIT, root, () -> UiIcons.COPY.sprite(), box::copy, box::copy, box::copyTip), root, 216, 71, 16, 16);
+            place(button(TOOLKIT, root, () -> UiIcons.PASTE.sprite(), box::paste, box::paste, box::pasteTip), root, 234, 71, 16, 16);
+            place(button(TOOLKIT, root, () -> UiIcons.RESET.sprite(), box::reset, box::reset, box::resetTip), root, 252, 71, 16, 16);
         } else {
             place(new GuiText(root, TOOLKIT.translate("drake.pad")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
                     .setTooltip(() -> List.of(TOOLKIT.translate("drake.pad"), TOOLKIT.translate("drake.pad.info").withStyle(ChatFormatting.GRAY))),
@@ -192,15 +193,15 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
         // last: the Settings and Info windows lie over everything
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 200, SidePanel.TITLE + 122 + 4, flash::show);
-        place(button(TOOLKIT, sb, () -> "reset", this::reset, this::reset,
+        place(button(TOOLKIT, sb, () -> UiIcons.RESET.sprite(), this::reset, this::reset,
                 () -> List.of(TOOLKIT.translate("reset"), TOOLKIT.translate("reset.info").withStyle(ChatFormatting.GRAY))), sb, 0, 0, 16, 16);
         SidePanel.label(sb, 20, 4, TOOLKIT.translate("reset"));
         SidePanel.heading(sb, 0, 22, 190, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.themeRow(TOOLKIT, sb, 0, 34, flash::show);
-        SidePanel.toggleRow(TOOLKIT, sb, 0, 52, icon(() -> "gadget/area"), () -> bool(s, "area"), () -> flip("area"),
+        SidePanel.toggleRow(TOOLKIT, sb, 0, 52, icon(() -> UiIcons.AREA.sprite()), () -> bool(s, "area"), () -> flip("area"),
                 TOOLKIT.translate("toggle.area"), () -> tip("toggle.area", bool(s, "area")));
         SidePanel.heading(sb, 0, 74, 190, Component.translatable("ui.draconicascension.side.permissions"));
-        place(button(TOOLKIT, sb, () -> "accept_" + Math.floorMod(integer("accept"), 3), () -> cycleAccept(1), () -> cycleAccept(2),
+        place(button(TOOLKIT, sb, () -> UiIcons.scope(integer("accept")).sprite(), () -> cycleAccept(1), () -> cycleAccept(2),
                 this::acceptTip), sb, 0, 86, 16, 16);
         place(new GuiText(sb, () -> TOOLKIT.translate("accept." + Math.floorMod(integer("accept"), 3))).setTextColour(Palette.BG::text)
                 .setShadow(false).setAlignment(Align.LEFT).setTrim(true), sb, 20, 90, 170, 9);

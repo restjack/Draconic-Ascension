@@ -93,6 +93,8 @@ One style everywhere (#115; owner confirmed the house style 2026-12-05):
 
 - **On**: green fill (`0xB040C040`) behind the icon.
 - **Off**: icon dimmed (`0x90202020` over it) plus a 4x4 red corner (`0xFFD03030`) bottom right.
+- Code: `UiIcons.Client.toggleLook` (icon buttons), `wordLook` (worded buttons: the same green, lighter `0x7040C040`
+  because it lies over the word, and the red corner when off, no dim), `paint` for hand-drawn ones (#115).
 - **Pick-one** (radio) buttons: the picked one is "on", the others "off".
 - Labelled switches (icon + word, or a switch list) follow the same on / off colours.
 - Tooltip says the name, then **On** / **Off** in green / red, then what it does (`GadgetView.toggleTip`).
@@ -132,67 +134,78 @@ Every screen with any item slot shows the player inventory (owner rule 3). Never
 
 ## 2. Icons
 
-One 16x16 sprite per action and per tab type, in **one shared sheet** (#115, #94). Proposed home: `textures/gui/ui/`,
-names below (`ui/<name>`). On / off is drawn by the toggle style above, so a toggle needs **one** sprite, not two.
-"Today" lists the sprites that exist now; the shared sprite starts from the first one listed unless #115 draws new art.
-Keep the old files (owner rule 4) until #115 removes their use.
+One sprite per action and per tab type, in **one shared sheet** (#115, #94, done): `textures/gui/ui/<name>.png`, made
+from DA's own art by `tools/make_ui_icon_sheet.py` (Info is Brandon's Core's "i"). Code: `ui.UiIcons`, one entry per
+icon with the old sprites it replaces and its shared name (`ui.draconicascension.icon.*`). A screen names an icon only
+through `UiIcons` (`UiIcons.X.sprite()`, or `UiIcons.Client.material` / `getter`); `UiIconsTest` fails on a screen
+that names a `ui/` sprite or a replaced one itself, or draws the on / off colours by hand. New screens use it too.
+On / off is drawn by the toggle style above, so a toggle needs **one** sprite, not two. The old files stay (owner
+rule 4). Every button and tab, screen by screen, and the block-only icons that stay: [ICONS.md](ICONS.md).
 
 ### Actions
 
-| Action | Shared sprite | Today | Notes |
+| Action | Shared sprite | Replaces | Notes |
 |---|---|---|---|
-| Info | `ui/info` | Brandon's Core "i", `rift/help` | side button |
-| Settings | `ui/settings` | `gadget/settings`, `rift_vault/icon_settings` | side button (gear) |
-| Permissions | `ui/permissions` | `rift/key`, `ward_crystal/lock` | side button |
-| Redstone control | `ui/redstone_always`, `ui/redstone_high`, `ui/redstone_low`, `ui/redstone_never`, `ui/redstone_pulse` | `gadget/redstone`, `*/red_0..2` (Field, Ward) | cycle button, icon = mode (#98) |
-| Redstone output | `ui/redstone_output` | `rift/alarm_redstone`, `catalyst/red_0..2` (Crystal Network Monitor) | opens the output picker (#98, #148) |
-| Locate | `ui/locate` (eye), `ui/locate_small` (rows) | `gadget/locate`, `field_crystal/locate_small`, `ward_crystal/locate`, `rift_charge/locate`, `rift_vault/icon_ping`, `rift_charge/highlight` | #91: `LocateButton` (done) |
-| Power on / off | `ui/power` (lightning) | `ui/power` placeholder (#114, Fusion Conductor; `tools/make_ui_action_icons.py`), `gadget/power` | toggle; matches the guide's "lightning button" (#114) |
-| Auto / pause | `ui/auto` | `ui/auto` placeholder (#114), `rift_charge/pause` | toggle |
+| Info | `bc:info_panel` (Brandon's Core "i") | | side button |
+| Settings | `ui/settings` (the Vault's gear, 24 px) | `gadget/settings`, `rift_vault/icon_settings` | side button, Settings tabs (tinted on the side column and Vault) |
+| Guide | `ui/guide` | `rift/help` | the Info page's guide button |
+| Permissions | `ui/permissions` | `rift/key` | side button / Permissions section (#86), not used yet |
+| Lock | `ui/lock` | `ward_crystal/lock` | team lock |
+| Redstone (opens a page) | `ui/redstone` | `gadget/redstone` | a button that opens a redstone page or picker |
+| Redstone control | `ui/redstone_always`, `ui/redstone_high`, `ui/redstone_low`, `ui/redstone_never`, `ui/redstone_pulse` | `field_crystal/red_0..2`, `ward_crystal/red_0..2` | cycle button, icon = mode (#98) |
+| Redstone output | `ui/redstone_output` | `rift/alarm_redstone` | output steps / picker (#98, #148); the Network Monitor keeps its own mode icons `catalyst/red_0..2` |
+| Locate | `ui/locate` (eye), `ui/locate_small` (rows) | `gadget/locate`, `field_crystal/locate_small`, `ward_crystal/locate`, `rift_charge/locate`, `rift_vault/icon_ping`, `rift_charge/highlight` | #91: `LocateButton` |
+| Power on / off | `ui/power` (lightning) | `gadget/power` | toggle; matches the guide's "lightning button" (#114) |
+| Auto | `ui/auto` | | toggle |
+| Pause | `ui/pause` | `rift_charge/pause` | toggle (Rift charge page) |
 | Push output | `ui/push` | `gadget/push`, `rift/face_push` | toggle |
 | Pull input | `ui/pull` | `rift/face_pull` | toggle |
 | Copy settings | `ui/copy` | `rift_vault/icon_copy`, `ward_crystal/copy` | in Settings |
 | Paste settings | `ui/paste` | `rift_vault/icon_paste`, `ward_crystal/paste` | in Settings |
 | Reset settings | `ui/reset` | `rift_vault/icon_reset`, `rift_charge/reset`, `ward_crystal/reset_all` | in Settings |
-| Beams (looks only) | `ui/beams` | Solar / Rift beam toggles | in Settings (#86) |
-| Show flows in the world | `ui/overlay` | `catalyst/overlay` | a toggle in the Crystal Network Monitor's button column for now (#113); moves to Settings with #86 |
-| Recipe lock | `ui/lock` | Conductor ghost slot | label "Recipe: any" / "Locked: item" (#114, done: two-line label beside the slot) |
-| Injector stack mode | `ui/stack` | `ui/stack` placeholder (#114) | icon instead of the number; the word beside it says "1 item" / "Stack" (#114, done) |
-| Sides (open picker) | `ui/sides` | `rift/tab_sides`, Solar letters | `SidesPopup` (#87, done) |
-| Side state: off / in / out / both | `ui/side_off`, `ui/side_in`, `ui/side_out`, `ui/side_both` | `gadget/side_*`, `rift/face_*`, `rift/mode_*` | same state = same icon on every block (#87); the picker draws the state as an arrow in its colour (section 3, "Sides"); the sprites are for buttons |
+| Beams (looks only) | `ui/beams` | Solar / Rift beam toggles (`rift/meter_flow` stays the Rift meter's) | in Settings (#86) |
+| Show flows in the world | `ui/overlay` | `catalyst/overlay` | in Settings |
+| Show area | `ui/area` | `gadget/area`, `field_crystal/area` | in Settings |
+| Recipe lock | | Conductor ghost slot | label "Recipe: any" / "Locked: item" (#114, done: two-line label beside the slot) |
+| Injector stack mode | `ui/stack` | | icon instead of the number; the word beside it says "1 item" / "Stack" (#114, done) |
+| Sides (open picker) | `ui/sides` | Solar letters | `SidesPopup` (#87, done) |
+| Side state: off / in / out / both | `ui/side_off`, `ui/side_in`, `ui/side_out`, `ui/side_both` | `gadget/side_*`, `rift/face_off` | same state = same icon on every block (#87); the picker draws the state as an arrow in its colour (section 3, "Sides"); the sprites are for buttons |
 | Minus / plus | `ui/minus`, `ui/plus` | `rift/minus`, `rift/plus` | number input (section 4) |
-| Add / remove / clear | `ui/add`, `ui/remove`, `ui/clear` | `gadget/add`, `gadget/clear`, `ward_crystal/clear` | |
+| Add / clear | `ui/add`, `ui/clear` | `gadget/add`, `gadget/clear`, `ward_crystal/clear` | |
 | Invert | `ui/invert` | `gadget/invert` | filter, Sensor |
-| Search / sort | `ui/search`, `ui/sort` | `rift_vault/icon_search`, `icon_sort` | |
-| Pin / unpin, favourite | `ui/pin`, `ui/fav` | `rift_charge/pin`, `unpin`, `gadget/fav` | |
-| Back / previous / next | `ui/back`, `ui/prev`, `ui/next` | `gadget/back`, `rift_charge/prev`, `next` | |
+| Search / sort | `ui/search`, `ui/sort` | `rift_vault/icon_search`, `icon_sort` | Vault (tinted) |
+| Pin / unpin, favourite | `ui/pin`, `ui/unpin`, `ui/fav` | `rift_charge/pin`, `unpin`, `gadget/fav` | |
+| Back / previous / next | `ui/back`, `ui/prev`, `ui/next` | `gadget/back`, `rift_charge/prev`, `next` | previous / next for pages, back for "go back" |
 | Refresh / sync | `ui/refresh` | `gadget/sync` | |
-| New / rename / delete / leave (channel) | `ui/new`, `ui/rename`, `ui/delete`, `ui/leave` | `rift/ch_*` | channel screen (#93) |
-| Chat waypoint | `ui/waypoint` | `ward_crystal/jm` | part of Locate (#91) |
-| Take XP / take levels | `ui/xp`, `ui/xp_level` | `gadget/take_xp`, `take_level` | XP panel (#125) uses word buttons **Take** / **Store** since #125; the sprites stay (owner rule 4) |
-| Scope: Public / Team / Personal | `ui/scope_public`, `ui/scope_team`, `ui/scope_personal` | `rift/vis_*`, `rift_charge/accept_0..2`, `ward_crystal/share_0..2` | |
-| Battery slot / Upgrade slot | `ui/slot_battery`, `ui/slot_upgrade` | `rift_charge/battery`, unlabelled grid icon | slot background, `SlotRole` (#112 done, #124) |
+| Channel / no channel | `ui/channel`, `ui/no_channel` | `rift_charge/channel`, `rift_charge/no_channel` | channel button on blocks that use a channel |
+| New / rename / delete / leave / colour (channel) | `ui/new`, `ui/rename`, `ui/delete`, `ui/leave`, `ui/colour` | `rift/ch_*` | channel screen (#93) |
+| Chat waypoint | `ui/waypoint` | | part of Locate (#91); the Ward's JourneyMap option keeps `ward_crystal/jm` |
+| Take XP / take levels | `ui/xp`, `ui/xp_level` | `gadget/take_xp`, `take_level` | XP panel (#125) uses word buttons **Take** / **Store** since #125 |
+| Graph | `ui/graph` | `rift/graph` | a chart over time |
+| Scope: Public / Team / Personal | `ui/scope_public`, `ui/scope_team`, `ui/scope_personal` | `rift/vis_*`, `rift_charge/accept_0..2`, `ward_crystal/share_0..1` | `UiIcons.scope(0 / 1 / 2)`; the Ward's "Team views" keeps `share_2` |
+| Battery slot / Upgrade slot | `ui/slot_battery`, `ui/slot_upgrade` | unlabelled grid icon | slot background, `SlotRole` (#112 done, #124) |
 
 ### Tab types
 
-| Tab type | Shared sprite | Today |
+| Tab type | Shared sprite | Replaces |
 |---|---|---|
-| Power / energy | `ui/tab_power` | `ward_crystal/tab_power` |
-| Channel | `ui/tab_channel` | `rift/tab_channel`, `rift_charge/channel` |
-| Sides | `ui/tab_sides` | `rift/tab_sides` |
-| Network / links | `ui/tab_network` | `rift/tab_network`, `rift/tab_link` |
-| Devices / machines | `ui/tab_devices` | `rift/tab_device`, `catalyst/machines` |
-| Graph | `ui/tab_graph` | `rift/graph`, `catalyst/graph` |
+| Power / energy | `ui/tab_power` | `ward_crystal/tab_power`, Pedestal `gadget/power`, Solar's sunflower |
+| Channel | `ui/tab_channel` | `rift/tab_channel` |
+| Flow | `ui/tab_flow` | `rift/tab_sides` (the Sides art is the Sides button's now) |
+| Network | `ui/tab_network` | `rift/tab_network`, `catalyst/graph` (the Network Monitor's Graph tab, now named Network) |
+| Machines | `ui/tab_machines` | `catalyst/machines` |
 | Alerts | `ui/tab_alerts` | `catalyst/alerts` |
 | Stats | `ui/tab_stats` | `ward_crystal/tab_stats` |
-| Map / area | `ui/tab_map` | `ward_crystal/tab_map`, `gadget/area` |
-| Rules / filter | `ui/tab_filter` | `ward_crystal/tab_rules` |
+| Map | `ui/tab_map` | `ward_crystal/tab_map` |
+| Rules / filter | `ui/tab_rules` | `ward_crystal/tab_rules` |
 | Points / portals | `ui/tab_points`, `ui/tab_portals` | `gadget/points`, `gadget/portals` |
-| Redstone (page) | `ui/tab_redstone` | Core Monitor "Redstone" |
+| Settings | `ui/settings` | `gadget/settings` (Portal Pedestal, Portal Tablet) |
+| Redstone (page) | `ui/redstone` | Core Monitor "Redstone" (a side button since #86) |
 | Extras | none: the page goes away, its contents move to Settings (#86) | `rift/tab_extras` |
 
 Block-only pages (Void, Wards, Spawns, Crystals, Pylons, ...) keep their own icon; a second block that gets the same
-kind of page moves it to the shared sheet. The tab tooltip uses the tab type's name from this table.
+kind of page moves it to the shared sheet. The tab tooltip's first line is the tab type's name from this table, the
+same on every screen (`UiIconsTest.tabsUseTheSharedNames`).
 
 ---
 
@@ -231,8 +244,8 @@ Crystals, Rift devices, Compact Core, Rift Magnet, Compact Generator, Mob Grinde
 Pulse). Saved ints keep their meaning: 0 Always on, 1 With signal, 2 Without signal on every block; Always off is the
 new 3, except on the Conductor, whose 3 stays Pulse and Always off is 4. Tooltip: "Redstone", the mode in gold, the
 block's own note in grey, then the key hints. Jade shows "Redstone: <mode>" when it is not Always on. The icons
-`ui/redstone_*` are stand-ins (the Field Crystal's three, plus a grey and a yellow centre for Always off and Pulse)
-until #115 draws the set. A block may add its **own modes** (#122): `RedstoneControl.withOwn` mixes shared modes and
+`ui/redstone_*` (the Field Crystal's three, plus a grey and a yellow centre for Always off and Pulse) are the shared
+set (#115 kept them; `UiIcons.REDSTONE_*`). A block may add its **own modes** (#122): `RedstoneControl.withOwn` mixes shared modes and
 the block's `RedstoneControl.Extra` entries (id, word, info line); saved ints keep their place, code 0 is the default
 (Always on, or the block's own "redstone does nothing"), the cycle shows the default, then the shared modes, then the
 block's own. Its own modes have no shared icon, so the button shows the word (`RedstoneButton.createWorded`); Jade uses
@@ -694,7 +707,7 @@ Hardness / resistance per tier (Drake / Wyvern / Draconic / Chaotic). One shared
 - [ ] Fits 320x240, 4 px margin, no scaled text, trimmed text has a tooltip.
 - [ ] Header = title only; Info / Settings / Permissions side buttons as needed; tabs = pages only.
 - [ ] Status box: state only, green / amber / red + a word, a message on every click.
-- [ ] Toggles green / grey + red corner; icons from the shared sheet.
+- [ ] Toggles green / grey + red corner (`UiIcons.Client`); icons from the shared sheet (`UiIcons`, [ICONS.md](ICONS.md)).
 - [ ] Words from section 3 (flow, redstone, Locate, scope, slots, numbers, names); Jade says the same.
 - [ ] Tooltips in the section 3 format; number inputs as section 4.
 - [ ] Player inventory kept if the block takes any item.

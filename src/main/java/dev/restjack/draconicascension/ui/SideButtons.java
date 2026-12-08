@@ -40,7 +40,7 @@ public final class SideButtons {
     /** Width of the tab; it starts 2 px inside the window's right edge. */
     public static final int TAB_W = SIZE + 2 * PAD, INSET = 2;
     /** Icons (STYLE-GUIDE section 2): the gear is the Rift Vault's, so Settings looks the same everywhere. */
-    public static final String SETTINGS_ICON = "rift_vault/icon_settings";
+    public static final String SETTINGS_ICON = UiIcons.SETTINGS.sprite();
     /** The gear's tint, the Vault's own ({@code VaultSkin.iconColour("settings")}), so both gears are one shade. */
     public static final int SETTINGS_TINT = 0xFFB0C4DE;
     /** A lit button's edge: the house "on" green. */
@@ -90,7 +90,7 @@ public final class SideButtons {
 
     /** The shared Info button: lit while the Info page shows. */
     public GuiElement<?> info(Supplier<Boolean> open, Runnable click) {
-        return toggle(BCGuiTextures.getter("info_panel"), open,
+        return toggle(UiIcons.Client.getter(UiIcons.INFO), open,
                 () -> List.of(Component.translatable("ui.draconicascension.side.info"),
                         Component.translatable("ui.draconicascension.side.info.info").withStyle(ChatFormatting.GRAY)), click);
     }

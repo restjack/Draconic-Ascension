@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.UiSounds;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
@@ -48,14 +49,14 @@ final class PedestalAddPage {
         GadgetView.place(v.textButton(page, () -> v.tr("import"), this::importPicked, null, v.tip("import")), page, 228, 3, 60, 14);
         v.box(page, 0, LIST_Y, 288, HEAD + ROWS * ROW_H + 1);
         GadgetView.place(new Ticks(page), page, 0, LIST_Y, 288, HEAD + ROWS * ROW_H + 1);
-        GadgetView.place(v.toggle(page, () -> "area", this::listed, () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))), page, 0, 152, 16, 16);
+        GadgetView.place(v.toggle(page, () -> UiIcons.SCOPE_TEAM.sprite(), this::listed, () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))), page, 0, 152, 16, 16);
         GadgetView.place(v.label(page, () -> v.tr("toggle.listed").append(": ").append(GadgetView.onOff(v.b("listed"))), Align.LEFT)
                 .setTooltip(v.toggleTip("listed", () -> v.b("listed"))), page, 20, 156, 136, 9);
         GadgetView.place(v.textButton(page, () -> v.tr("addteam"), this::addTeam, null, v.tip("addteam")), page, 142, 153, 120, 14);
         // job 07: Tablet sync (the tablet you carry: both ways, and this becomes its home pedestal)
         var sync = v.tk.createFlat3DButton(page, null).setTooltip(this::syncTip).onPress(this::sync);
         GadgetView.place(sync, page, 266, 152, 22, 14);
-        GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture(sync, GadgetView.icon(() -> "sync")), sync, 5, 1, 12, 12);
+        GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture(sync, GadgetView.icon(() -> UiIcons.REFRESH.sprite())), sync, 5, 1, 12, 12);
     }
 
     private JsonObject tablet() {

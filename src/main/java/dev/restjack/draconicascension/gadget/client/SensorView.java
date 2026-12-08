@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.FilterEditor;
 import dev.restjack.draconicascension.ui.FilterList;
@@ -117,7 +118,7 @@ final class SensorView extends GadgetView {
         GuiButton wb = tk.createFlat3DButton(root, () -> tk.translate(picking ? "watch.button.open" : "watch.button", watchName(watch())))
                 .setTooltip(this::watchTip).onPress(this::toggleList);
         place(wb, root, 6, 16, 128, 14);
-        place(toggle(root, () -> "invert", this::flipInvert, () -> b("inv"), this::invertTip), root, 138, 15, 16, 16);
+        place(toggle(root, () -> UiIcons.INVERT.sprite(), this::flipInvert, () -> b("inv"), this::invertTip), root, 138, 15, 16, 16);
         place(label(root, () -> Component.literal(String.valueOf(i("out"))).withStyle(i("out") > 0 ? ChatFormatting.RED : ChatFormatting.GRAY), Align.CENTER)
                 .setTooltip(this::outTip), root, 156, 19, 14, 9);
 
@@ -153,7 +154,7 @@ final class SensorView extends GadgetView {
             GuiButton row = tk.createFlat3DButton(root, () -> watchRow(w)).setTooltip(() -> watchRowTip(w)).onPress(() -> pickWatch(w));
             row.setEnabled(() -> picking);
             place(row, root, 8, 34 + k * 16, 160, 14);
-            inset(new GuiRectangle(row).fill(0xB040C040).setEnabled(() -> watch() == w), row);
+            inset(new GuiRectangle(row).fill(UiIcons.ON_FILL).setEnabled(() -> watch() == w), row);
         }
 
         // stats
@@ -187,9 +188,9 @@ final class SensorView extends GadgetView {
         tf.container().setTooltip(() -> FilterEditor.typeTip(SYNTAX));
         field = tf.field().setMaxLength(SensorLogic.ENTRY_MAX).setEnterPressed(this::addTyped);
         field.setTextState(TextState.create(() -> text, v -> text = v));
-        GuiButton add = iconButton(root, "add", this::addTyped, () -> List.of(tk.translate("filter.add"), tk.translate("filter.add.info").withStyle(ChatFormatting.GRAY)));
+        GuiButton add = iconButton(root, UiIcons.ADD.sprite(), this::addTyped, () -> List.of(tk.translate("filter.add"), tk.translate("filter.add.info").withStyle(ChatFormatting.GRAY)));
         GuiButton hand = cycleButton(root, () -> "hand", this::addHand, this::nextHeld, () -> held.tooltip(hand()));
-        GuiButton clear = iconButton(root, "clear", this::clearFilter, FilterEditor::clearTip);
+        GuiButton clear = iconButton(root, UiIcons.CLEAR.sprite(), this::clearFilter, FilterEditor::clearTip);
         for (GuiButton b : List.of(add, hand, clear)) b.setEnabled(drac);
         place(add, root, RX + 64, 26, 16, 16);
         place(hand, root, RX + 82, 26, 16, 16);

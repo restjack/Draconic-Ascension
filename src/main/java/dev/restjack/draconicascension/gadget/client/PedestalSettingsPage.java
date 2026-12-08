@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.RedstoneOutput;
 import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
@@ -42,7 +43,7 @@ final class PedestalSettingsPage {
         heading(page, 0, "group.settings");
         cell(page, 0, 11, v.toggle(page, () -> "push", () -> edit("one"), () -> v.b("one"), v.toggleTip("one", () -> v.b("one"))),
                 () -> state("toggle.one", v.b("one")), v.toggleTip("one", () -> v.b("one")));
-        cell(page, COL_B, 11, v.toggle(page, () -> "power", () -> edit("hold"), () -> v.b("hold"), this::holdTip),
+        cell(page, COL_B, 11, v.toggle(page, () -> UiIcons.POWER.sprite(), () -> edit("hold"), () -> v.b("hold"), this::holdTip),
                 () -> state("toggle.hold", v.b("hold")), this::holdTip);
         cell(page, 0, 30, v.toggle(page, () -> "pets", () -> edit("pets"), () -> v.b("pets"), this::petsTip),
                 () -> state("toggle.pets", v.b("pets")), this::petsTip);
@@ -58,14 +59,14 @@ final class PedestalSettingsPage {
         heading(page, 70, "group.permissions");
         cell(page, 0, 81, v.cycleButton(page, () -> "claims", () -> access(1), () -> access(-1), this::accessTip),
                 () -> v.tr("toggle.access").append(": ").append(v.tr("access." + accessKey()).withStyle(ChatFormatting.GOLD)), this::accessTip);
-        cell(page, COL_B, 81, v.toggle(page, () -> "area", () -> edit("listed"), () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))),
+        cell(page, COL_B, 81, v.toggle(page, () -> UiIcons.SCOPE_TEAM.sprite(), () -> edit("listed"), () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))),
                 () -> state("toggle.listed", v.b("listed")), v.toggleTip("listed", () -> v.b("listed")));
         GadgetView.place(v.label(page, this::ownerLine, Align.LEFT).setTooltip(this::ownerTip), page, 0, 101, 288, 9);
 
         heading(page, 116, "group.info");
         // #148: the shared redstone output words; the pedestal has nothing to set
         Supplier<List<Component>> redTip = () -> RedstoneOutputPicker.fixed(PedestalLogic.OUTPUT_NOW, v.tr("redstone.cmp"));
-        cell(page, 0, 127, v.iconButton(page, "redstone", () -> v.say("redstone_click"), redTip),
+        cell(page, 0, 127, v.iconButton(page, UiIcons.REDSTONE.sprite(), () -> v.say("redstone_click"), redTip),
                 () -> Component.translatable(RedstoneOutput.LABEL), redTip);
         cell(page, COL_B, 127, v.iconButton(page, "computer", () -> v.say("computer_click"), v.tip("computer")),
                 () -> v.tr("computer"), v.tip("computer"));

@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.Feedback;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -218,7 +219,7 @@ public final class TabletWheelView extends TabletBase {
         @Override
         public Material sprite(int ring, int i) {
             if (ring != dev.restjack.draconicascension.pedestal.WheelGeo.INNER_RING) return null;
-            return GadgetView.icon(() -> i == BACK ? "back" : "home").get();
+            return GadgetView.icon(() -> i == BACK ? UiIcons.BACK.sprite() : "home").get();
         }
 
         @Override

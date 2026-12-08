@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.catalyst.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
@@ -108,6 +109,8 @@ final class CatalystScreen extends ModularGuiScreen {
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.crystal_catalyst");
         private static final int W = 298, H = 236, ROW = 11;
         private static final String[] TABS = {"graph", "nodes", "machines", "alerts"};
+        /** The view buttons' icons: shared tab types (#94); Crystals is this screen's own page. */
+        private static final String[] TAB_ICONS = {UiIcons.TAB_NETWORK.sprite(), "nodes", UiIcons.TAB_MACHINES.sprite(), UiIcons.TAB_ALERTS.sprite()};
         private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A,
                 GOOD = 0xFF5FD38A, LOW = 0xFFE3B341, BAD = 0xFFE0585A, GREY = 0xFF777777, LINK = 0xFF2F9E4F, DASH = 0xFFC8FFD2;
         private static final int[] TIER = {0xFF3A7DFF, 0xFF9B4DFF, 0xFFFF8A2A, 0xFFD0202A};
@@ -178,7 +181,7 @@ final class CatalystScreen extends ModularGuiScreen {
             // View buttons
             for (int i = 0; i < TABS.length; i++) {
                 int t = i;
-                GuiButton b = toggle(root, TABS[t], () -> setTab(t), () -> tab == t);
+                GuiButton b = toggle(root, TAB_ICONS[t], () -> setTab(t), () -> tab == t);
                 b.setTooltip(() -> List.of(TOOLKIT.translate("tab." + TABS[t]), TOOLKIT.translate("tab." + TABS[t] + ".info").withStyle(ChatFormatting.GRAY)));
                 place(b, root, 24 + i * 18, 16, 16, 16);
             }
@@ -221,7 +224,7 @@ final class CatalystScreen extends ModularGuiScreen {
             GuiElement<?> sb = settings.attach(TOOLKIT, root, 200, SidePanel.TITLE + 12 + 2 * SidePanel.ROW + 4, this::say);
             SidePanel.heading(sb, 0, 0, 190, Component.translatable("ui.draconicascension.side.look"));
             SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::say);
-            SidePanel.toggleRow(TOOLKIT, sb, 0, 30, icon(() -> "overlay"), () -> CatalystClient.overlayOn(pos), this::toggleOverlay,
+            SidePanel.toggleRow(TOOLKIT, sb, 0, 30, icon(() -> UiIcons.OVERLAY.sprite()), () -> CatalystClient.overlayOn(pos), this::toggleOverlay,
                     TOOLKIT.translate("toggle.overlay"), this::overlayTip);
             GuiElement<?> ib = info.attach(TOOLKIT, root, 240, SidePanel.TITLE + 124, this::say);
             SidePanel.text(ib, 0, 0, 232, 120, () -> {
@@ -242,21 +245,15 @@ final class CatalystScreen extends ModularGuiScreen {
         /** 16 px toggle like the Conductor's: green with the icon when on; dimmed icon plus a red corner when off. */
         private GuiButton toggle(GuiElement<?> parent, String icon, Runnable press, Supplier<Boolean> state) {
             GuiButton button = TOOLKIT.createFlat3DButton(parent, null).onPress(press).setToggleMode(state);
-            new GuiRectangle(button).fill(0xB040C040).setEnabled(state)
-                    .constrain(LEFT, relative(button.get(LEFT), 1)).constrain(TOP, relative(button.get(TOP), 1))
-                    .constrain(RIGHT, relative(button.get(RIGHT), -1)).constrain(BOTTOM, relative(button.get(BOTTOM), -1));
-            Constraints.bind(new GuiTexture(button, icon(() -> icon)), button);
-            new GuiRectangle(button).fill(0x90202020).setEnabled(() -> !state.get())
-                    .constrain(LEFT, relative(button.get(LEFT), 1)).constrain(TOP, relative(button.get(TOP), 1))
-                    .constrain(RIGHT, relative(button.get(RIGHT), -1)).constrain(BOTTOM, relative(button.get(BOTTOM), -1));
-            new GuiRectangle(button).fill(0xFFD03030).setEnabled(() -> !state.get())
-                    .constrain(RIGHT, relative(button.get(RIGHT), -1)).constrain(BOTTOM, relative(button.get(BOTTOM), -1))
-                    .constrain(WIDTH, literal(4)).constrain(HEIGHT, literal(4));
+            UiIcons.Client.toggleLook(button, state, () -> Constraints.bind(new GuiTexture(button, icon(() -> icon)), button));
             return button;
         }
 
         private static Supplier<Material> icon(Supplier<String> name) {
-            return () -> FieldCrystalClient.TEX.get("catalyst/" + name.get());
+            return () -> {
+                String n = name.get();
+                return FieldCrystalClient.TEX.get(n.contains("/") ? n : "catalyst/" + n);
+            };
         }
 
         // -------------------------------------------------------------------------------------- state

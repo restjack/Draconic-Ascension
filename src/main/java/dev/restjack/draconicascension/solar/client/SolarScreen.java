@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.solar.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -48,6 +49,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
@@ -118,7 +120,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
 
         // Tab row: pages only (#112).
         GuiButton[] tabs = {
-                pageButton(root, new ItemStack(Items.SUNFLOWER), 0, "power"),
+                pageButton(root, UiIcons.TAB_POWER, 0, "power"), // the shared Power tab icon (#94)
                 pageButton(root, new ItemStack(DEContent.CRYSTAL_BINDER.get()), 1, "links"),
         }; // Sides: the side column (#86)
         for (int i = 0; i < tabs.length; i++)
@@ -171,7 +173,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + 2 * SidePanel.ROW + 4, flash::show);
         SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.themeRow(TOOLKIT, sb, 0, 12, flash::show);
-        SidePanel.toggleRow(TOOLKIT, sb, 0, 30, () -> FieldCrystalClient.TEX.get("rift/meter_flow"), tile.beams::get, () -> {
+        SidePanel.toggleRow(TOOLKIT, sb, 0, 30, UiIcons.Client.getter(UiIcons.BEAMS), tile.beams::get, () -> {
             tile.sendPacketToServer(out -> {}, SolarCrystalTile.PKT_BEAMS);
             flash.show(DEToggles.onOff(key("beams"), !tile.beams.get()));
         }, TOOLKIT.translate("beams"), () -> List.of(TOOLKIT.translate("beams"), TOOLKIT.translate("beams.info").withStyle(ChatFormatting.GRAY)));
@@ -288,6 +290,18 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
     /** A page tab. A tab click puts no page name in the status box (#112: state only); the lit tab shows the page. */
     private GuiButton pageButton(GuiElement<?> root, ItemStack icon, int p, String name) {
         return DEToggles.toggle(root, icon, () -> page = p, () -> page == p, key("page." + name));
+    }
+
+    /** A page tab with a shared tab icon (#94), in the same look and tooltip as the item tabs. */
+    private GuiButton pageButton(GuiElement<?> root, UiIcons icon, int p, String name) {
+        Supplier<Boolean> on = () -> page == p;
+        String k = key("page." + name);
+        GuiButton b = TOOLKIT.createFlat3DButton(root, null).onPress(() -> page = p).setToggleMode(on)
+                .setTooltip(() -> List.of(Component.translatable(k), Component.translatable(on.get() ? "gui.draconicevolution.toggle.on" : "gui.draconicevolution.toggle.off")
+                        .withStyle(on.get() ? ChatFormatting.GREEN : ChatFormatting.RED), Component.translatable(k + ".info").withStyle(ChatFormatting.GRAY)));
+        Constraints.size(b, 16, 16);
+        UiIcons.Client.toggleLook(b, on, () -> Constraints.bind(new GuiTexture(b, UiIcons.Client.getter(icon)), b));
+        return b;
     }
 
     private RedstoneControl.Mode rsMode() {

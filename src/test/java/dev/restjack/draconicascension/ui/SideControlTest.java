@@ -109,7 +109,7 @@ class SideControlTest {
             assertTrue(lang.has(m.infoKey()), m.infoKey());
             assertTrue(Files.exists(Path.of("src/main/resources/assets/draconicascension/textures/gui/" + m.sprite() + ".png")), m.sprite());
         }
-        assertTrue(Files.exists(Path.of("src/main/resources/assets/draconicascension/textures/gui/" + SidesPopup.ICON + ".png")));
+        assertTrue(Files.exists(Path.of("src/main/resources/assets/draconicascension/textures/gui/" + UiIcons.SIDES.sprite() + ".png")));
         // the vault's short words match the shared ones
         for (int v = 0; v < VaultLogic.MODES; v++)
             assertEquals(lang.get(SideControl.VAULT.mode(v).key()).getAsString(),

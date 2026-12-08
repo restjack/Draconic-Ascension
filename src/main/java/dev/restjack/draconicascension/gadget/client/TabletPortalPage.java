@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.UiSounds;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -29,7 +30,7 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
  */
 final class TabletPortalPage {
     private static final int OPEN = 0, BACK = 1, HOME = 2, PARTY = 3, CW = 141, CH = 40, WELL_Y = 88, ROW_H = 14;
-    private static final String[] ICONS = {"portals", "back", "home", "party"};
+    private static final String[] ICONS = {UiIcons.TAB_PORTALS.sprite(), UiIcons.BACK.sprite(), "gadget/home", "gadget/party"};
     private final TabletView v;
     private long crossArmed;
 
@@ -219,8 +220,8 @@ final class TabletPortalPage {
             double x = xMin(), y = yMin();
             boolean can = can(card);
             if (isMouseOver()) r.rect(x + 1, y + 1, xSize() - 2, ySize() - 2, 0x25FFFFFF);
-            r.texRect(FieldCrystalClient.TEX.get("gadget/" + ICONS[card]), x + 4, y + 4, 16, 16);
-            if (!can) r.rect(x + 4, y + 4, 16, 16, 0x90202020);
+            r.texRect(FieldCrystalClient.TEX.get(ICONS[card]), x + 4, y + 4, 16, 16);
+            if (!can) r.rect(x + 4, y + 4, 16, 16, UiIcons.OFF_DIM);
             int text = Palette.Slot.text();
             PointText.drawTrim(r, title(card), x + 24, y + 4, CW - 28, can ? text : 0xFF909090);
             PointText.drawTrim(r, costLine(card), x + 24, y + 15, CW - 28, 0xFFB0B0B0);

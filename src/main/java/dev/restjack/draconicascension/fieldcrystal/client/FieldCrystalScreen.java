@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.RedstoneControl;
@@ -291,7 +292,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::say);
             SidePanel.toggleRow(TOOLKIT, sb, 0, 12 + SidePanel.ROW, icon(() -> "arcs"), () -> flag("arcs"), () -> toggle("arcs"),
                     TOOLKIT.translate("toggle.arcs"), () -> List.of(TOOLKIT.translate("toggle.arcs"), onOff(flag("arcs")), TOOLKIT.translate("toggle.arcs.info").withStyle(ChatFormatting.GRAY)));
-            SidePanel.toggleRow(TOOLKIT, sb, 0, 12 + 2 * SidePanel.ROW, icon(() -> "area"), () -> flag("area"), () -> toggle("area"),
+            SidePanel.toggleRow(TOOLKIT, sb, 0, 12 + 2 * SidePanel.ROW, UiIcons.Client.getter(UiIcons.AREA), () -> flag("area"), () -> toggle("area"),
                     TOOLKIT.translate("toggle.area"), () -> List.of(TOOLKIT.translate("toggle.area"), onOff(flag("area")), TOOLKIT.translate("toggle.area.info").withStyle(ChatFormatting.GRAY)));
             GuiElement<?> ib = info.attach(TOOLKIT, root, 240, 170, this::say);
             SidePanel.text(ib, 0, 0, 232, 152, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text());
@@ -312,16 +313,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             GuiButton button = TOOLKIT.createFlat3DButton(parent, null).onPress(press).setToggleMode(state);
             if (key != null) button.setTooltip(() -> List.of(TOOLKIT.translate("toggle." + key), onOff(state.get()),
                     TOOLKIT.translate("toggle." + key + ".info").withStyle(ChatFormatting.GRAY)));
-            new GuiRectangle(button).fill(0xB040C040).setEnabled(state)
-                    .constrain(LEFT, relative(button.get(LEFT), 1)).constrain(TOP, relative(button.get(TOP), 1))
-                    .constrain(RIGHT, relative(button.get(RIGHT), -1)).constrain(BOTTOM, relative(button.get(BOTTOM), -1));
-            Constraints.bind(new GuiTexture(button, icon(() -> icon)), button);
-            new GuiRectangle(button).fill(0x90202020).setEnabled(() -> !state.get())
-                    .constrain(LEFT, relative(button.get(LEFT), 1)).constrain(TOP, relative(button.get(TOP), 1))
-                    .constrain(RIGHT, relative(button.get(RIGHT), -1)).constrain(BOTTOM, relative(button.get(BOTTOM), -1));
-            new GuiRectangle(button).fill(0xFFD03030).setEnabled(() -> !state.get())
-                    .constrain(RIGHT, relative(button.get(RIGHT), -1)).constrain(BOTTOM, relative(button.get(BOTTOM), -1))
-                    .constrain(WIDTH, literal(4)).constrain(HEIGHT, literal(4));
+            UiIcons.Client.toggleLook(button, state, () -> Constraints.bind(new GuiTexture(button, icon(() -> icon)), button));
             return button;
         }
 
@@ -861,7 +853,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                 // locate eye: purple while highlighting (like the Core Monitor's button), dim otherwise
                 if (lit) render.rect(x + 13, y + 1, 10, 9, LOCATE_ON);
                 else if (hover && zone == 4) render.rect(x + 13, y + 1, 10, 9, 0x40FFFFFF);
-                render.texRect(icon(() -> "locate_small").get(), x + 14, y + 1, 8, 8, lit || (hover && zone == 4) ? 0xFFFFFFFF : 0xFF8A8A8A);
+                render.texRect(UiIcons.Client.material(UiIcons.LOCATE_SMALL), x + 14, y + 1, 8, 8, lit || (hover && zone == 4) ? 0xFFFFFFFF : 0xFF8A8A8A);
 
                 // name (full name + position are in the tooltip)
                 int nameW = (int) (right - STO_X - 4 - (x + NAME_X));

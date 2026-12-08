@@ -49,21 +49,21 @@ public final class RedstoneControl {
     /** The modes, in the order the cycle button shows them. */
     public enum Mode implements Choice {
         /** Ignores redstone (was Ignore, Ignored, Ignore redstone). */
-        ALWAYS_ON("always_on", "redstone_always"),
+        ALWAYS_ON("always_on", UiIcons.REDSTONE_ALWAYS),
         /** Runs only with a signal (was Signal, Run when / while powered, On with a signal). */
-        WITH_SIGNAL("with_signal", "redstone_high"),
+        WITH_SIGNAL("with_signal", UiIcons.REDSTONE_HIGH),
         /** Runs only without a signal (was No signal, Stop when powered, Run while not powered, On without a signal). */
-        WITHOUT_SIGNAL("without_signal", "redstone_low"),
+        WITHOUT_SIGNAL("without_signal", UiIcons.REDSTONE_LOW),
         /** Never runs. */
-        ALWAYS_OFF("always_off", "redstone_never"),
+        ALWAYS_OFF("always_off", UiIcons.REDSTONE_NEVER),
         /** One job per pulse (a signal turning on); only blocks that run one job at a time. */
-        PULSE("pulse", "redstone_pulse");
+        PULSE("pulse", UiIcons.REDSTONE_PULSE);
 
         /** Short id, as the lang keys and the Jade data use it. */
         public final String id;
-        private final String sprite;
+        private final UiIcons sprite;
 
-        Mode(String id, String sprite) {
+        Mode(String id, UiIcons sprite) {
             this.id = id;
             this.sprite = sprite;
         }
@@ -79,10 +79,10 @@ public final class RedstoneControl {
             return WORD_PREFIX + id;
         }
 
-        /** The 16 px icon, a path under {@code textures/gui/} (STYLE-GUIDE section 2). */
+        /** The 16 px icon, a path under {@code textures/gui/} (the shared sheet, {@link UiIcons}). */
         @Override
         public String sprite() {
-            return "ui/" + sprite;
+            return sprite.sprite();
         }
     }
 
