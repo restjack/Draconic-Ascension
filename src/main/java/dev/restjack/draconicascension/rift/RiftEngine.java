@@ -91,7 +91,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
                 if (s.isEmpty()) {
                     nodes.remove(old);
                     // the engine no longer visits this channel, so its last wireless signal would stay (issue #9: a
-                    // Chaotic Sensor or Send crystal that was its only loaded member unloads); nothing loaded sends 0
+                    // Chaotic Sensor that was its only loaded member unloads); nothing loaded sends 0
                     RiftChannel och = old.equals(channel) ? null : channel(old);
                     if (och != null && och.signal != 0) {
                         och.signal = 0;
@@ -199,15 +199,15 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         }
     }
 
-    /** Wireless redstone (#60): the strongest sender (Send crystals, sensors) sets the channel's signal; receivers follow the same tick. */
+    /**
+     * Channel signal (#60): the strongest online Chaotic Draconic Sensor sets it. Rift Crystals no longer send or give it
+     * (wireless redstone removed in #90); the Sensor's send goes in #118.
+     */
     private void signal(RiftChannel ch, Set<RiftNode> set) {
         int s = 0;
         boolean any = false;
         for (RiftNode n : set) {
-            if (n instanceof RiftCrystalTile c && c.wireless() == RiftLogic.WR_SEND) {
-                any = true;
-                s = Math.max(s, c.signalIn());
-            } else if (n instanceof RiftSignalSender ss && n.riftOnline()) { // Chaotic Draconic Sensor (job 09)
+            if (n instanceof RiftSignalSender ss && n.riftOnline()) { // Chaotic Draconic Sensor (job 09)
                 any = true;
                 s = Math.max(s, Math.max(0, Math.min(15, ss.riftSignal())));
             }
@@ -215,7 +215,6 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         if (!any) s = 0;
         if (s == ch.signal) return;
         ch.signal = s;
-        for (RiftNode n : set) if (n instanceof RiftCrystalTile c && c.wireless() == RiftLogic.WR_RECV) c.wirelessChanged();
         NeoForge.EVENT_BUS.post(new RiftEvent.Signal(ch.id, ch.name, s));
     }
 

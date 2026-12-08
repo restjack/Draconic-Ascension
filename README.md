@@ -140,7 +140,6 @@ Each crystal has a **portal ring** floating about a block above it, tilted and s
   - **Chunk loading**: keeps the crystal's own chunk loaded for 5k OP/t. It is free where a Ward Crystal already loads that chunk.
   - **Sky beam**: the beam from the crystal into its portal ring, in the channel colour, brighter with more flow.
   - **Energy Core**: a core or pylon next to the crystal follows Reserve (only send while the core is above X%) and Emergency (only fill it below Y%).
-- **Wireless redstone.** A crystal can send its redstone signal over the channel or give out the channel's signal.
 - **Comparators.** Every Rift block has redstone control (ignore / with signal / without) and a comparator output.
 - **Alerts.** You get a chat line when an output runs dry, a member goes offline, the channel loses its source, or someone joins. Each player can mute each type on the Extras page.
 - **Safety.** The engine handles one record per channel per tick, has a work limit per tick, and puts idle channels to sleep. An unloaded crystal is offline, and its power stays in it. A failed delivery goes back to the source. Saved data has a version number.

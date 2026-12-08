@@ -527,4 +527,17 @@ class RiftLogicTest {
         assertEquals("", cleanName(null, ""));
         assertEquals("Channel", cleanName("  "));
     }
+
+    // ------------------------------------------------------------------ #90: wireless redstone removed
+
+    /** Old saves: Off, Send and Give all load as Off (the setting is gone); only an old Give must tell its neighbours. */
+    @Test
+    void oldWirelessLoadsAsOff() {
+        assertEquals("wr", OLD_WIRELESS_KEY, "the key old crystals and items were saved with");
+        assertFalse(oldWirelessGave(OLD_WIRELESS_OFF));
+        assertFalse(oldWirelessGave(OLD_WIRELESS_SEND), "a Send crystal gave no redstone");
+        assertTrue(oldWirelessGave(OLD_WIRELESS_GIVE), "a Give crystal powered its neighbours");
+        assertFalse(oldWirelessGave(9), "a broken value is just Off");
+        assertFalse(oldWirelessGave(-1));
+    }
 }

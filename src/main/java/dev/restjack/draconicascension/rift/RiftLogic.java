@@ -48,8 +48,18 @@ public final class RiftLogic {
     public static final String[] BAL_NAMES = {"priority", "rr", "even", "lowest"};
     /** Redstone control (#40, #98: {@code RedstoneControl.STANDARD}): saved ints, Always off is the new 3. */
     public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_ALWAYS_OFF = 3;
-    /** Wireless redstone (#60). */
-    public static final int WR_OFF = 0, WR_SEND = 1, WR_RECV = 2;
+    /**
+     * Wireless redstone (#60) was removed from the Rift Crystal (#90); redstone over distance comes back with the Crystal
+     * Weave redstone card (#80). Old crystals and items may still carry the saved key: 0 Off, 1 Send, 2 Give. Every
+     * value loads as Off (the setting is gone); the key is never written again.
+     */
+    public static final String OLD_WIRELESS_KEY = "wr";
+    public static final int OLD_WIRELESS_OFF = 0, OLD_WIRELESS_SEND = 1, OLD_WIRELESS_GIVE = 2;
+
+    /** True when an old save had the crystal giving out a channel signal: its neighbours must be told once that it stopped. */
+    public static boolean oldWirelessGave(int saved) {
+        return saved == OLD_WIRELESS_GIVE;
+    }
     /** Comparator mode (#58). */
     public static final int CMP_BUFFER = 0, CMP_FLOW = 1;
     /** Visibility (#9), same order as RiftApi.Visibility. */

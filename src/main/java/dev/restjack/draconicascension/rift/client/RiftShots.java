@@ -71,7 +71,7 @@ public final class RiftShots {
     private static JsonObject crystal() {
         JsonObject o = common(CRYSTAL, 0, 2);
         put(o, "st", "running", "on", true, "e", 9_600_000L, "m", 16_000_000L, "rate", 2_450_000L, "lim", 0, "prio", 5, "over", true, "mode", 0,
-                "faces", arr(2, 0, 2, 0, 0, 1), "red", 0, "sig", false, "sigIn", 0, "cmp", 1, "wr", 0, "load", true, "lc", true, "up", false,
+                "faces", arr(2, 0, 2, 0, 0, 1), "red", 0, "sig", false, "cmp", 1, "load", true, "lc", true, "up", false,
                 "beam", true, "res", 20, "emg", 100, "core", arr(1_850_000_000L, 2_500_000_000L),
                 "slots", obj("items", arr(obj("id", "draconicevolution:wyvern_capacitor", "n", "Wyvern Capacitor", "e", 41_500_000L, "m", 64_000_000L), obj()),
                         "in", 0, "out", 8_000_000L, "mode", 0, "ch", true, "on", true, "rate", 2_450_000L),
@@ -92,7 +92,7 @@ public final class RiftShots {
     private static JsonObject voidCrystal() {
         JsonObject o = common(VOID, 0, 4);
         put(o, "st", "void", "on", true, "e", 0, "m", Long.MAX_VALUE / 4, "rate", 0, "lim", 0, "prio", 0, "over", false, "mode", 1,
-                "faces", arr(0, 0, 0, 0, 0, 2), "red", 0, "sig", false, "sigIn", 0, "cmp", 0, "wr", 0, "load", false, "lc", false, "up", false,
+                "faces", arr(0, 0, 0, 0, 0, 2), "red", 0, "sig", false, "cmp", 0, "load", false, "lc", false, "up", false,
                 "beam", true, "res", 0, "emg", 100, "slots", obj("items", arr(obj(), obj()), "in", 0, "out", 0, "mode", 1, "ch", true, "on", true, "rate", 0),
                 "surge", 0, "cd", 0, "sent", 0, "got", 6_820_000L, "sfin", 410_000L, "sfout", 0, "forb", false, "links", 0, "maxLinks", 8,
                 "own", "Player", "cmpOut", 11,

@@ -26,7 +26,7 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade lines for every Rift block (#63): channel (in its colour), status, buffer / store, flow in and out, mode and
- * sides summary; with details (Shift): owner, fee, chunk loading, wireless redstone, comparator. Jade loads this only
+ * sides summary; with details (Shift): owner, fee, chunk loading, comparator. Jade loads this only
  * when installed. Text is sent as translation keys + values, so the player's language is used on a dedicated server.
  */
 @WailaPlugin(DraconicAscension.MODID)
@@ -74,7 +74,6 @@ public class RiftJade implements IWailaPlugin {
                 t.putInt("pull", pull);
                 t.putString("owner", c.ownerName());
                 t.putBoolean("load", c.chunkLoaded());
-                t.putInt("wr", c.wireless());
                 t.putBoolean("up", c.upgrade());
                 t.putInt("cmp", c.comparator());
                 t.putInt("surge", c.surgeLeft());
@@ -105,7 +104,6 @@ public class RiftJade implements IWailaPlugin {
                 long[] st = RiftEngine.INSTANCE.store(ch.id);
                 t.putLong("cs", st[0]);
                 t.putLong("cc", st[1]);
-                t.putInt("sig", ch.signal);
             }
             data.put(KEY, t);
         }
@@ -155,7 +153,6 @@ public class RiftJade implements IWailaPlugin {
                     if (f.getLongOr("cc", 0) > 0)
                         tooltip.add(Component.translatable(P + "store", s(f.getLongOr("cs", 0)), s(f.getLongOr("cc", 0))).withStyle(ChatFormatting.DARK_GRAY));
                 }
-                if (f.getIntOr("wr", 0) != 0) tooltip.add(Component.translatable(P + "wr." + f.getIntOr("wr", 0), f.getIntOr("sig", 0)).withStyle(ChatFormatting.DARK_GRAY));
                 if (f.getBooleanOr("load", false)) tooltip.add(Component.translatable(P + "loaded").withStyle(ChatFormatting.DARK_GRAY));
                 if (f.getBooleanOr("up", false)) tooltip.add(Component.translatable(P + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
                 tooltip.add(Component.translatable(P + "cmp", f.getIntOr("cmp", 0)).withStyle(ChatFormatting.DARK_GRAY));
