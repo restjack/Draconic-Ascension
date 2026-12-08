@@ -142,6 +142,20 @@ public final class WardLogic {
         return (int) key;
     }
 
+    /** No chunk: the map's margin, outside the grid. */
+    public static final long NO_CELL = Long.MIN_VALUE;
+
+    /**
+     * The chunk under a point of the unzoomed map (#111): {@code lx, ly} in map pixels, cells {@code cell} px wide, the
+     * grid {@code margin} px in from the map's corner, {@code radius} chunks each way. {@link #NO_CELL} in the margin.
+     */
+    public static long cellAt(double lx, double ly, int cell, int margin, int radius) {
+        int n = 2 * radius + 1;
+        int i = (int) Math.floor((lx - margin) / cell), j = (int) Math.floor((ly - margin) / cell);
+        if (i < 0 || j < 0 || i >= n || j >= n) return NO_CELL;
+        return key(i - radius, j - radius);
+    }
+
     public static boolean inRange(int dx, int dz, int range) {
         return Math.max(Math.abs(dx), Math.abs(dz)) <= range;
     }

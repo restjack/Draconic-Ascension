@@ -18,6 +18,19 @@ class WardLogicTest {
     }
 
     @Test
+    void mapCellsAndMargin() {
+        // radius 2: 5 x 5 cells of 33 px on the 166 px map, grid at the corner (1 px spare on the far side)
+        assertEquals(key(-2, -2), cellAt(0, 0, 33, 0, 2));
+        assertEquals(key(0, 0), cellAt(82.5, 82.5, 33, 0, 2));
+        assertEquals(key(2, 2), cellAt(164.9, 164.9, 33, 0, 2));
+        assertEquals(NO_CELL, cellAt(165.5, 10, 33, 0, 2)); // right margin
+        // radius 4: 9 cells of 18 px, 2 px margin each side
+        assertEquals(NO_CELL, cellAt(1, 50, 18, 2, 4));
+        assertEquals(NO_CELL, cellAt(50, 164.5, 18, 2, 4));
+        assertEquals(key(-4, 4), cellAt(2, 163.9, 18, 2, 4));
+    }
+
+    @Test
     void rangeAndBudget() {
         // Wyvern: reach 3 (7x7), 25 chunks
         assertEquals(Paint.OK, canWard(T, 1, 3, -3, 24, false, false));
