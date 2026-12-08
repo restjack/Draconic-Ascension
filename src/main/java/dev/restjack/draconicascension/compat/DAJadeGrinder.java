@@ -72,9 +72,9 @@ final class DAJadeGrinder {
             tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.zone", t.getStringOr("zs", "?"),
                     GrinderLogic.roman(t.getIntOr("loot", 0))).withStyle(ChatFormatting.GRAY));
             tooltip.add(JadeLines.xp(t.getIntOr("xp", 0), t.getIntOr("tank", 0)));
+            tooltip.add(Component.translatable("screen.draconicascension.mob_grinder.stat.kills", NumberFormat.shortNum(t.getLongOr("kills", 0))).withStyle(ChatFormatting.DARK_GRAY));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
-            tooltip.add(Component.translatable("screen.draconicascension.mob_grinder.stat.kills", NumberFormat.shortNum(t.getLongOr("kills", 0))).withStyle(ChatFormatting.DARK_GRAY));
         }
 
         @Override

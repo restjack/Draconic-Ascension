@@ -64,7 +64,8 @@ block. Vaults and the Vault Terminal follow their channel's scope instead.
 
 ## Not DA teams
 
-- The Scythe skips allies with vanilla `isAlliedTo` (scoreboard teams only, not FTB Teams or `/rift party`).
+- The Scythe skips the swinger's team: vanilla `isAlliedTo` plus `TeamAccess.who(...).member()` for players (#161)
+  and for tamed pets by their owner (#162). FTB allies are not spared.
 - Commands (`/da`, `/rift` admin, `/rift vault` admin) need permission level 2, the same level as `op` above.
 
 ## The Permissions panel (#86)

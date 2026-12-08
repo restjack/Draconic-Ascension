@@ -359,6 +359,7 @@ public final class GuardianRespawn {
         island.fights++;
         island.brokenAt = System.currentTimeMillis(); // audit M5: if this crystal later vanishes unseen, the island is already on cooldown
         data.changed();
+        // #162: local on purpose, not a global event like vanilla's Wither: islands share the End with other players
         level.playSound(null, c, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 4F, 0.6F);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5, 1, 0, 0, 0, 0);
         tell(r, "done");

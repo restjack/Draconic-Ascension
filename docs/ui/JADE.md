@@ -9,9 +9,12 @@ neither column below, so a new block gets a provider or a reason here.
 1. **State**: the screen's status line in its colour and icon (`StatusBox`), when the block has one.
 2. **Stored**: `JadeLines.stored`, gold.
 3. **Key values**: flow (`JadeLines.flow`, aqua), output, progress, XP (`JadeLines.xp`, green), item.
-4. **Modes and channel**.
+4. **Modes and channel**. A Rift channel line is in the channel's own colour, the colour of its sigil in the
+   channel list (`JadeLines.channel`, #162); "No channel" is grey (`JadeLines.noChannel`). Channel lines under
+   details stay dark grey like every detail line.
 5. **Redstone**: `RedstoneButton.jadeLine` ("Redstone: With signal", hidden when Always on), or
    `JadeLines.redstoneOutput` for a block that gives a signal ("Redstone output: Fill level", hidden when Off).
+   Nothing but details follows it (#162; `JadeWordsTest.redstoneLineAfterKeyValues`).
 6. **With details** (Jade's details key): extra numbers, then **Owner** last (`JadeLines.ownerDetail`, dark grey).
    The Trophy Pedestal shows its owner always: who placed it is what it is for.
 
@@ -19,25 +22,25 @@ neither column below, so a new block gets a provider or a reason here.
 
 | Block (shown name) | Block class | Provider | Lines |
 |---|---|---|---|
-| Fusion Conductor | `FusionConductor` | `DAJade` | status, stored, speed, injectors off, redstone, locked recipe; details: crafts, owner |
+| Fusion Conductor | `FusionConductor` | `DAJade` | status, stored, speed, injectors off, locked recipe, redstone; details: crafts, owner |
 | Core Monitor | `CoreMonitor` | `DAJadeMonitor` (#138) | state word or "Not linked", stored, flow, redstone output; details: owner |
 | Compact Energy Core (4 tiers) | `CompactCoreBlock` | `DAJadeGadgets` | stored, flow, redstone; details: faces |
-| Rift Magnet (3 tiers) | `MagnetBlock` | `DAJadeGadgets` | state, stored, store slots, XP, redstone, channel; details: box and upkeep |
-| Compact Generator (4 tiers) | `CompactGeneratorBlock` | `DAJadeGenerator` | stored, rate, fuel left, redstone, tank |
+| Rift Magnet (3 tiers) | `MagnetBlock` | `DAJadeGadgets` | state, stored, store slots, XP, channel, redstone; details: box and upkeep (#162: channel before redstone) |
+| Compact Generator (4 tiers) | `CompactGeneratorBlock` | `DAJadeGenerator` | stored, rate, fuel left, tank, redstone (#162) |
 | Chaos Crux | `ChaosCruxBlock` | `DAJadeCrop` | stored, crop progress |
 | Chaos Planter Feeder | `ChaosFeederBlock` | `DAJadeCrop` | stored, planter it feeds |
 | Celestial Manipulator (4 tiers) | `CelestialBlock` | `DAJadeCelestial` | stored, running, lock, speed, redstone; details: owner (#138: was always shown) |
-| Mob Grinder (3 tiers) | `MobGrinderBlock` | `DAJadeGrinder` | state (#138: first, coloured), stored, zone, XP, redstone, kills |
+| Mob Grinder (3 tiers) | `MobGrinderBlock` | `DAJadeGrinder` | state (#138: first, coloured), stored, zone, XP, kills, redstone (#162) |
 | Portal Pedestal (4 tiers) | `PedestalBlock` | `DAJadePedestal` | stored, portals, points, hold; details: Use, channel, owner |
 | Chaos Summoning Crystal | `SummoningCrystalBlock` | `DAJadeSummoning` | state, crystals |
 | Vault (4 tiers) | `VaultBlock` | `DAJadeVault` | key, size, fill; details: sides, filter, owner |
 | Vault Terminal | `RiftTerminalBlock` | `DAJadeTerminal` (#138) | state ("Ready" / "No power"), stored |
-| Solar Crystal (4 tiers) | `SolarCrystalBlock` | `DAJadeSolar` | state (#138: now first), stored, output, redstone, comparator |
+| Solar Crystal (4 tiers) | `SolarCrystalBlock` | `DAJadeSolar` | state (#138: now first), stored, output, comparator, redstone (#162) |
 | Crystal Network Monitor | `CatalystBlock` | `DAJadeCatalyst` | state with counts, stored, flow, redstone output |
 | Field Crystal (4 tiers) | `FieldCrystalBlock` | `DAJadeCrystals` (#138) | state ("Powering 3 of 5 machines"), stored, redstone; details: owner |
 | Ward Crystal (4 tiers) | `WardCrystalBlock` | `DAJadeCrystals` (#138) | state ("Running (4 / 9 chunks warded, ...)"), stored, redstone; details: owner |
-| Rift Crystal, Creative Rift Crystal | `RiftCrystalBlock` | `RiftJade` | channel, state, mode, sides, flow, buffer, redstone, Void; details: channel totals, owner |
-| Rift Meter | `RiftDeviceBlock` | `RiftJade` | channel, state, redstone, alarm; details: owner |
+| Rift Crystal, Creative Rift Crystal | `RiftCrystalBlock` | `RiftJade` | channel, state, mode, sides, flow, buffer, alarm, Void, surge, redstone (#162); details: channel totals, owner |
+| Rift Meter | `RiftDeviceBlock` | `RiftJade` | channel, state, alarm, redstone (#162); details: owner |
 | Rift Charger (4 tiers) | `ChargerBlock` | `ChargeJade` | cards, channel, last second, upkeep; details: owner |
 | Sensor (4 tiers) | `SensorBlock` | `SensorJade` | watch, value, redstone output, seen; details: owner |
 | Weave I/O, Weave Relay | `WeaveBlock` | `DAJadeWeave` | **hub rework**: left as it is until the Crystal Weave rework |

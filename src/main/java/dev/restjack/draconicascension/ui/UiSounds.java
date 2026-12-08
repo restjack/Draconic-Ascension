@@ -36,6 +36,12 @@ public final class UiSounds {
     public static final int ALARM_GAP_TICKS = 40;
     /** Shortest gap between two work sounds of a fast machine (the Mob Grinder's strike): 0.5 s. */
     public static final int MACHINE_GAP_TICKS = 10;
+    /** Teleport whoosh (#162): soft, so a busy pedestal is not loud. */
+    public static final float TRAVEL_VOLUME = 0.4F;
+    /** Teleport whoosh pitch: a little high, light. */
+    public static final float TRAVEL_PITCH = 1.2F;
+    /** Shortest gap between two whooshes for the same traveller (#162): 1 s, so a quick hop back is one sound. */
+    public static final int TRAVEL_GAP_TICKS = 20;
 
     /** True when a sound last played at {@code last} (game time; negative = never) may play again at {@code now}. */
     public static boolean due(long now, long last, int gapTicks) {
@@ -51,6 +57,44 @@ public final class UiSounds {
     public static void alarmTo(ServerPlayer p) {
         p.connection.send(new ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_BELL, SoundSource.BLOCKS, p.getX(), p.getY(), p.getZ(),
                 ALARM_VOLUME, ALARM_PITCH, p.getRandom().nextLong()));
+    }
+
+    /**
+     * The teleport whoosh (#162): vanilla's player teleport sound, soft. Pedestal and tablet trips play it where the
+     * traveller leaves and where they land ({@code PedestalTravel.send}, with a {@link #TRAVEL_GAP_TICKS} repeat guard).
+     */
+    public static void whoosh(Level level, double x, double y, double z) {
+        level.playSound(null, x, y, z, SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, TRAVEL_VOLUME, TRAVEL_PITCH);
+    }
+
+    /**
+     * A repeat guard per thing (a player, a mob), for sounds that follow a thing rather than a block (#162). Plain Java:
+     * remembers the last game time per key and forgets keys that are a full gap old, so it stays small.
+     */
+    public static final class Gaps<K> {
+        private final int gapTicks;
+        private final java.util.Map<K, Long> last = new java.util.HashMap<>();
+
+        public Gaps(int gapTicks) {
+            this.gapTicks = gapTicks;
+        }
+
+        /** True (and remembered) when {@code key} may play again at {@code now}. */
+        public boolean due(K key, long now) {
+            Long at = last.get(key);
+            if (at != null && !UiSounds.due(now, at, gapTicks)) return false;
+            if (last.size() > 64) last.values().removeIf(t -> UiSounds.due(now, t, gapTicks));
+            last.put(key, now);
+            return true;
+        }
+
+        public int size() {
+            return last.size();
+        }
+
+        public void clear() {
+            last.clear();
+        }
     }
 
     /** Client-only sounds; loaded only when a screen calls them. */

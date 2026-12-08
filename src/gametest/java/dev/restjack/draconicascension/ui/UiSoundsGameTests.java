@@ -15,7 +15,21 @@ public final class UiSoundsGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("ui_sounds_repeat_gap", DAGameTests.AIR_5x4x5, 20, UiSoundsGameTests::gap),
-                new DAGameTests.Test("ui_sounds_set", DAGameTests.AIR_5x4x5, 20, UiSoundsGameTests::set));
+                new DAGameTests.Test("ui_sounds_set", DAGameTests.AIR_5x4x5, 20, UiSoundsGameTests::set),
+                new DAGameTests.Test("ui_sounds_travel_gaps", DAGameTests.AIR_5x4x5, 20, UiSoundsGameTests::gaps));
+    }
+
+    /** #162: the teleport whoosh guard is per traveller and forgets old keys. */
+    static void gaps(GameTestHelper helper) {
+        UiSounds.Gaps<String> g = new UiSounds.Gaps<>(UiSounds.TRAVEL_GAP_TICKS);
+        helper.assertTrue(g.due("a", 100), "first trip: whoosh");
+        helper.assertFalse(g.due("a", 105), "a hop straight back: no second whoosh");
+        helper.assertTrue(g.due("b", 105), "another traveller has their own gap");
+        helper.assertTrue(g.due("a", 100 + UiSounds.TRAVEL_GAP_TICKS), "a full gap later: whoosh");
+        for (int i = 0; i < 200; i++) g.due("p" + i, 1000L + i * UiSounds.TRAVEL_GAP_TICKS);
+        helper.assertTrue(g.size() < 100, "old keys are forgotten: " + g.size());
+        helper.assertTrue(UiSounds.TRAVEL_VOLUME > 0 && UiSounds.TRAVEL_VOLUME <= 0.5F, "whoosh is soft");
+        helper.succeed();
     }
 
     static void gap(GameTestHelper helper) {

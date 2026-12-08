@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.pedestal;
 
 import com.brandon3055.brandonscore.lib.TeleportUtils;
 import com.brandon3055.brandonscore.utils.TargetPos;
+import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ward.WardCrystalTile;
 import dev.restjack.draconicascension.ward.WardFtb;
 import dev.restjack.draconicascension.ward.WardIndex;
@@ -140,7 +141,11 @@ public final class PedestalTravel {
 
     static void clear() {
         ARRIVED.clear();
+        WHOOSHED.clear();
     }
+
+    /** #162: one teleport whoosh per traveller per {@link UiSounds#TRAVEL_GAP_TICKS}; not saved. */
+    private static final UiSounds.Gaps<UUID> WHOOSHED = new UiSounds.Gaps<>(UiSounds.TRAVEL_GAP_TICKS);
 
     // ------------------------------------------------------------------ Back point
 
@@ -182,8 +187,14 @@ public final class PedestalTravel {
                 leashed.add(false);
             }
         }
+        Level from = e.level();
+        double fx = e.getX(), fy = e.getY(), fz = e.getZ();
         Entity moved = new TargetPos(x, y, z, dest.dimension(), pitch, yaw).teleport(e);
         if (moved == null) return e;
+        if (WHOOSHED.due(moved.getUUID(), moved.level().getServer().overworld().getGameTime())) { // #162: trips were silent
+            UiSounds.whoosh(from, fx, fy, fz);
+            UiSounds.whoosh(moved.level(), moved.getX(), moved.getY(), moved.getZ());
+        }
         moved.setPortalCooldown();
         moved.fallDistance = 0;
         if (moved instanceof ServerPlayer) ARRIVED.put(moved.getUUID(), moved.level().getServer().overworld().getGameTime() + t.arrivalCooldown());

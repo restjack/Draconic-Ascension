@@ -253,6 +253,56 @@ class JadeWordsTest {
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
+    /**
+     * #162: the redstone line comes after the key values, modes and channel; only the details (and the owner) follow it
+     * (docs/ui/JADE.md, "Line order"). Checks every tooltip that shows a redstone control line.
+     */
+    @Test
+    void redstoneLineAfterKeyValues() {
+        List<String> bad = new ArrayList<>();
+        JADE.forEach((p, text) -> {
+            if (p.getFileName().toString().equals("JadeLines.java")) return;
+            String[] tips = text.split("appendTooltip\\(");
+            for (int i = 1; i < tips.length; i++) {
+                String tip = tips[i];
+                int rs = tip.indexOf("RedstoneButton.jadeLine(");
+                if (rs < 0) continue;
+                String after = tip.substring(rs);
+                int details = after.indexOf("showDetails()");
+                if (details >= 0) after = after.substring(0, details);
+                Matcher m = Pattern.compile("tooltip\\.add\\((\\w*)").matcher(after);
+                while (m.find())
+                    if (!m.group(1).equals("rs") && !m.group(1).equals("owner"))
+                        bad.add(SRC.relativize(p) + ": a line after the redstone line: tooltip.add(" + m.group(1) + "...");
+            }
+        });
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /**
+     * #162: one channel colour rule. Every block's channel line goes through JadeLines.channel (the channel's own
+     * colour) and "No channel" through JadeLines.noChannel, so no block picks its own colour for a channel.
+     */
+    @Test
+    void channelLinesUseTheChannelColour() {
+        List<String> bad = new ArrayList<>();
+        for (String file : new String[]{"RiftJade.java", "ChargeJade.java", "DAJadeGadgets.java"}) {
+            String text = JADE.entrySet().stream().filter(e -> e.getKey().endsWith(file)).findFirst().orElseThrow().getValue();
+            if (!text.contains("JadeLines.channel(")) bad.add(file + " does not use JadeLines.channel");
+        }
+        // a channel or "no channel" line (not a details line, which stays dark grey) with a colour of its own
+        Pattern own = Pattern.compile("\"((jade|screen)\\.[\\w.]*\\.)?(no_)?channel\"[^;]*\\.(withColor\\(|withStyle\\((?!ChatFormatting\\.DARK_GRAY))");
+        JADE.forEach((p, text) -> {
+            String name = p.getFileName().toString();
+            if (name.equals("JadeLines.java") || name.equals("DAJadeWeave.java")) return; // Weave dye channels are not Rift channels (hub rework)
+            for (String line : text.split("\n")) {
+                if (line.contains("JadeLines.")) continue;
+                if (own.matcher(line).find()) bad.add(SRC.relativize(p) + ": " + line.strip());
+            }
+        });
+        assertTrue(bad.isEmpty(), "channel lines with their own colour (use JadeLines.channel / noChannel):\n" + String.join("\n", bad));
+    }
+
     /** Index just past the ')' that closes a call whose '(' ends at {@code from}. */
     private static int closing(String text, int from) {
         int depth = 1;
