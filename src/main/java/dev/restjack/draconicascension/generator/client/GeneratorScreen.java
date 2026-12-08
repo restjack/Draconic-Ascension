@@ -1,7 +1,9 @@
 package dev.restjack.draconicascension.generator.client;
 
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
+import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
@@ -56,7 +58,8 @@ import static dev.restjack.draconicascension.generator.GeneratorLogic.*;
 public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.compact_generator");
     private static final int W = 236, H = 206;
-    private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE;
+    /** Accents (dark-theme values; drawn through {@code ListColours.on}); box colours: {@code ListColours} (#177). */
+    private static final int GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE;
     private static final String[] MODE_SHORT = {"E+", "E", "N", "P", "P+"};
 
     private CompactGeneratorTile tile;
@@ -279,28 +282,28 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double x = xMin(), y = yMin(), w = xSize(), h = ySize();
-            r.borderRect(x, y, w, h, 1, BG, EDGE);
+            r.borderRect(x, y, w, h, 1, ListColours.bg(), ListColours.edge());
             Font font = r.font();
             int tw = (int) w - 6, t = tile.tier(), m = tile.modeIndex();
             Tuning u = tile.tuning();
             long made = tile.rate.get();
-            // #101: shared state colours; the stats box is always dark, so the dark-theme colour
-            r.drawString(fit(font, TOOLKIT.translate(stateKey()).getString(), tw), x + 3, y + 3, 0xFF000000 | state().colour(true), false);
-            r.drawString(fit(font, TOOLKIT.translate("making", NumberFormat.shortNum(made), NumberFormat.shortNum(modeOutput(u, t, m))).getString(), tw), x + 3, y + 13, GOLD, false);
+            // #101: shared state colours, for the box's theme (#177)
+            r.drawString(fit(font, TOOLKIT.translate(stateKey()).getString(), tw), x + 3, y + 3, 0xFF000000 | state().colour(BCConfig.darkMode), false);
+            r.drawString(fit(font, TOOLKIT.translate("making", NumberFormat.shortNum(made), NumberFormat.shortNum(modeOutput(u, t, m))).getString(), tw), x + 3, y + 13, ListColours.on(GOLD), false);
             r.drawString(fit(font, TOOLKIT.translate("per_fuel", NumberFormat.decimal(opPerBurnTick(u, t, m))).getString(), tw),
-                    x + 3, y + 23, AQUA, false);
+                    x + 3, y + 23, ListColours.on(AQUA), false);
             long secs = secondsLeft(u, t, m, tile.fuelOnHand());
-            r.drawString(fit(font, TOOLKIT.translate("fuel_left", NumberFormat.duration(secs)).getString(), tw), x + 3, y + 33, TEXT, false);
+            r.drawString(fit(font, TOOLKIT.translate("fuel_left", NumberFormat.duration(secs)).getString(), tw), x + 3, y + 33, ListColours.text(), false);
             long stored = tile.opStorage.getOPStored(), cap = Math.max(1, tile.opStorage.getMaxOPStored());
-            r.drawString(fit(font, NumberFormat.shortNum(stored) + " / " + NumberFormat.op(cap), tw), x + 3, y + 45, TEXT, false);
+            r.drawString(fit(font, NumberFormat.shortNum(stored) + " / " + NumberFormat.op(cap), tw), x + 3, y + 45, ListColours.text(), false);
             r.rect(x + 3, y + 55, w - 6, 3, 0xFF111111);
             r.rect(x + 3, y + 55, (w - 6) * Math.min(1, stored / (double) cap), 3, 0xFF4CCF4C);
             if (burnsFluid(t)) {
                 var fs = tile.clientTank();
                 String fluid = fs.isEmpty() ? TOOLKIT.translate("tank.empty").getString() : fs.getHoverName().getString() + " " + NumberFormat.shortNum(fs.getAmount()) + " mB";
-                r.drawString(fit(font, fluid, tw), x + 3, y + 61, DIM, false);
+                r.drawString(fit(font, fluid, tw), x + 3, y + 61, ListColours.dim(), false);
             }
-            r.drawString(fit(font, TOOLKIT.translate("comparator", tile.comparator()).getString(), tw), x + 3, Math.min(y + 71, y + h - 10), DIM, false);
+            r.drawString(fit(font, TOOLKIT.translate("comparator", tile.comparator()).getString(), tw), x + 3, Math.min(y + 71, y + h - 10), ListColours.dim(), false);
         }
     }
 
@@ -313,9 +316,9 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double x = xMin(), y = yMin(), w = xSize(), h = ySize();
-            r.borderRect(x, y, w, h, 1, BG, EDGE);
+            r.borderRect(x, y, w, h, 1, ListColours.bg(), ListColours.edge());
             Component c = flash != null && System.currentTimeMillis() < flashUntil ? flash.get() : TOOLKIT.translate("hint");
-            r.drawString(fit(r.font(), c.getString(), (int) w - 6), x + 3, y + 2, flash != null && System.currentTimeMillis() < flashUntil ? TEXT : DIM, false);
+            r.drawString(fit(r.font(), c.getString(), (int) w - 6), x + 3, y + 2, flash != null && System.currentTimeMillis() < flashUntil ? ListColours.text() : ListColours.dim(), false);
         }
     }
 

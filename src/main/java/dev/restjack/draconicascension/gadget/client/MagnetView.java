@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ScreenPlaceholders;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.SideFrame;
@@ -70,7 +71,6 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 final class MagnetView extends GadgetView {
     private static final int W = 298, H = 236, ROW = 11;
     private static final String[] MODE_ICON = {"field_crystal/mode_all", "field_crystal/mode_allow", "field_crystal/mode_deny"};
-    private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A;
 
     private GuiList<Integer> list;
     private GuiTextField field;
@@ -150,11 +150,11 @@ final class MagnetView extends GadgetView {
                 tk.translate("filter.add.info").withStyle(ChatFormatting.GRAY))), root, 124, 127, 16, 16);
         place(cycleButton(root, () -> "hand", this::addHand, this::nextHeld, this::handTip), root, 142, 127, 16, 16);
         place(iconButton(root, UiIcons.CLEAR.sprite(), this::clearFilter, FilterEditor::clearTip), root, 160, 127, 16, 16);
-        GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
+        GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
         place(frame, root, 24, 146, 141, H - 151);
         list = new GuiList<Integer>(frame).setDisplayBuilder((parent, idx) -> new EntryRow(parent, idx)).setItemSpacing(0);
         Constraints.bind(list, frame, 1);
-        new GuiText(frame, () -> tk.translate(i("fmode") == MagnetLogic.FILTER_OFF ? "filter.empty_off" : "filter.empty")).setTextColour(DIM).setShadow(false)
+        new GuiText(frame, () -> tk.translate(i("fmode") == MagnetLogic.FILTER_OFF ? "filter.empty_off" : "filter.empty")).setTextColour(ListColours::dim).setShadow(false)
                 .setWrap(true).setEnabled(() -> loaded && s.getAsJsonArray("filter").isEmpty())
                 .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(30));
@@ -716,10 +716,10 @@ final class MagnetView extends GadgetView {
             Font font = render.font();
             double x = xMin(), y = yMin(), right = xMax();
             boolean hover = isMouseOver();
-            if (hover) render.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
-            int colour = FilterEditor.colour(e, MagnetLogic.SYNTAX, LIST_TEXT);
+            if (hover) render.rect(x, y, xSize(), ySize(), ListColours.hover());
+            int colour = ListColours.on(FilterEditor.colour(e, MagnetLogic.SYNTAX, ListColours.text()));
             render.drawString(fit(font, describe(e).getString(), (int) (right - x - 16)), x + 3, y + 2,
-                    i("fmode") == MagnetLogic.FILTER_OFF ? DIM : colour, false);
+                    i("fmode") == MagnetLogic.FILTER_OFF ? ListColours.dim() : colour, false);
             boolean xHover = hover && onX(mouseX);
             render.drawString("×", right - 9, y + 2, xHover ? 0xFFFF5050 : 0xFFA03030, false);
         }

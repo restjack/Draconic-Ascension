@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import com.brandon3055.brandonscore.BCConfig;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.UiIcons;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -303,7 +304,7 @@ public abstract class GadgetView implements GuiProvider {
 
     /** Header / empty-row grey for the hand-drawn lists: light enough on the dark theme, dark enough on the light grey one. */
     public static int dim() {
-        return BCConfig.darkMode ? 0xFF909090 : 0xFF505050;
+        return ListColours.dim(); // #177: one place for the list colours
     }
 
     /** Aqua / dark blue for a value in text, readable on both themes (#176: shared by every screen). */

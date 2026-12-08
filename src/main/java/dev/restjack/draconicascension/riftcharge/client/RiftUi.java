@@ -32,7 +32,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 final class RiftUi {
     private RiftUi() {}
 
-    static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, MARK = 0xFFFFD77A,
+    /** Row accents (dark-theme values; text on the list goes through {@code ListColours.on}, #177). */
+    static final int MARK = 0xFFFFD77A,
             VALUE = 0xFF7FE8DE, GOOD = 0xFF55E055, BAD = 0xFFE05555, WARN = 0xFFFFB040;
 
     static <E extends GuiElement<?>> E place(E e, GuiElement<?> parent, double x, double y, double w, double h) {

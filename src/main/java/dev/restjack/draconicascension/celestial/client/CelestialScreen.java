@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
@@ -61,7 +62,8 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     private static final int W = 298, H = 206;
     /** Top of row 2 (days, redstone, options) and row 3 (weather lock, stats box); row 1's Strength table sits above. */
     private static final int ROW2 = 61, ROW3 = 93;
-    private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
+    /** Accents (dark-theme values; drawn through {@code ListColours.on}); box colours: {@code ListColours} (#177). */
+    private static final int GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
             GREEN = 0xFF55E055, RED = 0xFFE05555;
 
     private CelestialTile tile;
@@ -304,7 +306,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     }
 
     private void label(GuiElement<?> root, String key, int x, int y, int w) {
-        TextBox l = new TextBox(root, () -> tr(key).getString(), DIM);
+        TextBox l = new TextBox(root, () -> tr(key).getString(), ListColours.DARK_DIM);
         l.setTooltip(() -> List.of(tr(key), tr(key + ".info").withStyle(ChatFormatting.GRAY)));
         place(l, root, x, y, w, 9);
     }
@@ -414,9 +416,9 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
             Font font = r.font();
             String s = fit(font, text.get(), (int) xSize());
             double y = yMin() + Math.max(0, (ySize() - 8) / 2);
-            if (ySize() > 10) r.borderRect(xMin(), yMin(), xSize(), ySize(), 1, BG, EDGE);
+            if (ySize() > 10) r.borderRect(xMin(), yMin(), xSize(), ySize(), 1, ListColours.bg(), ListColours.edge());
             double x = ySize() > 10 || centred ? xMin() + (xSize() - font.width(s)) / 2 : xMin();
-            r.drawString(s, x, y, colour, false);
+            r.drawString(s, x, y, ListColours.on(colour), false);
         }
     }
 
@@ -429,27 +431,27 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double x = xMin(), y = yMin(), w = xSize();
-            r.borderRect(x, y, w, ySize(), 1, BG, EDGE);
+            r.borderRect(x, y, w, ySize(), 1, ListColours.bg(), ListColours.edge());
             Font font = r.font();
             int tw = (int) w - 6;
             long time = tile.getLevel() == null ? 0 : tile.getLevel().getOverworldClockTime();
             String weather = tr(tile.raining.get() && tile.thundering.get() ? "word.storm" : tile.raining.get() ? "word.rain" : "word.clear").getString();
-            r.drawString(fit(font, clock(time) + "  " + weather, tw), x + 3, y + 3, TEXT, false);
-            r.drawString(fit(font, NumberFormat.op(tile.opStorage.getOPStored()), tw), x + 3, y + 13, GOLD, false);
+            r.drawString(fit(font, clock(time) + "  " + weather, tw), x + 3, y + 3, ListColours.text(), false);
+            r.drawString(fit(font, NumberFormat.op(tile.opStorage.getOPStored()), tw), x + 3, y + 13, ListColours.on(GOLD), false);
             int t = tile.tier();
             int ls = tile.lockState.get(), ss = tile.speedState.get();
             // "Weather lock" in full (#122): one name on the screen, Jade and the guide
             String lock = hasLock(t) ? tr("stat.lock", tr("lock." + LOCK_KEYS[tile.lockIndex()])).getString() : tr("stat.lock.none").getString();
-            r.drawString(fit(font, lock, tw), x + 3, y + 23, stateColour(ls), false);
+            r.drawString(fit(font, lock, tw), x + 3, y + 23, ListColours.on(stateColour(ls)), false);
             String sp = hasSpeed(t) ? tr("stat.speed", RATE_LABELS[tile.speedIndex()] + "x").getString()
                     : tr("stat.world_speed", RATE_LABELS[rateIndex(tile.worldRate.get())] + "x").getString();
-            r.drawString(fit(font, sp, tw), x + 3, y + 33, hasSpeed(t) ? stateColour(ss) : DIM, false);
+            r.drawString(fit(font, sp, tw), x + 3, y + 33, hasSpeed(t) ? ListColours.on(stateColour(ss)) : ListColours.dim(), false);
             int cd = tile.cooldown.get();
             // a running skip shows here (and in the status box and Jade), not on the comparator (#122)
             String ready = tile.active.get() ? tr("stat.running").getString()
                     : cd > 0 ? tr("stat.cooldown", NumberFormat.duration(cd)).getString() : tr("stat.ready").getString();
-            r.drawString(fit(font, ready, tw), x + 3, y + 43, tile.active.get() ? AQUA : cd > 0 ? GOLD : GREEN, false);
-            r.drawString(fit(font, tr("stat.comparator", tile.comparator()).getString(), tw), x + 3, y + 53, DIM, false);
+            r.drawString(fit(font, ready, tw), x + 3, y + 43, ListColours.on(tile.active.get() ? AQUA : cd > 0 ? GOLD : GREEN), false);
+            r.drawString(fit(font, tr("stat.comparator", tile.comparator()).getString(), tw), x + 3, y + 53, ListColours.dim(), false);
         }
 
         private int stateColour(int s) {
@@ -457,7 +459,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                 case CelestialTile.ST_ON -> GREEN;
                 case CelestialTile.ST_NO_POWER, CelestialTile.ST_HELD, CelestialTile.ST_DISABLED -> RED;
                 case CelestialTile.ST_CYCLE_OFF -> GOLD;
-                default -> DIM;
+                default -> ListColours.DARK_DIM;
             };
         }
     }
@@ -471,7 +473,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double x = xMin(), y = yMin(), w = xSize();
-            r.borderRect(x, y, w, ySize(), 1, BG, EDGE);
+            r.borderRect(x, y, w, ySize(), 1, ListColours.bg(), ListColours.edge());
             Font font = r.font();
             int tw = (int) w - 6;
             long now = System.currentTimeMillis();
@@ -481,7 +483,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                 lastSeq = seq;
             }
             Component main;
-            int colour = TEXT;
+            int colour = ListColours.text();
             boolean answered = seqAtClick != -1 && seq != seqAtClick;
             if (tile.status.get() != null && now < serverUntil && (answered || flash == null || now >= flashUntil)) {
                 main = tile.status.get();
@@ -489,7 +491,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                 main = flash.get();
             } else {
                 main = tr("ready", tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get());
-                colour = DIM;
+                colour = ListColours.dim();
             }
             List<String> lines = wrap(font, main.getString(), tw);
             for (int i = 0; i < Math.min(2, lines.size()); i++) r.drawString(lines.get(i), x + 3, y + 3 + i * 10, colour, false);
@@ -497,7 +499,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
             // state only (#101): the toggles' summary line went, the buttons show them
             // #102: a coloured state line starts with the state's icon
             r.drawString(fit(font, state == null ? stateLine() : dev.restjack.draconicascension.ui.StatusBox.prefixed(stateLine(), state), tw), x + 3, y + 25,
-                    state == null ? DIM : dev.restjack.draconicascension.ui.StatusBox.argb(state), false);
+                    state == null ? ListColours.dim() : dev.restjack.draconicascension.ui.StatusBox.argb(state), false);
         }
 
         /** #101: what holds the lock / speed back, as a status colour; null when nothing does (the hint line stays grey). */

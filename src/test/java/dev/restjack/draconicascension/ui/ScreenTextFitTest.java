@@ -57,6 +57,24 @@ class ScreenTextFitTest {
             // Monitor Control page: the power card's state word (card 140 px; the tier on its left trims, #175)
             new Spot("screen.draconicascension.core_monitor.card.unloaded", 70, "Monitor power card word"),
             new Spot("screen.draconicascension.core_monitor.card.not_built", 70, "Monitor power card word"),
+            // Rift Crystal (#177: these were scaled down to fit before; now full size): the current-channel box (87 px),
+            // the Settings rows (theme 70 px, beam 100 px) and the Info page's Guide (100 px)
+            new Spot("screen.draconicascension.rift.no_channel", 87, "Rift current-channel box"),
+            new Spot("screen.draconicascension.rift.pick_left", 87, "Rift current-channel box"),
+            new Spot("screen.draconicascension.rift.pick_left2", 87, "Rift current-channel box"),
+            new Spot("screen.draconicascension.rift.vis.0", 87, "Rift current-channel box"),
+            new Spot("screen.draconicascension.rift.vis.1", 87, "Rift current-channel box"),
+            new Spot("screen.draconicascension.rift.vis.2", 87, "Rift current-channel box"),
+            new Spot("screen.draconicascension.rift.new_channel", 95, "Rift New channel label"),
+            new Spot("screen.draconicascension.rift.theme", 70, "Rift Settings theme row"),
+            new Spot("screen.draconicascension.rift.beam", 100, "Rift Settings beam row"),
+            new Spot("screen.draconicascension.rift.help", 100, "Rift Info Guide label"),
+            // Channel members list (#177): role words in the 52 px column, trimmed only past that
+            new Spot("ui.draconicascension.channel.role.owner", 52, "channel members role column"),
+            new Spot("ui.draconicascension.channel.role.member", 52, "channel members role column"),
+            new Spot("ui.draconicascension.channel.role.none", 52, "channel members role column"),
+            new Spot("ui.draconicascension.channel.role.manager", 52, "channel members role column"),
+            new Spot("ui.draconicascension.channel.role.remove", 52, "channel members role column"),
             // Box area rows (Field Crystal, Rift Charger, Rift Magnet, Mob Grinder)
             new Spot("ui.draconicascension.box.rad.short", 20, "box area row label"),
             new Spot("ui.draconicascension.box.off.short", 20, "box area row label"));

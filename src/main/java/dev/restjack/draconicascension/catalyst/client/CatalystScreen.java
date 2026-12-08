@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.catalyst.client;
 
 import static dev.restjack.draconicascension.gadget.client.GadgetView.good;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -112,8 +113,8 @@ final class CatalystScreen extends DaScreen {
         private static final String[] TABS = {"graph", "nodes", "machines", "alerts"};
         /** The view buttons' icons: shared tab types (#94); Crystals is this screen's own page. */
         private static final String[] TAB_ICONS = {UiIcons.TAB_NETWORK.sprite(), "nodes", UiIcons.TAB_MACHINES.sprite(), UiIcons.TAB_ALERTS.sprite()};
-        private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A,
-                GOOD = 0xFF5FD38A, LOW = 0xFFE3B341, BAD = 0xFFE0585A, GREY = 0xFF777777, LINK = 0xFF2F9E4F, DASH = 0xFFC8FFD2;
+        /** Graph and row accents (dark-theme values; text on the list goes through {@code ListColours.on}, #177). */
+        private static final int GOOD = 0xFF5FD38A, LOW = 0xFFE3B341, BAD = 0xFFE0585A, GREY = 0xFF777777, LINK = 0xFF2F9E4F, DASH = 0xFFC8FFD2;
         private static final int[] TIER = {0xFF3A7DFF, 0xFF9B4DFF, 0xFFFF8A2A, 0xFFD0202A};
         /** Remembered for the session. */
         private static int tab;
@@ -193,7 +194,7 @@ final class CatalystScreen extends DaScreen {
                     root, 120, 20, W - 125, 9);
 
             // Main panel: graph or list
-            GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
+            GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
             place(frame, root, 24, 36, W - 24 - 5 - 11, 124);
             Graph graph = new Graph(frame);
             Constraints.bind(graph, frame, 1);
@@ -201,7 +202,7 @@ final class CatalystScreen extends DaScreen {
             list = new GuiList<Integer>(frame).setDisplayBuilder((parent, key) -> new Row(parent, key)).setItemSpacing(0);
             Constraints.bind(list, frame, 1);
             list.setEnabled(() -> tab != 0);
-            new GuiText(frame, this::emptyLine).setTextColour(DIM).setShadow(false)
+            new GuiText(frame, this::emptyLine).setTextColour(ListColours::dim).setShadow(false)
                     .setEnabled(() -> tab != 0 && list.getList().isEmpty())
                     .constrain(LEFT, match(frame.get(LEFT))).constrain(RIGHT, match(frame.get(RIGHT)))
                     .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(9));
@@ -743,7 +744,7 @@ final class CatalystScreen extends DaScreen {
                     double gap = tallest <= 1 ? 99 : (ySize() - 28) / (tallest - 1);
                     if (widest <= room && gap >= 18) for (int i = 0; i < tags.length; i++) {
                         render.drawString(tags[i], xy[i][0] - font.width(tags[i]) / 2.0, xy[i][1] + 7,
-                                problemsOnly && !problemNodes.contains(i) ? 0x60D0D0D0 : TEXT, false);
+                                problemsOnly && !problemNodes.contains(i) ? 0x60000000 | (ListColours.text() & 0xFFFFFF) : ListColours.text(), false);
                     }
                 }
             }
@@ -918,7 +919,7 @@ final class CatalystScreen extends DaScreen {
                 mx = mouseX;
                 Font font = render.font();
                 double x = xMin(), y = yMin(), w = xSize();
-                if (isMouseOver()) render.rect(x, y, w, ySize(), 0x30FFFFFF);
+                if (isMouseOver()) render.rect(x, y, w, ySize(), ListColours.hover());
                 if (node() == selected && selected >= 0) render.rect(x, y, w, ySize(), 0x2040FF60);
                 if (tab == 1) crystalRow(render, font, x, y, w - EYE);
                 else if (tab == 2) machineRow(render, font, x, y, w - EYE);
@@ -936,19 +937,19 @@ final class CatalystScreen extends DaScreen {
                 render.rect(x + 2, y + 2, 6, 6, nodeColour(n));
                 // name | charge % (coloured like the old bar) | in | out; the full name is in the row tooltip
                 double outX = x + w - 3, inX = outX - 40, pctX = inX - 40, nameEnd = pctX - 28;
-                render.drawString(fit(font, name(n), (int) (nameEnd - x - 11)), x + 11, y + 2, TEXT, false);
+                render.drawString(fit(font, name(n), (int) (nameEnd - x - 11)), x + 11, y + 2, ListColours.text(), false);
                 String k = CatalystLogic.kind(n);
                 if (k.equals(CatalystLogic.UNLOADED) || k.equals(CatalystLogic.CAT)) {
                     String t = I18n.get("screen.draconicascension.crystal_catalyst." + (k.equals(CatalystLogic.CAT) ? "row.cat" : "row.unl"));
-                    render.drawString(t, nameEnd + 2, y + 2, DIM, false);
+                    render.drawString(t, nameEnd + 2, y + 2, ListColours.dim(), false);
                     return;
                 }
                 double f = CatalystLogic.fill(n);
                 String pct = NumberFormat.percent(f * 100);
-                render.drawString(pct, pctX - font.width(pct), y + 2, fillColour(f), false);
+                render.drawString(pct, pctX - font.width(pct), y + 2, ListColours.on(fillColour(f)), false);
                 String in = shortFlow(CatalystLogic.linkIn(s, key)), out = shortFlow(CatalystLogic.linkOut(s, key));
-                render.drawString(in, inX - font.width(in), y + 2, 0xFF7FE8DE, false);
-                render.drawString(out, outX - font.width(out), y + 2, 0xFF7FE8DE, false);
+                render.drawString(in, inX - font.width(in), y + 2, ListColours.on(0xFF7FE8DE), false);
+                render.drawString(out, outX - font.width(out), y + 2, ListColours.on(0xFF7FE8DE), false);
             }
 
             private void machineRow(GuiRender render, Font font, double x, double y, double w) {
@@ -957,15 +958,15 @@ final class CatalystScreen extends DaScreen {
                 JsonObject m = ms.get(key).getAsJsonObject();
                 int st = m.get("s").getAsInt();
                 String state = I18n.get("screen.draconicascension.crystal_catalyst.state." + st);
-                int stCol = st == CatalystLogic.OK || st == CatalystLogic.FULL ? GOOD : st == CatalystLogic.CAPPED ? LOW : st == CatalystLogic.UNPOWERED ? BAD : DIM;
+                int stCol = st == CatalystLogic.OK || st == CatalystLogic.FULL ? GOOD : st == CatalystLogic.CAPPED ? LOW : st == CatalystLogic.UNPOWERED ? BAD : ListColours.dim();
                 // colour square = the crystal that feeds it (named in the tooltip, with the full machine name)
                 double stX = x + w - 3 - 46, getsX = stX - 6, nameEnd = getsX - 40;
                 int via = m.get("via").getAsInt();
                 if (via >= 0 && via < CatalystLogic.nodes(s).size()) render.rect(x + 2, y + 2, 6, 6, nodeColour(CatalystLogic.node(s, via)));
-                render.drawString(fit(font, machineName(m), (int) (nameEnd - x - 11)), x + 11, y + 2, TEXT, false);
+                render.drawString(fit(font, machineName(m), (int) (nameEnd - x - 11)), x + 11, y + 2, ListColours.text(), false);
                 String gets = shortFlow(m.get("f").getAsLong());
-                render.drawString(gets, getsX - font.width(gets), y + 2, 0xFF7FE8DE, false);
-                render.drawString(fit(font, state, 46), stX, y + 2, stCol, false);
+                render.drawString(gets, getsX - font.width(gets), y + 2, ListColours.on(0xFF7FE8DE), false);
+                render.drawString(fit(font, state, 46), stX, y + 2, ListColours.on(stCol), false);
             }
 
             private void alertRow(GuiRender render, Font font, double x, double y, double w) {
@@ -981,8 +982,8 @@ final class CatalystScreen extends DaScreen {
                 var lines = font.getSplitter().splitLines(t, tw, net.minecraft.network.chat.Style.EMPTY);
                 String first = lines.isEmpty() ? t : lines.get(0).getString();
                 String rest = lines.size() < 2 ? "" : t.substring(Math.min(t.length(), first.length())).strip();
-                render.drawString(first, x + 11, y + 1, TEXT, false);
-                if (!rest.isEmpty()) render.drawString(fit(font, rest, tw), x + 11, y + 10, TEXT, false);
+                render.drawString(first, x + 11, y + 1, ListColours.text(), false);
+                if (!rest.isEmpty()) render.drawString(fit(font, rest, tw), x + 11, y + 10, ListColours.text(), false);
             }
 
             private String shortFlow(long v) {

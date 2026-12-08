@@ -14,7 +14,7 @@ import java.util.Map;
  * {@code advanceWidth * 9 / (ascent - descent)}, as Minecraft's TrueType provider scales it, summed and rounded up).
  * Characters the smooth font skips or lacks fall back to the pixel width, as in game.
  */
-final class FontWidths {
+public final class FontWidths {
     static final Path TTF = Path.of("src/main/resources/assets/draconicascension/font/roboto-regular.ttf");
     static final Path UI_JSON = Path.of("src/main/resources/assets/draconicascension/font/ui.json");
     private static final float SIZE = 9f;
@@ -26,7 +26,7 @@ final class FontWidths {
     }
 
     /** Minecraft's pixel font. */
-    static int pixel(String s) {
+    public static int pixel(String s) {
         int w = 0;
         for (char c : s.toCharArray()) w += pixelChar(c);
         return w;
@@ -45,7 +45,7 @@ final class FontWidths {
     }
 
     /** DA's smooth font (Roboto, font/ui.json). */
-    static int smooth(String s) {
+    public static int smooth(String s) {
         load();
         float w = 0;
         for (int i = 0; i < s.length(); ) {
@@ -58,7 +58,7 @@ final class FontWidths {
     }
 
     /** The wider of the two looks: a text fits a spot when this fits. */
-    static int widest(String s) {
+    public static int widest(String s) {
         return Math.max(pixel(s), smooth(s));
     }
 
