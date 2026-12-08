@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge;
 
+import dev.restjack.draconicascension.ui.SavedSettings;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.hud.IHudBlock;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
@@ -40,7 +41,7 @@ public class ChargerBlock extends EntityBlockBCore implements IHudBlock {
                 NumberFormat.shortNum(ChargeConfig.cardUpkeep(tier))).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(k + "rate", NumberFormat.shortNum(ChargeConfig.get(ChargeConfig.PLAYER_RATE[tier]))).withStyle(ChatFormatting.LIGHT_PURPLE));
         tooltip.add(Component.translatable(k + "how").withStyle(ChatFormatting.DARK_GRAY));
-        if (stack.get(RiftCharge.SETTINGS.get()) != null) tooltip.add(Component.translatable(k + "configured").withStyle(ChatFormatting.AQUA));
+        if (stack.get(RiftCharge.SETTINGS.get()) != null) tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         super.appendHoverText(stack, tooltip);
     }
 

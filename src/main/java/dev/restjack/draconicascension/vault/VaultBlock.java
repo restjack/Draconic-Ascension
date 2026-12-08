@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.SavedSettings;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -176,8 +177,8 @@ public class VaultBlock extends EntityBlockBCore {
         VaultKey key = saved == null ? null : VaultKey.parse(saved.copyTag().getStringOr("key", ""), tier);
         if (key != null) {
             String name = saved.copyTag().getStringOr("name", "");
-            tooltip.add(Component.translatable("tooltip.draconicascension.rift_vault.channel",
-                    name.isEmpty() ? VaultNetwork.tierColours(key.withTier(tier)) : Component.literal(name)).withStyle(ChatFormatting.AQUA));
+            tooltip.add(SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.rift_vault.channel",
+                    name.isEmpty() ? VaultNetwork.tierColours(key.withTier(tier)) : Component.literal(name))).withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.translatable("tooltip.draconicascension.rift_vault.key", VaultNetwork.tierColours(key.withTier(tier)),
                     VaultNetwork.scopeName(key.scope())).withStyle(ChatFormatting.DARK_AQUA));
             if (key.tier() < tier)

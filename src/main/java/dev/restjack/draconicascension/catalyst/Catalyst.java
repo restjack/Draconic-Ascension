@@ -34,6 +34,13 @@ public final class Catalyst {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, MODID);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
     private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    private static final DeferredRegister<net.minecraft.core.component.DataComponentType<?>> DATA =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+
+    /** Settings of a broken Catalyst (#106); copied by the loot table. */
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<net.minecraft.world.item.component.CustomData>> SETTINGS =
+            DATA.register("crystal_catalyst_settings", () -> net.minecraft.core.component.DataComponentType.<net.minecraft.world.item.component.CustomData>builder()
+                    .persistent(net.minecraft.world.item.component.CustomData.CODEC).networkSynchronized(net.minecraft.world.item.component.CustomData.STREAM_CODEC).build());
 
     public static final DeferredHolder<Block, CatalystBlock> BLOCK = BLOCKS.register(NAME, id -> new CatalystBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_GREEN)
@@ -56,6 +63,7 @@ public final class Catalyst {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);
+        DATA.register(modBus);
         modBus.addListener(CatalystNet::register);
         modBus.addListener(Catalyst::creativeTab);
     }

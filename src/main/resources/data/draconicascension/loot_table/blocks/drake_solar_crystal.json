@@ -17,6 +17,15 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "draconicascension:solar_crystal_settings"
+              ],
+              "source": "block_entity"
+            }
+          ],
           "name": "draconicascension:drake_solar_crystal"
         }
       ],

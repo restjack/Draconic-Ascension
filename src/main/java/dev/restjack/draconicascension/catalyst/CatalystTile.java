@@ -229,7 +229,10 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter, d
 
     // ------------------------------------------------------------------ save
 
-    /** Break = plain item from the loot table, so Catalysts always stack. */
+    /**
+     * Break: the item keeps the redstone mode (#106, {@code ui.SavedSettings}) through our own component, copied by the
+     * loot table, only when it is not the fresh default, so untouched Catalysts still stack.
+     */
     @Override
     public boolean saveToItem() {
         return false;
@@ -237,6 +240,31 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter, d
 
     @Override
     public void writeToItemStack(CompoundTag nbt, boolean willHarvest) {}
+
+    /** The settings that travel on the item; empty for a fresh Catalyst. */
+    public CompoundTag itemSettings() {
+        CompoundTag t = new CompoundTag();
+        if (redstoneMode != CatalystLogic.RS_OFF) t.putInt("red", redstoneMode);
+        return t;
+    }
+
+    public void readItemSettings(CompoundTag t) {
+        redstoneMode = Math.floorMod(t.getIntOr("red", redstoneMode), CatalystLogic.RS_MODES);
+    }
+
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        CompoundTag t = itemSettings();
+        if (!t.isEmpty()) components.set(Catalyst.SETTINGS.get(), net.minecraft.world.item.component.CustomData.of(t));
+    }
+
+    @Override
+    protected void applyImplicitComponents(net.minecraft.core.component.DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        var d = components.get(Catalyst.SETTINGS.get());
+        if (d != null) readItemSettings(d.copyTag());
+    }
 
     @Override
     public void writeExtraNBT(CompoundTag tag) {

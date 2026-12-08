@@ -90,11 +90,15 @@ public final class Gadgets {
     /** Set by the client code: opens the screen for the gadget at this position. No-op on a dedicated server. */
     public static Consumer<BlockPos> openScreen = pos -> {};
 
-    /** The block item: the fusion upgrade (lower tier as catalyst) copies the saved settings and energy onto the result. */
+    /**
+     * The block item: the fusion upgrade (lower tier as catalyst) copies the saved settings and energy onto the result.
+     * Also the item of other tiered blocks that keep their settings in one item component (#106: Field and Solar
+     * Crystals).
+     */
     public static final class GadgetItem extends ItemBlockBCore implements IFusionDataTransfer {
         private final Supplier<DataComponentType<CustomData>> data;
 
-        GadgetItem(Block block, Item.Properties properties, Supplier<DataComponentType<CustomData>> data) {
+        public GadgetItem(Block block, Item.Properties properties, Supplier<DataComponentType<CustomData>> data) {
             super(block, properties);
             this.data = data;
         }

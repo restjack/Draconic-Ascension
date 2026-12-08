@@ -569,14 +569,64 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
 
     // ------------------------------------------------------------------ save / sync
 
-    /** Break = plain item from the loot table (buffer lost), so crystals always stack. */
+    /**
+     * Break: the item keeps the settings (#106, {@code ui.SavedSettings}) through our own component, copied by the loot
+     * table, and only when they differ from a fresh crystal, so untouched crystals still stack. The buffer and stored
+     * food are lost as before; the picked machines and their caps stay behind (they are positions near the old place).
+     */
     @Override
     public boolean saveToItem() {
         return false;
     }
 
     @Override
-    public void writeToItemStack(CompoundTag nbt, boolean willHarvest) {} // pick-block gives a clean item too
+    public void writeToItemStack(CompoundTag nbt, boolean willHarvest) {}
+
+    /** The settings that travel on the item; empty for a fresh crystal. "def" only when it is not the tier's max. */
+    public CompoundTag itemSettings() {
+        CompoundTag t = new CompoundTag();
+        if (radius[0] != 2 || radius[1] != 1 || radius[2] != 2) t.putIntArray("rad", radius.clone());
+        if (offset[0] != 0 || offset[1] != 0 || offset[2] != 0) t.putIntArray("off", offset.clone());
+        if (listMode != FieldLogic.MODE_ALL) t.putInt("mode", listMode);
+        if (defaultMax != FieldLogic.perMachineMax(getTier())) t.putInt("def", defaultMax);
+        if (redstoneMode != FieldLogic.RS_IGNORE) t.putInt("red", redstoneMode);
+        if (showArea) t.putBoolean("area", true);
+        if (!showArcs) t.putBoolean("arcs", false);
+        if (oxygen) t.putBoolean("oxy", true);
+        if (food) t.putBoolean("food", true);
+        return t;
+    }
+
+    /** Reads {@link #itemSettings()}, clamped to this crystal's tier (a fusion upgrade carries a lower tier's). */
+    public void readItemSettings(CompoundTag t) {
+        int tier = getTier();
+        int[] r = t.getIntArray("rad").orElse(null), o = t.getIntArray("off").orElse(null);
+        for (int i = 0; i < 3; i++) {
+            if (r != null && r.length == 3) radius[i] = FieldLogic.clamp(r[i], 0, FieldLogic.radiusMax(tier));
+            if (o != null && o.length == 3) offset[i] = FieldLogic.clamp(o[i], -FieldLogic.offsetMax(tier), FieldLogic.offsetMax(tier));
+        }
+        listMode = FieldLogic.clamp(t.getIntOr("mode", listMode), 0, 2);
+        defaultMax = FieldLogic.clamp(t.getIntOr("def", defaultMax), 0, FieldLogic.perMachineMax(tier));
+        redstoneMode = FieldLogic.clamp(t.getIntOr("red", redstoneMode), 0, 2);
+        showArea = t.getBooleanOr("area", showArea);
+        showArcs = t.getBooleanOr("arcs", showArcs);
+        oxygen = t.getBooleanOr("oxy", oxygen);
+        food = t.getBooleanOr("food", food);
+    }
+
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        CompoundTag t = itemSettings();
+        if (!t.isEmpty()) components.set(FieldCrystals.SETTINGS.get(), net.minecraft.world.item.component.CustomData.of(t));
+    }
+
+    @Override
+    protected void applyImplicitComponents(net.minecraft.core.component.DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        var d = components.get(FieldCrystals.SETTINGS.get());
+        if (d != null) readItemSettings(d.copyTag());
+    }
 
     @Override
     public void writeExtraNBT(CompoundTag tag) {

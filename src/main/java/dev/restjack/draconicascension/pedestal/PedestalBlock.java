@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.pedestal;
 
+import dev.restjack.draconicascension.ui.SavedSettings;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import dev.restjack.draconicascension.ui.KeyHints;
 import net.minecraft.ChatFormatting;
@@ -91,7 +92,8 @@ public class PedestalBlock extends EntityBlockBCore {
                 : "tooltip.draconicascension.dislocator_pedestal.dim_no").withStyle(ChatFormatting.DARK_PURPLE));
         var saved = stack.get(Pedestals.DATA.get());
         if (saved != null && !saved.copyTag().getStringOr("id", "").isEmpty())
-            tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.keeps").withStyle(ChatFormatting.AQUA));
+            tooltip.add(SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.dislocator_pedestal.saved"))
+                    .withStyle(ChatFormatting.AQUA));
         if (tier < 3) tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.upgrade").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.addAll(USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)));
         super.appendHoverText(stack, tooltip);

@@ -95,7 +95,7 @@ so it keeps working until the pack ships the file. Delete those, or set the valu
 - **Wards page:** your team's crystals in this dimension (loaded ones): position, tier, chunks, OP/t, status, totals and an
   overlap count. Copy / Paste settings between your team's crystals ("Include chunk pattern" toggle, off by default;
   the pattern is shifted, trimmed to reach / budget and skips other crystals' chunks), and Reset.
-- **Settings travel with the crystal:** a broken crystal keeps its settings on the item (tooltip "Configured: ..."); placed
+- **Settings travel with the crystal:** a broken crystal keeps its settings on the item (tooltip "Saved settings: ..."); placed
   again, everything comes back with the pattern re-applied around the new spot (you're told what was skipped). The fusion
   upgrade to the next tier keeps them too. Shift + right-click with an empty hand resets a crystal (owner / team only).
 - Placing a crystal in a chunk another crystal wards tells you which one.

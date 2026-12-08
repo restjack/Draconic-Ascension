@@ -2,7 +2,9 @@ package dev.restjack.draconicascension.solar;
 
 import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.api.TechLevel;
-import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
+import dev.restjack.draconicascension.gadget.Gadgets;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.MenuType;
@@ -36,9 +38,14 @@ public final class SolarCrystals {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
     private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
+    private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+
+    /** Settings of a broken crystal (#106); copied by the loot table, carried over by the fusion upgrade. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> SETTINGS = DATA.register("solar_crystal_settings",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
     public static final List<DeferredHolder<Block, SolarCrystalBlock>> BLOCK_LIST = new ArrayList<>();
-    public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
+    public static final List<DeferredHolder<Item, Gadgets.GadgetItem>> ITEM_LIST = new ArrayList<>();
 
     static {
         for (int tier = 0; tier < 4; tier++) {
@@ -48,8 +55,8 @@ public final class SolarCrystals {
                     .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_ORANGE)
                     .strength(BreakTimes.Table.CRYSTAL.hardness(t), BreakTimes.Table.CRYSTAL.resistance(t)).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 9), TechLevel.byIndex(t)));
             BLOCK_LIST.add(block);
-            ITEM_LIST.add(ITEMS.register(name, id -> new ItemBlockBCore(block.get(),
-                    new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())));
+            ITEM_LIST.add(ITEMS.register(name, id -> new Gadgets.GadgetItem(block.get(),
+                    new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix(), SETTINGS)));
         }
     }
 
@@ -67,6 +74,7 @@ public final class SolarCrystals {
         ITEMS.register(modBus);
         TILES.register(modBus);
         MENUS.register(modBus);
+        DATA.register(modBus);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) ITEM_LIST.forEach(item -> e.accept(item.get()));
         });

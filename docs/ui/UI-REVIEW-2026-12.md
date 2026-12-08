@@ -53,12 +53,12 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Channel screen | #93, #85 | | Rift channels only; joined marker; channel logs off screens, server log behind a switch (off by default, on for Celestial) |
 | Tooltips, cut-off names, colour-only status | #104, #103, #102 | `KeyHints` (key hint lines, #104), `Texts` (trim with "...", #103) | |
 | Jade wording | #105 | | same words as the screens |
-| Settings on broken blocks | #106 | | all blocks keep settings on the item |
+| Settings on broken blocks | #106 | `SavedSettings` (plain Java) | all blocks keep settings on the item; one "Saved settings: ..." tooltip line; list in STYLE-GUIDE section 3 |
 | Capacitor slot labels | #112, #114, #124 | | **Battery** when drained, **Upgrade** when it multiplies |
 | Window panel for plain vanilla screens, 320x240 rule | #144 | `Panel` | Brandon's Core screens keep their own background |
 
 Built so far: `Panel`, `Header` (vanilla screens), `StatusBox` (one or two lines, 2 s click message; no state colours
-yet, those are #101), `Texts` and `KeyHints` (#104). Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
+yet, those are #101), `Texts` and `KeyHints` (#104), `SavedSettings` (#106). Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
 moves them.
 
 ## Block decisions

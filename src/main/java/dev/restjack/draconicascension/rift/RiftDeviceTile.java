@@ -295,11 +295,16 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         changed();
     }
 
+    /** Settings as {@link #resetSettings()} leaves them, and no channel. */
+    boolean isDefault() {
+        return channel == null && redstone == 0 && cmpMode == 0 && lowPct == RiftConfig.get().alarmDefaultPct() && rsOut && !sound
+                && !onOffline && !onSource && flowBelow == 0;
+    }
+
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        CompoundTag t = settingsTag();
-        components.set(RiftContent.SETTINGS.get(), CustomData.of(t));
+        if (!isDefault()) components.set(RiftContent.SETTINGS.get(), CustomData.of(settingsTag())); // #106: untouched meters stack
     }
 
     @Override

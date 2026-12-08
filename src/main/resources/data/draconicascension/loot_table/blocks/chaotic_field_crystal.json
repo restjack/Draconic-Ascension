@@ -17,6 +17,15 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "draconicascension:field_crystal_settings"
+              ],
+              "source": "block_entity"
+            }
+          ],
           "name": "draconicascension:chaotic_field_crystal"
         }
       ],

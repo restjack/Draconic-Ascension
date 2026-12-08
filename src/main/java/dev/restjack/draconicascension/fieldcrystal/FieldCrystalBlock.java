@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fieldcrystal;
 
+import dev.restjack.draconicascension.ui.SavedSettings;
 import dev.restjack.draconicascension.ui.NumberFormat;
 
 import com.brandon3055.brandonscore.api.TechLevel;
@@ -43,6 +44,7 @@ public class FieldCrystalBlock extends EntityBlockBCore implements IHudBlock {
         tooltip.add(Component.translatable("tooltip.draconicascension.field_crystal.stats",
                 NumberFormat.full(FieldLogic.perMachineMax(t)), FieldLogic.machineMax(t),
                 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(ChatFormatting.DARK_AQUA));
+        if (stack.get(FieldCrystals.SETTINGS.get()) != null) tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         super.appendHoverText(stack, tooltip);
     }
 
