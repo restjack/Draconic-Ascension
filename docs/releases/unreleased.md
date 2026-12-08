@@ -26,6 +26,7 @@ following TEMPLATE.md, and delete this file.
 | Creative Rift Void Crystal (#128) | It is now the **Creative Rift Crystal in Void mode**. Placed ones keep their channel, intake limit, sides, redstone setting, total destroyed and peak, and keep destroying power. Old items in chests place a Creative Rift Crystal in Void mode, with any settings they carry. It is no longer in the creative tab or JEI. | The Creative Rift Crystal: its new **Creative** page has a **Source / Void** switch. Void keeps the intake limit (presets, Unlimited, or type a value in the shared number box), now / 10 s average / peak / total destroyed, the resets and the comparator. |
 | Chaotic Sensor sending its signal on a Rift channel (#118) | Sensors that were set to send load as not sending and leave the channel's member list on their first tick; every other setting is kept. The Chaotic Sensor's recipe takes a Calibrated Sculk Sensor instead of a Drake Rift Crystal and no longer needs the `rift` switch. | Nothing yet: redstone over distance comes back with the Crystal Weave redstone card. |
 | Sensor "Energy level" watch (linked core, reactor next to it, Rift channel store) (#118) | Sensors set to Energy level load on Rain, with Invert, hours, range, scan time, On at / Full at and the filter kept. A Crystal Binder no longer links a core to a sensor. | Energy to redstone is the Monitor family's: the Core Monitor's redstone output (fill level, below the alarm, full, draining). The Rift Meter joins it as one Monitor block later (#107). |
+| Field Crystal Oxygen and Food (#110) | They move to the **Ward Crystal**. An old Field Crystal hands its stored food to the same owner's Ward Crystal that wards its chunk, or drops it on the block as cooked beef and dried kelp worth the same points; nothing is lost. Its Oxygen / Food switches turn on in that ward. The Field Crystal keeps powering machines as before. | The Ward Crystal's new **Players** page: Oxygen and Food for every player in its warded chunks, paid from its buffer. Feed it food by right-click, hopper or pipe. |
 | Rift Charger failover priority (charger screen and the K page) tried lower numbers first (#149) | It now tries **higher numbers first**, like the Rift Crystal. Saved numbers (0 to 9) are kept as they are, so if you set several chargers' priorities, the order they are tried in flips. Primaries still come before Backups, and pads / areas before card Backups. | Check your chargers on the K page and swap the numbers if you want the old order. |
 
 ### For server owners
@@ -40,6 +41,11 @@ following TEMPLATE.md, and delete this file.
   name `draconic_sensor`; `getWatch` no longer returns "energy".
 - **Rift API (public API change, #118):** `RiftApi.channels().signal(UUID)` (`RiftChannels.signal`) and the `RiftEvent.Signal` event are removed
   (the channel signal is gone with the Sensor's send). Mods or scripts that call or listen to them need updating.
+
+- **Field Crystal Oxygen and Food moved to the Ward Crystal (#110):** the five oxygen / food entries in
+  `draconicascension-gadgets.toml` move from the `fieldCrystal` section to a new `wardCrystal` section with the same
+  names and defaults; old `fieldCrystal` lines are ignored. Old Field Crystals move their stored food once, on their
+  first second after load.
 
 - **Rift Charger failover now tries higher numbers first (#149):** same direction as the Rift Crystal's priority. Saved
   priorities (0 to 9) are not changed, so players with several chargers may find them tried in the opposite order.
