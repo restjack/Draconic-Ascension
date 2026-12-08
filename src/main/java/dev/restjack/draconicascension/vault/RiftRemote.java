@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -238,20 +239,19 @@ public final class RiftRemote {
         String why = RiftTabletLogic.pairRefusal(VaultConfig.remote(), tier, VaultNetwork.mayUse(p, key), tb.pair(chId) != null, tb.pairs.size());
         if (why != null) {
             if (why.equals("no_access"))
-                p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.locked." + key.scope().id(), VaultNetwork.ownerName(s, key))
-                        .withStyle(ChatFormatting.RED));
-            else p.sendOverlayMessage(Component.translatable("vault.draconicascension.tablet.refused." + why, VaultNetwork.channelName(ch),
-                    VaultConfig.remote().pairs(tier)).withStyle(ChatFormatting.RED));
+                Feedback.bar(p, Feedback.Kind.FAIL, "vault.draconicascension.msg.locked." + key.scope().id(), VaultNetwork.ownerName(s, key));
+            else Feedback.bar(p, Feedback.Kind.FAIL, "vault.draconicascension.tablet.refused." + why, VaultNetwork.channelName(ch),
+                    VaultConfig.remote().pairs(tier));
             return;
         }
         tb.pairs.add(new RiftTabletData.Pair(chId));
         data.changed();
-        p.sendOverlayMessage(Component.translatable("vault.draconicascension.tablet.paired", VaultNetwork.tierColours(ch.key)
-                .append(" ").append(VaultNetwork.channelName(ch)), tb.pairs.size(), VaultConfig.remote().pairs(tier)).withStyle(ChatFormatting.LIGHT_PURPLE));
+        Feedback.bar(p, Feedback.Kind.DONE, "vault.draconicascension.tablet.paired", VaultNetwork.tierColours(ch.key)
+                .append(" ").append(VaultNetwork.channelName(ch)), tb.pairs.size(), VaultConfig.remote().pairs(tier));
     }
 
     private static void tell(ServerPlayer p, String code, boolean bad) {
-        p.sendOverlayMessage(Component.translatable("vault.draconicascension.tablet." + code).withStyle(bad ? ChatFormatting.RED : ChatFormatting.GRAY));
+        Feedback.bar(p, bad ? Feedback.Kind.FAIL : Feedback.Kind.ROW, "vault.draconicascension.tablet." + code);
     }
 
     // ------------------------------------------------------------------ where a channel's vaults are
@@ -440,12 +440,12 @@ public final class RiftRemote {
                     src.terminal.energy.getOPStored());
         } else return false;
         if (why != null) {
-            p.sendOverlayMessage(Component.translatable("vault.draconicascension.tablet.why." + why, NumberFormat.full(cost)).withStyle(ChatFormatting.RED));
+            Feedback.bar(p, Feedback.Kind.FAIL, "vault.draconicascension.tablet.why." + why, NumberFormat.full(cost));
             return false;
         }
         VaultStorage st = VaultNetwork.storage(s, chId);
         if (st == null) {
-            p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.broken").withStyle(ChatFormatting.RED));
+            Feedback.bar(p, Feedback.Kind.FAIL, "vault.draconicascension.msg.broken");
             return false;
         }
         if (src.tablet != null) {

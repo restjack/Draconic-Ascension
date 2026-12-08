@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.KeyHints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -47,8 +48,7 @@ public class VaultKitItem extends Item {
         if (!(state.getBlock() instanceof VaultBlock have) || !(level.getBlockEntity(pos) instanceof VaultTile old)) return InteractionResult.PASS;
         if (!(ctx.getPlayer() instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         if (have.tier != tier - 1) {
-            p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.kit_tier", RiftVaults.tierName(tier - 1), RiftVaults.tierName(tier))
-                    .withStyle(ChatFormatting.GOLD));
+            Feedback.bar(p, Feedback.Kind.FAIL, "vault.draconicascension.msg.kit_tier", RiftVaults.tierName(tier - 1), RiftVaults.tierName(tier));
             return InteractionResult.FAIL;
         }
         if (old.key() == null || old.channelId() == null || !VaultNetwork.mayUse(p, old.key())) {
@@ -57,7 +57,7 @@ public class VaultKitItem extends Item {
         }
         int kits = old.partner() != null ? 2 : 1;
         if (!p.getAbilities().instabuild && stack.getCount() < kits) {
-            p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.kit_double", kits).withStyle(ChatFormatting.GOLD));
+            Feedback.bar(p, Feedback.Kind.FAIL, "vault.draconicascension.msg.kit_double", kits);
             return InteractionResult.FAIL;
         }
         VaultData.Channel low = VaultNetwork.index(p.level().getServer()).channel(old.channelId());
@@ -89,7 +89,7 @@ public class VaultKitItem extends Item {
         replace(level, tile, kit.tier);
         if (partner != null) replace(level, partner, kit.tier);
         if (!p.getAbilities().instabuild) stack.shrink(kits);
-        p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.kit_done", RiftVaults.tierName(kit.tier)).withStyle(ChatFormatting.LIGHT_PURPLE));
+        Feedback.bar(p, Feedback.Kind.DONE, "vault.draconicascension.msg.kit_done", RiftVaults.tierName(kit.tier));
         return true;
     }
 

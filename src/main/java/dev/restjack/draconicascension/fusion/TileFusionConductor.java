@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fusion;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.draconicevolution.blocks.tileentity.*; // was in this fork package before the split
@@ -592,7 +593,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     @Override
     public void receivePacketFromClient(MCDataInput data, ServerPlayer client, int id) {
         if (id >= 1 && id <= 4 && !canControl(client)) {
-            client.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14
+            Feedback.bar(client, dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14
             return;
         }
         switch (id) {

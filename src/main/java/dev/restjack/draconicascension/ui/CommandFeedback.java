@@ -19,7 +19,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 /**
- * Chat feedback for every DA command (#132), one look everywhere (style guide, "Commands"):
+ * Chat feedback for every DA command (#132), one look everywhere (style guide, "Commands"). The colours are
+ * {@link Feedback.Kind}'s, the same set as every other chat and action-bar line (#133):
  * <ul>
  *   <li>{@link #title}: the first line of a list or a show, light purple;</li>
  *   <li>{@link #row}: the lines under it, grey;</li>
@@ -37,11 +38,11 @@ public final class CommandFeedback {
     private static final String K = "command.draconicascension.";
 
     public static void title(CommandSourceStack src, String key, Object... args) {
-        src.sendSuccess(() -> Component.translatable(key, args).withStyle(ChatFormatting.LIGHT_PURPLE), false);
+        src.sendSuccess(() -> Component.translatable(key, args).withStyle(Feedback.Kind.INFO.colour), false);
     }
 
     public static void title(CommandSourceStack src, Component line) {
-        src.sendSuccess(() -> line.copy().withStyle(ChatFormatting.LIGHT_PURPLE), false);
+        src.sendSuccess(() -> line.copy().withStyle(Feedback.Kind.INFO.colour), false);
     }
 
     public static void row(CommandSourceStack src, String key, Object... args) {
@@ -49,22 +50,27 @@ public final class CommandFeedback {
     }
 
     public static void row(CommandSourceStack src, Component line) {
-        src.sendSuccess(() -> line.copy().withStyle(ChatFormatting.GRAY), false);
+        src.sendSuccess(() -> line.copy().withStyle(Feedback.Kind.ROW.colour), false);
     }
 
     /** A change was made. {@code toOps}: also tell the other operators (admin changes). */
     public static int done(CommandSourceStack src, boolean toOps, String key, Object... args) {
-        src.sendSuccess(() -> Component.translatable(key, args).withStyle(ChatFormatting.GREEN), toOps);
+        src.sendSuccess(() -> Component.translatable(key, args).withStyle(Feedback.Kind.DONE.colour), toOps);
         return 1;
     }
 
     public static void notice(CommandSourceStack src, String key, Object... args) {
-        src.sendSuccess(() -> Component.translatable(key, args).withStyle(ChatFormatting.GOLD), false);
+        src.sendSuccess(() -> Component.translatable(key, args).withStyle(Feedback.Kind.NOTICE.colour), false);
     }
 
     /** The same gold line for a message sent to another player (an invite, a join). */
     public static MutableComponent noticeLine(String key, Object... args) {
-        return Component.translatable(key, args).withStyle(ChatFormatting.GOLD);
+        return Component.translatable(key, args).withStyle(Feedback.Kind.NOTICE.colour);
+    }
+
+    /** Sends a {@link #noticeLine} to another player (an invite, a join). */
+    public static void tell(net.minecraft.server.level.ServerPlayer to, String key, Object... args) {
+        to.sendSystemMessage(noticeLine(key, args));
     }
 
     /** An error (red). The text must say what to do next. Returns 0, the command's result. */
@@ -75,7 +81,7 @@ public final class CommandFeedback {
 
     /** "on" in green or "off" in red. */
     public static MutableComponent onOff(boolean on) {
-        return Component.translatable(K + (on ? "on" : "off")).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED);
+        return Component.translatable(K + (on ? "on" : "off")).withStyle(on ? Feedback.Kind.DONE.colour : Feedback.Kind.FAIL.colour);
     }
 
     public static boolean isOp(CommandSourceStack src) {
@@ -88,8 +94,8 @@ public final class CommandFeedback {
         return Component.literal(e.syntax()).withStyle(s -> s.withColor(ChatFormatting.AQUA)
                         .withClickEvent(new ClickEvent.SuggestCommand(fill))
                         .withHoverEvent(new HoverEvent.ShowText(Component.translatable(K + "help.click"))))
-                .append(Component.literal(": ").withStyle(ChatFormatting.GRAY))
-                .append(Component.translatable(e.key()).withStyle(ChatFormatting.GRAY));
+                .append(Component.literal(": ").withStyle(Feedback.Kind.ROW.colour))
+                .append(Component.translatable(e.key()).withStyle(Feedback.Kind.ROW.colour));
     }
 
     /** Where the first argument or optional part starts, keeping the space before it. */

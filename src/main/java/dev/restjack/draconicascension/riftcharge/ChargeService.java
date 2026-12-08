@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.brandon3055.brandonscore.BrandonsCore;
 import com.brandon3055.brandonscore.api.power.IOPStorage;
 import com.brandon3055.brandonscore.utils.EnergyUtils;
@@ -285,13 +286,13 @@ public final class ChargeService {
         st.stable = 0;
         if (sw == ChargeLogic.Switch.NONE || quiet) return;
         String k = "msg.draconicascension.rift_page.switch." + sw.name().toLowerCase(java.util.Locale.ROOT);
-        ChatFormatting c = sw == ChargeLogic.Switch.TO_PRIMARY ? ChatFormatting.GREEN : sw == ChargeLogic.Switch.LOST ? ChatFormatting.RED : ChatFormatting.GOLD;
-        p.sendSystemMessage(Component.translatable(k, name).withStyle(c));
+        Feedback.Kind c = sw == ChargeLogic.Switch.TO_PRIMARY ? Feedback.Kind.DONE : sw == ChargeLogic.Switch.LOST ? Feedback.Kind.FAIL : Feedback.Kind.NOTICE;
+        Feedback.chat(p, Feedback.from("rift_charging"), c, k, name);
         if (sw == ChargeLogic.Switch.LOST || !ChargeConfig.get(ChargeConfig.ALERT_OWNER)) return;
         for (ChargerTile t : chargersOf(p.getUUID())) {
             if (id(t) != now || t.owner == null || t.owner.equals(p.getUUID())) continue;
             ServerPlayer o = p.level().getServer().getPlayerList().getPlayer(t.owner);
-            if (o != null) o.sendSystemMessage(Component.translatable(k + ".owner", p.getGameProfile().name(), name).withStyle(ChatFormatting.GRAY));
+            if (o != null) Feedback.chat(o, Feedback.from("rift_charging"), Feedback.Kind.NOTICE, k + ".owner", p.getGameProfile().name(), name);
         }
     }
 

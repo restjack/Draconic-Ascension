@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.team;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.EventPriority;
@@ -36,6 +37,6 @@ public final class TeamProtection {
         BlockEntity be = e.getLevel().getBlockEntity(e.getPos());
         if (be == null || mayBreak(TeamConfig.protectBreaking(), be, p)) return;
         e.setCanceled(true);
-        p.sendOverlayMessage(((Owned) be).refusal()); // #161: the block's own line (a locked Ward names the owner alone)
+        Feedback.bar(p, ((Owned) be).refusal()); // #161: the block's own line (a locked Ward names the owner alone)
     }
 }

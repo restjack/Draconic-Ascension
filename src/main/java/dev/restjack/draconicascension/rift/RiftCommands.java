@@ -270,7 +270,7 @@ public final class RiftCommands {
         if (d.partyOf(t.getUUID()) != null) return fail(c, "command.draconicascension.rift.party_other", t.getGameProfile().name());
         String leader = p.getGameProfile().name();
         INVITES.computeIfAbsent(t.getUUID(), k -> new java.util.HashMap<>()).put(p.getUUID(), new Object[]{leader, System.currentTimeMillis() + INVITE_MS});
-        t.sendSystemMessage(CommandFeedback.noticeLine("command.draconicascension.rift.party_invite", leader, d.partyNames.get(p.getUUID()), leader));
+        CommandFeedback.tell(t, "command.draconicascension.rift.party_invite", leader, d.partyNames.get(p.getUUID()), leader);
         return CommandFeedback.done(c.getSource(), false, "command.draconicascension.rift.party_invited", t.getGameProfile().name());
     }
 
@@ -289,7 +289,7 @@ public final class RiftCommands {
         d.parties.get(leader).add(p.getUUID());
         d.changed();
         var l = c.getSource().getServer().getPlayerList().getPlayer(leader);
-        if (l != null) l.sendSystemMessage(CommandFeedback.noticeLine("command.draconicascension.rift.party_added", p.getGameProfile().name()));
+        if (l != null) CommandFeedback.tell(l, "command.draconicascension.rift.party_added", p.getGameProfile().name());
         return CommandFeedback.done(c.getSource(), false, "command.draconicascension.rift.party_joined", d.partyNames.get(leader), name);
     }
 

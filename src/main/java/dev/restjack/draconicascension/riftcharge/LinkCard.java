@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -90,16 +91,16 @@ public class LinkCard extends Item {
         if (d == null) {
             Data b = fresh(sp);
             setOne(sp, hand, b);
-            sp.sendSystemMessage(Component.translatable(k + "bound_self", ChargeLogic.codeText(b.code())).withStyle(ChatFormatting.LIGHT_PURPLE));
+            Feedback.chat(sp, Feedback.from("link_card"), Feedback.Kind.DONE, k + "bound_self", ChargeLogic.codeText(b.code()));
         } else if (!d.owner().equals(sp.getUUID())) {
-            sp.sendOverlayMessage(Component.translatable(k + "not_yours", d.name()).withStyle(ChatFormatting.RED));
+            Feedback.bar(sp, Feedback.Kind.FAIL, k + "not_yours", d.name());
         } else if (!ChargeLogic.cardValid(d.generation(), ChargeData.get(sp).generation())) {
             Data b = fresh(sp); // revoked: give it a new life, unpaired
             setOne(sp, hand, b);
-            sp.sendSystemMessage(Component.translatable(k + "rebound", ChargeLogic.codeText(b.code())).withStyle(ChatFormatting.GOLD));
+            Feedback.chat(sp, Feedback.from("link_card"), Feedback.Kind.NOTICE, k + "rebound", ChargeLogic.codeText(b.code()));
         } else {
-            sp.sendOverlayMessage((d.at().isEmpty() ? Component.translatable(k + "info_unpaired", ChargeLogic.codeText(d.code()))
-                    : Component.translatable(k + "info", ChargeLogic.codeText(d.code()), where(d))).withStyle(ChatFormatting.AQUA));
+            Feedback.bar(sp, d.at().isEmpty() ? Feedback.line(Feedback.Kind.INFO, k + "info_unpaired", ChargeLogic.codeText(d.code()))
+                    : Feedback.line(Feedback.Kind.INFO, k + "info", ChargeLogic.codeText(d.code()), where(d)));
         }
         return InteractionResult.SUCCESS;
     }

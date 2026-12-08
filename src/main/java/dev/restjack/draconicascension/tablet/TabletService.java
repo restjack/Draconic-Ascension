@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.tablet;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.pedestal.PedestalConfig;
@@ -258,7 +259,7 @@ public final class TabletService {
         boolean hotkey = msg.has("hk") && msg.get("hk").getAsBoolean();
         JsonObject v = msg.has("v") && msg.get("v").isJsonObject() ? msg.getAsJsonObject("v") : new JsonObject();
         if (h == null) {
-            if (hotkey) sp.sendOverlayMessage(Component.translatable(K + "no_tablet").withStyle(ChatFormatting.RED));
+            if (hotkey) Feedback.bar(sp, Feedback.Kind.FAIL, K + "no_tablet");
             JsonObject o = new JsonObject();
             o.addProperty("tid", tid);
             o.addProperty("gone", true);
@@ -271,9 +272,9 @@ public final class TabletService {
         if (vb(v, "first")) autoSync(sp, e, false);
         String err = a.equals("get") ? null : act(sp, h, e, a, msg);
         if (hotkey && err != null) {
-            sp.sendOverlayMessage(text(err).withStyle(err.startsWith("info:") ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
+            Feedback.bar(sp, Feedback.line(err.startsWith("info:") ? Feedback.Kind.INFO : Feedback.Kind.FAIL, text(err)));
         } else if (hotkey && (a.equals("open") || a.equals("back") || a.equals("home") || a.equals("party"))) {
-            sp.sendOverlayMessage(Component.translatable(K + "opening").withStyle(ChatFormatting.LIGHT_PURPLE));
+            Feedback.bar(sp, Feedback.Kind.INFO, K + "opening");
         }
         JsonObject o = state(sp, h, e, v);
         if (err != null) o.addProperty("err", err);

@@ -60,7 +60,8 @@ public final class ChargeConfig {
         DIM_FEE = B.comment("FLAT fee model only. Extra percent when a Chaotic charger charges a Link Card's player in another dimension.").defineInRange("dimensionalFeePercent", 15.0, 0.0, 1000.0);
         FORCE_SKIP_BATTERIES = B.comment("Never charge batteries / capacitors in players' inventories, whatever their page says.",
                 "Stops players using the charger to carry power across dimensions.").define("forceSkipBatteries", false);
-        ALERT_OWNER = B.comment("Also tell the charger's owner when someone's charging fails over to or from their charger.").define("alertChargerOwner", true);
+        ALERT_OWNER = B.comment("Also tell the charger's owner when someone's charging fails over to or from their charger.",
+                "Off by default (#133): nothing reaches other players unless switched on.").define("alertChargerOwner", false);
         B.pop();
     }
 

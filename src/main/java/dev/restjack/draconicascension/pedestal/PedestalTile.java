@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.pedestal;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import com.brandon3055.brandonscore.lib.IInteractTile;
@@ -499,8 +500,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     private void tell(@Nullable UUID player, String key, boolean bad) {
         if (player == null || level == null) return;
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(player);
-        if (p != null) p.sendOverlayMessage(Component.translatable("msg.draconicascension.dislocator_pedestal." + key)
-                .withStyle(bad ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE));
+        Feedback.bar(p, bad ? Feedback.Kind.FAIL : Feedback.Kind.DONE, "msg.draconicascension.dislocator_pedestal." + key);
     }
 
     // ------------------------------------------------------------------ two-way
@@ -884,7 +884,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
                 long now = level.getGameTime();
                 if (now - refusedAt.getOrDefault(p.getUUID(), -100L) > 40) {
                     refusedAt.put(p.getUUID(), now);
-                    p.sendOverlayMessage(useRefusal());
+                    Feedback.bar(p, useRefusal());
                 }
                 return;
             }
@@ -969,7 +969,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             if (now - refusedAt.getOrDefault(who, -100L) > 40) {
                 refusedAt.put(who, now);
                 String key = blocked && farMayUse && (!o.ret || originMayUse) ? "walk_blocked" : "no_use";
-                sp.sendOverlayMessage(key.equals("no_use") ? useRefusal() : Component.translatable("msg.draconicascension.dislocator_pedestal." + key).withStyle(ChatFormatting.RED));
+                Feedback.bar(sp, key.equals("no_use") ? useRefusal() : Feedback.line(Feedback.Kind.FAIL, "msg.draconicascension.dislocator_pedestal." + key));
             }
         }
         en.setPortalCooldown();
@@ -992,16 +992,16 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         if (e == null) return -1;
         String k = "msg.draconicascension.dislocator_pedestal.";
         if (held.getItem() instanceof BoundDislocator) {
-            sp.sendOverlayMessage(Component.translatable(k + "bound").withStyle(ChatFormatting.RED));
+            Feedback.bar(sp, Feedback.Kind.FAIL, k + "bound");
             return -1;
         }
         List<PedestalPoint> add = targets(held);
         if (add.isEmpty()) {
-            sp.sendOverlayMessage(Component.translatable(k + "nothing_to_add").withStyle(ChatFormatting.RED));
+            Feedback.bar(sp, Feedback.Kind.FAIL, k + "nothing_to_add");
             return -1;
         }
         int n = addPoints(e, add);
-        sp.sendOverlayMessage(Component.translatable(k + "added", n, add.size() - n).withStyle(ChatFormatting.LIGHT_PURPLE));
+        Feedback.bar(sp, Feedback.Kind.DONE, k + "added", n, add.size() - n);
         return n;
     }
 
@@ -1111,7 +1111,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             dataChanged();
         }
         if (!e.points.isEmpty() && p instanceof ServerPlayer sp)
-            sp.sendSystemMessage(Component.translatable("msg.draconicascension.dislocator_pedestal.restored", e.points.size()).withStyle(ChatFormatting.LIGHT_PURPLE));
+            Feedback.chat(sp, getBlockState().getBlock().getName(), Feedback.Kind.DONE, "msg.draconicascension.dislocator_pedestal.restored", e.points.size());
     }
 
     @Override
@@ -1128,12 +1128,12 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             PedestalData.Entry e = entry();
             if (player.isShiftKeyDown() && e != null) {
                 if (!mayEdit(sp)) {
-                    sp.sendOverlayMessage(Component.translatable("msg.draconicascension.dislocator_tablet.sync_no_edit", ownerName()).withStyle(ChatFormatting.RED));
+                    Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.dislocator_tablet.sync_no_edit", ownerName());
                     return InteractionResult.CONSUME;
                 }
                 claimIfUnowned(e, sp);
                 TabletService.SyncResult r = TabletService.linkAndSync(sp, held, e);
-                sp.sendOverlayMessage(r.message().withStyle(r.ok() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
+                Feedback.bar(sp, Feedback.line(r.ok() ? Feedback.Kind.DONE : Feedback.Kind.FAIL, r.message()));
             }
             return InteractionResult.CONSUME;
         }
@@ -1150,14 +1150,14 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         String k = "msg.draconicascension.dislocator_pedestal.";
         if (dislocator || capacitor) {
             if (!mayEdit(sp)) {
-                sp.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName())); // issue #14
+                Feedback.bar(sp, dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName())); // issue #14
                 return InteractionResult.CONSUME;
             }
             if (dislocator) importDislocator(sp, held); // the Dislocator stays in the hand ("handed back")
-            else if (!items.getStackInSlot(0).isEmpty()) sp.sendOverlayMessage(Component.translatable(k + "slot_full").withStyle(ChatFormatting.RED));
+            else if (!items.getStackInSlot(0).isEmpty()) Feedback.bar(sp, Feedback.Kind.FAIL, k + "slot_full");
             else {
                 items.setStackInSlot(0, held.split(1));
-                sp.sendOverlayMessage(Component.translatable(k + "capacitor_in").withStyle(ChatFormatting.LIGHT_PURPLE));
+                Feedback.bar(sp, Feedback.Kind.DONE, k + "capacitor_in");
             }
             return InteractionResult.CONSUME;
         }

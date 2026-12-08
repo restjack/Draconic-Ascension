@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -124,7 +125,7 @@ public final class TabletWheelView extends TabletBase {
     /** The wheel closes at once, so refusals go to the action bar; the server's answers come there too ("hk"). */
     private void refuse(Component why) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null) player.sendOverlayMessage(why.copy().withStyle(ChatFormatting.RED));
+        Feedback.bar(player, Feedback.line(Feedback.Kind.FAIL, why));
     }
 
     private void act(String action, JsonObject msg) {

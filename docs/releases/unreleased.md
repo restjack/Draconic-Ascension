@@ -51,6 +51,15 @@ following TEMPLATE.md, and delete this file.
 - **Small fixes (#160):** the Crystal Network Monitor and its Jade line also say "1 crystal" and "1 machine". Click
   messages on the Rift Vault and Ward screens show for 2 s like every other screen (they stayed 5 s). A full Rift
   Magnet buffer points to an Out side next to a chest.
+- **Chat and action-bar messages (#133):** one look for every message. The action bar is for short feedback; chat
+  is only for things worth keeping, and those lines now start with the block's or feature's name, like
+  "[Rift Charger] Rift Charger settings restored" or "[Soulbound] Soulbound kept 3 piece(s) for you". Colours match the
+  command replies: green when something changed (many of these were purple before), gold when nothing changed or for
+  a warning, red when refused, purple for information. The Celestial Manipulator's chat notice now starts with the
+  block's name instead of "[Celestial]".
+- **Ward Crystal low-power warning (#133):** goes to the owner; a new team switch beside it on the Rules page also
+  sends it to the team. New crystals start with the team switch off. Crystals placed before this update keep warning
+  their team.
 
 ## Removed / changed
 
@@ -75,6 +84,11 @@ following TEMPLATE.md, and delete this file.
 | Rift Charger failover priority (charger screen and the K page) tried lower numbers first (#149) | It now tries **higher numbers first**, like the Rift Crystal. Saved numbers (0 to 9) are kept as they are, so if you set several chargers' priorities, the order they are tried in flips. Primaries still come before Backups, and pads / areas before card Backups. | Check your chargers on the K page and swap the numbers if you want the old order. |
 
 ### For server owners
+
+- **Charger owner alert off by default (#133):** `alertChargerOwner` in the Rift charging section of
+  `draconicascension-server.toml` now defaults to false, so a charger's owner is no longer told when someone else's
+  charging fails over to their charger unless you switch it on. A config file that already has the line keeps its
+  value. Nothing else changes.
 
 - **Breaking follows the block's own lock (#161):** with `protectOwnedBlocks` on, a block can only be broken by someone
   its own lock lets change it. A Ward Crystal with Owner lock on, or Sharing on Personal, can no longer be broken by

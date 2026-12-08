@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import com.brandon3055.brandonscore.lib.IInteractTile;
@@ -38,7 +39,7 @@ public class RiftTerminalTile extends TileBCore implements IInteractTile {
     public InteractionResult onBlockUse(BlockState state, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
         if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
         if (energy.getOPStored() <= 0) {
-            sp.sendOverlayMessage(Component.translatable("vault.draconicascension.tablet.why.power").withStyle(ChatFormatting.RED));
+            Feedback.bar(sp, Feedback.Kind.FAIL, "vault.draconicascension.tablet.why.power");
             return InteractionResult.CONSUME;
         }
         RiftRemote.terminalRightClick(sp, this, sp.isShiftKeyDown());

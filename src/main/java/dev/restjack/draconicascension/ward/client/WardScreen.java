@@ -1530,7 +1530,7 @@ final class WardScreen extends ModularGuiScreen {
             RuleLine line = (icon, flag, key, sur) -> {
                 optToggle(page, 24, y[0], icon, flag, key, sur.get());
                 label(page, 44, y[0] + 4, 206, () -> tr("opt." + key), () -> Palette.BG.text(), 0);
-                label(page, 252, y[0] + 4, 41, () -> Component.literal(sur.get().startsWith("+") ? sur.get() : str(sur.get())), () -> th("dim"), 2);
+                label(page, 252, y[0] + 4, 41, () -> sur.get().isEmpty() ? Component.empty() : Component.literal(sur.get().startsWith("+") ? sur.get() : str(sur.get())), () -> th("dim"), 2);
                 y[0] += 17;
             };
             head.accept("h.teleport");
@@ -1545,7 +1545,9 @@ final class WardScreen extends ModularGuiScreen {
             head.accept("h.extras");
             line.add("jm", WardLogic.JOURNEYMAP, "journeymap", () -> "free");
             line.add("sword", WardLogic.CLEAR, "clear", () -> "one_off");
-            line.add("warn", WardLogic.WARN, "warn", () -> "free");
+            // #133: the warning goes to the owner; the small team switch on the same row also sends it to the team
+            optToggle(page, 276, y[0], "share_1", WardLogic.WARN_TEAM, "warn_team", "free");
+            line.add("warn", WardLogic.WARN, "warn", () -> "");
         }
 
         @FunctionalInterface

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -22,7 +23,7 @@ public final class RiftHelp {
 
     public static boolean open(ServerPlayer p, String page) {
         if (ModList.get().isLoaded(MOD) && openGuide(p, page)) return true;
-        p.sendSystemMessage(Component.translatable("msg.draconicascension.guide_missing").withStyle(ChatFormatting.GOLD));
+        Feedback.chat(p, Feedback.from("guide"), Feedback.Kind.NOTICE, "msg.draconicascension.guide_missing");
         return false;
     }
 

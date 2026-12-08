@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import codechicken.lib.data.MCDataInput;
 import com.brandon3055.brandonscore.api.power.OPStorage;
@@ -446,8 +447,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
     /** Chat notice to everyone, only with the block's notice toggle on (off by default). Every change is logged anyway. */
     private void tellEveryone(ServerLevel sl, Component what) {
         if (!notice.get()) return;
-        Component msg = Component.literal("[Celestial] ").withStyle(ChatFormatting.LIGHT_PURPLE).append(what.copy().withStyle(ChatFormatting.YELLOW));
-        sl.getServer().getPlayerList().broadcastSystemMessage(msg, false);
+        Feedback.everyone(sl.getServer(), getBlockState().getBlock().getName(), Feedback.line(Feedback.Kind.NOTICE, what));
     }
 
     private Component whoName() {

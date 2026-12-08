@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.monitor;
 
 import com.brandon3055.draconicevolution.blocks.tileentity.*; // was in this fork package before the split
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import com.brandon3055.brandonscore.lib.datamanager.*;
 import com.brandon3055.draconicevolution.DEConfig;
@@ -399,8 +400,8 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     @Override public String accessOwnerName() { return ownerName.get(); }
     @Override public boolean allowsEdit(ServerPlayer p) { return canControl(p); }
 
-    private static Component msg(String key, ChatFormatting colour) {
-        return Component.translatable("msg.draconicascension.core_monitor." + key).withStyle(colour);
+    private static Component msg(String key, Feedback.Kind kind) {
+        return Feedback.line(kind, "msg.draconicascension.core_monitor." + key);
     }
 
     /** #123: the player who places a panel owns it, like every other owned block. */
@@ -433,7 +434,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         }
         if (!DEConfig.extra("coreMonitor")) return;
         if (!canControl(player)) {
-            player.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14
+            Feedback.bar(player, dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14
             return;
         }
         switch (id) {
@@ -448,7 +449,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
                     p.target.set((byte) Math.max(0, Math.min(100, tg)));
                     p.bgAlpha.set((byte) Math.max(0, Math.min(2, bg)));
                 }
-                player.sendOverlayMessage(msg("look_saved", ChatFormatting.GREEN));
+                Feedback.bar(player, msg("look_saved", Feedback.Kind.DONE));
             }
             case MSG_ALERTS -> {
                 int al = Alerts.load(data.readInt());
@@ -468,11 +469,11 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             }
             case MSG_TOGGLE_CORE -> {
                 TileEnergyCore core = findCore();
-                if (core == null) { player.sendOverlayMessage(msg("not_loaded", ChatFormatting.RED)); return; }
+                if (core == null) { Feedback.bar(player, msg("not_loaded", Feedback.Kind.FAIL)); return; }
                 boolean was = core.active.get();
                 core.toggleActivation();
-                player.sendOverlayMessage(core.active.get() != was ? msg(core.active.get() ? "activated" : "deactivated", ChatFormatting.GREEN)
-                        : msg("cant_activate", ChatFormatting.RED));
+                Feedback.bar(player, core.active.get() != was ? msg(core.active.get() ? "activated" : "deactivated", Feedback.Kind.DONE)
+                        : msg("cant_activate", Feedback.Kind.FAIL));
                 tick = 0;
             }
             case MSG_PYLON_FLIP -> {
@@ -480,7 +481,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
                 TileEnergyCore core = findCore();
                 if (core != null && core.pylons.contains(pos) && LoadedLookup.blockEntity(core.getLevel(), pos) instanceof TileEnergyPylon pylon && pylon.getCore() == core) {
                     pylon.toggleMode();
-                    player.sendOverlayMessage(TileEnergyPylon.modeText(pylon.ioMode.get()));
+                    Feedback.bar(player, TileEnergyPylon.modeText(pylon.ioMode.get()));
                 }
                 sendPylons(player);
             }
@@ -488,11 +489,11 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
                 long in = Math.max(0, data.readLong()), out = Math.max(0, data.readLong());
                 byte res = (byte) Math.max(0, Math.min(100, data.readByte()));
                 TileEnergyCore core = findCore();
-                if (core == null) { player.sendOverlayMessage(msg("not_loaded", ChatFormatting.RED)); return; }
+                if (core == null) { Feedback.bar(player, msg("not_loaded", Feedback.Kind.FAIL)); return; }
                 core.limitIn.set(in);
                 core.limitOut.set(out);
                 core.reserve.set(res);
-                player.sendOverlayMessage(msg("limits_saved", ChatFormatting.GREEN));
+                Feedback.bar(player, msg("limits_saved", Feedback.Kind.DONE));
                 tick = 0;
             }
         }

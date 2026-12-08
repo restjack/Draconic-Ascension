@@ -43,6 +43,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Number input | #88 | `NumberInput`, `NumberBox` | Click 1 / Shift 10 / Ctrl 100 / Ctrl+Shift 1000; item counts 1 / 16 / 64, Ctrl+Shift to max / min; click to type (model: Creative Rift Void Crystal input "2.5M") |
 | Redstone control + redstone output | #98, #123, #148 | `RedstoneControl`, `RedstoneOutput`, `RedstoneOutputPicker` | Always on / With signal / Without signal / Always off; optional Pulse and block extras; separate output picker (built in #123 on the Core Monitor; #148 moves the other blocks) |
 | Alerts | #123 | `Alerts` (plain Java), `AlertSender` (server) | chat / toast / sound / team, a Test per way, once per turn to bad; Core Monitor first, then #107, #96, #113 |
+| Chat and action-bar lines | #133 | `Feedback` (kinds = the `CommandFeedback` colours) | action bar for short feedback, chat "[Name] ..." only for what is worth keeping, nothing to other players by default; [MESSAGES.md](MESSAGES.md), `FeedbackTest` |
 | Number format | #99 | `NumberFormat` (plain Java) | up to 3 significant digits, OP/t everywhere |
 | Status box | #101 | `StatusBox`, `StatusState` and `StatusLine` (plain Java) | state only; green working / amber waiting / red stopped; pop-up or fixed line |
 | Locate | #91 | `LocateButton`, `LocateMarks` (world side), `LocateWaypoint` (plain Java) | eye icon, 30 s, click again to stop, chat waypoint; STYLE-GUIDE section 3, "Locate" |

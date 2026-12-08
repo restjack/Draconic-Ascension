@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.TechLevel;
@@ -807,8 +808,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         RiftChannel c = RiftEngine.INSTANCE.channel(ch);
         if (c != null && p != null && RiftMembers.mayJoin(p, c, mode)) {
             setChannel(ch, p);
-            p.sendSystemMessage(Component.translatable("msg.draconicascension.rift.restored", c.name).withStyle(ChatFormatting.LIGHT_PURPLE));
-        } else if (p != null) p.sendSystemMessage(Component.translatable("msg.draconicascension.rift.restored_no_channel").withStyle(ChatFormatting.GOLD));
+            Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.DONE, "msg.draconicascension.rift.restored", c.name);
+        } else Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.NOTICE, "msg.draconicascension.rift.restored_no_channel");
     }
 
     // ------------------------------------------------------------------ interaction, HUD, comparator
@@ -817,10 +818,10 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
             if (player instanceof ServerPlayer sp && hand == InteractionHand.MAIN_HAND) {
-                if (!RiftUi.canEdit(this, sp)) sp.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName)); // issue #14
+                if (!RiftUi.canEdit(this, sp)) Feedback.bar(sp, dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName)); // issue #14
                 else {
                     resetSettings();
-                    sp.sendOverlayMessage(Component.translatable("msg.draconicascension.rift.reset").withStyle(ChatFormatting.LIGHT_PURPLE));
+                    Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.rift.reset");
                 }
             }
             return InteractionResult.SUCCESS;

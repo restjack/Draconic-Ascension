@@ -177,6 +177,27 @@ class WardLogicTest {
     }
 
     @Test
+    void lowWarningGoesToTheOwnerAndTheTeamOnlyWhenAsked() { // #133, owner rule 13
+        assertTrue(has(DEFAULT_OPTS, WARN), "warning on for a new crystal");
+        assertFalse(has(DEFAULT_OPTS, WARN_TEAM), "team off for a new crystal");
+        assertTrue(warnTo(true, false, DEFAULT_OPTS));
+        assertFalse(warnTo(false, true, DEFAULT_OPTS));
+        assertTrue(warnTo(false, true, DEFAULT_OPTS | WARN_TEAM));
+        assertFalse(warnTo(false, false, DEFAULT_OPTS | WARN_TEAM), "not to strangers");
+        assertFalse(warnTo(true, false, DEFAULT_OPTS & ~WARN), "warning off: nobody");
+        assertFalse(warnTo(false, true, (DEFAULT_OPTS | WARN_TEAM) & ~WARN));
+    }
+
+    @Test
+    void oldCrystalsKeepWarningTheirTeam() { // #133: before it, the warning always went to the team
+        assertEquals(DEFAULT_OPTS | WARN_TEAM, loadOpts(DEFAULT_OPTS, 0));
+        assertEquals(DEFAULT_OPTS & ~WARN, loadOpts(DEFAULT_OPTS & ~WARN, 0), "warning was off: stays off, no team");
+        assertEquals(DEFAULT_OPTS, loadOpts(DEFAULT_OPTS, OPTS_VERSION), "saved after #133: as saved");
+        assertEquals(DEFAULT_OPTS | WARN_TEAM, loadOpts(DEFAULT_OPTS | WARN_TEAM, OPTS_VERSION));
+        assertEquals(HOSTILE, loadOpts(HOSTILE | (LAST_OPT << 1), OPTS_VERSION), "unknown flags dropped");
+    }
+
+    @Test
     void ownTicketGoesAfterTenMinutesStopped() { // audit L22
         assertTrue(keepOwnTicket(RUN, 0));
         assertTrue(keepOwnTicket(LOW, 10_000)); // paying: always kept

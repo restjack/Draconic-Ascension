@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.TechLevel;
@@ -184,10 +185,10 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
             placer = sp;
             for (WardCrystalTile w : WardIndex.at(level, cx(), cz()))
                 if (w != this) {
-                    sp.sendSystemMessage(sameTeam(w, sp.getUUID())
-                            ? Component.translatable("msg.draconicascension.ward_crystal.placed_overlap", w.getBlockState().getBlock().getName(),
-                            w.worldPosition.getX(), w.worldPosition.getY(), w.worldPosition.getZ()).withStyle(ChatFormatting.GOLD)
-                            : Component.translatable("msg.draconicascension.ward_crystal.placed_overlap_other").withStyle(ChatFormatting.GOLD));
+                    Feedback.chat(sp, getBlockState().getBlock().getName(), sameTeam(w, sp.getUUID())
+                            ? Feedback.line(Feedback.Kind.NOTICE, "msg.draconicascension.ward_crystal.placed_overlap", w.getBlockState().getBlock().getName(),
+                            w.worldPosition.getX(), w.worldPosition.getY(), w.worldPosition.getZ())
+                            : Feedback.line(Feedback.Kind.NOTICE, "msg.draconicascension.ward_crystal.placed_overlap_other"));
                     break;
                 }
         }
@@ -207,6 +208,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         t.putLongArray("w", warded.toLongArray());
         t.putLongArray("ld", loaded.toLongArray());
         t.putInt("opts", opts);
+        t.putInt("ov", WardLogic.OPTS_VERSION);
         t.putInt("list", listMode);
         t.putString("mobs", String.join(",", mobs));
         t.putInt("red", redstone);
@@ -228,7 +230,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
      */
     public WardLogic.Applied applySettings(CompoundTag tag, boolean pattern, boolean sharing) {
         WardLogic.Tuning t = tuning();
-        opts = tag.getIntOr("opts", opts) & ((WardLogic.LAST_OPT << 1) - 1);
+        if (tag.contains("opts")) opts = WardLogic.loadOpts(tag.getIntOr("opts", opts), tag.getIntOr("ov", 0));
         if (!t.playerLockAllowed()) opts &= ~WardLogic.TP_PLAYER;
         if (!t.loadingAllowed()) opts &= ~WardLogic.LOADING;
         listMode = WardLogic.clamp(tag.getIntOr("list", listMode), 0, 2);
@@ -307,7 +309,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         WardLogic.Applied a = applySettings(d.copyTag(), true, true);
         if (p == null) return;
         boolean all = a.kept().length == a.total();
-        p.sendSystemMessage(appliedText("msg.draconicascension.ward_crystal.restored", a).withStyle(all ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GOLD));
+        Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.line(all ? Feedback.Kind.DONE : Feedback.Kind.NOTICE, appliedText("msg.draconicascension.ward_crystal.restored", a)));
     }
 
     @Override
@@ -464,12 +466,14 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         capRefused = WardTickets.sync(sl, worldPosition, wanted);
     }
 
+    /** The low-power warning on the action bar within 64 blocks: to the owner, and to the team with "Also to my team" on (#133). */
     private void warnTeam(ServerLevel sl) {
-        Component msg = Component.translatable("msg.draconicascension.ward_crystal.low", worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
-                NumberFormat.duration(WardLogic.secondsLeft(opStorage.getEnergyStored(), draw))).withStyle(ChatFormatting.GOLD);
+        Component msg = Feedback.line(Feedback.Kind.NOTICE, "msg.draconicascension.ward_crystal.low", worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
+                NumberFormat.duration(WardLogic.secondsLeft(opStorage.getEnergyStored(), draw)));
         for (ServerPlayer p : sl.players()) {
             if (p.distanceToSqr(worldPosition.getCenter()) > 64 * 64) continue;
-            if (TeamAccess.sameTeam(sl.getServer(), owner, p.getUUID())) p.sendOverlayMessage(msg);
+            boolean isOwner = p.getUUID().equals(owner);
+            if (WardLogic.warnTo(isOwner, !isOwner && TeamAccess.sameTeam(sl.getServer(), owner, p.getUUID()), opts)) Feedback.bar(p, msg);
         }
     }
 
@@ -686,17 +690,17 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
             if (player instanceof ServerPlayer sp) {
                 int n = absorbFood(held, held.getCount(), false);
                 if (n > 0 && !sp.getAbilities().instabuild) held.shrink(n);
-                sp.sendOverlayMessage(Component.translatable(n > 0 ? "msg.draconicascension.ward_crystal.food_added" : "msg.draconicascension.ward_crystal.food_full",
-                        foodPoints, foodCapacity()).withStyle(n > 0 ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+                Feedback.bar(sp, n > 0 ? Feedback.Kind.DONE : Feedback.Kind.NOTICE, n > 0 ? "msg.draconicascension.ward_crystal.food_added" : "msg.draconicascension.ward_crystal.food_full",
+                        foodPoints, foodCapacity());
             }
             return InteractionResult.SUCCESS;
         }
         if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
             if (player instanceof ServerPlayer sp && hand == InteractionHand.MAIN_HAND) {
-                if (!canEdit(sp)) sp.sendOverlayMessage(refusal());
+                if (!canEdit(sp)) Feedback.bar(sp, refusal());
                 else {
                     resetSettings();
-                    sp.sendOverlayMessage(Component.translatable("msg.draconicascension.ward_crystal.reset").withStyle(ChatFormatting.LIGHT_PURPLE));
+                    Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.ward_crystal.reset");
                 }
             }
             return InteractionResult.SUCCESS;
@@ -1184,6 +1188,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         tag.putLongArray("wc_w", warded.toLongArray());
         tag.putLongArray("wc_ld", loaded.toLongArray());
         tag.putInt("wc_opts", opts);
+        tag.putInt("wc_ov", WardLogic.OPTS_VERSION);
         tag.putInt("wc_list", listMode);
         tag.putString("wc_mobs", String.join(",", mobs));
         tag.putInt("wc_red", redstone);
@@ -1217,7 +1222,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
             loaded.clear();
             for (long k : l) if (warded.contains(k) && loaded.size() < t.extraLoaded()[tier]) loaded.add(k);
         }
-        opts = tag.getIntOr("wc_opts", opts);
+        if (tag.contains("wc_opts")) opts = WardLogic.loadOpts(tag.getIntOr("wc_opts", opts), tag.getIntOr("wc_ov", 0));
         listMode = WardLogic.clamp(tag.getIntOr("wc_list", listMode), 0, 2);
         String m = tag.getStringOr("wc_mobs", null);
         if (m != null) {
