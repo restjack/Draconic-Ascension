@@ -1,0 +1,96 @@
+# UI and block review (December 2026)
+
+Owner-led review of every DA block for consistency, clarity and purpose. Umbrella: **#65**. Issues **#85 to #141**.
+No code was written during the review; this file is the hand-off for the work. Screenshots used in the issues live on
+the `issue-images` branch (`ui-2026-12/`), not on `main`.
+
+Earlier style work: `docs/ui/STYLE-CHECK.md` (320x240 fit, tooltip on every control, status message on every click,
+toggles green / grey + red corner) and the shared helper `ScreenKit`. Build on both.
+
+## Rules decided by the owner
+
+Apply these to every screen, new ones too.
+
+1. **Same action, same icon** on every screen (redstone, locate, power, auto, push, copy / paste / reset, beams, ...): #115. Same tab type, same tab icon: #94.
+2. **Side buttons** like the Rift Vault's gear: **Info** (what it does, its numbers, quick start, hidden controls), **Settings** (copy / paste / reset, theme toggle, looks-only toggles such as Beams, rarely used options), **Permissions** (owner / team / public, locks): #86. The header is the title only: #100.
+3. **Blocks that take any item keep the player inventory** on their screen (drag in / out; future items for the slot just work). Never remove it to save space.
+4. **Keep the art** (textures, models) of anything merged or removed; only code, registrations, recipes and lang go.
+5. **Renames change the shown name only.** Block / item ids and saved data stay so placed blocks keep working.
+6. **New tiers never renumber saved tiers** (add Drake without shifting Wyvern / Draconic / Chaotic), with a test that old blocks keep their tier (#116, #121).
+7. **Nothing is lost on load** when a slot or block goes away: items drop or move, settings map to the nearest new option.
+8. **Creative blocks match the normal block, just infinite** (#128).
+9. **Tier ladders keep lower-tier abilities** (e.g. Compact Generator fluid tiers keep item fuel, #117).
+10. **DA upgrades build on the DE block** where one exists (Transfuser → Rift Charger #108, DE Generator → Compact Generator, DE Mob Grinder / Celestial / Dislocator Pedestal → DA tiers).
+11. **Charging items belongs on the Rift Charger and DE's Energy Transfuser**, not on other blocks (#95, #117).
+12. **Sensor watches the world, Monitor watches energy** (#118, #107).
+13. Notifications that reach other players are **off by default** (Rift, Celestial done).
+
+## Shared parts to build first
+
+Most block issues just say "use the shared X". Building these first makes the per-block work small.
+
+| Shared part | Issue | Notes |
+|---|---|---|
+| Side buttons (Info / Settings / Permissions), header | #86, #100 | theme toggle and Beams in Settings |
+| Icons per action, tab icons | #115, #94 | one sprite sheet, one on / off style |
+| Sides picker | #87 | Vault-style rendered block; new side options match it |
+| Number input | #88 | Click 1 / Shift 10 / Ctrl 100 / Ctrl+Shift 1000; item counts 1 / 16 / 64; click to type (model: Creative Rift Void Crystal input "2.5M") |
+| Redstone control + redstone output | #98 | Always on / With signal / Without signal / Always off; optional Pulse and block extras; separate output picker |
+| Number format | #99 | up to 3 significant digits, OP/t everywhere |
+| Status box | #101 | state only; green working / amber waiting / red stopped; pop-up or fixed line |
+| Locate | #91 | eye icon, 30 s, click again to stop, chat waypoint |
+| Flow words | #92 | Sent / Received for totals, In / Out for rates |
+| Box-area picker | #109 | in-world outline; "front of face" anchor for the Mob Grinder |
+| Filter editor | #120 | base: Rift Vault filter |
+| XP panel | #125 | Grinder and Magnet |
+| Channel screen | #93, #85 | Rift channels only; joined marker; channel logs off screens, server log behind a switch (off by default, on for Celestial) |
+| Tooltips, cut-off names, colour-only status | #104, #103, #102 | |
+| Jade wording | #105 | same words as the screens |
+| Settings on broken blocks | #106 | all blocks keep settings on the item |
+| Capacitor slot labels | #112, #114, #124 | **Battery** when drained, **Upgrade** when it multiplies |
+
+## Block decisions
+
+| Block | Issue | Decision |
+|---|---|---|
+| Rift Crystal | #85, #89, #90, #95 | joined marker; priority wording; **wireless redstone removed**; item slots, chat alerts and Energy Core section removed |
+| Rift Meter | #107, #96 | look into merging into the Core Monitor (owner leans merge); chat alerts move to it |
+| Rift Charger | #108 | Drake recipe built on DE's Energy Transfuser; Transfuser-style 4 charge / discharge slots; one fee model; Link Card stays |
+| Field Crystal | #110 | power only; **oxygen and food move to the Ward Crystal** |
+| Ward Crystal | #111 | review later; gains oxygen and food; tier colour + status glow (#97) |
+| Solar Crystal | #112 | tab row = pages only; wording; capacitor = Upgrade |
+| Crystal Catalyst | #113 | renamed **Crystal Network Monitor**; the one place that reads a network (#10 shows it remotely) |
+| Fusion Conductor | #114 | labelled toggles, recipe lock label, injector view empty state, lang keys to DA namespace |
+| Compact Energy Core | #116 | **Drake tier** 4M OP, 64k OP/t, built on DE's Energy Core |
+| Compact Generator | #117 | items and fluids on every tier; **charge slot removed** |
+| Sensor | #118 | family named "Sensor"; Rift channel send and energy level removed |
+| Chaos Crux / Feeder / Summoning Crystal / Rift Terminal | #119 | Feeder → **Chaos Planter Feeder**; Terminal → **Vault Terminal** |
+| Rift Magnet | #121 | **Drake tier** reach 4, XP 10,000 |
+| Celestial Manipulator | #122 | "Weather lock" name everywhere; Strength table; look with #72 |
+| Core Monitor | #123 | base of the Monitor family; owner + team; its alerts are the shared model |
+| Dislocator Pedestal | #124, #84 | renamed **Portal Pedestal**; empty-pedestal hint; cables count for the orb |
+| Mob Grinder | #126 | crystal links + Rift channel power; "Drake (DE's Mob Grinder)" label |
+| Trophy Pedestal | #127 | owner lock, spin toggle |
+| Creative crystals | #128 | one Creative Rift Crystal with Source / Void |
+| Decorative lights | #129 | inverted blocks removed; one redstone mode on every light |
+| Rift Vault | #130 | reference screen; Ping → Locate; Rift Tablet → **Vault Tablet**; work later |
+
+## Still open
+
+- **Dislocator Tablet name:** "Portal Tablet" suggested to match the Portal Pedestal (#124), not decided.
+- **Rift Meter → Core Monitor merge:** investigate first (#107).
+- **Ward Crystal tweaks:** owner to add to #111.
+- **Item review:** #131 (Drake gear, scythe, tablets, cards, kits, Dimensional Upgrade, injector kit, looting, soulbound).
+- **Wrap-up passes:** commands #132, chat #133, config files #134, teams #135, guide #136, JEI + creative tab #137,
+  Jade coverage #138, advancements + quests #139, sounds #140, wiki + site #141.
+
+## Suggested order
+
+1. Shared parts (table above), starting with side buttons, icons, number input, redstone, status box.
+2. Removals and merges that change saved data (#90, #95, #110, #117, #118, #128, #129), each with its load migration and tests.
+3. New Drake tiers (#116, #121).
+4. Per-block screen passes, using the shared parts.
+5. Renames, then the guide / JEI / quests / wiki passes (#136, #137, #139, #141) in one go.
+
+Every change: `FeatureSwitchesTest`, `docs/FEATURES.md`, guide pages, quests and `WhatDaAddsGuideTest` follow
+feature and default changes.
