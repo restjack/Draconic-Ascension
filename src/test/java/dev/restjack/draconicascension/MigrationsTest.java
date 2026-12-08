@@ -28,6 +28,28 @@ class MigrationsTest {
         }
     }
 
+    /** #129: every old inverted light and lamp loads as the plain one of its tier, in the other redstone mode. */
+    @Test
+    void invertedLightsLoadAsThePlainLightInTheOtherMode() {
+        java.util.Set<String> modes = new java.util.HashSet<>();
+        for (var m : dev.restjack.draconicascension.ui.RedstoneControl.LIGHT.modes()) modes.add(m.id);
+        int lines = 0;
+        for (String t : dev.restjack.draconicascension.deco.DecoIds.LIGHT_TIERS) {
+            var id = t.equals(dev.restjack.draconicascension.deco.DecoIds.RAINBOW) ? dev.restjack.draconicascension.deco.DecoIds.rainbowIds()
+                    : dev.restjack.draconicascension.deco.DecoIds.ids(t);
+            assertEquals(new Migrations.BlockMove(id.get("light"), Map.of("mode", "with_signal")), Migrations.block(id.get("inv_light")), t + " light");
+            assertTrue(Migrations.hidden(id.get("inv_light")));
+            assertFalse(Migrations.hidden(id.get("light")));
+            lines++;
+            if (!id.containsKey("inv_lamp")) continue;
+            assertEquals(new Migrations.BlockMove(id.get("lamp"), Map.of("mode", "without_signal")), Migrations.block(id.get("inv_lamp")), t + " lamp");
+            lines++;
+        }
+        assertEquals(9, lines, "5 lights (4 tiers and rainbow) and 4 lamps");
+        for (var move : Migrations.blocks().values())
+            if (move.state().containsKey("mode")) assertTrue(modes.contains(move.state().get("mode")), move + ": not a light mode");
+    }
+
     @Test
     void stateLinesParse() {
         assertEquals(Map.of("mode", "off_with_signal", "lit", "true"), Migrations.parseState("mode=off_with_signal", "lit=true"));

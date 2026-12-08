@@ -20,6 +20,10 @@ Code: `Renames.java` (id renames), `Migrations.java` (the tables and plain logic
 
 Lines in `Renames` and `Migrations` stay forever: a world saved before the change needs them.
 
+A block in `Migrations` is also hidden (`Migrations.hidden`): it is left out of the creative tab, JEI and the JEI
+Information pages, and needs no recipe (`DecoFilesTest` checks it has none). Its item can still place the new block:
+the hidden block's `getStateForPlacement` returns `LoadMigrations.moved(...)` (#129, `LightMode.placeAs`).
+
 ## Tests (required for every migration)
 
 1. **Unit test**: copy a case from `MigrationsTest`. Feed the old saved value / slot contents and check the new value,

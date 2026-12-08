@@ -1,16 +1,34 @@
 {
   "variants": {
-    "hanging=false,waterlogged=false": {
+    "hanging=false,mode=always_on": {
       "model": "draconicascension:block/deco/chaotic_crystal_lantern"
     },
-    "hanging=false,waterlogged=true": {
+    "hanging=false,mode=with_signal,powered=false": {
+      "model": "draconicascension:block/deco/chaotic_crystal_lantern_off"
+    },
+    "hanging=false,mode=with_signal,powered=true": {
       "model": "draconicascension:block/deco/chaotic_crystal_lantern"
     },
-    "hanging=true,waterlogged=false": {
+    "hanging=false,mode=without_signal,powered=false": {
+      "model": "draconicascension:block/deco/chaotic_crystal_lantern"
+    },
+    "hanging=false,mode=without_signal,powered=true": {
+      "model": "draconicascension:block/deco/chaotic_crystal_lantern_off"
+    },
+    "hanging=true,mode=always_on": {
       "model": "draconicascension:block/deco/chaotic_crystal_lantern_hanging"
     },
-    "hanging=true,waterlogged=true": {
+    "hanging=true,mode=with_signal,powered=false": {
+      "model": "draconicascension:block/deco/chaotic_crystal_lantern_hanging_off"
+    },
+    "hanging=true,mode=with_signal,powered=true": {
       "model": "draconicascension:block/deco/chaotic_crystal_lantern_hanging"
+    },
+    "hanging=true,mode=without_signal,powered=false": {
+      "model": "draconicascension:block/deco/chaotic_crystal_lantern_hanging"
+    },
+    "hanging=true,mode=without_signal,powered=true": {
+      "model": "draconicascension:block/deco/chaotic_crystal_lantern_hanging_off"
     }
   }
 }

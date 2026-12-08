@@ -62,7 +62,9 @@ class DecoFilesTest {
             read(DATA.resolve("draconicascension/loot_table/blocks/" + id + ".json"));
             assertTrue(lang.contains("\"block.draconicascension." + id + "\""), id + " name");
             assertTrue(pickaxe.contains("\"draconicascension:" + id + "\""), id + " pickaxe tag");
-            assertTrue(recipeResults.contains("draconicascension:" + id), id + " has no recipe");
+            if (dev.restjack.draconicascension.Migrations.hidden(id))
+                assertFalse(recipeResults.contains("draconicascension:" + id), id + " is hidden (#129): no recipe makes it");
+            else assertTrue(recipeResults.contains("draconicascension:" + id), id + " has no recipe");
         }
     }
 
@@ -143,7 +145,35 @@ class DecoFilesTest {
         }
     }
 
-    /** Every crystal light shape: a name, a model per tier (lit and off), a blockstate variant per facing and signal, an item case. */
+    /** #129: lamps and lanterns have a variant per redstone mode (and signal); the light, lamp and lantern loot keep a changed mode. */
+    @Test
+    void everyLightHasItsModes() throws IOException {
+        for (String t : DecoIds.TIERS) {
+            var id = DecoIds.ids(t);
+            for (String lamp : List.of(id.get("lamp"), id.get("inv_lamp"))) {
+                String states = read(ASSETS.resolve("blockstates/" + lamp + ".json"));
+                assertTrue(states.contains("\"mode=always_on\""), lamp);
+                for (String mode : List.of("with_signal", "without_signal"))
+                    for (String lit : List.of("false", "true"))
+                        assertTrue(states.contains("\"mode=" + mode + ",lit=" + lit + "\""), lamp + " " + mode + " " + lit);
+            }
+            String lantern = read(ASSETS.resolve("blockstates/" + id.get("lantern") + ".json"));
+            for (String h : List.of("false", "true")) {
+                assertTrue(lantern.contains("\"hanging=" + h + ",mode=always_on\""), "lantern " + h);
+                for (String mode : List.of("with_signal", "without_signal"))
+                    for (String pw : List.of("false", "true"))
+                        assertTrue(lantern.contains("\"hanging=" + h + ",mode=" + mode + ",powered=" + pw + "\""), "lantern " + h + " " + mode + " " + pw);
+            }
+            for (String fam : List.of("light", "lamp", "lantern")) {
+                String loot = read(DATA.resolve("draconicascension/loot_table/blocks/" + id.get(fam) + ".json"));
+                assertTrue(loot.contains("\"mode\""), id.get(fam) + " loot keeps a changed mode");
+            }
+            for (String model : List.of(id.get("lantern") + "_off", id.get("lantern") + "_hanging_off"))
+                assertFalse(read(ASSETS.resolve("models/block/deco/" + model + ".json")).contains("light_emission"), model + ": the off look must not glow");
+        }
+    }
+
+    /** Every crystal light shape: a name, a model per tier (lit and off), a blockstate variant per facing, mode and signal, an item case. */
     @Test
     void everyLightShapeIsWired() throws IOException {
         assertEquals(36, LightShapes.COUNT);
@@ -159,9 +189,12 @@ class DecoFilesTest {
                 assertTrue(read(DATA.resolve("draconicascension/loot_table/blocks/" + light + ".json")).contains("minecraft:copy_state"), light + " loot keeps the shape");
                 for (int n = 0; n < LightShapes.COUNT; n++) {
                     String key = LightShapes.KEYS.get(n);
-                    for (String f : List.of("up", "down", "north", "south", "east", "west"))
-                        for (String pw : List.of("false", "true"))
-                            assertTrue(states.contains("\"facing=" + f + ",powered=" + pw + ",shape=" + n + "\""), light + " " + f + " " + pw + " " + n);
+                    for (String f : List.of("up", "down", "north", "south", "east", "west")) {
+                        assertTrue(states.contains("\"facing=" + f + ",mode=always_on,shape=" + n + "\""), light + " " + f + " always on " + n);
+                        for (String mode : List.of("with_signal", "without_signal"))
+                            for (String pw : List.of("false", "true"))
+                                assertTrue(states.contains("\"facing=" + f + ",mode=" + mode + ",powered=" + pw + ",shape=" + n + "\""), light + " " + f + " " + mode + " " + pw + " " + n);
+                    }
                     assertTrue(item.contains("\"when\": \"" + n + "\""), light + " item has no case for shape " + n);
                     assertTrue(states.contains("deco/light/" + t + "/" + key + "\""), light + " never uses " + key);
                 }

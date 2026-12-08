@@ -6,7 +6,28 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "draconicascension:wyvern_rift_lamp"
+          "name": "draconicascension:wyvern_rift_lamp",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "draconicascension:wyvern_rift_lamp",
+              "properties": [
+                "mode"
+              ],
+              "conditions": [
+                {
+                  "condition": "minecraft:inverted",
+                  "term": {
+                    "condition": "minecraft:block_state_property",
+                    "block": "draconicascension:wyvern_rift_lamp",
+                    "properties": {
+                      "mode": "with_signal"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "rolls": 1.0,

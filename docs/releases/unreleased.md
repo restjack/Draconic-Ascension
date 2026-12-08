@@ -17,6 +17,7 @@ following TEMPLATE.md, and delete this file.
 | What | What happens in your world | What to use now |
 |---|---|---|
 | Wireless redstone on the Rift Crystal (Send / Give, "Signal N" in the Control row) (#90) | Crystals that were set to Send or Give load as Off; their channel, sides, rates and every other setting are kept. A crystal no longer gives out redstone. Items carrying saved crystal settings load the same way. | Nothing yet: redstone over distance comes back with the Crystal Weave redstone card. |
+| Inverted Crystal Light (every tier and rainbow) and Inverted Rift Lamp (every tier) (#129) | Placed ones become the plain Crystal Light / Rift Lamp of the same tier with a redstone mode that keeps them working the same way (light: With signal, lamp: Without signal); shape, facing and colour are kept. Old items in chests still place them that way. They can no longer be crafted and are not in the creative tab or JEI. | The plain light, lamp or Crystal Lantern: each now has a redstone mode, Always on / With signal / Without signal. Sneak + use a lamp or lantern with an empty hand for the next mode; a Crystal Light's mode is a row in its shape screen. |
 | Rift Charger failover priority (charger screen and the K page) tried lower numbers first (#149) | It now tries **higher numbers first**, like the Rift Crystal. Saved numbers (0 to 9) are kept as they are, so if you set several chargers' priorities, the order they are tried in flips. Primaries still come before Backups, and pads / areas before card Backups. | Check your chargers on the K page and swap the numbers if you want the old order. |
 
 ### For server owners
@@ -28,6 +29,11 @@ following TEMPLATE.md, and delete this file.
 - **Rift Charger failover now tries higher numbers first (#149):** same direction as the Rift Crystal's priority. Saved
   priorities (0 to 9) are not changed, so players with several chargers may find them tried in the opposite order.
   No config, command or saved-data changes.
+
+- **Inverted lights removed (#129):** the 9 old ids (`*_inverted_crystal_light`, `*_inverted_rift_lamp`) stay
+  registered, hidden, so old worlds and items load; placed ones are swapped for the plain block with `mode=...` when
+  their chunk loads. Their recipes (both ways) are gone, so datapacks or scripts that used those recipe ids need
+  updating. No config or command changes.
 
 - **GuideME is now recommended:** without GuideME a pack has no in-game Draconic Ascension guide. Nothing else
   changes: no blocks, items, saved data or config keys.

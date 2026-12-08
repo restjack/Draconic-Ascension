@@ -67,6 +67,14 @@ public class DAJei implements IModPlugin {
     @Override
     public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime runtime) {
         DAJeiVault.runtime(runtime);
+        // #129: old ids kept only for old saves (the inverted lights) are not listed
+        java.util.List<net.minecraft.world.item.ItemStack> hidden = new java.util.ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            Identifier id = BuiltInRegistries.ITEM.getKey(item);
+            if (id.getNamespace().equals(DraconicAscension.MODID) && dev.restjack.draconicascension.Migrations.hidden(id.getPath()))
+                hidden.add(new net.minecraft.world.item.ItemStack(item));
+        }
+        if (!hidden.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(mezz.jei.api.constants.VanillaTypes.ITEM_STACK, hidden);
     }
 
     @Override

@@ -46,7 +46,10 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 /**
  * Decorative blocks (issue #67), feature switch {@code decorative}: per tier (Drake, Wyvern, Draconic, Chaotic) a
  * building set (polished stone, bricks, tiles, chiseled, their stairs and slabs, a crystal-capped wall), crystal fences
- * and fence gates, Rift rune stone, energy trim, crystal lights and Rift lamps (each also inverted), crystal lanterns and a trophy pedestal.
+ * and fence gates, Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
+ * mode, {@link LightMode}) and a trophy pedestal. The old inverted lights and lamps (#129) stay registered as hidden
+ * blocks of the same class: no creative tab, recipe or JEI entry; placed ones load as the plain block in the other mode
+ * ({@code Migrations}) and their items place it.
  * <p>
  * Every model, texture, loot table, recipe, tag and name comes from tools/make_deco_blocks.py; the ids here and there
  * must match ({@code DecoFilesTest}). The owner picked the looks from docs/mockups/deco-*.html (2026-12-06).
@@ -64,9 +67,12 @@ public final class Deco {
     public static final Map<String, DeferredHolder<Block, ? extends Block>> ALL = new LinkedHashMap<>();
     public static final List<DeferredHolder<Block, TrophyPedestalBlock>> PEDESTALS = new ArrayList<>();
     public static final List<DeferredHolder<Block, CrystalLightBlock>> LIGHTS = new ArrayList<>();
-    public static final List<DeferredHolder<Block, RedstoneLampBlock>> LAMPS = new ArrayList<>();
+    public static final List<DeferredHolder<Block, RiftLampBlock>> LAMPS = new ArrayList<>();
+    public static final List<DeferredHolder<Block, PillarLanternBlock>> LANTERNS = new ArrayList<>();
+    /** Hidden since #129 (old saves only): same class as {@link #LIGHTS}, With signal. */
     public static final List<DeferredHolder<Block, CrystalLightBlock>> INVERTED_LIGHTS = new ArrayList<>();
-    public static final List<DeferredHolder<Block, RedstoneLampBlock>> INVERTED_LAMPS = new ArrayList<>();
+    /** Hidden since #129 (old saves only): same class as {@link #LAMPS}, Without signal. */
+    public static final List<DeferredHolder<Block, RiftLampBlock>> INVERTED_LAMPS = new ArrayList<>();
     public static final List<DeferredHolder<Block, EnergyTrimBlock>> TRIMS = new ArrayList<>();
 
     private static final MapColor[] COLOUR = {MapColor.COLOR_LIGHT_BLUE, MapColor.COLOR_PURPLE, MapColor.COLOR_ORANGE, MapColor.COLOR_RED};
@@ -98,30 +104,34 @@ public final class Deco {
             block(id.get("rune"), p -> new Block(p), () -> stone.get().mapColor(colour).lightLevel(s -> 6), null);
             TRIMS.add(block(id.get("trim"), EnergyTrimBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
                     .strength(0.5F).noCollision().sound(SoundType.METAL).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY), "trim"));
-            LIGHTS.add(block(id.get("light"), CrystalLightBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
-                    .strength(1F).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.DESTROY)
-                    .lightLevel(s -> s.getValue(CrystalLightBlock.POWERED) ? 0 : 14), "light"));
-            // Inverted: the same block classes, lit the other way round (POWERED / LIT still mean "gets a signal")
-            INVERTED_LIGHTS.add(block(id.get("inv_light"), CrystalLightBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
-                    .strength(1F).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.DESTROY)
-                    .lightLevel(s -> s.getValue(CrystalLightBlock.POWERED) ? 14 : 0), "inv_light"));
-            LAMPS.add(block(id.get("lamp"), RedstoneLampBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
-                    .strength(1.5F).sound(SoundType.METAL).lightLevel(s -> s.getValue(RedstoneLampBlock.LIT) ? 15 : 0), "lamp"));
-            INVERTED_LAMPS.add(block(id.get("inv_lamp"), RedstoneLampBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
-                    .strength(1.5F).sound(SoundType.METAL).lightLevel(s -> s.getValue(RedstoneLampBlock.LIT) ? 0 : 15), "inv_lamp"));
-            block(id.get("lantern"), PillarLanternBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
-                    .strength(1.5F).noOcclusion().sound(SoundType.LANTERN).lightLevel(s -> 15).pushReaction(PushReaction.DESTROY), null);
+            LIGHTS.add(light(id.get("light"), colour, LightMode.WITHOUT_SIGNAL, "light"));
+            // Hidden old inverted blocks (#129): the same classes, in the other mode (POWERED / LIT still mean "gets a signal")
+            INVERTED_LIGHTS.add(light(id.get("inv_light"), colour, LightMode.WITH_SIGNAL, "inv_light"));
+            LAMPS.add(lamp(id.get("lamp"), colour, LightMode.WITH_SIGNAL, "lamp"));
+            INVERTED_LAMPS.add(lamp(id.get("inv_lamp"), colour, LightMode.WITHOUT_SIGNAL, "inv_lamp"));
+            LANTERNS.add(block(id.get("lantern"), PillarLanternBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
+                    .strength(1.5F).noOcclusion().sound(SoundType.LANTERN).lightLevel(s -> LightMode.light(s, PillarLanternBlock.POWERED, 15))
+                    .pushReaction(PushReaction.DESTROY), null));
             PEDESTALS.add(block(id.get("pedestal"), TrophyPedestalBlock::new, () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.DEEPSLATE).strength(2F, 6F).noOcclusion().sound(SoundType.METAL).lightLevel(s -> 7), "pedestal"));
         }
         // Rainbow: the crystal light and inverted light again, with a texture whose colour fades through the hues
         var rainbow = DecoIds.rainbowIds();
-        LIGHTS.add(block(rainbow.get("light"), CrystalLightBlock::new, () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK)
+        LIGHTS.add(light(rainbow.get("light"), MapColor.COLOR_PINK, LightMode.WITHOUT_SIGNAL, "light"));
+        INVERTED_LIGHTS.add(light(rainbow.get("inv_light"), MapColor.COLOR_PINK, LightMode.WITH_SIGNAL, "inv_light"));
+    }
+
+    /** A crystal light (light 14 while its mode says lit), placing in {@code mode}. */
+    private static DeferredHolder<Block, CrystalLightBlock> light(String name, MapColor colour, LightMode mode, String tooltip) {
+        return block(name, p -> new CrystalLightBlock(p, mode), () -> BlockBehaviour.Properties.of().mapColor(colour)
                 .strength(1F).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.DESTROY)
-                .lightLevel(s -> s.getValue(CrystalLightBlock.POWERED) ? 0 : 14), "light"));
-        INVERTED_LIGHTS.add(block(rainbow.get("inv_light"), CrystalLightBlock::new, () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK)
-                .strength(1F).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.DESTROY)
-                .lightLevel(s -> s.getValue(CrystalLightBlock.POWERED) ? 14 : 0), "inv_light"));
+                .lightLevel(s -> LightMode.light(s, CrystalLightBlock.POWERED, 14)), tooltip);
+    }
+
+    /** A Rift lamp (light 15 while its mode says lit), placing in {@code mode}. */
+    private static DeferredHolder<Block, RiftLampBlock> lamp(String name, MapColor colour, LightMode mode, String tooltip) {
+        return block(name, p -> new RiftLampBlock(p, mode), () -> BlockBehaviour.Properties.of().mapColor(colour)
+                .strength(1.5F).sound(SoundType.METAL).lightLevel(s -> LightMode.light(s, RedstoneLampBlock.LIT, 15)), tooltip);
     }
 
     @SuppressWarnings("unchecked")
@@ -150,7 +160,11 @@ public final class Deco {
                 int shape = LightShapeNet.shapeOf(stack);
                 out.accept(Component.translatable("tooltip.draconicascension.deco.shape",
                         Component.literal(LightShapes.label(shape) + ": ").append(Component.translatable(LightShapes.nameKey(shape)))).withStyle(ChatFormatting.AQUA));
-                out.accept(Component.translatable("tooltip.draconicascension.deco.shape_hint").withStyle(ChatFormatting.DARK_GRAY));
+            }
+            boolean light = getBlock() instanceof CrystalLightBlock;
+            if (light || getBlock() instanceof RiftLampBlock || getBlock() instanceof PillarLanternBlock) { // #129: mode, then key hints
+                out.accept(LightMode.ofItem(stack).said().withStyle(ChatFormatting.GRAY));
+                (light ? LightMode.LIGHT_HINTS : LightMode.CYCLE_HINTS).lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(out);
             }
             if (getBlock() instanceof TrophyPedestalBlock) { // #151: a pedestal that carries its item says what and whose
                 ItemStack held = TrophyPedestalTile.carriedItem(stack, context.registries());
@@ -172,11 +186,12 @@ public final class Deco {
             if (!held.isEmpty()) ItemUtils.onContainerDestroyed(entity, java.util.stream.Stream.of(held));
         }
 
-        /** Crystal lights: sneak + use (in the air or on a block) opens the shape picker instead of placing. */
+        /** Crystal lights: sneak + use (in the air or on a block) opens the shape and mode screen instead of placing. */
         @Override
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
             if (!(getBlock() instanceof CrystalLightBlock) || !player.isSecondaryUseActive()) return super.use(level, player, hand);
-            if (level.isClientSide()) LightShapeNet.opener.open(hand, null, LightShapeNet.shapeOf(player.getItemInHand(hand)));
+            ItemStack held = player.getItemInHand(hand);
+            if (level.isClientSide()) LightShapeNet.opener.open(hand, null, LightShapeNet.shapeOf(held), LightMode.ofItem(held));
             return InteractionResult.SUCCESS;
         }
 

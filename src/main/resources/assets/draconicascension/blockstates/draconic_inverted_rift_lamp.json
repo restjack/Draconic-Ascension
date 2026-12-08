@@ -1,9 +1,18 @@
 {
   "variants": {
-    "lit=false": {
+    "mode=always_on": {
       "model": "draconicascension:block/deco/draconic_rift_lamp_on"
     },
-    "lit=true": {
+    "mode=with_signal,lit=false": {
+      "model": "draconicascension:block/deco/draconic_rift_lamp"
+    },
+    "mode=with_signal,lit=true": {
+      "model": "draconicascension:block/deco/draconic_rift_lamp_on"
+    },
+    "mode=without_signal,lit=false": {
+      "model": "draconicascension:block/deco/draconic_rift_lamp_on"
+    },
+    "mode=without_signal,lit=true": {
       "model": "draconicascension:block/deco/draconic_rift_lamp"
     }
   }

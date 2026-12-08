@@ -1,1876 +1,4684 @@
 {
   "variants": {
-    "facing=up,powered=false,shape=0": {
+    "facing=up,mode=always_on,shape=0": {
       "model": "draconicascension:block/deco/light/wyvern/socket_spire"
     },
-    "facing=up,powered=true,shape=0": {
+    "facing=up,mode=with_signal,powered=false,shape=0": {
       "model": "draconicascension:block/deco/light/wyvern/socket_spire_off"
     },
-    "facing=down,powered=false,shape=0": {
+    "facing=up,mode=with_signal,powered=true,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire_off"
+    },
+    "facing=down,mode=always_on,shape=0": {
       "model": "draconicascension:block/deco/light/wyvern/socket_spire",
       "x": 180
     },
-    "facing=down,powered=true,shape=0": {
+    "facing=down,mode=with_signal,powered=false,shape=0": {
       "model": "draconicascension:block/deco/light/wyvern/socket_spire_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=0": {
+    "facing=down,mode=with_signal,powered=true,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=0": {
       "model": "draconicascension:block/deco/light/wyvern/socket_spire",
       "x": 90
     },
-    "facing=north,powered=true,shape=0": {
+    "facing=north,mode=with_signal,powered=false,shape=0": {
       "model": "draconicascension:block/deco/light/wyvern/socket_spire_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=0": {
+    "facing=north,mode=with_signal,powered=true,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=0": {
       "model": "draconicascension:block/deco/light/wyvern/socket_spire",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=0": {
+    "facing=south,mode=with_signal,powered=false,shape=0": {
       "model": "draconicascension:block/deco/light/wyvern/socket_spire_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=0": {
+    "facing=south,mode=with_signal,powered=true,shape=0": {
       "model": "draconicascension:block/deco/light/wyvern/socket_spire",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=0": {
+    "facing=south,mode=without_signal,powered=false,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=0": {
       "model": "draconicascension:block/deco/light/wyvern/socket_spire_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=0": {
+    "facing=west,mode=always_on,shape=0": {
       "model": "draconicascension:block/deco/light/wyvern/socket_spire",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=0": {
+    "facing=west,mode=with_signal,powered=false,shape=0": {
       "model": "draconicascension:block/deco/light/wyvern/socket_spire_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=1": {
+    "facing=west,mode=with_signal,powered=true,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=0": {
+      "model": "draconicascension:block/deco/light/wyvern/socket_spire_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=1": {
       "model": "draconicascension:block/deco/light/wyvern/caged_crystal"
     },
-    "facing=up,powered=true,shape=1": {
+    "facing=up,mode=with_signal,powered=false,shape=1": {
       "model": "draconicascension:block/deco/light/wyvern/caged_crystal_off"
     },
-    "facing=down,powered=false,shape=1": {
+    "facing=up,mode=with_signal,powered=true,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal_off"
+    },
+    "facing=down,mode=always_on,shape=1": {
       "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
       "x": 180
     },
-    "facing=down,powered=true,shape=1": {
+    "facing=down,mode=with_signal,powered=false,shape=1": {
       "model": "draconicascension:block/deco/light/wyvern/caged_crystal_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=1": {
+    "facing=down,mode=with_signal,powered=true,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=1": {
       "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
       "x": 90
     },
-    "facing=north,powered=true,shape=1": {
+    "facing=north,mode=with_signal,powered=false,shape=1": {
       "model": "draconicascension:block/deco/light/wyvern/caged_crystal_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=1": {
+    "facing=north,mode=with_signal,powered=true,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=1": {
       "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=1": {
+    "facing=south,mode=with_signal,powered=false,shape=1": {
       "model": "draconicascension:block/deco/light/wyvern/caged_crystal_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=1": {
+    "facing=south,mode=with_signal,powered=true,shape=1": {
       "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=1": {
+    "facing=south,mode=without_signal,powered=false,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=1": {
       "model": "draconicascension:block/deco/light/wyvern/caged_crystal_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=1": {
+    "facing=west,mode=always_on,shape=1": {
       "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=1": {
+    "facing=west,mode=with_signal,powered=false,shape=1": {
       "model": "draconicascension:block/deco/light/wyvern/caged_crystal_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=2": {
+    "facing=west,mode=with_signal,powered=true,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=1": {
+      "model": "draconicascension:block/deco/light/wyvern/caged_crystal_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=2": {
       "model": "draconicascension:block/deco/light/wyvern/flush_lens"
     },
-    "facing=up,powered=true,shape=2": {
+    "facing=up,mode=with_signal,powered=false,shape=2": {
       "model": "draconicascension:block/deco/light/wyvern/flush_lens_off"
     },
-    "facing=down,powered=false,shape=2": {
+    "facing=up,mode=with_signal,powered=true,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens_off"
+    },
+    "facing=down,mode=always_on,shape=2": {
       "model": "draconicascension:block/deco/light/wyvern/flush_lens",
       "x": 180
     },
-    "facing=down,powered=true,shape=2": {
+    "facing=down,mode=with_signal,powered=false,shape=2": {
       "model": "draconicascension:block/deco/light/wyvern/flush_lens_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=2": {
+    "facing=down,mode=with_signal,powered=true,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=2": {
       "model": "draconicascension:block/deco/light/wyvern/flush_lens",
       "x": 90
     },
-    "facing=north,powered=true,shape=2": {
+    "facing=north,mode=with_signal,powered=false,shape=2": {
       "model": "draconicascension:block/deco/light/wyvern/flush_lens_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=2": {
+    "facing=north,mode=with_signal,powered=true,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=2": {
       "model": "draconicascension:block/deco/light/wyvern/flush_lens",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=2": {
+    "facing=south,mode=with_signal,powered=false,shape=2": {
       "model": "draconicascension:block/deco/light/wyvern/flush_lens_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=2": {
+    "facing=south,mode=with_signal,powered=true,shape=2": {
       "model": "draconicascension:block/deco/light/wyvern/flush_lens",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=2": {
+    "facing=south,mode=without_signal,powered=false,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=2": {
       "model": "draconicascension:block/deco/light/wyvern/flush_lens_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=2": {
+    "facing=west,mode=always_on,shape=2": {
       "model": "draconicascension:block/deco/light/wyvern/flush_lens",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=2": {
+    "facing=west,mode=with_signal,powered=false,shape=2": {
       "model": "draconicascension:block/deco/light/wyvern/flush_lens_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=3": {
+    "facing=west,mode=with_signal,powered=true,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=2": {
+      "model": "draconicascension:block/deco/light/wyvern/flush_lens_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=3": {
       "model": "draconicascension:block/deco/light/wyvern/floating_crystal"
     },
-    "facing=up,powered=true,shape=3": {
+    "facing=up,mode=with_signal,powered=false,shape=3": {
       "model": "draconicascension:block/deco/light/wyvern/floating_crystal_off"
     },
-    "facing=down,powered=false,shape=3": {
+    "facing=up,mode=with_signal,powered=true,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal_off"
+    },
+    "facing=down,mode=always_on,shape=3": {
       "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
       "x": 180
     },
-    "facing=down,powered=true,shape=3": {
+    "facing=down,mode=with_signal,powered=false,shape=3": {
       "model": "draconicascension:block/deco/light/wyvern/floating_crystal_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=3": {
+    "facing=down,mode=with_signal,powered=true,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=3": {
       "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
       "x": 90
     },
-    "facing=north,powered=true,shape=3": {
+    "facing=north,mode=with_signal,powered=false,shape=3": {
       "model": "draconicascension:block/deco/light/wyvern/floating_crystal_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=3": {
+    "facing=north,mode=with_signal,powered=true,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=3": {
       "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=3": {
+    "facing=south,mode=with_signal,powered=false,shape=3": {
       "model": "draconicascension:block/deco/light/wyvern/floating_crystal_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=3": {
+    "facing=south,mode=with_signal,powered=true,shape=3": {
       "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=3": {
+    "facing=south,mode=without_signal,powered=false,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=3": {
       "model": "draconicascension:block/deco/light/wyvern/floating_crystal_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=3": {
+    "facing=west,mode=always_on,shape=3": {
       "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=3": {
+    "facing=west,mode=with_signal,powered=false,shape=3": {
       "model": "draconicascension:block/deco/light/wyvern/floating_crystal_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=4": {
+    "facing=west,mode=with_signal,powered=true,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=3": {
+      "model": "draconicascension:block/deco/light/wyvern/floating_crystal_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=4": {
       "model": "draconicascension:block/deco/light/wyvern/shard_ring"
     },
-    "facing=up,powered=true,shape=4": {
+    "facing=up,mode=with_signal,powered=false,shape=4": {
       "model": "draconicascension:block/deco/light/wyvern/shard_ring_off"
     },
-    "facing=down,powered=false,shape=4": {
+    "facing=up,mode=with_signal,powered=true,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring_off"
+    },
+    "facing=down,mode=always_on,shape=4": {
       "model": "draconicascension:block/deco/light/wyvern/shard_ring",
       "x": 180
     },
-    "facing=down,powered=true,shape=4": {
+    "facing=down,mode=with_signal,powered=false,shape=4": {
       "model": "draconicascension:block/deco/light/wyvern/shard_ring_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=4": {
+    "facing=down,mode=with_signal,powered=true,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=4": {
       "model": "draconicascension:block/deco/light/wyvern/shard_ring",
       "x": 90
     },
-    "facing=north,powered=true,shape=4": {
+    "facing=north,mode=with_signal,powered=false,shape=4": {
       "model": "draconicascension:block/deco/light/wyvern/shard_ring_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=4": {
+    "facing=north,mode=with_signal,powered=true,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=4": {
       "model": "draconicascension:block/deco/light/wyvern/shard_ring",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=4": {
+    "facing=south,mode=with_signal,powered=false,shape=4": {
       "model": "draconicascension:block/deco/light/wyvern/shard_ring_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=4": {
+    "facing=south,mode=with_signal,powered=true,shape=4": {
       "model": "draconicascension:block/deco/light/wyvern/shard_ring",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=4": {
+    "facing=south,mode=without_signal,powered=false,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=4": {
       "model": "draconicascension:block/deco/light/wyvern/shard_ring_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=4": {
+    "facing=west,mode=always_on,shape=4": {
       "model": "draconicascension:block/deco/light/wyvern/shard_ring",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=4": {
+    "facing=west,mode=with_signal,powered=false,shape=4": {
       "model": "draconicascension:block/deco/light/wyvern/shard_ring_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=5": {
+    "facing=west,mode=with_signal,powered=true,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=4": {
+      "model": "draconicascension:block/deco/light/wyvern/shard_ring_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=5": {
       "model": "draconicascension:block/deco/light/wyvern/io_octahedron"
     },
-    "facing=up,powered=true,shape=5": {
+    "facing=up,mode=with_signal,powered=false,shape=5": {
       "model": "draconicascension:block/deco/light/wyvern/io_octahedron_off"
     },
-    "facing=down,powered=false,shape=5": {
+    "facing=up,mode=with_signal,powered=true,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron_off"
+    },
+    "facing=down,mode=always_on,shape=5": {
       "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=5": {
+    "facing=down,mode=with_signal,powered=false,shape=5": {
       "model": "draconicascension:block/deco/light/wyvern/io_octahedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=5": {
+    "facing=down,mode=with_signal,powered=true,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=5": {
       "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=5": {
+    "facing=north,mode=with_signal,powered=false,shape=5": {
       "model": "draconicascension:block/deco/light/wyvern/io_octahedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=5": {
+    "facing=north,mode=with_signal,powered=true,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=5": {
       "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=5": {
+    "facing=south,mode=with_signal,powered=false,shape=5": {
       "model": "draconicascension:block/deco/light/wyvern/io_octahedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=5": {
+    "facing=south,mode=with_signal,powered=true,shape=5": {
       "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=5": {
+    "facing=south,mode=without_signal,powered=false,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=5": {
       "model": "draconicascension:block/deco/light/wyvern/io_octahedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=5": {
+    "facing=west,mode=always_on,shape=5": {
       "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=5": {
+    "facing=west,mode=with_signal,powered=false,shape=5": {
       "model": "draconicascension:block/deco/light/wyvern/io_octahedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=6": {
+    "facing=west,mode=with_signal,powered=true,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=5": {
+      "model": "draconicascension:block/deco/light/wyvern/io_octahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=6": {
       "model": "draconicascension:block/deco/light/wyvern/io_prism"
     },
-    "facing=up,powered=true,shape=6": {
+    "facing=up,mode=with_signal,powered=false,shape=6": {
       "model": "draconicascension:block/deco/light/wyvern/io_prism_off"
     },
-    "facing=down,powered=false,shape=6": {
+    "facing=up,mode=with_signal,powered=true,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism_off"
+    },
+    "facing=down,mode=always_on,shape=6": {
       "model": "draconicascension:block/deco/light/wyvern/io_prism",
       "x": 180
     },
-    "facing=down,powered=true,shape=6": {
+    "facing=down,mode=with_signal,powered=false,shape=6": {
       "model": "draconicascension:block/deco/light/wyvern/io_prism_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=6": {
+    "facing=down,mode=with_signal,powered=true,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=6": {
       "model": "draconicascension:block/deco/light/wyvern/io_prism",
       "x": 90
     },
-    "facing=north,powered=true,shape=6": {
+    "facing=north,mode=with_signal,powered=false,shape=6": {
       "model": "draconicascension:block/deco/light/wyvern/io_prism_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=6": {
+    "facing=north,mode=with_signal,powered=true,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=6": {
       "model": "draconicascension:block/deco/light/wyvern/io_prism",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=6": {
+    "facing=south,mode=with_signal,powered=false,shape=6": {
       "model": "draconicascension:block/deco/light/wyvern/io_prism_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=6": {
+    "facing=south,mode=with_signal,powered=true,shape=6": {
       "model": "draconicascension:block/deco/light/wyvern/io_prism",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=6": {
+    "facing=south,mode=without_signal,powered=false,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=6": {
       "model": "draconicascension:block/deco/light/wyvern/io_prism_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=6": {
+    "facing=west,mode=always_on,shape=6": {
       "model": "draconicascension:block/deco/light/wyvern/io_prism",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=6": {
+    "facing=west,mode=with_signal,powered=false,shape=6": {
       "model": "draconicascension:block/deco/light/wyvern/io_prism_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=7": {
+    "facing=west,mode=with_signal,powered=true,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=6": {
+      "model": "draconicascension:block/deco/light/wyvern/io_prism_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=7": {
       "model": "draconicascension:block/deco/light/wyvern/io_cluster"
     },
-    "facing=up,powered=true,shape=7": {
+    "facing=up,mode=with_signal,powered=false,shape=7": {
       "model": "draconicascension:block/deco/light/wyvern/io_cluster_off"
     },
-    "facing=down,powered=false,shape=7": {
+    "facing=up,mode=with_signal,powered=true,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster_off"
+    },
+    "facing=down,mode=always_on,shape=7": {
       "model": "draconicascension:block/deco/light/wyvern/io_cluster",
       "x": 180
     },
-    "facing=down,powered=true,shape=7": {
+    "facing=down,mode=with_signal,powered=false,shape=7": {
       "model": "draconicascension:block/deco/light/wyvern/io_cluster_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=7": {
+    "facing=down,mode=with_signal,powered=true,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=7": {
       "model": "draconicascension:block/deco/light/wyvern/io_cluster",
       "x": 90
     },
-    "facing=north,powered=true,shape=7": {
+    "facing=north,mode=with_signal,powered=false,shape=7": {
       "model": "draconicascension:block/deco/light/wyvern/io_cluster_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=7": {
+    "facing=north,mode=with_signal,powered=true,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=7": {
       "model": "draconicascension:block/deco/light/wyvern/io_cluster",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=7": {
+    "facing=south,mode=with_signal,powered=false,shape=7": {
       "model": "draconicascension:block/deco/light/wyvern/io_cluster_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=7": {
+    "facing=south,mode=with_signal,powered=true,shape=7": {
       "model": "draconicascension:block/deco/light/wyvern/io_cluster",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=7": {
+    "facing=south,mode=without_signal,powered=false,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=7": {
       "model": "draconicascension:block/deco/light/wyvern/io_cluster_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=7": {
+    "facing=west,mode=always_on,shape=7": {
       "model": "draconicascension:block/deco/light/wyvern/io_cluster",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=7": {
+    "facing=west,mode=with_signal,powered=false,shape=7": {
       "model": "draconicascension:block/deco/light/wyvern/io_cluster_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=8": {
+    "facing=west,mode=with_signal,powered=true,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=7": {
+      "model": "draconicascension:block/deco/light/wyvern/io_cluster_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=8": {
       "model": "draconicascension:block/deco/light/wyvern/pedion"
     },
-    "facing=up,powered=true,shape=8": {
+    "facing=up,mode=with_signal,powered=false,shape=8": {
       "model": "draconicascension:block/deco/light/wyvern/pedion_off"
     },
-    "facing=down,powered=false,shape=8": {
+    "facing=up,mode=with_signal,powered=true,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion_off"
+    },
+    "facing=down,mode=always_on,shape=8": {
       "model": "draconicascension:block/deco/light/wyvern/pedion",
       "x": 180
     },
-    "facing=down,powered=true,shape=8": {
+    "facing=down,mode=with_signal,powered=false,shape=8": {
       "model": "draconicascension:block/deco/light/wyvern/pedion_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=8": {
+    "facing=down,mode=with_signal,powered=true,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=8": {
       "model": "draconicascension:block/deco/light/wyvern/pedion",
       "x": 90
     },
-    "facing=north,powered=true,shape=8": {
+    "facing=north,mode=with_signal,powered=false,shape=8": {
       "model": "draconicascension:block/deco/light/wyvern/pedion_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=8": {
+    "facing=north,mode=with_signal,powered=true,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=8": {
       "model": "draconicascension:block/deco/light/wyvern/pedion",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=8": {
+    "facing=south,mode=with_signal,powered=false,shape=8": {
       "model": "draconicascension:block/deco/light/wyvern/pedion_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=8": {
+    "facing=south,mode=with_signal,powered=true,shape=8": {
       "model": "draconicascension:block/deco/light/wyvern/pedion",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=8": {
+    "facing=south,mode=without_signal,powered=false,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=8": {
       "model": "draconicascension:block/deco/light/wyvern/pedion_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=8": {
+    "facing=west,mode=always_on,shape=8": {
       "model": "draconicascension:block/deco/light/wyvern/pedion",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=8": {
+    "facing=west,mode=with_signal,powered=false,shape=8": {
       "model": "draconicascension:block/deco/light/wyvern/pedion_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=9": {
+    "facing=west,mode=with_signal,powered=true,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=8": {
+      "model": "draconicascension:block/deco/light/wyvern/pedion_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=9": {
       "model": "draconicascension:block/deco/light/wyvern/pinacoid"
     },
-    "facing=up,powered=true,shape=9": {
+    "facing=up,mode=with_signal,powered=false,shape=9": {
       "model": "draconicascension:block/deco/light/wyvern/pinacoid_off"
     },
-    "facing=down,powered=false,shape=9": {
+    "facing=up,mode=with_signal,powered=true,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid_off"
+    },
+    "facing=down,mode=always_on,shape=9": {
       "model": "draconicascension:block/deco/light/wyvern/pinacoid",
       "x": 180
     },
-    "facing=down,powered=true,shape=9": {
+    "facing=down,mode=with_signal,powered=false,shape=9": {
       "model": "draconicascension:block/deco/light/wyvern/pinacoid_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=9": {
+    "facing=down,mode=with_signal,powered=true,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=9": {
       "model": "draconicascension:block/deco/light/wyvern/pinacoid",
       "x": 90
     },
-    "facing=north,powered=true,shape=9": {
+    "facing=north,mode=with_signal,powered=false,shape=9": {
       "model": "draconicascension:block/deco/light/wyvern/pinacoid_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=9": {
+    "facing=north,mode=with_signal,powered=true,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=9": {
       "model": "draconicascension:block/deco/light/wyvern/pinacoid",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=9": {
+    "facing=south,mode=with_signal,powered=false,shape=9": {
       "model": "draconicascension:block/deco/light/wyvern/pinacoid_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=9": {
+    "facing=south,mode=with_signal,powered=true,shape=9": {
       "model": "draconicascension:block/deco/light/wyvern/pinacoid",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=9": {
+    "facing=south,mode=without_signal,powered=false,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=9": {
       "model": "draconicascension:block/deco/light/wyvern/pinacoid_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=9": {
+    "facing=west,mode=always_on,shape=9": {
       "model": "draconicascension:block/deco/light/wyvern/pinacoid",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=9": {
+    "facing=west,mode=with_signal,powered=false,shape=9": {
       "model": "draconicascension:block/deco/light/wyvern/pinacoid_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=10": {
+    "facing=west,mode=with_signal,powered=true,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=9": {
+      "model": "draconicascension:block/deco/light/wyvern/pinacoid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=10": {
       "model": "draconicascension:block/deco/light/wyvern/dome"
     },
-    "facing=up,powered=true,shape=10": {
+    "facing=up,mode=with_signal,powered=false,shape=10": {
       "model": "draconicascension:block/deco/light/wyvern/dome_off"
     },
-    "facing=down,powered=false,shape=10": {
+    "facing=up,mode=with_signal,powered=true,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome_off"
+    },
+    "facing=down,mode=always_on,shape=10": {
       "model": "draconicascension:block/deco/light/wyvern/dome",
       "x": 180
     },
-    "facing=down,powered=true,shape=10": {
+    "facing=down,mode=with_signal,powered=false,shape=10": {
       "model": "draconicascension:block/deco/light/wyvern/dome_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=10": {
+    "facing=down,mode=with_signal,powered=true,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=10": {
       "model": "draconicascension:block/deco/light/wyvern/dome",
       "x": 90
     },
-    "facing=north,powered=true,shape=10": {
+    "facing=north,mode=with_signal,powered=false,shape=10": {
       "model": "draconicascension:block/deco/light/wyvern/dome_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=10": {
+    "facing=north,mode=with_signal,powered=true,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=10": {
       "model": "draconicascension:block/deco/light/wyvern/dome",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=10": {
+    "facing=south,mode=with_signal,powered=false,shape=10": {
       "model": "draconicascension:block/deco/light/wyvern/dome_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=10": {
+    "facing=south,mode=with_signal,powered=true,shape=10": {
       "model": "draconicascension:block/deco/light/wyvern/dome",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=10": {
+    "facing=south,mode=without_signal,powered=false,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=10": {
       "model": "draconicascension:block/deco/light/wyvern/dome_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=10": {
+    "facing=west,mode=always_on,shape=10": {
       "model": "draconicascension:block/deco/light/wyvern/dome",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=10": {
+    "facing=west,mode=with_signal,powered=false,shape=10": {
       "model": "draconicascension:block/deco/light/wyvern/dome_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=11": {
+    "facing=west,mode=with_signal,powered=true,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=10": {
+      "model": "draconicascension:block/deco/light/wyvern/dome_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=11": {
       "model": "draconicascension:block/deco/light/wyvern/sphenoid"
     },
-    "facing=up,powered=true,shape=11": {
+    "facing=up,mode=with_signal,powered=false,shape=11": {
       "model": "draconicascension:block/deco/light/wyvern/sphenoid_off"
     },
-    "facing=down,powered=false,shape=11": {
+    "facing=up,mode=with_signal,powered=true,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid_off"
+    },
+    "facing=down,mode=always_on,shape=11": {
       "model": "draconicascension:block/deco/light/wyvern/sphenoid",
       "x": 180
     },
-    "facing=down,powered=true,shape=11": {
+    "facing=down,mode=with_signal,powered=false,shape=11": {
       "model": "draconicascension:block/deco/light/wyvern/sphenoid_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=11": {
+    "facing=down,mode=with_signal,powered=true,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=11": {
       "model": "draconicascension:block/deco/light/wyvern/sphenoid",
       "x": 90
     },
-    "facing=north,powered=true,shape=11": {
+    "facing=north,mode=with_signal,powered=false,shape=11": {
       "model": "draconicascension:block/deco/light/wyvern/sphenoid_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=11": {
+    "facing=north,mode=with_signal,powered=true,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=11": {
       "model": "draconicascension:block/deco/light/wyvern/sphenoid",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=11": {
+    "facing=south,mode=with_signal,powered=false,shape=11": {
       "model": "draconicascension:block/deco/light/wyvern/sphenoid_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=11": {
+    "facing=south,mode=with_signal,powered=true,shape=11": {
       "model": "draconicascension:block/deco/light/wyvern/sphenoid",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=11": {
+    "facing=south,mode=without_signal,powered=false,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=11": {
       "model": "draconicascension:block/deco/light/wyvern/sphenoid_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=11": {
+    "facing=west,mode=always_on,shape=11": {
       "model": "draconicascension:block/deco/light/wyvern/sphenoid",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=11": {
+    "facing=west,mode=with_signal,powered=false,shape=11": {
       "model": "draconicascension:block/deco/light/wyvern/sphenoid_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=12": {
+    "facing=west,mode=with_signal,powered=true,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=11": {
+      "model": "draconicascension:block/deco/light/wyvern/sphenoid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=12": {
       "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism"
     },
-    "facing=up,powered=true,shape=12": {
+    "facing=up,mode=with_signal,powered=false,shape=12": {
       "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism_off"
     },
-    "facing=down,powered=false,shape=12": {
+    "facing=up,mode=with_signal,powered=true,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism_off"
+    },
+    "facing=down,mode=always_on,shape=12": {
       "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
       "x": 180
     },
-    "facing=down,powered=true,shape=12": {
+    "facing=down,mode=with_signal,powered=false,shape=12": {
       "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=12": {
+    "facing=down,mode=with_signal,powered=true,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=12": {
       "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
       "x": 90
     },
-    "facing=north,powered=true,shape=12": {
+    "facing=north,mode=with_signal,powered=false,shape=12": {
       "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=12": {
+    "facing=north,mode=with_signal,powered=true,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=12": {
       "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=12": {
+    "facing=south,mode=with_signal,powered=false,shape=12": {
       "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=12": {
+    "facing=south,mode=with_signal,powered=true,shape=12": {
       "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=12": {
+    "facing=south,mode=without_signal,powered=false,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=12": {
       "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=12": {
+    "facing=west,mode=always_on,shape=12": {
       "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=12": {
+    "facing=west,mode=with_signal,powered=false,shape=12": {
       "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=13": {
+    "facing=west,mode=with_signal,powered=true,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=12": {
+      "model": "draconicascension:block/deco/light/wyvern/ditrigonal_prism_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=13": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism"
     },
-    "facing=up,powered=true,shape=13": {
+    "facing=up,mode=with_signal,powered=false,shape=13": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism_off"
     },
-    "facing=down,powered=false,shape=13": {
+    "facing=up,mode=with_signal,powered=true,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism_off"
+    },
+    "facing=down,mode=always_on,shape=13": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
       "x": 180
     },
-    "facing=down,powered=true,shape=13": {
+    "facing=down,mode=with_signal,powered=false,shape=13": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=13": {
+    "facing=down,mode=with_signal,powered=true,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=13": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
       "x": 90
     },
-    "facing=north,powered=true,shape=13": {
+    "facing=north,mode=with_signal,powered=false,shape=13": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=13": {
+    "facing=north,mode=with_signal,powered=true,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=13": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=13": {
+    "facing=south,mode=with_signal,powered=false,shape=13": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=13": {
+    "facing=south,mode=with_signal,powered=true,shape=13": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=13": {
+    "facing=south,mode=without_signal,powered=false,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=13": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=13": {
+    "facing=west,mode=always_on,shape=13": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=13": {
+    "facing=west,mode=with_signal,powered=false,shape=13": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=14": {
+    "facing=west,mode=with_signal,powered=true,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=13": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_prism_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=14": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid"
     },
-    "facing=up,powered=true,shape=14": {
+    "facing=up,mode=with_signal,powered=false,shape=14": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid_off"
     },
-    "facing=down,powered=false,shape=14": {
+    "facing=up,mode=with_signal,powered=true,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid_off"
+    },
+    "facing=down,mode=always_on,shape=14": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
       "x": 180
     },
-    "facing=down,powered=true,shape=14": {
+    "facing=down,mode=with_signal,powered=false,shape=14": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=14": {
+    "facing=down,mode=with_signal,powered=true,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=14": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
       "x": 90
     },
-    "facing=north,powered=true,shape=14": {
+    "facing=north,mode=with_signal,powered=false,shape=14": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=14": {
+    "facing=north,mode=with_signal,powered=true,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=14": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=14": {
+    "facing=south,mode=with_signal,powered=false,shape=14": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=14": {
+    "facing=south,mode=with_signal,powered=true,shape=14": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=14": {
+    "facing=south,mode=without_signal,powered=false,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=14": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=14": {
+    "facing=west,mode=always_on,shape=14": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=14": {
+    "facing=west,mode=with_signal,powered=false,shape=14": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=15": {
+    "facing=west,mode=with_signal,powered=true,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=14": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_pyramid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=15": {
       "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid"
     },
-    "facing=up,powered=true,shape=15": {
+    "facing=up,mode=with_signal,powered=false,shape=15": {
       "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid_off"
     },
-    "facing=down,powered=false,shape=15": {
+    "facing=up,mode=with_signal,powered=true,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid_off"
+    },
+    "facing=down,mode=always_on,shape=15": {
       "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
       "x": 180
     },
-    "facing=down,powered=true,shape=15": {
+    "facing=down,mode=with_signal,powered=false,shape=15": {
       "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=15": {
+    "facing=down,mode=with_signal,powered=true,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=15": {
       "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
       "x": 90
     },
-    "facing=north,powered=true,shape=15": {
+    "facing=north,mode=with_signal,powered=false,shape=15": {
       "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=15": {
+    "facing=north,mode=with_signal,powered=true,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=15": {
       "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=15": {
+    "facing=south,mode=with_signal,powered=false,shape=15": {
       "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=15": {
+    "facing=south,mode=with_signal,powered=true,shape=15": {
       "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=15": {
+    "facing=south,mode=without_signal,powered=false,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=15": {
       "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=15": {
+    "facing=west,mode=always_on,shape=15": {
       "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=15": {
+    "facing=west,mode=with_signal,powered=false,shape=15": {
       "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=16": {
+    "facing=west,mode=with_signal,powered=true,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=15": {
+      "model": "draconicascension:block/deco/light/wyvern/ditetragonal_pyramid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=16": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid"
     },
-    "facing=up,powered=true,shape=16": {
+    "facing=up,mode=with_signal,powered=false,shape=16": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid_off"
     },
-    "facing=down,powered=false,shape=16": {
+    "facing=up,mode=with_signal,powered=true,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid_off"
+    },
+    "facing=down,mode=always_on,shape=16": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
       "x": 180
     },
-    "facing=down,powered=true,shape=16": {
+    "facing=down,mode=with_signal,powered=false,shape=16": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=16": {
+    "facing=down,mode=with_signal,powered=true,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=16": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
       "x": 90
     },
-    "facing=north,powered=true,shape=16": {
+    "facing=north,mode=with_signal,powered=false,shape=16": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=16": {
+    "facing=north,mode=with_signal,powered=true,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=16": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=16": {
+    "facing=south,mode=with_signal,powered=false,shape=16": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=16": {
+    "facing=south,mode=with_signal,powered=true,shape=16": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=16": {
+    "facing=south,mode=without_signal,powered=false,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=16": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=16": {
+    "facing=west,mode=always_on,shape=16": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=16": {
+    "facing=west,mode=with_signal,powered=false,shape=16": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=17": {
+    "facing=west,mode=with_signal,powered=true,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=16": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_dipyramid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=17": {
       "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron"
     },
-    "facing=up,powered=true,shape=17": {
+    "facing=up,mode=with_signal,powered=false,shape=17": {
       "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron_off"
     },
-    "facing=down,powered=false,shape=17": {
+    "facing=up,mode=with_signal,powered=true,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron_off"
+    },
+    "facing=down,mode=always_on,shape=17": {
       "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=17": {
+    "facing=down,mode=with_signal,powered=false,shape=17": {
       "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=17": {
+    "facing=down,mode=with_signal,powered=true,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=17": {
       "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=17": {
+    "facing=north,mode=with_signal,powered=false,shape=17": {
       "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=17": {
+    "facing=north,mode=with_signal,powered=true,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=17": {
       "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=17": {
+    "facing=south,mode=with_signal,powered=false,shape=17": {
       "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=17": {
+    "facing=south,mode=with_signal,powered=true,shape=17": {
       "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=17": {
+    "facing=south,mode=without_signal,powered=false,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=17": {
       "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=17": {
+    "facing=west,mode=always_on,shape=17": {
       "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=17": {
+    "facing=west,mode=with_signal,powered=false,shape=17": {
       "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=18": {
+    "facing=west,mode=with_signal,powered=true,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=17": {
+      "model": "draconicascension:block/deco/light/wyvern/trigonal_trapezohedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=18": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron"
     },
-    "facing=up,powered=true,shape=18": {
+    "facing=up,mode=with_signal,powered=false,shape=18": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron_off"
     },
-    "facing=down,powered=false,shape=18": {
+    "facing=up,mode=with_signal,powered=true,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron_off"
+    },
+    "facing=down,mode=always_on,shape=18": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=18": {
+    "facing=down,mode=with_signal,powered=false,shape=18": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=18": {
+    "facing=down,mode=with_signal,powered=true,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=18": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=18": {
+    "facing=north,mode=with_signal,powered=false,shape=18": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=18": {
+    "facing=north,mode=with_signal,powered=true,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=18": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=18": {
+    "facing=south,mode=with_signal,powered=false,shape=18": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=18": {
+    "facing=south,mode=with_signal,powered=true,shape=18": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=18": {
+    "facing=south,mode=without_signal,powered=false,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=18": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=18": {
+    "facing=west,mode=always_on,shape=18": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=18": {
+    "facing=west,mode=with_signal,powered=false,shape=18": {
       "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=19": {
+    "facing=west,mode=with_signal,powered=true,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=18": {
+      "model": "draconicascension:block/deco/light/wyvern/hexagonal_scalenohedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=19": {
       "model": "draconicascension:block/deco/light/wyvern/rhombohedron"
     },
-    "facing=up,powered=true,shape=19": {
+    "facing=up,mode=with_signal,powered=false,shape=19": {
       "model": "draconicascension:block/deco/light/wyvern/rhombohedron_off"
     },
-    "facing=down,powered=false,shape=19": {
+    "facing=up,mode=with_signal,powered=true,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron_off"
+    },
+    "facing=down,mode=always_on,shape=19": {
       "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=19": {
+    "facing=down,mode=with_signal,powered=false,shape=19": {
       "model": "draconicascension:block/deco/light/wyvern/rhombohedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=19": {
+    "facing=down,mode=with_signal,powered=true,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=19": {
       "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=19": {
+    "facing=north,mode=with_signal,powered=false,shape=19": {
       "model": "draconicascension:block/deco/light/wyvern/rhombohedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=19": {
+    "facing=north,mode=with_signal,powered=true,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=19": {
       "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=19": {
+    "facing=south,mode=with_signal,powered=false,shape=19": {
       "model": "draconicascension:block/deco/light/wyvern/rhombohedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=19": {
+    "facing=south,mode=with_signal,powered=true,shape=19": {
       "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=19": {
+    "facing=south,mode=without_signal,powered=false,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=19": {
       "model": "draconicascension:block/deco/light/wyvern/rhombohedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=19": {
+    "facing=west,mode=always_on,shape=19": {
       "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=19": {
+    "facing=west,mode=with_signal,powered=false,shape=19": {
       "model": "draconicascension:block/deco/light/wyvern/rhombohedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=20": {
+    "facing=west,mode=with_signal,powered=true,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=19": {
+      "model": "draconicascension:block/deco/light/wyvern/rhombohedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=20": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid"
     },
-    "facing=up,powered=true,shape=20": {
+    "facing=up,mode=with_signal,powered=false,shape=20": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid_off"
     },
-    "facing=down,powered=false,shape=20": {
+    "facing=up,mode=with_signal,powered=true,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid_off"
+    },
+    "facing=down,mode=always_on,shape=20": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
       "x": 180
     },
-    "facing=down,powered=true,shape=20": {
+    "facing=down,mode=with_signal,powered=false,shape=20": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=20": {
+    "facing=down,mode=with_signal,powered=true,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=20": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
       "x": 90
     },
-    "facing=north,powered=true,shape=20": {
+    "facing=north,mode=with_signal,powered=false,shape=20": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=20": {
+    "facing=north,mode=with_signal,powered=true,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=20": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=20": {
+    "facing=south,mode=with_signal,powered=false,shape=20": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=20": {
+    "facing=south,mode=with_signal,powered=true,shape=20": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=20": {
+    "facing=south,mode=without_signal,powered=false,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=20": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=20": {
+    "facing=west,mode=always_on,shape=20": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=20": {
+    "facing=west,mode=with_signal,powered=false,shape=20": {
       "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=21": {
+    "facing=west,mode=with_signal,powered=true,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=20": {
+      "model": "draconicascension:block/deco/light/wyvern/tetragonal_disphenoid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=21": {
       "model": "draconicascension:block/deco/light/wyvern/cube"
     },
-    "facing=up,powered=true,shape=21": {
+    "facing=up,mode=with_signal,powered=false,shape=21": {
       "model": "draconicascension:block/deco/light/wyvern/cube_off"
     },
-    "facing=down,powered=false,shape=21": {
+    "facing=up,mode=with_signal,powered=true,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube_off"
+    },
+    "facing=down,mode=always_on,shape=21": {
       "model": "draconicascension:block/deco/light/wyvern/cube",
       "x": 180
     },
-    "facing=down,powered=true,shape=21": {
+    "facing=down,mode=with_signal,powered=false,shape=21": {
       "model": "draconicascension:block/deco/light/wyvern/cube_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=21": {
+    "facing=down,mode=with_signal,powered=true,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=21": {
       "model": "draconicascension:block/deco/light/wyvern/cube",
       "x": 90
     },
-    "facing=north,powered=true,shape=21": {
+    "facing=north,mode=with_signal,powered=false,shape=21": {
       "model": "draconicascension:block/deco/light/wyvern/cube_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=21": {
+    "facing=north,mode=with_signal,powered=true,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=21": {
       "model": "draconicascension:block/deco/light/wyvern/cube",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=21": {
+    "facing=south,mode=with_signal,powered=false,shape=21": {
       "model": "draconicascension:block/deco/light/wyvern/cube_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=21": {
+    "facing=south,mode=with_signal,powered=true,shape=21": {
       "model": "draconicascension:block/deco/light/wyvern/cube",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=21": {
+    "facing=south,mode=without_signal,powered=false,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=21": {
       "model": "draconicascension:block/deco/light/wyvern/cube_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=21": {
+    "facing=west,mode=always_on,shape=21": {
       "model": "draconicascension:block/deco/light/wyvern/cube",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=21": {
+    "facing=west,mode=with_signal,powered=false,shape=21": {
       "model": "draconicascension:block/deco/light/wyvern/cube_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=22": {
+    "facing=west,mode=with_signal,powered=true,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=21": {
+      "model": "draconicascension:block/deco/light/wyvern/cube_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=22": {
       "model": "draconicascension:block/deco/light/wyvern/octahedron"
     },
-    "facing=up,powered=true,shape=22": {
+    "facing=up,mode=with_signal,powered=false,shape=22": {
       "model": "draconicascension:block/deco/light/wyvern/octahedron_off"
     },
-    "facing=down,powered=false,shape=22": {
+    "facing=up,mode=with_signal,powered=true,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron_off"
+    },
+    "facing=down,mode=always_on,shape=22": {
       "model": "draconicascension:block/deco/light/wyvern/octahedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=22": {
+    "facing=down,mode=with_signal,powered=false,shape=22": {
       "model": "draconicascension:block/deco/light/wyvern/octahedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=22": {
+    "facing=down,mode=with_signal,powered=true,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=22": {
       "model": "draconicascension:block/deco/light/wyvern/octahedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=22": {
+    "facing=north,mode=with_signal,powered=false,shape=22": {
       "model": "draconicascension:block/deco/light/wyvern/octahedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=22": {
+    "facing=north,mode=with_signal,powered=true,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=22": {
       "model": "draconicascension:block/deco/light/wyvern/octahedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=22": {
+    "facing=south,mode=with_signal,powered=false,shape=22": {
       "model": "draconicascension:block/deco/light/wyvern/octahedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=22": {
+    "facing=south,mode=with_signal,powered=true,shape=22": {
       "model": "draconicascension:block/deco/light/wyvern/octahedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=22": {
+    "facing=south,mode=without_signal,powered=false,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=22": {
       "model": "draconicascension:block/deco/light/wyvern/octahedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=22": {
+    "facing=west,mode=always_on,shape=22": {
       "model": "draconicascension:block/deco/light/wyvern/octahedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=22": {
+    "facing=west,mode=with_signal,powered=false,shape=22": {
       "model": "draconicascension:block/deco/light/wyvern/octahedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=23": {
+    "facing=west,mode=with_signal,powered=true,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=22": {
+      "model": "draconicascension:block/deco/light/wyvern/octahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=23": {
       "model": "draconicascension:block/deco/light/wyvern/dodecahedron"
     },
-    "facing=up,powered=true,shape=23": {
+    "facing=up,mode=with_signal,powered=false,shape=23": {
       "model": "draconicascension:block/deco/light/wyvern/dodecahedron_off"
     },
-    "facing=down,powered=false,shape=23": {
+    "facing=up,mode=with_signal,powered=true,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron_off"
+    },
+    "facing=down,mode=always_on,shape=23": {
       "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=23": {
+    "facing=down,mode=with_signal,powered=false,shape=23": {
       "model": "draconicascension:block/deco/light/wyvern/dodecahedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=23": {
+    "facing=down,mode=with_signal,powered=true,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=23": {
       "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=23": {
+    "facing=north,mode=with_signal,powered=false,shape=23": {
       "model": "draconicascension:block/deco/light/wyvern/dodecahedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=23": {
+    "facing=north,mode=with_signal,powered=true,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=23": {
       "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=23": {
+    "facing=south,mode=with_signal,powered=false,shape=23": {
       "model": "draconicascension:block/deco/light/wyvern/dodecahedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=23": {
+    "facing=south,mode=with_signal,powered=true,shape=23": {
       "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=23": {
+    "facing=south,mode=without_signal,powered=false,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=23": {
       "model": "draconicascension:block/deco/light/wyvern/dodecahedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=23": {
+    "facing=west,mode=always_on,shape=23": {
       "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=23": {
+    "facing=west,mode=with_signal,powered=false,shape=23": {
       "model": "draconicascension:block/deco/light/wyvern/dodecahedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=24": {
+    "facing=west,mode=with_signal,powered=true,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=23": {
+      "model": "draconicascension:block/deco/light/wyvern/dodecahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=24": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron"
     },
-    "facing=up,powered=true,shape=24": {
+    "facing=up,mode=with_signal,powered=false,shape=24": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron_off"
     },
-    "facing=down,powered=false,shape=24": {
+    "facing=up,mode=with_signal,powered=true,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron_off"
+    },
+    "facing=down,mode=always_on,shape=24": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=24": {
+    "facing=down,mode=with_signal,powered=false,shape=24": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=24": {
+    "facing=down,mode=with_signal,powered=true,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=24": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=24": {
+    "facing=north,mode=with_signal,powered=false,shape=24": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=24": {
+    "facing=north,mode=with_signal,powered=true,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=24": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=24": {
+    "facing=south,mode=with_signal,powered=false,shape=24": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=24": {
+    "facing=south,mode=with_signal,powered=true,shape=24": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=24": {
+    "facing=south,mode=without_signal,powered=false,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=24": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=24": {
+    "facing=west,mode=always_on,shape=24": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=24": {
+    "facing=west,mode=with_signal,powered=false,shape=24": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=25": {
+    "facing=west,mode=with_signal,powered=true,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=24": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahexahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=25": {
       "model": "draconicascension:block/deco/light/wyvern/trapezohedron"
     },
-    "facing=up,powered=true,shape=25": {
+    "facing=up,mode=with_signal,powered=false,shape=25": {
       "model": "draconicascension:block/deco/light/wyvern/trapezohedron_off"
     },
-    "facing=down,powered=false,shape=25": {
+    "facing=up,mode=with_signal,powered=true,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron_off"
+    },
+    "facing=down,mode=always_on,shape=25": {
       "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=25": {
+    "facing=down,mode=with_signal,powered=false,shape=25": {
       "model": "draconicascension:block/deco/light/wyvern/trapezohedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=25": {
+    "facing=down,mode=with_signal,powered=true,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=25": {
       "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=25": {
+    "facing=north,mode=with_signal,powered=false,shape=25": {
       "model": "draconicascension:block/deco/light/wyvern/trapezohedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=25": {
+    "facing=north,mode=with_signal,powered=true,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=25": {
       "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=25": {
+    "facing=south,mode=with_signal,powered=false,shape=25": {
       "model": "draconicascension:block/deco/light/wyvern/trapezohedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=25": {
+    "facing=south,mode=with_signal,powered=true,shape=25": {
       "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=25": {
+    "facing=south,mode=without_signal,powered=false,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=25": {
       "model": "draconicascension:block/deco/light/wyvern/trapezohedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=25": {
+    "facing=west,mode=always_on,shape=25": {
       "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=25": {
+    "facing=west,mode=with_signal,powered=false,shape=25": {
       "model": "draconicascension:block/deco/light/wyvern/trapezohedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=26": {
+    "facing=west,mode=with_signal,powered=true,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=25": {
+      "model": "draconicascension:block/deco/light/wyvern/trapezohedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=26": {
       "model": "draconicascension:block/deco/light/wyvern/trisoctahedron"
     },
-    "facing=up,powered=true,shape=26": {
+    "facing=up,mode=with_signal,powered=false,shape=26": {
       "model": "draconicascension:block/deco/light/wyvern/trisoctahedron_off"
     },
-    "facing=down,powered=false,shape=26": {
+    "facing=up,mode=with_signal,powered=true,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron_off"
+    },
+    "facing=down,mode=always_on,shape=26": {
       "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=26": {
+    "facing=down,mode=with_signal,powered=false,shape=26": {
       "model": "draconicascension:block/deco/light/wyvern/trisoctahedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=26": {
+    "facing=down,mode=with_signal,powered=true,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=26": {
       "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=26": {
+    "facing=north,mode=with_signal,powered=false,shape=26": {
       "model": "draconicascension:block/deco/light/wyvern/trisoctahedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=26": {
+    "facing=north,mode=with_signal,powered=true,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=26": {
       "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=26": {
+    "facing=south,mode=with_signal,powered=false,shape=26": {
       "model": "draconicascension:block/deco/light/wyvern/trisoctahedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=26": {
+    "facing=south,mode=with_signal,powered=true,shape=26": {
       "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=26": {
+    "facing=south,mode=without_signal,powered=false,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=26": {
       "model": "draconicascension:block/deco/light/wyvern/trisoctahedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=26": {
+    "facing=west,mode=always_on,shape=26": {
       "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=26": {
+    "facing=west,mode=with_signal,powered=false,shape=26": {
       "model": "draconicascension:block/deco/light/wyvern/trisoctahedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=27": {
+    "facing=west,mode=with_signal,powered=true,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=26": {
+      "model": "draconicascension:block/deco/light/wyvern/trisoctahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=27": {
       "model": "draconicascension:block/deco/light/wyvern/hexoctahedron"
     },
-    "facing=up,powered=true,shape=27": {
+    "facing=up,mode=with_signal,powered=false,shape=27": {
       "model": "draconicascension:block/deco/light/wyvern/hexoctahedron_off"
     },
-    "facing=down,powered=false,shape=27": {
+    "facing=up,mode=with_signal,powered=true,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron_off"
+    },
+    "facing=down,mode=always_on,shape=27": {
       "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=27": {
+    "facing=down,mode=with_signal,powered=false,shape=27": {
       "model": "draconicascension:block/deco/light/wyvern/hexoctahedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=27": {
+    "facing=down,mode=with_signal,powered=true,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=27": {
       "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=27": {
+    "facing=north,mode=with_signal,powered=false,shape=27": {
       "model": "draconicascension:block/deco/light/wyvern/hexoctahedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=27": {
+    "facing=north,mode=with_signal,powered=true,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=27": {
       "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=27": {
+    "facing=south,mode=with_signal,powered=false,shape=27": {
       "model": "draconicascension:block/deco/light/wyvern/hexoctahedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=27": {
+    "facing=south,mode=with_signal,powered=true,shape=27": {
       "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=27": {
+    "facing=south,mode=without_signal,powered=false,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=27": {
       "model": "draconicascension:block/deco/light/wyvern/hexoctahedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=27": {
+    "facing=west,mode=always_on,shape=27": {
       "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=27": {
+    "facing=west,mode=with_signal,powered=false,shape=27": {
       "model": "draconicascension:block/deco/light/wyvern/hexoctahedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=28": {
+    "facing=west,mode=with_signal,powered=true,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=27": {
+      "model": "draconicascension:block/deco/light/wyvern/hexoctahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=28": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahedron"
     },
-    "facing=up,powered=true,shape=28": {
+    "facing=up,mode=with_signal,powered=false,shape=28": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahedron_off"
     },
-    "facing=down,powered=false,shape=28": {
+    "facing=up,mode=with_signal,powered=true,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron_off"
+    },
+    "facing=down,mode=always_on,shape=28": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=28": {
+    "facing=down,mode=with_signal,powered=false,shape=28": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=28": {
+    "facing=down,mode=with_signal,powered=true,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=28": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=28": {
+    "facing=north,mode=with_signal,powered=false,shape=28": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=28": {
+    "facing=north,mode=with_signal,powered=true,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=28": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=28": {
+    "facing=south,mode=with_signal,powered=false,shape=28": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=28": {
+    "facing=south,mode=with_signal,powered=true,shape=28": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=28": {
+    "facing=south,mode=without_signal,powered=false,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=28": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=28": {
+    "facing=west,mode=always_on,shape=28": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=28": {
+    "facing=west,mode=with_signal,powered=false,shape=28": {
       "model": "draconicascension:block/deco/light/wyvern/tetrahedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=29": {
+    "facing=west,mode=with_signal,powered=true,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=28": {
+      "model": "draconicascension:block/deco/light/wyvern/tetrahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=29": {
       "model": "draconicascension:block/deco/light/wyvern/tristetrahedron"
     },
-    "facing=up,powered=true,shape=29": {
+    "facing=up,mode=with_signal,powered=false,shape=29": {
       "model": "draconicascension:block/deco/light/wyvern/tristetrahedron_off"
     },
-    "facing=down,powered=false,shape=29": {
+    "facing=up,mode=with_signal,powered=true,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron_off"
+    },
+    "facing=down,mode=always_on,shape=29": {
       "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=29": {
+    "facing=down,mode=with_signal,powered=false,shape=29": {
       "model": "draconicascension:block/deco/light/wyvern/tristetrahedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=29": {
+    "facing=down,mode=with_signal,powered=true,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=29": {
       "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=29": {
+    "facing=north,mode=with_signal,powered=false,shape=29": {
       "model": "draconicascension:block/deco/light/wyvern/tristetrahedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=29": {
+    "facing=north,mode=with_signal,powered=true,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=29": {
       "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=29": {
+    "facing=south,mode=with_signal,powered=false,shape=29": {
       "model": "draconicascension:block/deco/light/wyvern/tristetrahedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=29": {
+    "facing=south,mode=with_signal,powered=true,shape=29": {
       "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=29": {
+    "facing=south,mode=without_signal,powered=false,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=29": {
       "model": "draconicascension:block/deco/light/wyvern/tristetrahedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=29": {
+    "facing=west,mode=always_on,shape=29": {
       "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=29": {
+    "facing=west,mode=with_signal,powered=false,shape=29": {
       "model": "draconicascension:block/deco/light/wyvern/tristetrahedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=30": {
+    "facing=west,mode=with_signal,powered=true,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=29": {
+      "model": "draconicascension:block/deco/light/wyvern/tristetrahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=30": {
       "model": "draconicascension:block/deco/light/wyvern/deltahedron"
     },
-    "facing=up,powered=true,shape=30": {
+    "facing=up,mode=with_signal,powered=false,shape=30": {
       "model": "draconicascension:block/deco/light/wyvern/deltahedron_off"
     },
-    "facing=down,powered=false,shape=30": {
+    "facing=up,mode=with_signal,powered=true,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron_off"
+    },
+    "facing=down,mode=always_on,shape=30": {
       "model": "draconicascension:block/deco/light/wyvern/deltahedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=30": {
+    "facing=down,mode=with_signal,powered=false,shape=30": {
       "model": "draconicascension:block/deco/light/wyvern/deltahedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=30": {
+    "facing=down,mode=with_signal,powered=true,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=30": {
       "model": "draconicascension:block/deco/light/wyvern/deltahedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=30": {
+    "facing=north,mode=with_signal,powered=false,shape=30": {
       "model": "draconicascension:block/deco/light/wyvern/deltahedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=30": {
+    "facing=north,mode=with_signal,powered=true,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=30": {
       "model": "draconicascension:block/deco/light/wyvern/deltahedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=30": {
+    "facing=south,mode=with_signal,powered=false,shape=30": {
       "model": "draconicascension:block/deco/light/wyvern/deltahedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=30": {
+    "facing=south,mode=with_signal,powered=true,shape=30": {
       "model": "draconicascension:block/deco/light/wyvern/deltahedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=30": {
+    "facing=south,mode=without_signal,powered=false,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=30": {
       "model": "draconicascension:block/deco/light/wyvern/deltahedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=30": {
+    "facing=west,mode=always_on,shape=30": {
       "model": "draconicascension:block/deco/light/wyvern/deltahedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=30": {
+    "facing=west,mode=with_signal,powered=false,shape=30": {
       "model": "draconicascension:block/deco/light/wyvern/deltahedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=31": {
+    "facing=west,mode=with_signal,powered=true,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=30": {
+      "model": "draconicascension:block/deco/light/wyvern/deltahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=31": {
       "model": "draconicascension:block/deco/light/wyvern/hextetrahedron"
     },
-    "facing=up,powered=true,shape=31": {
+    "facing=up,mode=with_signal,powered=false,shape=31": {
       "model": "draconicascension:block/deco/light/wyvern/hextetrahedron_off"
     },
-    "facing=down,powered=false,shape=31": {
+    "facing=up,mode=with_signal,powered=true,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron_off"
+    },
+    "facing=down,mode=always_on,shape=31": {
       "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=31": {
+    "facing=down,mode=with_signal,powered=false,shape=31": {
       "model": "draconicascension:block/deco/light/wyvern/hextetrahedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=31": {
+    "facing=down,mode=with_signal,powered=true,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=31": {
       "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=31": {
+    "facing=north,mode=with_signal,powered=false,shape=31": {
       "model": "draconicascension:block/deco/light/wyvern/hextetrahedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=31": {
+    "facing=north,mode=with_signal,powered=true,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=31": {
       "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=31": {
+    "facing=south,mode=with_signal,powered=false,shape=31": {
       "model": "draconicascension:block/deco/light/wyvern/hextetrahedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=31": {
+    "facing=south,mode=with_signal,powered=true,shape=31": {
       "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=31": {
+    "facing=south,mode=without_signal,powered=false,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=31": {
       "model": "draconicascension:block/deco/light/wyvern/hextetrahedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=31": {
+    "facing=west,mode=always_on,shape=31": {
       "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=31": {
+    "facing=west,mode=with_signal,powered=false,shape=31": {
       "model": "draconicascension:block/deco/light/wyvern/hextetrahedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=32": {
+    "facing=west,mode=with_signal,powered=true,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=31": {
+      "model": "draconicascension:block/deco/light/wyvern/hextetrahedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=32": {
       "model": "draconicascension:block/deco/light/wyvern/gyroid"
     },
-    "facing=up,powered=true,shape=32": {
+    "facing=up,mode=with_signal,powered=false,shape=32": {
       "model": "draconicascension:block/deco/light/wyvern/gyroid_off"
     },
-    "facing=down,powered=false,shape=32": {
+    "facing=up,mode=with_signal,powered=true,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid_off"
+    },
+    "facing=down,mode=always_on,shape=32": {
       "model": "draconicascension:block/deco/light/wyvern/gyroid",
       "x": 180
     },
-    "facing=down,powered=true,shape=32": {
+    "facing=down,mode=with_signal,powered=false,shape=32": {
       "model": "draconicascension:block/deco/light/wyvern/gyroid_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=32": {
+    "facing=down,mode=with_signal,powered=true,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=32": {
       "model": "draconicascension:block/deco/light/wyvern/gyroid",
       "x": 90
     },
-    "facing=north,powered=true,shape=32": {
+    "facing=north,mode=with_signal,powered=false,shape=32": {
       "model": "draconicascension:block/deco/light/wyvern/gyroid_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=32": {
+    "facing=north,mode=with_signal,powered=true,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=32": {
       "model": "draconicascension:block/deco/light/wyvern/gyroid",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=32": {
+    "facing=south,mode=with_signal,powered=false,shape=32": {
       "model": "draconicascension:block/deco/light/wyvern/gyroid_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=32": {
+    "facing=south,mode=with_signal,powered=true,shape=32": {
       "model": "draconicascension:block/deco/light/wyvern/gyroid",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=32": {
+    "facing=south,mode=without_signal,powered=false,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=32": {
       "model": "draconicascension:block/deco/light/wyvern/gyroid_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=32": {
+    "facing=west,mode=always_on,shape=32": {
       "model": "draconicascension:block/deco/light/wyvern/gyroid",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=32": {
+    "facing=west,mode=with_signal,powered=false,shape=32": {
       "model": "draconicascension:block/deco/light/wyvern/gyroid_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=33": {
+    "facing=west,mode=with_signal,powered=true,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=32": {
+      "model": "draconicascension:block/deco/light/wyvern/gyroid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=33": {
       "model": "draconicascension:block/deco/light/wyvern/pyritohedron"
     },
-    "facing=up,powered=true,shape=33": {
+    "facing=up,mode=with_signal,powered=false,shape=33": {
       "model": "draconicascension:block/deco/light/wyvern/pyritohedron_off"
     },
-    "facing=down,powered=false,shape=33": {
+    "facing=up,mode=with_signal,powered=true,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron_off"
+    },
+    "facing=down,mode=always_on,shape=33": {
       "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
       "x": 180
     },
-    "facing=down,powered=true,shape=33": {
+    "facing=down,mode=with_signal,powered=false,shape=33": {
       "model": "draconicascension:block/deco/light/wyvern/pyritohedron_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=33": {
+    "facing=down,mode=with_signal,powered=true,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=33": {
       "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
       "x": 90
     },
-    "facing=north,powered=true,shape=33": {
+    "facing=north,mode=with_signal,powered=false,shape=33": {
       "model": "draconicascension:block/deco/light/wyvern/pyritohedron_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=33": {
+    "facing=north,mode=with_signal,powered=true,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=33": {
       "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=33": {
+    "facing=south,mode=with_signal,powered=false,shape=33": {
       "model": "draconicascension:block/deco/light/wyvern/pyritohedron_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=33": {
+    "facing=south,mode=with_signal,powered=true,shape=33": {
       "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=33": {
+    "facing=south,mode=without_signal,powered=false,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=33": {
       "model": "draconicascension:block/deco/light/wyvern/pyritohedron_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=33": {
+    "facing=west,mode=always_on,shape=33": {
       "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=33": {
+    "facing=west,mode=with_signal,powered=false,shape=33": {
       "model": "draconicascension:block/deco/light/wyvern/pyritohedron_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=34": {
+    "facing=west,mode=with_signal,powered=true,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=33": {
+      "model": "draconicascension:block/deco/light/wyvern/pyritohedron_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=34": {
       "model": "draconicascension:block/deco/light/wyvern/diploid"
     },
-    "facing=up,powered=true,shape=34": {
+    "facing=up,mode=with_signal,powered=false,shape=34": {
       "model": "draconicascension:block/deco/light/wyvern/diploid_off"
     },
-    "facing=down,powered=false,shape=34": {
+    "facing=up,mode=with_signal,powered=true,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid_off"
+    },
+    "facing=down,mode=always_on,shape=34": {
       "model": "draconicascension:block/deco/light/wyvern/diploid",
       "x": 180
     },
-    "facing=down,powered=true,shape=34": {
+    "facing=down,mode=with_signal,powered=false,shape=34": {
       "model": "draconicascension:block/deco/light/wyvern/diploid_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=34": {
+    "facing=down,mode=with_signal,powered=true,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=34": {
       "model": "draconicascension:block/deco/light/wyvern/diploid",
       "x": 90
     },
-    "facing=north,powered=true,shape=34": {
+    "facing=north,mode=with_signal,powered=false,shape=34": {
       "model": "draconicascension:block/deco/light/wyvern/diploid_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=34": {
+    "facing=north,mode=with_signal,powered=true,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=34": {
       "model": "draconicascension:block/deco/light/wyvern/diploid",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=34": {
+    "facing=south,mode=with_signal,powered=false,shape=34": {
       "model": "draconicascension:block/deco/light/wyvern/diploid_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=34": {
+    "facing=south,mode=with_signal,powered=true,shape=34": {
       "model": "draconicascension:block/deco/light/wyvern/diploid",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=34": {
+    "facing=south,mode=without_signal,powered=false,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=34": {
       "model": "draconicascension:block/deco/light/wyvern/diploid_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=34": {
+    "facing=west,mode=always_on,shape=34": {
       "model": "draconicascension:block/deco/light/wyvern/diploid",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=34": {
+    "facing=west,mode=with_signal,powered=false,shape=34": {
       "model": "draconicascension:block/deco/light/wyvern/diploid_off",
       "x": 90,
       "y": 270
     },
-    "facing=up,powered=false,shape=35": {
+    "facing=west,mode=with_signal,powered=true,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=34": {
+      "model": "draconicascension:block/deco/light/wyvern/diploid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,mode=always_on,shape=35": {
       "model": "draconicascension:block/deco/light/wyvern/tetartoid"
     },
-    "facing=up,powered=true,shape=35": {
+    "facing=up,mode=with_signal,powered=false,shape=35": {
       "model": "draconicascension:block/deco/light/wyvern/tetartoid_off"
     },
-    "facing=down,powered=false,shape=35": {
+    "facing=up,mode=with_signal,powered=true,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid"
+    },
+    "facing=up,mode=without_signal,powered=false,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid"
+    },
+    "facing=up,mode=without_signal,powered=true,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid_off"
+    },
+    "facing=down,mode=always_on,shape=35": {
       "model": "draconicascension:block/deco/light/wyvern/tetartoid",
       "x": 180
     },
-    "facing=down,powered=true,shape=35": {
+    "facing=down,mode=with_signal,powered=false,shape=35": {
       "model": "draconicascension:block/deco/light/wyvern/tetartoid_off",
       "x": 180
     },
-    "facing=north,powered=false,shape=35": {
+    "facing=down,mode=with_signal,powered=true,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=false,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid",
+      "x": 180
+    },
+    "facing=down,mode=without_signal,powered=true,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid_off",
+      "x": 180
+    },
+    "facing=north,mode=always_on,shape=35": {
       "model": "draconicascension:block/deco/light/wyvern/tetartoid",
       "x": 90
     },
-    "facing=north,powered=true,shape=35": {
+    "facing=north,mode=with_signal,powered=false,shape=35": {
       "model": "draconicascension:block/deco/light/wyvern/tetartoid_off",
       "x": 90
     },
-    "facing=south,powered=false,shape=35": {
+    "facing=north,mode=with_signal,powered=true,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=false,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid",
+      "x": 90
+    },
+    "facing=north,mode=without_signal,powered=true,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid_off",
+      "x": 90
+    },
+    "facing=south,mode=always_on,shape=35": {
       "model": "draconicascension:block/deco/light/wyvern/tetartoid",
       "x": 90,
       "y": 180
     },
-    "facing=south,powered=true,shape=35": {
+    "facing=south,mode=with_signal,powered=false,shape=35": {
       "model": "draconicascension:block/deco/light/wyvern/tetartoid_off",
       "x": 90,
       "y": 180
     },
-    "facing=east,powered=false,shape=35": {
+    "facing=south,mode=with_signal,powered=true,shape=35": {
       "model": "draconicascension:block/deco/light/wyvern/tetartoid",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=east,powered=true,shape=35": {
+    "facing=south,mode=without_signal,powered=false,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,mode=without_signal,powered=true,shape=35": {
       "model": "draconicascension:block/deco/light/wyvern/tetartoid_off",
       "x": 90,
-      "y": 90
+      "y": 180
     },
-    "facing=west,powered=false,shape=35": {
+    "facing=west,mode=always_on,shape=35": {
       "model": "draconicascension:block/deco/light/wyvern/tetartoid",
       "x": 90,
       "y": 270
     },
-    "facing=west,powered=true,shape=35": {
+    "facing=west,mode=with_signal,powered=false,shape=35": {
       "model": "draconicascension:block/deco/light/wyvern/tetartoid_off",
       "x": 90,
       "y": 270
+    },
+    "facing=west,mode=with_signal,powered=true,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=false,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,mode=without_signal,powered=true,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,mode=always_on,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=false,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=with_signal,powered=true,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=false,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,mode=without_signal,powered=true,shape=35": {
+      "model": "draconicascension:block/deco/light/wyvern/tetartoid_off",
+      "x": 90,
+      "y": 90
     }
   }
 }

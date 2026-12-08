@@ -14,6 +14,25 @@
               "properties": [
                 "shape"
               ]
+            },
+            {
+              "function": "minecraft:copy_state",
+              "block": "draconicascension:chaotic_crystal_light",
+              "properties": [
+                "mode"
+              ],
+              "conditions": [
+                {
+                  "condition": "minecraft:inverted",
+                  "term": {
+                    "condition": "minecraft:block_state_property",
+                    "block": "draconicascension:chaotic_crystal_light",
+                    "properties": {
+                      "mode": "without_signal"
+                    }
+                  }
+                }
+              ]
             }
           ]
         }

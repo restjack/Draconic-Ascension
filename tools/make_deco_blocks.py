@@ -372,7 +372,7 @@ def trim(t):
 
 
 # ---------------------------------------------------------------- crystal light shapes (round 3, 2026-12-06)
-# One crystal light per tier (and its inverted twin) with a `shape` block state property: 8 designs (A-H, from
+# One crystal light per tier (and its hidden old inverted twin, #129) with a `shape` block state property: 8 designs (A-H, from
 # docs/mockups/deco-lights-v2.html) and the 28 crystal forms (docs/mockups/deco-light-forms.html). The owner picked
 # "build them all", sneak + use to pick a shape; cube is the default. Keys must match deco/LightShapes.java.
 def light_shapes():
@@ -434,13 +434,15 @@ def light(t):
         for state in ("", "_off"):
             children[key + state] = model(f"light/{t}/{key}{state}", dict(tex[state]), parent=f"{MOD}:{TEX}light/{key}{state}")
 
-    def states(inverted):
+    def states():
+        # #129: lit or dark by the redstone mode and the signal (powered), see LightMode
         variants = {}
         for n, (key, _name, _make) in enumerate(SHAPES):
             for facing, rot in FACING_ROT.items():
-                for powered in ("false", "true"):
-                    dark = (powered == "true") != inverted
-                    variants[f"facing={facing},powered={powered},shape={n}"] = {"model": children[key + ("_off" if dark else "")], **rot}
+                lit = {"model": children[key], **rot}
+                off = {"model": children[key + "_off"], **rot}
+                for k, m in mode_states(f"facing={facing}", lit, off, "powered").items():
+                    variants[k + f",shape={n}"] = m
         return {"variants": variants}
 
     def item_def(id_, dark):
@@ -450,18 +452,19 @@ def light(t):
             "type": "minecraft:select", "property": "minecraft:block_state", "block_state_property": "shape", "cases": cases,
             "fallback": {"type": "minecraft:model", "model": children[DEFAULT_SHAPE + ("_off" if dark else "")]}}})
 
-    blockstate(i, states(False))
+    blockstate(i, states())
     item_def(i, False)
     shape_loot(i)
+    mode_loot(i, "without_signal")
     tag("block", "mineable/pickaxe", i)
     if rainbow:  # one light of each tier makes four rainbow ones
         shapeless(i, [f"{MOD}:{ids(x)['light']}" for x in TIERS], i, 4)
     else:
         shaped(i, [" A ", "AMA", " S "], {"A": "minecraft:amethyst_shard", "M": MATERIAL[t], "S": f"{MOD}:{ids(t)['polished_slab']}"}, i, 4)
-    # the inverted light: same models, dark until it gets a signal; its item shows the dark look (as placed, no signal)
+    # the old inverted light (#129): a hidden block of the same class, With signal; its item keeps the dark look
     v = (RAINBOW_IDS if rainbow else ids(t))["inv_light"]
-    blockstate(v, states(True))
-    inverted(v, None, i)
+    blockstate(v, states())
+    hidden(v, None)
     item_def(v, True)
     shape_loot(v)
 
@@ -495,14 +498,39 @@ def shape_loot(id_):
     write_json(path, data)
 
 
-def inverted(v, item_model, plain):
-    """Files of an inverted block: item (unless None: written by the caller), loot, tag, and recipes both ways."""
+def hidden(v, item_model):
+    """Files of an old inverted block, hidden since #129: item (unless None: written by the caller), loot, tag. No recipe."""
     if item_model:
         item(v, item_model)
     loot(v)
     tag("block", "mineable/pickaxe", v)
-    shapeless(v, [f"{MOD}:{plain}", "minecraft:redstone_torch"], v)
-    shapeless(f"{plain}_from_{v}", [f"{MOD}:{v}"], plain)
+
+
+MODES = ("always_on", "with_signal", "without_signal")  # LightMode / RedstoneControl.LIGHT
+
+
+def mode_states(keys, lit, off, signal):
+    """#129: blockstate variants for every redstone mode; `keys` are the other properties, `signal` the "gets a signal" one."""
+    out = {}
+    pre = keys + "," if keys else ""
+    out[f"{pre}mode=always_on"] = lit
+    for m in ("with_signal", "without_signal"):
+        for s in ("false", "true"):
+            out[f"{pre}mode={m},{signal}={s}"] = lit if (s == "true") == (m == "with_signal") else off
+    return out
+
+
+def mode_loot(id_, default):
+    """#129: the dropped item keeps a redstone mode that is not the block's default (so plain ones still stack)."""
+    path = os.path.join(D, MOD, "loot_table", "blocks", id_ + ".json")
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    entry = data["pools"][0]["entries"][0]
+    entry["functions"] = entry.get("functions", []) + [{
+        "function": "minecraft:copy_state", "block": f"{MOD}:{id_}", "properties": ["mode"],
+        "conditions": [{"condition": "minecraft:inverted", "term": {
+            "condition": "minecraft:block_state_property", "block": f"{MOD}:{id_}", "properties": {"mode": default}}}]}]
+    write_json(path, data)
 
 
 # crystal texture: a column band per face width (1-4 px), so every face of a shard reads as one facet with a light
@@ -543,15 +571,17 @@ def lamp(t):
     lit = model(i + "_on", {"base": base, "glow": glow, "particle": base},
                 [el((0, 0, 0), (16, 16, 16), "#base", cull=True), el((0, 0, 0), (16, 16, 16), "#glow", emit=15, cull=True)])
     unlit = model(i, {"all": off}, parent="minecraft:block/cube_all")
-    blockstate(i, {"variants": {"lit=false": {"model": unlit}, "lit=true": {"model": lit}}})
+    states = {"variants": mode_states("", {"model": lit}, {"model": unlit}, "lit")}  # LIT still means "gets a signal"
+    blockstate(i, states)
     item(i, unlit)  # placed with no signal it is off
     loot(i)
+    mode_loot(i, "with_signal")
     tag("block", "mineable/pickaxe", i)
     shapeless(i, ["minecraft:redstone_lamp", MATERIAL[t]], i)
-    # the inverted lamp: lit while it gets no signal (LIT still means "powered", so the models swap)
+    # the old inverted lamp (#129): a hidden block of the same class, Without signal; its item keeps the lit look
     v = ids(t)["inv_lamp"]
-    blockstate(v, {"variants": {"lit=false": {"model": lit}, "lit=true": {"model": unlit}}})
-    inverted(v, lit, i)  # placed with no signal it is on
+    blockstate(v, states)
+    hidden(v, lit)
 
 
 def lantern(t):
@@ -567,19 +597,23 @@ def lantern(t):
     gr = save_png(M.noise(M.GRAPH, "gr"), "graphite_dark")
     chain = save_png(M.chain_tex(), "chain")
 
-    def els(dy):
-        return [el((5, dy, 5), (11, dy + 2, 11), "#metal", oy=-dy), el((6, dy + 2, 6), (10, dy + 10, 10), "#glass", emit=15, oy=-dy),
-                el((5, dy + 10, 5), (11, dy + 12, 11), "#metal", oy=-dy), el((7, dy + 12, 7), (9, dy + 14, 9), "#gem", emit=15, oy=-dy)]
+    def els(dy, emit=15):
+        return [el((5, dy, 5), (11, dy + 2, 11), "#metal", oy=-dy), el((6, dy + 2, 6), (10, dy + 10, 10), "#glass", emit=emit, oy=-dy),
+                el((5, dy + 10, 5), (11, dy + 12, 11), "#metal", oy=-dy), el((7, dy + 12, 7), (9, dy + 14, 9), "#gem", emit=emit, oy=-dy)]
     texs = {"metal": gr, "glass": col, "gem": g, "chain": chain, "particle": gr}
+    chain_el = [el((7.5, 15, 7.5), (8.5, 16, 8.5), "#chain")]
     standing = model(i, texs, els(0))
-    hanging = model(i + "_hanging", texs, els(1) + [el((7.5, 15, 7.5), (8.5, 16, 8.5), "#chain")])
+    hanging = model(i + "_hanging", texs, els(1) + chain_el)
+    # #129: dark while its redstone mode says off: the same model, nothing emits light
+    standing_off = model(i + "_off", texs, els(0, None))
+    hanging_off = model(i + "_hanging_off", texs, els(1, None) + chain_el)
     variants = {}
-    for h, m in (("false", standing), ("true", hanging)):
-        for w in ("false", "true"):
-            variants[f"hanging={h},waterlogged={w}"] = {"model": m}
+    for h, m, off in (("false", standing, standing_off), ("true", hanging, hanging_off)):
+        variants.update(mode_states(f"hanging={h}", {"model": m}, {"model": off}, "powered"))
     blockstate(i, {"variants": variants})
     item(i, standing)
     loot(i)
+    mode_loot(i, "always_on")
     tag("block", "mineable/pickaxe", i)
     shapeless(i, ["minecraft:lantern", "minecraft:amethyst_shard", MATERIAL[t]], i)
 
@@ -712,17 +746,20 @@ def write_lang():
             lang[f"block.{MOD}.{id_}"] = names(t)[fam]
     lang[f"block.{MOD}.{RAINBOW_IDS['light']}"] = "Rainbow Crystal Light"
     lang[f"block.{MOD}.{RAINBOW_IDS['inv_light']}"] = "Inverted Rainbow Crystal Light"
-    lang[f"tooltip.{MOD}.deco.light"] = "Glows like a torch. A redstone signal turns it off."
-    lang[f"tooltip.{MOD}.deco.lamp"] = "Lights up with a redstone signal."
-    lang[f"tooltip.{MOD}.deco.inv_light"] = "Dark until it gets a redstone signal, then glows like a torch."
+    lang[f"tooltip.{MOD}.deco.light"] = "Glows like a torch. Place it on floors, walls or ceilings."
+    lang[f"tooltip.{MOD}.deco.lamp"] = "Light 15, like a Redstone Lamp."
+    lang[f"tooltip.{MOD}.deco.inv_light"] = "Old item: places a Crystal Light."
     lang[f"tooltip.{MOD}.deco.shape"] = "Shape: %s"
-    lang[f"tooltip.{MOD}.deco.shape_hint"] = "Sneak + use to pick one of 36 shapes."
+    lang[f"tooltip.{MOD}.deco.light.sneak"] = "pick a shape and redstone mode"
+    lang[f"tooltip.{MOD}.deco.mode.sneak"] = "next redstone mode (empty hand)"
+    lang[f"config.jade.plugin_{MOD}.light_mode"] = "Light redstone mode"
+    lang[f"screen.{MOD}.light_shape.mode.info"] = "What a redstone signal does to this light."
     lang[f"config.jade.plugin_{MOD}.light_shape"] = "Crystal light shape"
     lang[f"screen.{MOD}.light_shape"] = "Crystal Light Shape"
     lang[f"screen.{MOD}.light_shape.hint"] = "Click a shape. Sneak + use a placed light with an empty hand to change it."
     for key, label, _make in SHAPES:
         lang[f"shape.{MOD}.light.{key}"] = label.split(": ", 1)[1] if ": " in label else label.split(". ", 1)[1]
-    lang[f"tooltip.{MOD}.deco.inv_lamp"] = "Lit until it gets a redstone signal, which turns it off."
+    lang[f"tooltip.{MOD}.deco.inv_lamp"] = "Old item: places a Rift Lamp."
     lang[f"tooltip.{MOD}.deco.trim"] = "Place on floors, walls or ceilings. Joins up with the trim next to it."
     lang[f"tooltip.{MOD}.deco.pedestal"] = "Use with an item to show it. Use with an empty hand to take it back."
     # JEI Information pages, one per family (compat/JeiInfo.family: the building set shares "deco_stone")
@@ -733,11 +770,9 @@ def write_lang():
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one.",
         "rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6.",
         "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up. You can walk through it.",
-        "crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. A redstone signal turns it off. 36 shapes: sneak + use it in your hand to pick one, or sneak + use a placed light with an empty hand to change it.",
-        "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal.",
-        "inverted_crystal_light": "A Crystal Light the other way round: dark until it gets a redstone signal, then light 14. Same 36 shapes. Craft a Crystal Light with a Redstone Torch; craft it alone to turn it back.",
-        "inverted_rift_lamp": "A Rift Lamp the other way round: light 15 until it gets a redstone signal. Craft a Rift Lamp with a Redstone Torch; craft it alone to turn it back.",
-        "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one.",
+        "crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. 36 shapes and a redstone mode: sneak + use it in your hand, or sneak + use a placed light with an empty hand. The mode starts as Without signal (a signal turns it off); With signal and Always on are the others.",
+        "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal. Sneak + use with an empty hand to change the redstone mode: With signal (at first), Without signal or Always on.",
+        "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one. Sneak + use with an empty hand to change the redstone mode: Always on (at first), With signal or Without signal.",
         "trophy_pedestal": "Shows one item floating over it. Use it with an item to put the item on, with an empty hand to take it back. A comparator reads 15 while it holds something.",
     }
     for fam, text in info.items():
