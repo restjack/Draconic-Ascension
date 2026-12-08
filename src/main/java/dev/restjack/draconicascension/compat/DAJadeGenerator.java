@@ -67,12 +67,11 @@ final class DAJadeGenerator {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_gen");
             if (t.isEmpty()) return;
-            long e = t.getLongOr("e", 0), m = Math.max(1, t.getLongOr("m", 1));
-            tooltip.add(Component.literal(NumberFormat.shortNum(e) + " / " + NumberFormat.shortNum(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
             int mode = GeneratorLogic.clamp(t.getIntOr("mode", GeneratorLogic.NORMAL), 0, 4);
             tooltip.add(Component.translatable("jade.draconicascension.compact_generator.rate", NumberFormat.shortNum(t.getLongOr("r", 0)),
                     Component.translatable("screen.draconicascension.compact_generator.mode." + GeneratorLogic.MODE_KEYS[mode])).withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable("jade.draconicascension.compact_generator.fuel", GeneratorLogic.duration(t.getLongOr("left", 0))).withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("screen.draconicascension.compact_generator.fuel_left", NumberFormat.duration(t.getLongOr("left", 0))).withStyle(ChatFormatting.GRAY));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
             if (t.contains("mb")) {

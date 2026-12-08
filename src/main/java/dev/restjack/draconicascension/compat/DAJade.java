@@ -93,18 +93,21 @@ public class DAJade implements IWailaPlugin {
             var ops = accessor.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
             Component status = f.get("status") == null ? Component.empty()
                     : ComponentSerialization.CODEC.parse(ops, f.get("status")).result().orElse(Component.empty());
-            for (String line : status.getString().split("\n")) if (!line.isBlank()) tooltip.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.literal(NumberFormat.shortNum(f.getLongOr("stored", 0)) + " / " + NumberFormat.shortNum(f.getLongOr("max", 0)) + " " + NumberFormat.OP).withStyle(ChatFormatting.GOLD));
+            for (String line : status.getString().split("\n")) if (!line.isBlank()) tooltip.add(Component.literal(line).withStyle(ChatFormatting.GRAY)); // already translated
+            tooltip.add(JadeLines.stored(f.getLongOr("stored", 0), f.getLongOr("max", 0)).withStyle(ChatFormatting.GOLD));
             int tier = f.getIntOr("tier", 0);
-            tooltip.add(Component.literal("Speed " + TileFusionConductor.speed(tier) + "x, energy " + TileFusionConductor.trim(TileFusionConductor.energyFactor(tier)) + "x"
-                    + (f.getBooleanOr("power", true) ? "" : " (power injectors off)")).withStyle(ChatFormatting.DARK_PURPLE));
+            // the screen's speed line (capacitor tooltip)
+            tooltip.add(Component.translatable("gui.draconicevolution.fusion_conductor.speed", TileFusionConductor.speed(tier),
+                    TileFusionConductor.trim(TileFusionConductor.energyFactor(tier))).withStyle(ChatFormatting.DARK_PURPLE));
+            if (!f.getBooleanOr("power", true))
+                tooltip.add(Component.translatable("jade.draconicascension.fusion_conductor.injectors_off").withStyle(ChatFormatting.DARK_PURPLE));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.CONDUCTOR.mode(f.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
-            if (f.contains("lock")) tooltip.add(Component.literal("Locked: ").append(BuiltInRegistries.ITEM.getValue(
+            if (f.contains("lock")) tooltip.add(Component.translatable("jade.draconicascension.fusion_conductor.lock", BuiltInRegistries.ITEM.getValue(
                     Identifier.parse(f.getStringOr("lock", "minecraft:air"))).getDefaultInstance().getHoverName()).withStyle(ChatFormatting.LIGHT_PURPLE));
             if (accessor.showDetails()) {
-                tooltip.add(Component.literal("Crafts: " + f.getLongOr("crafts", 0)).withStyle(ChatFormatting.DARK_GRAY));
-                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(Component.literal("Owner: " + f.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
+                tooltip.add(Component.translatable("jade.draconicascension.fusion_conductor.crafts", NumberFormat.shortNum(f.getLongOr("crafts", 0))).withStyle(ChatFormatting.DARK_GRAY));
+                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(JadeLines.owner(f.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 

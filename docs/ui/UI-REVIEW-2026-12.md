@@ -52,7 +52,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Break-time table | #142 | `BreakTimes` (plain Java) | crystals 3 / 5 / 8 / 12, machines 5 / 8 / 12 / 20 |
 | Channel screen | #93, #85 | | Rift channels only; joined marker; channel logs off screens, server log behind a switch (off by default, on for Celestial) |
 | Tooltips, cut-off names, colour-only status | #104, #103, #102 | `KeyHints` (key hint lines, #104), `Texts` (trim with "...", #103) | |
-| Jade wording | #105 | | same words as the screens |
+| Jade wording | #105 | `compat.JadeLines` (stored, flow, owner lines) | same words as the screens; screen lang keys reused; `JadeWordsTest`; STYLE-GUIDE section 3, "Jade" |
 | Settings on broken blocks | #106 | `SavedSettings` (plain Java) | all blocks keep settings on the item; one "Saved settings: ..." tooltip line; list in STYLE-GUIDE section 3 |
 | Capacitor slot labels | #112, #114, #124 | | **Battery** when drained, **Upgrade** when it multiplies |
 | Window panel for plain vanilla screens, 320x240 rule | #144 | `Panel` | Brandon's Core screens keep their own background |

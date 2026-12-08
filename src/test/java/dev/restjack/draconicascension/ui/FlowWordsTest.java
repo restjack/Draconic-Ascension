@@ -47,11 +47,11 @@ class FlowWordsTest {
         assertTrue(bad.isEmpty(), "a rate (OP/t) says In / Out, not sent / received: " + bad);
     }
 
-    /** The Rift lines named in the issue, so a later edit can't bring the old pair back under another word. */
+    /** The Rift lines named in the issue, so a later edit can't bring the old pair back under another word. Jade shows the
+     *  same screen line since #105 ({@code JadeWordsTest}). */
     @Test
     void riftFlowLines() throws IOException {
         JsonObject l = lang();
-        assertEquals("Channel: in %s · out %s OP/t", l.get("jade.draconicascension.rift.flow").getAsString());
         assertEquals("Channel: in %s · out %s", l.get("screen.draconicascension.rift.flow.channel").getAsString());
         assertEquals("In", l.get("screen.draconicascension.rift.ncol.in").getAsString());
         assertEquals("Out", l.get("screen.draconicascension.rift.ncol.out").getAsString());

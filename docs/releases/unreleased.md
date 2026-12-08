@@ -6,6 +6,9 @@ following TEMPLATE.md, and delete this file.
 
 - **Guide is GuideME only (#82):** Draconic Ascension's guide pages now ship for GuideME only; the Patchouli copies
   are gone. The "?" button on Rift screens opens the GuideME page, or says in chat that GuideME is not installed.
+- **Jade says what the screens say (#105):** every Draconic Ascension Jade line uses the screen's words and short
+  numbers: "Stored: 1.23M / 4M OP (31%)", "In · Out" for flow, "Redstone: With signal" (now also on Rift Crystals and
+  Rift devices), the Rift screen's flow, surge and Void limit lines, and times like "5 min".
 
 ## Removed / changed
 

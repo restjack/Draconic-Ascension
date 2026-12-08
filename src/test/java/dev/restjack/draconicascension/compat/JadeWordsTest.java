@@ -1,0 +1,204 @@
+package dev.restjack.draconicascension.compat;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * #105: Jade says what the screens say (STYLE-GUIDE.md section 3). Jade lines use the word list, the shared number
+ * format and the shared lines (stored, flow, owner, redstone), and reuse a screen's lang key instead of a Jade-only copy.
+ */
+class JadeWordsTest {
+    private static final Path SRC = Path.of("src/main/java/dev/restjack/draconicascension");
+    private static final Path LANG = Path.of("src/main/resources/assets/draconicascension/lang/en_us.json");
+
+    /** Stop-using words from the word list, with what replaces them. */
+    private static final Map<Pattern, String> STOP = new LinkedHashMap<>();
+
+    static {
+        STOP.put(Pattern.compile("(?i)\\b(got|recv)\\b"), "Received / In / Out (#92)");
+        STOP.put(Pattern.compile("(?i)\\b(ping|pinging|highlight|highlighted)\\b"), "Locate (#91)");
+        STOP.put(Pattern.compile("(?i)\\b(ignore|ignored)\\b"), "Always on (#98)");
+        STOP.put(Pattern.compile("(?i)\\bno signal\\b|\\bwith a signal\\b|\\bwithout a signal\\b|\\b(when|while) (not )?powered\\b"),
+                "With signal / Without signal (#98)");
+        STOP.put(Pattern.compile("\\bRS:"), "Redstone: (#98)");
+        STOP.put(Pattern.compile("(?i)\\bprivate\\b"), "Personal");
+        STOP.put(Pattern.compile("\\bOP/s\\b|\\bRF\\b|\\bFE\\b"), "OP and OP/t (#99)");
+        STOP.put(Pattern.compile("(?i)\\bcapacitor\\b"), "Battery / Upgrade");
+    }
+
+    /**
+     * Old shown names, each with the lang key of the block that still carries it. Jade may say the old name only while
+     * that block does (renames land in their own issue: #113, #119, #124); once the block is renamed, so is Jade.
+     */
+    private static final Map<String, String> OLD_NAMES = Map.of(
+            "Crystal Catalyst", "block.draconicascension.crystal_catalyst",
+            "Chaos Feeder", "block.draconicascension.chaos_feeder",
+            "Rift Terminal", "block.draconicascension.rift_terminal",
+            "Rift Tablet", "item.draconicascension.drake_rift_tablet",
+            "Advanced Dislocator Pedestal", "block.draconicascension.drake_dislocator_pedestal");
+
+    private static JsonObject lang;
+    /** Every DA source file with Jade lines, by path, comments taken out. */
+    private static final Map<Path, String> JADE = new LinkedHashMap<>();
+
+    @BeforeAll
+    static void load() throws IOException {
+        lang = JsonParser.parseString(Files.readString(LANG, StandardCharsets.UTF_8)).getAsJsonObject();
+        try (Stream<Path> files = Files.walk(SRC)) {
+            for (Path p : files.filter(f -> f.toString().endsWith(".java")).sorted().toList()) {
+                String text = Files.readString(p);
+                if (text.contains("snownee.jade.api") || p.getFileName().toString().equals("JadeLines.java")) JADE.put(p, code(text));
+            }
+        }
+        assertTrue(JADE.size() >= 14, "found only " + JADE.size() + " Jade files");
+    }
+
+    /** {@code text} without comments, so a comment may quote old words. */
+    private static String code(String text) {
+        return text.replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("(?m)//.*$", "");
+    }
+
+    /** The lang lines Jade shows: its own keys, its config names and the shared lines it uses. */
+    private static boolean jadeKey(String key) {
+        return key.startsWith("jade.") || key.startsWith("config.jade.") || key.equals(JadeLines.STORED) || key.equals(JadeLines.FLOW)
+                || key.equals(JadeLines.OWNER);
+    }
+
+    @Test
+    void jadeLinesUseTheWordList() {
+        List<String> bad = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> e : lang.entrySet()) {
+            if (!jadeKey(e.getKey())) continue;
+            String v = e.getValue().getAsString();
+            STOP.forEach((p, use) -> {
+                if (p.matcher(v).find()) bad.add(e.getKey() + " = " + v + "  (use " + use + ")");
+            });
+            OLD_NAMES.forEach((name, blockKey) -> {
+                if (v.contains(name) && !lang.get(blockKey).getAsString().contains(name))
+                    bad.add(e.getKey() + " = " + v + "  (the block is no longer called " + name + ")");
+            });
+        }
+        assertTrue(bad.isEmpty(), "Jade lines with stop-using words (STYLE-GUIDE.md section 3):\n" + String.join("\n", bad));
+    }
+
+    /** A Jade-only copy of a shared line or of the same block's screen line: use that key instead. */
+    @Test
+    void noJadeCopiesOfScreenOrSharedLines() {
+        List<String> bad = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> e : lang.entrySet()) {
+            String k = e.getKey();
+            if (!k.startsWith("jade.draconicascension.")) continue;
+            String v = e.getValue().getAsString();
+            String block = k.split("\\.")[2];
+            if (v.startsWith("Redstone:")) bad.add(k + " = " + v + "  (use RedstoneButton.jadeLine or RedstoneControl.LINE)");
+            for (Map.Entry<String, JsonElement> o : lang.entrySet()) {
+                String ok = o.getKey();
+                boolean shared = ok.startsWith("ui.draconicascension.");
+                boolean screen = ok.startsWith("screen.draconicascension." + block + ".");
+                if ((shared || screen) && o.getValue().getAsString().equals(v)) bad.add(k + " = " + v + "  (same as " + ok + ")");
+            }
+        }
+        assertTrue(bad.isEmpty(), "Jade-only copies; reuse the other key:\n" + String.join("\n", bad));
+    }
+
+    /** Numbers through NumberFormat's short form and the shared lines; no hand-written English or units in code. */
+    @Test
+    void jadeCodeUsesTheSharedFormat() {
+        Map<Pattern, String> rules = new LinkedHashMap<>();
+        rules.put(Pattern.compile("Component\\.literal\\(\"[^\"]*[A-Za-z]"), "hand-written English: use a lang key");
+        rules.put(Pattern.compile("NumberFormat\\.full\\("), "Jade shows short numbers (NumberFormat.shortNum)");
+        rules.put(Pattern.compile("String\\.format\\(|Math\\.round\\(100"), "use NumberFormat (percent, shortNum)");
+        rules.put(Pattern.compile("(?<!NumberFormat)\\.duration\\(|formatLeft\\("), "use NumberFormat.duration");
+        rules.put(Pattern.compile("\"[^\"\\n]*\\b(OP|OP/t)\\b[^\"\\n]*\""), "units come from the lang line or NumberFormat");
+        List<String> bad = new ArrayList<>();
+        JADE.forEach((p, text) -> rules.forEach((rule, why) -> {
+            Matcher m = rule.matcher(text);
+            while (m.find()) bad.add(SRC.relativize(p) + ": " + m.group() + "  (" + why + ")");
+        }));
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /** Every block with redstone control shows "Redstone: <mode>" in Jade (#98). */
+    @Test
+    void redstoneControlShowsInJade() throws IOException {
+        Pattern data = Pattern.compile("registerBlockDataProvider\\(\\w+\\.INSTANCE, (\\w+)\\.class\\)");
+        List<String> bad = new ArrayList<>();
+        for (Map.Entry<Path, String> e : JADE.entrySet()) {
+            Matcher m = data.matcher(e.getValue());
+            while (m.find()) {
+                Optional<Path> tile = find(m.group(1));
+                if (tile.isPresent() && Files.readString(tile.get()).contains("RedstoneControl.") && !e.getValue().contains("RedstoneButton.jadeLine("))
+                    bad.add(SRC.relativize(e.getKey()) + ": " + m.group(1) + " has redstone control but no Jade line");
+            }
+        }
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /** Every Jade lang key is still shown somewhere (the ones replaced by screen keys are gone). */
+    @Test
+    void noUnusedJadeKeys() {
+        Pattern literal = Pattern.compile("\"(jade\\.draconicascension\\.[a-z0-9_.]*)\"( \\+ (\")?)?");
+        List<String> unused = new ArrayList<>();
+        for (String key : lang.keySet()) {
+            if (!key.startsWith("jade.draconicascension.")) continue;
+            boolean used = false;
+            for (String text : JADE.values()) {
+                Matcher m = literal.matcher(text);
+                while (m.find() && !used) {
+                    String lit = m.group(1);
+                    if (lit.equals(key)) used = true;
+                    else if (lit.endsWith(".") && key.startsWith(lit)) {
+                        // "prefix." + something that is not a string: any suffix may be built
+                        if (m.group(2) != null && m.group(3) == null) used = true;
+                        else used = suffixInCode(text, key.substring(lit.length()));
+                    }
+                }
+                if (used) break;
+            }
+            if (!used) unused.add(key);
+        }
+        assertTrue(unused.isEmpty(), "Jade lang keys no code shows:\n" + String.join("\n", unused));
+    }
+
+    @Test
+    void riftJadeSaysTheScreensFlowLines() {
+        String rift = JADE.entrySet().stream().filter(e -> e.getKey().endsWith("RiftJade.java")).findFirst().orElseThrow().getValue();
+        assertTrue(rift.contains("\"screen.draconicascension.rift.\""), "RiftJade reads the Rift screen's keys");
+        for (String s : new String[]{"\"flow.channel\"", "\"flow.faces\"", "\"mode.\"", "\"surge.on\"", "\"void.total\""})
+            assertTrue(rift.contains(s), "RiftJade uses the screen's " + s);
+        assertFalse(lang.has("jade.draconicascension.rift.flow"), "the Jade-only flow line came back");
+    }
+
+    /** The rest of a key after a prefix, as a string in the code: whole ("surge.on") or up to a dot ("access."). */
+    private static boolean suffixInCode(String text, String rest) {
+        if (text.contains("\"" + rest + "\"")) return true;
+        for (int i = rest.indexOf('.'); i >= 0; i = rest.indexOf('.', i + 1))
+            if (text.contains("\"" + rest.substring(0, i + 1) + "\"")) return true;
+        return false;
+    }
+
+    private static Optional<Path> find(String cls) throws IOException {
+        try (Stream<Path> files = Files.walk(SRC)) {
+            return files.filter(f -> f.getFileName().toString().equals(cls + ".java")).findFirst();
+        }
+    }
+}

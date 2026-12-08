@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.compat;
 
-import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.pedestal.PedestalBlock;
 import dev.restjack.draconicascension.pedestal.PedestalLogic;
@@ -52,21 +51,19 @@ final class DAJadePedestal {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty(KEY);
             if (t.isEmpty()) return;
             String k = "jade.draconicascension.dislocator_pedestal.";
-            long e = t.getLongOr("e", 0), m = Math.max(1, t.getLongOr("m", 1));
-            tooltip.add(Component.literal(NumberFormat.shortNum(e) + " / " + NumberFormat.shortNum(m) + " OP (" + Math.round(100.0 * e / m) + "%)")
-                    .withStyle(ChatFormatting.GOLD));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
             int open = t.getIntOr("open", 0), loading = t.getIntOr("loading", 0);
             if (open > 0 || loading > 0) tooltip.add(Component.translatable(k + "portals", open, loading).withStyle(ChatFormatting.LIGHT_PURPLE));
             tooltip.add(Component.translatable(k + "points", t.getIntOr("points", 0), t.getIntOr("spots", 0)).withStyle(ChatFormatting.GRAY));
             if (t.getBooleanOr("hold", false)) tooltip.add(Component.translatable(k + "hold").withStyle(ChatFormatting.GRAY));
             if (accessor.showDetails()) {
                 int a = PedestalLogic.clamp(t.getIntOr("access", 1), 0, 2);
-                tooltip.add(Component.translatable(k + "access", Component.translatable(k + "access." + PedestalLogic.ACCESS_KEYS[a]))
+                tooltip.add(Component.translatable(k + "access", Component.translatable("screen.draconicascension.dislocator_pedestal.access." + PedestalLogic.ACCESS_KEYS[a]))
                         .withStyle(ChatFormatting.DARK_GRAY));
                 if (!t.getStringOr("owner", "").isEmpty())
-                    tooltip.add(Component.translatable(k + "owner", JadeText.fit(t.getStringOr("owner", ""), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
+                    tooltip.add(JadeLines.owner(t.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
                 if (!t.getStringOr("ch", "").isEmpty())
-                    tooltip.add(Component.translatable(k + "channel", JadeText.fit(t.getStringOr("ch", ""), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
+                    tooltip.add(Component.translatable("screen.draconicascension.dislocator_pedestal.msg.channel", JadeText.fit(t.getStringOr("ch", ""), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 

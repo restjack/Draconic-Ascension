@@ -2,7 +2,10 @@ package dev.restjack.draconicascension.rift.compat;
 
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.compat.JadeLines;
 import dev.restjack.draconicascension.compat.JadeText;
+import dev.restjack.draconicascension.ui.RedstoneButton;
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.rift.RiftChannel;
 import dev.restjack.draconicascension.rift.RiftCrystalBlock;
 import dev.restjack.draconicascension.rift.RiftCrystalTile;
@@ -26,7 +29,8 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade lines for every Rift block (#63): channel (in its colour), status, buffer / store, flow in and out, mode and
- * sides summary; with details (Shift): owner, fee, chunk loading, comparator. Jade loads this only
+ * sides summary, redstone; with details (Shift): owner, fee, chunk loading, comparator. Lines the Rift screen also
+ * shows use the screen's lang keys (#105). Jade loads this only
  * when installed. Text is sent as translation keys + values, so the player's language is used on a dedicated server.
  */
 @WailaPlugin(DraconicAscension.MODID)
@@ -77,6 +81,7 @@ public class RiftJade implements IWailaPlugin {
                 t.putBoolean("up", c.upgrade());
                 t.putInt("cmp", c.comparator());
                 t.putInt("surge", c.surgeLeft());
+                t.putInt("rs", c.redstone());
                 if (c.isVoid()) {
                     t.putBoolean("void", true);
                     t.putLong("vcap", c.voidCap());
@@ -94,6 +99,7 @@ public class RiftJade implements IWailaPlugin {
                 t.putBoolean("al", d.alarming());
                 t.putString("owner", d.ownerName());
                 t.putInt("cmp", d.comparator());
+                t.putInt("rs", d.redstone());
             } else return;
             if (ch != null) {
                 t.putString("ch", ch.name);
@@ -116,6 +122,8 @@ public class RiftJade implements IWailaPlugin {
         INSTANCE;
 
         private static final String P = "jade.draconicascension.rift.";
+        /** The Rift screen's keys: Jade says the same as the screen (#105). */
+        private static final String S = "screen.draconicascension.rift.";
 
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
@@ -124,44 +132,53 @@ public class RiftJade implements IWailaPlugin {
             // Jade's generic energy bar reads the FE capability ("0 FE / 8.19k FE"); Rift shows its own OP lines instead
             tooltip.remove(snownee.jade.api.JadeIds.UNIVERSAL_ENERGY_STORAGE);
             if (f.contains("ch")) tooltip.add(Component.literal(JadeText.fit(f.getStringOr("ch", ""), JadeText.MAX_CHARS)).withColor(f.getIntOr("col", 0xA850FF)));
-            else tooltip.add(Component.translatable(P + "no_channel").withStyle(ChatFormatting.GRAY));
+            else tooltip.add(Component.translatable(S + "no_channel").withStyle(ChatFormatting.GRAY));
             // the HUD's wording for "forbidden" is too wide for a Jade row: Jade has its own shorter one
             String st = f.getStringOr("st", "no_channel");
-            tooltip.add(Component.translatable(st.equals("forbidden") ? P + "status.forbidden" : "hud.draconicascension.rift.status." + st)
+            tooltip.add(Component.translatable(st.equals("forbidden") ? S + "flow.forbidden" : "hud.draconicascension.rift.status." + st)
                     .withStyle(f.getBooleanOr("on", false) ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
             if (f.contains("mode")) {
-                tooltip.add(Component.translatable(P + "crystal", Component.translatable(P + "mode." + f.getIntOr("mode", 0)), s(f.getLongOr("rate", 0)))
+                tooltip.add(Component.translatable(P + "crystal", Component.translatable(S + "mode." + f.getIntOr("mode", 0)), s(f.getLongOr("rate", 0)))
                         .withStyle(ChatFormatting.DARK_PURPLE));
                 tooltip.add(Component.translatable(P + "crystal_sides", f.getIntOr("push", 0), f.getIntOr("pull", 0)).withStyle(ChatFormatting.DARK_PURPLE));
-                tooltip.add(Component.translatable(P + "flow", s(f.getLongOr("in", 0)), s(f.getLongOr("out", 0))).withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.translatable(S + "flow.channel", opt(f.getLongOr("in", 0)), opt(f.getLongOr("out", 0))).withStyle(ChatFormatting.GRAY));
                 if (f.getLongOr("sin", 0) > 0 || f.getLongOr("sout", 0) > 0)
-                    tooltip.add(Component.translatable(P + "sides", s(f.getLongOr("sin", 0)), s(f.getLongOr("sout", 0))).withStyle(ChatFormatting.GRAY));
+                    tooltip.add(Component.translatable(S + "flow.faces", opt(f.getLongOr("sin", 0)), opt(f.getLongOr("sout", 0))).withStyle(ChatFormatting.GRAY));
             }
             if (f.contains("m") && f.getLongOr("m", 0) > 0)
                 tooltip.add(Component.translatable(P + "buffer", s(f.getLongOr("e", 0)), s(f.getLongOr("m", 0))).withStyle(ChatFormatting.GOLD));
+            Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(f.getIntOr("rs", 0)));
+            if (rs != null) tooltip.add(rs);
             if (f.getBooleanOr("al", false)) tooltip.add(Component.translatable("hud.draconicascension.rift.alarm").withStyle(ChatFormatting.RED));
             if (f.getBooleanOr("void", false)) {
                 long cap = f.getLongOr("vcap", 0);
-                tooltip.add(Component.translatable(P + "void", s(f.getLongOr("vlast", 0)), s(f.getLongOr("vavg", 0)),
-                        cap <= 0 ? Component.translatable(P + "void_unlimited") : Component.literal(s(cap))).withStyle(ChatFormatting.DARK_PURPLE));
-                if (accessor.showDetails()) tooltip.add(Component.translatable(P + "void_total", s(f.getLongOr("vtotal", 0))).withStyle(ChatFormatting.DARK_GRAY));
+                tooltip.add(Component.translatable(P + "void", s(f.getLongOr("vlast", 0)), s(f.getLongOr("vavg", 0))).withStyle(ChatFormatting.DARK_PURPLE));
+                tooltip.add(Component.translatable(S + "void.cap", cap <= 0 ? Component.translatable(S + "void.unlimited") : Component.literal(opt(cap)))
+                        .withStyle(ChatFormatting.DARK_PURPLE));
+                if (accessor.showDetails()) tooltip.add(Component.translatable(S + "void.total", s(f.getLongOr("vtotal", 0))).withStyle(ChatFormatting.DARK_GRAY));
             }
-            if (f.getIntOr("surge", 0) > 0) tooltip.add(Component.translatable(P + "surge", f.getIntOr("surge", 0)).withStyle(ChatFormatting.GREEN));
+            if (f.getIntOr("surge", 0) > 0) tooltip.add(Component.translatable(S + "surge.on", f.getIntOr("surge", 0)).withStyle(ChatFormatting.GREEN));
             if (accessor.showDetails()) {
                 if (f.contains("ch")) {
-                    tooltip.add(Component.translatable(P + "channel", s(f.getLongOr("cin", 0)), s(f.getLongOr("cout", 0)), s(f.getLongOr("fees", 0))).withStyle(ChatFormatting.DARK_GRAY));
+                    tooltip.add(Component.translatable(P + "channel", s(f.getLongOr("cin", 0)), s(f.getLongOr("cout", 0))).withStyle(ChatFormatting.DARK_GRAY));
+                    if (f.getLongOr("fees", 0) > 0) tooltip.add(Component.translatable(P + "fees", s(f.getLongOr("fees", 0))).withStyle(ChatFormatting.DARK_GRAY));
                     if (f.getLongOr("cc", 0) > 0)
                         tooltip.add(Component.translatable(P + "store", s(f.getLongOr("cs", 0)), s(f.getLongOr("cc", 0))).withStyle(ChatFormatting.DARK_GRAY));
                 }
-                if (f.getBooleanOr("load", false)) tooltip.add(Component.translatable(P + "loaded").withStyle(ChatFormatting.DARK_GRAY));
-                if (f.getBooleanOr("up", false)) tooltip.add(Component.translatable(P + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
-                tooltip.add(Component.translatable(P + "cmp", f.getIntOr("cmp", 0)).withStyle(ChatFormatting.DARK_GRAY));
-                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(Component.translatable(P + "owner", JadeText.fit(f.getStringOr("owner", ""), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
+                if (f.getBooleanOr("load", false)) tooltip.add(Component.translatable(S + "load.now").withStyle(ChatFormatting.DARK_GRAY));
+                if (f.getBooleanOr("up", false)) tooltip.add(Component.translatable(S + "flow.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+                tooltip.add(Component.translatable(S + "msg.cmp", f.getIntOr("cmp", 0)).withStyle(ChatFormatting.DARK_GRAY));
+                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(JadeLines.owner(f.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 
         private static String s(long v) {
             return NumberFormat.shortNum(v);
+        }
+
+        /** "4.1k OP/t": the screen's flow lines have no unit (their box header says "OP per tick"), Jade's need one. */
+        private static String opt(long v) {
+            return NumberFormat.opt(v);
         }
 
         @Override

@@ -56,12 +56,11 @@ final class DAJadeCrop {
     }
 
     private static void energy(ITooltip tooltip, CompoundTag t) {
-        long e = t.getLongOr("e", 0), m = Math.max(1, t.getLongOr("m", 1));
-        tooltip.add(Component.literal(NumberFormat.full(e) + " / " + NumberFormat.full(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
+        tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
     }
 
     private static void starved(ITooltip tooltip) {
-        tooltip.add(Component.translatable("jade.draconicascension.chaos_crop.no_power", NumberFormat.full(CropConfig.tuning().opPerTick())).withStyle(ChatFormatting.RED));
+        tooltip.add(Component.translatable("jade.draconicascension.chaos_crop.no_power", NumberFormat.shortNum(CropConfig.tuning().opPerTick())).withStyle(ChatFormatting.RED));
     }
 
     // ------------------------------------------------------------------ crux
@@ -99,7 +98,7 @@ final class DAJadeCrop {
                 case CropLogic.READY -> tooltip.add(Component.translatable("jade.draconicascension.chaos_crop.ready").withStyle(ChatFormatting.GREEN));
                 default -> {
                     tooltip.add(Component.translatable("jade.draconicascension.chaos_crop.progress", t.getIntOr("pct", 0),
-                            CropLogic.duration(t.getLongOr("left", 0))).withStyle(ChatFormatting.LIGHT_PURPLE));
+                            NumberFormat.duration(t.getLongOr("left", 0) / 20)).withStyle(ChatFormatting.LIGHT_PURPLE));
                     if (t.getIntOr("st", 0) == CropLogic.STARVED) starved(tooltip);
                 }
             }
@@ -190,7 +189,7 @@ final class DAJadeCrop {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty(PLANTER_KEY);
             if (t.isEmpty() || !t.contains("pct")) return;
             tooltip.add(Component.translatable("jade.draconicascension.chaos_crop.progress", t.getIntOr("pct", 0),
-                    CropLogic.duration(t.getLongOr("left", 0))).withStyle(ChatFormatting.LIGHT_PURPLE));
+                    NumberFormat.duration(t.getLongOr("left", 0) / 20)).withStyle(ChatFormatting.LIGHT_PURPLE));
             int side = t.getIntOr("side", -1);
             if (side < 0) tooltip.add(Component.translatable("jade.draconicascension.chaos_planter.no_feeder").withStyle(ChatFormatting.RED));
             else {

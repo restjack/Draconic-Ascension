@@ -111,7 +111,7 @@ final class DAJadeVault {
             tooltip.add(Component.translatable("jade.draconicascension.rift_vault.size", RiftVaults.tierName(t.getIntOr("tier", 0)), slots,
                     t.getIntOr("mult", 1)).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("jade.draconicascension.rift_vault.fill", used, slots, VaultLogic.fillText(used, slots),
-                    NumberFormat.full(t.getLongOr("items", 0))).withStyle(ChatFormatting.GOLD));
+                    NumberFormat.shortNum(t.getLongOr("items", 0))).withStyle(ChatFormatting.GOLD));
             if (t.getBooleanOr("left", false))
                 tooltip.add(Component.translatable("jade.draconicascension.rift_vault.owner_left").withStyle(ChatFormatting.RED));
             if (accessor.showDetails()) {
@@ -121,7 +121,7 @@ final class DAJadeVault {
                         : "jade.draconicascension.rift_vault.filter.allow", f[1], f[2]).withStyle(ChatFormatting.DARK_GRAY));
                 String owner = t.getStringOr("owner", "");
                 if (!owner.isEmpty())
-                    tooltip.add(Component.translatable("jade.draconicascension.rift_vault.owner", JadeText.fit(owner, JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
+                    tooltip.add(JadeLines.owner(owner).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 

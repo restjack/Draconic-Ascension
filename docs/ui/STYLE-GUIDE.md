@@ -323,6 +323,22 @@ did not change). Code: `SavedSettings` in the `ui` package (the line, and the pa
 | Rift Terminal, Chaos Crux, Chaos Feeder | no settings | OP only, as before |
 | Trophy Pedestal | no | its item drops; spin on / off and the owner stay with the block (#127) |
 
+### Jade (#105)
+
+Jade says what the block's screen says, in a short line (about 45 characters, `JadeText.MAX_CHARS`).
+
+- A line the screen also shows uses the **screen's lang key** (Rift flow, sides, mode, surge, Void limit; Compact
+  Core faces; Mob Grinder kills; Generator fuel left; Pedestal Use words; Weave In / Out). Jade-only keys are only
+  for lines no screen has.
+- Shared lines (`compat.JadeLines`): **Stored: 1.23M / 4M OP (31%)**, **In 4.1k · Out 3.9k OP/t**, **Owner: name**;
+  redstone through `RedstoneButton.jadeLine` ("Redstone: With signal", hidden when Always on) on every block with
+  redstone control.
+- Numbers: `NumberFormat.shortNum` (never the full number), times `NumberFormat.duration`. Units in the lang line.
+- A flow line whose screen box says "OP per tick" in its header gets the unit from `NumberFormat.opt` in Jade.
+- `JadeWordsTest` checks the stop-using words below in every Jade line, Jade-only copies of a screen or shared line,
+  hand-written English, full numbers and units in Jade code, a redstone line on every block with redstone control,
+  and unused Jade keys. Old names stay in Jade only while the block itself still has them.
+
 ### Names (shown names only; ids and saved data stay, owner rule 5)
 
 | Today | New name | Issue | State |

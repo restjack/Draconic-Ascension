@@ -77,8 +77,8 @@ class JadeTextTest {
                 "jade.draconicascension.rift_vault.key", new Object[]{"Light Gray/Light Gray/Light Gray", "Personal"},
                 "jade.draconicascension.rift_vault.key_owner", new Object[]{JadeText.fit("x".repeat(40), JadeText.NAME_CHARS)},
                 "jade.draconicascension.rift_vault.size", new Object[]{"Draconic", 180, 16},
-                "jade.draconicascension.rift_vault.fill", new Object[]{180, 180, "100%", "184,320"},
-                "jade.draconicascension.rift_vault.owner", new Object[]{JadeText.fit("x".repeat(40), JadeText.NAME_CHARS)});
+                "jade.draconicascension.rift_vault.fill", new Object[]{180, 180, "100%", "184k"},
+                "ui.draconicascension.owner", new Object[]{JadeText.fit("x".repeat(40), JadeText.NAME_CHARS)});
         List<String> wide = new ArrayList<>();
         worst.forEach((k, args) -> {
             String s = String.format(tr(k), args);

@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.sensor;
 
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.compat.JadeLines;
 import dev.restjack.draconicascension.compat.JadeText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -83,7 +84,7 @@ public class SensorJade implements IWailaPlugin {
                     Component.literal(JadeText.fit(SensorTile.seenName(f.getStringOr("seen", ""), f.getBooleanOr("lit", false)).getString(), JadeText.NAME_CHARS))).withStyle(ChatFormatting.LIGHT_PURPLE));
             if (accessor.showDetails()) {
                 if (f.contains("ch")) tooltip.add(Component.translatable(k + "channel", JadeText.fit(f.getStringOr("ch", ""), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_AQUA));
-                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(Component.translatable(k + "owner", JadeText.fit(f.getStringOr("owner", ""), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
+                if (!f.getStringOr("owner", "").isEmpty()) tooltip.add(JadeLines.owner(f.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 
