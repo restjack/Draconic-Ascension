@@ -35,9 +35,9 @@ class ChargeLogicTest {
 
     @Test
     void onlyOnePrimaryIsUsedEvenIfItCantKeepUp() {
-        var a = ChargeLogic.select(List.of(new Candidate(1, true, 1, true, 100), new Candidate(2, true, 0, true, 100),
+        var a = ChargeLogic.select(List.of(new Candidate(1, true, 0, true, 100), new Candidate(2, true, 1, true, 100),
                 new Candidate(3, false, 5, true, 1000)), 500);
-        assertEquals(2, a.get(0).id(), "lower priority number wins");
+        assertEquals(2, a.get(0).id(), "higher priority number wins (#149)");
         assertEquals(2, a.size());
         assertEquals(3, a.get(1).id(), "the second primary is skipped, the backup covers the rest");
         assertEquals(500, sum(a));
@@ -45,8 +45,8 @@ class ChargeLogicTest {
 
     @Test
     void offlineOrEmptyPrimaryFailsOverToBackupsByPriority() {
-        var a = ChargeLogic.select(List.of(new Candidate(1, true, 0, false, 1000), new Candidate(2, false, 3, true, 1000),
-                new Candidate(3, false, 1, true, 50), new Candidate(4, true, 0, true, 0)), 400);
+        var a = ChargeLogic.select(List.of(new Candidate(1, true, 0, false, 1000), new Candidate(2, false, 1, true, 1000),
+                new Candidate(3, false, 3, true, 50), new Candidate(4, true, 0, true, 0)), 400);
         assertEquals(List.of(new Allocation(3, 50, false), new Allocation(2, 350, false)), a);
     }
 

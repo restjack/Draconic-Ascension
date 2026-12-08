@@ -8,11 +8,13 @@ import com.google.gson.JsonParser;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import org.junit.jupiter.api.Test;
 
 /**
  * #89: what a Rift Crystal's priority does, pinned. Higher numbers are filled first; it only orders outputs, under
  * Priority balancing and always among Overflow outputs. The screen, the lang file and the guide say the same.
+ * #149: the Rift Charger's failover priority runs the same way (higher first), pinned here too.
  */
 class RiftPriorityTest {
     private static final Fees F = fees(Tuning.DEFAULT, false);
@@ -81,15 +83,35 @@ class RiftPriorityTest {
             assertFalse(lang.get(p + k).getAsString().toLowerCase().matches(".*\\b(lower|lowest)\\b.*"), k + " must not say lower wins");
         for (PriorityUse u : PriorityUse.values()) assertTrue(lang.has(p + u.key()), u.key());
         assertTrue(lang.get(p + PriorityUse.OTHER_BALANCING.key()).getAsString().contains("%s"), "names the balancing");
-        // the Rift Charger's failover priority runs the other way: its text must say so
-        assertTrue(lang.get("screen.draconicascension.rift_charger.tip.prio.info").getAsString().contains("lower numbers are tried first"));
-        assertTrue(lang.get("screen.draconicascension.rift_page.tip.prio.info").getAsString().contains("Lower numbers are tried first"));
+        // #149: the Rift Charger's failover priority runs the same way, on the charger screen and the K page
+        for (String s : new String[]{"rift_charger.", "rift_page."}) {
+            String q = "screen.draconicascension." + s;
+            assertTrue(lang.get(q + "tip.prio").getAsString().contains("higher first"), s + "tip.prio");
+            assertTrue(lang.get(q + "tip.prio.info").getAsString().toLowerCase().contains("higher numbers are tried first"), s + "tip.prio.info");
+            for (String k : new String[]{"tip.prio", "tip.prio.info"})
+                assertFalse(lang.get(q + k).getAsString().toLowerCase().matches(".*\\b(lower|lowest)\\b.*"), s + k + " must not say lower wins");
+        }
+        assertTrue(lang.get("screen.draconicascension.rift_page.info.failover").getAsString().contains("higher failover priority first"));
+    }
+
+    @Test
+    void chargerFailoverTriesHigherFirst() {
+        // #149: two Backups, one Primary-less player: the higher number leads, whatever the list order or supply
+        var a = ChargeLogic.select(List.of(new ChargeLogic.Candidate(1, false, 2, true, 1000), new ChargeLogic.Candidate(2, false, 7, true, 100)), 500);
+        assertEquals(2, a.get(0).id(), "priority 7 is tried before 2");
+        assertEquals(List.of(100L, 400L), a.stream().map(ChargeLogic.Allocation::amount).toList());
+        a = ChargeLogic.select(List.of(new ChargeLogic.Candidate(3, true, 9, true, 100), new ChargeLogic.Candidate(4, true, 0, true, 100)), 100);
+        assertEquals(3, a.get(0).id(), "between Primaries, 9 beats 0");
+        a = ChargeLogic.select(List.of(new ChargeLogic.Candidate(5, false, 9, true, 100), new ChargeLogic.Candidate(6, true, 0, true, 100)), 100);
+        assertEquals(6, a.get(0).id(), "a Primary still comes before any Backup");
     }
 
     @Test
     void guideSaysHigherWins() throws Exception {
         for (String page : new String[]{"rift_crystal.md", "rift_channels.md"})
             assertTrue(Files.readString(GUIDE.resolve(page)).contains("**higher numbers first**"), page);
-        assertTrue(Files.readString(GUIDE.resolve("rift_charger.md")).contains("**lower numbers first**"));
+        String charger = Files.readString(GUIDE.resolve("rift_charger.md"));
+        assertTrue(charger.contains("**higher numbers first**"), "rift_charger.md (#149)");
+        assertFalse(charger.contains("lower numbers first"), "rift_charger.md must not say lower first");
     }
 }
