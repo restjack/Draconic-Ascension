@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.KeyHints;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -401,6 +402,7 @@ final class TabletPointsPage {
             }
             if (!v.ready()) return true;
             if (button == 1) {
+                UiSounds.Client.click();
                 toggleActive(p);
                 return true;
             }
@@ -410,6 +412,7 @@ final class TabletPointsPage {
             boolean twice = k == lastClick && now - lastClickAt < 350 && js(p, "id").equals(v.selId);
             lastClick = k;
             lastClickAt = now;
+            UiSounds.Client.click();
             if (twice) {
                 openRow(p);
                 lastClick = -1;

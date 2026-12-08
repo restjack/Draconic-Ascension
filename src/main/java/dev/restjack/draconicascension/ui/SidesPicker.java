@@ -8,10 +8,8 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import dev.restjack.draconicascension.ScreenKit;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -485,7 +483,7 @@ public final class SidesPicker {
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (!isMouseOver()) return false;
             if (picker.click(mouseX, mouseY, button)) {
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+                UiSounds.Client.click();
                 return true;
             }
             return false;

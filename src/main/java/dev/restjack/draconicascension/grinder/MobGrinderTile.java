@@ -7,6 +7,7 @@ import dev.restjack.draconicascension.ui.ChannelRows;
 import dev.restjack.draconicascension.ui.XpMath;
 import dev.restjack.draconicascension.ui.XpTanks;
 import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.UiSounds;
 import codechicken.lib.data.MCDataInput;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
@@ -158,6 +159,8 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     /** Client: the channel rows the server last sent (for the shared channel picker). */
     public com.google.gson.JsonArray channelRows = new com.google.gson.JsonArray();
     private int coolDown;
+    /** Game time of the last strike sound (#140: at most one per {@link UiSounds#MACHINE_GAP_TICKS}); not saved. */
+    private long lastStrikeSound = -1;
     private int lastComparator = -1;
 
     /** Client: two swords flying at targets. */
@@ -562,7 +565,10 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         coolDown = Math.max(0, u.interval()[tier] - 1);
         int a = hit.get(0), b = hit.size() > 1 ? hit.get(1) : -1;
         sendPacketToChunk(out -> out.writeInt(a).writeInt(b), PKT_XP);
-        sl.playSound(null, worldPosition, SoundEvents.TRIDENT_THROW.value(), SoundSource.BLOCKS, 1F, 0.55F + sl.getRandom().nextFloat() * 0.1F);
+        if (UiSounds.due(sl.getGameTime(), lastStrikeSound, UiSounds.MACHINE_GAP_TICKS)) { // #140: strikes come every 2-4 ticks
+            lastStrikeSound = sl.getGameTime();
+            sl.playSound(null, worldPosition, SoundEvents.TRIDENT_THROW.value(), SoundSource.BLOCKS, 0.7F, 0.55F + sl.getRandom().nextFloat() * 0.1F);
+        }
         return GrinderLogic.ST_RUNNING;
     }
 

@@ -30,15 +30,14 @@ import dev.restjack.draconicascension.ui.RedstoneOutput;
 import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.sensor.SensorTile;
+import dev.restjack.draconicascension.ui.UiSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
@@ -712,7 +711,7 @@ final class SensorView extends GadgetView {
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (entry() == null || !isMouseOver() || button != 0 || !onX(mouseX)) return false;
             removeEntry(idx);
-            mc().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+            UiSounds.Client.click();
             return true;
         }
 

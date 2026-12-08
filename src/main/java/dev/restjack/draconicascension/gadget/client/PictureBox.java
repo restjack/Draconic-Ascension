@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.UiSounds;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -98,6 +99,7 @@ final class PictureBox extends GuiElement<PictureBox> implements BackgroundRende
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (click == null || !isMouseOver() || button != 0) return false;
+        UiSounds.Client.click();
         click.run();
         return true;
     }

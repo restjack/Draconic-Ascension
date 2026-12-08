@@ -4,6 +4,7 @@ import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import dev.restjack.draconicascension.deco.LightMode;
 import dev.restjack.draconicascension.deco.LightShapeNet;
 import dev.restjack.draconicascension.deco.LightShapes;
+import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.Header;
 import dev.restjack.draconicascension.ui.Panel;
 import dev.restjack.draconicascension.ui.RedstoneButton;
@@ -127,6 +128,7 @@ public class LightShapeScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int h = hand == null ? -1 : hand == InteractionHand.MAIN_HAND ? 0 : 1;
         if (onMode(event.x(), event.y()) && (event.button() == 0 || event.button() == 1)) { // #129: cycle, stays open
+            UiSounds.Client.click();
             mode = mode.step(event.button() == 0 ? 1 : -1);
             ClientPacketDistributor.sendToServer(new LightShapeNet.SetMode(mode.ordinal(), h, pos == null ? BlockPos.ZERO : pos));
             status.say(mode.said());
@@ -138,6 +140,7 @@ public class LightShapeScreen extends Screen {
             status.say(Component.translatable("screen.draconicascension.light_shape.click_shape"));
             return true;
         }
+        UiSounds.Client.click();
         ClientPacketDistributor.sendToServer(new LightShapeNet.Pick(i, h, pos == null ? BlockPos.ZERO : pos));
         onClose();
         return true;

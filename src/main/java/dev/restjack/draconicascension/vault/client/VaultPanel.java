@@ -1,15 +1,13 @@
 package dev.restjack.draconicascension.vault.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.UiSounds;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -96,7 +94,7 @@ abstract class VaultPanel extends GuiElement<VaultPanel> implements BackgroundRe
     }
 
     static void click() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+        UiSounds.Client.click();
     }
 
     // ------------------------------------------------------------------ text helpers

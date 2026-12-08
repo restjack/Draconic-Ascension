@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -206,9 +207,10 @@ final class TabletPortalPage {
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
             if (!isMouseOver()) return false;
+            if (button > 1) return false;
+            UiSounds.Client.click();
             if (button == 1 && (card == OPEN || card == PARTY)) next();
-            else if (button <= 1) click(card);
-            else return false;
+            else click(card);
             return true;
         }
 
@@ -260,7 +262,10 @@ final class TabletPortalPage {
             if (!isMouseOver() || button != 0) return false;
             JsonObject o = rowAt(my);
             if (o == null) v.say(v.open().isEmpty() ? "none_open" : "no_row");
-            else v.closePortal(o);
+            else {
+                UiSounds.Client.click();
+                v.closePortal(o);
+            }
             return true;
         }
 

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.client;
 
+import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.Texts;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
@@ -183,6 +184,7 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
             model.miss(button);
             return true;
         }
+        UiSounds.Client.click();
         model.click(h.ring(), h.index(), button);
         return true;
     }

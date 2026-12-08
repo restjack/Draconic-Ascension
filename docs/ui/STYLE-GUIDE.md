@@ -105,6 +105,17 @@ A button that does one thing (Locate, Copy) is a plain icon button, not a toggle
 - Dragging a scrollbar gives no status message (Brandon's slider has no click hook; allowed exception in STYLE-CHECK).
 - The Rift Vault keeps its own skinned bar (`rift_vault/scroll_track`, `scroll_thumb`).
 
+### Sounds (#140)
+
+One set, all vanilla (`ui.UiSounds`; full list and volumes in [SOUNDS.md](SOUNDS.md)):
+
+- **Click**: the vanilla UI click at pitch 1 on every press, as Brandon's Core's buttons play it. DA's own rows, cells
+  and toggles call `UiSounds.Client.click()`. Clicks on empty space or a header stay silent (the status line answers).
+- **Alarm**: one low note-block bell (volume 1, pitch 0.6) for the alert Sound way, its Test and the Rift Meter.
+- **Repeats**: a sound tied to fast work plays at most once per `UiSounds.MACHINE_GAP_TICKS` (half a second); a block
+  alarm at most once per `ALARM_GAP_TICKS` (2 s).
+- No new sound files; a new sound reuses a vanilla, Brandon's Core or existing DA sound event.
+
 ### Player inventory
 
 Every screen with any item slot shows the player inventory (owner rule 3). Never remove it to save space.
@@ -649,4 +660,5 @@ Hardness / resistance per tier (Drake / Wyvern / Draconic / Chaotic). One shared
 - [ ] Words from section 3 (flow, redstone, Locate, scope, slots, numbers, names); Jade says the same.
 - [ ] Tooltips in the section 3 format; number inputs as section 4.
 - [ ] Player inventory kept if the block takes any item.
+- [ ] Clicks through Brandon's Core buttons or `UiSounds.Client.click()`; no own click or bell sounds (#140).
 - [ ] Before / after screen export in the PR.

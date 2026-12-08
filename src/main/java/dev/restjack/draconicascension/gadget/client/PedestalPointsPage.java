@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -391,10 +392,12 @@ final class PedestalPointsPage {
                 return true;
             }
             if (button == 1) {
+                UiSounds.Client.click();
                 v.locate(p);
                 return true;
             }
             if (button != 0) return false;
+            UiSounds.Client.click();
             int k = (int) Math.floor((my - yMin() - 1) / ROW_H) + scroll;
             long now = System.currentTimeMillis();
             boolean twice = k == lastClick && now - lastClickAt < 350 && js(p, "id").equals(selId);

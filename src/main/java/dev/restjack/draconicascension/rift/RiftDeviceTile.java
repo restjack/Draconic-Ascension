@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.rift;
 
 import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.UiSounds;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -10,8 +11,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -98,8 +97,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
             updateBlock();
         }
-        if (alarming && sound && ++beep % 2 == 0)
-            sl.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1.5F, 0.6F);
+        if (alarming && sound && ++beep % (UiSounds.ALARM_GAP_TICKS / 20) == 0) UiSounds.alarmAt(sl, worldPosition); // #140: the one alarm bell
         level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         if (was != online || !status.equals(wasStatus)) updateBlock(); // the Draconic HUD reads the client copy
     }

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -512,6 +513,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (isMouseOver() && button == 1) {
+                UiSounds.Client.click();
                 setQuery("");
                 show(tr("search.cleared"));
                 return true;
