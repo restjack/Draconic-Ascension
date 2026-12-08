@@ -143,16 +143,21 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .onPress(() -> batch(tile, -1, flash))
                 .constrain(LEFT, relative(lock.get(RIGHT), 3 + LOCK_LABEL_W + 3)).constrain(TOP, relative(lock.get(TOP), 3))
                 .constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(12));
-        GuiText batchText = new GuiText(root, () -> batchLabel(tile))
-                .setTextColour(Palette.BG::text).setShadow(false)
-                .setTooltip(() -> batchInfo(tile))
-                .constrain(LEFT, relative(minus.get(RIGHT), 1)).constrain(TOP, relative(minus.get(TOP), 2))
-                .constrain(WIDTH, literal(BATCH_TEXT_W)).constrain(HEIGHT, literal(9));
-        TOOLKIT.createFlat3DButton(root, () -> Component.literal("+"))
+        // #150: the batch size is a typing box between - and +; "2 left" / "off" beside +
+        var batchBox = NumberBox.create(TOOLKIT, root, () -> BATCH, () -> tile.batch.get(), Long::toString, t -> batchTyped(tile, t, flash));
+        batchBox.container().setTooltip(() -> batchInfo(tile))
+                .constrain(LEFT, relative(minus.get(RIGHT), 1)).constrain(TOP, relative(minus.get(TOP), -0.5))
+                .constrain(WIDTH, literal(BATCH_BOX_W)).constrain(HEIGHT, literal(13));
+        GuiButton plus = TOOLKIT.createFlat3DButton(root, () -> Component.literal("+"))
                 .setTooltip(() -> batchTip("batch.plus", 1))
                 .onPress(() -> batch(tile, 1, flash))
-                .constrain(LEFT, relative(batchText.get(RIGHT), 1)).constrain(TOP, match(minus.get(TOP)))
+                .constrain(LEFT, relative(batchBox.container().get(RIGHT), 1)).constrain(TOP, match(minus.get(TOP)))
                 .constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(12));
+        new GuiText(root, () -> batchLabel(tile))
+                .setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
+                .setTooltip(() -> batchInfo(tile))
+                .constrain(LEFT, relative(plus.get(RIGHT), 3)).constrain(TOP, relative(minus.get(TOP), 2))
+                .constrain(WIDTH, literal(BATCH_LEFT_W)).constrain(HEIGHT, literal(9));
 
         // Live view: top right, square, from the top of the slots down to the lock row.
         LiveView live = new LiveView(root, tile);
@@ -224,7 +229,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
     }
 
     /** Layout (#114): lock label and batch text widths; the two switch columns right of the player inventory (121 px). */
-    static final int LOCK_LABEL_W = 50, BATCH_TEXT_W = 88, SWITCH_COL1_W = 74, SWITCH_COL2_W = 47;
+    static final int LOCK_LABEL_W = 50, BATCH_BOX_W = 34, BATCH_LEFT_W = 50, SWITCH_COL1_W = 74, SWITCH_COL2_W = 47;
 
     private static void set(TileFusionConductor tile, int which, boolean on) {
         set(tile, which, on ? 1 : 0);
@@ -249,10 +254,22 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         return t;
     }
 
-    /** "Batch: off", or "Batch: 2/4" (2 of 4 left). */
+    /** Beside the batch box: "off", or "2 left". */
     private static Component batchLabel(TileFusionConductor tile) {
         int n = tile.batch.get();
-        return n == 0 ? TOOLKIT.translate("batch.off") : TOOLKIT.translate("batch.left_of", Math.max(0, tile.batchLeft.get()), n);
+        return n == 0 ? TOOLKIT.translate("batch.short_off") : TOOLKIT.translate("batch.short_left", Math.max(0, tile.batchLeft.get()));
+    }
+
+    /** A typed batch size (#150): BAD says so; otherwise the server gets the change, as with - / +. */
+    private static void batchTyped(TileFusionConductor tile, NumberInput.Typed t, Flash flash) {
+        if (!t.ok()) {
+            flash.show(NumberBox.message(t, Long::toString));
+            return;
+        }
+        int now = tile.batch.get(), next = (int) t.value();
+        if (next != now) tile.sendPacketToServer(out -> out.writeInt(next - now), 2);
+        Component m = NumberBox.message(t, Long::toString);
+        flash.show(m != null ? m : next == 0 ? TOOLKIT.translate("batch.off") : TOOLKIT.translate("batch.n", next));
     }
 
     private static List<Component> batchInfo(TileFusionConductor tile) {
