@@ -797,7 +797,7 @@ final class RiftScreen extends ModularGuiScreen {
             return str("kind." + RiftLogic.KIND_NAMES[k]);
         }
 
-        /** The "What" column: the tier for a crystal, a short kind otherwise; the mode is in the row's tooltip (and its Sent / Got). */
+        /** The "What" column: the tier for a crystal, a short kind otherwise; the mode is in the row's tooltip (and its In / Out). */
         private String whatShort(JsonObject m) {
             int k = m.get("k").getAsInt();
             return k == RiftLogic.KIND_CRYSTAL ? str("tier." + m.get("t").getAsInt()) : str("what." + RiftLogic.KIND_NAMES[k]);

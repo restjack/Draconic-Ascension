@@ -183,7 +183,8 @@ the end with what replaces them.
 | Total moved so far | **Sent** / **Received** | "Sent 1.2M · Received 800k OP" |
 | Live rate | **In** / **Out** | "In 4.1k OP/t · Out 3.9k OP/t" |
 
-Applies to every screen and Jade line. "Got", "Recv", "Sending" (as a total) go.
+Applies to every screen and Jade line. "Got", "Recv", "Sending" (as a total) go. Done in #92; `FlowWordsTest` fails on
+"got" or "recv" anywhere in `en_us.json`, and on sent / received / sending in an OP/t line.
 
 ### Redstone control: what an incoming signal does (#98)
 
@@ -291,9 +292,9 @@ nights", "Night output", "Still to come tonight", "Noon output (Drake)" (#112); 
 
 | Stop | Use | Count in `en_us.json` (2026-12-07) |
 |---|---|---|
-| Got, got (flow) | Received (total) / In (rate) | 1 + 4 (one is prose: "An output got nothing") |
-| Recv | Received | 0 |
-| Sending (as a total) | Sent | 2 |
+| Got, got (flow) | Received (total) / In (rate) | 0 (#92, checked by a test) |
+| Recv | Received | 0 (#92, checked by a test) |
+| Sending (as a total) | Sent | 0 (#92) |
 | Ping, Pinging | Locate | 3 |
 | Highlight, Highlighted (find a block) | Locate | 5 |
 | Ignore / Ignored (redstone) | Always on | 11 (some are not redstone: check) |
