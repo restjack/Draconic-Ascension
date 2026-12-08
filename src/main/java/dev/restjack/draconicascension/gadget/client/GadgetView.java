@@ -44,7 +44,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * whose top line flashes what the last click did for 2 s. State is a JSON copy from GadgetNet; a click changes the local
  * copy at once, the server's reply replaces it.
  */
-abstract class GadgetView implements GuiProvider {
+public abstract class GadgetView implements GuiProvider {
     final BlockPos pos;
     final GuiToolkit tk;
     /** The lang prefix of {@link #tk}, with the dot: "screen.draconicascension.rift_magnet.". */
@@ -295,18 +295,19 @@ abstract class GadgetView implements GuiProvider {
 
     // ------------------------------------------------------------------ text
 
-    /** Green / red that stays readable on both themes' status box. */
-    static ChatFormatting good(boolean on) {
+    /** Green / red that stays readable on both themes' status box. Shared by every screen (#176). */
+    public static ChatFormatting good(boolean on) {
         return on ? (BCConfig.darkMode ? ChatFormatting.GREEN : ChatFormatting.DARK_GREEN)
                 : (BCConfig.darkMode ? ChatFormatting.RED : ChatFormatting.DARK_RED);
     }
 
     /** Header / empty-row grey for the hand-drawn lists: light enough on the dark theme, dark enough on the light grey one. */
-    static int dim() {
+    public static int dim() {
         return BCConfig.darkMode ? 0xFF909090 : 0xFF505050;
     }
 
-    static ChatFormatting value() {
+    /** Aqua / dark blue for a value in text, readable on both themes (#176: shared by every screen). */
+    public static ChatFormatting value() {
         return BCConfig.darkMode ? ChatFormatting.AQUA : ChatFormatting.DARK_BLUE;
     }
 

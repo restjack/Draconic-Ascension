@@ -68,6 +68,18 @@ public final class NumberFormat {
         return full(v) + " " + OPT;
     }
 
+    /**
+     * At most one decimal, no trailing ".0", "." as the mark in every language: 5, 13.3, 0.4, -1.5 (#176). The one
+     * helper for factors, rates and counts that need a tenth (Solar nights, Grinder kills, Generator fuel, Ward heat,
+     * Monitor ratio, Fusion energy factor).
+     */
+    public static String decimal(double v) {
+        if (Double.isNaN(v) || Double.isInfinite(v)) return String.valueOf(v);
+        BigDecimal d = BigDecimal.valueOf(v).setScale(1, RoundingMode.HALF_UP).stripTrailingZeros();
+        if (d.signum() == 0) return "0";
+        return d.toPlainString();
+    }
+
     /** Whole percent, no space: "45%". */
     public static String percent(double p) {
         return Math.round(p) + "%";

@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -23,9 +25,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
-import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.brandon3055.brandonscore.utils.EnergyUtils;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -144,10 +144,12 @@ final class ChargePageScreen extends DaScreen {
             gui.initStandardGui(W, H);
             GuiElement<?> root = gui.getRoot();
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
-            ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-            buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, flash::show));
-            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
-                .onPress(() -> flash.show(Component.translatable("screen.draconicascension.info.tooltip"))));
+            // #176: theme and "i" moved from the header to the shared side column (#86)
+            SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+            SidePanel.pair(settings, info);
+            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+            side.settings(settings::isOpen, settings::toggle);
+            side.info(info::isOpen, info::toggle);
 
             // Row 1: groups | order | skip batteries | pause | below % | unpin | revoke all my cards
             for (Group g : Group.values()) {
@@ -205,6 +207,13 @@ final class ChargePageScreen extends DaScreen {
             scroll.container().constrain(TOP, match(frame.get(TOP))).constrain(BOTTOM, match(frame.get(BOTTOM)))
                     .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(10));
             scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
+
+            // last: the windows lie over everything
+            GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + SidePanel.ROW + 4, flash::show);
+            SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+            SidePanel.themeRow(TOOLKIT, sb, 0, 12, flash::show);
+            GuiElement<?> ib = info.attach(TOOLKIT, root, 240, SidePanel.TITLE + 140, flash::show);
+            SidePanel.text(ib, 0, 0, 232, 136, () -> infoTip().subList(1, infoTip().size()), Palette.BG::text);
 
             send("get", new JsonObject());
         }

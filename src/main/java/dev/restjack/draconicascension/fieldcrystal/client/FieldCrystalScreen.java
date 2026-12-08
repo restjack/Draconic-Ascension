@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
+import dev.restjack.draconicascension.gadget.client.GadgetView;
 import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
@@ -373,7 +374,7 @@ final class FieldCrystalScreen extends DaScreen {
 
         /** "Area  Arcs  RS: Ignore  List: All": Area/Arcs green when on, red when off; the two modes highlighted. */
         private Component settingsLine() {
-            ChatFormatting value = BCConfig.darkMode ? ChatFormatting.AQUA : ChatFormatting.DARK_BLUE;
+            ChatFormatting value = GadgetView.value();
             return Component.empty()
                     .append(StatusBox.word(TOOLKIT.translate("summary.area"), StatusState.on(flag("area")))).append("  ")
                     .append(StatusBox.word(TOOLKIT.translate("summary.arcs"), StatusState.on(flag("arcs")))).append("  ")

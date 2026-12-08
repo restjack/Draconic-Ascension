@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward.client;
 
+import static dev.restjack.draconicascension.gadget.client.GadgetView.good;
 import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.UiIcons;
@@ -287,10 +288,6 @@ final class WardScreen extends DaScreen {
             return a.size() / 2;
         }
 
-        private static ChatFormatting good(boolean on) {
-            return on ? (BCConfig.darkMode ? ChatFormatting.GREEN : ChatFormatting.DARK_GREEN) : (BCConfig.darkMode ? ChatFormatting.RED : ChatFormatting.DARK_RED);
-        }
-
         /** Mockup status colours per theme: good / bad / amber / dim. */
         private static int th(String which) {
             boolean d = BCConfig.darkMode;
@@ -524,7 +521,10 @@ final class WardScreen extends DaScreen {
                 }, () -> {
                     List<Component> l = new ArrayList<>(List.of(tr("tool." + TOOLS[t]), tr(ChatFormatting.GRAY, "tool." + TOOLS[t] + ".info")));
                     if (t == 1 && !loading()) l.add(tr(ChatFormatting.RED, "tool.load.needs"));
-                    return l;
+                    // #176: the mouse keys as key hints, not prose in the description
+                    KeyHints h = KeyHints.of().click(P + "tool.hint.click");
+                    if (t == 2) h.rightClick(P + "tool.hint.right");
+                    return withHints(l, h.drag(P + "tool.hint.drag"));
                 });
             }
             action(page, BX + 54, 80, "fill", this::fill, () -> List.of(tr("fill"), tr(ChatFormatting.GRAY, "fill.info1"), tr(ChatFormatting.GRAY, "fill.info2")));
@@ -533,8 +533,11 @@ final class WardScreen extends DaScreen {
             optToggle(page, BX, 98, "claims", WardLogic.OV_CLAIMS, "ov_claims", null);
             optToggle(page, BX + 18, 98, "heat", WardLogic.OV_HEAT, "ov_heat", null);
             optToggle(page, BX + 36, 98, "anchor", WardLogic.LOADING, "loading", null);
-            action(page, BX + 54, 98, "zoom_reset", this::resetZoom, () -> List.of(tr("zoom"), tr(ChatFormatting.YELLOW, "zoom.now", zoom),
-                    tr(ChatFormatting.GRAY, "zoom.info1"), tr(ChatFormatting.GRAY, "zoom.info2")));
+            action(page, BX + 54, 98, "zoom_reset", this::resetZoom, () -> {
+                List<Component> l = withHints(List.of(tr("zoom"), tr(ChatFormatting.YELLOW, "zoom.now", zoom)), KeyHints.of().scroll(P + "zoom.hint_map"));
+                l.add(tr(ChatFormatting.DARK_GRAY, "zoom.hint_pan")); // #176: middle-drag has no key hint; same line as the map's
+                return l;
+            });
             place(LocateButton.create(TOOLKIT, page, this::focusLit, () -> locate(focusCrystal()), this::locateTip), page, BX + 72, 98, 16, 16);
 
             int[] sw = {ROSE, LOADC, TEAM, OTHER, HEAT};
@@ -777,7 +780,7 @@ final class WardScreen extends DaScreen {
             otherLines(k, l);
             l.add(Component.literal(biomeName(dx, dz)).withStyle(ChatFormatting.GRAY));
             if (!WardLogic.inRange(dx, dz, range())) l.add(tr(ChatFormatting.RED, "out_of_range"));
-            if (warded.contains(k)) l.add(running() ? tr(ChatFormatting.GREEN, "warded_rate", String.format(Locale.ROOT, "%.1f", heat(dx, dz)))
+            if (warded.contains(k)) l.add(running() ? tr(ChatFormatting.GREEN, "warded_rate", NumberFormat.decimal(heat(dx, dz)))
                     : tr(ChatFormatting.RED, "warded_down"));
             else l.add(tr(ChatFormatting.GRAY, "not_warded"));
             if (dx == 0 && dz == 0) l.add(tr(ChatFormatting.YELLOW, loading() ? "crystal_here_loaded" : "crystal_here"));
@@ -1505,7 +1508,7 @@ final class WardScreen extends DaScreen {
                 drawFit(r, font, typeName(id), x + 26, y + 2, 98, LIST_TEXT, 0);
                 drawFit(r, font, groupName(id), x + 126, y + 2, 62, DIM, 0);
                 double rate = running() && blockedHere(id) ? mobRate(id) : 0;
-                drawFit(r, font, rate > 0 ? String.format(Locale.ROOT, "%.1f", rate) : "—", x + 190, y + 2, right - x - 194, rate > 0 ? VALUE : 0xFF6A6A6A, 2);
+                drawFit(r, font, rate > 0 ? NumberFormat.decimal(rate) : "—", x + 190, y + 2, right - x - 194, rate > 0 ? VALUE : 0xFF6A6A6A, 2);
             }
         }
 

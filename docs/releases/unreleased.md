@@ -97,6 +97,9 @@ following TEMPLATE.md, and delete this file.
   (Fill level = field), the comparator reads the temperature, Jade and the `getReactor()` peripheral call show it.
   **Shut down on alarm** (off by default) presses the reactor's own Shutdown once when the alarm starts. Guide page
   "Watching the Reactor" under Endgame.
+- **What to Build Next (#10):** new guide pages in the Draconic Ascension section of the guide (GuideME): a start page
+  and one page per tier, Drake to Chaotic, with what to build there in a good order and a link to each block's page.
+  The same text is kept for the wiki in `docs/wiki/progression.md`.
 
 ## Removed / changed
 

@@ -634,7 +634,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             str(r, fit(capText(t), w - 8), x + 4, y + 15, 0xFF55FF55);
             long cap = capacity(t), now = capacity(cur);
             String ratio = (cap < 0 ? tr("ratio.unlimited") : now <= 0 || t == cur ? tr("ratio.current") : cap >= now
-                    ? tr("ratio.times", String.format(Locale.ROOT, "%.1f", cap / (double) now)) : tr("ratio.percent", String.format(Locale.ROOT, "%.0f", cap * 100D / now))).getString();
+                    ? tr("ratio.times", NumberFormat.decimal(cap / (double) now)) : tr("ratio.percent", String.format(Locale.ROOT, "%.0f", cap * 100D / now))).getString();
             str(r, fit(ratio, w - 8), x + 4, y + 26, 0xFFAAAAAA);
         });
         paint(156, 90, 134, 48, T_CONTROL, (r, x, y, w, h, hov) -> {

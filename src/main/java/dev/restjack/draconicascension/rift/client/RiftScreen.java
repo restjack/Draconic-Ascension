@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift.client;
 
+import static dev.restjack.draconicascension.gadget.client.GadgetView.good;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.ChannelList;
@@ -236,10 +237,6 @@ final class RiftScreen extends DaScreen {
 
         private RiftLogic.Role role() {
             return hasChannel() ? RiftLogic.Role.of(i("role")) : RiftLogic.Role.NONE;
-        }
-
-        private static ChatFormatting good(boolean on) {
-            return on ? (BCConfig.darkMode ? ChatFormatting.GREEN : ChatFormatting.DARK_GREEN) : (BCConfig.darkMode ? ChatFormatting.RED : ChatFormatting.DARK_RED);
         }
 
         private static int th(String which) {
