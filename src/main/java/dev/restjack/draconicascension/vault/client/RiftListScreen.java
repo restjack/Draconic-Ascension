@@ -4,6 +4,7 @@ import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.compat.JadeLines;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusLine;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
@@ -363,7 +364,9 @@ public final class RiftListScreen implements GuiProvider {
             StatusLine status = terminal() ? terminalStatus() : null;
             String line2 = status != null ? Component.translatable(status.key(), status.argArray()).getString()
                     : tr("open_cost", NumberFormat.shortNum(l(state, "cost")), l(state, "costx")).getString();
-            small(r, fitSmall(font, line2, CW), cx, y + LINE2_Y, status != null ? 0xFF000000 | status.state().colour(true) : DIM);
+            // #102: the status line starts with the state's icon (this list is always on its dark skin)
+            small(r, fitSmall(font, status != null ? StatusBox.prefixed(line2, status.state()) : line2, CW), cx, y + LINE2_Y,
+                    status != null ? 0xFF000000 | status.state().colour(true) : DIM);
             hit(cx, y + BAR_Y - 2, CW, LINE2_Y - BAR_Y + 9, () -> {
                 if (status == null) return List.of(tr("charge", NumberFormat.full(op), NumberFormat.full(cap)),
                         Component.literal(line2).withStyle(ChatFormatting.GRAY));

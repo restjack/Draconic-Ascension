@@ -6,6 +6,7 @@ import dev.restjack.draconicascension.compat.JadeLines;
 import dev.restjack.draconicascension.compat.JadeText;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.rift.RiftChannel;
 import dev.restjack.draconicascension.rift.RiftCrystalBlock;
 import dev.restjack.draconicascension.rift.RiftCrystalTile;
@@ -135,8 +136,9 @@ public class RiftJade implements IWailaPlugin {
             else tooltip.add(Component.translatable(S + "no_channel").withStyle(ChatFormatting.GRAY));
             // the HUD's wording for "forbidden" is too wide for a Jade row: Jade has its own shorter one
             String st = f.getStringOr("st", "no_channel");
-            tooltip.add(Component.translatable(st.equals("forbidden") ? S + "flow.forbidden" : "hud.draconicascension.rift.status." + st)
-                    .withStyle(f.getBooleanOr("on", false) ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
+            // the screen's status colours and icon (#101, #102)
+            tooltip.add(StatusBox.paint(Component.translatable(st.equals("forbidden") ? S + "flow.forbidden" : "hud.draconicascension.rift.status." + st),
+                    RiftLogic.statusState(st)));
             if (f.contains("mode")) {
                 tooltip.add(Component.translatable(P + "crystal", Component.translatable(S + "mode." + f.getIntOr("mode", 0)), s(f.getLongOr("rate", 0)))
                         .withStyle(ChatFormatting.DARK_PURPLE));

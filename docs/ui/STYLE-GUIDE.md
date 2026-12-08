@@ -62,7 +62,7 @@ type on every screen (section 2).
 | What | **State only.** No page name ("Links page"), nothing the screen already shows elsewhere, no repeat of the toggles. |
 | Wording | State first, reason in brackets: "Buffer empty (nothing feeds it)", "Needs 4 free Wyvern+ injectors, has 2". |
 | Clicks | Every click puts a short message on the top line for 2 s ("Locate on for 30 s", "Copied settings"). Before the first server data: `ScreenKit.loading()`. |
-| Colours | **Green = working, amber = waiting, red = stopped.** Never colour alone: the line also starts with the word (or icon) for the state (#102). |
+| Colours | **Green = working, amber = waiting, red = stopped.** Never colour alone (#102): the line starts with the state's icon, **✔ working, ⌛ waiting, ✖ stopped** (`StatusState.icon`, lang `ui.draconicascension.status.icon.*`); the words "Working / Waiting / Stopped" are for tooltips. `StatusBox.paint` adds the icon; hand-drawn text uses `StatusBox.prefixed` with `StatusBox.argb`; a word that itself names the state (On / Off) uses `StatusBox.word`. `StatusColourTest` fails on a state colour used without them. |
 
 Status colours (readable on both themes):
 
@@ -73,6 +73,11 @@ Status colours (readable on both themes):
 | Stopped | `RED` | `DARK_RED` |
 
 (Green and red are `GadgetView.good()` today.)
+
+Never colour alone (#102), outside the status box too: a list row's state is a word ("Online", "Charging") or the
+state's icon (the Crystal Network Monitor's alert rows: ✖ problem, ⌛ warning, grey square for a note); a picked list
+row has a tick (✓) as well as its green fill; toggles have the red corner when off; Jade state lines use
+`StatusBox.paint` like the screen.
 
 ### Toggles
 

@@ -487,7 +487,9 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
             for (int i = 0; i < Math.min(2, lines.size()); i++) r.drawString(lines.get(i), x + 3, y + 3 + i * 10, colour, false);
             StatusState state = stateOf();
             // state only (#101): the toggles' summary line went, the buttons show them
-            r.drawString(fit(font, stateLine(), tw), x + 3, y + 25, state == null ? DIM : 0xFF000000 | dev.restjack.draconicascension.ui.StatusBox.colour(state), false);
+            // #102: a coloured state line starts with the state's icon
+            r.drawString(fit(font, state == null ? stateLine() : dev.restjack.draconicascension.ui.StatusBox.prefixed(stateLine(), state), tw), x + 3, y + 25,
+                    state == null ? DIM : dev.restjack.draconicascension.ui.StatusBox.argb(state), false);
         }
 
         /** #101: what holds the lock / speed back, as a status colour; null when nothing does (the hint line stays grey). */

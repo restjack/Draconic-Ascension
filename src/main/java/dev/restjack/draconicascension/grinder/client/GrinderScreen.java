@@ -8,6 +8,7 @@ import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -300,8 +301,10 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
             int tw = (int) w - 6;
             int st = tile.status.get();
             // #101: shared state colours (green working / amber waiting / red stopped), for the current theme
-            r.drawString(fit(font, TOOLKIT.translate("state." + GrinderLogic.stateKey(st)).getString(), tw), x + 3, y + 3,
-                    0xFF000000 | StatusBox.colour(GrinderLogic.statusState(st)), false);
+            // #102: the state's icon in front, so the line does not rest on the colour alone
+            StatusState state = GrinderLogic.statusState(st);
+            r.drawString(fit(font, StatusBox.prefixed(TOOLKIT.translate("state." + GrinderLogic.stateKey(st)).getString(), state), tw), x + 3, y + 3,
+                    StatusBox.argb(state), false);
             int zw = GrinderLogic.zoneWidth(tile.size.get());
             r.drawString(fit(font, TOOLKIT.translate("stat.zone", zw + "x" + zw + "x" + zw).getString(), tw), x + 3, y + 12, text(), false);
             int weaponLoot = tile.weaponLooting();

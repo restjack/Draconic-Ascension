@@ -12,6 +12,10 @@ import java.util.Locale;
  * Where the reason lives on the server, the server picks the state too and sends it next to the reason under
  * {@link #JSON} ({@link #id}); the screen reads it with {@link #of(String, StatusState)}.
  * <p>
+ * Never colour alone (#102): wherever a state colour shows, its {@link #icon} (or its {@link #key word}) shows with it, so a
+ * player who can't tell the colours apart still reads the state. {@code StatusBox.paint} and {@code StatusBox.prefixed}
+ * put the icon in front of the line; {@code StatusColourTest} checks no screen uses the colour without them.
+ * <p>
  * Plain Java (no Minecraft classes): the server, blocks and unit tests use it.
  */
 public enum StatusState {
@@ -45,6 +49,14 @@ public enum StatusState {
     /** The state's word lang key. */
     public String key() {
         return WORD_PREFIX + id;
+    }
+
+    /**
+     * The lang key of the state's icon (#102): one text sign that differs in shape, not only colour: a tick (working),
+     * an hourglass (waiting), a cross (stopped). The status line starts with it.
+     */
+    public String icon() {
+        return WORD_PREFIX + "icon." + id;
     }
 
     /** Working when on, stopped when off: for blocks that are either running or switched off. */

@@ -313,7 +313,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
 
     /** "On" / "Off" in the status colours (#101): working green when on, stopped red when off, for the theme. */
     private static Component onOff(boolean on) {
-        return TOOLKIT.translate(on ? "on" : "off").withColor(StatusBox.colour(StatusState.on(on)));
+        return StatusBox.word(TOOLKIT.translate(on ? "on" : "off"), StatusState.on(on)); // the word says it (#102)
     }
 
     /** Short "Auto-craft: Off" line in the status box after a click, so the change shows at once. */
