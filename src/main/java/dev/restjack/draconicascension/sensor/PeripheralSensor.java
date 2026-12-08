@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** CC: Tweaked peripheral "draconic_sensor" (job 09), read only: what it watches, the value and the redstone it gives. */
+/** CC: Tweaked peripheral "draconic_sensor" (job 09; the Sensor, id unchanged), read only: what it watches, the value and the redstone it gives. */
 public class PeripheralSensor implements IPeripheral {
     private final SensorTile tile;
 
@@ -30,15 +30,15 @@ public class PeripheralSensor implements IPeripheral {
     @LuaFunction(mainThread = true)
     public final int getSignal() { return tile.output(); }
 
-    /** The last reading: 1 / 0 for rain, thunder and time; a count; or an energy percent. */
+    /** The last reading: 1 / 0 for rain, thunder and time, or a count. */
     @LuaFunction(mainThread = true)
     public final long getValue() { return tile.value(); }
 
-    /** "rain", "thunder", "time", "box", "ward" or "energy". */
+    /** "rain", "thunder", "time", "box" or "ward". */
     @LuaFunction(mainThread = true)
     public final String getWatch() { return SensorLogic.WATCH_KEYS[tile.watch()]; }
 
-    /** "running", or why there is no reading ("no_ward", "no_core", "no_reactor", "no_channel", ...). */
+    /** "running", or why there is no reading ("no_ward"). */
     @LuaFunction(mainThread = true)
     public final String getStatus() { return tile.status(); }
 

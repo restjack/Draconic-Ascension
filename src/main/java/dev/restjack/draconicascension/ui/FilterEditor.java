@@ -185,7 +185,11 @@ public final class FilterEditor {
             if (held == null || held.isEmpty()) return List.of();
             String id = BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
             List<String> tags = held.typeHolder().tags().map(t -> t.location().toString()).toList();
-            return FilterList.choices(id, tags, syntax);
+            List<String> out = new ArrayList<>(FilterList.choices(id, tags, syntax));
+            // a world filter (Sensor, #118): a spawn egg offers its mob first
+            var mob = syntax.takes(FilterList.Kind.MOB) ? net.minecraft.world.item.SpawnEggItem.getType(held) : null;
+            if (mob != null) out.add(0, "e:" + BuiltInRegistries.ENTITY_TYPE.getKey(mob));
+            return out;
         }
 
         private List<String> sync(ItemStack held) {

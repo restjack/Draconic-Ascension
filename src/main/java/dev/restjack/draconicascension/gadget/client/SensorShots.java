@@ -10,34 +10,35 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static dev.restjack.draconicascension.sensor.SensorLogic.*;
 
 /**
- * Screen export shots (dev only, see {@link ScreenExport}) for the Draconic Sensor, one per tier, each on a watch that
- * tier has: Drake on rain, Wyvern counting mobs in its box, Draconic counting with a filter and a "Seen" list, Chaotic
- * on an energy core feeding a Rift channel. State goes in through receive() in SensorTile.screenState's format.
+ * Screen export shots (dev only, see {@link ScreenExport}) for the Sensor, one per tier, each on a watch that tier has:
+ * Drake on rain, Wyvern counting mobs in its box, Draconic counting with a filter and a "Seen" list, Chaotic counting a
+ * whole ward; plus the Wyvern one with its watch list open (#118: the Ward watch greyed, "opens at Chaotic"). State
+ * goes in through receive() in SensorTile.screenState's format.
  */
 public final class SensorShots {
     private SensorShots() {}
 
     private static final BlockPos POS = new BlockPos(122, 64, -334);
-    private static final String MAIN = UUID.nameUUIDFromBytes("Main Base".getBytes()).toString(),
-            FARM = UUID.nameUUIDFromBytes("Farm".getBytes()).toString();
 
     public static List<ScreenExport.Shot> shots() {
         List<ScreenExport.Shot> list = new ArrayList<>();
         for (int t = DRAKE; t <= CHAOTIC; t++) {
             int tier = t;
-            list.add(new ScreenExport.Shot("sensor_" + TIER_NAMES[t], () -> screen(tier), s -> ((GadgetScreen) s).receive(state(tier))));
+            list.add(new ScreenExport.Shot("sensor_" + TIER_NAMES[t], () -> screen(tier, false), s -> ((GadgetScreen) s).receive(state(tier))));
         }
+        list.add(new ScreenExport.Shot("sensor_wyvern_watch_list", () -> screen(WYVERN, true), s -> ((GadgetScreen) s).receive(state(WYVERN))));
         return list;
     }
 
     /** The title normally comes from the block in the world; there is none here, so set it before init builds the heading. */
-    private static Screen screen(int tier) {
-        GadgetScreen s = new GadgetScreen(new SensorView(POS));
+    private static Screen screen(int tier, boolean list) {
+        SensorView view = new SensorView(POS);
+        if (list) view.openWatchList();
+        GadgetScreen s = new GadgetScreen(view);
         s.getModularGui().setGuiTitle(Component.translatable("block.draconicascension." + TIER_NAMES[tier] + "_sensor"));
         return s;
     }
@@ -46,7 +47,7 @@ public final class SensorShots {
         Tuning u = Tuning.DEFAULT;
         int w = switch (t) {
             case DRAKE -> W_RAIN;
-            case CHAOTIC -> W_ENERGY;
+            case CHAOTIC -> W_WARD;
             default -> W_BOX;
         };
         int r = range(u, t, defaultRange(u, t)), iv = Math.max(minInterval(u, t, w, r), t == CHAOTIC ? 40 : DEFAULT_INTERVAL);
@@ -54,10 +55,10 @@ public final class SensorShots {
             case DRAKE -> 1;
             case WYVERN -> 6;
             case DRACONIC -> 11;
-            default -> 67;
+            default -> 7;
         };
-        int con = 1, cfull = 15, pon = 20, pfull = 90;
-        int out = isOnOff(w) ? (v > 0 ? 15 : 0) : w == W_ENERGY ? strength(v, pon, pfull) : strength(v, con, cfull);
+        int con = 1, cfull = 15;
+        int out = isOnOff(w) ? (v > 0 ? 15 : 0) : strength(v, con, cfull);
         JsonObject o = new JsonObject();
         o.addProperty("x", POS.getX());
         o.addProperty("y", POS.getY());
@@ -74,8 +75,6 @@ public final class SensorShots {
         o.addProperty("next", iv / 2);
         o.addProperty("con", con);
         o.addProperty("cfull", cfull);
-        o.addProperty("pon", pon);
-        o.addProperty("pfull", pfull);
         o.addProperty("cats", (t >= DRACONIC ? CAT_HOSTILE | CAT_ITEMS : DEFAULT_CATS) & catMask(t));
         JsonArray filter = new JsonArray(), seen = new JsonArray();
         if (hasFilters(t)) {
@@ -91,28 +90,10 @@ public final class SensorShots {
         o.addProperty("out", out);
         o.addProperty("cmp", hasComparator(t) ? comparator(w, v) : 0);
         o.addProperty("st", "running");
-        o.addProperty("wards", 0);
-        o.addProperty("wardt", 0);
-        o.addProperty("src", SRC_CORE);
-        o.addProperty("core", t == CHAOTIC ? "120, 60, -344" : "");
-        o.addProperty("cdim", t == CHAOTIC ? "(overworld)" : "");
+        o.addProperty("wards", t == CHAOTIC ? 12 : 0);
+        o.addProperty("wardt", t == CHAOTIC ? 16 : 0);
         o.addProperty("edit", true);
         o.addProperty("owner", "Player");
-        o.addProperty("hand", "");
-        JsonArray chans = new JsonArray();
-        if (hasRift(t)) {
-            o.addProperty("chan", MAIN);
-            o.addProperty("son", true);
-            o.addProperty("chn", "Main Base");
-            o.addProperty("chc", 0x3FA9F5);
-            o.addProperty("chsig", out);
-            chans.add(chan(MAIN, "Main Base", 0x3FA9F5));
-            chans.add(chan(FARM, "Farm", 0x6CC24A));
-        } else {
-            o.addProperty("chan", "");
-            o.addProperty("son", false);
-        }
-        o.add("chans", chans);
         return o;
     }
 
@@ -122,13 +103,5 @@ public final class SensorShots {
         e.addProperty("lit", literal);
         e.addProperty("ago", ago);
         return e;
-    }
-
-    private static JsonObject chan(String id, String name, int colour) {
-        JsonObject c = new JsonObject();
-        c.addProperty("id", id);
-        c.addProperty("n", name);
-        c.addProperty("c", colour);
-        return c;
     }
 }

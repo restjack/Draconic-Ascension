@@ -17,11 +17,11 @@ What Draconic Ascension adds to Draconic's **Energy Core** section, and what it 
 | [Compact Energy Core](../energy_core/compact_energy_core.md) | Wyvern, Draconic, Chaotic | A one-block energy store, no stabilizers; can be a Rift channel's store | `gadgets` (on) |
 | [Core Monitor](../energy_core/core_monitor.md) | - | A wall screen, 1x1 to 4x4, with a core's numbers from anywhere | `machines` (on) |
 
-A Chaotic [Draconic Sensor](../machines/draconic_sensor.md) gives redstone by a linked core's energy level.
+The [Core Monitor](../energy_core/core_monitor.md) gives redstone by a core's fill level. (The Chaotic Sensor's energy watch is gone: a Sensor watches the world.)
 
 ## Changes to Draconic
 
-None. Draconic's Energy Core, pylons and stabilizers work as before. The monitor and the sensor only read them.
+None. Draconic's Energy Core, pylons and stabilizers work as before. The monitor only reads them.
 
 ## Off by default
 

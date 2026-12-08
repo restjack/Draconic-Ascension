@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.LongFunction;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -24,7 +25,7 @@ public final class NumberBox {
     private NumberBox() {}
 
     /** Characters a typed value may hold (digits, sign, point, commas, spaces, suffixes, words like "max"). */
-    private static final String ALLOWED = "[0-9A-Za-z.,_ +\\-∞]*";
+    private static final String ALLOWED = "[0-9A-Za-z.,_ +:\\-∞]*";
 
     private static final class State {
         String text = "";
@@ -39,6 +40,15 @@ public final class NumberBox {
      */
     public static GuiTextField.TextField create(GuiToolkit toolkit, GuiElement<?> parent, Supplier<NumberInput> spec, LongSupplier current,
                                                 LongFunction<String> shown, Consumer<NumberInput.Typed> apply) {
+        return create(toolkit, parent, (Function<String, NumberInput.Typed>) text -> spec.get().typed(text), current, shown, apply);
+    }
+
+    /**
+     * The same box with the setting's own reader, for a value shown in another unit than it is saved in (the Sensor's
+     * hours "06:00" and scan time "0.25 s", #118). {@code read} turns the typed text into a value, clamped.
+     */
+    public static GuiTextField.TextField create(GuiToolkit toolkit, GuiElement<?> parent, Function<String, NumberInput.Typed> read,
+                                                LongSupplier current, LongFunction<String> shown, Consumer<NumberInput.Typed> apply) {
         GuiTextField.TextField tf = toolkit.createTextField(parent);
         GuiTextField field = tf.field();
         State st = new State();
@@ -53,7 +63,7 @@ public final class NumberBox {
             String typed = st.text;
             st.wasFocused = false;
             if (typed.isBlank() || typed.equals(shown.apply(current.getAsLong()))) return;
-            apply.accept(spec.get().typed(typed));
+            apply.accept(read.apply(typed));
         });
         field.setEnterPressed(() -> field.setFocus(false));
         return tf;

@@ -33,7 +33,7 @@ import java.util.List;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Draconic Sensor registration (job 09): four tiers (Drake, Wyvern, Draconic, Chaotic), one block entity, the settings
+ * Sensor registration (job 09): four tiers (Drake, Wyvern, Draconic, Chaotic), one block entity, the settings
  * component the item and the fusion tier-up carry, its own config file. The screen goes through GadgetNet.
  */
 public final class Sensors {

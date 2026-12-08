@@ -1710,7 +1710,7 @@ final class RiftScreen extends ModularGuiScreen {
             GuiRectangle info = box(page, 180, 36, 127, 168);
             info.setTooltip(() -> hasChannel() ? List.of(tr("dev.live"), Component.literal(t("chn")).withColor(i("chc")), tr(ChatFormatting.GRAY, "dev.live.info"))
                     : List.of(tr("dev.live"), tr(ChatFormatting.GRAY, "dev.live.info")));
-            for (int k = 0; k < 9; k++) {
+            for (int k = 0; k < 8; k++) {
                 int line = k;
                 // line 0 is the channel name: trimmed if long, full in the tooltip
                 label(info, 3, 3 + k * 11, 121, () -> devLine(line), () -> line == 0 ? LIST_TEXT : VALUE, 0).trim();
@@ -1740,9 +1740,8 @@ final class RiftScreen extends ModularGuiScreen {
                 case 3 -> tr("dev.fees", NumberFormat.shortNum(l("fees")));
                 case 4 -> tr("dev.store", NumberFormat.shortNum(l("cs")), NumberFormat.shortNum(l("cc")));
                 case 5 -> tr("dev.online", i("online"), i("members"));
-                case 6 -> tr("dev.signal", i("signal"));
-                case 7 -> b("al") ? tr("dev.alarm_on") : tr("dev.alarm_off");
-                case 8 -> tr("dev.cmp", i("cmpOut"));
+                case 6 -> b("al") ? tr("dev.alarm_on") : tr("dev.alarm_off");
+                case 7 -> tr("dev.cmp", i("cmpOut"));
                 default -> Component.empty();
             };
         }

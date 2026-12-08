@@ -9,6 +9,11 @@ following TEMPLATE.md, and delete this file.
 - **Jade says what the screens say (#105):** every Draconic Ascension Jade line uses the screen's words and short
   numbers: "Stored: 1.23M / 4M OP (31%)", "In · Out" for flow, "Redstone: With signal" (now also on Rift Crystals and
   Rift devices), the Rift screen's flow, surge and Void limit lines, and times like "5 min".
+- **Sensor screen (#118):** the family is now called **Sensor** (the Drake, Wyvern, Draconic and Chaotic Sensor keep
+  their names). What it watches is picked from a list of every watch; ones a higher tier opens are greyed with "opens
+  at ...". The filter uses the shared filter editor (the + held item button first, typing as the fallback). Hours,
+  range, scan time, On at and Full at step 1 / 10 / 100 / 1000 with Click / Shift / Ctrl / Ctrl+Shift, or click the
+  number to type it. The screen says the comparator reads the value before Invert.
 
 ## Removed / changed
 
@@ -19,13 +24,22 @@ following TEMPLATE.md, and delete this file.
 | Wireless redstone on the Rift Crystal (Send / Give, "Signal N" in the Control row) (#90) | Crystals that were set to Send or Give load as Off; their channel, sides, rates and every other setting are kept. A crystal no longer gives out redstone. Items carrying saved crystal settings load the same way. | Nothing yet: redstone over distance comes back with the Crystal Weave redstone card. |
 | Inverted Crystal Light (every tier and rainbow) and Inverted Rift Lamp (every tier) (#129) | Placed ones become the plain Crystal Light / Rift Lamp of the same tier with a redstone mode that keeps them working the same way (light: With signal, lamp: Without signal); shape, facing and colour are kept. Old items in chests still place them that way. They can no longer be crafted and are not in the creative tab or JEI. | The plain light, lamp or Crystal Lantern: each now has a redstone mode, Always on / With signal / Without signal. Sneak + use a lamp or lantern with an empty hand for the next mode; a Crystal Light's mode is a row in its shape screen. |
 | Creative Rift Void Crystal (#128) | It is now the **Creative Rift Crystal in Void mode**. Placed ones keep their channel, intake limit, sides, redstone setting, total destroyed and peak, and keep destroying power. Old items in chests place a Creative Rift Crystal in Void mode, with any settings they carry. It is no longer in the creative tab or JEI. | The Creative Rift Crystal: its new **Creative** page has a **Source / Void** switch. Void keeps the intake limit (presets, Unlimited, or type a value in the shared number box), now / 10 s average / peak / total destroyed, the resets and the comparator. |
+| Chaotic Sensor sending its signal on a Rift channel (#118) | Sensors that were set to send load as not sending and leave the channel's member list on their first tick; every other setting is kept. The Chaotic Sensor's recipe takes a Calibrated Sculk Sensor instead of a Drake Rift Crystal and no longer needs the `rift` switch. | Nothing yet: redstone over distance comes back with the Crystal Weave redstone card. |
+| Sensor "Energy level" watch (linked core, reactor next to it, Rift channel store) (#118) | Sensors set to Energy level load on Rain, with Invert, hours, range, scan time, On at / Full at and the filter kept. A Crystal Binder no longer links a core to a sensor. | Energy to redstone is the Monitor family's: the Core Monitor's redstone output (fill level, below the alarm, full, draining). The Rift Meter joins it as one Monitor block later (#107). |
 | Rift Charger failover priority (charger screen and the K page) tried lower numbers first (#149) | It now tries **higher numbers first**, like the Rift Crystal. Saved numbers (0 to 9) are kept as they are, so if you set several chargers' priorities, the order they are tried in flips. Primaries still come before Backups, and pads / areas before card Backups. | Check your chargers on the K page and swap the numbers if you want the old order. |
 
 ### For server owners
 
 - **Rift Crystal wireless redstone removed (#90):** old crystals and items with Send / Give load as Off; nothing else
-  in their saved data changes. No config or command changes. Mods or scripts listening to the Rift channel signal event
-  now only see the Chaotic Draconic Sensor's signal.
+  in their saved data changes. No config or command changes.
+
+- **Sensor: Rift channel send and Energy level watch removed (#118):** old sensors and items load as described above;
+  the removed keys (`pon`, `pfull`, `src`, `cdim`, `cpos`, `chan`) are no longer read or saved. Config:
+  `energyMinScanTicks` in `draconicascension-sensor.toml` is no longer read (an old line in the file is ignored).
+  Recipes: the Chaotic Sensor's fusion recipe needs only the `sensor` switch. The CC: Tweaked peripheral keeps its
+  name `draconic_sensor`; `getWatch` no longer returns "energy".
+- **Rift API (public API change, #118):** `RiftApi.channels().signal(UUID)` (`RiftChannels.signal`) and the `RiftEvent.Signal` event are removed
+  (the channel signal is gone with the Sensor's send). Mods or scripts that call or listen to them need updating.
 
 - **Rift Charger failover now tries higher numbers first (#149):** same direction as the Rift Crystal's priority. Saved
   priorities (0 to 9) are not changed, so players with several chargers may find them tried in the opposite order.

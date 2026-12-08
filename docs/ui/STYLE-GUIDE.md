@@ -309,7 +309,7 @@ messages). Each screen still draws its own rows.
 - **Count**: "3 / 32 entries"; a filter with separate item boxes says "3 / 18 items · 1 / 8 tags and mods".
 - **Typed syntax** (the fallback): `minecraft:cobblestone` (bare `stone` = `minecraft:stone`), `@mod`, `#tag` (bare
   `#ores` = `#c:ores`). World filters (Sensor): a player name or `p:Name`, `e:zombie` (mob), `i:stone` (dropped item).
-- **"+ held item"** button (the first way to add): Click: add it · Right-click: next choice (its mod, its tags) ·
+- **"+ held item"** button (the first way to add): Click: add it · Right-click: next choice (its mod, its tags; on the Sensor the held item as a dropped item, or a spawn egg's mob, #118) ·
   Shift-click: add its whole mod. The tooltip says what a click adds ("Adds: Tag: c:ores", "Choice 3 of 5").
 - Entry names: the item's name, "Mod: create", "Tag: c:ores", "Player: Steve", "Mob: Zombie", "Dropped item: Stone";
   mods purple, tags amber.
@@ -335,7 +335,7 @@ did not change). Code: `SavedSettings` in the `ui` package (the line, and the pa
 | Rift Charger | yes | |
 | Rift Magnet | yes | settings, XP, OP; the item buffer drops; since #106 an untouched one stacks |
 | Compact Energy Core | yes | with OP |
-| Draconic Sensor | yes | |
+| Sensor | yes | |
 | Ward Crystal | yes | the chunk pattern moves with the crystal |
 | Portal (Dislocator) Pedestal | yes | its points and OP |
 | Rift Vault | yes | its channel (colours) |
@@ -372,7 +372,7 @@ Jade says what the block's screen says, in a short line (about 45 characters, `J
 | Rift Terminal | **Vault Terminal** | #119 | decided |
 | Rift Tablet | **Vault Tablet** | #130 | decided |
 | Crystal Catalyst | **Crystal Network Monitor** | #113 | decided ("for now") |
-| Draconic Sensor (family name) | **Sensor** (family); tiers stay Drake / Wyvern / Draconic / Chaotic Sensor | #118 | decided |
+| Draconic Sensor (family name) | **Sensor** (family); tiers stay Drake / Wyvern / Draconic / Chaotic Sensor | #118 | done (#118) |
 | Chaos Feeder | **Chaos Planter Feeder** | #119 | decided |
 | Creative Rift Void Crystal | **Creative Rift Crystal** in Void mode (merge) | #128 | decided |
 | Dislocator Tablet / Draconic Tablet (two names today) | **Portal Tablet** | #124 | decided |
@@ -431,6 +431,9 @@ Same on every block:
 - Built in #88 on: Field Crystal, Rift Magnet and Rift Charger area (steps and a type box per axis), Rift Crystal
   rate limit and priority (steps and a type box), Rift Crystal core reserve / emergency, Rift Meter store-low and flow
   alarms (steps), Fusion Conductor batch (item steps), Celestial Manipulator days (steps).
+- Sensor (#118): hours, range, scan time, On at and Full at (steps and a type box; the screen sends the new value,
+  the server clamps it). Hours also take "06:00"; the scan time shows seconds and takes "2.5", "2.5 s" or "50 ticks"
+  (`SensorLogic.typedHour` / `typedInterval`, `NumberBox.create` with a reader).
 
 ### Box area (#109)
 

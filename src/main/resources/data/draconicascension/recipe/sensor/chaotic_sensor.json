@@ -7,10 +7,6 @@
     {
       "type": "draconicascension:config",
       "key": "sensor"
-    },
-    {
-      "type": "draconicascension:config",
-      "key": "rift"
     }
   ],
   "type": "draconicevolution:fusion_crafting",
@@ -22,7 +18,7 @@
     },
     {
       "consume": true,
-      "ingredient": "draconicascension:drake_rift_crystal"
+      "ingredient": "minecraft:calibrated_sculk_sensor"
     },
     {
       "consume": true,

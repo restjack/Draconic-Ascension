@@ -1,16 +1,21 @@
 package dev.restjack.draconicascension.sensor;
 
+import dev.restjack.draconicascension.Migrations;
 import dev.restjack.draconicascension.ui.FilterList;
+import dev.restjack.draconicascension.ui.NumberInput;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalLong;
 import java.util.function.Predicate;
 
 /**
- * Draconic Sensor rules (job 09), free of Minecraft classes so they can be unit tested: which watch each tier has, the
- * range and scan-interval limits, how a value becomes a redstone strength, the time window, the filter entries and the
- * "Seen" list.
+ * Sensor rules (job 09, #118), free of Minecraft classes so they can be unit tested: which watch each tier has, the
+ * range and scan-interval limits, how a value becomes a redstone strength, the time window, the filter entries, the
+ * "Seen" list and the number inputs. The Sensor watches the world only (owner rule 12: energy is the Monitor's).
  */
 public final class SensorLogic {
     private SensorLogic() {}
@@ -18,15 +23,18 @@ public final class SensorLogic {
     public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
     public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
 
-    /** What a sensor watches: one at a time. */
-    public static final int W_RAIN = 0, W_THUNDER = 1, W_TIME = 2, W_BOX = 3, W_WARD = 4, W_ENERGY = 5;
-    public static final String[] WATCH_KEYS = {"rain", "thunder", "time", "box", "ward", "energy"};
+    /** What a sensor watches: one at a time. Saved as these ints, which never change meaning. */
+    public static final int W_RAIN = 0, W_THUNDER = 1, W_TIME = 2, W_BOX = 3, W_WARD = 4;
+    public static final String[] WATCH_KEYS = {"rain", "thunder", "time", "box", "ward"};
     /** The lowest tier that has each watch. */
-    private static final int[] WATCH_TIER = {DRAKE, DRAKE, DRAKE, WYVERN, CHAOTIC, CHAOTIC};
-
-    /** Energy watch sources. */
-    public static final int SRC_CORE = 0, SRC_REACTOR = 1, SRC_CHANNEL = 2;
-    public static final String[] SRC_KEYS = {"core", "reactor", "channel"};
+    private static final int[] WATCH_TIER = {DRAKE, DRAKE, DRAKE, WYVERN, CHAOTIC};
+    /**
+     * The saved int of the removed Energy level watch (#118; energy to redstone is the Monitor family's, #107). Never
+     * reuse it for another watch: an old save may hold it.
+     */
+    public static final int W_ENERGY_REMOVED = 5;
+    /** The watch a sensor gets when its saved one is gone: a new sensor's. */
+    public static final int W_DEFAULT = W_RAIN;
 
     /** Entity categories, one bit each. Items on the ground from Draconic. */
     public static final int CAT_PLAYERS = 1, CAT_HOSTILE = 2, CAT_PASSIVE = 4, CAT_ITEMS = 8;
@@ -38,8 +46,8 @@ public final class SensorLogic {
     public static final int FILTER_MAX = 16, ENTRY_MAX = 64, SEEN_MAX = 5;
 
     /** Config numbers; {@link #DEFAULT} until the file is loaded. */
-    public record Tuning(int[] maxRange, int[] minInterval, int wardMinInterval, int wardMaxChunks, int energyMinInterval) {
-        public static final Tuning DEFAULT = new Tuning(new int[]{0, 8, 32, 64}, new int[]{20, 20, 10, 5}, 20, 64, 10);
+    public record Tuning(int[] maxRange, int[] minInterval, int wardMinInterval, int wardMaxChunks) {
+        public static final Tuning DEFAULT = new Tuning(new int[]{0, 8, 32, 64}, new int[]{20, 20, 10, 5}, 20, 64);
     }
 
     // ------------------------------------------------------------------ tiers and watches
@@ -64,7 +72,20 @@ public final class SensorLogic {
 
     /** A saved watch the tier no longer has (config, old item) falls back to Rain. */
     public static int validWatch(int tier, int watch) {
-        return allowed(tier, watch) ? watch : W_RAIN;
+        return allowed(tier, watch) ? watch : W_DEFAULT;
+    }
+
+    /**
+     * A saved watch as it loads (#118, {@link Migrations#setting}): the removed Energy level watch and broken values
+     * become {@link #W_DEFAULT}; the sensor's other settings stay as they were.
+     */
+    public static int loadWatch(int saved) {
+        return Migrations.setting(saved, WATCH_KEYS.length, W_DEFAULT, W_ENERGY_REMOVED, W_DEFAULT);
+    }
+
+    /** The lowest tier that has this watch (for "opens at Chaotic" on a locked row). */
+    public static int watchTier(int watch) {
+        return WATCH_TIER[clamp(watch, 0, WATCH_KEYS.length - 1)];
     }
 
     public static boolean isCount(int watch) {
@@ -81,10 +102,6 @@ public final class SensorLogic {
 
     public static boolean hasComparator(int tier) {
         return tier >= DRACONIC;
-    }
-
-    public static boolean hasRift(int tier) {
-        return tier >= CHAOTIC;
     }
 
     /** Categories this tier may switch on (Items on the ground from Draconic). */
@@ -114,7 +131,6 @@ public final class SensorLogic {
         return switch (watch) {
             case W_BOX -> range > 32 ? Math.max(base, 10) : base;
             case W_WARD -> Math.max(base, t.wardMinInterval());
-            case W_ENERGY -> Math.max(base, t.energyMinInterval());
             default -> WEATHER_INTERVAL;
         };
     }
@@ -128,21 +144,14 @@ public final class SensorLogic {
 
     // ------------------------------------------------------------------ signal
 
-    /** Limits of the "On at" / "Full at" numbers: counts 1..64, energy 0..100 %. */
-    public static int onMin(int watch) {
-        return watch == W_ENERGY ? 0 : 1;
+    /** "On at" is 1..64 (a count). */
+    public static int clampOn(int on) {
+        return clamp(on, 1, COUNT_LIMIT);
     }
 
-    public static int levelMax(int watch) {
-        return watch == W_ENERGY ? 100 : COUNT_LIMIT;
-    }
-
-    public static int clampOn(int watch, int on) {
-        return clamp(on, onMin(watch), levelMax(watch));
-    }
-
-    public static int clampFull(int watch, int on, int full) {
-        return clamp(full, clampOn(watch, on), levelMax(watch));
+    /** "Full at" is from "On at" to 64. */
+    public static int clampFull(int on, int full) {
+        return clamp(full, clampOn(on), COUNT_LIMIT);
     }
 
     /**
@@ -160,18 +169,10 @@ public final class SensorLogic {
         return invert ? 15 - s : s;
     }
 
-    /** Comparator (Draconic+): the raw value, never inverted. Counts cap at 15, energy is % x 15 / 100 (1 as soon as any). */
+    /** Comparator (Draconic+): the raw value, read before Invert. Counts cap at 15. */
     public static int comparator(int watch, long value) {
         if (isOnOff(watch)) return value > 0 ? 15 : 0;
-        if (watch == W_ENERGY) return value <= 0 ? 0 : clamp((int) (value * 15 / 100), 1, 15);
         return (int) Math.max(0, Math.min(15, value));
-    }
-
-    /** Fill in percent, 0..100, rounded down (100 only when full). */
-    public static int percent(long stored, long capacity) {
-        if (capacity <= 0 || stored <= 0) return 0;
-        if (stored >= capacity) return 100;
-        return clamp((int) (stored * 100.0 / capacity), 0, 99);
     }
 
     // ------------------------------------------------------------------ time of day
@@ -232,17 +233,64 @@ public final class SensorLogic {
         return out;
     }
 
-    // ------------------------------------------------------------------ screen steps
+    // ------------------------------------------------------------------ number inputs (#88)
 
-    /** How far one click on a -/+ button moves a number; {@code big} = with Shift. */
-    public static int step(String what, boolean big) {
-        return switch (what) {
-            case "hour" -> big ? 6 : 1;
-            case "range" -> big ? 8 : 1;
-            case "interval" -> big ? 20 : 5;
-            case "pct" -> big ? 10 : 1;
-            default -> big ? 8 : 1; // counts
-        };
+    /** The number settings the screen sends as {@code {"a": key, "v": value}}; the server clamps each value. */
+    public static final List<String> NUMBERS = List.of("from", "to", "range", "iv", "on", "full");
+
+    /** From / To: the hour, 0..23. */
+    public static NumberInput hours() {
+        return NumberInput.numbers(0, 23);
+    }
+
+    /** Range: 1 to the tier's largest box radius. */
+    public static NumberInput rangeInput(Tuning t, int tier) {
+        return NumberInput.numbers(1, Math.max(1, maxRange(t, tier)));
+    }
+
+    /** Every: ticks from the tier's shortest scan to 10 s, steps of 5 ticks (0.25 s). */
+    public static NumberInput intervalInput(Tuning t, int tier, int watch, int range) {
+        int min = minInterval(t, tier, watch, range);
+        return NumberInput.numbers(min, Math.max(min, MAX_INTERVAL)).unit(5).suffix(" ticks");
+    }
+
+    /** On at / Full at: entity counts 1..64. Full at starts at On at. */
+    public static NumberInput levels(int from) {
+        return NumberInput.numbers(clampOn(from), COUNT_LIMIT);
+    }
+
+    /** A typed hour: "6", "06", "6:00" or "18:30" (minutes dropped), plus what {@link NumberInput#typed} reads. */
+    public static NumberInput.Typed typedHour(String text) {
+        String t = text == null ? "" : text.strip();
+        if (t.matches("\\d{1,2}:\\d{2}")) t = t.substring(0, t.indexOf(':'));
+        return hours().typed(t);
+    }
+
+    /**
+     * A typed scan interval in ticks for {@code in}: the screen shows seconds, so a plain number is seconds ("2",
+     * "0.25", "2.5 s"); "10 ticks" or "10t" is ticks. "max" and "min" work.
+     */
+    public static NumberInput.Typed typedInterval(NumberInput in, String text) {
+        String t = text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
+        if (t.equals("max") || t.equals("min")) return in.typed(t);
+        OptionalLong ticks = readTicks(t);
+        if (ticks.isEmpty()) return new NumberInput.Typed(NumberInput.Result.BAD, 0, 0, text == null ? "" : text);
+        long v = ticks.getAsLong(), c = in.clamp(v);
+        return new NumberInput.Typed(c == v ? NumberInput.Result.SET : NumberInput.Result.SNAPPED, c, v, text);
+    }
+
+    /** "2", "2.5 s", "0.25s" (seconds) or "10 ticks", "10t" (ticks) as ticks; empty when it can't be read. */
+    static OptionalLong readTicks(String text) {
+        String t = text.replace(" ", "");
+        boolean ticks = false;
+        if (t.endsWith("ticks")) { ticks = true; t = t.substring(0, t.length() - 5); }
+        else if (t.endsWith("tick")) { ticks = true; t = t.substring(0, t.length() - 4); }
+        else if (t.endsWith("t")) { ticks = true; t = t.substring(0, t.length() - 1); }
+        else if (t.endsWith("s")) t = t.substring(0, t.length() - 1);
+        if (!t.matches("\\d{1,6}(\\.\\d*)?|\\.\\d+")) return OptionalLong.empty();
+        BigDecimal v = new BigDecimal(t);
+        if (!ticks) v = v.multiply(BigDecimal.valueOf(20));
+        return OptionalLong.of(v.setScale(0, RoundingMode.HALF_UP).longValueExact());
     }
 
     // ------------------------------------------------------------------ misc

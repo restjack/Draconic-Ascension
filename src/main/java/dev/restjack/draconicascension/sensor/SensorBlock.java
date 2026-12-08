@@ -20,7 +20,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.List;
 
 /**
- * Draconic Sensor (job 09): a low plate with a sensor eye, one block entity type for all four tiers. {@code active} lights
+ * Sensor (job 09): a low plate with a sensor eye, one block entity type for all four tiers. {@code active} lights
  * the eye while the output is above 0. Gives redstone on every side; a comparator from Draconic up.
  */
 public class SensorBlock extends EntityBlockBCore {

@@ -81,9 +81,6 @@ public final class RiftApi {
         /** Every channel on the server (admin tools, scripts). Added by rift/core. */
         default List<ChannelView> all() { return List.of(); }
 
-        /** The channel's wireless redstone signal 0..15 (#60). Added by rift/core. */
-        default int signal(UUID channel) { return 0; }
-
         /** True if {@code actor} may send power into the channel. Added by rift/core. */
         default boolean canFeed(UUID channel, UUID actor) { return false; }
 

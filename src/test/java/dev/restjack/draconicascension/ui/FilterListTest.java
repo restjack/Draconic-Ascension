@@ -80,6 +80,8 @@ class FilterListTest {
                 FilterList.choices("minecraft:iron_ore", List.of("minecraft:iron_ores", "c:ores"), FilterList.ITEMS));
         assertEquals(List.of("@minecraft", "#c:ores"), FilterList.choices("minecraft:iron_ore", List.of("c:ores"), FilterList.MODS_AND_TAGS));
         assertEquals(List.of(), FilterList.choices("", List.of(), FilterList.ITEMS));
+        // #118: the Sensor's world filter adds the held item as a dropped-item entry (no mods or tags)
+        assertEquals(List.of("i:minecraft:iron_ore"), FilterList.choices("minecraft:iron_ore", List.of("c:ores"), FilterList.WORLD));
     }
 
     @Test

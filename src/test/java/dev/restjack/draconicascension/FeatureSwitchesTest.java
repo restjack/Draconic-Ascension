@@ -70,7 +70,6 @@ class FeatureSwitchesTest {
         if (rel.equals("crystal_catalyst.json")) return List.of("machines");
         if (rel.equals("modules/item_wyvern_soulbound.json")) return List.of("soulbound");
         if (rel.matches("modules/item_[a-z]+_looting\\.json")) return List.of("looting", "scythe");
-        if (rel.equals("sensor/chaotic_sensor.json")) return List.of("sensor", "rift");
         String folder = rel.contains("/") ? rel.substring(0, rel.indexOf('/')) : "";
         List<String> keys = FOLDERS.get(folder);
         assertNotNull(keys, "recipe in no feature: " + rel + " (add its folder to Features, the plan and this test)");
