@@ -85,6 +85,42 @@ Most block issues just say "use the shared X". Building these first makes the pe
 - **Wrap-up passes:** commands #132, chat #133, config files #134, teams #135, guide #136, JEI + creative tab #137,
   Jade coverage #138, advancements + quests #139, sounds #140, wiki + site #141.
 
+## Phases (GitHub milestones)
+
+Every review issue has the label `ui-review`, a type label (`shared-part`, `block`, `migration`, `wording`) and a
+milestone. Issues with `needs-decision` or `later` are not for sessions to start. Each issue that depends on others ends
+with a **Blocked by:** line; start an issue only when everything it names is closed.
+
+| Milestone | Issues | Notes |
+|---|---|---|
+| Phase 0: groundwork | #143 style guide + word list, #144 shared widget package, #145 migration helper | #143 first: writing only, no game; #144 after it; #145 any time |
+| Phase 1: shared parts | #86, #87, #88, #91, #92, #93, #94, #98 to #106, #109, #115, #120, #125, #142 | one part per session; parts live in their own files (#144), so sessions can run side by side |
+| Phase 2: removals and merges | #90, #95, #110, #117, #118, #128, #129 | each uses #145; ship together in one release with "Removed / changed" notes |
+| Phase 3: new tiers and block passes | #84, #85, #89, #108, #112, #113, #114, #116, #119, #121 to #124, #126, #127 | per block, using the shared parts |
+| Phase 4: names and docs | #82, #136, #137, #139, #141 | #82 (GuideME only) before #136 |
+| Later | #96, #97, #107, #111, #130 to #135, #138, #140 | parked, or waiting on the owner |
+
+**Waiting on the owner (`needs-decision`):** Dislocator Tablet name (#124, "Portal Tablet" suggested), Rift Meter
+merge (#107), crystal status glow (#97), Ward tweaks (#111).
+
+**Watch for:** `RiftScreen` is one large file touched by #85, #89, #90, #93 and #95: run those one at a time (or split
+it into page files first). Removals may be in use on live servers: migrations must cover every placed block and item.
+
+## How to work an issue
+
+1. Pick the lowest open phase; inside it, an issue whose **Blocked by** issues are all closed and that has no
+   `needs-decision` / `later` label. Read this file, `docs/ui/STYLE-CHECK.md` and, once it exists, `docs/ui/STYLE-GUIDE.md`.
+2. One issue per branch. Keep the change to that issue; note anything else you find as a comment or a new issue.
+3. Follow the owner rules above (keep art, shown-name-only renames, no tier renumbering, nothing lost on load,
+   inventory stays on item blocks).
+4. Build with JDK 25 and run the unit tests and GameTests (`gradlew build runGameTestServer`). Add tests for new
+   logic and for every migration.
+5. When a feature switch or default changes: `FeatureSwitchesTest`, `docs/FEATURES.md`, guide pages, quests and
+   `WhatDaAddsGuideTest`.
+6. For screen changes, export the screen before and after (screen export / `*Shots` classes) and put both in the PR.
+7. Tick the issue's checkboxes; close it with a comment saying what changed and what was left out.
+8. Commit messages and PRs carry no AI attribution. Pushing, merging and releasing only with the owner's OK.
+
 ## Suggested order
 
 1. Shared parts (table above), starting with side buttons, icons, number input, redstone, status box.
