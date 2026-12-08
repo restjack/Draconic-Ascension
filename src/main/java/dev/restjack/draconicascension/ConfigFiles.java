@@ -68,6 +68,7 @@ public final class ConfigFiles {
 
     /** Client file, in file order. */
     public static final ModConfigSpec CLIENT = build(ConfigBuilders.CLIENT,
+            ScreenConfig.class,
             dev.restjack.draconicascension.vault.VaultClientConfig.class,
             dev.restjack.draconicascension.picture.PictureConfig.class,
             LookConfig.class);

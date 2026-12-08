@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension;
 
 import dev.restjack.draconicascension.deco.DecoIds;
+import dev.restjack.draconicascension.ui.MessageStyle;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,6 +29,8 @@ import java.util.function.UnaryOperator;
  *   <li><b>Setting to setting</b>: {@link #setting} in the tile's read code.</li>
  *   <li><b>Removed slot</b>: {@link #rehome} (world side: {@link LoadMigrations#moveOrDrop}) in the tile's read code.</li>
  *   <li><b>New lower tier</b>: saved tier ints never change meaning; see {@link #tierOf}.</li>
+ *   <li><b>Client setting moved to another section</b> (#130, the Vault's message switches to {@code [screens]}): a
+ *       plain mapping here ({@link #vaultMessages}); the config class moves it once and resets the old keys.</li>
  *   <li><b>Saved keys of a removed feature</b> in world data (e.g. the Rift channel log, #93): a line in
  *       {@link #DROPPED}; the data's own load step removes them ({@link #dropped}).</li>
  * </ul>
@@ -220,5 +223,16 @@ public final class Migrations {
     public static int codeOf(int tier, int... codeToTier) {
         for (int i = 0; i < codeToTier.length; i++) if (codeToTier[i] == tier) return i;
         return -1;
+    }
+
+    /**
+     * #130: the Rift Vault's own "Status line" and "Pop-up hints" switches ({@code [riftVault] statusLine, popupHints} in
+     * the client file) became the DA-wide {@code [screens] messages}. The style an old pair meant, or null when the pair
+     * is at its defaults (line off, pop-ups on), so there is nothing to move. The style is what the old screen showed:
+     * each one showed when its switch was on or the other's was off (so both off showed both).
+     */
+    public static MessageStyle vaultMessages(boolean statusLine, boolean popupHints) {
+        if (!statusLine && popupHints) return null;
+        return MessageStyle.of(statusLine || !popupHints, popupHints || !statusLine);
     }
 }

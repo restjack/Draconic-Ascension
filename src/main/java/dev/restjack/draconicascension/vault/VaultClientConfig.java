@@ -2,6 +2,9 @@ package dev.restjack.draconicascension.vault;
 
 import dev.restjack.draconicascension.ConfigBuilders;
 import dev.restjack.draconicascension.ConfigFiles;
+import dev.restjack.draconicascension.Migrations;
+import dev.restjack.draconicascension.ScreenConfig;
+import dev.restjack.draconicascension.ui.MessageStyle;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.ArrayList;
@@ -11,10 +14,12 @@ import java.util.List;
  * {@code config/draconicascension-client.toml}: each player's own Rift Vault screen settings. A CLIENT config, so
  * it lives on the player's computer, a server never reads it, and it is the same for every vault and tier.
  * <p>
- * Run 2f: the "Screen" card of the settings page (crafting grid, slot memory, channel name in title, who's viewing,
- * status line, pop-up hints), the sort order, the last 5 searches and the locked player slots. Run 2e's
- * {@code showInfo} is gone with the info panel. The light theme is Brandon's Core's global theme, not stored here.
- * Turning the status line or the pop-ups off turns the other on (the owner, 2026-12-05: a click always answers somewhere).
+ * Run 2f: the "Screen" card of the settings page (crafting grid, slot memory, channel name in title, who's viewing),
+ * the sort order, the last 5 searches and the locked player slots. Run 2e's {@code showInfo} is gone with the info
+ * panel. The light theme is Brandon's Core's global theme, not stored here.
+ * <p>
+ * #130: the status line and pop-up hints switches are DA-wide now ({@link ScreenConfig#messages}, {@code [screens]}).
+ * Their old keys here stay so old files load; {@link #takeOldMessages} moves a changed pair over once and resets it.
  */
 public final class VaultClientConfig {
     private VaultClientConfig() {}
@@ -37,9 +42,9 @@ public final class VaultClientConfig {
                 .translation("config.draconicascension.rift_vault.name_in_title").define("nameInTitle", true);
         VIEWERS = B.comment("Not used now: the vault screen no longer shows who else has the channel open. Kept so old files load.")
                 .translation("config.draconicascension.rift_vault.viewers").define("showViewers", true);
-        STATUS_LINE = B.comment("Show the status line under the grid. When off, messages are pop-up hints.")
+        STATUS_LINE = B.comment("Moved to [screens] messages (one choice for every DA screen, #130). A value set here is moved there once, then reset.")
                 .translation("config.draconicascension.rift_vault.status_line").define("statusLine", false);
-        POPUPS = B.comment("Show messages as short pop-up hints at the bottom of the screen.")
+        POPUPS = B.comment("Moved to [screens] messages (one choice for every DA screen, #130). A value set here is moved there once, then reset.")
                 .translation("config.draconicascension.rift_vault.popups").define("popupHints", true);
         SORT = B.comment("Sort order: name_az, name_za, count_desc, count_asc, mod_az, mod_za.")
                 .translation("config.draconicascension.rift_vault.sort").define("sortOrder", "name_az");
@@ -101,28 +106,42 @@ public final class VaultClientConfig {
         set(VIEWERS, on);
     }
 
-    /** The status line shows: its own switch, or forced on while the pop-ups are off. */
+    /** The status line shows (the DA-wide choice, #130). */
     public static boolean statusLine() {
-        return get(STATUS_LINE, false) || !get(POPUPS, true);
+        return ScreenConfig.messages().line();
     }
 
+    /** Pop-up hints show (the DA-wide choice, #130). */
     public static boolean popups() {
-        return get(POPUPS, true) || !get(STATUS_LINE, false);
+        return ScreenConfig.messages().popup();
     }
 
-    /** Status line on or off; off turns the pop-ups on (one of the two always shows, {@link VaultLogic#messageSwitches}). */
+    /** Status line on or off; off turns the pop-ups on ({@link MessageStyle#withLine}). */
     public static void setStatusLine(boolean on) {
-        boolean[] both = VaultLogic.messageSwitches(on, popups());
-        set(STATUS_LINE, both[0]);
-        set(POPUPS, both[1]);
+        ScreenConfig.setMessages(ScreenConfig.messages().withLine(on));
     }
 
     /** Pop-ups on or off; off turns the status line on. */
     public static void setPopups(boolean on) {
-        boolean[] both = VaultLogic.messageSwitches(statusLine(), on);
-        if (!on) both = new boolean[]{true, false};
-        set(STATUS_LINE, both[0]);
-        set(POPUPS, both[1]);
+        ScreenConfig.setMessages(ScreenConfig.messages().withPopup(on));
+    }
+
+    /**
+     * #130: the old per-vault message switches as a DA-wide style, once. A pair still at its defaults gives null; a
+     * changed pair gives its style ({@link Migrations#vaultMessages}) and is reset, so it is never moved again.
+     */
+    public static MessageStyle takeOldMessages() {
+        try {
+            if (!ConfigFiles.CLIENT.isLoaded()) return null;
+            MessageStyle old = Migrations.vaultMessages(STATUS_LINE.get(), POPUPS.get());
+            if (old != null) {
+                set(STATUS_LINE, false);
+                set(POPUPS, true);
+            }
+            return old;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     public static VaultSort.Order sort() {

@@ -9,7 +9,6 @@ import dev.restjack.draconicascension.vault.RiftTabletItem;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +25,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.UUID;
 
-import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Client half of the Vault Tablet and Vault Terminal (job 19, part 2): the hotkey (Alt+V; press opens the list of the
@@ -35,13 +33,13 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 public final class RiftRemoteClient {
     private RiftRemoteClient() {}
 
-    static final KeyMapping.Category CATEGORY = new KeyMapping.Category(Identifier.fromNamespaceAndPath(MODID, "rift_tablet"));
+    /** The one DA group in Controls (#130). */
+    static final KeyMapping.Category CATEGORY = dev.restjack.draconicascension.ui.DAKeys.CATEGORY;
     public static final KeyMapping KEY = new KeyMapping("key.draconicascension.rift_tablet", KeyConflictContext.IN_GAME, KeyModifier.ALT,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
 
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterKeyMappingsEvent e) -> {
-            e.registerCategory(CATEGORY);
             e.register(KEY);
         });
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(RiftRemote.Down.TYPE, (payload, context) ->

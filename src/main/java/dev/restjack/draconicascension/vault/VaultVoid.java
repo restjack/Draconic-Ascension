@@ -103,11 +103,10 @@ public final class VaultVoid {
         if (s.unstackable() && it.maxStack() <= 1) return true;
         if (s.damaged() && it.damaged()) return true;
         if (s.items().contains(it.id())) return true;
-        for (String c : s.chips()) {
-            if (c.startsWith("@") && c.substring(1).equals(it.mod())) return true;
-            if (c.startsWith("#") && it.tags() != null) for (String t : it.tags()) if (c.substring(1).equals(t)) return true;
-        }
-        return false;
+        // #130 (from #120): the chips match through the shared filter rule, like the vault's own filter
+        java.util.Set<String> tags = new java.util.HashSet<>();
+        if (it.tags() != null) for (String t : it.tags()) tags.add(t);
+        return dev.restjack.draconicascension.ui.FilterList.matches(s.chips(), (it.mod() == null ? "" : it.mod()) + ":item", tags::contains);
     }
 
     /**

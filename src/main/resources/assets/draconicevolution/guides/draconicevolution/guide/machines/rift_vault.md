@@ -44,7 +44,7 @@ A new colour or scope moves the vault, never items, and keeps its tier. When the
 
 ## The screen
 
-The screen looks like a big vanilla chest. The header shows the title: the channel's name, or the tier ("Draconic Vault", "· double" for a double). Under it is the grid, then your inventory and hotbar in the middle, with the 3x3 **crafting grid** to their right (you can turn it off in Settings). How full the channel is shows on the settings page's **Storage** card. Messages pop up at the bottom for a moment (Settings can show a status line instead).
+The screen looks like a big vanilla chest. The header shows the title: the channel's name, or the tier ("Draconic Vault", "· double" for a double). Under it is the grid, then your inventory and hotbar in the middle, with the 3x3 **crafting grid** to their right (you can turn it off in Settings). How full the channel is shows on the settings page's **Storage** card. Messages pop up at the bottom for a moment (Settings can show a status line instead; that choice is the same on every DA screen).
 
 The buttons are in a column on a tab at the window's right edge, top down:
 
@@ -64,10 +64,11 @@ The buttons are in a column on a tab at the window's right edge, top down:
 
 - **Storage:** how full the channel is. Hover the bar for the numbers: slots used, how much a slot holds and the stack card in use (or none).
 - **Channel:** name, the three colours (pick from the palette, then Apply or Undo) and the scope.
-- **Screen:** your own switches, the same for every vault: crafting grid, slot memory, channel name in title, status line and pop-up hints.
+- **Screen:** your own switches, the same for every vault: crafting grid, slot memory, channel name in title. Status line and pop-up hints are one choice for every DA screen.
 - **Automation:** a drawing of the vault with an arrow per side. Click a side to go Off, In, Out, Both. Sides are named as seen standing at the latch (Front, Back, Left, Right, Top, Bottom), so a vault keeps its sides when you move it.
 - **Filter:** an Allow list or a Deny list of up to 18 items, plus tags (`#c:ores`) and mods (`@mekanism`). Drag items from JEI or click with one held; nothing is used up. It matches the item only, so damage, enchantments and names don't matter. Only pipes are filtered, never your own clicks.
-- **Vaults on this channel:** every vault on it, with **Locate** to make one shimmer for 30 s (click again to stop; with its position shown, also an outline and a chat waypoint). On a Public channel, other players' vaults show only their dimension.
+- **Vaults on this channel:** every vault on it. Click a row or its eye to **Locate** it: it shimmers for 30 s (click again to stop; with its position shown, also an outline and a chat waypoint). On a Public channel, other players' vaults show only their dimension.
+- **Controls:** the clicks and keys the screen doesn't show (Ctrl+Shift-click, the mouse wheel, Alt-click, Alt+V).
 - **Upgrade cards:** the channel's card slots (see below).
 - **Copy / Paste settings** copies the sides and the filter to another vault. **Reset to defaults** asks first and keeps colours, scope, name and items.
 
@@ -101,10 +102,10 @@ You can't take out or swap a stack card while a slot holds more than it could wi
 
 ## Vault Tablet
 
-The **Vault Tablet** opens paired vaults from afar. It is not the Portal Tablet: it has its own item, list and hotkey.
+The **Vault Tablet** opens paired vaults from afar.
 
 - **Pair:** sneak and right-click a vault with the tablet. Pairing is free. The tablet pairs the vault's channel, so a new colour on the vault (which moves the vault, never the items) keeps the tablet on the same items.
-- **Open:** right-click the tablet to reopen the vault it opened last. With nothing opened yet, or when that open is refused, the list opens instead. **Sneak + right-click** the tablet, or press **Alt+V** while it is in a hand or a Curios charm slot, for the list. Press Alt+V again (or Esc) to close the list or the vault screen.
+- **Open:** right-click the tablet to reopen the vault it opened last. With nothing opened yet, or when that open is refused, the list opens instead. **Sneak + right-click** the tablet, or press **Alt+V** while it is in a hand or a Curios charm slot, for the list. Press Alt+V again (or Esc) to close the list or the vault screen. Every DA key is in Options, Controls, Key Binds, under **Draconic Ascension**.
 - **List, top:** the tablet's name and how many pairs are used; the charge bar with its numbers; the open cost on its own line. Then a search box (name, label, colours, tier, owner or dimension), a sort menu (Name, Tier, Distance, Fill) with a button that reverses it, and **All / Public / Team / Personal** chips with how many rows each shows.
 - **List, rows:** in sections **Pinned**, **Recent** (the last 5 opened, newest first), **Channels** and **Lost**. Each row has a tier stripe, a star, the three key colours, the name (or your label) with its tier and owner, a fill bar with used / total slots, and the distance or the dimension. A row that can't open is dimmed, with the reason in red.
 - **Click** a row to open it, or its star to pin it. **Hover** a row for **rename** (a names the channel for everyone: Enter saves, Esc cancels, empty goes back to its colours) and **unpair** (click it twice). **Right-click** a row for the menu: Open, Pin / Unpin, Rename, Unpair. Hover a row for its items, slots, vaults, dimension and the open cost. Every click answers in a short pop-up at the bottom of the list.

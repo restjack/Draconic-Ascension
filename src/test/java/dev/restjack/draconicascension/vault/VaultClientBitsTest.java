@@ -16,16 +16,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** Run 2f: the client-side rules with no Minecraft types (message switches, search history, JEI sync) and the screen's lang keys. */
+/** Run 2f: the client-side rules with no Minecraft types (search history; the message switches are ui.MessageStyle since #130, JEI sync) and the screen's lang keys. */
 class VaultClientBitsTest {
-    @Test
-    void statusLineOrPopupsAlwaysShow() {
-        assertArrayEquals(new boolean[]{false, true}, VaultLogic.messageSwitches(false, false), "both off: the pop-ups come back");
-        assertArrayEquals(new boolean[]{true, false}, VaultLogic.messageSwitches(true, false));
-        assertArrayEquals(new boolean[]{false, true}, VaultLogic.messageSwitches(false, true));
-        assertArrayEquals(new boolean[]{true, true}, VaultLogic.messageSwitches(true, true));
-    }
-
     @Test
     void recentSearchesKeepTheLastFive() {
         List<String> l = List.of();

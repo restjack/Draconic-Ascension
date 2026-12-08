@@ -91,7 +91,7 @@ moves them.
 | Trophy Pedestal | #127 | owner lock, spin toggle |
 | Creative crystals | #128 | one Creative Rift Crystal with Source / Void |
 | Decorative lights | #129 | inverted blocks removed (old ids stay as hidden blocks, load in inverted mode); one redstone mode on every light |
-| Rift Vault | #130 | reference screen; Ping → Locate; Rift Tablet → **Vault Tablet** (done in #131); work later |
+| Rift Vault | #130 | reference screen; Locate eye on the vault list; Rift Tablet → **Vault Tablet** (done in #131); message choice DA-wide (`[screens] messages`); Controls card; one "Draconic Ascension" key group (`ui.DAKeys`) |
 
 ## Still open
 

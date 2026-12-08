@@ -50,9 +50,10 @@ import static dev.restjack.draconicascension.vault.client.VaultScreen.tr;
 
 /**
  * The vault's settings page (run 2f, a full redesign): cards with headings, scrolling when taller than the window's
- * band. Channel (name, colours, scope), Screen (this player's switches), Automation (the isometric vault: click a side
- * to cycle Off, In, Out, Both), Filter (Allow or Block list, 18 items, tag and mod chips; JEI drags here), Vaults on
- * this channel (with Ping) and Copy / Paste / Reset. Opened remotely (rule A), only Screen and the vault list show.
+ * band. Channel (name, colours, scope), Screen (this player's switches; the message one is DA-wide, #130), Automation
+ * (the isometric vault: click a side to cycle Off, In, Out, Both), Filter (Allow or Block list, 18 items, tag and mod
+ * chips; JEI drags here), Vaults on this channel (the Locate eye, #91 / #130), Controls (the hidden clicks and keys,
+ * #130) and Copy / Paste / Reset. Opened remotely (rule A), only Screen, the vault list and Controls show.
  * Each card is drawn in one pass that also lays out its clickable spots ({@link VaultPanel}); the two text fields are
  * real fields placed where the pass put their boxes.
  */
@@ -337,6 +338,7 @@ final class VaultSettingsPage {
                 filterCard(x, w);
             }
             vaultsCard(x, w);
+            controlsCard(x, w);
             if (s.controls()) footer(x, w);
             total = (int) Math.ceil(cy - y + 2);
         }
@@ -1004,23 +1006,48 @@ final class VaultSettingsPage {
                 String where = e.hasPos() ? dim + " · " + e.x() + ", " + e.y() + ", " + e.z() : dim;
                 double rx = x + 7, rw = w - 14;
                 r.rect(rx, y, rw, 12, row++ % 2 == 0 ? VaultSkin.ROW : VaultSkin.ROW_ALT);
-                int pingW = r.font().width(tr("vaults.ping")) + 10;
-                double nameW = Math.min(r.font().width(name), (rw - pingW - 8) * 0.45);
+                // #130: the shared Locate eye at the row's end; a click on the eye or the row locates it (#91)
+                int eyeW = here ? 0 : 12;
+                double nameW = Math.min(r.font().width(name), (rw - eyeW - 8) * 0.45);
                 r.drawString(fit(r.font(), name, (int) nameW), rx + 3, y + 2, here ? VaultSkin.darker(VaultSkin.accent(s.tier()), 0.8F) : VaultSkin.text(), false);
-                r.drawString(fit(r.font(), where, (int) (rw - pingW - 12 - nameW)), rx + 8 + nameW, y + 2, VaultSkin.dim(), false);
-                hit(rx, y, rw - pingW - 2, 12, () -> List.of(Component.literal(name), Component.literal(where).withStyle(ChatFormatting.GRAY),
-                        tr(e.hasPos() ? (e.loaded() ? "vaults.loaded" : "vaults.unloaded") : "vaults.hidden").withStyle(ChatFormatting.DARK_GRAY)),
-                        b -> s.show(Component.literal(name + " · " + where)));
-                // shared Locate (#91): the server makes the vault shimmer for 30 s; with a shown position, also the outline and waypoint
+                r.drawString(fit(r.font(), where, (int) (rw - eyeW - 12 - nameW)), rx + 8 + nameW, y + 2, VaultSkin.dim(), false);
+                // the server makes the vault shimmer for 30 s; with a shown position, also the outline and the chat waypoint
                 BlockPos at = e.hasPos() ? new BlockPos(e.x(), e.y(), e.z()) : null;
-                if (!here) pill(rx + rw - pingW, y, tr("vaults.ping"), e.loaded(), false,
-                        () -> LocateButton.tooltip(at != null && LocateButton.isOn(e.dimension(), at), tr("vaults.ping.info").withStyle(ChatFormatting.GRAY)), b -> {
-                            s.menu.sendPacketToServer(VaultMenu.PKT_PING, p -> p.writeUtf(e.member(), 512));
-                            s.show(at == null ? tr("vaults.ping.sent", name)
-                                    : LocateButton.click(e.dimension(), s.menu.pos != null ? s.menu.pos : at, at, Component.literal(name)));
-                        });
+                boolean lit = at != null && LocateButton.isOn(e.dimension(), at);
+                hit(rx, y, rw, 12, () -> {
+                    List<Component> t = new ArrayList<>(List.of(Component.literal(name), Component.literal(where).withStyle(ChatFormatting.GRAY),
+                            tr(e.hasPos() ? (e.loaded() ? "vaults.loaded" : "vaults.unloaded") : "vaults.hidden").withStyle(ChatFormatting.DARK_GRAY)));
+                    if (!here) {
+                        t.add(tr("vaults.locate.info").withStyle(ChatFormatting.GRAY));
+                        t.addAll(ScreenKit.hints(LocateButton.hint(at != null && LocateButton.isOn(e.dimension(), at))));
+                    }
+                    return t;
+                }, b -> {
+                    if (here) {
+                        s.show(Component.literal(name + " · " + where));
+                        return;
+                    }
+                    s.menu.sendPacketToServer(VaultMenu.PKT_LOCATE, p -> p.writeUtf(e.member(), 512));
+                    s.show(at == null ? tr("vaults.locate.sent", name)
+                            : LocateButton.click(e.dimension(), s.menu.pos != null ? s.menu.pos : at, at, Component.literal(name)));
+                });
+                if (!here) LocateButton.drawEye(r, rx + rw - 11, y + 2, lit, hover(rx, y, rw, 12), e.loaded() || at != null);
                 y += 13;
             }
+        }
+
+        /**
+         * #130: the clicks and keys the screen does not show (the Vault's Info text; it has no separate Info button).
+         * The tablet key shows as the player bound it.
+         */
+        private void controlsCard(double x, double w) {
+            List<Component> text = List.of(tr("controls.move_all"), tr("controls.wheel"), tr("controls.lock"), tr("controls.right"),
+                    tr("controls.tablet", RiftRemoteClient.KEY.getTranslatedKeyMessage()), tr("controls.keys"));
+            int tw = (int) w - 14, n = 0;
+            for (Component c : text) n += lines(r.font(), c, tw);
+            double top = card(x, w, 18 + n * 10 + 4, "card.controls");
+            double y = top + 18;
+            for (Component c : text) y += wrap(r, c, x + 7, y, tw, VaultSkin.dim(), 99);
         }
 
         private void footer(double x, double w) {
