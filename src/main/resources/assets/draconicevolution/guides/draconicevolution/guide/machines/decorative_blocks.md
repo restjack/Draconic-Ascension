@@ -86,7 +86,7 @@ item_ids:
 
 # Decorative Blocks
 
-Blocks to build with, in all four tier colours: **Drake** (blue), **Wyvern** (purple), **Draconic** (orange) and **Chaotic** (red). The tier part of each recipe is Draconium Dust (Drake), a Draconium Ingot (Wyvern), Awakened Draconium Dust (Draconic) or a Small Chaos Fragment (Chaotic).
+Blocks to build with, in four colour versions: **Drake** (blue), **Wyvern** (purple), **Draconic** (orange) and **Chaotic** (red). They look different but work the same, and one does not upgrade into the next. The tier part of each recipe is Draconium Dust (Drake), a Draconium Ingot (Wyvern), Awakened Draconium Dust (Draconic) or a Small Chaos Fragment (Chaotic).
 
 ## Building set
 

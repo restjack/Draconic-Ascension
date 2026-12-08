@@ -715,7 +715,7 @@ final class ChargePageScreen extends ModularGuiScreen {
                 // name · owner · where: only the names may shorten (both in full in the tooltip, with the dimension)
                 String where = "  " + (r.has("x") ? at(r) : TOOLKIT.translate("hidden_short").getString());
                 double tx = x + 14 + 50;
-                String names = fit(font, name(r) + "  " + r.get("owner").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(where));
+                String names = nameAndOwner(font, name(r), r.get("owner").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(where));
                 render.drawString(names + where, tx, y + 2, lit ? VALUE : LIST_TEXT, false);
                 // P/B and priority
                 double pb = right - PB_X;

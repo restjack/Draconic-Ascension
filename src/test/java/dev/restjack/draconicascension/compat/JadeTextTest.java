@@ -64,7 +64,8 @@ class JadeTextTest {
     @Test
     void fitCutsWithAnEllipsis() {
         assertEquals("Steve", JadeText.fit("Steve", 28));
-        assertEquals("abcd…", JadeText.fit("abcdefgh", 5));
+        assertEquals("ab...", JadeText.fit("abcdefgh", 5), "the shared \"...\" mark, not \"…\" (#153)");
+        assertEquals("ab...", JadeText.fit("ab   cdefgh", 6), "trailing spaces dropped before the mark");
         assertEquals("", JadeText.fit(null, 5));
         assertEquals(28, JadeText.fit("x".repeat(40), 28).length());
     }

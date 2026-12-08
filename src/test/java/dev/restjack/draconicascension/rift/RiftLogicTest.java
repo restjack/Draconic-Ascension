@@ -423,6 +423,18 @@ class RiftLogicTest {
         assertTrue(canSurge(s[0], s[1]));
     }
 
+    /** #153: the last second of a surge still reads as surging (seconds round up). */
+    @Test
+    void surgeSecondsRoundUp() {
+        assertEquals(0, secondsLeft(0));
+        assertEquals(0, secondsLeft(-3));
+        assertEquals(1, secondsLeft(1), "the last tick still shows 1s");
+        assertEquals(1, secondsLeft(19));
+        assertEquals(1, secondsLeft(20));
+        assertEquals(2, secondsLeft(21));
+        assertEquals(30, secondsLeft(600), "a fresh 30 s surge reads 30");
+    }
+
     @Test
     void rolesAndVisibility() {
         assertEquals(Role.OWNER, roleOf(true, false, false, null, VIS_PRIVATE, false));
