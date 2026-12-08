@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalWeave"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " G ",
+    "RIR",
+    "DDD"
+  ],
+  "key": {
+    "G": "minecraft:diamond",
+    "R": "minecraft:redstone",
+    "I": "minecraft:iron_ingot",
+    "D": "draconicevolution:draconium_ingot"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_weave_relay"
+  }
+}

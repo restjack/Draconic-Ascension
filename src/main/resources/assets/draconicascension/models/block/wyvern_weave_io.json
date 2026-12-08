@@ -1,0 +1,152 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#wside",
+    "wside": "draconicascension:block/field_crystal_side_wyvern",
+    "wtop": "draconicascension:block/weave_io_top_wyvern",
+    "bottom": "draconicascension:block/crystal_bottom_wyvern",
+    "eside": "draconicascension:block/weave_emitter_side_wyvern",
+    "etop": "draconicascension:block/weave_emitter_top"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        1,
+        0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    }
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#wtop"
+        },
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        5,
+        5
+      ],
+      "to": [
+        11,
+        6.5,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#eside",
+          "uv": [
+            5,
+            6.5,
+            11,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#eside",
+          "uv": [
+            5,
+            6.5,
+            11,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#eside",
+          "uv": [
+            5,
+            6.5,
+            11,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#eside",
+          "uv": [
+            5,
+            6.5,
+            11,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#etop",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

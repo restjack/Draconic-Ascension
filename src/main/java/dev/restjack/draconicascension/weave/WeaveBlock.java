@@ -1,0 +1,62 @@
+package dev.restjack.draconicascension.weave;
+
+import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.List;
+
+/**
+ * Weave Relay and Weave I/O (#80), four tiers each, one block entity type. The tier slab and steel emitter are the
+ * baked model; the floating diamond, the I/O's 16 jewels and the beams are drawn by the client renderer. The I/O gives
+ * redstone on the sides its Out cards point at and offers a comparator (one picked colour's strength).
+ */
+public class WeaveBlock extends EntityBlockBCore {
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(5, 5, 5, 11, 6.5, 11), Block.box(4, 9, 4, 12, 16, 12));
+    public final int tier;
+    public final boolean io;
+
+    public WeaveBlock(Properties properties, int tier, boolean io) {
+        super(properties);
+        this.tier = tier;
+        this.io = io;
+        this.canProvidePower = io;
+        setBlockEntity(() -> Weave.TILE.get(), true);
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return io;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+        return level.getBlockEntity(pos) instanceof WeaveTile t ? t.comparator() : 0;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        WeaveLogic.Tuning u = WeaveConfig.tuning();
+        String k = "tooltip.draconicascension.weave.";
+        tooltip.add(Component.translatable(k + (io ? "io" : "relay")).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(k + "links", u.links()[tier], u.range()[tier]).withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (io) tooltip.add(Component.translatable(k + "cards", u.slots()[tier], u.colours()[tier], u.remotes()[tier]).withStyle(ChatFormatting.LIGHT_PURPLE));
+        tooltip.add(Component.translatable(k + "binder").withStyle(ChatFormatting.DARK_GRAY));
+        super.appendHoverText(stack, tooltip);
+    }
+}

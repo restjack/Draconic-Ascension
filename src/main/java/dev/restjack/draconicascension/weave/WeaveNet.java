@@ -1,0 +1,91 @@
+package dev.restjack.draconicascension.weave;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.neoforged.neoforge.event.level.BlockEvent;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+/**
+ * The Weave's shared runtime (#80): a network is every Weave crystal reachable over links whose chunks are loaded (an
+ * unloaded end, or a chain broken by an unloaded relay, reads 0). Nothing runs per tick: a crystal marks itself dirty
+ * on a neighbour, remote target, card or link change and recomputes its whole network on its next tick. Remote In
+ * targets are watched through NeoForge's neighbour-notify event instead of polling.
+ */
+public final class WeaveNet {
+    private WeaveNet() {}
+
+    /** Every loaded Weave crystal linked (both ways) to {@code start}, start first. */
+    public static List<WeaveTile> collect(WeaveTile start) {
+        Level level = start.getLevel();
+        List<WeaveTile> out = new ArrayList<>();
+        if (level == null) return out;
+        Set<BlockPos> seen = new HashSet<>();
+        ArrayDeque<WeaveTile> queue = new ArrayDeque<>();
+        queue.add(start);
+        seen.add(start.getBlockPos());
+        while (!queue.isEmpty()) {
+            WeaveTile t = queue.poll();
+            out.add(t);
+            for (BlockPos p : t.links()) {
+                if (!seen.add(p) || !level.isLoaded(p)) continue;
+                if (level.getBlockEntity(p) instanceof WeaveTile o && !o.isRemoved() && o.links().contains(t.getBlockPos())) queue.add(o);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Works out every colour's strength once from the network's In cards (strongest wins), then hands it to every
+     * crystal: Out cards update, Relays and I/Os keep it for the screen, Jade and the renderer.
+     */
+    public static void recompute(WeaveTile start) {
+        List<WeaveTile> net = collect(start);
+        int[] ch = new int[WeaveLogic.COLOURS];
+        for (WeaveTile t : net) t.offerIns(ch);
+        long now = start.getLevel().getGameTime();
+        for (WeaveTile t : net) t.apply(ch, now, net.size());
+    }
+
+    // ------------------------------------------------------------------ remote target watch
+
+    /** level -> watched block -> the I/Os reading it. Weak on the level, so a closed world goes with it. */
+    private static final Map<LevelAccessor, Map<Long, Set<BlockPos>>> WATCH = new WeakHashMap<>();
+
+    static void watch(LevelAccessor level, BlockPos target, BlockPos io) {
+        WATCH.computeIfAbsent(level, l -> new HashMap<>()).computeIfAbsent(target.asLong(), k -> new LinkedHashSet<>()).add(io.immutable());
+    }
+
+    static void unwatch(LevelAccessor level, BlockPos target, BlockPos io) {
+        Map<Long, Set<BlockPos>> m = WATCH.get(level);
+        if (m == null) return;
+        Set<BlockPos> s = m.get(target.asLong());
+        if (s != null && s.remove(io) && s.isEmpty()) m.remove(target.asLong());
+    }
+
+    /** A block notified its neighbours: the I/Os reading it, or a block next to it (power into it changed), recompute. */
+    static void onNotify(BlockEvent.NeighborNotifyEvent e) {
+        if (e.getLevel().isClientSide()) return;
+        Map<Long, Set<BlockPos>> m = WATCH.get(e.getLevel());
+        if (m == null || m.isEmpty()) return;
+        BlockPos p = e.getPos();
+        mark(e.getLevel(), m.get(p.asLong()));
+        for (Direction d : Direction.values()) mark(e.getLevel(), m.get(p.relative(d).asLong()));
+    }
+
+    private static void mark(LevelAccessor level, Set<BlockPos> ios) {
+        if (ios == null) return;
+        for (BlockPos io : ios)
+            if (level.hasChunkAt(io) && level.getBlockEntity(io) instanceof WeaveTile t) t.markDirty();
+    }
+}

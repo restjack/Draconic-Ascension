@@ -1,0 +1,162 @@
+package dev.restjack.draconicascension.weave.client;
+
+import com.brandon3055.brandonscore.api.TimeKeeper;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import dev.restjack.draconicascension.client.LineGeo;
+import dev.restjack.draconicascension.gadget.client.LookGeo;
+import dev.restjack.draconicascension.weave.WeaveConfig;
+import dev.restjack.draconicascension.weave.WeaveLogic;
+import dev.restjack.draconicascension.weave.WeaveTile;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Weave crystal look 1 (#80, mockup docs/mockups/redstone-crystal/hd-look1.html): the slab and steel emitter are the
+ * baked model; this draws the red round-brilliant diamond (slow turn and bob, glowing with a faint beam down to the
+ * emitter while any colour is on, dark red when idle), the I/O's 16 jewels (lit for a colour on the network that this
+ * I/O has a card on, dim when idle, an empty socket past the tier's colours) and the beams to linked crystals (in the
+ * brightest colour that is on, dim when nothing is). Plain coloured geometry through vanilla render types.
+ */
+public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRenderer.State> {
+    private static final float EMITTER_TOP = 6.5F / 16F, GIRDLE_Y = 13.5F / 16F, R = 4F / 16F, CROWN = 2F / 16F, PAVILION = 4F / 16F;
+    private static final int SEG = 8, RUBY = 0xFF2030, RUBY_DARK = 0x4A0810, SOCKET = 0x2A2A30;
+
+    public WeaveRenderer(BlockEntityRendererProvider.Context context) {}
+
+    public static class State extends BlockEntityRenderState {
+        boolean io, on;
+        int lit, cards, colours, beamColour;
+        float time;
+        final List<Vec3> beams = new ArrayList<>();
+    }
+
+    @Override
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(WeaveTile tile, State s, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
+        s.io = tile.io();
+        s.lit = tile.litMask();
+        s.on = s.lit != 0;
+        s.cards = tile.cardMask();
+        s.colours = WeaveConfig.tuning().colours()[tile.tier()];
+        s.time = TimeKeeper.getClientTick() + partialTicks;
+        s.beamColour = -1;
+        for (int dye : WeaveLogic.ORDER)
+            if ((s.lit >> dye & 1) != 0) {
+                s.beamColour = DyeColor.byId(dye).getTextureDiffuseColor() & 0xFFFFFF;
+                break;
+            }
+        s.beams.clear();
+        BlockPos me = tile.getBlockPos();
+        for (BlockPos p : tile.links())
+            if (p.asLong() > me.asLong()) s.beams.add(new Vec3(p.getX() - me.getX(), p.getY() - me.getY(), p.getZ() - me.getZ())); // each beam drawn once
+    }
+
+    @Override
+    public void submit(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        float t = s.time;
+        float bob = (float) Math.sin(t * 0.06) * 0.5F / 16F;
+        float glow = s.on ? 0.85F + 0.15F * (float) Math.sin(t * 0.2) : 1F;
+        int gem = s.on ? LookGeo.argb(RUBY, glow) : LookGeo.argb(RUBY_DARK, 1F);
+        int light = s.on ? LookGeo.FULL_BRIGHT : 0x00A000A0;
+
+        poseStack.pushPose();
+        poseStack.translate(0.5F, GIRDLE_Y + bob, 0.5F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(t * 0.8F));
+        collector.submitCustomGeometry(poseStack, s.on ? LookGeo.GLOW : LookGeo.METAL, (p, vc) -> diamond(vc, p, gem, light));
+        poseStack.popPose();
+
+        if (s.on) { // faint beam from the gem's point down to the emitter
+            float w = 0.4F / 16F, top = GIRDLE_Y + bob - PAVILION;
+            collector.submitCustomGeometry(poseStack, LookGeo.GLOW, (p, vc) -> LookGeo.box(vc, p, 0.5F - w, EMITTER_TOP, 0.5F - w, 0.5F + w, top, 0.5F + w,
+                    LookGeo.argb(RUBY, 0.35F), LookGeo.FULL_BRIGHT));
+        }
+
+        if (s.io) collector.submitCustomGeometry(poseStack, LookGeo.GLOW, (p, vc) -> jewels(vc, p, s));
+
+        if (!s.beams.isEmpty()) {
+            int col = s.beamColour < 0 ? LookGeo.argb(RUBY_DARK, 0.6F) : LookGeo.argb(s.beamColour, 0.7F + 0.3F * (float) Math.sin(t * 0.3));
+            float y = GIRDLE_Y;
+            collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
+                for (Vec3 b : s.beams)
+                    LineGeo.line(vc, p, 0.5F, y, 0.5F, (float) b.x + 0.5F, (float) b.y + y, (float) b.z + 0.5F, col, s.beamColour < 0 ? 1.5F : 2.5F);
+            });
+        }
+    }
+
+    /** Round brilliant: octagonal table, crown down to the girdle, pavilion to a point. */
+    private static void diamond(VertexConsumer vc, PoseStack.Pose p, int argb, int light) {
+        float table = R * 0.55F;
+        for (int i = 0; i < SEG; i++) {
+            double a0 = Math.PI * 2 * i / SEG, a1 = Math.PI * 2 * (i + 1) / SEG;
+            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+            float cm = (float) Math.cos((a0 + a1) / 2), sm = (float) Math.sin((a0 + a1) / 2);
+            // table (a fan of thin quads to the centre)
+            quad(vc, p, argb, light, 0, 1, 0, 0, CROWN, 0, 0, CROWN, 0, c1 * table, CROWN, s1 * table, c0 * table, CROWN, s0 * table);
+            // crown facet
+            quad(vc, p, argb, light, cm * 0.7F, 0.7F, sm * 0.7F, c0 * table, CROWN, s0 * table, c1 * table, CROWN, s1 * table, c1 * R, 0, s1 * R, c0 * R, 0, s0 * R);
+            // pavilion facet
+            quad(vc, p, argb, light, cm * 0.6F, -0.8F, sm * 0.6F, c0 * R, 0, s0 * R, c1 * R, 0, s1 * R, 0, -PAVILION, 0, 0, -PAVILION, 0);
+        }
+    }
+
+    /** 16 sockets, four on each side of the slab top, in channel order. */
+    private static void jewels(VertexConsumer vc, PoseStack.Pose p, State s) {
+        float[] along = {3.5F, 6.5F, 9.5F, 12.5F};
+        for (int slot = 0; slot < WeaveLogic.COLOURS; slot++) {
+            int dye = WeaveLogic.ORDER[slot];
+            int side = slot / 4;
+            float u = along[slot % 4] / 16F, e = 1.5F / 16F, h = 0.5F / 16F;
+            float x = switch (side) { case 0 -> u; case 1 -> 1 - e; case 2 -> 1 - u; default -> e; };
+            float z = switch (side) { case 0 -> e; case 1 -> u; case 2 -> 1 - e; default -> 1 - u; };
+            int rgb = DyeColor.byId(dye).getTextureDiffuseColor() & 0xFFFFFF;
+            int argb;
+            int light = LookGeo.FULL_BRIGHT;
+            if (slot >= s.colours) {
+                argb = LookGeo.argb(SOCKET, 1F);
+                light = 0x00500050;
+            } else if ((s.lit >> dye & 1) != 0 && (s.cards >> dye & 1) != 0) argb = LookGeo.argb(rgb, 1F);
+            else argb = LookGeo.argb(LookGeo.mix(rgb, 0x101010, 0.7F), 1F);
+            float r = 0.6F / 16F;
+            LookGeo.box(vc, p, x - r, 5F / 16F, z - r, x + r, 5F / 16F + h, z + r, argb, light);
+        }
+    }
+
+    private static void quad(VertexConsumer vc, PoseStack.Pose p, int argb, int light, float nx, float ny, float nz, float... q) {
+        for (int i = 0; i < 4; i++)
+            vc.addVertex(p, q[i * 3], q[i * 3 + 1], q[i * 3 + 2]).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(light).setNormal(p, nx, ny, nz);
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(WeaveTile tile) {
+        BlockPos me = tile.getBlockPos();
+        AABB box = new AABB(me);
+        for (BlockPos p : tile.links()) box = box.minmax(new AABB(p));
+        return box;
+    }
+
+    @Override
+    public int getViewDistance() {
+        return 128;
+    }
+}
