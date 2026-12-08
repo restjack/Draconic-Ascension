@@ -6,7 +6,7 @@
     python tools/run_client_export.py --self-test
 
 What it does (docs/EXPORTS.md):
-1. Refuses to start while another Minecraft (javaw) runs: never a second client next to the owner's game.
+1. Refuses to start while another Minecraft client runs (the owner's javaw or a dev java): never two at once.
 2. Copies the mods DA needs at run time from libs/ into run/client/mods/ (runClient loads nothing from libs/ itself).
 3. Writes the request file(s), starts `gradlew runClient`, and watches run/client/logs/latest.log.
 4. Kills the client (whole process tree) and exits non-zero when the log shows a load error or crash, when the log
@@ -31,11 +31,15 @@ def classify(line):
     return None
 
 
-def javaw_running():
+def game_running():
+    """True while any Minecraft client runs: the owner's game (javaw) or another dev client (java)."""
     if os.name != "nt":
         return False
-    out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq javaw.exe", "/NH"], capture_output=True, text=True).stdout
-    return "javaw.exe" in out
+    ps = ("Get-CimInstance Win32_Process -Filter \"Name='java.exe' OR Name='javaw.exe'\" | "
+          "Where-Object { $_.CommandLine -match 'minecraft|neoforge' -and $_.CommandLine -notmatch 'Gradle(Daemon|WrapperMain|Worker)' } | "
+          "Measure-Object | Select-Object -ExpandProperty Count")
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True).stdout.strip()
+    return out not in ("", "0")
 
 
 def kill_tree(proc):
@@ -62,12 +66,16 @@ def main():
         return self_test()
 
     root = os.path.abspath(a.root) if a.root else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    if javaw_running():
-        print("A Minecraft (javaw) is running: close it first. Not starting a second client.")
+    if game_running():
+        print("A Minecraft client is running (the owner's game or another dev client): close it first.")
         return 2
     game = os.path.join(root, "run", "client")
     mods = os.path.join(game, "mods")
     os.makedirs(mods, exist_ok=True)
+    # A fresh run/client shows first-start screens that block the export: reuse this checkout's options.txt.
+    here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "run", "client", "options.txt")
+    if not os.path.exists(os.path.join(game, "options.txt")) and os.path.exists(here):
+        shutil.copy2(here, game)
     for pattern in MODS + [e + "*.jar" for e in a.extra]:
         found = glob.glob(os.path.join(root, "libs", pattern))
         if not found:
