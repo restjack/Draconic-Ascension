@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.client;
 
+import dev.restjack.draconicascension.ui.Texts;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -271,7 +272,7 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
         if (sprite != null) r.texRect(sprite, x - 8, iconY, 16, 16);
         else if (icon != null && !icon.isEmpty()) r.renderItem(icon, x - 8, iconY);
         if (showText) {
-            if (font.width(text) > room) text = font.plainSubstrByWidth(text, Math.max(0, (int) room - font.width("…"))) + "…";
+            text = Texts.trim(font, text, room);
             r.drawCenteredString(text, x, y + 4, 0xFFFFFFFF, true);
         }
         if (!num.isEmpty()) {

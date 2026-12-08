@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.generator.client;
 
+import dev.restjack.draconicascension.ui.Texts;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
@@ -202,9 +203,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         }
 
         static String fit(Font font, String s, int w) {
-            if (font.width(s) <= w) return s;
-            while (s.length() > 1 && font.width(s + "...") > w) s = s.substring(0, s.length() - 1);
-            return s + "...";
+            return Texts.trim(font, s, w);
         }
     }
 

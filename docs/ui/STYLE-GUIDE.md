@@ -27,8 +27,8 @@ issue may change it, then updates this file.
 | Size | Fits **320x240** (GUI scale 3 on 1080p). Only exception: the Rift Vault (sized from its channel, scrolls). |
 | Margin | 4 px between the window edge and any content. |
 | Buttons | 16x16 icon buttons; 2 px gap between buttons in a row (proposed). |
-| Text | One line = 9 px, Minecraft font, never scaled down. Too long = trim with "..." and the full text in the tooltip (#103). |
-| Lists | Columns wide enough for normal values; a trimmed cell shows its full text on hover (#103). |
+| Text | One line = 9 px, Minecraft font, never scaled down. Too long = trim with "..." and the full text in the tooltip (#103). Code: `Texts.trim` in the `ui` package (pixel trim with the font; logic in the plain `TextTrim`, `TextTrimTest`); `Texts.fullIfTrimmed` gives the tooltip line where a tooltip lacks the full text. No screen trims on its own (the test fails on `plainSubstrByWidth`). |
+| Lists | Columns wide enough for normal values; a trimmed cell shows its full text on hover (#103). Two name columns side by side share their room by the longest text in each (`Texts.splitRight`), as in the Rift Crystal channel list. |
 | Panel colours | Brandon's Core theme only: `Palette.BG` for the window, `Palette.SubItem` for boxes (status box, lists). No hard-coded panel colours, so light and dark both work. |
 | Theme | Light / dark is Brandon's Core's shared client theme. The toggle lives in **Settings** (#86, #100); one choice applies to every DA screen. |
 | Text colours | Plain text: the palette's text colour. Secondary / hint text: grey (`GadgetView.dim()`: `0xFF909090` dark, `0xFF505050` light). Values: aqua on dark, dark blue on light (`GadgetView.value()`). |
