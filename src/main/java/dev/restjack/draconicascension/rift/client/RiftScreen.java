@@ -535,7 +535,8 @@ final class RiftScreen extends ModularGuiScreen {
                         () -> List.of(tr("mode." + md), tr(ChatFormatting.GRAY, "mode." + md + ".info"), tr(ChatFormatting.DARK_GRAY, "mode.need")))
                         .setEnabled(() -> kind() == RiftLogic.KIND_CRYSTAL && !isVoid());
             }
-            action(page, 268, 94, "ch_leave", this::leave, () -> List.of(tr("leave"), tr(ChatFormatting.GRAY, "leave.info"),
+            // #85: the button says what it does, with the name ("Leave MyNetwork")
+            action(page, 268, 94, "ch_leave", this::leave, () -> List.of(hasChannel() ? tr("leave.named", t("chn")) : tr("leave"), tr(ChatFormatting.GRAY, "leave.info"),
                     hasChannel() ? Component.empty() : tr(ChatFormatting.RED, "needs_channel"))).setDisabled(() -> !hasChannel());
             action(page, 291, 94, "ch_rename", this::goRename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.go"),
                     hasChannel() ? Component.empty() : tr(ChatFormatting.RED, "needs_channel"))).setDisabled(() -> !hasChannel());
@@ -578,7 +579,8 @@ final class RiftScreen extends ModularGuiScreen {
                 say("bad", "msg.no_channel");
                 return;
             }
-            say("amber", "msg.leaving");
+            if (hasChannel()) say("amber", "msg.leaving.named", t("chn"));
+            else say("amber", "msg.leaving");
             send("leave");
         }
 

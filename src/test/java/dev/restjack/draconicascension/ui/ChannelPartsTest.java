@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ui;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.rift.api.RiftApi;
 import org.junit.jupiter.api.Test;
@@ -43,5 +44,49 @@ class ChannelPartsTest {
         assertEquals(2, o.get(ChannelRows.VIS).getAsInt(), "Public = 2, as the crystal sends it");
         assertEquals(4, o.get(ChannelRows.MEMBERS).getAsInt(), "every member, loaded or not");
         assertFalse(o.has(ChannelRows.OWNER), "no owner name in the API view: the column is left out");
+    }
+
+    @Test
+    void joinWordsNameTheChannel() {
+        // #85: one joined row; every other row says what a click does, with the name
+        ChannelJoin.Action joined = ChannelJoin.of("a", "Base", "a", "Base");
+        assertTrue(joined.joined());
+        assertEquals("joined", joined.key());
+        ChannelJoin.Action join = ChannelJoin.of("b", "MyNetwork", "a", "Base");
+        assertEquals(ChannelJoin.Kind.JOIN, join.kind());
+        assertEquals("join", join.key());
+        assertEquals("MyNetwork", join.name(), "Join MyNetwork, not the channel it is on");
+        assertEquals(ChannelJoin.Kind.JOIN, ChannelJoin.of("b", "MyNetwork", "", "").kind(), "no channel yet: still join");
+    }
+
+    @Test
+    void noChannelRowLeavesTheCurrentOne() {
+        ChannelJoin.Action leave = ChannelJoin.of("", null, "a", "Base");
+        assertEquals(ChannelJoin.Kind.LEAVE, leave.kind());
+        assertEquals("leave", leave.key());
+        assertEquals("Base", leave.name(), "Leave Base");
+        assertEquals("leave.unnamed", ChannelJoin.of("", null, "a", "").key(), "a channel not in the list: no name to show");
+        ChannelJoin.Action none = ChannelJoin.of("", null, "", "");
+        assertTrue(none.joined(), "no channel and the No channel row: that row is the marked one");
+        assertEquals("", none.name());
+        assertTrue(ChannelJoin.of(null, null, null, null).joined(), "nulls read as no channel");
+    }
+
+    @Test
+    void currentNameComesFromTheRows() {
+        JsonArray rows = new JsonArray();
+        rows.add("junk");
+        JsonObject a = new JsonObject();
+        a.addProperty(ChannelRows.ID, "a");
+        a.addProperty(ChannelRows.NAME, "Base");
+        rows.add(a);
+        JsonObject b = new JsonObject();
+        b.addProperty(ChannelRows.ID, "b");
+        rows.add(b);
+        assertEquals("Base", ChannelJoin.nameOf(rows, "a"));
+        assertEquals("", ChannelJoin.nameOf(rows, "b"), "a row without a name");
+        assertEquals("", ChannelJoin.nameOf(rows, "c"), "not in the list");
+        assertEquals("", ChannelJoin.nameOf(rows, ""));
+        assertEquals("", ChannelJoin.nameOf(null, "a"));
     }
 }

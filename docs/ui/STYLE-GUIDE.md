@@ -381,8 +381,15 @@ Every block with an XP tank (Mob Grinder, Rift Magnet, any later XP block) uses 
 Every block on a Rift channel uses the same channel parts, built from the Rift Crystal's Link and Channel pages:
 
 - **Channel list**: one row per channel: sigil in the channel's colour, name, owner or team (both trimmed, #103),
-  Personal / Team / Public icon, member count. The channel this block is on is marked; click a row to join or use it.
-  Tooltip: name, "by ...", visibility, "Your role: ...", "4 members", then "This block is on it" or the click hint.
+  Personal / Team / Public icon, member count. Click a row to join it.
+- **Joined marker** (#85): a block is on one channel at a time, so one row is marked as joined, apart from the hover
+  highlight: a green bar at its left edge and a green tick-and-"Joined" badge before the icons (the owner column gives
+  way to it). Its tooltip ends "Joined: this block is on it"; every other row ends with the click hint naming the
+  channel: "Click: join MyNetwork", and on the pick page's "No channel" row "Click: leave MyNetwork". Buttons that
+  join or leave name the channel too ("Leave MyNetwork" on the Rift Crystal's Link page). Code: `ui.ChannelJoin`
+  (plain Java, `ChannelPartsTest`). Vault channels (the Rift Vault's three colours) are not picked from a list, so
+  they have no joined row: the Vault's Channel card already shows the name and colours it is on.
+  Tooltip: name, "by ...", visibility, "Your role: ...", "4 members", then "Joined: ..." or the click hint.
 - **Pick page**: blocks that use a channel but don't manage one (Rift Charger, Compact Core storage, Rift Vault push
   card, Rift Magnet power source, Portal Pedestal power page, #156) keep their channel button: click opens the list ("No channel" first) over the block's screen, right-click
   steps back one channel. Back or Esc changes nothing.
@@ -393,7 +400,7 @@ Every block on a Rift channel uses the same channel parts, built from the Rift C
 - **No channel log** on any screen (owner, 2026-12). Who joined, left or changed what goes to the server log only when
   the server turns on `[auditLog] riftChannels` (off by default). The same `[auditLog]` section has `celestial` (on by
   default, #122) for the Celestial Manipulator's lines.
-- Code: `ui.ChannelRows` (the row the server sends, plain Java), `ui.ChannelRoles` (role order, plain Java;
+- Code: `ui.ChannelRows` (the row the server sends, plain Java), `ui.ChannelJoin` (click words, plain Java), `ui.ChannelRoles` (role order, plain Java;
   `ChannelPartsTest`), `ui.ChannelList`, `ui.ChannelMembers`, `ui.ChannelPicker` (Brandon's Core), `AuditLog`.
 
 ### Saved settings on a broken block (#106)
