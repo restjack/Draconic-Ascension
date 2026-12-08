@@ -98,6 +98,8 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
     private static final int NON_RECEIVER_SECONDS = 30;
     /** Synced: redstone stops it or the buffer is empty, so the HUD and arcs don't claim it powers anything (DA 1.1.1). */
     private boolean blocked, empty;
+    /** Synced: redstone is what stops it (the core glow tells "off" from "no power", #97). */
+    private boolean rsStopped;
 
     private static final class Machine {
         final BlockPos pos;
@@ -193,8 +195,9 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         // Energy is judged once a second (with the scan): the buffer can touch 0 between link inserts every tick.
         if (scanTimer == 0) empty = opStorage.getEnergyStored() <= 0;
         boolean nowBlocked = rsStop || empty;
-        if (nowBlocked != blocked) {
+        if (nowBlocked != blocked || rsStop != rsStopped) {
             blocked = nowBlocked;
+            rsStopped = rsStop;
             updateBlock();
         }
         if (rsStop) return;
@@ -488,6 +491,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
     public long[] targets() { return targets; }
 
     public boolean blocked() { return blocked; }
+    public boolean redstoneStopped() { return rsStopped; }
 
     // ------------------------------------------------------------------ save / sync
 
@@ -562,6 +566,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         tag.putIntArray("fc_cap_val", caps.values().stream().mapToInt(Integer::intValue).toArray());
         tag.putLongArray("fc_targets", targets);
         tag.putBoolean("fc_blocked", blocked);
+        tag.putBoolean("fc_rs_stop", rsStopped);
         if (!lifeMoved) { // not handed on yet (#110): keep the old values for the next load
             if (oldOxygen) tag.putBoolean("fc_oxy", true);
             if (oldFood) tag.putBoolean("fc_food", true);
@@ -597,6 +602,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         }
         targets = tag.getLongArray("fc_targets").orElse(targets);
         blocked = tag.getBooleanOr("fc_blocked", false);
+        rsStopped = tag.getBooleanOr("fc_rs_stop", false);
         if (!lifeMoved) { // #110: read once; the client's update tag never carries them
             oldOxygen = tag.getBooleanOr("fc_oxy", oldOxygen);
             oldFood = tag.getBooleanOr("fc_food", oldFood);

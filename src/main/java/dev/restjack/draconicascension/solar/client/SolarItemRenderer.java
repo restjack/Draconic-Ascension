@@ -14,7 +14,10 @@ import org.joml.Vector3fc;
 
 import java.util.function.Consumer;
 
-/** Item layer: the gimbal and crystal at full sun, rings turning, every corner gem of the tier lit. */
+/**
+ * Item layer: the gimbal and crystal tilted as at morning sun, rings turning. Colours and lights are the placed crystal's
+ * idle look (#97): the tier colour, corner gems dim (none bound yet), no status glow.
+ */
 public record SolarItemRenderer(SolarModel model, int tier) implements SpecialModelRenderer<ExtractedModel> {
 
     public record Unbaked(int tier) implements SpecialModelRenderer.Unbaked<ExtractedModel> {
@@ -37,7 +40,7 @@ public record SolarItemRenderer(SolarModel model, int tier) implements SpecialMo
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
         float time = TimeKeeper.getClientTick();
         int links = SolarLogic.links(tier);
-        model.emit(capture, tier, 1, 25, time * SolarRenderer.RING_SPEED, links, links, time, 0);
+        model.emit(capture, tier, 25, time * SolarRenderer.RING_SPEED, links, 0, time, 0); // #97: gems dim and no glow, as a fresh placed crystal
         return capture.finish();
     }
 

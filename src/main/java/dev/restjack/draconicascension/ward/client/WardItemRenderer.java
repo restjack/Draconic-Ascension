@@ -4,7 +4,6 @@ import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
-import dev.restjack.draconicascension.ward.WardLogic;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.world.item.ItemStack;
@@ -12,7 +11,10 @@ import org.joml.Vector3fc;
 
 import java.util.function.Consumer;
 
-/** Item layer: the same rose crystal and rings as the placed block (dome left out, it hides the crystal at icon size). */
+/**
+ * Item layer: the same rose crystal and rings as the placed block (dome left out, it hides the crystal at icon size).
+ * It shows the placed crystal's idle look: Rose, no status glow (#97).
+ */
 public record WardItemRenderer(WardModel model) implements SpecialModelRenderer<ExtractedModel> {
 
     public record Unbaked() implements SpecialModelRenderer.Unbaked<ExtractedModel> {
@@ -32,7 +34,7 @@ public record WardItemRenderer(WardModel model) implements SpecialModelRenderer<
     @Override
     public ExtractedModel extractArgument(ItemStack stack) {
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        model.emit(capture, WardLogic.RUN, TimeKeeper.getClientTick(), 0);
+        model.emit(capture, TimeKeeper.getClientTick(), 0);
         return capture.finish();
     }
 

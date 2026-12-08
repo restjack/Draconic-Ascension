@@ -2,6 +2,8 @@ package dev.restjack.draconicascension.rift.client;
 
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.restjack.draconicascension.client.StatusGlow;
+import dev.restjack.draconicascension.client.StatusGlowRenderer;
 import dev.restjack.draconicascension.rift.RiftCrystalTile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -21,7 +23,8 @@ import net.minecraft.world.phys.Vec3;
  * above it (vanilla End-portal starfield, a Draconium rim, a tint in the channel colour that turns faster with flow).
  * The beams (crystal to ring, ring to sky, links between crystals) are Draconic's own energy beams: {@link RiftBeamFX}.
  * Culled by its box (crystal + ring); no off-screen or long view-distance rendering. The crystal, rings, rim and tint
- * are built once per tier / colour and placed through the pose each frame (job 21 R1, {@link RiftModel#frame}).
+ * are built once per tier / colour and placed through the pose each frame (job 21 R1, {@link RiftModel#frame}). The
+ * crystal keeps its tier colour; the core glow shows the state (#97, {@link StatusGlow}).
  */
 public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRenderer.State> {
     private final RiftModel model = new RiftModel(false);
@@ -30,7 +33,7 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
 
     public static class State extends BlockEntityRenderState {
         RiftModel.Frame parts;
-        int colour, flow, tier;
+        int colour, crystal, flow, tier, glow;
         boolean online, beam;
         float time;
     }
@@ -57,7 +60,9 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
         s.beam = tile.beam();
         var player = Minecraft.getInstance().player;
         double d = player == null ? 0 : player.distanceToSqr(pos.getCenter());
-        s.parts = model.frame(s.tier, s.colour, s.online, s.time, RiftModel.far(d), s.flow);
+        s.crystal = RiftModel.crystalRgb(s.tier, tile.isVoid());
+        s.glow = StatusGlow.argb(StatusGlow.rift(tile.online() && tile.channel() != null, tile.status()), s.crystal, s.time / 20F);
+        s.parts = model.frame(s.tier, s.crystal, s.colour, s.online, s.time, RiftModel.far(d), s.flow);
     }
 
     @Override
@@ -83,6 +88,7 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
         });
         pose.popPose();
         if (s.parts != null) s.parts.submit(pose, collector);
+        StatusGlowRenderer.submit(pose, collector, camera, 0.5F, (float) RiftModel.centre(s.tier), 0.5F, 0.13F, 0.12F, s.glow);
     }
 
     @Override

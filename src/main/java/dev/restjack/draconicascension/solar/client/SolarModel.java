@@ -30,8 +30,9 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Solar Crystal look (owner's pick 2026-11-29, mockup "C gimbal" with the "cored shell" crystal): the slab (block model),
  * two steel posts holding a gimbal (a vertical ring turning about the east-west axis and a level ring turning about up),
  * and inside it a translucent tier-coloured shell with DE's energy-crystal shader core. The crystal tilts toward the sun
- * along its east-west path and stands upright at night. Ring speed and core glow follow the output, so the rings stop
- * when there is no sunlight. Corner gems: one per link the tier has, lit when bound.
+ * along its east-west path and stands upright at night. Ring speed follows the output, so the rings stop when there is
+ * no sunlight. The core keeps its tier colour at full strength (#97: it used to dim with the output); the state shows as
+ * the core glow ({@code StatusGlow}, drawn by the block renderer). Corner gems: one per link the tier has, lit when bound.
  */
 public final class SolarModel {
     /** Shell / core colour per tier: Drake silver-blue, Wyvern purple, Draconic orange, Chaotic red. */
@@ -57,29 +58,27 @@ public final class SolarModel {
 
     /**
      * @param tier     0..3
-     * @param frac     output as a share of peak (0..1): core glow
      * @param aim      crystal tilt in degrees, positive = toward the east (morning)
      * @param ring     gimbal angle in radians (accumulated by the caller at a speed that follows frac)
      * @param links    corner gems the tier has; {@code bound} of them lit
      * @param distance 0 = near (shader), 1 = far (plain texture)
      */
-    public void emit(MultiBufferSource buffers, int tier, float frac, float aim, float ring, int links, int bound, float time, float distance) {
+    public void emit(MultiBufferSource buffers, int tier, float aim, float ring, int links, int bound, float time, float distance) {
         CCRenderState ccrs = CCRenderState.instance();
         ccrs.reset();
         ccrs.brightness = 240;
         ccrs.overlay = OverlayTexture.NO_OVERLAY;
         float[] c = TIER[Math.max(0, Math.min(3, tier))];
-        float glow = 0.25F + 0.75F * Math.max(0, Math.min(1, frac));
 
-        // Core: DE's energy crystal shader, dimmed with the output.
+        // Core: DE's energy crystal shader in the tier colour.
         Matrix4 mat = crystalMatrix(aim, CORE, time / 300F);
         if (distance < 1) {
             ccrs.baseColour = 0xFFFFFFFF;
             DEShaders.ENERGY_CRYSTAL.setMipmap(distance);
-            DEShaders.ENERGY_CRYSTAL.setColour(c[0] * glow, c[1] * glow, c[2] * glow);
+            DEShaders.ENERGY_CRYSTAL.setColour(c[0], c[1], c[2]);
             ccrs.bind(RenderTileEnergyCrystal.crystalType, buffers);
         } else {
-            ccrs.baseColour = Colour.packRGBA(c[0] * glow * 1.4F, c[1] * glow * 1.4F, c[2] * glow * 1.4F, 1F);
+            ccrs.baseColour = Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F);
             ccrs.bind(GLASS, buffers);
         }
         DEModelEmission.render(crystal, ccrs, mat);

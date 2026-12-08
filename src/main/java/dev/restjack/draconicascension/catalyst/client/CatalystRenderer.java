@@ -13,6 +13,9 @@ import dev.restjack.draconicascension.catalyst.CatalystLogic;
 import dev.restjack.draconicascension.catalyst.CatalystTile;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.RenderLod;
+import dev.restjack.draconicascension.client.StatusGlow;
+import dev.restjack.draconicascension.client.StatusGlowRenderer;
+import dev.restjack.draconicascension.catalyst.Catalyst;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -36,6 +39,8 @@ import org.joml.Matrix4f;
  * Job 21: the model is built once and turned through the pose, and drawn only within {@link RenderLod#CATALYST_MODEL}
  * blocks (R1); the overlay's fixed lines are submitted straight from the per-snapshot cache, the moving dashes from a
  * small array of their own, and above {@value #LINE_CAP} fixed lines only the nearest are drawn, with a note (R2).
+ * <p>
+ * The crystal stays green; a steady core glow shows it is linked to a network (#97, {@link StatusGlow}).
  */
 public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, CatalystRenderer.State> {
     private static final int GOOD = 0xFF5FD38A, LOW = 0xFFE3B341, BAD = 0xFFE0585A, GREY = 0xFF777777, LINK = 0xFF3FD36A,
@@ -55,6 +60,7 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
         /** this frame's dashes: packed x1,y1,z1,x2,y2,z2 per dash, block-local, and their widths */
         float[] dash;
         float[] dashWidth;
+        int glow;
     }
 
     @Override
@@ -80,7 +86,8 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
             state.dots = model.dots(time);
             state.sweep = model.sweep();
             state.sweepMat = CatalystModel.sweepPose(time);
-        }
+            state.glow = StatusGlow.argb(StatusGlow.monitor(!tile.getLinks().isEmpty()), CatalystModel.crystalRgb(), time / 20F);
+        } else state.glow = 0;
 
         state.stat = null;
         state.dash = null;
@@ -324,6 +331,7 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
         CachedGeo.submit(poseStack, collector, state.links, state.mapMat);
         CachedGeo.submit(poseStack, collector, state.dots, null);
         CachedGeo.submit(poseStack, collector, state.sweep, state.sweepMat);
+        StatusGlowRenderer.submit(poseStack, collector, camera, 0.5F, (float) Catalyst.CRYSTAL_Y, 0.5F, 0.1F, 0.07F, state.glow);
         Lines stat = state.stat;
         if (stat != null && stat.n > 0) {
             float[] l = stat.lines;

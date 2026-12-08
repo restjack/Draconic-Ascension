@@ -6,6 +6,8 @@ import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.CachedGeo;
+import dev.restjack.draconicascension.client.StatusGlow;
+import dev.restjack.draconicascension.client.StatusGlowRenderer;
 import dev.restjack.draconicascension.ward.WardCrystalTile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -22,7 +24,7 @@ import org.joml.Matrix4f;
 
 /**
  * Rose crystal + gyroscope rings (shared model) and the lattice dome. Crystal, rings and dome are built once and turned
- * through the pose each frame (job 21 R1).
+ * through the pose each frame (job 21 R1). The crystal stays Rose; the core glow shows the state (#97, {@link StatusGlow}).
  */
 public class WardRenderer implements BlockEntityRenderer<WardCrystalTile, WardRenderer.State> {
     private final WardModel model = new WardModel(false);
@@ -33,7 +35,7 @@ public class WardRenderer implements BlockEntityRenderer<WardCrystalTile, WardRe
         ExtractedModel crystal, ring1, ring2;
         Matrix4f crystalMat, ring1Mat, ring2Mat, domeMat;
         float[] dome;
-        int domeColour;
+        int domeColour, glow;
     }
 
     @Override
@@ -50,7 +52,9 @@ public class WardRenderer implements BlockEntityRenderer<WardCrystalTile, WardRe
         double dx = player == null ? 0 : player.getX() - (pos.getX() + 0.5), dy = player == null ? 0 : player.getY() - (pos.getY() + 0.5),
                 dz = player == null ? 0 : player.getZ() - (pos.getZ() + 0.5);
         float far = (float) MathHelper.clip(((dx * dx + dy * dy + dz * dz) - 5) / 4096, 0, 1);
-        state.crystal = model.crystal(tile.state(), time, far);
+        state.crystal = model.crystal(far);
+        float[] rose = WardModel.ROSE;
+        state.glow = StatusGlow.argb(StatusGlow.ward(tile.state()), StatusGlow.pack(rose[0] * 1.4F, rose[1] * 1.4F, rose[2] * 1.4F), time / 20F);
         state.crystalMat = WardModel.crystalPose(time);
         state.ring1 = model.ring1();
         state.ring1Mat = WardModel.ring1Mat(time);
@@ -66,6 +70,7 @@ public class WardRenderer implements BlockEntityRenderer<WardCrystalTile, WardRe
         CachedGeo.submit(poseStack, collector, state.crystal, state.crystalMat);
         CachedGeo.submit(poseStack, collector, state.ring1, state.ring1Mat);
         CachedGeo.submit(poseStack, collector, state.ring2, state.ring2Mat);
+        StatusGlowRenderer.submit(poseStack, collector, camera, 0.5F, (float) WardModel.CRYSTAL_Y, 0.5F, 0.14F, 0.1F, state.glow);
         float[] d = state.dome;
         if (d == null) return;
         int colour = state.domeColour;

@@ -75,6 +75,11 @@ public final class CatalystModel {
                 : cache.plain(FALLBACK, Colour.packRGBA(GREEN[0] * 1.6F, GREEN[1] * 1.6F, GREEN[2] * 1.6F, 1F));
     }
 
+    /** The crystal's green (0xRRGGBB, as the far look draws it), for the core glow (#97). */
+    static int crystalRgb() {
+        return dev.restjack.draconicascension.client.StatusGlow.pack(GREEN[0] * 1.6F, GREEN[1] * 1.6F, GREEN[2] * 1.6F);
+    }
+
     static Matrix4f crystalPose(float time) {
         return crystalMat(time).toMatrix4f();
     }

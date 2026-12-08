@@ -107,6 +107,15 @@ A button that does one thing (Locate, Copy) is a plain icon button, not a toggle
 - Tooltip: **Stored: 1.23M / 4M OP**, then the full numbers, then **In** / **Out** rates in OP/t (section 3).
 - A Battery / Upgrade slot sits right under the bar, labelled (section 3, "Slots").
 
+### Crystal status glow (#97)
+
+- A crystal keeps its tier colour in every state, the same as the item. Never recolour the crystal for status.
+- Status shows as a small glow in its core: **steady** while it runs, **pulsing amber** while its power is low,
+  **none** while it is off. Jade says the same in words (the status line, #138).
+- Items never glow: they show the placed crystal's idle look.
+- Code: `client/StatusGlow` (one state-to-glow mapping per crystal, and the drawing). Blocks that use no power
+  (Solar, Crystal Network Monitor, Weave) only glow steady or not at all.
+
 ### Scrollbars
 
 - Brandon's Core `vanillaScrollBar`; the mouse wheel scrolls the list under the cursor.
