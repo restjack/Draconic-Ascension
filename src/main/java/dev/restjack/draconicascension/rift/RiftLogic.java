@@ -735,23 +735,11 @@ public final class RiftLogic {
      */
     public static long parseOp(String text) {
         if (text == null) return -1;
-        String t = text.trim().toLowerCase(Locale.ROOT).replace(",", "").replace("_", "").replace(" ", "").replace("op/t", "").replace("op", "");
-        if (t.isEmpty()) return -1;
-        if (t.equals("inf") || t.equals("unlimited") || t.equals("max") || t.equals("∞")) return 0;
-        double mult = 1;
-        char last = t.charAt(t.length() - 1);
-        int i = "kmgt".indexOf(last);
-        if (i >= 0) {
-            mult = Math.pow(1000, i + 1);
-            t = t.substring(0, t.length() - 1);
-        }
-        try {
-            double v = Double.parseDouble(t) * mult;
-            if (Double.isNaN(v) || v < 0) return -1;
-            return v >= VOID_UNLIMITED ? 0 : Math.round(v);
-        } catch (NumberFormatException e) {
-            return -1;
-        }
+        String t = text.trim().toLowerCase(Locale.ROOT).replace(" ", "").replace("op/t", "").replace("op", "");
+        if (t.equals("max") || dev.restjack.draconicascension.ui.NumberInput.unlimitedWord(t)) return 0;
+        java.util.OptionalLong v = dev.restjack.draconicascension.ui.NumberInput.parse(t); // the shared reading (#88)
+        if (v.isEmpty() || v.getAsLong() < 0) return -1;
+        return v.getAsLong() >= VOID_UNLIMITED ? 0 : v.getAsLong();
     }
 
     // ------------------------------------------------------------------ text

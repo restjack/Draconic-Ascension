@@ -579,8 +579,10 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
             case "rad", "off" -> {
                 if (!area) return "no_area";
                 int axis = MagnetLogic.clamp(msg.get("i").getAsInt(), 0, 2);
-                (a.equals("rad") ? radius : offset)[axis] += MagnetLogic.clamp(msg.get("d").getAsInt(), -64, 64);
-                MagnetLogic.clampBox(radius, offset, areaReach());
+                // a step or a typed value (#88); the box is then kept in reach
+                int reach = areaReach();
+                (a.equals("rad") ? radius : offset)[axis] += MagnetLogic.clamp(msg.get("d").getAsInt(), -2 * reach, 2 * reach);
+                MagnetLogic.clampBox(radius, offset, reach);
             }
             case "box" -> {
                 if (!area) return "no_area";

@@ -40,7 +40,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Side buttons (Info / Settings / Permissions), header | #86, #100 | `SideButtons`, `Header` | theme toggle and Beams in Settings |
 | Icons per action, tab icons | #115, #94 | `UiIcons` | one sprite sheet, one on / off style |
 | Sides picker | #87 | `SidesPicker` | Vault-style rendered block; new side options match it |
-| Number input | #88 | `NumberInput` | Click 1 / Shift 10 / Ctrl 100 / Ctrl+Shift 1000; item counts 1 / 16 / 64; click to type (model: Creative Rift Void Crystal input "2.5M") |
+| Number input | #88 | `NumberInput`, `NumberBox` | Click 1 / Shift 10 / Ctrl 100 / Ctrl+Shift 1000; item counts 1 / 16 / 64, Ctrl+Shift to max / min; click to type (model: Creative Rift Void Crystal input "2.5M") |
 | Redstone control + redstone output | #98 | `RedstoneControl`, `RedstoneOutput` | Always on / With signal / Without signal / Always off; optional Pulse and block extras; separate output picker |
 | Number format | #99 | `NumberFormat` (plain Java) | up to 3 significant digits, OP/t everywhere |
 | Status box | #101 | `StatusBox` | state only; green working / amber waiting / red stopped; pop-up or fixed line |

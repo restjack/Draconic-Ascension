@@ -31,6 +31,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.NumberBox;
+import dev.restjack.draconicascension.ui.NumberInput;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
 import dev.restjack.draconicascension.rift.RiftLogic;
@@ -163,8 +165,17 @@ final class RiftScreen extends ModularGuiScreen {
             return out;
         }
 
-        /** Priority - / +: steps of 1, Shift 10. */
-        private static final KeyHints PRIO_STEPS = KeyHints.of().click(KeyHints.STEPS, 1).shiftClick(KeyHints.STEPS, 10);
+        /** Number settings (#88): the shared steps and typed values, clamped to the server's own limits. */
+        private static final NumberInput PRIO = NumberInput.numbers(-99, 99);
+        private static final NumberInput PERCENT = NumberInput.numbers(0, 100);
+        /** Flow alarm: steps of 1k OP/t (0 = off). */
+        private static final NumberInput FLOW_BELOW = NumberInput.numbers(0, 1_000_000_000_000L).unit(1_000).suffix(" OP/t");
+
+        /** Rate limit: steps of 1k OP/t from 1k up to the tier cap; "Unlimited" or the cap = follow the tier (0). */
+        private NumberInput rateSpec() {
+            long cap = Math.max(1, tierCap());
+            return NumberInput.numbers(Math.min(1_000, cap), cap).unit(1_000).suffix(" OP/t").unlimited(0);
+        }
 
         private static MutableComponent tr(String key, Object... args) {
             return TOOLKIT.translate(key, args);
@@ -435,6 +446,16 @@ final class RiftScreen extends ModularGuiScreen {
             return tf;
         }
 
+        /** A typed-value box (#88) in this screen's field look; it joins {@link #fields} like the other text fields. */
+        private void numberBox(GuiElement<?> page, double x, double y, Supplier<NumberInput> spec, java.util.function.LongSupplier current,
+                               java.util.function.LongFunction<String> shown, java.util.function.Consumer<NumberInput.Typed> apply, Supplier<List<Component>> tip) {
+            var f = NumberBox.create(TOOLKIT, page, spec, current, shown, apply);
+            place(f.container(), page, x, y, 56, 13);
+            f.field().setTextColor(0xFFE8E8E8);
+            f.container().setTooltip(tip);
+            fields.add(f.field());
+        }
+
         private <T> GuiList<T> list(GuiElement<?> page, double x, double y, double w, double h, java.util.function.BiFunction<GuiList<T>, T, ? extends GuiElement<?>> rows, Supplier<Component> empty) {
             GuiRectangle frame = box(page, x, y, w, h);
             GuiList<T> l = new GuiList<T>(frame).setDisplayBuilder(rows).setItemSpacing(0);
@@ -625,16 +646,20 @@ final class RiftScreen extends ModularGuiScreen {
             // rate limit, priority, overflow
             label(page, 150, 36, 157, () -> tr("rate", s.has("lim") && l("lim") > 0 ? NumberFormat.shortNum(l("lim")) : tr("rate.cap").getString(), NumberFormat.shortNum(tierCap())), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("rate.tip"), tr(ChatFormatting.GRAY, "rate.info1", NumberFormat.shortNum(tierCap())), tr(ChatFormatting.GRAY, "rate.info2")));
-            action(page, 150, 48, "minus", () -> rate(false), () -> List.of(tr("rate.down"), tr(ChatFormatting.GRAY, "rate.down.info")));
-            action(page, 168, 48, "plus", () -> rate(true), () -> List.of(tr("rate.up"), tr(ChatFormatting.GRAY, "rate.up.info")));
+            action(page, 150, 48, "minus", () -> rate(-1), () -> withHints(List.of(tr("rate.down"), tr(ChatFormatting.GRAY, "rate.down.info")), rateSpec().hints(-1)));
+            action(page, 168, 48, "plus", () -> rate(1), () -> withHints(List.of(tr("rate.up"), tr(ChatFormatting.GRAY, "rate.up.info")), rateSpec().hints(1)));
             action(page, 186, 48, "cmp_flow", this::rateReset, () -> List.of(tr("rate.reset"), tr(ChatFormatting.GRAY, "rate.reset.info")));
+            numberBox(page, 206, 49.5, this::rateSpec, () -> l("lim") <= 0 ? tierCap() : l("lim"), NumberFormat::shortNum, this::rateTyped,
+                    () -> withHints(List.of(tr("rate.tip"), tr(ChatFormatting.GRAY, "rate.type")), NumberInput.typeHints()));
 
             label(page, 150, 70, 157, () -> tr("prio", i("prio")), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("prio.tip"), tr(ChatFormatting.GRAY, "prio.info1"), tr(ChatFormatting.GRAY, "prio.info2")));
-            action(page, 150, 82, "minus", () -> prio(-1), () -> withHints(List.of(tr("prio.down")), PRIO_STEPS));
-            action(page, 168, 82, "plus", () -> prio(1), () -> withHints(List.of(tr("prio.up")), PRIO_STEPS));
+            action(page, 150, 82, "minus", () -> prio(-1), () -> withHints(List.of(tr("prio.down")), PRIO.hints(-1)));
+            action(page, 168, 82, "plus", () -> prio(1), () -> withHints(List.of(tr("prio.up")), PRIO.hints(1)));
             toggle(page, 186, 82, () -> "overflow", () -> b("over"), () -> flip("over", "overflow"),
                     () -> List.of(tr("overflow"), onOff(b("over")), tr(ChatFormatting.GRAY, "overflow.info1"), tr(ChatFormatting.GRAY, "overflow.info2")));
+            numberBox(page, 206, 83.5, () -> PRIO, () -> i("prio"), Long::toString, t -> prioSet(t.value(), t),
+                    () -> withHints(List.of(tr("prio.tip"), tr(ChatFormatting.GRAY, "prio.info2")), NumberInput.typeHints()));
 
             label(page, 150, 104, 157, () -> tr("controls"), () -> Palette.BG.text(), 0);
             cycle(page, 150, 116, () -> redMode().sprite(), () -> cycleRed(1), () -> cycleRed(-1),
@@ -686,13 +711,27 @@ final class RiftScreen extends ModularGuiScreen {
             send("face", o);
         }
 
-        private void rate(boolean up) {
+        private void rate(int dir) {
             if (!editable()) return;
             long cap = tierCap(), cur = l("lim") <= 0 ? cap : l("lim");
-            long v = up ? Math.min(cap, cur * 2) : Math.max(1_000, cur / 2);
-            if (v >= cap) v = 0;
+            rateSet(rateSpec().next(cur, dir, NumberBox.shift(), NumberBox.ctrl()), null);
+        }
+
+        private void rateTyped(NumberInput.Typed t) {
+            if (!editable()) return;
+            if (!t.ok()) {
+                say(NumberBox.message(t, NumberFormat::shortNum).copy().withColor(th("bad") & 0xFFFFFF));
+                return;
+            }
+            rateSet(t.value(), t.result() == NumberInput.Result.SNAPPED ? t : null);
+        }
+
+        /** Sets the rate limit; at or above the tier cap (or 0) it follows the tier. */
+        private void rateSet(long v, NumberInput.Typed snapped) {
+            if (v <= 0 || v >= tierCap()) v = 0;
             s.addProperty("lim", v);
-            say("good", "msg.rate", v == 0 ? str("rate.cap") : NumberFormat.shortNum(v));
+            if (snapped != null) say(NumberBox.message(snapped, NumberFormat::shortNum).copy().withColor(th("amber") & 0xFFFFFF));
+            else say("good", "msg.rate", v == 0 ? str("rate.cap") : NumberFormat.shortNum(v));
             JsonObject o = new JsonObject();
             o.addProperty("v", v);
             send("rate", o);
@@ -709,9 +748,20 @@ final class RiftScreen extends ModularGuiScreen {
 
         private void prio(int d) {
             if (!editable()) return;
-            int v = RiftLogic.clamp(i("prio") + d * (Minecraft.getInstance().hasShiftDown() ? 10 : 1), -99, 99);
+            prioSet(PRIO.next(i("prio"), d, NumberBox.shift(), NumberBox.ctrl()), null);
+        }
+
+        /** Sets the priority (a step, or a typed value {@code t}). */
+        private void prioSet(long value, NumberInput.Typed t) {
+            if (!editable()) return;
+            if (t != null && !t.ok()) {
+                say(NumberBox.message(t, Long::toString).copy().withColor(th("bad") & 0xFFFFFF));
+                return;
+            }
+            int v = (int) PRIO.clamp(value);
             s.addProperty("prio", v);
-            say("good", "msg.prio", v);
+            if (t != null && t.result() == NumberInput.Result.SNAPPED) say(NumberBox.message(t, Long::toString).copy().withColor(th("amber") & 0xFFFFFF));
+            else say("good", "msg.prio", v);
             JsonObject o = new JsonObject();
             o.addProperty("v", v);
             send("prio", o);
@@ -1264,12 +1314,12 @@ final class RiftScreen extends ModularGuiScreen {
             label(core, 4, 4, 118, () -> tr("core"), () -> LIST_TEXT, 0);
             label(core, 4, 15, 118, () -> s.has("core") ? tr("core.fill", pctOf(a("core")), NumberFormat.shortNum(a("core").get(0).getAsLong())) : tr("core.none"), () -> s.has("core") ? VALUE : DIM, 0);
             label(core, 4, 31, 120, () -> tr("reserve.line"), () -> LIST_TEXT, 0);
-            action(core, 4, 42, "minus", () -> step("res", -10), () -> List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")));
-            action(core, 22, 42, "plus", () -> step("res", 10), () -> List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")));
+            action(core, 4, 42, "minus", () -> step("res", -1), () -> withHints(List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")), PERCENT.hints(-1)));
+            action(core, 22, 42, "plus", () -> step("res", 1), () -> withHints(List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")), PERCENT.hints(1)));
             small(core, 42, 46, 80, () -> i("res") <= 0 ? tr("reserve.none") : tr("reserve.value", i("res")), () -> VALUE);
             label(core, 4, 64, 120, () -> tr("emergency.line"), () -> LIST_TEXT, 0);
-            action(core, 4, 75, "minus", () -> step("emg", -10), () -> List.of(tr("emergency.tip"), tr(ChatFormatting.GRAY, "emergency.info")));
-            action(core, 22, 75, "plus", () -> step("emg", 10), () -> List.of(tr("emergency.tip"), tr(ChatFormatting.GRAY, "emergency.info")));
+            action(core, 4, 75, "minus", () -> step("emg", -1), () -> withHints(List.of(tr("emergency.tip"), tr(ChatFormatting.GRAY, "emergency.info")), PERCENT.hints(-1)));
+            action(core, 22, 75, "plus", () -> step("emg", 1), () -> withHints(List.of(tr("emergency.tip"), tr(ChatFormatting.GRAY, "emergency.info")), PERCENT.hints(1)));
             small(core, 42, 79, 80, () -> i("emg") >= 100 ? tr("emergency.none") : tr("emergency.value", i("emg")), () -> VALUE);
 
             buildAlerts(page, 160, 36);
@@ -1435,7 +1485,7 @@ final class RiftScreen extends ModularGuiScreen {
 
         private void step(String key, int d) {
             if (!editable()) return;
-            int v = RiftLogic.clamp(i(key) + d, 0, 100);
+            int v = PERCENT.next(i(key), d, NumberBox.shift(), NumberBox.ctrl());
             s.addProperty(key, v);
             say("good", key.equals("res") ? "msg.reserve" : "msg.emergency", v >= 100 && key.equals("emg") ? str("off_lower") : v + "%");
             JsonObject o = new JsonObject();
@@ -1563,13 +1613,13 @@ final class RiftScreen extends ModularGuiScreen {
             GuiElement<?> al = new GuiRectangle(page).setEnabled(() -> kind() == RiftLogic.KIND_METER);
             Constraints.bind(al, page);
             // one row each: - + and the value beside them (full width, never shrunk)
-            action(al, 24, 68, "minus", () -> stepLow(-5), () -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.step")));
-            action(al, 42, 68, "plus", () -> stepLow(5), () -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.step")));
+            action(al, 24, 68, "minus", () -> stepLow(-1), () -> withHints(List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")), PERCENT.hints(-1)));
+            action(al, 42, 68, "plus", () -> stepLow(1), () -> withHints(List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")), PERCENT.hints(1)));
             label(al, 62, 72, 114, () -> i("low") <= 0 ? tr("alarm.low_off") : tr("alarm.low", i("low")), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")));
-            // flow below X (0 = off): steps 0, 1k, 10k ... 1G OP/t
-            action(al, 24, 86, "minus", () -> stepFlow(-1), () -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")));
-            action(al, 42, 86, "plus", () -> stepFlow(1), () -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")));
+            // flow below X (0 = off): steps of 1k OP/t (#88)
+            action(al, 24, 86, "minus", () -> stepFlow(-1), () -> withHints(List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")), FLOW_BELOW.hints(-1)));
+            action(al, 42, 86, "plus", () -> stepFlow(1), () -> withHints(List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")), FLOW_BELOW.hints(1)));
             label(al, 62, 90, 114, () -> l("fb") <= 0 ? tr("alarm.flow_off") : tr("alarm.flow", NumberFormat.shortNum(l("fb"))), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.info")));
             toggle(al, 24, 104, () -> "alarm_sound", () -> b("snd"), () -> flip("snd", "alarm.sound"), () -> List.of(tr("alarm.sound"), onOff(b("snd")), tr(ChatFormatting.GRAY, "alarm.sound.info")));
@@ -1621,9 +1671,7 @@ final class RiftScreen extends ModularGuiScreen {
 
         private void stepFlow(int d) {
             if (!editable()) return;
-            long cur = l("fb"), v;
-            if (d > 0) v = cur <= 0 ? 1_000 : Math.min(1_000_000_000_000L, cur * 10);
-            else v = cur <= 1_000 ? 0 : cur / 10;
+            long v = FLOW_BELOW.next(l("fb"), d, NumberBox.shift(), NumberBox.ctrl());
             s.addProperty("fb", v);
             say("good", v <= 0 ? "msg.flow_off" : "msg.flow", NumberFormat.shortNum(v));
             JsonObject o = new JsonObject();
@@ -1633,7 +1681,7 @@ final class RiftScreen extends ModularGuiScreen {
 
         private void stepLow(int d) {
             if (!editable()) return;
-            int v = RiftLogic.clamp(i("low") + d, 0, 100);
+            int v = PERCENT.next(i("low"), d, NumberBox.shift(), NumberBox.ctrl());
             s.addProperty("low", v);
             say("good", "msg.low", v);
             JsonObject o = new JsonObject();

@@ -22,6 +22,8 @@ import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.brandon3055.draconicevolution.client.DEGuiTextures;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.NumberBox;
+import dev.restjack.draconicascension.ui.NumberInput;
 import dev.restjack.draconicascension.celestial.CelestialMenu;
 import dev.restjack.draconicascension.celestial.CelestialTile;
 import net.minecraft.ChatFormatting;
@@ -135,13 +137,12 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
 
         // Row 2: days, redstone, toggles.
         label(root, "row.days", 24, 52, 62);
-        GuiButton less = smallButton(root, "-", () -> List.of(tr("days.less"), tr("days.info", tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY)),
-                () -> setting(CelestialTile.SET_DAYS, tile.pickedDays() - 1, tr("days.now", Math.max(1, tile.pickedDays() - 1))));
+        // days: the shared number steps (#88), 1 to the tier's max
+        GuiButton less = smallButton(root, "-", () -> daysTip("days.less", -1, t), () -> stepDays(-1, t));
         place(less, root, 24, 62, 14, 16);
         TextBox daysBox = new TextBox(root, () -> tr("days.value", tile.pickedDays()).getString(), TEXT);
         daysBox.setTooltip(() -> List.of(tr("days"), tr("days.info", tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY)));
-        GuiButton more = smallButton(root, "+", () -> List.of(tr("days.more"), tr("days.info", tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY)),
-                () -> setting(CelestialTile.SET_DAYS, tile.pickedDays() + 1, tr("days.now", Math.min(tile.tuning().maxDays()[t], tile.pickedDays() + 1))));
+        GuiButton more = smallButton(root, "+", () -> daysTip("days.more", 1, t), () -> stepDays(1, t));
         place(more, root, 72, 62, 14, 16);
         place(daysBox, root, 39, 62, 32, 16);
 
@@ -219,6 +220,21 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     private static void place(GuiElement<?> e, GuiElement<?> root, int x, int y, int w, int h) {
         e.constrain(LEFT, relative(root.get(LEFT), x)).constrain(TOP, relative(root.get(TOP), y))
                 .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
+    }
+
+    private NumberInput daysSpec(int t) {
+        return NumberInput.numbers(1, Math.max(1, tile.tuning().maxDays()[t]));
+    }
+
+    private List<Component> daysTip(String name, int dir, int t) {
+        List<Component> tip = new ArrayList<>(List.of(tr(name), tr("days.info", tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY)));
+        tip.addAll(ScreenKit.hints(daysSpec(t).hints(dir)));
+        return tip;
+    }
+
+    private void stepDays(int dir, int t) {
+        int v = daysSpec(t).next(tile.pickedDays(), dir, NumberBox.shift(), NumberBox.ctrl());
+        setting(CelestialTile.SET_DAYS, v, tr("days.now", v));
     }
 
     private void setting(int which, int value, Component msg) {

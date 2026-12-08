@@ -4,6 +4,8 @@ import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.NumberBox;
+import dev.restjack.draconicascension.ui.NumberInput;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
 
@@ -125,7 +127,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .constrain(WIDTH, literal(40)).constrain(HEIGHT, literal(9));
 
         GuiButton minus = TOOLKIT.createFlat3DButton(root, () -> Component.literal("-"))
-                .setTooltip(() -> batchTip("batch.minus"))
+                .setTooltip(() -> batchTip("batch.minus", -1))
                 .onPress(() -> batch(tile, -1, flash))
                 .constrain(LEFT, relative(lock.get(RIGHT), 46)).constrain(TOP, relative(lock.get(TOP), 3))
                 .constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(12));
@@ -135,7 +137,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .constrain(LEFT, relative(minus.get(RIGHT), 1)).constrain(TOP, relative(minus.get(TOP), 2))
                 .constrain(WIDTH, literal(54)).constrain(HEIGHT, literal(9));
         GuiButton plus = TOOLKIT.createFlat3DButton(root, () -> Component.literal("+"))
-                .setTooltip(() -> batchTip("batch.plus"))
+                .setTooltip(() -> batchTip("batch.plus", 1))
                 .onPress(() -> batch(tile, 1, flash))
                 .constrain(LEFT, relative(batchText.get(RIGHT), 1)).constrain(TOP, match(minus.get(TOP)))
                 .constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(12));
@@ -246,18 +248,20 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         return core != null && FusionCraftingCoreGui.allSingle(core);
     }
 
+    /** The batch is an item count (#88): steps of 1 / 16 / 64, Ctrl+Shift to the max or off. */
+    static final NumberInput BATCH = NumberInput.items(0, TileFusionConductor.BATCH_MAX);
+
     /** Batch - / + tooltip: name, what a change does, then the steps (#104). */
-    private static List<Component> batchTip(String name) {
+    private static List<Component> batchTip(String name, int dir) {
         List<Component> t = new ArrayList<>(List.of(TOOLKIT.translate(name), TOOLKIT.translate("batch.change").withStyle(ChatFormatting.GRAY)));
-        t.addAll(ScreenKit.hints(KeyHints.of().click(KeyHints.STEPS, 1).shiftClick(KeyHints.STEPS, 10).ctrlClick(KeyHints.STEPS, 64)));
+        t.addAll(ScreenKit.hints(BATCH.hints(dir)));
         return t;
     }
 
     private static void batch(TileFusionConductor tile, int sign, Flash flash) {
-        Minecraft mc = Minecraft.getInstance();
-        int step = mc.hasControlDown() ? 64 : mc.hasShiftDown() ? 10 : 1;
-        tile.sendPacketToServer(out -> out.writeInt(sign * step), 2);
-        int next = Math.max(0, Math.min(9999, tile.batch.get() + sign * step)); // same clamp as TileFusionConductor.setBatch
+        int now = tile.batch.get();
+        int next = BATCH.next(now, sign, NumberBox.shift(), NumberBox.ctrl()); // the server clamps the same way (setBatch)
+        if (next != now) tile.sendPacketToServer(out -> out.writeInt(next - now), 2);
         flash.show(next == 0 ? TOOLKIT.translate("batch.off") : TOOLKIT.translate("batch.n", next));
     }
 

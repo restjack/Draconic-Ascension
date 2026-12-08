@@ -574,8 +574,11 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         backoff = 0;
     }
 
+    /** Most crafts a batch may ask for (0 = no batch). */
+    public static final int BATCH_MAX = 9999;
+
     public void setBatch(int v) {
-        v = Math.max(0, Math.min(9999, v));
+        v = Math.max(0, Math.min(BATCH_MAX, v));
         batch.set(v);
         batchLeft.set(v);
     }
@@ -601,7 +604,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
                 String key = data.readString();
                 setLock(key.isEmpty() ? null : Identifier.tryParse(key));
             }
-            case 2 -> setBatch(batch.get() + data.readInt()); // batch delta; resets the count left
+            case 2 -> setBatch((int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, (long) batch.get() + data.readInt()))); // batch delta; resets the count left
             case 3 -> { // every injector of the core: single item (true) / stack
                 boolean single = data.readBoolean();
                 TileFusionCraftingCore core = getCore();
