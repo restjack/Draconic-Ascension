@@ -155,14 +155,15 @@ class LangKeysTest {
     /**
      * #119 / #158 / #113: the Vault Terminal, the Chaos Planter Feeder and the Crystal Network Monitor were the Rift
      * Terminal, the Chaos Feeder and the Crystal Catalyst. No lang line may use the old names (STYLE-GUIDE.md, "Stop
-     * using"). Ids keep the old words, so only values are checked.
+     * using"). Ids keep the old words, so only values are checked. The JEI search aliases (#137, {@code OldNames}) are
+     * the old names on purpose.
      */
     @Test
     void noLangLineUsesTheOldSmallBlockNames() throws IOException {
         List<String> bad = new ArrayList<>();
         for (String line : Files.readAllLines(LANG)) {
             int colon = line.indexOf("\": \"");
-            if (colon < 0) continue;
+            if (colon < 0 || line.trim().startsWith("\"" + dev.restjack.draconicascension.compat.OldNames.KEY)) continue;
             String value = line.substring(colon + 4);
             for (String old : new String[]{"Rift Terminal", "Chaos Feeder", "Crystal Catalyst", "Rift Tablet", "Rift Colour Key"})
                 if (value.contains(old)) bad.add(line.trim());
