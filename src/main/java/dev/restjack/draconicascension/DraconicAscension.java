@@ -38,6 +38,7 @@ public final class DraconicAscension {
         Installer.run(FMLPaths.GAMEDIR.get());
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> Installer.applyDraconicRuntime());
         Retrogen.register(NeoForge.EVENT_BUS);
+        LoadMigrations.register(NeoForge.EVENT_BUS); // removed blocks load as their new form (#145)
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> NetRate.SERVER.forget(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> NetRate.SERVER.clear()); // screen read limits (audit L7)
         dev.restjack.draconicascension.fieldcrystal.FieldCrystals.register(modBus);

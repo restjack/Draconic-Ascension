@@ -1,0 +1,65 @@
+# Migrations: removed and changed features
+
+How a removal or change keeps old saves working (#145, part of #65). Phase 2 removals (#90, #95, #110, #117, #118,
+#128, #129) and the new Drake tiers (#116, #121) use this. Owner rules: ids and saved data stay, tiers are never
+renumbered, nothing in an old save is lost on load.
+
+Code: `Renames.java` (id renames), `Migrations.java` (the tables and plain logic, unit tested), `LoadMigrations.java`
+(the world side). Tests to copy: `MigrationsTest` (unit) and `MigrationGameTests` (GameTest).
+
+## Which tool for which change
+
+| What changes | Do this |
+|---|---|
+| Only the id (a rename) | One line in `Renames.java`. Placed blocks, items in chests and their data load as the new id. |
+| A block with no block entity goes away and becomes another block + state (e.g. inverted lamp -> lamp with a mode, #129) | One line in `Migrations` (`block(old, new, "mode=...")`). Keep the old id registered as a hidden block of the **new** block's class (no creative tab, no recipe), so its state (facing, ...) still loads. `LoadMigrations` swaps it for the new block when its chunk loads. Its item: alias it to the new item in the item register only. |
+| A block with a block entity goes away into another (e.g. void crystal -> Creative Rift Crystal in Void mode, #128) | A `Renames` line for the block and item, and an alias for the block entity type if it changes. The new tile's read code spots the old data (old keys) and sets the new mode. Model: the Rift Cell -> Compact Energy Core (`RiftDeviceTile.becomeCore`, `CompactCoreTile.adoptLegacy`). |
+| A setting value goes away (e.g. Sensor "energy level" watch, #118) | In the tile's read code: `Migrations.setting(saved, count, fallback, old, new, ...)`. Removed values map to the nearest new option; broken values load as the fallback. |
+| A slot goes away (e.g. Compact Generator charge slot, #117) | In the tile's read code, when the old slot's data is there: `LoadMigrations.moveOrDrop(level, pos, items, insert)`. Items go into the kept slots; what does not fit drops on the block. Never thrown away. |
+| A whole feature section goes away (e.g. Rift Crystal Energy Core limits, #95) | Stop reading its keys. Old keys left in the save are harmless; write nothing new for them. |
+
+Lines in `Renames` and `Migrations` stay forever: a world saved before the change needs them.
+
+## Tests (required for every migration)
+
+1. **Unit test**: copy a case from `MigrationsTest`. Feed the old saved value / slot contents and check the new value,
+   and for slots that kept + dropped = what was there before.
+2. **GameTest**: copy a test from `MigrationGameTests` into the block's own `*GameTests` class. Place the old block
+   (or a tile with the old data), run the migration, check the new block, its state and its items. Use the real
+   lookup `LoadMigrations::moveOf` instead of the fake one. Register the class in `DAGameTests.all()`.
+3. A placed old block **and** an old item (in a chest or inventory) must both load.
+
+## New lower tier without renumbering
+
+Rule: **an int that is saved never changes meaning.** A new tier gets a new id and, if the ladder saves a tier int, a
+new int.
+
+Most DA ladders already start at Drake (0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic). The Compact Energy Core and Rift
+Magnet start at Wyvern (0 Wyvern, 1 Draconic, 2 Chaotic).
+
+What was found for those two (2026-12-07):
+
+- Their tier is **not saved as an int**. A placed block and its item carry the tier in the id
+  (`wyvern_compact_energy_core`, `chaotic_rift_magnet`); the tile reads it from its block. Their saved data
+  (`cc`, `mg_*`, the item data components) has no tier.
+- The 0-based int is only used in code: config arrays (the config sections are named `wyvern` / `draconic` /
+  `chaotic`, not numbered), `riftTier() = tier + 1`, the magnet upkeep factor `tier + 1`, renderers (`tier + 1`),
+  the "can upgrade" tooltip (`tier < 2`) and the ComputerCraft peripheral (returns the name).
+- So adding Drake is a new id (`drake_compact_energy_core`, `drake_rift_magnet`); placed blocks and items keep their
+  id and so their tier.
+
+Two ways to add Drake below a Wyvern-based ladder:
+
+1. **New int appended** (works even if the int is saved): keep 0 Wyvern, 1 Draconic, 2 Chaotic and give Drake 3. Read
+   saved ints through `Migrations.tierOf(saved, WYVERN, DRACONIC, CHAOTIC, DRAKE)` and save with
+   `Migrations.codeOf(tier, ...)`. Config arrays and loops then go by the DA tier, not the int.
+2. **Move the code to the DA scale** (0 Drake): only when nothing saves the int (true for the Core and Magnet today).
+   Every `tier + 1` and `tier < 2` above changes with it; config sections keep their names.
+
+Either way the block's test must show that a placed and an item Wyvern / Draconic / Chaotic block from before keeps
+its tier (`MigrationsTest.newLowerTierKeepsSavedInts` is the model). #116 and #121 pick the way.
+
+## Release notes
+
+Removals ship together in one release (e.g. 1.10) with a "Removed / changed" section:
+[docs/releases/TEMPLATE.md](../releases/TEMPLATE.md).

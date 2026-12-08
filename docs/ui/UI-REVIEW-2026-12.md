@@ -114,7 +114,7 @@ it into page files first). Removals may be in use on live servers: migrations mu
 3. Follow the owner rules above (keep art, shown-name-only renames, no tier renumbering, nothing lost on load,
    inventory stays on item blocks).
 4. Build with JDK 25 and run the unit tests and GameTests (`gradlew build runGameTestServer`). Add tests for new
-   logic and for every migration.
+   logic and for every migration. Migrations (removed blocks, slots, settings, new lower tiers): [MIGRATIONS.md](MIGRATIONS.md).
 5. When a feature switch or default changes: `FeatureSwitchesTest`, `docs/FEATURES.md`, guide pages, quests and
    `WhatDaAddsGuideTest`.
 6. For screen changes, export the screen before and after (screen export / `*Shots` classes) and put both in the PR.
