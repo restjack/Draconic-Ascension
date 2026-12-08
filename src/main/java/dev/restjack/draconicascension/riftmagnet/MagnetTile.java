@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.riftmagnet;
 
+import dev.restjack.draconicascension.ui.XpMath;
+import dev.restjack.draconicascension.ui.XpTanks;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
@@ -40,11 +42,9 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -366,42 +366,26 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
 
     // ------------------------------------------------------------------ liquid XP
 
-    private static Fluid xpFluid;
-    private static boolean xpFluidLooked;
-
-    /** The first fluid in c:experience (Ender IO, Mekanism, Create Enchantment Industry...), or null when none is installed. */
-    static Fluid xpFluid() {
-        if (!xpFluidLooked) {
-            xpFluidLooked = true;
-            for (var h : BuiltInRegistries.FLUID.getTagOrEmpty(Tags.Fluids.EXPERIENCE)) {
-                xpFluid = h.value();
-                break;
-            }
-        }
-        return xpFluid;
-    }
-
     /** Drain-only tank of liquid XP for pumps and pipes. */
     public ResourceHandler<FluidResource> fluid() {
-        return xpFluid() == null ? null : tank;
+        return XpTanks.liquid() ? tank : null;
     }
 
     private final class XpTank extends SnapshotJournal<Integer> implements ResourceHandler<FluidResource> {
         @Override public int size() { return 1; }
-        @Override public FluidResource getResource(int i) { return xp > 0 ? FluidResource.of(xpFluid()) : FluidResource.EMPTY; }
-        @Override public long getAmountAsLong(int i) { return MagnetLogic.mb(xp); }
-        @Override public long getCapacityAsLong(int i, FluidResource r) { return MagnetLogic.mb(tankSize(tier)); }
+        @Override public FluidResource getResource(int i) { return xp > 0 && XpTanks.liquid() ? FluidResource.of(XpTanks.fluid()) : FluidResource.EMPTY; }
+        @Override public long getAmountAsLong(int i) { return XpMath.mb(xp); }
+        @Override public long getCapacityAsLong(int i, FluidResource r) { return XpMath.mb(tankSize(tier)); }
         @Override public boolean isValid(int i, FluidResource r) { return false; }
         @Override public int insert(int i, FluidResource r, int amount, TransactionContext tx) { return 0; }
 
         @Override
         public int extract(int i, FluidResource r, int amount, TransactionContext tx) {
-            if (r.isEmpty() || r.getFluid() != xpFluid() || amount < MagnetLogic.MB_PER_XP) return 0;
-            int points = Math.min(xp, amount / MagnetLogic.MB_PER_XP);
+            int points = i == 0 ? XpTanks.drainPoints(xp, r, amount) : 0; // any c:experience fluid, as the Mob Grinder (#125)
             if (points <= 0) return 0;
             updateSnapshots(tx);
             xp -= points;
-            return points * MagnetLogic.MB_PER_XP;
+            return points * XpMath.MB_PER_POINT;
         }
 
         @Override protected Integer createSnapshot() { return xp; }
@@ -462,7 +446,6 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         o.add("near", near);
         o.addProperty("xp", xp);
         o.addProperty("xpmax", tankSize(tier));
-        o.addProperty("liquid", xpFluid() != null);
         o.addProperty("used", usedSlots());
         o.addProperty("slots", SLOTS);
         int count = 0;
@@ -559,14 +542,8 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
                     if (RiftApi.channels().canDraw(id, player.getUUID())) channel = id;
                 }
             }
-            case "takexp" -> {
-                int n = msg.has("level") && msg.get("level").getAsBoolean()
-                        ? MagnetLogic.toNextLevel(player.getXpNeededForNextLevel(), player.experienceProgress) : xp;
-                n = Math.min(n, xp);
-                if (n > 0) {
-                    xp -= n;
-                    player.giveExperiencePoints(n);
-                }
+            case "xp" -> { // Take / Store from the shared XP panel (#125); the count is clamped in XpTanks
+                if (!xpRequest(player, msg.get("op").getAsInt(), msg.get("n").getAsInt())) return;
             }
             case "eject" -> {
                 for (int i = 0; i < SLOTS; i++) {
@@ -582,6 +559,17 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         }
         setChanged();
         updateBlock();
+    }
+
+    /**
+     * Take / Store {@code levels} levels (0 = all) for the shared XP panel (#125). The caller checked who may edit.
+     * True when any XP moved.
+     */
+    public boolean xpRequest(ServerPlayer player, int op, int levels) {
+        int now = XpTanks.request(player, op, levels, xp, tankSize(tier));
+        if (now == xp) return false;
+        xp = now;
+        return true;
     }
 
     // ------------------------------------------------------------------ computers (PeripheralMagnet); same checks as the screen

@@ -136,7 +136,6 @@ public final class GadgetShots {
         o.add("near", strings("block.minecraft.chest", "", "", "", "block.minecraft.hopper", ""));
         o.addProperty("xp", 96_420L);
         o.addProperty("xpmax", 250_000L);
-        o.addProperty("liquid", true);
         o.addProperty("used", 7);
         o.addProperty("slots", 18);
         o.addProperty("count", 291);

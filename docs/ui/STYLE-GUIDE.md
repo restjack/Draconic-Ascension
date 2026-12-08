@@ -144,7 +144,7 @@ Keep the old files (owner rule 4) until #115 removes their use.
 | Refresh / sync | `ui/refresh` | `gadget/sync` | |
 | New / rename / delete / leave (channel) | `ui/new`, `ui/rename`, `ui/delete`, `ui/leave` | `rift/ch_*` | channel screen (#93) |
 | Chat waypoint | `ui/waypoint` | `ward_crystal/jm` | part of Locate (#91) |
-| Take XP / take levels | `ui/xp`, `ui/xp_level` | `gadget/take_xp`, `take_level` | XP panel (#125) |
+| Take XP / take levels | `ui/xp`, `ui/xp_level` | `gadget/take_xp`, `take_level` | XP panel (#125) uses word buttons **Take** / **Store** since #125; the sprites stay (owner rule 4) |
 | Scope: Public / Team / Personal | `ui/scope_public`, `ui/scope_team`, `ui/scope_personal` | `rift/vis_*`, `rift_charge/accept_0..2`, `ward_crystal/share_0..2` | |
 | Battery slot / Upgrade slot | `ui/slot_battery`, `ui/slot_upgrade` | `rift_charge/battery`, unlabelled grid icon | slot background (#112, #124) |
 
@@ -316,6 +316,27 @@ messages). Each screen still draws its own rows.
 - Messages: "Added ...", "... is already on the filter", "The filter is full (32 entries)", "Removed ...",
   "Filter cleared", "Not a filter entry: ...", "... can't go on this filter".
 - Saved entries never change on load: a Rift Magnet entry saved as `#minecraft:logs` from a typed `#logs` stays.
+
+### XP tanks (#125)
+
+Every block with an XP tank (Mob Grinder, Rift Magnet, any later XP block) uses the same XP panel:
+
+- **Box**: "Lv 30" (the levels the tank is worth from level 0) on the left, points "1.4k / 50k" on the right, a tank bar
+  (how full, vanilla XP green on black) under them, then **Take** and **Store**.
+- **Steps**: Click 1 level, Shift-click 10 levels, Ctrl-click all of it (also with Shift). Take gives levels on top of
+  yours; Store puts yours in (a part level counts as one). Never more than the tank holds or has room for.
+- **Tooltip**: "XP tank", "28,000 / 50,000 points", "Worth 120 levels from level 0", the liquid XP line, the comparator
+  line. Button tooltips: name, what it does, the key hints.
+- **Liquid XP**: "Liquid XP: 560,000 mB. Pumps and pipes can drain it (20 mB a point)." or "Liquid XP: none (needs a mod
+  with a c:experience fluid)." Pumps may ask for any `c:experience` fluid; drain only, whole points.
+- **Comparator line**: "Comparator: XP tank fill, 0-15" when it reads the tank (Mob Grinder), else "Comparator: <what>,
+  not the XP tank" (Rift Magnet: item buffer fill).
+- **Messages**: "Took 10 levels from the tank", "Stored all of it in the tank", "The XP tank is empty", "The XP tank is
+  full", "You have no XP to store".
+- Only players who may change the block use the tank; the server checks that and clamps the level count (at most
+  10,000 a click). Saved data is unchanged (the tank is still one int of points per block).
+- Code: `ui.XpMath` (plain Java: levels, take / store amounts, steps, mB, comparator; `XpMathTest`), `ui.XpPanel` (the
+  box for Brandon's Core screens), `ui.XpTanks` (server: the Take / Store request and liquid XP).
 
 ### Saved settings on a broken block (#106)
 

@@ -96,15 +96,6 @@ class MagnetLogicTest {
     }
 
     @Test
-    void xpMaths() {
-        assertEquals(7, MagnetLogic.toNextLevel(7, 0F));
-        assertEquals(4, MagnetLogic.toNextLevel(7, 0.5F));
-        assertEquals(1, MagnetLogic.toNextLevel(7, 1F));
-        assertEquals(200, MagnetLogic.mb(10));
-        assertEquals(Integer.MAX_VALUE, MagnetLogic.mb(Long.MAX_VALUE / 100));
-    }
-
-    @Test
     void redstone() {
         assertTrue(MagnetLogic.redstoneAllows(MagnetLogic.RS_IGNORE, false));
         assertTrue(MagnetLogic.redstoneAllows(MagnetLogic.RS_HIGH, true));

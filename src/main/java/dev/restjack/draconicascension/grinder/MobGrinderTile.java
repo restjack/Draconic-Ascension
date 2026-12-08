@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.grinder;
 
+import dev.restjack.draconicascension.ui.XpMath;
+import dev.restjack.draconicascension.ui.XpTanks;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import codechicken.lib.data.MCDataInput;
 import com.brandon3055.brandonscore.api.power.OPStorage;
@@ -50,11 +52,9 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -89,8 +89,8 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     public static final int PKT_FILTER = 0, PKT_XP = 1, PKT_SETTING = 2;
     /** Setting packet ops: zone size (+ a byte), and three toggles. */
     public static final int SET_SIZE = 0, SET_SHOW_AREA = 1, SET_ITEMS = 2, SET_XP = 3;
-    /** XP packet ops. */
-    public static final int XP_TAKE = 0, XP_STORE = 1;
+    /** XP packet ops: the shared ones (#125). */
+    public static final int XP_TAKE = XpMath.TAKE, XP_STORE = XpMath.STORE;
     /** Status codes for the screen and Jade. */
     public static final int ST_IDLE = 0, ST_RUNNING = 1, ST_NO_POWER = 2, ST_OFF = 3, ST_DISABLED = 4;
 
@@ -410,7 +410,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     }
 
     public int comparator() {
-        return GrinderLogic.comparator(xp(), tankSize());
+        return XpMath.comparator(xp(), tankSize());
     }
 
     // ------------------------------------------------------------------ loot
@@ -474,44 +474,26 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
 
     // ------------------------------------------------------------------ liquid XP
 
-    private static Fluid xpFluid;
-    private static boolean xpFluidLooked;
-
-    /** The first fluid in c:experience, or null when no mod adds one. */
-    static Fluid xpFluid() {
-        if (!xpFluidLooked) {
-            xpFluidLooked = true;
-            for (var h : BuiltInRegistries.FLUID.getTagOrEmpty(Tags.Fluids.EXPERIENCE)) {
-                if (h.value().isSource(h.value().defaultFluidState())) {
-                    xpFluid = h.value();
-                    break;
-                }
-            }
-        }
-        return xpFluid;
-    }
-
     /** Drain-only liquid XP tank for pumps and pipes (any c:experience fluid may be asked for). */
     public @Nullable ResourceHandler<FluidResource> fluid() {
-        return xpFluid() == null ? null : tank;
+        return XpTanks.liquid() ? tank : null;
     }
 
     private final class XpTank extends SnapshotJournal<Integer> implements ResourceHandler<FluidResource> {
         @Override public int size() { return 1; }
-        @Override public FluidResource getResource(int i) { return xp > 0 && xpFluid() != null ? FluidResource.of(xpFluid()) : FluidResource.EMPTY; }
-        @Override public long getAmountAsLong(int i) { return GrinderLogic.mb(xp); }
-        @Override public long getCapacityAsLong(int i, FluidResource r) { return GrinderLogic.mb(tankSize()); }
+        @Override public FluidResource getResource(int i) { return xp > 0 && XpTanks.liquid() ? FluidResource.of(XpTanks.fluid()) : FluidResource.EMPTY; }
+        @Override public long getAmountAsLong(int i) { return XpMath.mb(xp); }
+        @Override public long getCapacityAsLong(int i, FluidResource r) { return XpMath.mb(tankSize()); }
         @Override public boolean isValid(int i, FluidResource r) { return false; }
         @Override public int insert(int i, FluidResource r, int amount, TransactionContext tx) { return 0; }
 
         @Override
         public int extract(int i, FluidResource r, int amount, TransactionContext tx) {
-            if (i != 0 || r.isEmpty() || !r.getFluid().builtInRegistryHolder().is(Tags.Fluids.EXPERIENCE) || amount < GrinderLogic.MB_PER_XP) return 0;
-            int points = Math.min(xp, amount / GrinderLogic.MB_PER_XP);
+            int points = i == 0 ? XpTanks.drainPoints(xp, r, amount) : 0;
             if (points <= 0) return 0;
             updateSnapshots(tx);
             xp -= points;
-            return points * GrinderLogic.MB_PER_XP;
+            return points * XpMath.MB_PER_POINT;
         }
 
         @Override protected Integer createSnapshot() { return xp; }
@@ -542,23 +524,16 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
 
     /** Server: op (take / store) and levels (n &lt;= 0 = all). */
     private void receiveXpRequest(MCDataInput data, ServerPlayer player) {
-        int op = data.readByte(), levels = GrinderLogic.clampLevels(data.readInt()); // H2: the client picks the number
+        int op = data.readByte(), levels = data.readInt(); // H2: the client picks the number; XpTanks clamps it
+        xpRequest(player, op, levels);
+    }
+
+    /** Take / Store from the shared XP panel (#125). Only players who may change the grinder (L4). */
+    public void xpRequest(ServerPlayer player, int op, int levels) {
         if (!mayEdit(player)) return; // L4: neighbours may not drain or fill the tank
-        if (op == XP_TAKE) {
-            int give = (int) GrinderLogic.takeLevels(player.experienceLevel, player.experienceProgress, levels, xp);
-            if (give <= 0) return;
-            xp -= give;
-            player.giveExperiencePoints(give);
-        } else if (op == XP_STORE) {
-            long move = GrinderLogic.storeLevels(player.experienceLevel, player.experienceProgress, levels, (long) tankSize() - xp);
-            if (move <= 0) return;
-            long have = GrinderLogic.totalXp(player.experienceLevel) + Math.round(player.experienceProgress * player.getXpNeededForNextLevel());
-            double left = GrinderLogic.levelOf(have - move);
-            xp += (int) move;
-            player.experienceProgress = (float) (left - (int) left);
-            player.totalExperience = (int) Math.max(0, player.totalExperience - move);
-            player.setExperienceLevels((int) left); // also re-syncs the XP bar
-        }
+        int now = XpTanks.request(player, op, levels, xp, tankSize());
+        if (now == xp) return;
+        xp = now;
         xpShown.set(xp);
         setChanged();
     }

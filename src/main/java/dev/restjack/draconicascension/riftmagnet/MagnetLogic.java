@@ -12,8 +12,6 @@ public final class MagnetLogic {
     /** Saved redstone ints (#98: {@code RedstoneControl.STANDARD}; Always off is the new 3). */
     public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_ALWAYS_OFF = 3;
     public static final int FILTER_MAX = 32, ENTRY_MAX = 100;
-    /** Liquid XP: 20 mB per XP point, the common rate (Ender IO, Mekanism, Create Enchantment Industry...). */
-    public static final int MB_PER_XP = 20;
 
     /**
      * M2: may the magnet not pull from this chunk? {@code respect} is the server config. An owned magnet skips another
@@ -126,15 +124,5 @@ public final class MagnetLogic {
     public static int affordable(long energy, long each, int wanted) {
         if (each <= 0) return wanted;
         return (int) Math.max(0, Math.min(wanted, energy / each));
-    }
-
-    /** XP points the player still needs to reach the next level (at least 1). */
-    public static int toNextLevel(int needForLevel, float progress) {
-        return Math.max(1, needForLevel - (int) (progress * needForLevel));
-    }
-
-    /** mB of liquid XP for points, clamped to int. */
-    public static int mb(long points) {
-        return (int) Math.min(Integer.MAX_VALUE, points * MB_PER_XP);
     }
 }

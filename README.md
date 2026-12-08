@@ -261,8 +261,9 @@ Pulls dropped items and XP orbs from a cube around it into an 18-slot buffer and
   "Pulse Antenna" send pulses out to the edge of the box. Turn it off and both stop.
 - **Filter:** off, allow list or deny list. Type an item id (`minecraft:cobblestone`), a whole mod (`@create`) or an item
   tag (`#c:ores`), or add the item in your hand (shift: its mod). Up to 32 entries.
-- **XP:** stored in the tank. *Take all* or *Take one level* from the screen; pumps and pipes can pull it as liquid XP
-  (20 mB per point) when a mod adds a fluid in the `c:experience` tag.
+- **XP:** stored in the tank. *Take* or *Store* levels from the screen (Click 1 level, Shift 10, Ctrl all), the same
+  XP panel as the Mob Grinder; pumps and pipes can pull it as liquid XP (20 mB a point) when a mod adds a fluid in the
+  `c:experience` tag.
 - **Output:** turn on *Push* for any face and the buffer goes into the chest or pipe there; hoppers and pipes may also
   pull from it. *Take the buffer* moves it into your inventory.
 - Leaves alone items a player threw in the last 3 seconds, so you can drop things next to it.
