@@ -43,7 +43,7 @@ public final class CatalystNet {
         registrar.playToClient(Down.TYPE, Down.CODEC); // client handler: CatalystClient
         registrar.playToServer(Up.TYPE, Up.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer p)) return;
-            JsonNet.up(p, payload.json(), "Crystal Catalyst request", VIEW_SQ, (player, msg, pos, a) -> {
+            JsonNet.up(p, payload.json(), "Crystal Network Monitor request", VIEW_SQ, (player, msg, pos, a) -> {
                 if (!a.equals("get") && player.distanceToSqr(pos.getCenter()) > REACH_SQ) return; // overlay reads reach further
                 if (!(player.level().getBlockEntity(pos) instanceof CatalystTile tile)) return;
                 if (a.equals("get") && !JsonNet.getAllowed(player, "catalyst_get", pos)) return; // audit L7

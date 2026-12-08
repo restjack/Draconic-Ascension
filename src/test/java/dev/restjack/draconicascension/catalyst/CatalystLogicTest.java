@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.catalyst;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.restjack.draconicascension.ui.StatusState;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -112,6 +113,46 @@ class CatalystLogicTest {
         assertEquals(7, lim.get("x").getAsInt()); // the Catalyst's own place and redstone mode stay
         assertEquals(1, lim.get("rs").getAsInt());
         assertTrue(CatalystLogic.alerts(lim).isEmpty());
+    }
+
+    /** #101 / #113: one status rule for the screen and Jade, also on the limited view. */
+    @Test
+    void statusStateIsShared() {
+        JsonObject s = sample();
+        assertEquals(0, CatalystLogic.ownLinks(s));
+        assertEquals(StatusState.STOPPED, CatalystLogic.statusState(s), "not linked");
+        s.getAsJsonArray("n").get(0).getAsJsonObject().addProperty("links", 1);
+        assertEquals(1, CatalystLogic.ownLinks(s));
+        assertEquals(StatusState.STOPPED, CatalystLogic.statusState(s), "the Field Crystal over its limit is a problem");
+        JsonObject lim = CatalystLogic.limited(s);
+        assertEquals(1, lim.get("lk").getAsInt());
+        assertTrue(lim.get("nb").getAsLong() > 0);
+        assertEquals(CatalystLogic.warnings(s), CatalystLogic.warnings(lim));
+        assertEquals(StatusState.STOPPED, CatalystLogic.statusState(lim), "a stranger sees the same state");
+
+        // fix the Field Crystal: warnings only (capped, low) = waiting
+        JsonObject field = s.getAsJsonArray("n").get(3).getAsJsonObject();
+        field.addProperty("found", 32);
+        assertEquals(StatusState.WAITING, CatalystLogic.statusState(s));
+        assertEquals(StatusState.WAITING, CatalystLogic.statusState(CatalystLogic.limited(s)));
+
+        // nothing wrong = working
+        JsonObject quiet = JsonParser.parseString("""
+                {"n":[{"k":"cat","p":[0,0,0],"e":0,"m":1,"links":1},
+                      {"k":"relay","p":[1,0,0],"tier":1,"e":500,"m":1000}],
+                 "l":[[0,1,0]],"mach":[]}""").getAsJsonObject();
+        assertEquals(0, CatalystLogic.warnings(quiet));
+        assertEquals(StatusState.WORKING, CatalystLogic.statusState(quiet));
+        assertEquals(StatusState.WORKING, CatalystLogic.statusState(CatalystLogic.limited(quiet)));
+    }
+
+    /** Saved redstone output ints keep their meaning (#113 changed only the words). */
+    @Test
+    void redstoneOutputIntsStay() {
+        assertEquals(0, CatalystLogic.RS_OFF);
+        assertEquals(1, CatalystLogic.RS_LOW);
+        assertEquals(2, CatalystLogic.RS_ALERT);
+        assertEquals(3, CatalystLogic.RS_MODES);
     }
 
     @Test

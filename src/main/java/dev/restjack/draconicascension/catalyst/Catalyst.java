@@ -21,8 +21,17 @@ import java.util.function.Consumer;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Crystal Catalyst registration. Only called when Draconic Evolution is loaded: every class in this package references
- * DE or Brandon's Core. One block, no tiers (restjack, 2026-11-27).
+ * Crystal Network Monitor registration. Only called when Draconic Evolution is loaded: every class in this package
+ * references DE or Brandon's Core. One block, no tiers (2026-11-27).
+ * <p>
+ * Shown name since #113: <b>Crystal Network Monitor</b> (was Crystal Catalyst). Only the shown name changed: the block
+ * and item id {@code crystal_catalyst}, the {@code crystal_catalyst_settings} component, the saved tags and the lang
+ * key names stay, so placed blocks and items keep working. Art unchanged.
+ * <p>
+ * <b>One network view</b> (#113, #10): this block is the one place that reads a Draconic crystal network
+ * ({@link CatalystWalk}, nothing else may walk one). Any other view of a network, such as the Draconic Tablet's Network
+ * Map (#10), shows a Monitor's snapshot ({@link CatalystNet}, {@link CatalystLogic}) remotely instead of walking the
+ * network itself. {@code NetworkMonitorFilesTest} checks it.
  */
 public final class Catalyst {
     private Catalyst() {}

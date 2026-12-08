@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Crystal Catalyst"
+  title: "Crystal Network Monitor"
   parent: energy_network/index.md
   icon: draconicascension:crystal_catalyst
   position: 18
@@ -8,13 +8,13 @@ item_ids:
   - draconicascension:crystal_catalyst
 ---
 
-# Crystal Catalyst
+# Crystal Network Monitor
 
-The **Crystal Catalyst** shows where a Draconic energy network's power goes. It moves no power itself. Link it to any energy crystal with the **Crystal Binder** and right-click it.
+The **Crystal Network Monitor** shows where a Draconic energy network's power goes. It moves no power itself (it was called the Crystal Catalyst before). Link it to any energy crystal with the **Crystal Binder** and right-click it.
 
 **Graph**: every crystal it can reach; line thickness is the power on that link, a dot runs the way it flows, a bar shows charge. **Crystals**: each crystal's charge and power in and out. **Machines**: what Field and wireless crystals feed. **Alerts**: unpowered or capped machines, empty crystals, unloaded chunks, full I/O crystals.
 
-Sneak + right-click shows the flows in the world (only you see them). On a big network only the 4,000 lines nearest you are drawn. A comparator reads the whole network's charge, 0 empty to 15 full. It never loads chunks and stops at 256 crystals.
+**Show flows in the world** (the first button on its screen, or sneak + right-click on the block) draws the flows in the world; only you see them. The eye on a crystal or machine row, or the Locate button for the crystal you clicked, shows that block through walls for 30 s. On a big network only the 4,000 lines nearest you are drawn. A comparator reads the whole network's charge, 0 empty to 15 full. **Redstone output**: Off, On below 20% charge, or On while there are warnings. Rates are in OP/t. It never loads chunks and stops at 256 crystals.
 
 Only the owner, their team or an op see the full data. Anyone else gets the totals, the counts and the redstone state: no positions, block names or owner, and no world overlay.
 

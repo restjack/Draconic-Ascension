@@ -151,8 +151,9 @@ class LangKeysTest {
     }
 
     /**
-     * #119 / #158: the Vault Terminal and the Chaos Planter Feeder were the Rift Terminal and the Chaos Feeder. No lang
-     * line may use the old names (STYLE-GUIDE.md, "Stop using"). Ids keep the old words, so only values are checked.
+     * #119 / #158 / #113: the Vault Terminal, the Chaos Planter Feeder and the Crystal Network Monitor were the Rift
+     * Terminal, the Chaos Feeder and the Crystal Catalyst. No lang line may use the old names (STYLE-GUIDE.md, "Stop
+     * using"). Ids keep the old words, so only values are checked.
      */
     @Test
     void noLangLineUsesTheOldSmallBlockNames() throws IOException {
@@ -161,7 +162,7 @@ class LangKeysTest {
             int colon = line.indexOf("\": \"");
             if (colon < 0) continue;
             String value = line.substring(colon + 4);
-            for (String old : new String[]{"Rift Terminal", "Chaos Feeder"})
+            for (String old : new String[]{"Rift Terminal", "Chaos Feeder", "Crystal Catalyst"})
                 if (value.contains(old)) bad.add(line.trim());
         }
         assertTrue(bad.isEmpty(), "lang lines with an old name:\n" + String.join("\n", bad));

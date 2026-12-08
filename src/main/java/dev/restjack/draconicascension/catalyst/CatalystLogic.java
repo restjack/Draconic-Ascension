@@ -4,13 +4,15 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusState;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Crystal Catalyst rules that read a network snapshot (the JSON {@link CatalystWalk} builds). No Minecraft or Draconic
- * types, so the server (redstone), the screen and the unit test all share one copy.
+ * Crystal Network Monitor rules (the block's id is still {@code crystal_catalyst}, #113) that read a network snapshot
+ * (the JSON {@link CatalystWalk} builds). No Minecraft or Draconic types, so the server (redstone, Jade), the screen and
+ * the unit test all share one copy.
  * <p>
  * Snapshot shape: {@code n} = nodes ({@code k} kind, {@code p} [x,y,z], {@code tier}, {@code e} stored, {@code m} capacity,
  * {@code ext} OP/t this node takes in from outside the crystal links, + = into the network), {@code l} = links
@@ -26,7 +28,11 @@ public final class CatalystLogic {
     public static final int OK = 0, CAPPED = 1, UNPOWERED = 2, IDLE = 3, FULL = 4, UNLOADED_M = 5;
     /** Alert severities. */
     public static final int INFO = 0, WARN = 1, BAD = 2;
-    /** Redstone modes: no signal, signal while total charge is under {@link #LOW_PERCENT}, signal while any warning. */
+    /**
+     * Redstone output modes (saved ints, never renumbered): Off, "On below 20% charge" (total charge under
+     * {@link #LOW_PERCENT}), "On while there are warnings". Words follow STYLE-GUIDE "Redstone output" (#98); the
+     * shared picker is #148. Lang: {@code screen.draconicascension.crystal_catalyst.toggle.red.<mode>}.
+     */
     public static final int RS_OFF = 0, RS_LOW = 1, RS_ALERT = 2, RS_MODES = 3;
     public static final int LOW_PERCENT = 20;
     /** A crystal at or under this fill counts as empty. */
@@ -230,6 +236,32 @@ public final class CatalystLogic {
         };
     }
 
+    // -------------------------------------------------------------------------------------- status (#101)
+
+    /** Warnings and worse in a snapshot (a limited one keeps the count in {@code nw}). */
+    public static long warnings(JsonObject s) {
+        if (isLimited(s)) return num(s, "nw");
+        return alerts(s).stream().filter(a -> a.severity() >= WARN).count();
+    }
+
+    /** Links of the Monitor itself (0 = not linked to any crystal); a limited snapshot keeps it in {@code lk}. */
+    public static int ownLinks(JsonObject s) {
+        if (isLimited(s)) return (int) num(s, "lk");
+        JsonArray nodes = nodes(s);
+        return nodes.isEmpty() ? 0 : (int) num(nodes.get(0).getAsJsonObject(), "links");
+    }
+
+    /**
+     * The status box state (#101), the same on the screen and in Jade: not linked or any problem alert = stopped,
+     * warnings only = waiting, none = working. A limited snapshot reads its counts ({@code lk nw nb}).
+     */
+    public static StatusState statusState(JsonObject s) {
+        if (ownLinks(s) == 0) return StatusState.STOPPED;
+        long bad = isLimited(s) ? num(s, "nb") : alerts(s).stream().filter(a -> a.severity() >= BAD).count();
+        if (bad > 0) return StatusState.STOPPED;
+        return warnings(s) > 0 ? StatusState.WAITING : StatusState.WORKING;
+    }
+
     // -------------------------------------------------------------------------------------- graph layout
 
     /**
@@ -302,7 +334,7 @@ public final class CatalystLogic {
     /**
      * The snapshot a player who is not the owner, their team or an op gets: the redstone state, totals and counts only.
      * The node, link, face and machine lists are empty (so no coordinates, block names or overlay lines);
-     * {@link #totals} reads the totals back from {@code ts tc tin tout}, the screen its counts from {@code nn nm nw lk}.
+     * {@link #totals} reads the totals back from {@code ts tc tin tout}, the screen its counts from {@code nn nm nw nb lk}.
      */
     public static JsonObject limited(JsonObject full) {
         JsonObject o = new JsonObject();
@@ -318,8 +350,9 @@ public final class CatalystLogic {
         for (JsonElement e : nodes) if (!kind(e.getAsJsonObject()).equals(CAT)) crystals++;
         o.addProperty("nn", crystals);
         o.addProperty("nm", machines(full).size());
-        o.addProperty("nw", alerts(full).stream().filter(a -> a.severity() >= WARN).count());
-        o.addProperty("lk", nodes.isEmpty() || !nodes.get(0).getAsJsonObject().has("links") ? 0 : nodes.get(0).getAsJsonObject().get("links").getAsInt());
+        o.addProperty("nw", warnings(full));
+        o.addProperty("nb", alerts(full).stream().filter(a -> a.severity() >= BAD).count());
+        o.addProperty("lk", ownLinks(full));
         o.add("n", new JsonArray());
         o.add("l", new JsonArray());
         o.add("fl", new JsonArray());

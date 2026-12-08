@@ -141,11 +141,11 @@
     "",
     "Crafted from a Module Core, two Draconium Cores, Draconium Ingots, an Echo Shard and a Totem of Undying."
   ],
-  "quest.55B1014A1213E1AE.title": "&3Crystal Catalyst",
+  "quest.55B1014A1213E1AE.title": "&3Crystal Network Monitor",
   "quest.55B1014A1213E1AE.quest_desc": [
     "Shows where a Draconic energy network's power goes: a graph of every crystal, charge and flow per crystal, what Field and wireless crystals feed, and alerts.",
     "",
-    "Link it to any crystal with the Binder. Sneak + Right-click shows the flows in the world. It moves no power itself.",
+    "Link it to any crystal with the Binder. Its Show flows in the world button (or sneak + right-click) draws the flows in the world. It moves no power itself.",
     "",
     "Crafted from two Wyvern Cores, a Wyvern Energy Relay Crystal, Tinted Glass, Draconium Ingots and a Comparator."
   ],

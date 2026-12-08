@@ -65,7 +65,7 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `gadgets` | `gadgets/`: Compact Energy Cores, Rift Magnets (Wyvern to Chaotic) | on | 85 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `fieldCrystal` | `field_crystal/`: Field Crystals | on | 90 | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | Y |
 | `wardCrystal` | `ward_crystal/`: Ward Crystals | on | 90 | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | Y |
-| `machines` | `machines/`, `crystal_catalyst.json`: Crystal Catalyst, Fusion Conductor, Core Monitor | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `machines` | `machines/`, `crystal_catalyst.json`: Crystal Network Monitor, Fusion Conductor, Core Monitor | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `solarCrystal` | `solar_crystal/`: Solar Crystals | on | 90 | ? | Y | ? | ? | ? | ? | ? | ? | ? | ? | Y |
 | `crusherOreRecipes` | `compat/`: Draconium ore in other mods' crushers (top level of the toml, not in `[features]`) | on | 90 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
 | `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
@@ -174,7 +174,7 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
   logged.
 - **Client, distance detail (run 3):** far block models draw less. Past 40 blocks: Field Crystal power arcs, Fusion
   Conductor arcs and injector beams, and Rift beams (a link beam stays while any part of it is within 40 blocks). Past
-  32 blocks: the Compact Energy Core's swirl shell (the inner orb and rings stay). Past 64 blocks: the Crystal Catalyst's
+  32 blocks: the Compact Energy Core's swirl shell (the inner orb and rings stay). Past 64 blocks: the Crystal Network Monitor's
   crystal and map (its world overlay keeps its 160 block range). Closer than that everything looks as before.
 - **`fieldCrystal`, arcs:** with more than 32 machines in range, the 32 nearest the crystal get arcs (before: none).
 - **`catalyst`, overlay:** above 4,000 fixed lines (links, rings, machine boxes), only the 4,000 nearest the player are
@@ -186,7 +186,7 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
   screen says "Only the owner or their team may move this block to another channel".
 - **Who sees what (run 4a):** the owner, their team or an op see a block's full data; anyone else sees its status and
   counts only.
-  - Crystal Catalyst: a stranger gets the totals, the crystal, machine and warning counts and the redstone state; no
+  - Crystal Network Monitor: a stranger gets the totals, the crystal, machine and warning counts and the redstone state; no
     positions, block names or owner, and no world overlay. The lists say "Only the owner's team sees the crystals and
     machines".
   - Rift Charger: the paired Link Cards (player names and codes) are listed only for the owner's team; others see how

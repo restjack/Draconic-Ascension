@@ -74,7 +74,7 @@ What Draconic Ascension adds to Draconic's **Energy Transport** section, and wha
 | Rift Magnet | Wyvern, Draconic, Chaotic | Pulls items and XP into a buffer | `gadgets` (on) |
 | Field Crystal | Drake to Chaotic | Powers every machine in a box from a crystal network | `fieldCrystal` (on) |
 | Ward Crystal | Drake to Chaotic | Protects the chunks you paint on its map | `wardCrystal` (on) |
-| Crystal Catalyst | - | Shows where a crystal network's power goes | `machines` (on) |
+| Crystal Network Monitor | - | Shows where a crystal network's power goes | `machines` (on) |
 | Solar Crystal | Drake to Chaotic | Power from sunlight | `solarCrystal` (on) |
 | Compact Generator | Drake to Chaotic | A fuel generator well above Draconic's own | `compactGenerator` (on) |
 

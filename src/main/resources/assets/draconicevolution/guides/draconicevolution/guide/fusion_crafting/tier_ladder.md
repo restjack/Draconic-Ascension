@@ -28,7 +28,7 @@ The **Draconic Ascension** quest chapter follows this page, one column per tier.
 - **Step up:** <ItemLink id="draconicevolution:wyvern_core" />: four Draconium Cores and a **Nether Star**. Wyvern injectors cost 32k OP each, or use a <ItemLink id="draconicascension:wyvern_injector_kit" /> on a placed Drake injector.
 - **Injectors:** about 11 s per stage.
 - **Unlocks:** the Energy Core, Wyvern tools, the Wyvern Chestpiece.
-- **Draconic Ascension:** Wyvern Rift, Field, Ward, Solar Crystal and Rift Charger; Rift Magnet; Compact Energy Core; Crystal Catalyst; Fusion Conductor; Core Monitor; Soulbound Module.
+- **Draconic Ascension:** Wyvern Rift, Field, Ward, Solar Crystal and Rift Charger; Rift Magnet; Compact Energy Core; Crystal Network Monitor; Fusion Conductor; Core Monitor; Soulbound Module.
 
 ## Draconic
 
@@ -57,6 +57,6 @@ The **Draconic Ascension** quest chapter follows this page, one column per tier.
 | Compact Energy Core (stores) | - | 64M OP | 1G OP | 16G OP |
 | Injector Upgrade Kit (makes) | - | Wyvern | Draconic | Chaotic |
 
-One tier only: Rift Meter, Core Monitor (Drake parts); Crystal Catalyst, Fusion Conductor, Soulbound Module (Wyvern); Link Card, Rift Dimensional Upgrade (Draconic). The Creative Rift Crystal (Source or Void) has no recipe.
+One tier only: Rift Meter, Core Monitor (Drake parts); Crystal Network Monitor, Fusion Conductor, Soulbound Module (Wyvern); Link Card, Rift Dimensional Upgrade (Draconic). The Creative Rift Crystal (Source or Void) has no recipe.
 
 Every number here is a default. Server owners can change them in the Draconic Ascension config files.

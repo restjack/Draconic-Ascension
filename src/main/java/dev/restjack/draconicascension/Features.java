@@ -27,7 +27,7 @@ public final class Features {
             new Feature("gadgets", true, "Compact Energy Cores and Rift Magnets (Wyvern to Chaotic)."),
             new Feature("fieldCrystal", true, "Field Crystals (Drake to Chaotic)."),
             new Feature("wardCrystal", true, "Ward Crystals (Drake to Chaotic). Only the recipes: the [wardCrystal] section holds its numbers."),
-            new Feature("machines", true, "Crystal Catalyst, Fusion Conductor, Core Monitor."),
+            new Feature("machines", true, "Crystal Network Monitor, Fusion Conductor, Core Monitor."),
             new Feature("solarCrystal", true, "Solar Crystals (Drake to Chaotic)."),
             new Feature(CRUSHER_ORE_RECIPES, true, "Draconium ore recipes for other mods' crushers."),
             new Feature("injectorKits", true, "Injector Upgrade Kits (Wyvern to Chaotic)."),
