@@ -62,16 +62,6 @@ public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
     }
 
     @Override
-    public boolean isSignalSource(BlockState state) {
-        return true;
-    }
-
-    @Override
-    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        return level.getBlockEntity(pos) instanceof RiftCrystalTile t ? t.signalOut() : 0;
-    }
-
-    @Override
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
         RiftTickets.set(level, pos, false);
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);

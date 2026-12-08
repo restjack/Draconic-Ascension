@@ -54,7 +54,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     private long rateLimit;
     private int priority;
     private boolean overflow;
-    private int redstone = RiftLogic.RS_IGNORE, cmpMode = RiftLogic.CMP_BUFFER, wireless = RiftLogic.WR_OFF;
+    private int redstone = RiftLogic.RS_IGNORE, cmpMode = RiftLogic.CMP_BUFFER;
     private boolean loadChunk, upgrade, beam = true;
     private int reservePct, emergencyPct = 100;
     private UUID owner;
@@ -63,6 +63,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     // run state
     private int surge, surgeCooldown;
     private boolean online, forbidden, signal, loadedChunk;
+    /** Loaded from a save where this crystal gave out a channel signal (wireless redstone, removed in #90): tell the neighbours once that it stopped. */
+    private boolean oldWirelessGave;
     private String status = "no_channel", engineNote = "", lastHud = "";
     private long tickSent, tickGot, secSent, secGot, lastSent, lastGot, faceIn, faceOut, secFaceIn, secFaceOut;
     private int timer, dry;
@@ -209,7 +211,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     public int priority() { return priority; }
     public boolean overflow() { return overflow; }
     public double fill() { return cap() <= 0 ? 1 : (double) stored() / cap(); }
-    public int wireless() { return wireless; }
     public int drySeconds() { return dry; }
 
     public boolean atRate(long moved) {
@@ -254,21 +255,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
 
     void engineNote(String why, long sent, long got) {
         engineNote = why;
-    }
-
-    public int signalIn() {
-        return level == null ? 0 : level.getBestNeighborSignal(worldPosition);
-    }
-
-    /** The redstone this crystal gives out (#60, receive mode only). */
-    public int signalOut() {
-        if (wireless != RiftLogic.WR_RECV) return 0;
-        RiftChannel ch = RiftEngine.INSTANCE.channel(channel);
-        return ch == null ? 0 : ch.signal;
-    }
-
-    void wirelessChanged() {
-        if (level != null) level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
     }
 
     // ------------------------------------------------------------------ Draconic network (#16, #18)
@@ -530,6 +516,10 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         RiftEngine eng = RiftEngine.INSTANCE;
         RiftChannel ch = eng.channel(channel);
         signal = sl.hasNeighborSignal(worldPosition);
+        if (oldWirelessGave) {
+            oldWirelessGave = false;
+            sl.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+        }
         boolean was = online;
         String why;
         RiftChannel.Member m = ch == null ? null : ch.members.get(RiftChannel.key(sl.dimension().identifier().toString(), worldPosition.asLong()));
@@ -774,7 +764,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     public void setOverflow(boolean v) { overflow = v; changed(); }
     public void setRedstone(int v) { redstone = RedstoneControl.STANDARD.load(v); changed(); }
     public void setCmpMode(int v) { cmpMode = Math.floorMod(v, 2); changed(); }
-    public void setWireless(int v) { wireless = Math.floorMod(v, 3); changed(); wirelessChanged(); }
     public void setLoadChunk(boolean v) { loadChunk = v; changed(); }
     public void setBeam(boolean v) { beam = v; changed(); }
     public void setReserve(int v) { reservePct = RiftLogic.clamp(v, 0, 100); changed(); }
@@ -800,7 +789,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         t.putBoolean("over", overflow);
         t.putInt("red", redstone);
         t.putInt("cmp", cmpMode);
-        t.putInt("wr", wireless);
         t.putBoolean("load", loadChunk);
         t.putBoolean("up", upgrade);
         t.putBoolean("beam", beam);
@@ -813,7 +801,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
 
     private boolean isDefault() {
         return channel == null && mode == RiftLogic.MODE_IN && java.util.Arrays.stream(faces).allMatch(f -> f == 0) && rateLimit == 0 && priority == 0
-                && !overflow && redstone == 0 && cmpMode == 0 && wireless == 0 && !loadChunk && !upgrade && beam && reservePct == 0 && emergencyPct == 100;
+                && !overflow && redstone == 0 && cmpMode == 0 && !loadChunk && !upgrade && beam && reservePct == 0 && emergencyPct == 100;
     }
 
     /** Apply saved settings; the channel (and the installed upgrade) only when {@code withChannel}. */
@@ -826,7 +814,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         overflow = t.getBooleanOr("over", false);
         redstone = RedstoneControl.STANDARD.load(t.getIntOr("red", 0));
         cmpMode = RiftLogic.clamp(t.getIntOr("cmp", 0), 0, 1);
-        wireless = RiftLogic.clamp(t.getIntOr("wr", 0), 0, 2);
         loadChunk = t.getBooleanOr("load", false);
         beam = t.getBooleanOr("beam", true);
         reservePct = RiftLogic.clamp(t.getIntOr("res", 0), 0, 100);
@@ -846,7 +833,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         overflow = false;
         redstone = 0;
         cmpMode = 0;
-        wireless = 0;
         loadChunk = false;
         beam = true;
         reservePct = 0;
@@ -970,6 +956,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         if (!s.isEmpty()) {
             channel = RiftChannel.uuid(s.getStringOr("ch", ""));
             applyFields(s);
+            // #90: wireless redstone is gone; an old Send / Give loads as Off (its key is read only here, never written)
+            if (RiftLogic.oldWirelessGave(s.getIntOr(RiftLogic.OLD_WIRELESS_KEY, RiftLogic.OLD_WIRELESS_OFF))) oldWirelessGave = true;
         }
         UUID o = RiftChannel.uuid(tag.getStringOr("rc_owner", ""));
         if (o != null) owner = o;
@@ -1010,7 +998,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         overflow = t.getBooleanOr("over", false);
         redstone = RedstoneControl.STANDARD.load(t.getIntOr("red", 0));
         cmpMode = RiftLogic.clamp(t.getIntOr("cmp", 0), 0, 1);
-        wireless = RiftLogic.clamp(t.getIntOr("wr", 0), 0, 2);
         loadChunk = t.getBooleanOr("load", false);
         upgrade = t.getBooleanOr("up", false);
         beam = t.getBooleanOr("beam", true);

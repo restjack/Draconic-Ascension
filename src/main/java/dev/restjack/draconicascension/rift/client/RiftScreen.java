@@ -103,7 +103,6 @@ final class RiftScreen extends ModularGuiScreen {
         private static final String[] MODE_ICON = {"mode_in", "mode_out", "mode_both"};
         private static final String[] VIS_ICON = {"vis_private", "vis_team", "vis_public"};
         private static final String[] BAL_ICON = {"bal_priority", "bal_rr", "bal_even", "bal_lowest"};
-        private static final String[] WR_ICON = {"wr_off", "wr_send", "wr_recv"};
         private static final String[] ROLE_KEYS = {"owner", "manager", "member", "none"};
         private static int lastTab;
 
@@ -643,9 +642,6 @@ final class RiftScreen extends ModularGuiScreen {
                     () -> RedstoneButton.tooltip(redMode(), tr("red.signal", onOff(b("sig")).getString())));
             cycle(page, 168, 116, () -> i("cmp") == 0 ? "cmp_buffer" : "cmp_flow", () -> cycleCmp(), () -> cycleCmp(),
                     () -> List.of(tr("cmp"), tr(ChatFormatting.YELLOW, "cmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "cmp.info")));
-            cycle(page, 186, 116, () -> WR_ICON[i("wr")], () -> cycleWr(1), () -> cycleWr(-1),
-                    () -> withHints(List.of(tr("wr"), tr(ChatFormatting.YELLOW, "wr." + i("wr")), tr(ChatFormatting.GRAY, "wr.info1"), tr(ChatFormatting.GRAY, "wr.info2", i("signal"))), KeyHints.cycle()));
-            small(page, 206, 120, 101, () -> tr("wr.now", i("wr") == RiftLogic.WR_SEND ? i("sigIn") : i("signal")), () -> DIM);
 
             GuiRectangle info = box(page, 150, 138, 157, 66);
             info.setTooltip(() -> List.of(tr("flow"), tr(ChatFormatting.GRAY, "flow.info"), tr(ChatFormatting.GRAY, "flow.info2")));
@@ -760,16 +756,6 @@ final class RiftScreen extends ModularGuiScreen {
             s.addProperty("cmp", v);
             say("good", "msg.cmp", str((kind() == RiftLogic.KIND_METER ? "mcmp." : "cmp.") + v));
             send("cmp");
-        }
-
-        private void cycleWr(int d) {
-            if (!editable()) return;
-            int v = Math.floorMod(i("wr") + d, 3);
-            s.addProperty("wr", v);
-            say("good", "msg.wr", str("wr." + v));
-            JsonObject o = new JsonObject();
-            o.addProperty("d", d);
-            send("wr", o);
         }
 
         // ============================================================================================ Network page (#19, #39, #62)
@@ -1699,7 +1685,6 @@ final class RiftScreen extends ModularGuiScreen {
                 w.add(str("mode." + i("mode")));
                 w.add(l("lim") > 0 ? NumberFormat.shortNum(l("lim")) + " OP/t" : str("rate.cap") + " " + NumberFormat.shortNum(tierCap()) + " OP/t");
                 if (b("load")) w.add(str("w.loaded"));
-                if (i("wr") != 0) w.add(str("wr." + i("wr")));
             } else if (kind() > 0) w.add(str("kind." + RiftLogic.KIND_NAMES[kind()]));
             if (hasChannel()) w.add(str("role." + ROLE_KEYS[role().ordinal()]));
             if (w.isEmpty()) w.add(str("no_channel"));

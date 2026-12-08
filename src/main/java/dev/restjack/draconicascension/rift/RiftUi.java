@@ -131,9 +131,7 @@ public final class RiftUi {
         o.add("faces", f);
         o.addProperty("red", c.redstone());
         o.addProperty("sig", c.signal());
-        o.addProperty("sigIn", c.signalIn());
         o.addProperty("cmp", c.cmpMode());
-        o.addProperty("wr", c.wireless());
         o.addProperty("load", c.loadChunkOn());
         o.addProperty("lc", c.chunkLoaded());
         o.addProperty("up", c.upgrade());
@@ -406,7 +404,7 @@ public final class RiftUi {
 
     /** Settings of a crystal. Returns true when the action was one of these (and allowed). */
     private static boolean crystalAction(ServerPlayer p, RiftCrystalTile c, String a, JsonObject m) {
-        if (!List.of("mode", "face", "rate", "prio", "over", "red", "cmp", "wr", "load", "beam", "res", "emg", "surge", "copy", "paste", "reset", "vcap", "vpeak", "vtotal").contains(a)) return false;
+        if (!List.of("mode", "face", "rate", "prio", "over", "red", "cmp", "load", "beam", "res", "emg", "surge", "copy", "paste", "reset", "vcap", "vpeak", "vtotal").contains(a)) return false;
         if (!a.equals("copy") && !edit(c, p)) return true;
         switch (a) {
             case "mode" -> {
@@ -420,7 +418,6 @@ public final class RiftUi {
             case "over" -> c.setOverflow(!c.overflowOn());
             case "red" -> c.setRedstone(RedstoneControl.STANDARD.step(c.redstone(), num(m, "d")));
             case "cmp" -> c.setCmpMode(c.cmpMode() + 1);
-            case "wr" -> c.setWireless(c.wireless() + num(m, "d"));
             case "load" -> { // switching on needs a buffer that can pay a second of it (audit L20); off always works
                 if (RiftConfig.get().chunkLoading() && (c.loadChunkOn() || c.canChunkLoad())) c.setLoadChunk(!c.loadChunkOn());
             }

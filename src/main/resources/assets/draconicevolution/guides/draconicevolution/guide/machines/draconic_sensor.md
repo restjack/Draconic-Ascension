@@ -38,7 +38,7 @@ Up to 16 entries. `Steve` is a player, `minecraft:zombie` a mob (or an item if n
 
 ## Rift channel (Chaotic)
 
-A Chaotic Sensor can **send its output on a Rift channel** you may send on. Every Rift Crystal set to wireless **Receive** on that channel gives the strongest signal of all the channel's senders, one tick later, in any dimension. The sensor is listed on the channel's network page as "Sensor". If its chunk unloads, its signal leaves the channel (the receivers follow the other senders, or go to 0) until the chunk loads again.
+A Chaotic Sensor can **send its output on a Rift channel** you may send on. Rift Crystals no longer give this signal out as redstone: wireless redstone was removed from the crystal and comes back with the Crystal Weave redstone card. The sensor is listed on the channel's network page as "Sensor". If its chunk unloads, its signal leaves the channel until the chunk loads again.
 
 ## Who can change it
 
