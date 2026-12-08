@@ -145,6 +145,12 @@ light shape picker) draws its text with Roboto (Apache 2.0, licence in the jar) 
 characters stay pixel. Draconic Evolution's, vanilla's and Jade's text and the Monitor's in-world screen stay pixel.
 Not seen in game in both looks yet.
 
+Issue #75 (2026-12-08), not a feature switch: ops can read and change any option of the common, server and startup
+config files in game with `/da config list|get|set <file> <path> [<value>]`, also on a dedicated server where the Mods
+list's Config screen can't reach the server's files. The value is checked against the option's type and range, saved,
+and loaded at once (players get the new numbers); options that need a restart say so. Wiki source:
+`docs/wiki/server-config.md`.
+
 ## Behaviour notes (1.8.0)
 
 Rule changes that players or server owners will notice (job 21 audit fixes):

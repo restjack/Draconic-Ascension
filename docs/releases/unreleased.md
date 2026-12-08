@@ -4,6 +4,11 @@ following TEMPLATE.md, and delete this file.
 -->
 ## Changes
 
+- **Change the config in game (#75):** ops can read and change Draconic Ascension's config on a running server:
+  `/da config list <file> [<section>]`, `/da config get <file> <path>` and `/da config set <file> <path> <value>`
+  (`<file>` is `common`, `server` or `startup`; tab completes the option names). The value is checked against the
+  option's range, saved to the file and used at once; players get the new numbers. The reply names the old and new
+  value, and says when an option waits for a restart.
 - **Smooth screen text (#79):** a new client option, **Smooth screen text** (Mods, Draconic Ascension, Config, or
   `smoothText` in `[screens]` of `draconicascension-client.toml`; off by default), draws the text of every Draconic
   Ascension screen with a smooth font (Roboto) instead of the pixel font. The Roboto font and its Apache 2.0 licence

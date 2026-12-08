@@ -66,3 +66,16 @@ and a GameTest fails when the real command tree has a command that is not in the
 | `/da feature` | yes | every feature switch, on or off | |
 | `/da feature <key>` | yes | one feature switch | |
 | `/da feature <key> on\|off` | yes | switch it now and save it (then `/reload`) | |
+
+## Config files (#75)
+
+For ops on a dedicated server, where the Mods list's Config screen can't reach the server's files. `<file>` is
+`common`, `server` or `startup`; `<path>` is the option's place in the file, sections joined with dots
+(`portalPedestal.costs.openingCost`). Tab completes both, one section at a time. More in
+[docs/wiki/server-config.md](../wiki/server-config.md).
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da config list <file> [<path>]` | yes | the file's sections, or a section's sections and options with their values | |
+| `/da config get <file> <path>` | yes | one option: value, default, what it allows, restart note, comment | |
+| `/da config set <file> <path> <value>` | yes | check the value, save it to the file and reload (says the old and new value, and when a restart is needed) | |

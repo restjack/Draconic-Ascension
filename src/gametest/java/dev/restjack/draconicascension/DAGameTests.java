@@ -82,6 +82,8 @@ public final class DAGameTests {
             list.addAll(ConfigFollowUpGameTests.tests()); // issue #165
             list.addAll(dev.restjack.draconicascension.ui.UiSoundsGameTests.tests()); // issue #140
             list.addAll(CommandGameTests.tests()); // issue #132
+            list.addAll(ConfigCommandGameTests.tests()); // issue #75
+            list.addAll(ConfigEditGameTests.tests()); // issue #75
             all = List.copyOf(list);
         }
         return all;

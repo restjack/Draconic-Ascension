@@ -313,6 +313,9 @@ per-item / per-XP costs, throw delay, pull interval, whether magnets respect cla
 switches to turn Oxygen or Food off, and the Field Crystal's largest box radius per tier: `fieldCrystal.drakeMaxRadius` ...
 `chaoticMaxRadius`, default 4 / 6 / 8 / 12).
 
+Ops can read and change any option in game, also on a dedicated server: `/da config list|get|set <file> <path>
+[<value>]` (#75; [docs/wiki/server-config.md](docs/wiki/server-config.md)).
+
 ## Handoff (branch drake-rename-kit-soulbound, 2026-11-29)
 
 Three commits, written on a machine with no JDK: **nothing here has been compiled, run or tested.** Our Draconic

@@ -86,7 +86,10 @@ class CommandHelpTest {
                 "command.draconicascension.rift_vault.bad_colour", "command.draconicascension.rift_vault.key_used",
                 "command.draconicascension.rift_vault.bad_tier", "command.draconicascension.rift_vault.cards",
                 "command.draconicascension.rift_vault.tablet.unknown", "command.draconicascension.rift_vault.tablet.not_unique",
-                "command.draconicascension.rift_vault.tablet.hold", "command.draconicascension.feature.unknown");
+                "command.draconicascension.rift_vault.tablet.hold", "command.draconicascension.feature.unknown",
+                "command.draconicascension.config.unknown_file", "command.draconicascension.config.not_loaded",
+                "command.draconicascension.config.unknown_path", "command.draconicascension.config.section",
+                "command.draconicascension.config.list_option", "command.draconicascension.config.bad_value");
         List<String> bad = new ArrayList<>();
         for (String k : keys) {
             String v = lang.get(k).getAsString().toLowerCase(java.util.Locale.ROOT);

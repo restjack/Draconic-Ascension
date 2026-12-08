@@ -67,7 +67,7 @@ public final class CommandGameTests {
     }
 
     /** Records what a command says: every line, and the lang key of each. */
-    private static final class Recorder implements CommandSource {
+    static final class Recorder implements CommandSource {
         final List<Component> lines = new ArrayList<>();
 
         @Override
@@ -107,7 +107,7 @@ public final class CommandGameTests {
         }
     }
 
-    private static Recorder run(GameTestHelper helper, boolean op, String command) {
+    static Recorder run(GameTestHelper helper, boolean op, String command) {
         var server = helper.getLevel().getServer();
         Recorder r = new Recorder();
         CommandSourceStack src = server.createCommandSourceStack().withSource(r);

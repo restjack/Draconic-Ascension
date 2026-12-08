@@ -48,6 +48,11 @@ final class Installer {
     private static final net.neoforged.neoforge.common.ModConfigSpec SPEC = B.build();
     private static boolean enabled;
 
+    /** The start-up file's spec, for {@code /da config} (#75). */
+    static net.neoforged.neoforge.common.ModConfigSpec spec() {
+        return SPEC;
+    }
+
     /** Registers the startup config (writing it once for an older pack instance) and reads the flag. */
     static boolean setup(net.neoforged.fml.ModContainer container, Path gameDir, Path configDir) {
         Path toml = configDir.resolve(InstallFlag.FILE);
