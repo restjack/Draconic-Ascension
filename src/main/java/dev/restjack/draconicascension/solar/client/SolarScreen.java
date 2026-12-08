@@ -460,6 +460,8 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             }
             double ty = y + 3 + row * 9.5 + 2;
             r.rect(x + 3, ty - 2, w - 6, 1, TEXT);
+            // The Total row stays even though the status box also shows the output (#157): it is the result of the
+            // factor rows above, and a breakdown without its result reads as unfinished.
             String total = NumberFormat.shortNum(tile.output.get()) + " OP/t";
             r.drawString(TOOLKIT.translate("f.total").getString(), x + 3, ty, 0xFFFFFFFF, false);
             r.drawString(total, rx - font.width(total), ty, AQUA, false);

@@ -1673,7 +1673,7 @@
   "screen.draconicascension.compact_core.store.no_channel": "Pick a channel",
   "screen.draconicascension.compact_core.toggle.store": "Channel storage",
   "screen.draconicascension.compact_core.toggle.store.info": "This core becomes the picked Rift channel's battery:",
-  "screen.draconicascension.compact_core.toggle.store.info2": "spare power fills it, outputs use it when the inputs stop.",
+  "screen.draconicascension.compact_core.toggle.store.info2": "spare channel power fills it; Output crystals use it when no Input crystal sends.",
   "screen.draconicascension.compact_core.summary.store": "Store: on",
   "screen.draconicascension.compact_core.msg.store_on": "Channel storage on: %s",
   "screen.draconicascension.compact_core.msg.store_on_pick": "Channel storage on: now pick a channel",
