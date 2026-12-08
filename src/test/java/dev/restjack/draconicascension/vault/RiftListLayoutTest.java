@@ -18,7 +18,7 @@ import static dev.restjack.draconicascension.vault.RiftListLayout.*;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Issue #1: the Rift Tablet / Rift Terminal list (design A) fits 320 x 240 and every GUI scale, its parts don't
+ * Issue #1: the Rift Tablet / Vault Terminal list (design A) fits 320 x 240 and every GUI scale, its parts don't
  * overlap, and the en_us texts fit their places at worst-case numbers, measured with Minecraft's default font widths
  * (so nothing is cut off in game). Like {@code VaultLayoutTest}; long names and modded dimension names may still be
  * trimmed with "..." (the row tooltip has them in full).
@@ -108,7 +108,7 @@ class RiftListLayoutTest {
             String right = tr("paired", 24, 24);
             assertTrue(width(title) + small(width(right)) + 8 <= CW, title);
         }
-        assertTrue(width(lang("block.draconicascension.rift_terminal")) + small(width(tr("free"))) + 8 <= CW);
+        assertTrue(width(lang("block.draconicascension.rift_terminal")) + small(width(tr("this_dim"))) + 8 <= CW);
         // the charge numbers leave a real bar
         for (long cap : new long[]{2_000_000L, 128_000_000L, 999_000_000L}) {
             String nums = tr("op", NumberFormat.shortNum(cap - 1), NumberFormat.shortNum(cap));
@@ -116,7 +116,9 @@ class RiftListLayoutTest {
         }
         // the cost line (its own line, not trimmed)
         assertTrue(small(width(tr("open_cost", NumberFormat.shortNum(999_000L), 16))) <= CW);
-        assertTrue(small(width(tr("drain", NumberFormat.full(1_000_000L)))) <= CW);
+        // the terminal's status line (#119), every state, at a big draw
+        for (String k : new String[]{"ready", "no_power", "too_far", "near"})
+            assertTrue(small(width(tr("status." + k, NumberFormat.shortNum(999_000L)))) <= CW, k);
     }
 
     @Test

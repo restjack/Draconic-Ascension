@@ -123,7 +123,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | Mob Grinder Tiers | Wyvern, Draconic, Chaotic | Bigger zone, Looting, faster kills, a bigger XP tank | `mobGrinder` (on) |
 | Celestial Manipulator Tiers | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
 | Sensors | Drake to Chaotic | Redstone from weather, time, mobs, players or items | `sensor` (on) |
-| Vaults, Rift Tablet, Rift Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
+| Vaults, Rift Tablet, Vault Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
 
 The vault page also covers the Rift Colour Key, the Vault Upgrade Kits and the upgrade cards.
 
@@ -145,7 +145,7 @@ What Draconic Ascension adds to Draconic's **Endgame** section, and what it chan
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
 | Respawn the Chaos Guardian | - | Four Chaos Summoning Crystals regrow a beaten island's Chaos Crystal | `guardianRespawn` (on) |
-| Chaos Crop | - | Grow Chaos Shards with Mystical Agriculture: Chaos Seeds, Chaos Crux, Chaos Feeder | `chaosCrop` (on) |
+| Chaos Crop | - | Grow Chaos Shards with Mystical Agriculture: Chaos Seeds, Chaos Crux, Chaos Planter Feeder | `chaosCrop` (on) |
 
 ### Changes to Draconic
 

@@ -1,4 +1,4 @@
-# Vaults, Rift Tablet, Rift Terminal (wiki source)
+# Vaults, Rift Tablet, Vault Terminal (wiki source)
 
 Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `riftVault`; the full in-game
 page is `assets/draconicevolution/guides/draconicevolution/guide/machines/rift_vault.md`. Numbers are the defaults in
@@ -67,11 +67,11 @@ Drake: crafted (Draconium Ingots, Tinted Glass, 2 Draconium Cores, a Drake Rift 
 Chaotic: fusion, keeping pairs and charge. Channels with items but no vault show in the list so they can be emptied.
 Ops: `/rift vault tablets <player>`, `/rift vault tablet restore <player> <id>` (a lost tablet's pairs onto a new one).
 
-## Rift Terminal
+## Vault Terminal
 
 A wall panel. **Right-click** it to reopen the vault you opened last there; **sneak + right-click** (or nothing opened
 yet) for its list: Public channels and your and your team's Personal and Team channels. It opens channels with a vault
-in its dimension, plus lost ones (items only). The list is the tablet's (design A): the power bar and numbers, the use
-(-100 OP/t while open) on its own line, search, sort, filter chips and the same sections. Pins, labels and Recent are
+in its dimension, plus lost ones (items only). The list is the tablet's (design A): the power bar and numbers, a status line
+(Ready, 100 OP/t per open screen; No power; Near the 8-block limit) on its own line, search, sort, filter chips and the same sections. Pins, labels and Recent are
 yours on that terminal; there is no pairing or unpairing. Holds no items. Cable power (OP or FE): 100 OP/t per open
 screen, nothing per open. Stay within 8 blocks.

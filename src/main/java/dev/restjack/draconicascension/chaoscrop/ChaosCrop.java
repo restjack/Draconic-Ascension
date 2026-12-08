@@ -50,7 +50,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Chaos crop: a Mystical Agriculture crop that grows Chaos Essence (729 = 1 Chaos Shard) on a powered Chaos Crux, or
- * in an AgriTech Evolved planter next to a powered Chaos Feeder. Only called with Mystical Agriculture loaded.
+ * in an AgriTech Evolved planter next to a powered Chaos Planter Feeder. Only called with Mystical Agriculture loaded.
  * <p>
  * Soft dependencies: Mystical Agriculture, Cucumber and AgriTech types live only in {@code chaoscrop.ma} and
  * {@code chaoscrop.agritech}. MA loads {@code ma.DAMysticalPlugin} itself (annotation scan), which registers the crop
@@ -70,7 +70,7 @@ public final class ChaosCrop {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MODID);
     private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
 
-    /** OP stored in a broken Chaos Crux or Chaos Feeder ({@code {op: <long>}}); the loot tables copy it onto the item. */
+    /** OP stored in a broken Chaos Crux or Chaos Planter Feeder ({@code {op: <long>}}); the loot tables copy it onto the item. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> OP_DATA = DATA.register("chaos_crop_data",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 

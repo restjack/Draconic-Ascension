@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The Rift Tablet's and Rift Terminal's channel list, design A (issue #1, {@code docs/mockups/rift-remote-A.html}):
+ * The Rift Tablet's and Vault Terminal's channel list, design A (issue #1, {@code docs/mockups/rift-remote-A.html}):
  * the search, the All / Public / Team / Personal filter, the sort (name, tier, distance, fill; reversible) and the
  * Pinned / Recent / Channels / Lost sections. No Minecraft types, so it can be unit-tested; the screen turns each row
  * the server sends into an {@link Entry}.

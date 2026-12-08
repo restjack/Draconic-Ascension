@@ -120,7 +120,7 @@ public final class RiftTabletData extends SavedData {
     }
 
     /**
-     * A player's pins, recent opens and labels on one Rift Terminal (design A, 2026-12-05), kept as a tablet entry with
+     * A player's pins, recent opens and labels on one Vault Terminal (design A, 2026-12-05), kept as a tablet entry with
      * no owner under a key made from the terminal's place and the player, so it needs no format of its own. Its pairs
      * are only the channels the player pinned, labelled or opened there.
      * ponytail: a broken terminal's entries stay (a few bytes each); prune by terminal place if that ever matters.

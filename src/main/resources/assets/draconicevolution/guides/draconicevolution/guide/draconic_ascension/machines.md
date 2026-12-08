@@ -19,7 +19,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | [Sensors](../machines/draconic_sensor.md) | Drake to Chaotic | Redstone from weather, time, mobs, players or items | `sensor` (on) |
 | [Crystal Weave](../machines/crystal_weave.md) | Drake to Chaotic | Redstone on 16 colour channels between linked crystals | `crystalWeave` (**off**) |
 | [Decorative Blocks](../machines/decorative_blocks.md) | Drake to Chaotic | Building blocks, fences and walls, lights, lamps, lanterns, a trophy pedestal | `decorative` (on) |
-| [Vaults](../machines/rift_vault.md), Rift Tablet, Rift Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
+| [Vaults](../machines/rift_vault.md), Rift Tablet, Vault Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
 
 The vault page also covers the Rift Colour Key, the Vault Upgrade Kits and the upgrade cards.
 

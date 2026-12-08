@@ -132,7 +132,7 @@ public final class RiftVaults {
         }
     }
 
-    /** Part 2: the Rift Terminal, a wall panel. */
+    /** Part 2: the Vault Terminal, a wall panel. */
     public static final DeferredHolder<Block, RiftTerminalBlock> TERMINAL = BLOCK_REG.register("rift_terminal", id -> new RiftTerminalBlock(
             BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL)
                     .strength(BreakTimes.untieredHardness(), BreakTimes.untieredResistance()).noOcclusion().requiresCorrectToolForDrops()));

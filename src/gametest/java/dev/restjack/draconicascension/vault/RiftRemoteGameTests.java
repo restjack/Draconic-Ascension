@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Rift Tablet and Rift Terminal GameTests (job 19, part 2): pairing and its limit, the remote open's cost and reach,
+ * Rift Tablet and Vault Terminal GameTests (job 19, part 2): pairing and its limit, the remote open's cost and reach,
  * and the terminal's power. Fake players as in {@link VaultGameTests}: their packets go nowhere and they open no menu,
  * but pairing, the charge and the checks run as in play.
  */

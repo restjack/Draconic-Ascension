@@ -15,7 +15,7 @@ What Draconic Ascension adds to Draconic's **Endgame** section, and what it chan
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
 | [Respawn the Chaos Guardian](../endgame/guardian_respawn.md) | - | Four Chaos Summoning Crystals regrow a beaten island's Chaos Crystal | `guardianRespawn` (on) |
-| [Chaos Crop](../endgame/chaos_crop.md) | - | Grow Chaos Shards with Mystical Agriculture: Chaos Seeds, Chaos Crux, Chaos Feeder | `chaosCrop` (on) |
+| [Chaos Crop](../endgame/chaos_crop.md) | - | Grow Chaos Shards with Mystical Agriculture: Chaos Seeds, Chaos Crux, Chaos Planter Feeder | `chaosCrop` (on) |
 
 ## Changes to Draconic
 

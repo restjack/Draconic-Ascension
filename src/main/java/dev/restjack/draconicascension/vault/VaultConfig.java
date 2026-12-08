@@ -54,7 +54,7 @@ public final class VaultConfig {
             STACK = new ModConfigSpec.IntValue[TIERS];
     private static final ModConfigSpec.IntValue CHANNEL_KB, ITEM_KB, PP_PER_SIDE, PP_INTERVAL, COMPACT_TICKS, TRAY_SECONDS;
     private static final ModConfigSpec.LongValue PP_UPKEEP, PP_PER_ITEM, PP_STORE;
-    // part 2: the Rift Tablet and Rift Terminal
+    // part 2: the Rift Tablet and Vault Terminal
     private static final ModConfigSpec.IntValue[] R_PAIRS = new ModConfigSpec.IntValue[TIERS], R_REACH = new ModConfigSpec.IntValue[TIERS];
     private static final ModConfigSpec.LongValue[] R_CAP = new ModConfigSpec.LongValue[TIERS];
     private static final ModConfigSpec.LongValue R_COST, T_USE, T_STORE;
@@ -90,7 +90,7 @@ public final class VaultConfig {
                 .defineInRange("compactingInterval", VaultCompacting.DEFAULT_TICKS, 1, 12000);
         TRAY_SECONDS = B.comment("Void card: seconds a destroyed item stays in the Recently destroyed tray (never saved).")
                 .defineInRange("voidTraySeconds", VaultVoid.DEFAULT_TRAY_SECONDS, 0, 3600);
-        B.comment("Rift Tablet (opens paired vaults from afar) and Rift Terminal (a wall block that lists your and your team's channels).").push("remote");
+        B.comment("Rift Tablet (opens paired vaults from afar) and Vault Terminal (a wall block that lists your and your team's channels).").push("remote");
         for (int t = 0; t < TIERS; t++) {
             B.push(TIER_NAMES[t] + "Tablet");
             R_PAIRS[t] = B.comment("Vault channels this tablet can pair.").defineInRange("pairs", RiftTabletLogic.DEFAULT_PAIRS[t], 1, 1000);
@@ -101,8 +101,8 @@ public final class VaultConfig {
         }
         R_COST = B.comment("OP per remote open from a tablet.").defineInRange("openCost", RiftTabletLogic.DEFAULT_OPEN_COST, 0L, 1_000_000_000L);
         R_CROSS = B.comment("Cost multiplier for opening a vault in another dimension.").defineInRange("crossDimensionMultiplier", RiftTabletLogic.DEFAULT_CROSS_DIM_MULTIPLIER, 1, 1000);
-        T_USE = B.comment("Rift Terminal: OP per tick for each screen it has open.").defineInRange("terminalUse", RiftTabletLogic.DEFAULT_TERMINAL_USE, 0L, 1_000_000L);
-        T_STORE = B.comment("Rift Terminal: its own OP store (filled by a cable).").defineInRange("terminalStore", RiftTabletLogic.DEFAULT_TERMINAL_STORE, 1000L, 1_000_000_000L);
+        T_USE = B.comment("Vault Terminal: OP per tick for each screen it has open.").defineInRange("terminalUse", RiftTabletLogic.DEFAULT_TERMINAL_USE, 0L, 1_000_000L);
+        T_STORE = B.comment("Vault Terminal: its own OP store (filled by a cable).").defineInRange("terminalStore", RiftTabletLogic.DEFAULT_TERMINAL_STORE, 1000L, 1_000_000_000L);
         B.pop();
         B.pop();
     }
@@ -117,7 +117,7 @@ public final class VaultConfig {
 
     private static volatile RiftTabletLogic.Tuning remote = RiftTabletLogic.Tuning.DEFAULT;
 
-    /** The Rift Tablet's and Rift Terminal's numbers (part 2). */
+    /** The Rift Tablet's and Vault Terminal's numbers (part 2). */
     public static RiftTabletLogic.Tuning remote() {
         return remote;
     }

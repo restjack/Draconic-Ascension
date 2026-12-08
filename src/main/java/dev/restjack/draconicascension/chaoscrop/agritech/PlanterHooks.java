@@ -22,7 +22,7 @@ import java.lang.reflect.Field;
  * <p>
  * AgriTech posts {@link PlanterProcessingTimeEvent} every tick a planter grows, then adds one to its own tick count and
  * is ready once that count reaches the time. It has no way to cancel a tick, so DA counts the ticks itself: a tick
- * counts only if the planter's claimed Chaos Feeder pays {@code opPerTick} for it (and only once per game tick, so
+ * counts only if the planter's claimed Chaos Planter Feeder pays {@code opPerTick} for it (and only once per game tick, so
  * speeding the planter up gains nothing). On a tick that doesn't count, DA sets the planter's tick count back by one
  * before AgriTech adds it, so the planter's own stage and percentage stay put while it has no power. The time handed
  * back is "planter ticks so far + ticks still to count" (if the planter's count can't be written, an unpowered tick

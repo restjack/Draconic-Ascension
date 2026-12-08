@@ -121,9 +121,9 @@ The **Rift Tablet** opens paired vaults from afar. It is not the Draconic Tablet
 
 Reach counts to the nearest vault of the channel. A **Remote Range card** on the channel lets any tablet reach it from anywhere. Fusing a tablet to the next tier keeps its pairs and charge. Lost your tablet? An op lists your tablets with `/rift vault tablets <player>` and moves one's pairs onto the tablet in your hand with `/rift vault tablet restore <player> <id>`.
 
-## Rift Terminal
+## Vault Terminal
 
-The **Rift Terminal** is a panel for a wall. Right-click it to reopen the vault you opened last there; sneak + right-click it (or right-click before you opened anything) for its list: the Public channels, your Personal channels and your team's Team channels. The list looks and works like the tablet's: the power bar and the use (100 OP/t while open) on its own line, search, sort, the filter chips and the Pinned / Recent / Channels / Lost sections. Your pins, labels and recent opens are kept for you at that terminal; there is no pairing or unpairing. Click a row to open it (like the tablet, items only). It opens channels that have a vault in its own dimension, plus lost channels. It holds no items. It needs cable power (OP or FE): 100 OP/t for each screen it has open, and nothing per open. Stay within 8 blocks of it.
+The **Vault Terminal** is a panel for a wall. Right-click it to reopen the vault you opened last there; sneak + right-click it (or right-click before you opened anything) for its list: the Public channels, your Personal channels and your team's Team channels. The list looks and works like the tablet's: the power bar, a status line under it (Ready with the use, 100 OP/t for each open screen; No power; or a warning near the 8-block limit), search, sort, the filter chips and the Pinned / Recent / Channels / Lost sections. Your pins, labels and recent opens are kept for you at that terminal; there is no pairing or unpairing. Click a row to open it (like the tablet, items only). It opens channels that have a vault in its own dimension ("Vaults in this dimension"), plus lost channels; a tablet reaches further. It holds no items. It needs cable power (OP or FE): 100 OP/t for each screen it has open, and nothing per open. Stay within 8 blocks of it.
 
 ## Upgrading
 

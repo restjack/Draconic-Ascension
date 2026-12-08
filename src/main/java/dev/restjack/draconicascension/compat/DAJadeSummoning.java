@@ -18,7 +18,8 @@ import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade lines for the Chaos Summoning Crystal: the ritual's state and how many compass points have a crystal.
+ * Jade lines for the Chaos Summoning Crystal: the ritual's state (with the island's cooldown left, #119) and how many
+ * compass points have a crystal.
  * The crystal has no block entity, so the data provider is registered on the block class. Called from DAJade.
  */
 final class DAJadeSummoning {
@@ -70,7 +71,7 @@ final class DAJadeSummoning {
                 case OFF_CENTRE -> Component.translatable(base + "off_centre").withStyle(ChatFormatting.GRAY);
                 case HAS_GUARDIAN -> Component.translatable(base + "has_guardian").withStyle(ChatFormatting.RED);
                 case CHARGING -> Component.translatable(base + "charging", NumberFormat.duration((left + 19) / 20)).withStyle(ChatFormatting.LIGHT_PURPLE);
-                case COOLDOWN -> Component.translatable(base + "cooldown", NumberFormat.duration(left / 1000)).withStyle(ChatFormatting.GOLD);
+                case COOLDOWN -> Component.translatable(base + "cooldown", NumberFormat.duration((left + 999) / 1000)).withStyle(ChatFormatting.GOLD); // rounds up, like the chat hint
                 case READY -> Component.translatable(base + "ready").withStyle(ChatFormatting.GREEN);
             };
             tooltip.add(line);

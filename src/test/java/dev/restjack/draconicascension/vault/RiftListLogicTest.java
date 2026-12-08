@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Issue #1: the Rift Tablet / Rift Terminal list's search, filter, sort and sections (design A). */
+/** Issue #1: the Rift Tablet / Vault Terminal list's search, filter, sort and sections (design A). */
 class RiftListLogicTest {
     /** The mockup's channels (docs/mockups/rift-remote-common.js), cut down. */
     private static Entry<String> e(String label, int tier, String scope, boolean pinned, int recent, boolean otherDim, long dist, long used, long slots) {

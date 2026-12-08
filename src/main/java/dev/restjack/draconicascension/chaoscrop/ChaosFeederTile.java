@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Chaos Feeder: placed next to an AgriTech planter, it pays {@code opPerTick} for each tick the planter grows Chaos
+ * Chaos Planter Feeder (shown name, #119; id and saved data {@code chaos_feeder}): placed next to an AgriTech planter, it pays {@code opPerTick} for each tick the planter grows Chaos
  * Seeds; without it (or without power) the planter's Chaos Seeds don't grow. Other crops in the planter don't use it.
  * <p>
  * It claims one planter next to it: the one it already has, else the first free one in the order down, up, north,

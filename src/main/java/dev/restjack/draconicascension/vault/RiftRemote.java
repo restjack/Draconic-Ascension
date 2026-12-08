@@ -34,7 +34,7 @@ import java.util.UUID;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Server side of the Rift Tablet and Rift Terminal (job 19, part 2): pairing, the channel list each screen shows, and
+ * Server side of the Rift Tablet and Vault Terminal (job 19, part 2): pairing, the channel list each screen shows, and
  * the remote open (a vault screen with no vault: rule A hides and refuses every settings change). One JSON message
  * each way, like the other DA screens ({@link JsonNet}).
  * <p>
@@ -57,7 +57,7 @@ public final class RiftRemote {
     }
 
     /** Terminal requests: the player must be near it. */
-    private static final double TERMINAL_REACH_SQ = 8 * 8;
+    private static final double TERMINAL_REACH_SQ = TerminalStatus.REACH_SQ;
 
     static void register(RegisterPayloadHandlersEvent event) {
         var r = event.registrar("1").optional();
@@ -76,7 +76,7 @@ public final class RiftRemote {
             return;
         }
         if (msg.has("x")) {
-            JsonNet.up(p, json, "Rift Terminal request", TERMINAL_REACH_SQ, (pl, m, pos, a) -> {
+            JsonNet.up(p, json, "Vault Terminal request", TERMINAL_REACH_SQ, (pl, m, pos, a) -> {
                 if (pl.level().getBlockEntity(pos) instanceof RiftTerminalTile t) act(pl, m, a, new Source(null, t));
             });
             return;
@@ -110,7 +110,7 @@ public final class RiftRemote {
         return out;
     }
 
-    /** Right-click a Rift Terminal: reopen this player's last channel there; sneaking, or none yet, the list. */
+    /** Right-click a Vault Terminal: reopen this player's last channel there; sneaking, or none yet, the list. */
     static void terminalRightClick(ServerPlayer p, RiftTerminalTile term, boolean sneak) {
         Source src = new Source(null, term);
         if (!sneak) {

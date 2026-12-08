@@ -15,7 +15,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.Map;
 
-/** The Rift Terminal (job 19, part 2): a thin panel on a wall, its screen facing out. See {@link RiftTerminalTile}. */
+/** The Vault Terminal (job 19, part 2): a thin panel on a wall, its screen facing out. See {@link RiftTerminalTile}. */
 public class RiftTerminalBlock extends EntityBlockBCore {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** The panel against the wall behind it (facing = where its screen looks). */

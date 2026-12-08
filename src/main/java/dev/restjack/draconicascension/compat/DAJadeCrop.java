@@ -27,7 +27,7 @@ import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade lines for the Chaos crop: the Chaos Crux (OP, harvest progress, time left, starved), the Chaos Feeder (OP,
+ * Jade lines for the Chaos crop: the Chaos Crux (OP, harvest progress, time left, starved), the Chaos Planter Feeder (OP,
  * which planter it feeds, starved) and an AgriTech planter growing Chaos Seeds (progress, which feeder feeds it).
  * Plain DA and Minecraft types only, so this is safe without Mystical Agriculture or AgriTech. Called from DAJade.
  */
@@ -93,7 +93,7 @@ final class DAJadeCrop {
             if (t.isEmpty()) return;
             energy(tooltip, t);
             switch (t.getIntOr("st", CropLogic.NO_CROP)) {
-                case CropLogic.NO_CROP -> tooltip.add(Component.translatable("jade.draconicascension.chaos_crux.no_crop").withStyle(ChatFormatting.GRAY));
+                case CropLogic.NO_CROP -> tooltip.add(Component.translatable("jade.draconicascension.chaos_crux.no_crop").withStyle(ChatFormatting.GOLD)); // #119: waiting
                 case CropLogic.DISABLED -> tooltip.add(Component.translatable("jade.draconicascension.chaos_crop.disabled").withStyle(ChatFormatting.GRAY));
                 case CropLogic.READY -> tooltip.add(Component.translatable("jade.draconicascension.chaos_crop.ready").withStyle(ChatFormatting.GREEN));
                 default -> {
