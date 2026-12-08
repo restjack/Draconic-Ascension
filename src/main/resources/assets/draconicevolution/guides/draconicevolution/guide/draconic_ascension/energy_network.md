@@ -14,7 +14,7 @@ What Draconic Ascension adds to Draconic's **Energy Transport** section, and wha
 
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
-| [Rift Crystal](../energy_network/rift_crystal.md) | Drake to Chaotic, Creative | Wireless power over channels, across dimensions at Chaotic | `rift` (on) |
+| [Rift Crystal](../energy_network/rift_crystal.md) | Drake to Chaotic, Creative | Wireless power over channels, across dimensions at Chaotic; Creative makes power (Source) or destroys it (Void), for testing | `rift` (on) |
 | [Rift Meter](../energy_network/rift_devices.md), Rift Dimensional Upgrade | - | A channel's flow, store and alarm; lets a lower tier cross dimensions | `rift` (on) |
 | [Rift Charger](../energy_network/rift_charger.md), Rift Link Card | Drake to Chaotic | Charges players' armour, tools and Curios | `riftCharging` (on) |
 | [Rift Magnet](../energy_network/rift_magnet.md) | Wyvern, Draconic, Chaotic | Pulls items and XP into a buffer | `gadgets` (on) |
@@ -23,7 +23,6 @@ What Draconic Ascension adds to Draconic's **Energy Transport** section, and wha
 | [Crystal Catalyst](../energy_network/crystal_catalyst.md) | - | Shows where a crystal network's power goes | `machines` (on) |
 | [Solar Crystal](../energy_network/solar_crystal.md) | Drake to Chaotic | Power from sunlight | `solarCrystal` (on) |
 | [Compact Generator](../energy_network/compact_generator.md) | Drake to Chaotic | A fuel generator well above Draconic's own | `compactGenerator` (on) |
-| [Creative Rift Void Crystal](../energy_network/rift_void_crystal.md) | - | Destroys power, for testing; no recipe | - |
 
 Channels and roles: [Rift Channels](../energy_network/rift_channels.md). The member list: [Rift Network Page](../energy_network/rift_network.md).
 

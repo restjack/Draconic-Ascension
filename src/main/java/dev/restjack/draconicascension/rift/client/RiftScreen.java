@@ -138,17 +138,29 @@ final class RiftScreen extends ModularGuiScreen {
             return level != null && level.getBlockEntity(pos) instanceof RiftNode n ? n.riftKind() : 0;
         }
 
-        /** The Rift Void Crystal (from the state, or the block before the first state arrives). */
+        /** A Creative Rift Crystal in Void mode (#128; from the state, or the tile before the first state arrives). */
         private boolean isVoid() {
             if (s.has("void")) return true;
             if (loaded) return false;
             var level = Minecraft.getInstance().level;
-            return level != null && level.getBlockState(pos).getBlock() instanceof dev.restjack.draconicascension.rift.RiftCrystalBlock b && b.voidSink;
+            return level != null && level.getBlockEntity(pos) instanceof dev.restjack.draconicascension.rift.RiftCrystalTile t && t.isVoid();
+        }
+
+        /** A Creative Rift Crystal: it has the Source / Void page (#128). */
+        private boolean creative() {
+            if (kind() != RiftLogic.KIND_CRYSTAL) return false;
+            if (s.has("tier")) return i("tier") == RiftLogic.CREATIVE;
+            var level = Minecraft.getInstance().level;
+            return level != null && level.getBlockState(pos).getBlock() instanceof dev.restjack.draconicascension.rift.RiftCrystalBlock b && b.tier == RiftLogic.CREATIVE;
         }
 
         private List<Integer> tabs() {
             int k = kind();
-            if (k == RiftLogic.KIND_CRYSTAL) return isVoid() ? List.of(LINK, SIDES, NETWORK, CHANNEL, VOID) : List.of(LINK, SIDES, NETWORK, CHANNEL, EXTRAS);
+            if (k == RiftLogic.KIND_CRYSTAL) {
+                // #128: the Creative page (Source / Void) on every Creative Rift Crystal; Extras only in Source mode
+                if (isVoid()) return List.of(LINK, SIDES, NETWORK, CHANNEL, VOID);
+                return creative() ? List.of(LINK, SIDES, NETWORK, CHANNEL, EXTRAS, VOID) : List.of(LINK, SIDES, NETWORK, CHANNEL, EXTRAS);
+            }
             return List.of(LINK, DEVICE, NETWORK, CHANNEL);
         }
 
@@ -329,9 +341,10 @@ final class RiftScreen extends ModularGuiScreen {
                 btn.setEnabled(() -> tabs().contains(tb));
                 btn.constrain(LEFT, dynamic(() -> root.xMin() + 24 + 18 * Math.max(0, tabs().indexOf(tb))));
             }
-            // channel chip next to the tabs
+            // channel chip next to the tabs (it starts after the last tab: a Creative crystal in Source mode has six)
             GuiElement<?> chip = new Chip(root);
-            place(chip, root, 120, 16, 187, 16);
+            chip.constrain(LEFT, dynamic(() -> root.xMin() + 30 + 18 * tabs().size())).constrain(TOP, relative(root.get(TOP), 16))
+                    .constrain(RIGHT, relative(root.get(RIGHT), -5)).constrain(HEIGHT, literal(16));
 
             buildLink(root);
             buildSides(root);
@@ -1546,49 +1559,94 @@ final class RiftScreen extends ModularGuiScreen {
             send("reset");
         }
 
-        // ============================================================================================ Void page (Rift Void Crystal)
-
-        private String voidText = "";
-        private GuiTextField voidField;
+        // ============================================================================================ Creative page: Source / Void (#128)
 
         private String capText(long cap) {
-            return cap <= 0 ? str("void.unlimited") : NumberFormat.shortNum(cap) + " OP/t";
+            return cap <= 0 || cap >= RiftLogic.VOID_UNLIMITED ? str("void.unlimited") : NumberFormat.shortNum(cap) + " OP/t";
+        }
+
+        /** The typed-value box writes the limit without the unit (it is in the tooltip and the line above). */
+        private String capShort(long cap) {
+            return cap <= 0 || cap >= RiftLogic.VOID_UNLIMITED ? str("void.unlimited") : NumberFormat.shortNum(cap);
         }
 
         private static final String[] VOID_LABEL = {"1k", "10k", "100k", "1M", "10M", "100M", "1G", "∞"};
 
         private void buildVoid(GuiElement<?> root) {
             GuiElement<?> page = page(root, VOID);
-            label(page, 24, 36, 283, () -> tr("void.cap", capText(l("vcap"))), () -> Palette.BG.text(), 0)
+            // the switch: a pick-one choice (like radio buttons), so it uses the toggle look
+            label(page, 24, 40, 60, () -> tr("creative.mode"), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("creative.mode"), tr(ChatFormatting.GRAY, "creative.mode.info")));
+            String[] kinds = {"source", "void"};
+            for (int k = 0; k < 2; k++) {
+                boolean toVoid = k == 1;
+                String kind = kinds[k];
+                toggle(page, 86 + k * 62, 36, 60, () -> isVoid() == toVoid, () -> setVoid(toVoid),
+                        () -> withHints(List.of(tr("creative." + kind), onOff(isVoid() == toVoid), tr(ChatFormatting.GRAY, "creative." + kind + ".info1"),
+                                tr(ChatFormatting.GRAY, "creative." + kind + ".info2")), KeyHints.of().click(P + "creative.pick")),
+                        b -> place(new Label(b, () -> tr("creative." + kind), () -> 0xFFFFFFFF, 1, 1F), b, 0, 4, 60, 9));
+            }
+
+            // Source mode: what it does
+            GuiElement<?> source = new GuiRectangle(page).setEnabled(() -> !isVoid());
+            Constraints.bind(source, page);
+            for (int k = 1; k <= 3; k++) {
+                int line = k;
+                label(source, 24, 62 + (k - 1) * 11, 283, () -> tr("creative.source.foot" + line), () -> DIM, 0);
+            }
+
+            // Void mode: intake limit, live numbers, resets
+            GuiElement<?> v = new GuiRectangle(page).setEnabled(this::isVoid);
+            Constraints.bind(v, page);
+            label(v, 24, 58, 200, () -> tr("void.cap", capText(l("vcap"))), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("void.cap.tip"), tr(ChatFormatting.GRAY, "void.cap.info1"), tr(ChatFormatting.GRAY, "void.cap.info2")));
-            // presets: a pick-one choice (like radio buttons), so they use the toggle look: the one in use green, the others grey + red corner
+            // the typed value: the shared number box (#88), "2.5M", "10k", "Unlimited"
+            numberBox(v, 226, 56, () -> RiftLogic.VOID_INPUT, () -> l("vcap"), this::capShort, this::voidTyped,
+                    () -> withHints(List.of(tr("void.type.tip"), tr(ChatFormatting.GRAY, "void.type.info")), NumberInput.typeHints()));
+            action(v, 291, 54, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "void.reset.info")));
+            // presets: a pick-one choice too: the one in use green, the others grey + red corner
             for (int k = 0; k < RiftLogic.VOID_PRESETS.length; k++) {
-                long v = RiftLogic.VOID_PRESETS[k];
+                long val = RiftLogic.VOID_PRESETS[k];
                 int kk = k;
-                toggle(page, 24 + k * 35.5, 48, 33, () -> l("vcap") == v, () -> setVoidCap(v),
-                        () -> kk == 7 ? List.of(tr("void.preset", capText(v)), onOff(l("vcap") == v), tr(ChatFormatting.GRAY, "void.preset.inf"))
-                                : withHints(List.of(tr("void.preset", capText(v)), onOff(l("vcap") == v)), KeyHints.of().click(P + "void.preset.info")),
+                toggle(v, 24 + k * 35.5, 72, 33, () -> l("vcap") == val, () -> setVoidCap(val),
+                        () -> kk == 7 ? List.of(tr("void.preset", capText(val)), onOff(l("vcap") == val), tr(ChatFormatting.GRAY, "void.preset.inf"))
+                                : withHints(List.of(tr("void.preset", capText(val)), onOff(l("vcap") == val)), KeyHints.of().click(P + "void.preset.info")),
                         b -> place(new Label(b, () -> Component.literal(VOID_LABEL[kk]), () -> 0xFFFFFFFF, 1, 1F), b, 0, 4, 33, 9));
             }
-            label(page, 24, 73, 70, () -> tr("void.type.label"), () -> Palette.BG.text(), 0);
-            voidField = field(page, 96, 70, 104, () -> voidText, v -> voidText = v, "void.type", () -> List.of(tr("void.type.tip"), tr(ChatFormatting.GRAY, "void.type.info")));
-            voidField.setEnterPressed(this::typedCap);
-            action(page, 204, 68, "void_set", this::typedCap, () -> List.of(tr("void.set"), tr(ChatFormatting.GRAY, "void.set.info")));
-            action(page, 291, 68, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "void.reset.info")));
 
-            GuiRectangle box = box(page, 24, 90, 245, 62);
+            GuiRectangle box = box(v, 24, 94, 245, 62);
             box.setTooltip(() -> List.of(tr("void.stats"), tr(ChatFormatting.GRAY, "void.stats.info")));
             label(box, 4, 4, 237, () -> tr("void.now", NumberFormat.shortNum(l("vlast"))), () -> VALUE, 0);
             label(box, 4, 15.5, 237, () -> tr("void.avg", NumberFormat.shortNum(l("vavg"))), () -> LIST_TEXT, 0);
             label(box, 4, 27, 237, () -> tr("void.peak", NumberFormat.shortNum(l("vpeak"))), () -> LIST_TEXT, 0);
             label(box, 4, 38.5, 237, () -> tr("void.total", NumberFormat.shortNum(l("vtotal"))), () -> LIST_TEXT, 0);
             label(box, 4, 50, 237, () -> tr("void.cmp", i("cmpOut")), () -> DIM, 0);
-            action(page, 273, 113, "void_rpeak", () -> resetVoid("vpeak"), () -> List.of(tr("void.rpeak"), tr(ChatFormatting.GRAY, "void.rpeak.info")));
-            action(page, 273, 136, "void_rtotal", () -> resetVoid("vtotal"), () -> List.of(tr("void.rtotal"), tr(ChatFormatting.GRAY, "void.rtotal.info")));
+            action(v, 273, 117, "void_rpeak", () -> resetVoid("vpeak"), () -> List.of(tr("void.rpeak"), tr(ChatFormatting.GRAY, "void.rpeak.info")));
+            action(v, 273, 140, "void_rtotal", () -> resetVoid("vtotal"), () -> List.of(tr("void.rtotal"), tr(ChatFormatting.GRAY, "void.rtotal.info")));
             for (int k = 1; k <= 4; k++) {
                 int line = k;
-                label(page, 24, 158 + (k - 1) * 11, 283, () -> tr("void.foot" + line), () -> DIM, 0);
+                label(v, 24, 160 + (k - 1) * 11, 283, () -> tr("void.foot" + line), () -> DIM, 0);
             }
+        }
+
+        /** The Source / Void switch (#128). */
+        private void setVoid(boolean toVoid) {
+            if (!editable()) return;
+            if (isVoid() == toVoid) {
+                say("amber", toVoid ? "msg.void_already" : "msg.source_already");
+                return;
+            }
+            if (toVoid) {
+                s.addProperty("void", true);
+                s.addProperty("mode", RiftLogic.MODE_OUT);
+            } else {
+                s.remove("void");
+                s.addProperty("mode", RiftLogic.MODE_IN);
+            }
+            say("good", toVoid ? "msg.void_on" : "msg.source_on");
+            JsonObject o = new JsonObject();
+            o.addProperty("v", toVoid);
+            send("void", o);
         }
 
         private void setVoidCap(long v) {
@@ -1600,17 +1658,15 @@ final class RiftScreen extends ModularGuiScreen {
             send("vcap", o);
         }
 
-        private void typedCap() {
-            if (!editable()) return;
-            String typed = voidField != null ? voidField.getValue() : voidText;
-            long v = RiftLogic.parseOp(typed);
-            if (v < 0) {
-                say("bad", typed.isBlank() ? "msg.void_empty" : "msg.void_bad", typed);
+        /** A limit typed in the shared box (#88): read and clamped by {@link RiftLogic#VOID_INPUT}. */
+        private void voidTyped(NumberInput.Typed t) {
+            long cap = RiftLogic.voidCapOf(t);
+            if (cap < 0) {
+                say("bad", "msg.void_bad", t.text().trim());
                 return;
             }
-            voidText = "";
-            if (voidField != null) voidField.setValue("");
-            setVoidCap(v);
+            setVoidCap(cap);
+            if (t.result() == NumberInput.Result.SNAPPED && cap > 0) say(NumberBox.message(t, this::capText).copy().withColor(th("amber") & 0xFFFFFF));
         }
 
         private void resetVoid(String what) {

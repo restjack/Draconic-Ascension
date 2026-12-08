@@ -50,6 +50,24 @@ class MigrationsTest {
             if (move.state().containsKey("mode")) assertTrue(modes.contains(move.state().get("mode")), move + ": not a light mode");
     }
 
+    /**
+     * #128: the Creative Rift Void Crystal merged into the Creative Rift Crystal (Void mode). A merge is not also a
+     * rename or a block move, its item is hidden, and the new block is never itself moved or renamed.
+     */
+    @Test
+    void creativeVoidCrystalMergesIntoTheCreativeRiftCrystal() {
+        assertEquals(new Migrations.Merge("creative_rift_crystal", "void"), Migrations.merge("creative_rift_void_crystal"));
+        assertEquals(List.of("creative_rift_void_crystal"), Migrations.mergedInto("creative_rift_crystal"));
+        assertTrue(Migrations.hidden("creative_rift_void_crystal"), "old item: no tab, no JEI, no recipe");
+        assertFalse(Migrations.hidden("creative_rift_crystal"));
+        for (var e : Migrations.merges().entrySet()) {
+            assertFalse(Renames.table().containsKey(e.getKey()), e.getKey() + " is also a rename");
+            assertNull(Migrations.block(e.getKey()), e.getKey() + " is also a block move");
+            assertNull(Migrations.merge(e.getValue().to()), e.getKey() + " merges into a merged block");
+            assertFalse(Renames.table().containsKey(e.getValue().to()), e.getKey() + " merges into an old (renamed) name");
+        }
+    }
+
     @Test
     void stateLinesParse() {
         assertEquals(Map.of("mode", "off_with_signal", "lit", "true"), Migrations.parseState("mode=off_with_signal", "lit=true"));

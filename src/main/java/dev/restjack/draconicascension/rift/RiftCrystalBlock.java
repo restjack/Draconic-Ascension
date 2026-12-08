@@ -21,23 +21,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 
-/** Rift Crystal (Drake / Wyvern / Draconic / Chaotic / Creative, and the Void): the slab + portal core; the renderer adds the rest. */
+/** Rift Crystal (Drake / Wyvern / Draconic / Chaotic / Creative; Creative has a Source / Void switch, #128): the slab + portal core; the renderer adds the rest. */
 public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
     private static final VoxelShape CRYSTAL = Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(4, 5, 4, 12, 14, 12));
     /** One box for outlines (selection, Crystal Binder link highlight): the two-box shape drew a double outline. */
     private static final VoxelShape OUTLINE = Block.box(0, 0, 0, 16, 14, 16);
     public final int tier;
-    /** The Rift Void Crystal: a creative crystal that destroys every OP it receives. */
-    public final boolean voidSink;
 
     public RiftCrystalBlock(Properties properties, int tier) {
-        this(properties, tier, false);
-    }
-
-    public RiftCrystalBlock(Properties properties, int tier, boolean voidSink) {
         super(properties);
         this.tier = tier;
-        this.voidSink = voidSink;
         setBlockEntity(() -> RiftContent.CRYSTAL_TILE.get(), true);
     }
 
@@ -70,20 +63,22 @@ public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         var t = RiftConfig.get();
-        if (voidSink) {
+        var saved = stack.get(RiftContent.SETTINGS.get());
+        // #128: Void mode (an old void item, or saved with the switch on Void)
+        boolean isVoid = tier == RiftLogic.CREATIVE && (stack.getItem() instanceof RiftItems.OldVoidItem
+                || saved != null && saved.copyTag().getBooleanOr(RiftLogic.VOID_KEY, false));
+        if (isVoid) {
             tooltip.add(Component.translatable("tooltip.draconicascension.rift.void").withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("tooltip.draconicascension.rift.void2").withStyle(ChatFormatting.DARK_PURPLE));
-            super.appendHoverText(stack, tooltip);
-            return;
+        } else {
+            tooltip.add(Component.translatable("tooltip.draconicascension.rift." + (tier == RiftLogic.DRAKE ? "drake" : tier == RiftLogic.CREATIVE ? "creative" : "crystal")).withStyle(ChatFormatting.GRAY));
+            int r = t.range()[tier];
+            Component range = r == RiftLogic.RANGE_ANY ? Component.translatable("tooltip.draconicascension.rift.range_any")
+                    : r == RiftLogic.RANGE_DIM ? Component.translatable("tooltip.draconicascension.rift.range_dim")
+                    : Component.translatable("tooltip.draconicascension.rift.range_blocks", r);
+            tooltip.add(Component.translatable("tooltip.draconicascension.rift.stats", tier == RiftLogic.CREATIVE ? "∞" : NumberFormat.shortNum(t.rate(tier)), range,
+                    Component.translatable(t.crossDim()[tier] ? "tooltip.draconicascension.rift.cross_yes" : "tooltip.draconicascension.rift.cross_no")).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift." + (tier == RiftLogic.DRAKE ? "drake" : "crystal")).withStyle(ChatFormatting.GRAY));
-        int r = t.range()[tier];
-        Component range = r == RiftLogic.RANGE_ANY ? Component.translatable("tooltip.draconicascension.rift.range_any")
-                : r == RiftLogic.RANGE_DIM ? Component.translatable("tooltip.draconicascension.rift.range_dim")
-                : Component.translatable("tooltip.draconicascension.rift.range_blocks", r);
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift.stats", tier == RiftLogic.CREATIVE ? "∞" : NumberFormat.shortNum(t.rate(tier)), range,
-                Component.translatable(t.crossDim()[tier] ? "tooltip.draconicascension.rift.cross_yes" : "tooltip.draconicascension.rift.cross_no")).withStyle(ChatFormatting.LIGHT_PURPLE));
-        var saved = stack.get(RiftContent.SETTINGS.get());
         if (saved != null) {
             boolean ch = !saved.copyTag().getStringOr("ch", "").isEmpty();
             tooltip.add((ch ? SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.rift.saved.channel"))

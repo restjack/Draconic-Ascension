@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Dev tool: Rift screen shots for {@link ScreenExport} (Draconic Rift Crystal, Rift Meter, Creative Rift Void Crystal),
+ * Dev tool: Rift screen shots for {@link ScreenExport} (Draconic Rift Crystal, Rift Meter, Creative Rift Crystal in Void and Source mode, #128),
  * one per page. Sample state is fed through {@link RiftScreen#receive} in the exact JSON {@link RiftUi#state} sends;
  * the page is picked by setting the screen's private {@code View.tab}.
  */
@@ -37,9 +37,10 @@ public final class RiftShots {
         add(list, "rift_meter_", screen(METER, "rift_meter"), meter(),
                 new String[]{"link", "device", "network", "channel"},
                 new int[]{RiftScreen.LINK, RiftScreen.DEVICE, RiftScreen.NETWORK, RiftScreen.CHANNEL});
-        add(list, "rift_void_", screen(VOID, "creative_rift_void_crystal"), voidCrystal(),
+        add(list, "rift_void_", screen(VOID, "creative_rift_crystal"), voidCrystal(),
                 new String[]{"link", "sides", "network", "channel", "void"},
                 new int[]{RiftScreen.LINK, RiftScreen.SIDES, RiftScreen.NETWORK, RiftScreen.CHANNEL, RiftScreen.VOID});
+        add(list, "rift_creative_", screen(VOID, "creative_rift_crystal"), sourceCrystal(), new String[]{"source"}, new int[]{RiftScreen.VOID});
         return list;
     }
 
@@ -98,6 +99,14 @@ public final class RiftShots {
                 "own", "Player", "cmpOut", 11,
                 "void", true, "vcap", 10_000_000L, "vlast", 6_820_000L, "vavg", 6_410_000L, "vpeak", 9_870_000L, "vtotal", 48_300_000_000L);
         bench(o);
+        return o;
+    }
+
+    /** The same Creative Rift Crystal switched to Source (#128): an input, no void numbers. */
+    private static JsonObject sourceCrystal() {
+        JsonObject o = voidCrystal();
+        for (String k : new String[]{"void", "vcap", "vlast", "vavg", "vpeak", "vtotal"}) o.remove(k);
+        put(o, "st", "running", "mode", 0, "sent", 6_820_000L, "got", 0, "cmpOut", 0);
         return o;
     }
 

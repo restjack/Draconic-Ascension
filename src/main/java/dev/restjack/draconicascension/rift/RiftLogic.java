@@ -769,16 +769,42 @@ public final class RiftLogic {
     }
 
     /**
-     * A typed amount: "2500", "10k", "2.5M", "1g", "1,000" (case and spaces ignored). "0", "inf", "unlimited" or "max"
-     * mean unlimited (0). Returns -1 when it can't be read or is negative.
+     * The intake limit as a number setting (#88, #128): typed with the shared box ("2.5M", "10k", "1,000"); "0",
+     * "Unlimited", "inf", "∞" and "max" mean no limit. Steps of 1k OP/t.
      */
-    public static long parseOp(String text) {
-        if (text == null) return -1;
-        String t = text.trim().toLowerCase(Locale.ROOT).replace(" ", "").replace("op/t", "").replace("op", "");
-        if (t.equals("max") || dev.restjack.draconicascension.ui.NumberInput.unlimitedWord(t)) return 0;
-        java.util.OptionalLong v = dev.restjack.draconicascension.ui.NumberInput.parse(t); // the shared reading (#88)
-        if (v.isEmpty() || v.getAsLong() < 0) return -1;
-        return v.getAsLong() >= VOID_UNLIMITED ? 0 : v.getAsLong();
+    public static final dev.restjack.draconicascension.ui.NumberInput VOID_INPUT =
+            dev.restjack.draconicascension.ui.NumberInput.numbers(0, VOID_UNLIMITED).unit(1_000).suffix(" OP/t").unlimited(0);
+
+    /** The limit a typed value sets: -1 when it can't be read or is below 0; at or past the unlimited size, Unlimited (0). */
+    public static long voidCapOf(dev.restjack.draconicascension.ui.NumberInput.Typed t) {
+        if (!t.ok() || t.asked() < 0) return -1;
+        return t.value() >= VOID_UNLIMITED ? 0 : t.value();
+    }
+
+    // ------------------------------------------------------------------ Creative Rift Crystal: Source / Void (#128)
+
+    /** Settings key of the Source / Void switch (true = Void). Only Creative Rift Crystals write it. */
+    public static final String VOID_KEY = "void";
+    /** Tile key of the total destroyed. Before #128 only the Creative Rift Void Crystal wrote it, so it marks an old void. */
+    public static final String OLD_VOID_TOTAL = "rv_total";
+
+    /**
+     * Does a Creative Rift Crystal load in Void mode? The saved switch when there is one; else (saved before #128) when
+     * the save has the void's totals, which only a Creative Rift Void Crystal wrote.
+     */
+    public static boolean loadsAsVoid(boolean hasSwitch, boolean savedVoid, boolean hasOldVoidTotals) {
+        return hasSwitch ? savedVoid : hasOldVoidTotals;
+    }
+
+    /** The crystal mode after the switch: Void is always an output (it takes from its channel), Source an input. */
+    public static int switchMode(boolean toVoid) {
+        return toVoid ? MODE_OUT : MODE_IN;
+    }
+
+    /** Switching to Void: sides set by the player stay; with no pull side at all, every side pulls (the void's default). */
+    public static void voidSides(int[] faces) {
+        for (int f : faces) if (f == FACE_PULL) return;
+        java.util.Arrays.fill(faces, FACE_PULL);
     }
 
     // ------------------------------------------------------------------ text

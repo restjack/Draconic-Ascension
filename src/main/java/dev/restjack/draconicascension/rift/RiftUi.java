@@ -404,7 +404,7 @@ public final class RiftUi {
 
     /** Settings of a crystal. Returns true when the action was one of these (and allowed). */
     private static boolean crystalAction(ServerPlayer p, RiftCrystalTile c, String a, JsonObject m) {
-        if (!List.of("mode", "face", "rate", "prio", "over", "red", "cmp", "load", "beam", "res", "emg", "surge", "copy", "paste", "reset", "vcap", "vpeak", "vtotal").contains(a)) return false;
+        if (!List.of("mode", "face", "rate", "prio", "over", "red", "cmp", "load", "beam", "res", "emg", "surge", "copy", "paste", "reset", "vcap", "vpeak", "vtotal", "void").contains(a)) return false;
         if (!a.equals("copy") && !edit(c, p)) return true;
         switch (a) {
             case "mode" -> {
@@ -445,6 +445,11 @@ public final class RiftUi {
             }
             case "vpeak" -> c.resetVoidPeak();
             case "vtotal" -> c.resetVoidTotal();
+            case "void" -> { // #128: the Creative Rift Crystal's Source / Void switch; the channel must allow the new mode
+                boolean v = m.has("v") ? m.get("v").getAsBoolean() : !c.isVoid();
+                RiftChannel ch = eng().channel(c.channel());
+                if (c.tier() == RiftLogic.CREATIVE && (ch == null || RiftMembers.mayJoin(p, ch, RiftLogic.switchMode(v)))) c.setVoidMode(v);
+            }
             default -> {}
         }
         return true;
@@ -470,6 +475,12 @@ public final class RiftUi {
                 yield clip == null ? new Reply("clip_empty") : clip.getIntOr("kind", 0) != RiftLogic.KIND_CRYSTAL ? new Reply("clip_kind") : new Reply("pasted");
             }
             case "reset" -> new Reply("reset");
+            case "void" -> {
+                if (c.tier() != RiftLogic.CREATIVE) yield new Reply("void_creative");
+                boolean v = m.has("v") ? m.get("v").getAsBoolean() : !c.isVoid();
+                RiftChannel ch = eng().channel(c.channel());
+                yield ch != null && !RiftMembers.mayJoin(p, ch, RiftLogic.switchMode(v)) ? new Reply("mode_denied") : null;
+            }
             default -> null;
         };
     }

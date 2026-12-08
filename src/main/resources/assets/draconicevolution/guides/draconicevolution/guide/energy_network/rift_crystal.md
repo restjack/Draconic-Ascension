@@ -6,6 +6,8 @@ navigation:
   position: 10
 item_ids:
   - draconicascension:wyvern_rift_crystal
+  - draconicascension:creative_rift_crystal
+  - draconicascension:creative_rift_void_crystal
 ---
 
 # Rift Crystal
@@ -25,3 +27,14 @@ Settings stay with the crystal when it is broken or upgraded by Fusion; placed a
 **Extras**: copy / paste / reset, **Surge** (more rate for a while, extra fee), keep its chunk loaded for OP (only if the crystal holds one second of the cost, 100,000 OP by default, so not a Drake), the sky beam, and an **Energy Core** next door with **Reserve** and **Emergency** limits.
 
 <Recipe id="draconicascension:rift/drake_rift_crystal" fallbackText="This recipe is switched off on this server." />
+
+## Creative Rift Crystal
+
+The **Creative Rift Crystal** is for testing. It has no recipe, no fee and the Chaotic reach. Its **Creative** page has a **Source / Void** switch:
+
+- **Source**: endless power. As an input it fills its channel; its push sides feed the blocks next to it.
+- **Void**: an energy trash can. It destroys every OP it receives: as an output on its channel, from cables or blocks on its pull sides (all of them when none was set), and from Draconic crystals linked to it. It also works without a channel.
+
+In Void mode, set the **intake limit**: a preset from 1k to 1G OP/t, Unlimited, or click the box and type a value like 2.5M or 10k. The page shows the intake now, the 10 second average, the peak and the total destroyed; both can be reset. A comparator reads the intake.
+
+The Creative Rift Void Crystal of older versions is now this crystal in Void mode: placed ones and items load that way with their settings.

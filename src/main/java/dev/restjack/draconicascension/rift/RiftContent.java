@@ -49,7 +49,11 @@ public final class RiftContent {
     /** The Rift Meter (the only device left after the rework: Relay, Cell and Alarm were removed). */
     public static final DeferredHolder<Block, RiftDeviceBlock> METER;
     public static final List<DeferredHolder<Item, ? extends Item>> TAB = new ArrayList<>();
-    public static final DeferredHolder<Block, RiftCrystalBlock> VOID;
+    /**
+     * #128: the old Creative Rift Void Crystal item (id kept, hidden: no tab, no JEI, no recipe). It places a Creative
+     * Rift Crystal in Void mode. The old block id is an alias of the Creative Rift Crystal ({@code Migrations.merges}).
+     */
+    public static final DeferredHolder<Item, RiftItems.OldVoidItem> OLD_VOID_ITEM;
 
     private static String crystalName(int tier) {
         return RiftLogic.TIER_NAMES[tier] + "_rift_crystal";
@@ -65,10 +69,8 @@ public final class RiftContent {
             CRYSTALS.add(block);
             TAB.add(ITEMS.register(name, id -> new RiftItems.BlockItem(block.get(), props(id).rarity(t >= RiftLogic.CHAOTIC ? Rarity.EPIC : t >= RiftLogic.DRACONIC ? Rarity.RARE : Rarity.UNCOMMON))));
         }
-        // Rift Void Crystal: creative tier, destroys what it gets (dev / testing trash can); no recipe
-        VOID = BLOCKS.register("creative_rift_void_crystal", id -> new RiftCrystalBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                .mapColor(MapColor.COLOR_BLACK).strength(BreakTimes.Table.CRYSTAL.hardness(BreakTimes.CREATIVE), BreakTimes.Table.CRYSTAL.resistance(BreakTimes.CREATIVE)).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 9), RiftLogic.CREATIVE, true));
-        TAB.add(ITEMS.register("creative_rift_void_crystal", id -> new RiftItems.BlockItem(VOID.get(), props(id).rarity(Rarity.EPIC))));
+        // The Creative Rift Void Crystal became the Creative Rift Crystal's Void mode (#128); its old item stays, hidden
+        OLD_VOID_ITEM = ITEMS.register("creative_rift_void_crystal", id -> new RiftItems.OldVoidItem(CRYSTALS.get(RiftLogic.CREATIVE).get(), props(id).rarity(Rarity.EPIC)));
         METER = BLOCKS.register("rift_meter", id -> new RiftDeviceBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
                 .mapColor(MapColor.COLOR_PURPLE).strength(BreakTimes.untieredHardness(), BreakTimes.untieredResistance()).requiresCorrectToolForDrops().lightLevel(s -> 4)));
         TAB.add(ITEMS.register("rift_meter", id -> new RiftItems.BlockItem(METER.get(), props(id))));
@@ -91,7 +93,7 @@ public final class RiftContent {
     public static final DeferredHolder<Item, RiftItems.Upgrade> UPGRADE = item("rift_dimensional_upgrade", RiftItems.Upgrade::new, 16);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RiftCrystalTile>> CRYSTAL_TILE = TILES.register("rift_crystal",
-            () -> new BlockEntityType<>(RiftCrystalTile::new, java.util.stream.Stream.concat(CRYSTALS.stream(), java.util.stream.Stream.of(VOID)).map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(RiftCrystalTile::new, CRYSTALS.stream().map(DeferredHolder::get).toArray(Block[]::new)));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RiftDeviceTile>> DEVICE_TILE = TILES.register("rift_device",
             () -> new BlockEntityType<>(RiftDeviceTile::new, METER.get()));
 
@@ -109,6 +111,7 @@ public final class RiftContent {
         // table (dev.restjack.draconicascension.Renames), added below and in Gadgets (the Cell's target lives there).
         // Keystone, Key and Rift Binder were dropped (Public + allow list; Draconic's own Crystal Binder): old stacks load as air
         dev.restjack.draconicascension.DraconicAscension.aliasRenamed(BLOCKS); // old ids from the rename table
+        dev.restjack.draconicascension.DraconicAscension.aliasMerged(BLOCKS); // #128: creative_rift_void_crystal -> creative_rift_crystal
         dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);

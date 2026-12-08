@@ -116,7 +116,7 @@ public final class BreakTimes {
             new Family("sensor", Table.MACHINE, DRAKE, CHAOTIC));
 
     /** Creative blocks outside the families: break like the Chaotic crystal row. */
-    public static final List<String> CREATIVE_CRYSTALS = List.of("creative_rift_void_crystal");
+    public static final List<String> CREATIVE_CRYSTALS = List.of(); // none left: the Creative Rift Void Crystal is the Creative Rift Crystal's Void mode (#128)
 
     /**
      * Untiered machines (ids stay; shown names Crystal Network Monitor, Rift Meter, Vault Terminal, Core Monitor).

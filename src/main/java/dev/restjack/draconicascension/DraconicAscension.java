@@ -117,4 +117,14 @@ public final class DraconicAscension {
             for (String old : Renames.oldNames(h.getId().getPath()))
                 register.addAlias(Identifier.fromNamespaceAndPath(MODID, old), h.getId());
     }
+
+    /**
+     * #128: aliases every merged old block id ({@link Migrations#merges}) to its new block. Block registers only: the
+     * old item stays registered (hidden) so it can place the new block in the old block's mode.
+     */
+    public static void aliasMerged(DeferredRegister<net.minecraft.world.level.block.Block> blocks) {
+        for (var h : blocks.getEntries())
+            for (String old : Migrations.mergedInto(h.getId().getPath()))
+                blocks.addAlias(Identifier.fromNamespaceAndPath(MODID, old), h.getId());
+    }
 }

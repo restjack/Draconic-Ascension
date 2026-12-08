@@ -19,7 +19,8 @@ import java.util.function.UnaryOperator;
  *   <li><b>Block to block + state</b> (no block entity): a line in {@link #BLOCKS}. The old id stays registered as a hidden
  *       block of the new block's class, and {@link LoadMigrations} swaps it for the new block when its chunk loads.</li>
  *   <li><b>Block with a block entity</b>: a {@link Renames} line plus the new tile's own load code (see
- *       {@code CompactCoreTile.adoptLegacy} for the Rift Cell).</li>
+ *       {@code CompactCoreTile.adoptLegacy} for the Rift Cell). When the old <i>item</i> must keep a mode that its
+ *       data can't tell (a fresh item has no data): a line in {@link #MERGES} instead (#128).</li>
  *   <li><b>Setting to setting</b>: {@link #setting} in the tile's read code.</li>
  *   <li><b>Removed slot</b>: {@link #rehome} (world side: {@link LoadMigrations#moveOrDrop}) in the tile's read code.</li>
  *   <li><b>New lower tier</b>: saved tier ints never change meaning; see {@link #tierOf}.</li>
@@ -37,6 +38,16 @@ public final class Migrations {
 
     private static final Map<String, BlockMove> BLOCKS = new LinkedHashMap<>();
 
+    /**
+     * A block with a block entity merged into another block of the same tile type, in a mode (#128). The old block id
+     * becomes a registry alias of {@code to} (block register only), so a placed block keeps its tile and every saved
+     * value; the tile's load code spots the old data and sets {@code mode}. The old item stays registered, hidden, and
+     * places {@code to} in {@code mode} (a fresh item carries no data to tell the mode by).
+     */
+    public record Merge(String to, String mode) {}
+
+    private static final Map<String, Merge> MERGES = new LinkedHashMap<>();
+
     static {
         // Phase 2 removals (#65) add their lines here.
 
@@ -46,6 +57,31 @@ public final class Migrations {
             block(id.get("inv_light"), id.get("light"), "mode=with_signal");
             if (id.containsKey("inv_lamp")) block(id.get("inv_lamp"), id.get("lamp"), "mode=without_signal");
         }
+
+        // #128: the Creative Rift Void Crystal is the Creative Rift Crystal in Void mode
+        merge("creative_rift_void_crystal", "creative_rift_crystal", "void");
+    }
+
+    static void merge(String oldPath, String newPath, String mode) {
+        if (Renames.table().containsKey(oldPath) || BLOCKS.containsKey(oldPath)) throw new IllegalStateException("Already moved: " + oldPath);
+        if (MERGES.put(oldPath, new Merge(newPath, mode)) != null) throw new IllegalStateException("Merge listed twice: " + oldPath);
+    }
+
+    /** The merge of an old block id (a path in our namespace), or null. */
+    public static Merge merge(String oldPath) {
+        return MERGES.get(oldPath);
+    }
+
+    /** Every merge, read-only (old path -> new block and mode). */
+    public static Map<String, Merge> merges() {
+        return Collections.unmodifiableMap(MERGES);
+    }
+
+    /** Every old path merged into {@code currentPath} (for its block register alias). */
+    public static List<String> mergedInto(String currentPath) {
+        List<String> out = new ArrayList<>();
+        for (var e : MERGES.entrySet()) if (e.getValue().to().equals(currentPath)) out.add(e.getKey());
+        return out;
     }
 
     /** Adds a line: {@code oldPath} loads as {@code newPath} with {@code state} values written as "name=value". */
@@ -60,11 +96,11 @@ public final class Migrations {
     }
 
     /**
-     * True for an old id that is only kept so old saves load (a moved block and its item): no creative tab, no recipe,
+     * True for an old id that is only kept so old saves load (a moved block and its item, a merged block's item): no creative tab, no recipe,
      * no JEI entry or Information page.
      */
     public static boolean hidden(String path) {
-        return BLOCKS.containsKey(path);
+        return BLOCKS.containsKey(path) || MERGES.containsKey(path);
     }
 
     /** Every block move, read-only (old path -> new form). */
