@@ -14,8 +14,8 @@ following TEMPLATE.md, and delete this file.
   at ...". The filter uses the shared filter editor (the + held item button first, typing as the fallback). Hours,
   range, scan time, On at and Full at step 1 / 10 / 100 / 1000 with Click / Shift / Ctrl / Ctrl+Shift, or click the
   number to type it. The screen says the comparator reads the value before Invert.
-- **One channel screen (#93):** the Rift Charger, the Compact Core's storage channel and the Rift Vault's push card
-  now pick a channel from the same list as the Rift Crystal (click the channel button; right-click still steps back
+- **One channel screen (#93):** the Rift Charger, the Compact Core's storage channel, the Rift Vault's push card, the
+  Rift Magnet's power source and the Portal Pedestal's power page (#156) now pick a channel from the same list as the Rift Crystal (click the channel button; right-click still steps back
   one). The Rift Crystal's members and roles list is wider.
 
 ## Removed / changed

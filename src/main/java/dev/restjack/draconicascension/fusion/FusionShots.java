@@ -11,6 +11,7 @@ import com.brandon3055.draconicevolution.init.DEContent;
 import dev.restjack.draconicascension.DAContent;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.monitor.client.ScreenExport.Shot;
+import dev.restjack.draconicascension.ui.StatusState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -91,6 +92,7 @@ public final class FusionShots {
                     .append(Component.literal("\nSpeed " + TileFusionConductor.speed(tier) + "x, energy "
                             + TileFusionConductor.trim(TileFusionConductor.energyFactor(tier)) + "x").withStyle(ChatFormatting.DARK_PURPLE)));
             tile.progress.set(0.4F);
+            tile.statusState.set(StatusState.WORKING.id);
             put(tile, 0, DEContent.INGOT_DRACONIUM_AWAKENED.get().getDefaultInstance().copyWithCount(18));
             put(tile, 1, DEContent.CORE_WYVERN.get().getDefaultInstance().copyWithCount(12));
             put(tile, 2, new ItemStack(Items.NETHER_STAR, 3));
@@ -99,6 +101,7 @@ public final class FusionShots {
         } else {
             tile.status.set(Component.translatable("fusion_conductor.draconicevolution.no_core").withStyle(ChatFormatting.RED));
             tile.progress.set(-1F);
+            tile.statusState.set(StatusState.STOPPED.id);
             put(tile, 0, DEContent.INGOT_DRACONIUM_AWAKENED.get().getDefaultInstance().copyWithCount(6));
             put(tile, 1, DEContent.CORE_WYVERN.get().getDefaultInstance().copyWithCount(4));
         }

@@ -55,7 +55,7 @@ public final class GrinderShots {
             public void sendPacketToServer(Consumer<MCDataOutput> writer, int id) {}
         };
         tile.active.set(true);
-        tile.status.set((byte) MobGrinderTile.ST_RUNNING);
+        tile.status.set((byte) GrinderLogic.ST_RUNNING);
         tile.size.set((byte) Math.max(1, tile.maxSize() - 2));
         tile.showArea.set(true);
         tile.collectItems.set(true);

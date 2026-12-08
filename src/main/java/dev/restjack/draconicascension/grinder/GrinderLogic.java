@@ -14,13 +14,26 @@ public final class GrinderLogic {
     private GrinderLogic() {}
 
     /**
-     * The status box state (#101) of a grinder status code ({@code MobGrinderTile.ST_*}: 0 idle, 1 running, 2 no power,
-     * 3 off by redstone, 4 off in the config): running = working, idle (nothing to kill) = waiting, the rest = stopped.
+     * Status codes (#156): the tile's synced status, the screen and Jade read them. The tile, screen, Jade and tests all
+     * use these, so they cannot drift.
+     */
+    public static final int ST_IDLE = 0, ST_RUNNING = 1, ST_NO_POWER = 2, ST_OFF = 3, ST_DISABLED = 4;
+    /** Each status code's word, by code: {@code screen.draconicascension.mob_grinder.state.<word>}. */
+    private static final String[] STATE_KEYS = {"idle", "running", "no_power", "off", "disabled"};
+
+    /** The lang word of a status code ({@link #ST_IDLE} ...); an unknown code reads as idle. */
+    public static String stateKey(int status) {
+        return status >= 0 && status < STATE_KEYS.length ? STATE_KEYS[status] : STATE_KEYS[ST_IDLE];
+    }
+
+    /**
+     * The status box state (#101) of a grinder status code ({@link #ST_IDLE} ...): running = working, idle (nothing to
+     * kill) = waiting, the rest (no power, off by redstone, off in the config) = stopped.
      */
     public static StatusState statusState(int status) {
         return switch (status) {
-            case 1 -> StatusState.WORKING;
-            case 0 -> StatusState.WAITING;
+            case ST_RUNNING -> StatusState.WORKING;
+            case ST_IDLE -> StatusState.WAITING;
             default -> StatusState.STOPPED;
         };
     }

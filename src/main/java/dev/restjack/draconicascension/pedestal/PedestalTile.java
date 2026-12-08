@@ -1386,11 +1386,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         UUID drawer = e.owner == null ? viewer.getUUID() : e.owner;
         for (RiftApi.ChannelView cv : RiftApi.channels().visibleTo(viewer)) {
             if (!RiftApi.channels().canDraw(cv.id(), drawer)) continue;
-            JsonObject c = new JsonObject();
-            c.addProperty("id", cv.id().toString());
-            c.addProperty("n", cv.name());
-            c.addProperty("c", cv.color());
-            chans.add(c);
+            chans.add(dev.restjack.draconicascension.ui.ChannelRows.row(cv)); // the shared channel list's rows (#93, #156)
         }
         o.add("chans", chans);
         o.addProperty("ch", channel == null ? "" : channel.toString());

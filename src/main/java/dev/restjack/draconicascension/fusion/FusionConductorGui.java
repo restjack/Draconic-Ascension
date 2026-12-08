@@ -294,38 +294,24 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         return TOOLKIT.translate("speed", TileFusionConductor.speed(tier), TileFusionConductor.trim(TileFusionConductor.energyFactor(tier)));
     }
 
-    /** The machine status in the shared state colour (#101); a part with its own colour (the speed line) keeps it. */
+    /**
+     * The machine status in the shared state colour (#101); a part with its own colour (the speed line) keeps it. The
+     * server picks the state (#156); the text's key is only the fallback before the first sync.
+     */
     private static Component statusLine(TileFusionConductor tile) {
         Component c = tile.status.get();
         String key = c.getContents() instanceof TranslatableContents t ? t.getKey() : "";
-        return StatusBox.paint(c, statusState(key, tile.progress.get() >= 0));
+        return StatusBox.paint(c, StatusState.of(tile.statusState.get(), FusionStatus.state(key, tile.progress.get() >= 0)));
     }
 
-    /**
-     * The status box state (#101) of the conductor's status text, by its lang key: a craft running (progress shown) =
-     * working; waiting for items, a signal or a pulse, output full, batch done = waiting; anything that needs the player
-     * (no core, no recipe, a hand-placed item, off) = stopped. A text that is not one of ours, with no craft running, is
-     * the core refusing to start: stopped.
-     */
-    static StatusState statusState(String key, boolean crafting) {
-        if (crafting) return StatusState.WORKING;
-        String k = key.startsWith(STATUS) ? key.substring(STATUS.length()) : "";
-        return switch (k) {
-            case "waiting", "rs_wait_high", "rs_wait_pulse", "output_full", "batch_done" -> StatusState.WAITING;
-            default -> StatusState.STOPPED;
-        };
-    }
-
-    private static final String STATUS = "fusion_conductor.draconicevolution.";
-
-    /** "Auto  Push  Power": each word green when on, red when off. */
+    /** "Auto  Push  Power": each word in the status colours (#101, #156), working green when on, stopped red when off, for the theme. */
     private static Component summaryToggles(TileFusionConductor tile) {
         return Component.empty().append(word("auto", tile.autoCraft.get())).append("  ")
                 .append(word("push", tile.pushOutput.get())).append("  ").append(word("power", tile.powerInjectors.get()));
     }
 
     private static Component word(String key, boolean on) {
-        return TOOLKIT.translate("summary." + key).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED);
+        return TOOLKIT.translate("summary." + key).withColor(StatusBox.colour(StatusState.on(on)));
     }
 
     /** "Redstone: Always on  Inj: 64" */

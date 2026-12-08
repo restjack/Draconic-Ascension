@@ -26,7 +26,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 
 /**
  * The shared channel pick page (#93) for blocks that use a Rift channel but don't manage one (Rift Charger, Compact
- * Core storage, the Rift Vault's push card): the {@link ChannelList} with "No channel" first, over the block's screen.
+ * Core storage, the Rift Vault's push card, the Rift Magnet and the Portal Pedestal's power page, #156): the {@link ChannelList} with "No channel" first, over the block's screen.
  * Click a channel to use it; the page closes and the block's screen comes back (Esc or Back: nothing changes). Making
  * channels, members and roles stay on a Rift Crystal's Channel page.
  * <p>

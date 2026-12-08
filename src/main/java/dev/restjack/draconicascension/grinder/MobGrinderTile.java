@@ -91,8 +91,6 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     public static final int SET_SIZE = 0, SET_SHOW_AREA = 1, SET_ITEMS = 2, SET_XP = 3;
     /** XP packet ops: the shared ones (#125). */
     public static final int XP_TAKE = XpMath.TAKE, XP_STORE = XpMath.STORE;
-    /** Status codes for the screen and Jade. */
-    public static final int ST_IDLE = 0, ST_RUNNING = 1, ST_NO_POWER = 2, ST_OFF = 3, ST_DISABLED = 4;
 
     private static final GameProfile PROFILE = new GameProfile(UUID.fromString("3f1c6a52-8f0e-4c55-9a7e-d4a5e0c3b912"), "Draconic Ascension Grinder");
 
@@ -114,7 +112,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     /** XP in the tank for the screen (the tank itself is {@link #xp}, saved in writeExtraNBT). */
     public final ManagedInt xpShown = register(new ManagedInt("xp_shown", 0, DataFlags.SYNC_CONTAINER));
     public final ManagedLong kills = register(new ManagedLong("kills", 0L, DataFlags.SAVE_NBT_SYNC_CONTAINER));
-    public final ManagedByte status = register(new ManagedByte("status", ST_IDLE, DataFlags.SYNC_CONTAINER));
+    public final ManagedByte status = register(new ManagedByte("status", GrinderLogic.ST_IDLE, DataFlags.SYNC_CONTAINER));
 
     private int xp;
     private final XpTank tank = new XpTank();
@@ -282,11 +280,11 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         xpShown.set(xp);
 
         int st;
-        if (!GrinderConfig.enabled()) st = ST_DISABLED;
-        else if (!isTileEnabled()) st = ST_OFF;
-        else if (opStorage.getOPStored() < GrinderLogic.runReserve(opPerHealth())) st = ST_NO_POWER;
-        else st = status.get() == ST_RUNNING ? ST_RUNNING : ST_IDLE;
-        boolean run = st == ST_RUNNING || st == ST_IDLE;
+        if (!GrinderConfig.enabled()) st = GrinderLogic.ST_DISABLED;
+        else if (!isTileEnabled()) st = GrinderLogic.ST_OFF;
+        else if (opStorage.getOPStored() < GrinderLogic.runReserve(opPerHealth())) st = GrinderLogic.ST_NO_POWER;
+        else st = status.get() == GrinderLogic.ST_RUNNING ? GrinderLogic.ST_RUNNING : GrinderLogic.ST_IDLE;
+        boolean run = st == GrinderLogic.ST_RUNNING || st == GrinderLogic.ST_IDLE;
         setActive(run);
 
         if (onInterval(20)) collectLoot(sl);
@@ -322,7 +320,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         List<LivingEntity> found = sl.getEntitiesOfClass(LivingEntity.class, zone(), e -> entityFilter.test(e) && valid(e));
         if (found.isEmpty()) {
             coolDown = GrinderLogic.IDLE_WAIT;
-            return ST_IDLE;
+            return GrinderLogic.ST_IDLE;
         }
         Collections.shuffle(found, new java.util.Random(sl.getRandom().nextLong()));
         int oph = u.opPerHealth()[tier], want = Math.max(1, u.perStrike()[tier]);
@@ -358,13 +356,13 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         }
         if (hit.isEmpty()) {
             coolDown = 5;
-            return starved ? ST_NO_POWER : ST_IDLE;
+            return starved ? GrinderLogic.ST_NO_POWER : GrinderLogic.ST_IDLE;
         }
         coolDown = Math.max(0, u.interval()[tier] - 1);
         int a = hit.get(0), b = hit.size() > 1 ? hit.get(1) : -1;
         sendPacketToChunk(out -> out.writeInt(a).writeInt(b), PKT_XP);
         sl.playSound(null, worldPosition, SoundEvents.TRIDENT_THROW.value(), SoundSource.BLOCKS, 1F, 0.55F + sl.getRandom().nextFloat() * 0.1F);
-        return ST_RUNNING;
+        return GrinderLogic.ST_RUNNING;
     }
 
     private boolean valid(LivingEntity e) {
