@@ -39,7 +39,7 @@ Settings = changing anything on the block. "Shared rule" = `mayEdit()` above.
 | Ward Crystal | the placer | owner and ops always; the team only with **Sharing: Team** and **Owner lock** off | protects its chunks for everyone | other teams' wards show no position or owner | **Sharing**: Personal / Team / Team views; **Owner lock**; the team may copy settings; portals land past its teleport lock for `friend()` |
 | Field Crystal | the placer | shared rule | | | |
 | Solar Crystal | the placer | shared rule | | | |
-| Rift Crystal, Rift Meter | the placer | shared rule, or a **Manager** of its channel | the channel's scope **Personal / Team / Public** and roles (Manager, Member, Blocked) | channel lists show yours, your team's and public ones | only the owner, team or an op moves it to another channel |
+| Rift Crystal | the placer | shared rule, or a **Manager** of its channel | the channel's scope **Personal / Team / Public** and roles (Manager, Member, Blocked) | channel lists show yours, your team's and public ones | only the owner, team or an op moves it to another channel |
 | Rift channels | the maker (Team channels: the maker's team) | owner and Managers; ops (admins) | Personal / Team / Public, then roles | | `/rift party` for servers without FTB Teams; `/rift set <channel> visibility personal\|team\|public` |
 | Rift Charger | the placer | shared rule | **Personal / Team / Public**: who the pad, the area and paired cards charge (ops not passed) | its location shows to `mayEdit()`, or to all with **Show location** on | |
 | Portal Pedestal | the placer | shared rule | **Personal / Team / Public**: who opens portals and walks through; an online op always may | | **Listed for my team**; landing checks claims and wards with the owner's rights for an allowed walker; FTB allies of a claim pass |
@@ -51,7 +51,7 @@ Settings = changing anything on the block. "Shared rule" = `mayEdit()` above.
 | Rift Magnet | the placer | shared rule | | | skips another team's FTB claim or Ward Crystal (`member()`, allies do not count); with no owner it skips every claimed or warded chunk |
 | Crystal Catalyst | the placer | shared rule | | crystals and machines only for `mayEdit()`; others see totals | |
 | Fusion Conductor | the placer | shared rule | | | |
-| Core Monitor | the placer (#123) | shared rule; a relink keeps the owner; nobody owns it: the first linker | | | alerts go to the owner, **Also to my team** adds the team |
+| Monitor (was Core Monitor and Rift Meter, #107) | the placer (#123) | shared rule; a relink keeps the owner; nobody owns it: the first linker | a Rift channel it watches: one its owner may see (not a member) | | alerts go to the owner, **Also to my team** adds the team |
 | Compact Core | whoever joins it to a channel and may change it | shared rule | | | |
 | Trophy Pedestal | the placer; the first to put or take claims an unowned one | shared rule (put, take, spin) | | | broken by someone outside the team: the item stays on the pedestal (#127) |
 | Rift Vault, Vault Terminal, Rift Remote | the channel's key (Personal: a player; Team: the team at the time) | | **Personal / Team / Public** from the key; ops pass | other players' vaults on a Public channel show only their dimension | pipes stop when the owner leaves the team; breaking follows the channel scope |

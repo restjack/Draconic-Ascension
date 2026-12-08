@@ -65,6 +65,14 @@ following TEMPLATE.md, and delete this file.
   tier by tier). JEI's list follows the same order. Old names still find renamed blocks and items in JEI's search for
   a while, for example "Crystal Catalyst", "Advanced Dislocator Pedestal", "Rift Tablet" or "Inverted Rift Lamp". A
   few JEI information pages now say what the item does first, like the tooltips.
+- **Monitor (#107, #96):** the Core Monitor and the Rift Meter are now one block, the **Monitor**. What you link it
+  to sets what it watches: an Energy Core or a Compact Energy Core (Shift-click it with a Crystal Binder, then the
+  Monitor), or a Rift channel (pick it on the Control page). Every kind has the same pages: Display, Control, Alerts
+  and Redstone; Energy Cores add Pylons and Stats. The Alerts page holds the alarm level, the Rift conditions (flow
+  below, member offline, no source) and a new **Someone joined** alert (off by default), plus a **Bell**. The
+  Redstone page adds **On while the alarm rings**, the comparator (Store / Flow / Members online on a channel) and
+  **Alarm works** (the Meter's redstone control). A Monitor watches a channel without joining it. JEI still finds it
+  as "Rift Meter" and "Core Monitor".
 
 ## Removed / changed
 
@@ -76,12 +84,13 @@ following TEMPLATE.md, and delete this file.
 | Inverted Crystal Light (every tier and rainbow) and Inverted Rift Lamp (every tier) (#129) | Placed ones become the plain Crystal Light / Rift Lamp of the same tier with a redstone mode that keeps them working the same way (light: With signal, lamp: Without signal); shape, facing and colour are kept. Old items in chests still place them that way. They can no longer be crafted and are not in the creative tab or JEI. | The plain light, lamp or Crystal Lantern: each now has a redstone mode, Always on / With signal / Without signal. Sneak + use a lamp or lantern with an empty hand for the next mode; a Crystal Light's mode is a row in its shape screen. |
 | Creative Rift Void Crystal (#128) | It is now the **Creative Rift Crystal in Void mode**. Placed ones keep their channel, intake limit, sides, redstone setting, total destroyed and peak, and keep destroying power. Old items in chests place a Creative Rift Crystal in Void mode, with any settings they carry. It is no longer in the creative tab or JEI. | The Creative Rift Crystal: its new **Creative** page has a **Source / Void** switch. Void keeps the intake limit (presets, Unlimited, or type a value in the shared number box), now / 10 s average / peak / total destroyed, the resets and the comparator. |
 | Chaotic Sensor sending its signal on a Rift channel (#118) | Sensors that were set to send load as not sending and leave the channel's member list on their first tick; every other setting is kept. The Chaotic Sensor's recipe takes a Calibrated Sculk Sensor instead of a Drake Rift Crystal and no longer needs the `rift` switch. | Nothing yet: redstone over distance comes back with the Crystal Weave redstone card. |
-| Sensor "Energy level" watch (linked core, reactor next to it, Rift channel store) (#118) | Sensors set to Energy level load on Rain, with Invert, hours, range, scan time, On at / Full at and the filter kept. A Crystal Binder no longer links a core to a sensor. | Energy to redstone is the Monitor family's: the Core Monitor's redstone output (fill level, below the alarm, full, draining). The Rift Meter joins it as one Monitor block later (#107). |
+| Sensor "Energy level" watch (linked core, reactor next to it, Rift channel store) (#118) | Sensors set to Energy level load on Rain, with Invert, hours, range, scan time, On at / Full at and the filter kept. A Crystal Binder no longer links a core to a sensor. | Energy to redstone is the Monitor's job: its redstone output (fill level, below the alarm, full, draining, while the alarm rings) for a core or a Rift channel (#107). |
 | Field Crystal Oxygen and Food (#110) | They move to the **Ward Crystal**. An old Field Crystal hands its stored food to the same owner's Ward Crystal that wards its chunk, or drops it on the block as cooked beef and dried kelp worth the same points; nothing is lost. Its Oxygen / Food switches turn on in that ward. The Field Crystal keeps powering machines as before. | The Ward Crystal's new **Players** page: Oxygen and Food for every player in its warded chunks, paid from its buffer. Feed it food by right-click, hopper or pipe. |
 | Channel log on the Rift Crystal's Channel page (#93) | Gone from every screen; old log lines in your world are dropped on load. Nothing else about your channels changes. | Server owners can write who joined, left or changed what to the server log (see below). |
 | Compact Generator charge slot (#117), and the Draconic / Chaotic bucket in / out slots | Items in the charge slot move to the fuel slots if they are fuel and fit, else drop on the generator; nothing is lost. Buckets already in the old bucket slots stay where they are: a full one is poured into the tank, an empty one can be taken out by hand, hopper or pipe. | A Rift Charger or Draconic's Energy Transfuser to charge items; any fuel slot for buckets. |
 | Rift Crystal item slots (charge an item from the channel, battery feeds the channel; Extras page) (#95) | Items still in an old crystal's slots drop on the crystal the first time it ticks after load (or when it is broken before that); nothing is lost. Hoppers and pipes no longer put items into Rift Crystals. | A Rift Charger: four Transfuser-style slots that charge or discharge, and it can run on a Rift channel. |
-| Rift chat alerts (lost its source, output ran dry, member offline, someone joined) and their switches on the Rift Crystal and Rift Meter screens (#95) | No more chat lines. Your on / off choices are dropped on load. `/rift alerts` only says where the alerts went. | A Rift Meter on the channel rings and gives a redstone signal when a member goes offline, the source is lost or the store runs low. Chat from the Meter comes later (#96). |
+| Rift Meter (#107) | Placed Meters become **Monitors** set to their channel when their chunk loads, facing an open side. They keep the channel, alarm conditions (store low becomes the Monitor's Alarm below), flow below, bell, redstone control (now "Alarm works"), alarm output (now "On while the alarm rings"), comparator choice and owner. The old Meter leaves the channel's member list: a Monitor watches without joining. Meters in chests and inventories become Monitor items; ones carrying settings start on their channel when placed. The Rift Meter recipe is gone. | The **Monitor**: craft it with the Monitor recipe (it no longer needs Draconic's `coreMonitor` switch when `rift` is on) and pick a channel on its Control page. |
+| Rift chat alerts (lost its source, output ran dry, member offline, someone joined) and their switches on the Rift Crystal and Rift Meter screens (#95) | No more chat lines. Your on / off choices are dropped on load. `/rift alerts` only says where the alerts went. | A Monitor watching the channel (#107): its alarm, bell, redstone and chat alerts cover a member offline, no source, a low store, low flow and someone joining (#96). |
 | Rift Crystal Energy Core section on the Extras page (Reserve / Emergency limits) (#95) | A Draconic Energy Core or pylon next to a crystal is now filled and drawn freely, like any other block on an In or Out side. Old Reserve / Emergency values load without errors and are dropped; every other setting is kept. | Limit what moves with the crystal's rate limit, priority or redstone control. |
 | Celestial Manipulator comparator reading 15 while a skip runs (#122) | The comparator now has one meaning: how full the buffer is (0 when empty, 15 when full). A running skip shows on the screen, in the status box and in Jade instead. Saved redstone modes keep their meaning; a broken saved mode loads as Off. | Watch the status box or Jade; there is no redstone signal for a running skip yet. |
 | Wyvern Compact Energy Core recipe: Draconic's Energy Core block as the Fusion catalyst (#116) | Placed Wyvern, Draconic and Chaotic cores and their items keep their tier, energy and settings. | Make a Drake Compact Energy Core (crafting table, with the Energy Core block in the middle) and put it in as the Wyvern Fusion catalyst. |
@@ -190,9 +199,20 @@ following TEMPLATE.md, and delete this file.
     settings (block, item, clipboard) no longer read or save `res` / `emg`. Rift data saved before this release drops
     the players' alert `mutes` on load (data version 3).
   - Config: `dischargeSlotDirect` in `[rift]` in `draconicascension-common.toml` is no longer read (an old line is ignored).
-  - Command: `/rift alerts` (and `on` / `off`) stays but only answers with one line pointing to the Rift Meter.
+  - Command: `/rift alerts` (and `on` / `off`) stays but only answers with one line pointing to the Monitor (#107).
   - The Rift Crystal no longer offers an item capability (hoppers, pipes). The `rift_crystal_slots` menu is gone.
     `RiftEvent` events (source lost, ran dry, crystal on / off, membership) still fire as before.
+
+
+- **Rift Meter merged into the Monitor (#107):** the block id `rift_meter` (and its old ids `rift_relay`,
+  `rift_alarm`) stays registered, hidden, with its `rift_device` block entity; a placed one is swapped for a
+  `core_monitor` when its chunk loads, and its saved data (channel, alarms, redstone, comparator, owner) moves to the
+  Monitor's new keys (`watch`, `rift_ch`, `flow_below`, `alarm_rs`, `cmp`, ...). The `rift_meter` item id is an alias
+  of `core_monitor`; its `draconicascension:rift_settings` component is kept and read by the Monitor. Recipe
+  `draconicascension:rift/rift_meter` is removed; datapacks or scripts that used it, or give `rift_meter`, need
+  `core_monitor`. The `core_monitor` recipe now loads when `machines` is on and either Draconic's `coreMonitor` or
+  `rift` is on; with `coreMonitor` off, Monitors still watch Compact Cores and Rift channels. `alarmDefaultPercent` in
+  `[rift]` is now only the alarm level for an old Meter that never saved one. CC: Tweaked: the `draconic_monitor` peripheral adds `getWatch()` and `getChannel()`.
 
 - **GuideME is now recommended:** without GuideME a pack has no in-game Draconic Ascension guide. Nothing else
   changes: no blocks, items, saved data or config keys.

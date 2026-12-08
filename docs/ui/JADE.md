@@ -23,7 +23,7 @@ neither column below, so a new block gets a provider or a reason here.
 | Block (shown name) | Block class | Provider | Lines |
 |---|---|---|---|
 | Fusion Conductor | `FusionConductor` | `DAJade` | status, stored, speed, injectors off, locked recipe, redstone; details: crafts, owner |
-| Core Monitor | `CoreMonitor` | `DAJadeMonitor` (#138) | state word or "Not linked", stored, flow, redstone output; details: owner |
+| Monitor (was Core Monitor and Rift Meter, #107) | `CoreMonitor` | `DAJadeMonitor` (#138) | state word or "Not linked" / "No Rift channel", stored, flow, channel in its colour (Rift), redstone (when the alarm works), redstone output; details: owner |
 | Compact Energy Core (4 tiers) | `CompactCoreBlock` | `DAJadeGadgets` | stored, flow, redstone; details: faces |
 | Rift Magnet (3 tiers) | `MagnetBlock` | `DAJadeGadgets` | state, stored, store slots, XP, channel, redstone; details: box and upkeep (#162: channel before redstone) |
 | Compact Generator (4 tiers) | `CompactGeneratorBlock` | `DAJadeGenerator` | stored, rate, fuel left, tank, redstone (#162) |
@@ -40,7 +40,7 @@ neither column below, so a new block gets a provider or a reason here.
 | Field Crystal (4 tiers) | `FieldCrystalBlock` | `DAJadeCrystals` (#138) | state ("Powering 3 of 5 machines"), stored, redstone; details: owner |
 | Ward Crystal (4 tiers) | `WardCrystalBlock` | `DAJadeCrystals` (#138) | state ("Running (4 / 9 chunks warded, ...)"), stored, redstone; details: owner |
 | Rift Crystal, Creative Rift Crystal | `RiftCrystalBlock` | `RiftJade` | channel, state, mode, sides, flow, buffer, alarm, Void, surge, redstone (#162); details: channel totals, owner |
-| Rift Meter | `RiftDeviceBlock` | `RiftJade` | channel, state, alarm, redstone (#162); details: owner |
+| Rift Meter (hidden since #107; an old one turns into a Monitor when its chunk loads) | `RiftDeviceBlock` | `RiftJade` | channel, state, alarm, redstone (#162); details: owner |
 | Rift Charger (4 tiers) | `ChargerBlock` | `ChargeJade` | cards, channel, last second, upkeep; details: owner |
 | Sensor (4 tiers) | `SensorBlock` | `SensorJade` | watch, value, redstone output, seen; details: owner |
 | Weave I/O, Weave Relay | `WeaveBlock` | `DAJadeWeave` | **hub rework**: left as it is until the Crystal Weave rework |

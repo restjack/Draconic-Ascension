@@ -19,8 +19,8 @@ tier opens are greyed, "opens at Chaotic"); **Invert** gives 15 minus the streng
 | Draconic | + items on the ground, filter list, Seen list, comparator, Jade | 1 to 32 | 0.5 s |
 | Chaotic | + a whole Ward | 1 to 64 | 0.25 s (0.5 s past radius 32) |
 
-The rule: a Sensor watches the world, a Monitor watches energy. For energy to redstone use the Core Monitor's redstone
-output (the Rift Meter joins it as one Monitor block later, #107).
+The rule: a Sensor watches the world, a Monitor watches energy. For energy to redstone use the Monitor's redstone
+output (a core or a Rift channel; the Rift Meter merged into it, #107).
 
 - **Rain / Thunder:** the dimension's weather, so it works under a roof.
 - **Time of day:** 15 from the From hour up to the To hour, also past midnight; the same hour twice is all day.

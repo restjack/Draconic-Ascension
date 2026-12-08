@@ -60,12 +60,12 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 
 | Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `rift` | `rift/`: Rift Crystals (Drake to Chaotic), Rift Meter, Dimensional Upgrade | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `rift` | `rift/`: Rift Crystals (Drake to Chaotic), Dimensional Upgrade; Monitors can watch a channel | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `riftCharging` | `rift_charging/`: Rift Chargers (Drake to Chaotic), Link Card | on | 85 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `gadgets` | `gadgets/`: Compact Energy Cores (Drake to Chaotic), Rift Magnets (Drake to Chaotic) | on | 85 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `fieldCrystal` | `field_crystal/`: Field Crystals | on | 90 | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | Y |
 | `wardCrystal` | `ward_crystal/`: Ward Crystals | on | 90 | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | Y |
-| `machines` | `machines/`, `crystal_catalyst.json`: Crystal Network Monitor, Fusion Conductor, Core Monitor | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `machines` | `machines/`, `crystal_catalyst.json`: Crystal Network Monitor, Fusion Conductor, Monitor | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `solarCrystal` | `solar_crystal/`: Solar Crystals | on | 90 | ? | Y | ? | ? | ? | ? | ? | ? | ? | ? | Y |
 | `crusherOreRecipes` | `compat/`: Draconium ore in other mods' crushers (in `[features]`; at the top level before #165) | on | 90 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
 | `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |

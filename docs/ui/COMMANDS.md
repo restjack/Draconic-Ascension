@@ -34,7 +34,7 @@ and a GameTest fails when the real command tree has a command that is not in the
 | `/rift set <channel> name <name>` | yes | rename the channel | |
 | `/rift delete <channel>` | yes | delete the channel | `/rift set <channel> delete` |
 | `/rift prune <channel>` | yes | drop members whose block is not loaded now | |
-| `/rift alerts [on\|off]` | | removed (#95): says the Rift Meter took over; not in help | |
+| `/rift alerts [on\|off]` | | removed (#95): points to a Monitor on the channel (#107); not in help | |
 
 ## Rift parties (only without FTB Teams)
 

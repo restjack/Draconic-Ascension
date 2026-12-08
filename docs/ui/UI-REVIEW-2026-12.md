@@ -72,7 +72,7 @@ moves them.
 | Block | Issue | Decision |
 |---|---|---|
 | Rift Crystal | #85, #89, #90, #95 | joined marker; priority wording; **wireless redstone removed**; item slots, chat alerts and Energy Core section removed |
-| Rift Meter | #107, #96 | **merges into the Core Monitor** (one Monitor block, decided); chat alerts move to it |
+| Rift Meter | #107, #96 | **merged into the Monitor** (one block; done in #107); its chat alerts are the Monitor's shared alerts |
 | Rift Charger | #108 | Drake recipe built on DE's Energy Transfuser; Transfuser-style 4 charge / discharge slots; one fee model; Link Card stays |
 | Field Crystal | #110 | power only; **oxygen and food move to the Ward Crystal** |
 | Ward Crystal | #111 | review later; gains oxygen and food; tier colour + status glow (#97) |
