@@ -16,6 +16,8 @@ Each tier has a core, a set of fusion injectors and an energy controller. A reci
 
 The **Draconic Ascension** quest chapter follows this page, one column per tier. Each column opens when you finish that tier's core quest in the **Draconic Evolution** chapter.
 
+For what to build on each step, in order, see [What to Build Next](../draconic_ascension/next_steps/index.md).
+
 ## Drake
 
 - **Core:** <ItemLink id="draconicevolution:draconium_core" /> (Draconium, gold and a diamond).

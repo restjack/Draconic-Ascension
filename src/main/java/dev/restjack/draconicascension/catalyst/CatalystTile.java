@@ -42,6 +42,8 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter, d
     // runtime (server only)
     private JsonObject snapshot;
     private long walkedAt = Long.MIN_VALUE / 2, askedAt = Long.MIN_VALUE / 2;
+    /** Last time a Network Map (#10) read this Monitor; keeps it walking at the redstone rate while a map is open. */
+    private long mapAskedAt = Long.MIN_VALUE / 2;
     private final Map<Long, Long> prevStored = new HashMap<>();
     private int comparator;
     private boolean signal;
@@ -109,7 +111,8 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter, d
         if (level.isClientSide()) return;
         long now = level.getGameTime();
         boolean watched = now - askedAt < WATCH_TIMEOUT;
-        if (watched || (redstoneMode != CatalystLogic.RS_OFF && now - walkedAt >= IDLE_RATE)) {
+        boolean mapped = now - mapAskedAt < WATCH_TIMEOUT * 2; // a map polls every 2 s
+        if (watched || ((redstoneMode != CatalystLogic.RS_OFF || mapped) && now - walkedAt >= IDLE_RATE)) {
             if (now - walkedAt >= FRESH) walk(now);
         } else if (now - walkedAt >= IDLE_RATE * 5 && (now + worldPosition.hashCode()) % 20 == 0) {
             walk(now); // keep the comparator roughly current at low cost (every 10 s)
@@ -138,6 +141,22 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter, d
         long now = level.getGameTime();
         askedAt = now;
         if (snapshot == null || now - walkedAt >= FRESH) walk(now);
+        JsonObject o = snapshot.deepCopy();
+        o.addProperty("rs", redstoneMode);
+        o.addProperty("sig", signal);
+        o.addProperty("cmp", comparator);
+        o.addProperty("age", now - walkedAt);
+        return o;
+    }
+
+    /**
+     * What the Network Map (#10) reads: the last snapshot with the redstone state and its age, or null before the first
+     * walk. It never walks (one network view, #113); it only asks this Monitor to keep walking every 2 s for a while.
+     */
+    JsonObject mapState() {
+        long now = level.getGameTime();
+        mapAskedAt = now;
+        if (snapshot == null) return null;
         JsonObject o = snapshot.deepCopy();
         o.addProperty("rs", redstoneMode);
         o.addProperty("sig", signal);
@@ -210,6 +229,26 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter, d
     @Override
     public int getStrongPower(BlockState blockState, Direction side) {
         return 0;
+    }
+
+    // ------------------------------------------------------------------ Network Map index (#10)
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide()) CatalystIndex.add(this);
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        CatalystIndex.remove(this);
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        CatalystIndex.remove(this);
     }
 
     // ------------------------------------------------------------------ interaction
