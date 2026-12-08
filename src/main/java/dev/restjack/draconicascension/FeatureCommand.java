@@ -24,11 +24,12 @@ public final class FeatureCommand {
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> register(e.getDispatcher()));
     }
 
-    /** #132: {@code /da} and {@code /da help} list the commands; the rest is unchanged. */
+    /** #132: {@code /da} and {@code /da help} list the commands; the rest is unchanged. #75 adds {@code /da config}. */
     static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(Commands.literal("da").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .executes(new CommandFeedback.Help("/da"))
                 .then(Commands.literal("help").executes(new CommandFeedback.Help("/da")))
+                .then(ConfigCommand.node()) // #75: /da config list|get|set
                 .then(Commands.literal("feature").executes(FeatureCommand::list)
                         .then(Commands.argument("key", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(Features.ALL.stream().map(Features.Feature::key), b))
