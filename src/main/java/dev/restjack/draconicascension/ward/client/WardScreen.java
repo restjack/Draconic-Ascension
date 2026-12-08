@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.ward.client;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
@@ -376,7 +378,7 @@ final class WardScreen extends ModularGuiScreen {
                         () -> List.of(tr("preset", str("preset." + PRESETS[p])), tr(ChatFormatting.GRAY, "preset." + PRESETS[p] + ".info"),
                                 tr(ChatFormatting.GRAY, "preset.click")));
             }
-            cycle(root, 190, 16, () -> "red_" + s.get("red").getAsInt(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip);
+            place(RedstoneButton.create(TOOLKIT, root, this::redMode, () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, 190, 16, 16, 16);
             cycle(root, 208, 16, () -> "share_" + s.get("share").getAsInt(), () -> cycleShare(1), () -> cycleShare(-1), this::shareTip);
             toggle(root, 226, 16, () -> "lock", () -> s.get("lock").getAsBoolean(), this::toggleLock,
                     () -> List.of(tr("lock"), onOff(s.get("lock").getAsBoolean()), tr(ChatFormatting.GRAY, "lock.info1"), tr(ChatFormatting.GRAY, "lock.info2")));
@@ -1942,9 +1944,12 @@ final class WardScreen extends ModularGuiScreen {
                     tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4", tu.graceSeconds()));
         }
 
+        private RedstoneControl.Mode redMode() {
+            return RedstoneControl.STANDARD.mode(s.get("red").getAsInt());
+        }
+
         private List<Component> redTip() {
-            int r = s.get("red").getAsInt();
-            return withHints(List.of(tr("red"), tr(ChatFormatting.YELLOW, "red." + r), tr(ChatFormatting.GRAY, "red.comparator")), KeyHints.cycle());
+            return RedstoneButton.tooltip(redMode(), tr("red.comparator"));
         }
 
         private List<Component> shareTip() {
@@ -1959,7 +1964,11 @@ final class WardScreen extends ModularGuiScreen {
             if (ps == WardLogic.LOW) return tr("sum.low", secondsLeft()).withColor(th("amber") & 0xFFFFFF);
             if (ps == WardLogic.DOWN) return tr("sum.down").withColor(th("bad") & 0xFFFFFF);
             if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
-            if (ps == WardLogic.OFF) return tr(s.get("red").getAsInt() == WardLogic.RS_NEED_SIGNAL ? "sum.off" : "sum.off2").withColor(th("bad") & 0xFFFFFF);
+            if (ps == WardLogic.OFF) return tr(switch (redMode()) {
+                case WITH_SIGNAL -> "sum.off";
+                case WITHOUT_SIGNAL -> "sum.off2";
+                default -> "sum.off3";
+            }).withColor(th("bad") & 0xFFFFFF);
             if (s.get("refused").getAsInt() > 0) return tr("sum.cap", s.get("refused").getAsInt(), tu.serverLoadedCap()).withColor(th("amber") & 0xFFFFFF);
             return tr("sum.run", warded.size(), budget(), blockedNow()).withColor(th("good") & 0xFFFFFF);
         }
@@ -1997,9 +2006,9 @@ final class WardScreen extends ModularGuiScreen {
 
         private void cycleRed(int d) {
             if (!editable()) return;
-            int v = Math.floorMod(s.get("red").getAsInt() + d, 3);
+            int v = RedstoneControl.STANDARD.step(s.get("red").getAsInt(), d);
             s.addProperty("red", v);
-            say(v == 1 ? "bad" : "good", "msg.red", str("red." + v + ".short"));
+            say(RedstoneButton.said(redMode()));
             JsonObject m = new JsonObject();
             m.addProperty("d", d);
             send("red", m);

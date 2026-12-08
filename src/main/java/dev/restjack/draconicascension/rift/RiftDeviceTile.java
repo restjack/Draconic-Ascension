@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -248,7 +249,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
     public boolean onSource() { return onSource; }
     public long flowBelow() { return flowBelow; }
 
-    public void setRedstone(int v) { redstone = Math.floorMod(v, 3); changed(); }
+    public void setRedstone(int v) { redstone = RedstoneControl.STANDARD.load(v); changed(); }
     public void setCmpMode(int v) { cmpMode = Math.floorMod(v, 3); changed(); }
     public void setLowPct(int v) { lowPct = RiftLogic.clamp(v, 0, 100); changed(); }
     public void setSound(boolean v) { sound = v; changed(); }
@@ -274,7 +275,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
     }
 
     public void applySettings(CompoundTag t) {
-        redstone = RiftLogic.clamp(t.getIntOr("red", redstone), 0, 2);
+        redstone = RedstoneControl.STANDARD.load(t.getIntOr("red", redstone));
         cmpMode = RiftLogic.clamp(t.getIntOr("cmp", cmpMode), 0, 2);
         lowPct = RiftLogic.clamp(t.getIntOr("low", lowPct), 0, 100);
         sound = t.getBooleanOr("snd", sound);
@@ -350,7 +351,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         UUID old = channel;
         if (!s.isEmpty()) {
             channel = RiftChannel.uuid(s.getStringOr("ch", ""));
-            redstone = RiftLogic.clamp(s.getIntOr("red", redstone), 0, 2);
+            redstone = RedstoneControl.STANDARD.load(s.getIntOr("red", redstone));
             cmpMode = RiftLogic.clamp(s.getIntOr("cmp", cmpMode), 0, 2);
             lowPct = RiftLogic.clamp(s.getIntOr("low", lowPct), 0, 100);
             sound = s.getBooleanOr("snd", sound);

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fieldcrystal;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.api.power.IOPStorage;
 import com.brandon3055.brandonscore.lib.Vec3D;
@@ -512,7 +513,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
             }
             case "mode" -> listMode = FieldLogic.clamp(msg.get("v").getAsInt(), 0, 2);
             case "def" -> defaultMax = FieldLogic.clamp(msg.get("v").getAsInt(), 0, FieldLogic.perMachineMax(tier));
-            case "red" -> redstoneMode = (redstoneMode + 1) % 3;
+            case "red" -> redstoneMode = RedstoneControl.STANDARD.step(redstoneMode, msg.has("d") ? msg.get("d").getAsInt() : 1);
             case "area" -> showArea = !showArea;
             case "arcs" -> showArcs = !showArcs;
             case "oxy" -> oxygen = !oxygen && oxygenAllowed();
@@ -607,7 +608,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         }
         listMode = FieldLogic.clamp(t.getIntOr("mode", listMode), 0, 2);
         defaultMax = FieldLogic.clamp(t.getIntOr("def", defaultMax), 0, FieldLogic.perMachineMax(tier));
-        redstoneMode = FieldLogic.clamp(t.getIntOr("red", redstoneMode), 0, 2);
+        redstoneMode = RedstoneControl.STANDARD.load(t.getIntOr("red", redstoneMode));
         showArea = t.getBooleanOr("area", showArea);
         showArcs = t.getBooleanOr("arcs", showArcs);
         oxygen = t.getBooleanOr("oxy", oxygen);
@@ -662,7 +663,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         }
         listMode = FieldLogic.clamp(tag.getIntOr("fc_mode", listMode), 0, 2);
         defaultMax = FieldLogic.clamp(tag.getIntOr("fc_def", defaultMax), 0, FieldLogic.perMachineMax(tier));
-        redstoneMode = FieldLogic.clamp(tag.getIntOr("fc_red", redstoneMode), 0, 2);
+        redstoneMode = RedstoneControl.STANDARD.load(tag.getIntOr("fc_red", redstoneMode));
         showArea = tag.getBooleanOr("fc_area", showArea);
         showArcs = tag.getBooleanOr("fc_arcs", showArcs);
         if (tag.contains("fc_ticked")) {

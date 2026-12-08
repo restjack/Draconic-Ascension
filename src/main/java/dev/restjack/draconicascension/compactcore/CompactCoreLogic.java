@@ -6,7 +6,8 @@ public final class CompactCoreLogic {
 
     /** Per side: takes power in (default), pushes power out, or does nothing. */
     public static final int SIDE_IN = 0, SIDE_OUT = 1, SIDE_OFF = 2;
-    public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2;
+    /** Saved redstone ints (#98: {@code RedstoneControl.STANDARD}; Always off is the new 3). */
+    public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_ALWAYS_OFF = 3;
 
     public static int clamp(int v, int min, int max) {
         return Math.max(min, Math.min(max, v));
@@ -18,11 +19,7 @@ public final class CompactCoreLogic {
 
     /** Output sides only push while redstone allows it; input always works. */
     public static boolean outputAllowed(int rsMode, boolean signal) {
-        return switch (rsMode) {
-            case RS_HIGH -> signal;
-            case RS_LOW -> !signal;
-            default -> true;
-        };
+        return dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.runs(rsMode, signal);
     }
 
     /** What may still go out this tick: the rate cap minus what already left, never more than is stored. */

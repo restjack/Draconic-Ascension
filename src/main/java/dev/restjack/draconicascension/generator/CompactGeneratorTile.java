@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.generator;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import codechicken.lib.data.MCDataInput;
 import com.brandon3055.brandonscore.api.power.OPStorage;
@@ -450,8 +451,8 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         opStorage.setCapacity(Math.max(tuning().buffer()[tier], e));
         opStorage.modifyEnergyStored(e - opStorage.getOPStored());
         mode.set((byte) clamp(t.getByteOr("mode", (byte) NORMAL), 0, 4));
-        int rs = t.getIntOr("rs", -1);
-        if (rs >= 0 && rs < RSMode.values().length) setRSMode(RSMode.values()[rs]);
+        // Brandon's Core's RSMode index is the shared redstone code (#98): 0 always on, 1 with, 2 without, 3 always off
+        if (t.contains("rs")) setRSMode(RSMode.values()[RedstoneControl.STANDARD.load(t.getIntOr("rs", 0))]);
         if (burnsFluid(tier)) {
             Identifier id = Identifier.tryParse(t.getStringOr("fluid", ""));
             Fluid f = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getValue(id);

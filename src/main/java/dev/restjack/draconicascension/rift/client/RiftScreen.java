@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.rift.client;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
@@ -635,8 +637,8 @@ final class RiftScreen extends ModularGuiScreen {
                     () -> List.of(tr("overflow"), onOff(b("over")), tr(ChatFormatting.GRAY, "overflow.info1"), tr(ChatFormatting.GRAY, "overflow.info2")));
 
             label(page, 150, 104, 157, () -> tr("controls"), () -> Palette.BG.text(), 0);
-            cycle(page, 150, 116, () -> "ward_crystal/red_" + i("red"), () -> cycleRed(1), () -> cycleRed(-1),
-                    () -> withHints(List.of(tr("red"), tr(ChatFormatting.YELLOW, "red." + i("red")), tr(ChatFormatting.GRAY, "red.signal", onOff(b("sig")).getString())), KeyHints.cycle()));
+            cycle(page, 150, 116, () -> redMode().sprite(), () -> cycleRed(1), () -> cycleRed(-1),
+                    () -> RedstoneButton.tooltip(redMode(), tr("red.signal", onOff(b("sig")).getString())));
             cycle(page, 168, 116, () -> i("cmp") == 0 ? "cmp_buffer" : "cmp_flow", () -> cycleCmp(), () -> cycleCmp(),
                     () -> List.of(tr("cmp"), tr(ChatFormatting.YELLOW, "cmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "cmp.info")));
             cycle(page, 186, 116, () -> WR_ICON[i("wr")], () -> cycleWr(1), () -> cycleWr(-1),
@@ -723,11 +725,16 @@ final class RiftScreen extends ModularGuiScreen {
             send(key);
         }
 
+        /** Redstone control (#98): the shared modes and words. */
+        private RedstoneControl.Mode redMode() {
+            return RedstoneControl.STANDARD.mode(i("red"));
+        }
+
         private void cycleRed(int d) {
             if (!editable()) return;
-            int v = Math.floorMod(i("red") + d, 3);
+            int v = RedstoneControl.STANDARD.step(i("red"), d);
             s.addProperty("red", v);
-            say("good", "msg.red", str("red." + v));
+            say(RedstoneButton.said(redMode()));
             JsonObject o = new JsonObject();
             o.addProperty("d", d);
             send("red", o);
@@ -1546,8 +1553,7 @@ final class RiftScreen extends ModularGuiScreen {
         private void buildDevice(GuiElement<?> root) {
             GuiElement<?> page = page(root, DEVICE);
             label(page, 24, 36, 150, () -> tr("kind." + RiftLogic.KIND_NAMES[Math.max(1, kind())]), () -> Palette.BG.text(), 0);
-            cycle(page, 24, 48, () -> "ward_crystal/red_" + i("red"), () -> cycleRed(1), () -> cycleRed(-1),
-                    () -> withHints(List.of(tr("red"), tr(ChatFormatting.YELLOW, "red." + i("red"))), KeyHints.cycle()));
+            cycle(page, 24, 48, () -> redMode().sprite(), () -> cycleRed(1), () -> cycleRed(-1), () -> RedstoneButton.tooltip(redMode()));
             cycle(page, 42, 48, () -> i("cmp") == 1 ? "meter_flow" : i("cmp") == 2 ? "meter_count" : "meter_stored", this::cycleCmp, this::cycleCmp,
                     () -> List.of(tr("mcmp"), tr(ChatFormatting.YELLOW, "mcmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "mcmp.info")))
                     .setEnabled(() -> kind() == RiftLogic.KIND_METER);

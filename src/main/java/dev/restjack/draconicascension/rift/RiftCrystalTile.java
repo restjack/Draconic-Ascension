@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.api.power.IOPStorage;
@@ -771,7 +772,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     public void setRateLimit(long v) { rateLimit = RiftLogic.clamp(v, 0, tu().rate(tier())); resize(); changed(); }
     public void setPriority(int v) { priority = RiftLogic.clamp(v, -99, 99); changed(); }
     public void setOverflow(boolean v) { overflow = v; changed(); }
-    public void setRedstone(int v) { redstone = Math.floorMod(v, 3); changed(); }
+    public void setRedstone(int v) { redstone = RedstoneControl.STANDARD.load(v); changed(); }
     public void setCmpMode(int v) { cmpMode = Math.floorMod(v, 2); changed(); }
     public void setWireless(int v) { wireless = Math.floorMod(v, 3); changed(); wirelessChanged(); }
     public void setLoadChunk(boolean v) { loadChunk = v; changed(); }
@@ -823,7 +824,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         rateLimit = RiftLogic.clamp(t.getLongOr("rate", 0), 0, tu().rate(tier()));
         priority = RiftLogic.clamp(t.getIntOr("prio", 0), -99, 99);
         overflow = t.getBooleanOr("over", false);
-        redstone = RiftLogic.clamp(t.getIntOr("red", 0), 0, 2);
+        redstone = RedstoneControl.STANDARD.load(t.getIntOr("red", 0));
         cmpMode = RiftLogic.clamp(t.getIntOr("cmp", 0), 0, 1);
         wireless = RiftLogic.clamp(t.getIntOr("wr", 0), 0, 2);
         loadChunk = t.getBooleanOr("load", false);
@@ -1007,7 +1008,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         rateLimit = Math.max(0, t.getLongOr("rate", 0));
         priority = t.getIntOr("prio", 0);
         overflow = t.getBooleanOr("over", false);
-        redstone = RiftLogic.clamp(t.getIntOr("red", 0), 0, 2);
+        redstone = RedstoneControl.STANDARD.load(t.getIntOr("red", 0));
         cmpMode = RiftLogic.clamp(t.getIntOr("cmp", 0), 0, 1);
         wireless = RiftLogic.clamp(t.getIntOr("wr", 0), 0, 2);
         loadChunk = t.getBooleanOr("load", false);

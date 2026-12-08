@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.compat;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.generator.CompactGeneratorBlock;
@@ -44,6 +46,7 @@ final class DAJadeGenerator {
             t.putLong("m", g.opStorage.getMaxOPStored());
             t.putLong("r", g.rate.get());
             t.putInt("mode", g.modeIndex());
+            t.putInt("rs", g.getRSMode().index);
             t.putLong("left", GeneratorLogic.secondsLeft(g.tuning(), g.tier(), g.modeIndex(), g.fuelOnHand()));
             if (GeneratorLogic.burnsFluid(g.tier())) {
                 t.putString("fluid", g.tankFluid() == Fluids.EMPTY ? "" : BuiltInRegistries.FLUID.getKey(g.tankFluid()).toString());
@@ -70,6 +73,8 @@ final class DAJadeGenerator {
             tooltip.add(Component.translatable("jade.draconicascension.compact_generator.rate", NumberFormat.shortNum(t.getLongOr("r", 0)),
                     Component.translatable("screen.draconicascension.compact_generator.mode." + GeneratorLogic.MODE_KEYS[mode])).withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("jade.draconicascension.compact_generator.fuel", GeneratorLogic.duration(t.getLongOr("left", 0))).withStyle(ChatFormatting.GRAY));
+            Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
+            if (rs != null) tooltip.add(rs);
             if (t.contains("mb")) {
                 Identifier id = Identifier.tryParse(t.getStringOr("fluid", ""));
                 var f = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getValue(id);

@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.compat;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.grinder.GrinderLogic;
@@ -42,6 +44,7 @@ final class DAJadeGrinder {
             t.putLong("e", g.opStorage.getOPStored());
             t.putLong("m", g.opStorage.getMaxOPStored());
             t.putInt("st", g.status.get());
+            t.putInt("rs", g.getRSMode().index);
             t.putInt("zone", GrinderLogic.zoneWidth(g.size.get()));
             t.putInt("loot", GrinderLogic.looting(g.looting(), g.weaponLooting()));
             t.putInt("xp", g.xp());
@@ -65,6 +68,8 @@ final class DAJadeGrinder {
             tooltip.add(Component.literal(NumberFormat.full(e) + " / " + NumberFormat.full(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
             int st = GrinderLogic.clamp(t.getIntOr("st", 0), 0, STATE_KEYS.length - 1);
             tooltip.add(Component.translatable("screen.draconicascension.mob_grinder.state." + STATE_KEYS[st]).withStyle(ChatFormatting.GRAY));
+            Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
+            if (rs != null) tooltip.add(rs);
             int z = t.getIntOr("zone", 1);
             tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.zone", z + "x" + z + "x" + z,
                     GrinderLogic.roman(t.getIntOr("loot", 0))).withStyle(ChatFormatting.GRAY));

@@ -27,7 +27,8 @@ public final class WardLogic {
     public static final int PRESET_MASK = HOSTILE | PASSIVE | SPAWNERS | TP_LEAVE | TP_ENTER | TP_PLAYER | GRIEF_PICK | GRIEF_BLAST;
 
     public static final int LIST_OFF = 0, LIST_DENY = 1, LIST_ALLOW = 2;
-    public static final int RS_IGNORE = 0, RS_NEED_SIGNAL = 1, RS_NEED_NO_SIGNAL = 2;
+    /** Saved redstone ints (#98: {@code RedstoneControl.STANDARD}; Always off is the new 3). */
+    public static final int RS_IGNORE = 0, RS_NEED_SIGNAL = 1, RS_NEED_NO_SIGNAL = 2, RS_ALWAYS_OFF = 3;
     public static final int SHARE_PRIVATE = 0, SHARE_TEAM_EDIT = 1, SHARE_TEAM_VIEW = 2;
     public static final int PRESET_BASE = 0, PRESET_FARM = 1, PRESET_PEACEFUL = 2;
 
@@ -274,11 +275,7 @@ public final class WardLogic {
     }
 
     public static boolean redstoneAllows(int mode, boolean signal) {
-        return switch (mode) {
-            case RS_NEED_SIGNAL -> signal;
-            case RS_NEED_NO_SIGNAL -> !signal;
-            default -> true;
-        };
+        return dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.runs(mode, signal);
     }
 
     // ---------------------------------------------------------------------------------------------- filters

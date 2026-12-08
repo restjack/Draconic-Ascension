@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.compactcore;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import com.brandon3055.brandonscore.api.power.IOInfo;
 import com.brandon3055.brandonscore.api.power.IOPStorage;
 import com.brandon3055.brandonscore.api.power.IOTrackerSelfTimed;
@@ -300,7 +301,7 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
                 int v = CompactCoreLogic.clamp(msg.get("v").getAsInt(), 0, 2);
                 java.util.Arrays.fill(sides, v);
             }
-            case "red" -> redstone = Math.floorMod(redstone + (msg.get("d").getAsInt() < 0 ? -1 : 1), 3);
+            case "red" -> redstone = RedstoneControl.STANDARD.step(redstone, msg.get("d").getAsInt() < 0 ? -1 : 1);
             case "store" -> setRift(!storage, channel, player);
             case "chan" -> {
                 String v = msg.get("v").getAsString();
@@ -356,7 +357,7 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
         energy.modifyEnergyStored(CompactCoreLogic.carry(e, energy.getMaxOPStored()) - energy.getOPStored());
         int[] s = t.getIntArray("sides").orElse(null);
         if (s != null && s.length == 6) for (int i = 0; i < 6; i++) sides[i] = CompactCoreLogic.clamp(s[i], 0, 2);
-        redstone = CompactCoreLogic.clamp(t.getIntOr("red", redstone), 0, 2);
+        redstone = RedstoneControl.STANDARD.load(t.getIntOr("red", redstone));
         UUID old = riftChannel();
         storage = t.getBooleanOr("store", storage);
         UUID c = RiftChannel.uuid(t.getStringOr("chan", ""));

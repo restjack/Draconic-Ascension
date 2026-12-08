@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.compat;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.fusion.FusionConductor;
@@ -70,6 +72,7 @@ public class DAJade implements IWailaPlugin {
             tag.putBoolean("power", c.powerInjectors.get());
             tag.putString("owner", c.ownerName.get());
             tag.putLong("crafts", c.crafts.get());
+            tag.putInt("rs", c.redstoneMode.get());
             var lock = c.lockedRecipe();
             if (lock != null) tag.putString("lock", BuiltInRegistries.ITEM.getKey(lock.value().getResultItem(c.getLevel().registryAccess()).getItem()).toString());
             data.put(KEY, tag);
@@ -94,6 +97,8 @@ public class DAJade implements IWailaPlugin {
             int tier = f.getIntOr("tier", 0);
             tooltip.add(Component.literal("Speed " + TileFusionConductor.speed(tier) + "x, energy " + TileFusionConductor.trim(TileFusionConductor.energyFactor(tier)) + "x"
                     + (f.getBooleanOr("power", true) ? "" : " (power injectors off)")).withStyle(ChatFormatting.DARK_PURPLE));
+            Component rs = RedstoneButton.jadeLine(RedstoneControl.CONDUCTOR.mode(f.getIntOr("rs", 0)));
+            if (rs != null) tooltip.add(rs);
             if (f.contains("lock")) tooltip.add(Component.literal("Locked: ").append(BuiltInRegistries.ITEM.getValue(
                     Identifier.parse(f.getStringOr("lock", "minecraft:air"))).getDefaultInstance().getHoverName()).withStyle(ChatFormatting.LIGHT_PURPLE));
             if (accessor.showDetails()) {

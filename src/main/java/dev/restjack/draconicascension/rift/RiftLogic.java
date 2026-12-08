@@ -46,8 +46,8 @@ public final class RiftLogic {
     /** Channel balancing (#28). */
     public static final int BAL_PRIORITY = 0, BAL_RR = 1, BAL_EVEN = 2, BAL_LOWEST = 3;
     public static final String[] BAL_NAMES = {"priority", "rr", "even", "lowest"};
-    /** Redstone control (#40): ignore, run only with a signal, run only without one. */
-    public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2;
+    /** Redstone control (#40, #98: {@code RedstoneControl.STANDARD}): saved ints, Always off is the new 3. */
+    public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_ALWAYS_OFF = 3;
     /** Wireless redstone (#60). */
     public static final int WR_OFF = 0, WR_SEND = 1, WR_RECV = 2;
     /** Comparator mode (#58). */
@@ -571,11 +571,7 @@ public final class RiftLogic {
     }
 
     public static boolean redstoneAllows(int mode, boolean signal) {
-        return switch (mode) {
-            case RS_HIGH -> signal;
-            case RS_LOW -> !signal;
-            default -> true;
-        };
+        return dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.runs(mode, signal);
     }
 
     /** 0..15 from a fill fraction; never 0 while anything is stored. */

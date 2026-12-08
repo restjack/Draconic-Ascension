@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fusion;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import com.brandon3055.draconicevolution.blocks.tileentity.*; // was in this fork package before the split
 
 import com.brandon3055.brandonscore.api.power.OPStorage;
@@ -86,7 +87,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     // Settings change only through packet 4 (owner check), never CLIENT_CONTROL (that path has no player to check).
     public final ManagedBool autoCraft = register(new ManagedBool("auto_craft", true, DataFlags.SAVE_BOTH_SYNC_TILE));
     public final ManagedBool pushOutput = register(new ManagedBool("push_output", DataFlags.SAVE_BOTH_SYNC_TILE));
-    /** 0 ignore, 1 run while powered, 2 run while unpowered, 3 one craft per pulse. */
+    /** Redstone control (#98, {@code RedstoneControl.CONDUCTOR}): 0 always on, 1 with signal, 2 without signal, 3 pulse, 4 always off. */
     public final ManagedByte redstoneMode = register(new ManagedByte("redstone_mode", DataFlags.SAVE_BOTH_SYNC_TILE));
     // Stage 3: owner lock + stats + computer start.
     public final ManagedUUID owner = register(new ManagedUUID("owner", (java.util.UUID) null, DataFlags.SAVE_NBT_SYNC_TILE));
@@ -99,7 +100,8 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     private final ManagedInt pulses = register(new ManagedInt("pulses", DataFlags.SAVE_NBT));
     /** True from a craft this conductor started until it is collected. */
     private final ManagedBool running = register(new ManagedBool("running", DataFlags.SAVE_NBT));
-    public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_PULSE = 3;
+    /** Saved ints never change meaning: 3 stays Pulse, Always off is the new 4 (#98). */
+    public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_PULSE = 3, RS_ALWAYS_OFF = 4;
 
     public final ManagedItemHandler itemHandler = new ManagedItemHandler(this, INPUT + OUTPUT + 1);
     /** Pipes, hoppers, AE2: insert into input only, extract from output only. */
@@ -247,12 +249,18 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         if (!autoCraft.get()) return Component.translatable("fusion_conductor.draconicevolution.paused").withStyle(ChatFormatting.GRAY);
         if (batch.get() > 0 && batchLeft.get() <= 0) return Component.translatable("fusion_conductor.draconicevolution.batch_done", batch.get()).withStyle(ChatFormatting.GREEN);
         boolean powered = rsPowered.get();
-        return switch (redstoneMode.get()) {
-            case RS_HIGH -> powered ? null : Component.translatable("fusion_conductor.draconicevolution.rs_wait_high").withStyle(ChatFormatting.GRAY);
-            case RS_LOW -> powered ? Component.translatable("fusion_conductor.draconicevolution.rs_wait_low").withStyle(ChatFormatting.GRAY) : null;
-            case RS_PULSE -> pulses.get() > 0 ? null : Component.translatable("fusion_conductor.draconicevolution.rs_wait_pulse").withStyle(ChatFormatting.GRAY);
-            default -> null;
+        return switch (rsMode()) {
+            case WITH_SIGNAL -> powered ? null : Component.translatable("fusion_conductor.draconicevolution.rs_wait_high").withStyle(ChatFormatting.GRAY);
+            case WITHOUT_SIGNAL -> powered ? Component.translatable("fusion_conductor.draconicevolution.rs_wait_low").withStyle(ChatFormatting.GRAY) : null;
+            case PULSE -> pulses.get() > 0 ? null : Component.translatable("fusion_conductor.draconicevolution.rs_wait_pulse").withStyle(ChatFormatting.GRAY);
+            case ALWAYS_OFF -> Component.translatable("fusion_conductor.draconicevolution.rs_wait_off").withStyle(ChatFormatting.GRAY);
+            case ALWAYS_ON -> null;
         };
+    }
+
+    /** The redstone mode (#98); a broken saved value reads as Always on. */
+    public RedstoneControl.Mode rsMode() {
+        return RedstoneControl.CONDUCTOR.mode(redstoneMode.get());
     }
 
     @Override
@@ -261,7 +269,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         if (level == null || level.isClientSide()) return;
         backoff = 0;
         boolean now = level.hasNeighborSignal(worldPosition);
-        if (now && !rsPowered.get() && redstoneMode.get() == RS_PULSE) pulses.set(Math.min(64, pulses.get() + 1));
+        if (now && !rsPowered.get() && rsMode() == RedstoneControl.Mode.PULSE) pulses.set(Math.min(64, pulses.get() + 1));
         rsPowered.set(now);
     }
 
@@ -489,7 +497,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         if (core.isCrafting()) {
             running.set(true);
             if (oneShot.get() > 0) oneShot.subtract(1);
-            else if (redstoneMode.get() == RS_PULSE && pulses.get() > 0) pulses.subtract(1);
+            else if (rsMode() == RedstoneControl.Mode.PULSE && pulses.get() > 0) pulses.subtract(1);
         } else {
             // Next collect puts everything back; wait a bit so we don't load/unload every half second.
             cooldown = 100;
@@ -586,7 +594,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
                     case SET_POWER -> powerInjectors.set(v != 0);
                     case SET_AUTO -> autoCraft.set(v != 0);
                     case SET_PUSH -> pushOutput.set(v != 0);
-                    case SET_RS -> redstoneMode.set((byte) Math.floorMod(v, 4));
+                    case SET_RS -> redstoneMode.set((byte) RedstoneControl.CONDUCTOR.load(v));
                 }
             }
             case 1 -> { // set recipe lock ("" = clear)
