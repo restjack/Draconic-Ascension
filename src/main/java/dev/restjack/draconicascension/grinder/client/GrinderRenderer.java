@@ -1,9 +1,5 @@
 package dev.restjack.draconicascension.grinder.client;
 
-import codechicken.lib.render.RenderUtils;
-import codechicken.lib.render.buffer.TransformingVertexConsumer;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Rotation;
 import codechicken.lib.vec.Transformation;
 import codechicken.lib.vec.TransformationList;
@@ -12,6 +8,7 @@ import codechicken.lib.vec.Vector3;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.ui.BoxOutline;
 import dev.restjack.draconicascension.grinder.GrinderLogic;
 import dev.restjack.draconicascension.grinder.MobGrinderBlock;
 import dev.restjack.draconicascension.grinder.MobGrinderTile;
@@ -32,13 +29,11 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The moving parts of the Mob Grinder: two swords (DA's own, built from boxes and drawn with
- * {@code textures/block/grinder/sword_<tier>.png}) that fly out to each target, and the kill zone outline while
- * "Show area" is on.
+ * {@code textures/block/grinder/sword_<tier>.png}) that fly out to each target, and the kill zone outline: the shared
+ * box outline (#109, #126) while the screen is open or "Show area" is on.
  */
 public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, GrinderRenderer.State> {
     private static final RenderType[] SWORD = new RenderType[GrinderLogic.TIERS];
-    private static final RenderType LINES = RenderTypes.linesTranslucent();
-    private static final RenderType FILL = RenderTypes.debugQuads();
 
     static {
         for (int t = 0; t < SWORD.length; t++)
@@ -93,10 +88,7 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
         state.animA = Math.min(tile.animA + partialTicks * tile.animSpeed(), 1);
         state.animB = Math.min(tile.animB + partialTicks * tile.animSpeed(), 1);
         state.area = null;
-        if (tile.areaShown > 0.51F) {
-            var p = tile.getBlockPos();
-            state.area = tile.zone().move(-p.getX(), -p.getY(), -p.getZ()).deflate(0.01).deflate(Math.max(0, tile.size.get() - tile.areaShown));
-        }
+        if (BoxOutline.shown(tile.getBlockPos(), tile.showArea.get())) state.area = BoxOutline.local(tile.box());
     }
 
     private static Vector3 aim(Entity e, float partialTicks) {
@@ -112,17 +104,7 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
         Vector3 a = state.targetA == null ? null : state.targetA.copy(), b = state.targetB == null ? null : state.targetB.copy();
         double animA = state.animA, animB = state.animB;
         collector.submitCustomGeometry(poseStack, sword(state.tier), (pose, vertices) -> swords(pose, vertices, light, facing, centre, a, animA, b, animB));
-        AABB box = state.area;
-        if (box != null) {
-            collector.submitCustomGeometry(poseStack, LINES, (pose, vertices) ->
-                    net.minecraft.world.phys.shapes.Shapes.create(box).forAllEdges((x1, y1, z1, x2, y2, z2) -> {
-                        org.joml.Vector3f n = new org.joml.Vector3f((float) (x2 - x1), (float) (y2 - y1), (float) (z2 - z1)).normalize();
-                        vertices.addVertex(pose, (float) x1, (float) y1, (float) z1).setColor(0F, 0F, 0F, 1F).setNormal(pose, n.x, n.y, n.z).setLineWidth(4F);
-                        vertices.addVertex(pose, (float) x2, (float) y2, (float) z2).setColor(0F, 0F, 0F, 1F).setNormal(pose, n.x, n.y, n.z).setLineWidth(4F);
-                    }));
-            collector.submitCustomGeometry(poseStack, FILL, (pose, vertices) ->
-                    RenderUtils.bufferCuboidSolid(new TransformingVertexConsumer(vertices, new Matrix4(pose)), new Cuboid6(box), 1F, 0.3F, 0.1F, 0.18F));
-        }
+        if (state.area != null) BoxOutline.submit(poseStack, collector, state.area, state.tier + 1); // tier look: 1 Wyvern .. 3 Chaotic
     }
 
     /** Both swords (also drawn by the shape export, {@link GrinderShapes}); a and b are their targets, null = resting. */
@@ -188,6 +170,7 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
 
     @Override
     public AABB getRenderBoundingBox(MobGrinderTile tile) {
-        return BlockEntityRenderer.super.getRenderBoundingBox(tile).inflate(2 * tile.maxSize() + 2);
+        AABB own = BlockEntityRenderer.super.getRenderBoundingBox(tile);
+        return BoxOutline.shown(tile.getBlockPos(), tile.showArea.get()) ? own.minmax(BoxOutline.world(tile.getBlockPos(), tile.box())) : own;
     }
 }

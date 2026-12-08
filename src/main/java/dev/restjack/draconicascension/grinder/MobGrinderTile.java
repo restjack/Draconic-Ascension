@@ -1,5 +1,9 @@
 package dev.restjack.draconicascension.grinder;
 
+import dev.restjack.draconicascension.gadget.CrystalPort;
+import dev.restjack.draconicascension.rift.api.RiftApi;
+import dev.restjack.draconicascension.ui.BoxPicker;
+import dev.restjack.draconicascension.ui.ChannelRows;
 import dev.restjack.draconicascension.ui.XpMath;
 import dev.restjack.draconicascension.ui.XpTanks;
 import dev.restjack.draconicascension.ui.RedstoneControl;
@@ -13,6 +17,7 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedInt;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedLong;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedString;
 import com.brandon3055.brandonscore.lib.entityfilter.EntityFilter;
 import com.brandon3055.brandonscore.lib.entityfilter.FilterType;
 import com.brandon3055.brandonscore.utils.EnergyUtils;
@@ -79,16 +84,26 @@ import java.util.UUID;
  * <p>
  * Kills are made by a fake player holding a copy of the weapon (or a stick when the slot is empty) with Looting raised
  * to the tier's level; the real weapon then loses one point of durability per hit (never breaking, as DE's).
+ * <p>
+ * #126: power from cables, the Battery slot (a capacitor drained into the grinder), Crystal Binder links
+ * ({@link CrystalPort}, as the Rift Magnet and Portal Pedestal) and a Rift channel. The zone is the shared box
+ * ({@link BoxPicker}, front-of-face anchor); drops go into touching inventories on the sides switched on (all by
+ * default).
  */
-public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, dev.restjack.draconicascension.team.Owned {
-    public static final int CHARGE_SLOT = 0, WEAPON_SLOT = 1;
+public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, dev.restjack.draconicascension.team.Owned,
+        com.brandon3055.draconicevolution.api.energy.ICrystalLink {
+    /** Slot 0 is the Battery slot (#126: a capacitor here is drained to power the grinder; the id name stays). */
+    public static final int CHARGE_SLOT = 0, BATTERY_SLOT = CHARGE_SLOT, WEAPON_SLOT = 1;
     /**
      * Packet ids: 0 = entity filter (both ways), 1 = XP take / store (to server) and the sword throw (to clients),
-     * 2 = a setting (to server; audit L4, checked against the owner like the other two).
+     * 2 = a setting (to server; audit L4, checked against the owner like the other two), 3 = a zone change (to server:
+     * op, axis, delta), 4 = the Rift channel (to server: the channel id, "" for none; to the screen: the channel rows).
      */
-    public static final int PKT_FILTER = 0, PKT_XP = 1, PKT_SETTING = 2;
-    /** Setting packet ops: zone size (+ a byte), and three toggles. */
-    public static final int SET_SIZE = 0, SET_SHOW_AREA = 1, SET_ITEMS = 2, SET_XP = 3;
+    public static final int PKT_FILTER = 0, PKT_XP = 1, PKT_SETTING = 2, PKT_BOX = 3, PKT_CHANNEL = 4;
+    /** Setting packet ops: zone size (+ a byte, the old cube; kept for old clients), three toggles, a drop side, zone reset. */
+    public static final int SET_SIZE = 0, SET_SHOW_AREA = 1, SET_ITEMS = 2, SET_XP = 3, SET_SIDE = 4, SET_BOX_RESET = 5;
+    /** Zone packet ops (#109's "rad" / "off"). */
+    public static final int BOX_RAD = 0, BOX_OFF = 1;
     /** XP packet ops: the shared ones (#125). */
     public static final int XP_TAKE = XpMath.TAKE, XP_STORE = XpMath.STORE;
 
@@ -103,7 +118,25 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
 
     public final ManagedBool active = register(new ManagedBool("active", false, DataFlags.SAVE_NBT_SYNC_TILE));
     // audit L4: no CLIENT_CONTROL; the screen asks with PKT_SETTING and the server checks the owner
+    /** The zone size before #126 (a cube); only read once to make the box of an old grinder ({@link #boxSet}). */
     public final ManagedByte size = register(new ManagedByte("size", 1, DataFlags.SAVE_NBT_SYNC_TILE));
+    /** The zone (#126): radius and offset per axis (X, Y, Z), in front of the face. */
+    private final ManagedInt[] boxRad = {
+            register(new ManagedInt("box_rx", 0, DataFlags.SAVE_NBT_SYNC_TILE)),
+            register(new ManagedInt("box_ry", 0, DataFlags.SAVE_NBT_SYNC_TILE)),
+            register(new ManagedInt("box_rz", 0, DataFlags.SAVE_NBT_SYNC_TILE))};
+    private final ManagedInt[] boxOff = {
+            register(new ManagedInt("box_ox", 0, DataFlags.SAVE_NBT_SYNC_TILE)),
+            register(new ManagedInt("box_oy", 0, DataFlags.SAVE_NBT_SYNC_TILE)),
+            register(new ManagedInt("box_oz", 0, DataFlags.SAVE_NBT_SYNC_TILE))};
+    /** False until the box is set: an old grinder (or one fresh from DE's) then gets its box from {@link #size}. */
+    public final ManagedBool boxSet = register(new ManagedBool("box_set", false, DataFlags.SAVE_NBT));
+    /** Drop sides (#126): bit per world side (0 down .. 5 east); a missing key (old saves) loads as all on. */
+    public final ManagedByte dropSides = register(new ManagedByte("drop_sides", (byte) GrinderLogic.ALL_SIDES, DataFlags.SAVE_NBT_SYNC_CONTAINER));
+    /** The Rift channel's id and name, and the Crystal Binder link count, for the screen (server copies them each tick). */
+    public final ManagedString channelShown = register(new ManagedString("chan_shown", "", DataFlags.SYNC_CONTAINER));
+    public final ManagedString channelName = register(new ManagedString("chan_name", "", DataFlags.SYNC_CONTAINER));
+    public final ManagedInt linksShown = register(new ManagedInt("links_shown", 0, DataFlags.SYNC_CONTAINER));
     public final ManagedBool showArea = register(new ManagedBool("show_area", false, DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedBool collectItems = register(new ManagedBool("collect_items", true, DataFlags.SAVE_NBT_SYNC_CONTAINER));
     public final ManagedBool collectXp = register(new ManagedBool("collect_xp", true, DataFlags.SAVE_NBT_SYNC_CONTAINER));
@@ -116,12 +149,20 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
 
     private int xp;
     private final XpTank tank = new XpTank();
+    /** Crystal Binder links (#126): linked Draconic crystals fill the buffer. */
+    private final CrystalPort port;
+    /** The Rift channel that tops the buffer up (#126), or null. */
+    private @Nullable UUID channel;
+    /** Game time of the next channel draw: an empty draw waits 20 ticks (as the Rift Magnet, audit L10). */
+    private long nextDraw;
+    /** Client: the channel rows the server last sent (for the shared channel picker). */
+    public com.google.gson.JsonArray channelRows = new com.google.gson.JsonArray();
     private int coolDown;
     private int lastComparator = -1;
 
     /** Client: two swords flying at targets. */
     public Entity targetA, targetB;
-    public float animA = 1F, animB = 1F, areaShown;
+    public float animA = 1F, animB = 1F;
     private boolean flip;
 
     public MobGrinderTile(BlockPos pos, BlockState state) {
@@ -137,9 +178,12 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         automation = items.view((slot, stack) -> slot == CHARGE_SLOT && EnergyUtils.canExtractEnergy(stack),
                 (slot, stack) -> slot == CHARGE_SLOT && EnergyUtils.isEmptyOrInvalid(stack));
         installIOTracker(opStorage);
+        port = new CrystalPort(this, opStorage, 0.5);
 
         size.set(u.maxSize()[tier]);
         size.setValidator(v -> (byte) GrinderLogic.clamp(v, 1, maxSize()));
+        int[] r = GrinderLogic.radiusFromSize(u.maxSize()[tier]);
+        for (int a = 0; a < 3; a++) boxRad[a].set(r[a]);
 
         entityFilter = new EntityFilter(true, FilterType.HOSTILE, FilterType.TAMED, FilterType.ADULTS, FilterType.ENTITY_TYPE, FilterType.FILTER_GROUP, FilterType.PLAYER);
         entityFilter.setDirtyHandler(this::setChanged);
@@ -154,6 +198,15 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         setClientSidePacketHandler(PKT_XP, this::receiveThrow);
         setServerSidePacketHandler(PKT_XP, this::receiveXpRequest);
         setServerSidePacketHandler(PKT_SETTING, this::receiveSetting);
+        setServerSidePacketHandler(PKT_BOX, this::receiveBox);
+        setServerSidePacketHandler(PKT_CHANNEL, this::receiveChannel);
+        setClientSidePacketHandler(PKT_CHANNEL, data -> {
+            try {
+                channelRows = com.google.gson.JsonParser.parseString(data.readString()).getAsJsonArray();
+            } catch (RuntimeException e) {
+                channelRows = new com.google.gson.JsonArray();
+            }
+        });
     }
 
     @Override
@@ -179,10 +232,12 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         int op = data.readByte(), value = data.readByte();
         if (!mayEdit(player)) return;
         switch (op) {
-            case SET_SIZE -> size.set((byte) GrinderLogic.clamp(value, 1, maxSize()));
+            case SET_SIZE -> setBox(GrinderLogic.radiusFromSize(GrinderLogic.clamp(value, 1, maxSize())), new int[3]);
             case SET_SHOW_AREA -> showArea.invert();
             case SET_ITEMS -> collectItems.invert();
             case SET_XP -> collectXp.invert();
+            case SET_SIDE -> dropSides.set((byte) GrinderLogic.toggleSide(dropSides.get(), value));
+            case SET_BOX_RESET -> setBox(GrinderLogic.radiusFromSize(maxSize()), new int[3]);
             default -> {
                 return;
             }
@@ -192,6 +247,143 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
 
     public int tier() {
         return tier;
+    }
+
+    // ------------------------------------------------------------------ zone box (#126)
+
+    /** Client: ask for one axis of the zone to change by {@code delta} ({@link #BOX_RAD} or {@link #BOX_OFF}). */
+    public void requestBox(int op, int axis, int delta) {
+        sendPacketToServer(out -> out.writeByte(op).writeByte(axis).writeInt(delta), PKT_BOX);
+    }
+
+    private void receiveBox(MCDataInput data, ServerPlayer player) {
+        int op = data.readByte(), axis = data.readByte(), delta = data.readInt();
+        if (!mayEdit(player) || axis < 0 || axis > 2) return;
+        boxAxis(op == BOX_RAD, axis, delta);
+    }
+
+    /** Moves one axis by {@code delta} and keeps the box in the tier's limits (the screen's rule, BoxPicker.set). */
+    public void boxAxis(boolean isRadius, int axis, int delta) {
+        legacyBox();
+        int[] r = radius(), o = offset();
+        int now = (isRadius ? r : o)[axis];
+        BoxPicker.set(r, o, limits(), BoxPicker.Anchor.FRONT, face(), isRadius, axis, (int) Math.max(-1000, Math.min(1000, (long) now + delta)));
+        setBox(r, o);
+    }
+
+    /** Sets the whole box, clamped to the tier's limits. */
+    public void setBox(int[] radius, int[] offset) {
+        int[] r = radius.clone(), o = offset.clone();
+        BoxPicker.clamp(r, o, limits(), BoxPicker.Anchor.FRONT, face());
+        for (int a = 0; a < 3; a++) {
+            boxRad[a].set(r[a]);
+            boxOff[a].set(o[a]);
+        }
+        boxSet.set(true);
+        setChanged();
+    }
+
+    /** An old grinder (saved before #126) has only a size: its box is that cube, the same zone as before. */
+    private void legacyBox() {
+        if (boxSet.get() || level == null || level.isClientSide()) return;
+        int[] r = GrinderLogic.radiusFromSize(GrinderLogic.clamp(size.get(), 1, maxSize()));
+        for (int a = 0; a < 3; a++) {
+            boxRad[a].set(r[a]);
+            boxOff[a].set(0);
+        }
+        boxSet.set(true);
+    }
+
+    public int[] radius() {
+        return new int[]{boxRad[0].get(), boxRad[1].get(), boxRad[2].get()};
+    }
+
+    public int[] offset() {
+        return new int[]{boxOff[0].get(), boxOff[1].get(), boxOff[2].get()};
+    }
+
+    public BoxPicker.Limits limits() {
+        return GrinderLogic.limits(maxSize());
+    }
+
+    /** The face the zone sits in front of. */
+    public BoxPicker.Face face() {
+        Direction f = facing();
+        return BoxPicker.Face.of(f.getStepX(), f.getStepY(), f.getStepZ());
+    }
+
+    public Direction facing() {
+        BlockState s = getBlockState();
+        return s.hasProperty(MobGrinderBlock.FACING) ? s.getValue(MobGrinderBlock.FACING) : Direction.NORTH;
+    }
+
+    /** The zone relative to the grinder, inclusive: {minX, minY, minZ, maxX, maxY, maxZ}. */
+    public int[] box() {
+        return BoxPicker.box(radius(), offset(), BoxPicker.Anchor.FRONT, face());
+    }
+
+    // ------------------------------------------------------------------ power sources (#126)
+
+    public @Nullable UUID channel() {
+        return channel;
+    }
+
+    /** Client: pick a Rift channel ("" = none). */
+    public void requestChannel(String id) {
+        sendPacketToServer(out -> out.writeString(id), PKT_CHANNEL);
+    }
+
+    private void receiveChannel(MCDataInput data, ServerPlayer player) {
+        String v = data.readString();
+        if (!mayEdit(player)) return;
+        UUID id = null;
+        if (!v.isEmpty()) {
+            try {
+                id = UUID.fromString(v);
+            } catch (IllegalArgumentException e) {
+                return;
+            }
+        }
+        setChannel(id);
+        sendChannels(player);
+    }
+
+    /**
+     * Channel by id (null = none). Refused unless the grinder's owner may draw from it (an unowned grinder was claimed
+     * by {@link #mayEdit} just before).
+     */
+    public boolean setChannel(@Nullable UUID id) {
+        if (id != null && (owner.get() == null || !RiftApi.channels().canDraw(id, owner.get()))) return false;
+        channel = id;
+        nextDraw = 0;
+        setChanged();
+        return true;
+    }
+
+    /** The channels this player could pick (ones the grinder's owner, else the player, may draw from) to their screen. */
+    private void sendChannels(ServerPlayer player) {
+        java.util.UUID drawer = owner.get() != null ? owner.get() : player.getUUID();
+        com.google.gson.JsonArray rows = new com.google.gson.JsonArray();
+        for (RiftApi.ChannelView v : RiftApi.channels().visibleTo(player))
+            if (RiftApi.channels().canDraw(v.id(), drawer)) rows.add(ChannelRows.row(v));
+        String json = rows.toString();
+        sendPacketToClient(player, out -> out.writeString(json), PKT_CHANNEL);
+    }
+
+    /** Tops the buffer up from the Rift channel, as the Rift Magnet: when below half or every 10 ticks. */
+    private void drawChannel(ServerLevel sl) {
+        if (channel == null || owner.get() == null) return;
+        long room = opStorage.getMaxOPStored() - opStorage.getOPStored(), now = sl.getGameTime();
+        if (room <= 0 || now < nextDraw || !(opStorage.getOPStored() < opStorage.getMaxOPStored() / 2 || onInterval(10))) return;
+        long want = GrinderLogic.channelWant(room, opStorage.maxReceive());
+        long got = want <= 0 ? 0 : RiftApi.channels().draw(channel, want,
+                new RiftApi.Access(owner.get(), sl.dimension(), worldPosition, RiftApi.Purpose.BLOCK, tier + 1, false), false);
+        if (got > 0) opStorage.modifyEnergyStored(Math.min(got, opStorage.getMaxOPStored() - opStorage.getOPStored()));
+        else nextDraw = now + 20;
+    }
+
+    public int links() {
+        return level != null && level.isClientSide() ? linksShown.get() : port.links().size();
     }
 
     public GrinderLogic.Tuning tuning() {
@@ -248,18 +440,20 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     @Override
     public void onPlayerOpenContainer(Player player) {
         super.onPlayerOpenContainer(player);
-        if (player instanceof ServerPlayer sp) entityFilter.syncClient(sp);
+        if (player instanceof ServerPlayer sp) {
+            entityFilter.syncClient(sp);
+            sendChannels(sp);
+        }
     }
 
     // ------------------------------------------------------------------ zone
 
     /** The kill zone in world space. */
     public AABB zone() {
-        BlockState s = getBlockState();
-        Direction facing = s.hasProperty(MobGrinderBlock.FACING) ? s.getValue(MobGrinderBlock.FACING) : Direction.NORTH;
-        int[] z = GrinderLogic.zone(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), facing.getStepX(), facing.getStepZ(),
-                GrinderLogic.clamp(size.get(), 1, maxSize()));
-        return new AABB(z[0], z[1], z[2], z[3] + 1, z[4] + 1, z[5] + 1);
+        legacyBox();
+        int[] b = box();
+        return new AABB(worldPosition.getX() + b[0], worldPosition.getY() + b[1], worldPosition.getZ() + b[2],
+                worldPosition.getX() + b[3] + 1, worldPosition.getY() + b[4] + 1, worldPosition.getZ() + b[5] + 1);
     }
 
     // ------------------------------------------------------------------ tick
@@ -277,7 +471,16 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         if (opStorage.getMaxOPStored() != u.buffer()[tier]) opStorage.setCapacity(Math.max(u.buffer()[tier], opStorage.getOPStored()));
         if (opStorage.maxReceive() != u.input()[tier]) opStorage.setMaxReceive(u.input()[tier]);
         if (size.get() > maxSize()) size.set(maxSize());
+        legacyBox();
+        int[] br = radius(), bo = offset();
+        BoxPicker.clamp(br, bo, limits(), BoxPicker.Anchor.FRONT, face());
+        if (!java.util.Arrays.equals(br, radius()) || !java.util.Arrays.equals(bo, offset())) setBox(br, bo); // a smaller tier limit after a config change
         xpShown.set(xp);
+        port.tick();
+        drawChannel(sl);
+        channelShown.set(channel == null ? "" : channel.toString());
+        channelName.set(channel == null ? "" : RiftApi.channels().view(channel).map(RiftApi.ChannelView::name).orElse("?"));
+        linksShown.set(port.links().size());
 
         int st;
         if (!GrinderConfig.enabled()) st = GrinderLogic.ST_DISABLED;
@@ -311,8 +514,6 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         else targetA = null;
         if (animB < 1) animB = Math.min(1, animB + animSpeed());
         else targetB = null;
-        float want = showArea.get() ? size.get() : 0.5F;
-        areaShown += (want - areaShown) * 0.15F;
     }
 
     /** One strike: hit up to perStrike mobs in the zone. Returns the status. */
@@ -413,7 +614,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
 
     // ------------------------------------------------------------------ loot
 
-    /** Drops into touching inventories, XP orbs into the tank (zone + 4 blocks for orbs, + 1 for items, as DE). */
+    /** Drops into touching inventories on the sides switched on, XP orbs into the tank (zone + 4 blocks for orbs, + 1 for items, as DE). */
     private void collectLoot(ServerLevel sl) {
         AABB zone = zone();
         if (collectXp.get()) {
@@ -430,6 +631,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         List<ItemEntity> drops = sl.getEntitiesOfClass(ItemEntity.class, zone.inflate(1), ItemEntity::isAlive);
         if (drops.isEmpty()) return;
         for (Direction dir : Direction.values()) {
+            if (!GrinderLogic.sideOn(dropSides.get(), dir.ordinal())) continue; // #126: sides picker
             var target = sl.getCapability(Capabilities.Item.BLOCK, worldPosition.relative(dir), dir.getOpposite());
             if (target == null) continue;
             Iterator<ItemEntity> it = drops.iterator();
@@ -557,7 +759,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         return getBlockState().getBlock().getName();
     }
 
-    /** Broken: the weapon and the charge item drop (settings, filter, energy and XP stay on the item). */
+    /** Broken: the weapon and the Battery item drop (settings, filter, energy and XP stay on the item). */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level instanceof ServerLevel) {
@@ -584,7 +786,11 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         CompoundTag t = new CompoundTag();
         t.putLong("e", opStorage.getOPStored());
         t.putInt("xp", xp);
-        t.putByte("size", (byte) size.get());
+        legacyBox();
+        t.putIntArray("rad", radius());
+        t.putIntArray("off", offset());
+        t.putInt("sides", dropSides.get() & GrinderLogic.ALL_SIDES);
+        if (channel != null) t.putString("chan", channel.toString());
         t.putBoolean("show", showArea.get());
         t.putBoolean("items", collectItems.get());
         t.putBoolean("xpon", collectXp.get());
@@ -600,6 +806,11 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         opStorage.modifyEnergyStored(e - opStorage.getOPStored());
         xp = Math.max(0, t.getIntOr("xp", 0));
         size.set(GrinderLogic.clamp(t.getByteOr("size", (byte) maxSize()), 1, 127));
+        var rad = t.getIntArray("rad").filter(a -> a.length == 3);
+        if (rad.isPresent()) setBox(rad.get(), t.getIntArray("off").filter(a -> a.length == 3).orElse(new int[3]));
+        else boxSet.set(false); // an item from before #126 (or DE's): the box comes from the size on the first tick
+        dropSides.set((byte) (t.getIntOr("sides", GrinderLogic.ALL_SIDES) & GrinderLogic.ALL_SIDES));
+        channel = parseChannel(t.getStringOr("chan", ""));
         showArea.set(t.getBooleanOr("show", false));
         collectItems.set(t.getBooleanOr("items", true));
         collectXp.set(t.getBooleanOr("xpon", true));
@@ -618,9 +829,20 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         });
     }
 
+    private static @Nullable UUID parseChannel(String c) {
+        try {
+            return c.isEmpty() ? null : UUID.fromString(c);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
     private boolean isDefault() {
+        legacyBox();
         return opStorage.getOPStored() <= 0 && xp <= 0 && entityFilter.nodeMap.isEmpty() && getRSMode() == RSMode.ALWAYS_ACTIVE
-                && collectItems.get() && collectXp.get() && size.get() == maxSize() && kills.get() == 0;
+                && collectItems.get() && collectXp.get() && java.util.Arrays.equals(radius(), GrinderLogic.radiusFromSize(maxSize()))
+                && java.util.Arrays.equals(offset(), new int[3]) && (dropSides.get() & GrinderLogic.ALL_SIDES) == GrinderLogic.ALL_SIDES
+                && channel == null && kills.get() == 0;
     }
 
     @Override
@@ -651,18 +873,22 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         t.putLong("e", opStorage.getOPStored());
         t.putInt("xp", xp);
         t.put("filter", filterTag());
+        if (channel != null) t.putString("chan", channel.toString());
         owner.save(t);
         tag.put("mg", t);
+        port.save(tag);
     }
 
     @Override
     public void readExtraNBT(CompoundTag tag) {
         super.readExtraNBT(tag);
+        port.load(tag);
         tag.getCompound("mg").ifPresent(t -> {
             long e = Math.max(0, t.getLongOr("e", 0L)); // saved since 1.9.0; older saves had none (the OP was lost)
             opStorage.setCapacity(Math.max(tuning().buffer()[tier], e));
             opStorage.modifyEnergyStored(e - opStorage.getOPStored());
             xp = Math.max(0, t.getIntOr("xp", 0));
+            channel = parseChannel(t.getStringOr("chan", ""));
             owner.load(t);
             if (level != null && level.isClientSide()) return; // the screen gets the filter through its own packets
             t.getCompound("filter").ifPresent(f -> {
@@ -671,4 +897,19 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
             });
         });
     }
+
+    // ------------------------------------------------------------------ Crystal Binder links (#126, as the Rift Magnet)
+
+    @Override public List<BlockPos> getLinks() { return port.links(); }
+    @Override public boolean binderUsed(Player player, BlockPos linkTarget, Direction sideClicked) { return port.binderUsed(player, linkTarget, sideClicked); }
+    @Override public boolean createLink(com.brandon3055.draconicevolution.api.energy.ICrystalLink otherCrystal) { return port.createLink(otherCrystal); }
+    @Override public void breakLink(BlockPos otherCrystal) { port.breakLink(otherCrystal); }
+    @Override public int balanceMode() { return 0; }
+    @Override public int maxLinks() { return CrystalPort.MAX_LINKS; }
+    @Override public int maxLinkRange() { return CrystalPort.RANGE; }
+    @Override public long getEnergyStored() { return port.stored(); }
+    @Override public long getMaxEnergyStored() { return port.capacity(); }
+    @Override public void modifyEnergyStored(long energy) { port.receive(energy); }
+    @Override public com.brandon3055.brandonscore.lib.Vec3D getBeamLinkPos(BlockPos linkTo) { return port.beamPos(); }
+    @Override public boolean renderBeamTermination() { return true; }
 }

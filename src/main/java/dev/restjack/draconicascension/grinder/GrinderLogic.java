@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.grinder;
 
+import dev.restjack.draconicascension.ui.BoxPicker;
 import dev.restjack.draconicascension.ui.StatusState;
 
 import java.util.Locale;
@@ -84,6 +85,44 @@ public final class GrinderLogic {
         int s = Math.max(1, size), r = s - 1;
         int cx = x + stepX * s, cz = z + stepZ * s;
         return new int[]{cx - r, y - r, cz - r, cx + r, y + r, cz + r};
+    }
+
+    /**
+     * The zone as a shared box (#126 on #109's {@code BoxPicker}): radius per axis, offset per axis, anchored in front of
+     * the face. An old zone size s is radius s - 1 on every axis at offset 0, which is the very same cube as
+     * {@link #zone} (the front anchor puts the centre radius + 1 = s blocks out).
+     */
+    public static int[] radiusFromSize(int size) {
+        int r = Math.max(1, size) - 1;
+        return new int[]{r, r, r};
+    }
+
+    /** The tier's box limits: radius up to largest size - 1 on each axis, offset up to the same either way. */
+    public static BoxPicker.Limits limits(int maxSize) {
+        int r = Math.max(1, maxSize) - 1;
+        return BoxPicker.Limits.perAxis(r, r);
+    }
+
+    // ------------------------------------------------------------------ drop sides (#126 on #87's sides picker)
+
+    /** Every side on: drops go into touching inventories on all six sides (new grinders and old saves). */
+    public static final int ALL_SIDES = 0b111111;
+
+    /** Is world side {@code side} (0 down .. 5 east) on in the mask? */
+    public static boolean sideOn(int mask, int side) {
+        return side >= 0 && side < 6 && (mask & (1 << side)) != 0;
+    }
+
+    /** The mask with one side flipped (a bad side changes nothing). */
+    public static int toggleSide(int mask, int side) {
+        return side >= 0 && side < 6 ? (mask ^ (1 << side)) & ALL_SIDES : mask & ALL_SIDES;
+    }
+
+    // ------------------------------------------------------------------ power from a Rift channel
+
+    /** OP to ask a Rift channel for: the free room, at most ten ticks of the tier's input rate. */
+    public static long channelWant(long room, long inputPerTick) {
+        return Math.max(0, Math.min(room, Math.max(0, inputPerTick) * 10));
     }
 
     /** The screen's zone button: up one size (wraps to 1 after the largest), or down (wraps to the largest). */

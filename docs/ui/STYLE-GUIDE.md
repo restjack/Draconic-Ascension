@@ -333,7 +333,7 @@ Stop using "Private".
 
 | Label | When |
 |---|---|
-| **Battery** | the slot's item is drained as a power source (Portal Pedestal's Power page, done in #124) |
+| **Battery** | the slot's item is drained as a power source (Portal Pedestal's Power page, done in #124; Mob Grinder, #126) |
 | **Upgrade** | the slot's item multiplies something (Solar Crystal #112, Fusion Conductor #114) |
 
 Shared label and icon; the tooltip says the effect on this block ("Upgrade: bigger buffer"). Code: `ui.SlotRole` (lang keys
@@ -492,7 +492,7 @@ did not change). Code: `SavedSettings` in the `ui` package (the line, and the pa
 | Ward Crystal | yes | the chunk pattern moves with the crystal |
 | Portal Pedestal | yes | its points and OP |
 | Rift Vault | yes | its channel (colours) |
-| Celestial Manipulator, Compact Generator, Mob Grinder | yes | with OP (and XP); the generator also its tank and Out sides (#117) |
+| Celestial Manipulator, Compact Generator, Mob Grinder | yes | with OP (and XP); the generator also its tank and Out sides (#117); the grinder also its zone, drop sides and Rift channel (#126) |
 | Field Crystal | yes, since #106 | box, list mode, default cap, redstone, area / arcs, air and food; picked machines and the buffer stay behind |
 | Solar Crystal | yes, since #106 | redstone, faces, beams; links and the buffer stay behind |
 | Crystal Network Monitor | yes, since #106 | redstone output mode |
@@ -591,7 +591,7 @@ Same on every block:
 ### Box area (#109)
 
 Every block that works on a box near it uses the same picker: Field Crystal, Rift Charger, Rift Magnet, and any new
-box-area block (the Mob Grinder zone in #126). The Ward Crystal's chunk map is not a box and stays.
+box-area block (the Mob Grinder zone, done in #126). The Ward Crystal's chunk map is not a box and stays.
 
 - **Rows**: an axis header "X  17" (blocks across), then **Rad** (radius: 2r+1 across, 0 is one block thick) and
   **Off** (offset: moves the centre; +X east, +Y up, +Z south), each "-" [value] "+" per axis with the number input

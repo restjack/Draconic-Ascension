@@ -44,7 +44,7 @@ final class DAJadeGrinder {
             t.putLong("m", g.opStorage.getMaxOPStored());
             t.putInt("st", g.status.get());
             t.putInt("rs", g.getRSMode().index);
-            t.putInt("zone", GrinderLogic.zoneWidth(g.size.get()));
+            t.putString("zs", dev.restjack.draconicascension.ui.BoxPicker.size(g.radius())); // #126: the box, "11x7x11"
             t.putInt("loot", GrinderLogic.looting(g.looting(), g.weaponLooting()));
             t.putInt("xp", g.xp());
             t.putInt("tank", g.tankSize());
@@ -68,8 +68,7 @@ final class DAJadeGrinder {
             tooltip.add(Component.translatable("screen.draconicascension.mob_grinder.state." + GrinderLogic.stateKey(st)).withStyle(ChatFormatting.GRAY));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
-            int z = t.getIntOr("zone", 1);
-            tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.zone", z + "x" + z + "x" + z,
+            tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.zone", t.getStringOr("zs", "?"),
                     GrinderLogic.roman(t.getIntOr("loot", 0))).withStyle(ChatFormatting.GRAY));
             tooltip.add(JadeLines.xp(t.getIntOr("xp", 0), t.getIntOr("tank", 0)).withStyle(ChatFormatting.GREEN));
             tooltip.add(Component.translatable("screen.draconicascension.mob_grinder.stat.kills", NumberFormat.shortNum(t.getLongOr("kills", 0))).withStyle(ChatFormatting.DARK_GRAY));
