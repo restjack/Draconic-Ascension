@@ -8,9 +8,7 @@ import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
-import com.brandon3055.draconicevolution.client.DEShaders;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
-import com.brandon3055.draconicevolution.client.render.tile.RenderTileEnergyCrystal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.CachedGeo;
@@ -32,11 +30,11 @@ import java.util.function.Consumer;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * The Rift look (#7 "a spinning portal-style core"): Draconic's full energy crystal with its shader in its tier colour,
+ * The Rift look (#7 "a spinning portal-style core"): DA's full crystal with DA's aurora shader (#174) in its tier colour,
  * floating above the slab, inside a tall vertical portal ring that turns and a flat ring that counter-spins. Offline:
  * slow. The crystal keeps its tier colour in every state, like the item (#97: it used to take the channel colour, and
  * grey when offline); the channel colour shows on the portal tint and the beams, the state as the core glow
- * ({@code StatusGlow}). Same approach as WardModel (DE's shader + OBJ, steel rings as plain quads).
+ * ({@code StatusGlow}). Same approach as WardModel (aurora shader + OBJ, steel rings as plain quads).
  */
 public final class RiftModel {
     private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
@@ -71,7 +69,7 @@ public final class RiftModel {
     public RiftModel(boolean backfaced) {
         CCModel full = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values());
         crystal = backfaced ? full.backfacedCopy() : full;
-        cache = new CrystalCache(crystal);
+        cache = new CrystalCache(crystal, true); // crystalMat scales by -s: upside down
     }
 
     /** Crystal centre height in the block (every tier sits on the same slab). */
@@ -97,7 +95,7 @@ public final class RiftModel {
      * @param crystalRgb crystal colour (0xRRGGBB, {@link #crystalRgb(int, boolean)})
      * @param rgb      channel colour (0xRRGGBB): the portal tint
      * @param online   fast when online
-     * @param distance 0 = near (shader), 1 = far (plain texture)
+     * @param distance 0 = near (aurora shader), 1 = far (plain texture)
      */
     public void emit(MultiBufferSource buffers, int tier, int crystalRgb, int rgb, boolean online, float time, float distance, int flow) {
         CCRenderState ccrs = CCRenderState.instance();
@@ -108,14 +106,8 @@ public final class RiftModel {
         double cy = cy(tier, online, time);
         Matrix4 mat = crystalMat(tier, online, time, cy);
         float r = (crystalRgb >> 16 & 255) / 255F, g = (crystalRgb >> 8 & 255) / 255F, b = (crystalRgb & 255) / 255F;
-        if (distance < 1) {
-            DEShaders.ENERGY_CRYSTAL.setMipmap(distance);
-            DEShaders.ENERGY_CRYSTAL.setColour(r * 0.8F, g * 0.8F, b * 0.8F);
-            ccrs.bind(RenderTileEnergyCrystal.crystalType, buffers);
-        } else {
-            ccrs.baseColour = Colour.packRGBA(Math.min(1, r * 1.3F), Math.min(1, g * 1.3F), Math.min(1, b * 1.3F), 1F);
-            ccrs.bind(FALLBACK, buffers);
-        }
+        CrystalCache.bind(ccrs, buffers, mat, distance, r * 0.8F, g * 0.8F, b * 0.8F, FALLBACK,
+                Colour.packRGBA(Math.min(1, r * 1.3F), Math.min(1, g * 1.3F), Math.min(1, b * 1.3F), 1F));
         DEModelEmission.render(crystal, ccrs, mat);
         ccrs.baseColour = -1;
 
@@ -174,8 +166,8 @@ public final class RiftModel {
         Frame f = new Frame();
         double cy = cy(tier, online, time);
         float r = (crystalRgb >> 16 & 255) / 255F, g = (crystalRgb >> 8 & 255) / 255F, b = (crystalRgb & 255) / 255F;
-        f.crystal = distance < 1 ? cache.shader(distance, r * 0.8F, g * 0.8F, b * 0.8F)
-                : cache.plain(FALLBACK, Colour.packRGBA(Math.min(1, r * 1.3F), Math.min(1, g * 1.3F), Math.min(1, b * 1.3F), 1F));
+        f.crystal = cache.crystal(distance, r * 0.8F, g * 0.8F, b * 0.8F, FALLBACK,
+                Colour.packRGBA(Math.min(1, r * 1.3F), Math.min(1, g * 1.3F), Math.min(1, b * 1.3F), 1F));
         f.crystalMat = crystalMat(tier, online, time, cy).toMatrix4f();
         float s = (float) (scale(tier) / 0.26);
         f.ringA = cachedRing(STEEL, 0.30F * s, 0.03F * s, 0.012F);

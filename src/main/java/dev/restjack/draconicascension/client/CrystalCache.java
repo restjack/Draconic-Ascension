@@ -4,9 +4,9 @@ import codechicken.lib.render.CCModel;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.vec.Matrix4;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
-import com.brandon3055.draconicevolution.client.DEShaders;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
-import com.brandon3055.draconicevolution.client.render.tile.RenderTileEnergyCrystal;
+import dev.restjack.draconicascension.LookConfig;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
@@ -14,28 +14,54 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * One DE crystal OBJ (full or half) captured once in its own space (job 21 R1), for the block renderers that used to
- * run it through CCL's pipeline every frame: once for DE's energy-crystal shader, and once per colour for the plain
- * far-away texture. The renderer places it with the same CCL matrix as before, now applied through the pose
- * ({@code Matrix4.toMatrix4f()}).
+ * One crystal OBJ (full or half) captured once in its own space (job 21 R1), for the block renderers that used to run it
+ * through CCL's pipeline every frame: once for DA's aurora shader (#174, {@link AuroraShader}; was Draconic Evolution's
+ * energy-crystal shader), and once per colour for the plain fallback texture. The renderer places it with the same CCL
+ * matrix as before, now applied through the pose ({@code Matrix4.toMatrix4f()}).
+ * <p>
+ * The item paths draw the crystal straight through CCL instead; {@link #bind} picks the same look for them.
  */
 public final class CrystalCache {
     private final CCModel crystal;
-    private CachedGeo shader;
+    private final boolean upsideDown;
+    private CachedGeo aurora;
     private final Map<Key, CachedGeo> plain = new HashMap<>();
 
     private record Key(RenderType type, int rgba) {}
 
     public CrystalCache(CCModel crystal) {
-        this.crystal = crystal;
+        this(crystal, false);
     }
 
-    /** Near look: DE's shader in this colour and mipmap (the old {@code distance < 1} branch); call during extraction. */
-    public ExtractedModel shader(float mipmap, float r, float g, float b) {
-        DEShaders.ENERGY_CRYSTAL.setMipmap(mipmap);
-        DEShaders.ENERGY_CRYSTAL.setColour(r, g, b);
-        if (shader == null) shader = capture(RenderTileEnergyCrystal.crystalType, 0xFFFFFFFF);
-        return shader.frame();
+    /** @param upsideDown the renderer's placement flips the crystal's y (the Rift crystal), so the ribbons are flipped back */
+    public CrystalCache(CCModel crystal, boolean upsideDown) {
+        this.crystal = crystal;
+        this.upsideDown = upsideDown;
+    }
+
+    /** Distance factor for a crystal {@code distSq} blocks squared away: 0 close, 1 at about 64 blocks (DE's crystal renderer's). */
+    public static float far(double distSq) {
+        return (float) Math.max(0, Math.min(1, (distSq - 5) / 4096));
+    }
+
+    /** Aurora (true) or the plain fallback texture: far away, or with "Animated crystals" off in the client config. */
+    public static boolean animated(float far) {
+        return far < 1 && LookConfig.animatedCrystals();
+    }
+
+    /**
+     * This frame's crystal for the block renderers: the aurora in this tier colour when {@link #animated}, else the plain
+     * texture {@code fallback} in vertex colour {@code fallbackRgba} (CCL's RRGGBBAA). Call during extraction.
+     */
+    public ExtractedModel crystal(float far, float r, float g, float b, RenderType fallback, int fallbackRgba) {
+        return animated(far) ? aurora(far, r, g, b) : plain(fallback, fallbackRgba);
+    }
+
+    /** Near look: DA's aurora shader in this colour; call during extraction (its parameters are taken here). */
+    public ExtractedModel aurora(float far, float r, float g, float b) {
+        AuroraShader.AURORA.set(r, g, b, far, AuroraShader.cached(upsideDown));
+        if (aurora == null) aurora = capture(AuroraShader.type(), 0xFFFFFFFF);
+        return aurora.frame();
     }
 
     /** Far look: the plain texture in {@code type}, vertex colour {@code rgba} (CCL's RRGGBBAA, as baseColour took it). */
@@ -47,6 +73,23 @@ public final class CrystalCache {
             plain.put(key, g = capture(type, rgba));
         }
         return g.frame();
+    }
+
+    /**
+     * The item paths (and the Solar block, which is not cached): binds {@code ccrs} for a crystal drawn through
+     * {@code mat}, aurora or fallback by the same rule as {@link #crystal}. Draw it next with
+     * {@code DEModelEmission.render(crystal, ccrs, mat)}; set {@code ccrs.baseColour = -1} after.
+     */
+    public static void bind(CCRenderState ccrs, MultiBufferSource buffers, Matrix4 mat, float far, float r, float g, float b,
+                            RenderType fallback, int fallbackRgba) {
+        if (animated(far)) {
+            ccrs.baseColour = 0xFFFFFFFF;
+            AuroraShader.AURORA.set(r, g, b, far, AuroraShader.placed(mat.toMatrix4f()));
+            ccrs.bind(AuroraShader.type(), buffers);
+        } else {
+            ccrs.baseColour = fallbackRgba;
+            ccrs.bind(fallback, buffers);
+        }
     }
 
     private CachedGeo capture(RenderType type, int rgba) {

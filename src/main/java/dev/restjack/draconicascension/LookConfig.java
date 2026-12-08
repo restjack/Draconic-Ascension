@@ -12,6 +12,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * <p>
  * DA's screens (#79): "Smooth screen text" draws the text of DA's own screens with a smooth font (Roboto) instead of
  * Minecraft's pixel font ({@code ui.UiFont}). On by default (owner, 2026-12-08); false gives the pixel font; a screen picks it up the next time it opens.
+ * <p>
+ * "Animated crystals" (#174): DA's crystals draw with DA's aurora shader up close (default); false gives the plain
+ * crystal texture everywhere, for slow computers or shader packs. Not a look choice: the plain texture is the fallback
+ * the crystals also use far away.
  */
 public final class LookConfig {
     private LookConfig() {}
@@ -21,6 +25,9 @@ public final class LookConfig {
     /** #79: the default of "Smooth screen text" (on since the owner's in-game check, 2026-12-08). */
     public static final boolean SMOOTH_TEXT_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue SMOOTH_TEXT;
+    /** #174: the default of "Animated crystals". */
+    public static final boolean ANIMATED_CRYSTALS_DEFAULT = true;
+    private static final ModConfigSpec.BooleanValue ANIMATED_CRYSTALS;
 
     static {
         B.comment("Celestial Manipulator: how it looks on this computer.", ConfigFiles.LIVE).push("celestialManipulator");
@@ -33,6 +40,20 @@ public final class LookConfig {
                         "Draconic Evolution's, vanilla's and Jade's text stay pixel. A screen picks it up the next time it opens.")
                 .define("smoothText", SMOOTH_TEXT_DEFAULT);
         B.pop();
+        B.comment("Draconic Ascension crystals (Ward, Field, Solar and Rift crystals, Crystal Network Monitor, Fusion Conductor).", ConfigFiles.LIVE).push("crystals");
+        ANIMATED_CRYSTALS = B.comment("true (default): the crystals draw with an animated shader up close (light ribbons in the tier colour).",
+                        "false: the plain crystal texture everywhere, as far away. For slow computers or shader packs.")
+                .define("animatedCrystals", ANIMATED_CRYSTALS_DEFAULT);
+        B.pop();
+    }
+
+    /** "Animated crystals" (#174); the default while the file is not loaded. */
+    public static boolean animatedCrystals() {
+        try {
+            return ConfigFiles.CLIENT.isLoaded() ? ANIMATED_CRYSTALS.get() : ANIMATED_CRYSTALS_DEFAULT;
+        } catch (RuntimeException e) {
+            return ANIMATED_CRYSTALS_DEFAULT;
+        }
     }
 
     /** "Smooth screen text" (#79); the default while the file is not loaded. */
