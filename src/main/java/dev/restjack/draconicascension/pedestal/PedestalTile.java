@@ -217,10 +217,10 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         PedestalData.Entry e = entry();
         if (e == null || player == null) return false;
         if (e.owner == null) return true;
-        // issue #14: an operator who is online may use any pedestal (they may change its access anyway)
+        // issue #14: an operator who is online may use any pedestal (they may change its access anyway); #135: the shared check
         ServerPlayer online = level.getServer() == null ? null : level.getServer().getPlayerList().getPlayer(player);
-        if (online != null && dev.restjack.draconicascension.team.TeamAccess.isOp(online)) return true;
-        return PedestalLogic.mayUse(e.access, e.owner.equals(player), dev.restjack.draconicascension.team.TeamAccess.sameTeam(level.getServer(), e.owner, player));
+        var who = online != null ? dev.restjack.draconicascension.team.TeamAccess.who(e.owner, online) : dev.restjack.draconicascension.team.TeamAccess.who(level.getServer(), e.owner, player);
+        return who.op() || PedestalLogic.mayUse(e.access, who.owner(), who.team());
     }
 
     public boolean mayEdit(ServerPlayer p) {

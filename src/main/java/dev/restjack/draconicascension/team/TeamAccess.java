@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.team;
 
 import dev.restjack.draconicascension.rift.RiftTeams;
+import dev.restjack.draconicascension.ward.WardFtb;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -22,6 +23,9 @@ import java.util.UUID;
  *   <li><b>Use</b> ({@link #allows}): a {@link Scope} the owner picks, where the block has one. Ops pass only where the
  *   caller says so (opening a vault or a Celestial Manipulator; not who a charger charges).</li>
  *   <li><b>Looking</b> ({@link #seesAll}): the same people as settings see names and positions; others get counts.</li>
+ *   <li><b>One check</b> (issue #135): {@link #who} works out once whether a player is the owner, on the owner's team,
+ *   an FTB ally of that team, or an op, as a {@link TeamRules.Who}; every rule above is asked of it. The full list of
+ *   blocks and their rules is {@code docs/ui/TEAMS.md}.</li>
  *   <li><b>Messages</b>: one set of lang keys for "you can't", {@code msg.draconicascension.access.*}
  *   ({@link #blocked}).</li>
  * </ul>
@@ -64,9 +68,32 @@ public final class TeamAccess {
         return sameTeam(p.level().getServer(), owner, p.getUUID());
     }
 
+    /**
+     * Issue #135: is {@code player} an FTB Teams ally of {@code owner}'s team? Only with FTB Teams installed; a member
+     * of the team counts too (FTB ranks members above allies). False without FTB Teams.
+     */
+    public static boolean ally(@Nullable UUID owner, @Nullable UUID player) {
+        if (owner == null || player == null) return false;
+        return WardFtb.allied(WardFtb.teamOf(owner), player);
+    }
+
+    /** Issue #135: who {@code p} is to {@code owner}, with the op check (the one shared check; see {@link TeamRules.Who}). */
+    public static TeamRules.Who who(@Nullable UUID owner, ServerPlayer p) {
+        return who(p.level().getServer(), owner, p.getUUID()).withOp(isOp(p));
+    }
+
+    /** Issue #135: who {@code player} (who may be offline) is to {@code owner}. Never an op. A null player is a stranger. */
+    public static TeamRules.Who who(@Nullable MinecraftServer server, @Nullable UUID owner, @Nullable UUID player) {
+        if (owner == null) return TeamRules.Who.nobody(false);
+        if (player == null) return new TeamRules.Who(false, false, false, false, false);
+        boolean own = owner.equals(player);
+        boolean team = own || sameTeam(server, owner, player);
+        return new TeamRules.Who(false, own, team, !team && ally(owner, player), false);
+    }
+
     /** May {@code p} change a block owned by {@code owner}? */
     public static boolean mayEdit(@Nullable UUID owner, ServerPlayer p) {
-        return mayEdit(isOp(p), owner, p.getUUID(), owner != null && sameTeam(p, owner));
+        return who(owner, p).mayEdit();
     }
 
     /** May {@code p} see a block's names, positions and lists? The same people as {@link #mayEdit}. */
@@ -76,15 +103,13 @@ public final class TeamAccess {
 
     /** Use under {@code scope}. A block with no owner is open to all. */
     public static boolean allows(Scope scope, @Nullable UUID owner, ServerPlayer p, boolean opsPass) {
-        if (owner == null) return true;
-        return allows(scope, opsPass && isOp(p), owner.equals(p.getUUID()), sameTeam(p, owner));
+        return who(owner, p).allows(scope, opsPass);
     }
 
     /** Use under {@code scope} for a player who may be offline (no op check). A block with no owner is open to all. */
     public static boolean allows(Scope scope, @Nullable MinecraftServer server, @Nullable UUID owner, @Nullable UUID player) {
-        if (owner == null) return true;
-        if (player == null) return false;
-        return allows(scope, false, owner.equals(player), sameTeam(server, owner, player));
+        if (owner != null && player == null) return false; // nobody to charge: not even a Public block (as before #135)
+        return who(server, owner, player).allows(scope, false);
     }
 
     // ------------------------------------------------------------------ messages (shared, also used by screens)

@@ -123,7 +123,7 @@ public final class RiftCommands {
         if (ch == null) return fail(c, "unknown");
         String v = StringArgumentType.getString(c, "v").toLowerCase(Locale.ROOT);
         int vis = switch (v) {
-            case "private" -> RiftLogic.VIS_PRIVATE;
+            case "personal", "private" -> RiftLogic.VIS_PRIVATE; // #135: "personal", the shown word; "private" still works
             case "team" -> RiftLogic.VIS_TEAM;
             case "public" -> RiftLogic.VIS_PUBLIC;
             default -> -1;

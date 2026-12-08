@@ -2,7 +2,6 @@ package dev.restjack.draconicascension.pedestal;
 
 import com.brandon3055.brandonscore.lib.TeleportUtils;
 import com.brandon3055.brandonscore.utils.TargetPos;
-import dev.restjack.draconicascension.rift.RiftTeams;
 import dev.restjack.draconicascension.ward.WardCrystalTile;
 import dev.restjack.draconicascension.ward.WardFtb;
 import dev.restjack.draconicascension.ward.WardIndex;
@@ -78,7 +77,7 @@ public final class PedestalTravel {
             for (WardCrystalTile w : WardIndex.at(level, cx, cz)) {
                 if (!w.active() || !WardLogic.has(w.opts(), WardLogic.TP_PLAYER)) continue;
                 if (subject == null) warded = true;
-                else if (!RiftTeams.same(level.getServer(), w.owner(), subject) && !WardFtb.allied(WardFtb.teamOf(w.owner()), subject)) warded = true;
+                else if (!dev.restjack.draconicascension.team.TeamAccess.who(level.getServer(), w.owner(), subject).friend()) warded = true; // #135: owner, team or FTB ally
             }
         }
         return PedestalLogic.blocked(claims, claimed, wards, warded);

@@ -738,9 +738,9 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
 
     /** Issue #14: ops, the owner, and the owner's team when sharing is Team and the owner lock is off. */
     public boolean canEdit(ServerPlayer p) {
-        if (TeamAccess.isOp(p)) return true;
-        boolean isOwner = owner == null || owner.equals(p.getUUID());
-        return WardLogic.canEdit(isOwner, TeamAccess.sameTeam(p, owner), share, ownerLock);
+        var who = TeamAccess.who(owner, p); // #135: the shared check
+        if (who.op()) return true;
+        return WardLogic.canEdit(who.unowned() || who.owner(), who.team(), share, ownerLock);
     }
 
     @Override
@@ -1005,8 +1005,9 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     public String action(ServerPlayer player, JsonObject msg) {
         String a = msg.get("a").getAsString();
         if (a.equals("get") || a.equals("map") || a.equals("wards")) return null;
-        boolean gm = TeamAccess.isOp(player);
-        boolean team = owner == null || TeamAccess.sameTeam(player, owner);
+        var who = TeamAccess.who(owner, player); // #135: the shared check
+        boolean gm = who.op();
+        boolean team = who.unowned() || who.member();
         if (a.equals("copy")) {
             if (!team && !gm) return "copy_other_team";
             copyTo(player);

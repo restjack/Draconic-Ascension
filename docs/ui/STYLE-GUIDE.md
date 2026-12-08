@@ -325,9 +325,13 @@ face: next state; right-click: back. Where there is room the list of the six sid
 | **Team** | you and your team |
 | **Personal** | only you |
 | **Owner** | the player who placed / owns it |
+| **Team lock** | on: only the owner, their team and operators may use it (Celestial Manipulator) |
+| **Owner lock** | on: only the owner and operators may change it, even with team sharing (Ward Crystal, Crystal Weave) |
+| **Operator** / **op** | a player with permission level 2; passes settings everywhere, use only where the block says so |
 
 Same three scope words on vaults, Rift channels, the Rift Charger, Ward sharing and the Portal Pedestal (#130).
-Stop using "Private".
+Stop using "Private" (the `/rift set ... visibility` command takes `personal`; `private` still works, #135).
+Who counts as team, ally or op, and every block's rules: [TEAMS.md](TEAMS.md) (#135).
 
 ### Slots
 

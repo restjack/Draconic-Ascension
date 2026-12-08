@@ -388,7 +388,8 @@ public final class TabletPortals {
         if (!(entity instanceof ServerPlayer p)) return; // mobs never go on their own; pets go with their player
         if (!o.pane.gate(p.getX(), p.getZ(), p.xo, p.zo, p.getBbWidth() / 2)) return; // job 14: the pane itself, not the cell
         if (p.isSpectator() || QUEUE.contains(p)) return;
-        boolean ok = p.getUUID().equals(o.opener) || o.party && dev.restjack.draconicascension.team.TeamAccess.sameTeam(p.level().getServer(), o.opener, p.getUUID());
+        var who = dev.restjack.draconicascension.team.TeamAccess.who(p.level().getServer(), o.opener, p.getUUID()); // #135: the shared check
+        boolean ok = who.owner() || o.party && who.member();
         if (!ok) {
             long now = p.level().getGameTime();
             if (now - REFUSED.getOrDefault(p.getUUID(), -100L) > 40) {

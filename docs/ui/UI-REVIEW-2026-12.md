@@ -56,6 +56,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Jade wording | #105 | `compat.JadeLines` (stored, flow, owner lines) | same words as the screens; screen lang keys reused; `JadeWordsTest`; STYLE-GUIDE section 3, "Jade" |
 | Settings on broken blocks | #106 | `SavedSettings` (plain Java) | all blocks keep settings on the item; one "Saved settings: ..." tooltip line; list in STYLE-GUIDE section 3 |
 | Capacitor slot labels | #112, #114, #124 | `SlotRole` (plain Java) | **Battery** when drained, **Upgrade** when it multiplies; icons `ui/slot_battery`, `ui/slot_upgrade` (done in #112, Solar Crystal) |
+| Owner and team check | #14, #135 | `team.TeamAccess.who` and `team.TeamRules.Who` (plain Java; in `team`, not `ui`, since it is server logic) | owner / team / FTB ally / op worked out once; every block's rules in [TEAMS.md](TEAMS.md) |
 | Window panel for plain vanilla screens, 320x240 rule | #144 | `Panel` | Brandon's Core screens keep their own background |
 
 Built so far: `FilterList` and `FilterEditor` (#120), `Panel`, `Header` (vanilla screens), `StatusBox` (one or two lines, 2 s click message), `StatusState` and `StatusLine` (#101: green working /
