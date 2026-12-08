@@ -8,8 +8,7 @@ Rift moves OP over long distances on **channels**. A channel belongs to a player
 |---|---|
 | **Drake Rift Crystal** | The cheap way in: 4k OP/t, 500 blocks, same dimension. Crafted. (Called the Rift Gate in the first test builds; placed Gates turn into Drake crystals.) |
 | **Wyvern / Draconic / Chaotic Rift Crystal** | 256k / 8M / 128M OP/t. Reach: 2,000 blocks / the whole dimension / anywhere. Only Chaotic crosses dimensions by itself. Made by Fusion: Drake → Wyvern → Draconic → Chaotic. Settings carry over. |
-| **Creative Rift Crystal** | Unlimited power, no fee. For pack makers and testing. |
-| **Creative Rift Void Crystal** | A creative energy trash can for testing: it destroys every OP it receives. It takes power as an output on its channel, from cables or blocks on its In sides (all of them by default), and from Draconic crystals linked to it. It also works without a channel. Its intake limit is a preset (1k to 1G OP/t, or Unlimited) or a typed value (`2.5M`, `10k`). Its screen shows intake now, the 10 s average, the peak and the total destroyed (both can be reset). The comparator reads the intake. It has no recipe. |
+| **Creative Rift Crystal** | For pack makers and testing; no recipe. Its **Creative** page has a **Source / Void** switch. Source: unlimited power, no fee. Void: an energy trash can that destroys every OP it receives, as an output on its channel, from cables or blocks on its In sides (all of them by default), and from Draconic crystals linked to it; it also works without a channel. Its intake limit is a preset (1k to 1G OP/t, or Unlimited) or a typed value (`2.5M`, `10k`). The page shows intake now, the 10 s average, the peak and the total destroyed (both can be reset). The comparator reads the intake. (The Creative Rift Void Crystal became the Creative Rift Crystal in Void mode in #128; placed ones keep their settings.) |
 | **Rift Meter** | Shows the channel's flow, store and members; a comparator reads the value you pick. Its alarm gives redstone (and a bell if you want) when the store is low, a member is offline, no source is left or the flow drops below a set amount. |
 | **Compact Energy Core: Channel storage** | Switch it on in a core's screen and pick a channel: the core becomes that channel's store. Spare channel power fills it; Output crystals draw from it when no Input crystal is sending. |
 | **Rift Dimensional Upgrade** | Right-click a Drake, Wyvern or Draconic crystal so it can cross dimensions, at a higher fee. |
@@ -49,8 +48,8 @@ Each crystal has a **portal ring** floating about a block above it, tilted and s
 
 ### For pack makers and other mods
 
-- `dev.restjack.draconicascension.rift.api.RiftApi.channels()` lets other mods draw, feed, view and list channels and read their signal or history.
-- Events are posted on the NeoForge bus (`RiftEvent$ChannelCreated`, `$ChannelRemoved`, `$Membership`, `$CrystalState`, `$Flow`, `$ChannelLow`, `$Signal`). In KubeJS:
+- `dev.restjack.draconicascension.rift.api.RiftApi.channels()` lets other mods draw, feed, view and list channels and read their history.
+- Events are posted on the NeoForge bus (`RiftEvent$ChannelCreated`, `$ChannelRemoved`, `$Membership`, `$CrystalState`, `$Flow`, `$ChannelLow`). In KubeJS:
   `NativeEvents.onEvent('dev.restjack.draconicascension.rift.api.RiftEvent$ChannelLow', e => ...)`.
 
 Every number is in `[rift]` in `config/draconicascension-common.toml`. The guide pages are in the Draconic guide under Energy Transport, and the "?" button on every Rift screen opens them.
