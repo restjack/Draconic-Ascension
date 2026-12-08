@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.grinder.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.XpPanel;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
@@ -69,8 +70,6 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.mob_grinder");
     private static final String LANG = "screen.draconicascension.mob_grinder.";
-    /** Take / Store: 1 level, Shift 10, Ctrl all (#104 hint lines). */
-    private static final KeyHints XP_HINTS = KeyHints.of().click(LANG + "xp.level", 1).shiftClick(LANG + "xp.levels", 10).ctrlClick(LANG + "xp.all");
 
     /** {@code tip} followed by its key hint lines (#104). */
     private static List<Component> withHints(List<Component> tip, KeyHints hints) {
@@ -79,8 +78,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         return out;
     }
     private static final int W = 316, H = 236;
-    private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
-            GREEN = 0xFF80FF20;
+    private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE;
     private static final String[] STATE_KEYS = {"idle", "running", "no_power", "off", "disabled"};
 
     private MobGrinderTile tile;
@@ -205,22 +203,16 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         toggle(root, Items.EXPERIENCE_BOTTLE, tile.collectXp::get, () -> tile.requestSetting(MobGrinderTile.SET_XP, 0), "xp")
                 .constrain(LEFT, relative(pickItems.get(RIGHT), 1)).constrain(TOP, match(zone.get(TOP)));
 
-        // XP tank, then the stats.
-        XpPanel xp = new XpPanel(root);
-        xp.constrain(LEFT, relative(root.get(LEFT), 5)).constrain(WIDTH, literal(137))
-                .constrain(TOP, relative(root.get(TOP), 134)).constrain(HEIGHT, literal(40));
-        GuiButton take = TOOLKIT.createFlat3DButton(xp, () -> TOOLKIT.translate("xp.take"))
-                .setTooltip(() -> withHints(List.of(TOOLKIT.translate("xp.take.info")), XP_HINTS))
-                .onPress(() -> sendXp(MobGrinderTile.XP_TAKE))
-                .constrain(LEFT, relative(xp.get(LEFT), 3)).constrain(TOP, relative(xp.get(TOP), 23))
-                .constrain(WIDTH, literal(64)).constrain(HEIGHT, literal(14));
-        TOOLKIT.createFlat3DButton(xp, () -> TOOLKIT.translate("xp.store"))
-                .setTooltip(() -> withHints(List.of(TOOLKIT.translate("xp.store.info")), XP_HINTS))
-                .onPress(() -> sendXp(MobGrinderTile.XP_STORE))
-                .constrain(LEFT, relative(take.get(RIGHT), 3)).constrain(TOP, match(take.get(TOP)))
-                .constrain(RIGHT, relative(xp.get(RIGHT), -3)).constrain(HEIGHT, literal(14));
+        // XP tank (the shared XP panel, #125), then the stats.
+        XpPanel.build(TOOLKIT, root, 5, 136, 137, new XpPanel.Host() {
+            @Override public long xp() { return tile.xp(); }
+            @Override public long tank() { return tile.tankSize(); }
+            @Override public void say(Component message) { show(message); }
+            @Override public void send(int op, int levels) { tile.sendPacketToServer(out -> out.writeByte(op).writeInt(levels), MobGrinderTile.PKT_XP); }
+            @Override public Component comparator() { return XpPanel.comparatorTank(); }
+        });
         new StatsBox(root).constrain(LEFT, relative(root.get(LEFT), 5)).constrain(WIDTH, literal(137))
-                .constrain(TOP, relative(root.get(TOP), 177)).constrain(BOTTOM, relative(root.get(BOTTOM), -7));
+                .constrain(TOP, relative(root.get(TOP), 171)).constrain(BOTTOM, relative(root.get(BOTTOM), -7));
 
         // Entity filter (made last so the large view covers everything; its button sits on top of it).
         GuiRectangle filterBG = new GuiRectangle(root)
@@ -276,23 +268,6 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         show(() -> TOOLKIT.translate("zone", zoneText() + "x" + GrinderLogic.zoneWidth(tile.size.get())));
     }
 
-    /** Take or store: 1 level, Shift 10, Ctrl all (0). */
-    private void sendXp(int op) {
-        Minecraft mc = Minecraft.getInstance();
-        int levels = mc.hasControlDown() ? 0 : mc.hasShiftDown() ? 10 : 1;
-        if (op == MobGrinderTile.XP_TAKE && tile.xp() <= 0) {
-            show(TOOLKIT.translate("xp.empty"));
-            return;
-        }
-        if (op == MobGrinderTile.XP_STORE && tile.xp() >= tile.tankSize()) {
-            show(TOOLKIT.translate("xp.full"));
-            return;
-        }
-        tile.sendPacketToServer(out -> out.writeByte(op).writeInt(levels), MobGrinderTile.PKT_XP);
-        Component amount = levels <= 0 ? TOOLKIT.translate("xp.all") : TOOLKIT.translate(levels == 1 ? "xp.level" : "xp.levels", levels);
-        show(TOOLKIT.translate(op == MobGrinderTile.XP_TAKE ? "xp.took" : "xp.stored", amount));
-    }
-
     // ------------------------------------------------------------------ panels
 
     private abstract static class Panel extends GuiElement<Panel> implements BackgroundRender {
@@ -302,29 +277,6 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
 
         static String fit(Font font, String s, int w) {
             return Texts.trim(font, s, w);
-        }
-    }
-
-    /** XP tank: level it would give, points, a bar into the next level. Buttons are its children. */
-    private class XpPanel extends Panel {
-        XpPanel(@NotNull GuiParent<?> parent) {
-            super(parent);
-            setTooltip(() -> List.of(TOOLKIT.translate("xp.tank"), TOOLKIT.translate("xp.tank.info", NumberFormat.full(tile.xp()), NumberFormat.full(tile.tankSize()),
-                    NumberFormat.full(GrinderLogic.mb(tile.xp()))).withStyle(ChatFormatting.GRAY)));
-        }
-
-        @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            double x = xMin(), y = yMin(), w = xSize();
-            r.borderRect(x, y, w, ySize(), 1, BG, EDGE);
-            Font font = r.font();
-            double level = GrinderLogic.levelOf(tile.xp());
-            String left = TOOLKIT.translate("xp.level_short", (int) level).getString();
-            r.drawString(left, x + 3, y + 3, GREEN, false);
-            String right = NumberFormat.shortNum(tile.xp()) + " / " + NumberFormat.shortNum(tile.tankSize());
-            r.drawString(fit(font, right, (int) w - 12 - font.width(left)), x + w - 3 - Math.min(font.width(right), w - 12 - font.width(left)), y + 3, TEXT, false);
-            r.rect(x + 3, y + 14, w - 6, 5, 0xFF000000);
-            r.rect(x + 4, y + 15, (w - 8) * (level - (int) level), 3, GREEN);
         }
     }
 

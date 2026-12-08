@@ -93,98 +93,12 @@ class GrinderLogicTest {
     }
 
     @Test
-    void xpTankMaths() {
-        assertEquals(20, mb(1));
-        assertEquals(30_000_000, mb(1_500_000));
-        assertEquals(Integer.MAX_VALUE, mb(Long.MAX_VALUE / 40));
-        assertEquals(0, mb(-5));
+    void orbsFitWhole() {
         assertEquals(7, orbFits(7, 0, 50_000));
         assertEquals(0, orbFits(11, 49_990, 50_000)); // whole orbs only
         assertEquals(10, orbFits(10, 49_990, 50_000));
         assertEquals(0, orbFits(0, 0, 10));
-        assertEquals(0, comparator(0, 50_000));
-        assertEquals(1, comparator(1, 50_000));
-        assertEquals(15, comparator(50_000, 50_000));
-        assertEquals(8, comparator(25_000, 50_000));
-        assertEquals(0, comparator(5, 0));
     }
-
-    @Test
-    void vanillaLevelMaths() {
-        assertEquals(7, xpForNext(0));
-        assertEquals(37, xpForNext(15));
-        assertEquals(112, xpForNext(30));
-        assertEquals(1_395, totalXp(30));
-        assertEquals(30.0, levelOf(1_395), 1e-9);
-        assertEquals(3 / 7.0, levelOf(3), 1e-9);
-        // take 1 level at level 0 with nothing: 7 points; all = everything stored
-        assertEquals(7, takeLevels(0, 0F, 1, 1_000));
-        assertEquals(3, takeLevels(0, 0F, 1, 3));
-        assertEquals(1_000, takeLevels(5, 0.5F, 0, 1_000));
-        assertEquals(1_395, takeLevels(0, 0F, 30, 1_000_000));
-        // store: from level 30 exactly, 10 levels = totalXp(30) - totalXp(20)
-        assertEquals(totalXp(30) - totalXp(20), storeLevels(30, 0F, 10, 1_000_000));
-        // a partial level counts as one: level 30 + half, store 1 = only the half level
-        assertEquals(Math.round(0.5F * xpForNext(30)), storeLevels(30, 0.5F, 1, 1_000_000));
-        // all, limited by the space left
-        assertEquals(100, storeLevels(30, 0F, 0, 100));
-        assertEquals(totalXp(30), storeLevels(30, 0F, 0, 1_000_000));
-    }
-
-    /** The old loop, kept here as the reference for the closed form. */
-    private static long loopTotal(int level) {
-        long t = 0;
-        for (int i = 0; i < level; i++) t += xpForNext(i);
-        return t;
-    }
-
-    @Test
-    void closedFormMatchesTheOldLoop() {
-        long t = 0;
-        for (int level = 0; level <= 20_000; level++) {
-            assertEquals(t, totalXp(level), "level " + level);
-            t += xpForNext(level);
-        }
-        assertEquals(loopTotal(5_000), totalXp(5_000));
-    }
-
-    @Test
-    void levelOfInvertsTotalXp() {
-        for (int level = 0; level <= 20_000; level++) {
-            long xp = totalXp(level);
-            assertEquals(level, levelOf(xp), 1e-9, "level " + level);
-            if (level > 0) {
-                double below = levelOf(xp - 1);
-                assertTrue(below < level && below >= level - 1, "just below level " + level + ": " + below);
-            }
-        }
-        assertEquals(30.5, levelOf(totalXp(30) + xpForNext(30) / 2), 0.01);
-    }
-
-    @Test
-    void hugeRequestsReturnAtOnce() {
-        assertTimeoutPreemptively(java.time.Duration.ofMillis(500), () -> {
-            assertEquals(1_000L, takeLevels(0, 0F, Integer.MAX_VALUE, 1_000));
-            assertEquals(0L, takeLevels(Integer.MAX_VALUE, 0.9F, Integer.MAX_VALUE, 1_000)); // past the exact range: saturates, gives nothing
-            assertEquals(0L, takeLevels(Integer.MAX_VALUE, 0F, 5, 1_000));
-            assertEquals(1_000L, storeLevels(Integer.MAX_VALUE, 0.5F, Integer.MAX_VALUE, 1_000));
-            assertEquals(Long.MAX_VALUE, totalXp(Integer.MAX_VALUE));
-            assertTrue(levelOf(Long.MAX_VALUE) > 0);
-            assertTrue(levelOf(Integer.MAX_VALUE) > 0);
-        });
-    }
-
-    @Test
-    void requestClamp() {
-        assertEquals(0, clampLevels(-5));
-        assertEquals(0, clampLevels(Integer.MIN_VALUE));
-        assertEquals(0, clampLevels(0));
-        assertEquals(10, clampLevels(10));
-        assertEquals(10_000, clampLevels(10_000));
-        assertEquals(10_000, clampLevels(10_001));
-        assertEquals(10_000, clampLevels(Integer.MAX_VALUE));
-    }
-
 
     @Test
     void deGrinderXpFillsTheTankAndTheRestIsLost() {

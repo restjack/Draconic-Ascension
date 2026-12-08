@@ -33,7 +33,7 @@ A kill costs the OP per health point times the mob's health (at least 5 points),
 
 ## XP
 
-XP orbs near the zone go into the tank. Take or store levels in the screen (1 level, Shift 10, Ctrl all), or pump it out as liquid XP (any liquid XP from another mod, 20 mB a point). A comparator reads how full the tank is.
+XP orbs near the zone go into the tank. **XP tank**: Take or Store levels in the screen (Click 1 level, Shift 10, Ctrl all), or pump it out as liquid XP (any liquid XP from another mod, 20 mB a point). A comparator reads how full the XP tank is.
 
 ## Owner
 

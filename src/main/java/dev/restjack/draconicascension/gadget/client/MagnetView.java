@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.XpPanel;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -53,7 +54,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 /**
  * Rift Magnet screen, 312 x 236 (fits 320 x 240): energy bar, area box grid (radius + offset per axis, copy / paste / reset), toggles (on, items, XP, area,
  * redstone, filter mode), power source picker (Rift channels from RiftApi, or cable only), status box, filter list with
- * a text field, output faces, XP tap and buffer eject.
+ * a text field, output faces, the shared XP panel (#125) and buffer eject.
  */
 final class MagnetView extends GadgetView {
     private static final int W = 312, H = 236, ROW = 11;
@@ -180,12 +181,15 @@ final class MagnetView extends GadgetView {
             place(toggle(root, () -> "push", () -> togglePush(f), () -> pushOn(f), () -> faceTip(f)), root, rx + f * 18, 127, 16, 16);
             place(label(root, () -> tk.translate("face." + d.getSerializedName() + ".short"), Align.CENTER).setTooltip(() -> faceTip(f)), root, rx + f * 18, 145, 16, 9);
         }
-        place(label(root, () -> tk.translate("xp.head", NumberFormat.full(l("xp"))), Align.LEFT).setTooltip(this::xpTip), root, rx, 158, 110, 9);
-        place(iconButton(root, "take_xp", () -> takeXp(false), () -> List.of(tk.translate("take_all"),
-                tk.translate("take_all.info").withStyle(ChatFormatting.GRAY))), root, rx, 169, 16, 16);
-        place(iconButton(root, "take_level", () -> takeXp(true), () -> List.of(tk.translate("take_level"),
-                tk.translate("take_level.info").withStyle(ChatFormatting.GRAY))), root, rx + 18, 169, 16, 16);
-        place(toggle(root, () -> "liquid", () -> { if (ready()) say(b("liquid") ? "liquid_yes" : "liquid_no"); }, () -> b("liquid"), this::liquidTip), root, rx + 36, 169, 16, 16);
+        // the shared XP panel (#125): Take / Store, Click 1 level, Shift 10, Ctrl all
+        XpPanel.build(tk, root, rx, 157, 110, new XpPanel.Host() {
+            @Override public long xp() { return l("xp"); }
+            @Override public long tank() { return l("xpmax"); }
+            @Override public boolean editable() { return MagnetView.this.editable(); }
+            @Override public void say(Component message) { MagnetView.this.say(message); }
+            @Override public void send(int op, int levels) { sendXp(op, levels); }
+            @Override public Component comparator() { return XpPanel.comparatorOther(tk.translate("comparator")); }
+        });
         place(label(root, () -> tk.translate("buffer.head", NumberFormat.full(l("count"))), Align.LEFT)
                 .setTooltip(() -> List.of(tk.translate("buffer"), tk.translate("buffer.info").withStyle(ChatFormatting.GRAY))), root, rx, 190, 112, 9);
         place(iconButton(root, "eject", this::eject, () -> List.of(tk.translate("eject"),
@@ -310,15 +314,6 @@ final class MagnetView extends GadgetView {
 
     private List<Component> handTip() {
         return held.tooltip(hand());
-    }
-
-    private List<Component> xpTip() {
-        return List.of(tk.translate("xp.tank"), tk.translate("xp.tank.info", NumberFormat.full(l("xp")), NumberFormat.full(l("xpmax"))).withStyle(ChatFormatting.GRAY));
-    }
-
-    private List<Component> liquidTip() {
-        return List.of(tk.translate("liquid"), tk.translate(b("liquid") ? "liquid.yes" : "liquid.no").withStyle(good(b("liquid"))),
-                tk.translate("liquid.info").withStyle(ChatFormatting.GRAY));
     }
 
     // ------------------------------------------------------------------ actions
@@ -553,16 +548,11 @@ final class MagnetView extends GadgetView {
         send("push", m);
     }
 
-    private void takeXp(boolean level) {
-        if (!editable()) return;
-        if (l("xp") <= 0) {
-            say("xp_empty");
-            return;
-        }
-        say(level ? "took_level" : "took_all", NumberFormat.full(l("xp")));
+    private void sendXp(int op, int levels) {
         JsonObject m = new JsonObject();
-        m.addProperty("level", level);
-        send("takexp", m);
+        m.addProperty("op", op);
+        m.addProperty("n", levels);
+        send("xp", m);
     }
 
     private void eject() {
