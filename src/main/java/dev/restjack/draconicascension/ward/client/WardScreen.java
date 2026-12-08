@@ -3,6 +3,8 @@ package dev.restjack.draconicascension.ward.client;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -2033,16 +2035,18 @@ final class WardScreen extends ModularGuiScreen {
         private Component statusLine() {
             int ps = st();
             if (!loaded) return tr("loading");
-            if (ps == WardLogic.LOW) return tr("sum.low", NumberFormat.duration(secondsLeft())).withColor(th("amber") & 0xFFFFFF);
-            if (ps == WardLogic.DOWN) return tr("sum.down").withColor(th("bad") & 0xFFFFFF);
+            boolean capped = s.get("refused").getAsInt() > 0;
+            StatusState state = WardLogic.statusState(ps, capped); // #101
+            if (ps == WardLogic.LOW) return StatusBox.paint(tr("sum.low", NumberFormat.duration(secondsLeft())), state);
+            if (ps == WardLogic.DOWN) return StatusBox.paint(tr("sum.down"), state);
             if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
-            if (ps == WardLogic.OFF) return tr(switch (redMode()) {
+            if (ps == WardLogic.OFF) return StatusBox.paint(tr(switch (redMode()) {
                 case WITH_SIGNAL -> "sum.off";
                 case WITHOUT_SIGNAL -> "sum.off2";
                 default -> "sum.off3";
-            }).withColor(th("bad") & 0xFFFFFF);
-            if (s.get("refused").getAsInt() > 0) return tr("sum.cap", s.get("refused").getAsInt(), tu.serverLoadedCap()).withColor(th("amber") & 0xFFFFFF);
-            return tr("sum.run", warded.size(), budget(), blockedNow()).withColor(th("good") & 0xFFFFFF);
+            }), state);
+            if (capped) return StatusBox.paint(tr("sum.cap", s.get("refused").getAsInt(), tu.serverLoadedCap()), state);
+            return StatusBox.paint(tr("sum.run", warded.size(), budget(), blockedNow()), state);
         }
 
         private Component settingsLine() {

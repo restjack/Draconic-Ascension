@@ -7,6 +7,8 @@ import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberInput;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
 
 import com.brandon3055.brandonscore.client.BCGuiTextures;
@@ -31,6 +33,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -200,7 +203,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .constrain(BOTTOM, match(modes.get(TOP)))
                 .constrain(HEIGHT, literal(9));
         // A click shows what it changed for 2 s, then the machine status comes back. Room for 4 wrapped lines.
-        new GuiText(statusBG, () -> flash.get() != null ? flash.get() : tile.status.get() == null ? Component.empty() : tile.status.get())
+        new GuiText(statusBG, () -> flash.get() != null ? flash.get() : tile.status.get() == null ? Component.empty() : statusLine(tile))
                 .setWrap(true).setShadow(false).setTextColour(Palette.SubItem::text)
                 .setAlignment(Align.LEFT)
                 .constrain(LEFT, relative(statusBG.get(LEFT), 3))
@@ -290,6 +293,30 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         int tier = tile.tier();
         return TOOLKIT.translate("speed", TileFusionConductor.speed(tier), TileFusionConductor.trim(TileFusionConductor.energyFactor(tier)));
     }
+
+    /** The machine status in the shared state colour (#101); a part with its own colour (the speed line) keeps it. */
+    private static Component statusLine(TileFusionConductor tile) {
+        Component c = tile.status.get();
+        String key = c.getContents() instanceof TranslatableContents t ? t.getKey() : "";
+        return StatusBox.paint(c, statusState(key, tile.progress.get() >= 0));
+    }
+
+    /**
+     * The status box state (#101) of the conductor's status text, by its lang key: a craft running (progress shown) =
+     * working; waiting for items, a signal or a pulse, output full, batch done = waiting; anything that needs the player
+     * (no core, no recipe, a hand-placed item, off) = stopped. A text that is not one of ours, with no craft running, is
+     * the core refusing to start: stopped.
+     */
+    static StatusState statusState(String key, boolean crafting) {
+        if (crafting) return StatusState.WORKING;
+        String k = key.startsWith(STATUS) ? key.substring(STATUS.length()) : "";
+        return switch (k) {
+            case "waiting", "rs_wait_high", "rs_wait_pulse", "output_full", "batch_done" -> StatusState.WAITING;
+            default -> StatusState.STOPPED;
+        };
+    }
+
+    private static final String STATUS = "fusion_conductor.draconicevolution.";
 
     /** "Auto  Push  Power": each word green when on, red when off. */
     private static Component summaryToggles(TileFusionConductor tile) {

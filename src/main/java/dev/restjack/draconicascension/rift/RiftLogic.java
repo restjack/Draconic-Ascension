@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.StatusState;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -23,6 +25,19 @@ public final class RiftLogic {
     }
 
     private RiftLogic() {}
+
+    /**
+     * The status box state (#101) of a crystal's or device's status code (the "hud...rift.status." lang suffix):
+     * working while power moves, waiting while it could move but has nothing to do, stopped until the player changes
+     * something. Unknown codes are waiting.
+     */
+    public static StatusState statusState(String st) {
+        return switch (st) {
+            case "running", "rate_limit", "void" -> StatusState.WORKING;
+            case "channel_gone", "no_access", "disabled", "redstone", "forbidden" -> StatusState.STOPPED;
+            default -> StatusState.WAITING;
+        };
+    }
 
     // ------------------------------------------------------------------ constants
 

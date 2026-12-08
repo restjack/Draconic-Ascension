@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -288,13 +290,13 @@ abstract class TabletBase extends GadgetView {
     }
 
     Component summary() {
-        if (!b("enabled") && loaded) return tk.translate("sum.disabled").withStyle(good(false));
+        if (!b("enabled") && loaded) return StatusBox.paint(tk.translate("sum.disabled"), StatusState.STOPPED);
         List<JsonObject> open = open();
-        for (JsonObject o : open) if (ji(o, "st") == TabletPortals.OPEN) return tk.translate("sum.open", js(o, "n"), NumberFormat.duration(ji(o, "left"))).withStyle(good(true));
-        for (JsonObject o : open) if (ji(o, "st") == TabletPortals.LOADING) return tk.translate("sum.loading", js(o, "n")).withStyle(ChatFormatting.YELLOW);
-        if (i("np") == 0) return tk.translate("sum.no_points");
-        if (i("act") == 0) return tk.translate("sum.no_active");
-        return tk.translate("sum.idle");
+        for (JsonObject o : open) if (ji(o, "st") == TabletPortals.OPEN) return StatusBox.paint(tk.translate("sum.open", js(o, "n"), NumberFormat.duration(ji(o, "left"))), StatusState.WORKING);
+        for (JsonObject o : open) if (ji(o, "st") == TabletPortals.LOADING) return StatusBox.paint(tk.translate("sum.loading", js(o, "n")), StatusState.WAITING);
+        if (i("np") == 0) return StatusBox.paint(tk.translate("sum.no_points"), StatusState.WAITING);
+        if (i("act") == 0) return StatusBox.paint(tk.translate("sum.no_active"), StatusState.WAITING);
+        return StatusBox.paint(tk.translate("sum.idle"), StatusState.WORKING);
     }
 
     static int ji(JsonObject o, String k) {

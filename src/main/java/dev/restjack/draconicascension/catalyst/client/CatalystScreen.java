@@ -3,6 +3,8 @@ package dev.restjack.draconicascension.catalyst.client;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -446,8 +448,8 @@ final class CatalystScreen extends ModularGuiScreen {
             if (CatalystLogic.isLimited(s)) { // not the owner's team (audit L6): counts only
                 long warn = s.get("nw").getAsLong();
                 return switch (line) {
-                    case 0 -> s.get("lk").getAsInt() == 0 ? TOOLKIT.translate("sum.no_link").withStyle(good(false))
-                            : TOOLKIT.translate("sum.head", s.get("nn").getAsInt(), s.get("nm").getAsInt(), warn).withStyle(good(warn == 0));
+                    case 0 -> s.get("lk").getAsInt() == 0 ? StatusBox.paint(TOOLKIT.translate("sum.no_link"), StatusState.STOPPED)
+                            : StatusBox.paint(TOOLKIT.translate("sum.head", s.get("nn").getAsInt(), s.get("nm").getAsInt(), warn), warn == 0 ? StatusState.WORKING : StatusState.WAITING);
                     case 1 -> TOOLKIT.translate("sum.limited");
                     default -> TOOLKIT.translate("sum.red", TOOLKIT.translate("toggle.red." + red(), CatalystLogic.LOW_PERCENT),
                             s.has("cmp") ? s.get("cmp").getAsInt() : 0);
@@ -455,10 +457,12 @@ final class CatalystScreen extends ModularGuiScreen {
             }
             JsonArray nodes = CatalystLogic.nodes(s);
             long warn = alerts.stream().filter(a -> a.severity() >= CatalystLogic.WARN).count();
+            // #101: a problem alert = stopped, warnings only = waiting, none = working
+            StatusState state = alerts.stream().anyMatch(a -> a.severity() >= CatalystLogic.BAD) ? StatusState.STOPPED : warn > 0 ? StatusState.WAITING : StatusState.WORKING;
             int linkCount = nodes.isEmpty() ? 0 : nodes.get(0).getAsJsonObject().has("links") ? nodes.get(0).getAsJsonObject().get("links").getAsInt() : 0;
             return switch (line) {
-                case 0 -> linkCount == 0 ? TOOLKIT.translate("sum.no_link").withStyle(good(false))
-                        : TOOLKIT.translate("sum.head", nodes.size() - 1, CatalystLogic.machines(s).size(), warn).withStyle(good(warn == 0));
+                case 0 -> linkCount == 0 ? StatusBox.paint(TOOLKIT.translate("sum.no_link"), StatusState.STOPPED)
+                        : StatusBox.paint(TOOLKIT.translate("sum.head", nodes.size() - 1, CatalystLogic.machines(s).size(), warn), state);
                 case 1 -> s.has("trunc") && s.get("trunc").getAsBoolean() ? TOOLKIT.translate("sum.trunc", s.get("cap").getAsInt())
                         : TOOLKIT.translate("sum.hint");
                 default -> TOOLKIT.translate("sum.red", TOOLKIT.translate("toggle.red." + red(), CatalystLogic.LOW_PERCENT),

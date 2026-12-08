@@ -57,7 +57,8 @@ type on every screen (section 2).
 
 | Rule | |
 |---|---|
-| Where | Bottom of the screen, `Palette.SubItem` box (today `GadgetView.statusBox`). Pop-up or fixed line is a per-player choice in Settings (#101, #130). |
+| Where | Bottom of the screen, `Palette.SubItem` box (`ui.StatusBox` on vanilla screens, `GadgetView.statusBox` and each screen's own box on Brandon's Core screens). A fixed line for now; the per-player pop-up or fixed line choice comes with the DA-wide screen switches (#130). |
+| Code | `ui.StatusState` (working / waiting / stopped, the colours below) and `ui.StatusLine` (state + lang key + arguments; a server that knows the reason sends it as "ss", "sk", "sa"). Screens colour the state line with `StatusBox.paint` / `StatusBox.colour`. Each block's state codes map to a state in its plain logic class (`RiftLogic.statusState`, `MagnetLogic.statusState`, `PedestalLogic.summary`, ...), with unit tests (#101). |
 | What | **State only.** No page name ("Links page"), nothing the screen already shows elsewhere, no repeat of the toggles. |
 | Wording | State first, reason in brackets: "Buffer empty (nothing feeds it)", "Needs 4 free Wyvern+ injectors, has 2". |
 | Clicks | Every click puts a short message on the top line for 2 s ("Locate on for 30 s", "Copied settings"). Before the first server data: `ScreenKit.loading()`. |
@@ -68,7 +69,7 @@ Status colours (readable on both themes):
 | State | Dark theme | Light theme |
 |---|---|---|
 | Working | `GREEN` | `DARK_GREEN` |
-| Waiting | `GOLD` | darker amber, about `0xB06000` (proposed: `GOLD` is too pale on light grey; check in game in #101) |
+| Waiting | `GOLD` | darker amber `0xB06000` (`GOLD` is too pale on light grey; check in game) |
 | Stopped | `RED` | `DARK_RED` |
 
 (Green and red are `GadgetView.good()` today.)

@@ -4,6 +4,8 @@ import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
 
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -190,18 +192,18 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private void statusBox(GuiRender r, double x, double y, double w, double h, boolean hov) {
         card(r, x, y, w, h, linkColour());
         String line;
-        int colour;
+        StatusState state; // #101: linked and loaded = working, unloaded = waiting, not linked = stopped
         if (!tile.isLinked()) {
             line = tr("link.none").getString();
-            colour = 0xFFFF5555;
+            state = StatusState.STOPPED;
         } else {
             boolean live = tile.loaded.get();
             String dim = tile.linkDim.get();
             dim = dim.substring(dim.indexOf(':') + 1).replace("the_", "");
             line = tr("link.line", tile.tier.get(), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : "link.unloaded")).getString();
-            colour = live ? 0xFF55FF55 : 0xFFAAAAAA;
+            state = live ? StatusState.WORKING : StatusState.WAITING;
         }
-        str(r, fit(line, w - 10), x + 5, y + 3, colour);
+        str(r, fit(line, w - 10), x + 5, y + 3, 0xFF000000 | StatusBox.colour(state));
         boolean showFlash = flash != null && System.currentTimeMillis() < flashUntil;
         str(r, fit(showFlash ? flash : footer(), w - 10), x + 5, y + 13, showFlash ? flashCol : 0xFFAAAAAA);
     }

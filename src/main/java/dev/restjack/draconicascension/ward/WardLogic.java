@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.ward;
 
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusState;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -38,6 +39,18 @@ public final class WardLogic {
 
     /** Run states. OFF = redstone says stop; DOWN = buffer ran dry. */
     public static final int RUN = 0, LOW = 1, DOWN = 2, OFF = 3;
+
+    /**
+     * The status box state (#101) of a run state: RUN = working (waiting when the server's chunk cap left some chunks
+     * out, {@code capped}), LOW = waiting (still paying, buffer falling), DOWN (no power) and OFF (redstone) = stopped.
+     */
+    public static StatusState statusState(int runState, boolean capped) {
+        return switch (runState) {
+            case RUN -> capped ? StatusState.WAITING : StatusState.WORKING;
+            case LOW -> StatusState.WAITING;
+            default -> StatusState.STOPPED;
+        };
+    }
 
     /** Spawn reason classes (the MC enum is mapped in WardEvents). */
     public static final int REASON_NATURAL = 0, REASON_SPAWNER = 1, REASON_OTHER = 2;

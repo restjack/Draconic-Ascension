@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -496,10 +498,11 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private Component statusLine() {
         if (flash.get() != null) return flash.get();
         if (!loaded) return TOOLKIT.translate("loading");
-        if (!bool(s, "paid")) return TOOLKIT.translate("sum.no_upkeep", NumberFormat.shortNum(lng("upk"))).withStyle(good(false));
-        if (lng("e") <= 0 && str("ch").isEmpty()) return TOOLKIT.translate("sum.no_power").withStyle(good(false));
-        if (lng("sec") > 0) return TOOLKIT.translate("sum.charging", NumberFormat.shortNum(lng("sec") / 20), NumberFormat.shortNum(lng("upk"))).withStyle(good(true));
-        return TOOLKIT.translate("sum.ready_" + ChargeLogic.TIER_NAMES[tier()], MagnetLogic.size(rad()));
+        // #101: green = working, amber = waiting, red = stopped
+        if (!bool(s, "paid")) return StatusBox.paint(TOOLKIT.translate("sum.no_upkeep", NumberFormat.shortNum(lng("upk"))), StatusState.STOPPED);
+        if (lng("e") <= 0 && str("ch").isEmpty()) return StatusBox.paint(TOOLKIT.translate("sum.no_power"), StatusState.STOPPED);
+        if (lng("sec") > 0) return StatusBox.paint(TOOLKIT.translate("sum.charging", NumberFormat.shortNum(lng("sec") / 20), NumberFormat.shortNum(lng("upk"))), StatusState.WORKING);
+        return StatusBox.paint(TOOLKIT.translate("sum.ready_" + ChargeLogic.TIER_NAMES[tier()], MagnetLogic.size(rad())), StatusState.WORKING);
     }
 
     private static String trim(double v) {

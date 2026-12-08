@@ -1,17 +1,21 @@
 package dev.restjack.draconicascension.ui;
 
+import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import dev.restjack.draconicascension.ScreenKit;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Status box (#101): the box at the bottom of a screen. It shows the state only; for 2 s after a click its top line
- * shows what the click did instead ({@link #say}). One screen keeps one instance. The green / amber / red state colours
- * and the pop-up vs fixed line choice are #101's to add (STYLE-GUIDE section 1, "Status box"). Brandon's Core screens
- * still use {@code GadgetView.statusBox} until #101 moves them here. Client only.
+ * Status box (#101): the box at the bottom of a screen. It shows the state only, in the state's colour ({@link StatusState}:
+ * green = working, amber = waiting, red = stopped); for 2 s after a click its top line shows what the click did instead
+ * ({@link #say}). One screen keeps one instance. STYLE-GUIDE section 1, "Status box".
+ * <p>
+ * Brandon's Core screens draw their box with their own elements and colour the state line with {@link #paint}, so every
+ * screen uses the same colours. Client only.
  */
 public final class StatusBox {
     /** How long a click's message stays on the top line. */
@@ -27,6 +31,21 @@ public final class StatusBox {
     public void say(Component message) {
         flash = message;
         flashUntil = System.currentTimeMillis() + FLASH_MS;
+    }
+
+    /** The state's text colour on the current theme (0xRRGGBB). */
+    public static int colour(StatusState state) {
+        return state.colour(BCConfig.darkMode);
+    }
+
+    /** A copy of a status line in its state's colour. */
+    public static MutableComponent paint(Component line, StatusState state) {
+        return line.copy().withColor(colour(state));
+    }
+
+    /** A {@link StatusLine}'s words in its state's colour. */
+    public static MutableComponent text(StatusLine line) {
+        return paint(Component.translatable(line.key(), line.argArray()), line.state());
     }
 
     /** Tells the player the screen has no data yet ({@link ScreenKit#loading()}). */
@@ -46,8 +65,15 @@ public final class StatusBox {
         this.w = w;
         this.h = second == null ? ONE_LINE : TWO_LINES;
         Panel.subBox(g, x, y, w, h);
-        g.text(font, Texts.trim(font, top(state).getString(), w - 6), x + 3, y + 3, Palette.SubItem.text(), false);
+        Component top = top(state);
+        int colour = top.getStyle().getColor() == null ? Palette.SubItem.text() : 0xFF000000 | top.getStyle().getColor().getValue();
+        g.text(font, Texts.trim(font, top.getString(), w - 6), x + 3, y + 3, colour, false);
         if (second != null) g.text(font, Texts.trim(font, second.getString(), w - 6), x + 3, y + 13, Palette.SubItem.text(), false);
+    }
+
+    /** As {@link #draw(GuiGraphicsExtractor, Font, int, int, int, Component, Component)}, the state line in its state's colour. */
+    public void draw(GuiGraphicsExtractor g, Font font, int x, int y, int w, StatusState kind, Component state, @Nullable Component second) {
+        draw(g, font, x, y, w, paint(state, kind), second);
     }
 
     /** Is the mouse over the box as last drawn. */

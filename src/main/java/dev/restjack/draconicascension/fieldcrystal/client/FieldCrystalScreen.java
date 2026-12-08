@@ -1,6 +1,8 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -388,15 +390,18 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         private Component statusLine() {
             if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
             if (!loaded) return TOOLKIT.translate("loading");
-            if (s.has("edit") && !s.get("edit").getAsBoolean()) return TOOLKIT.translate("locked", s.get("owner").getAsString()).withStyle(good(false));
+            // #101: green = working, amber = waiting, red = stopped
+            if (s.has("edit") && !s.get("edit").getAsBoolean()) return StatusBox.paint(TOOLKIT.translate("locked", s.get("owner").getAsString()), StatusState.STOPPED);
             boolean signal = s.get("sig").getAsBoolean();
             int found = s.get("found").getAsInt(), powered = s.get("powered").getAsInt(), limit = FieldLogic.machineMax(tier());
-            if (!FieldLogic.redstoneAllows(red(), signal)) return TOOLKIT.translate("sum.redstone").withStyle(good(false));
-            if (s.get("e").getAsLong() <= 0)
-                return TOOLKIT.translate(s.get("links").getAsInt() == 0 ? "sum.no_link" : "sum.empty").withStyle(good(false));
-            if (found == 0) return TOOLKIT.translate("sum.none");
-            if (powered >= limit && found > powered) return TOOLKIT.translate("sum.limit", powered, found, limit);
-            return TOOLKIT.translate("sum.powering", powered, found);
+            if (!FieldLogic.redstoneAllows(red(), signal)) return StatusBox.paint(TOOLKIT.translate("sum.redstone"), StatusState.STOPPED);
+            if (s.get("e").getAsLong() <= 0) {
+                boolean noLink = s.get("links").getAsInt() == 0;
+                return StatusBox.paint(TOOLKIT.translate(noLink ? "sum.no_link" : "sum.empty"), noLink ? StatusState.STOPPED : StatusState.WAITING);
+            }
+            if (found == 0) return StatusBox.paint(TOOLKIT.translate("sum.none"), StatusState.WAITING);
+            if (powered >= limit && found > powered) return StatusBox.paint(TOOLKIT.translate("sum.limit", powered, found, limit), StatusState.WORKING);
+            return StatusBox.paint(TOOLKIT.translate("sum.powering", powered, found), StatusState.WORKING);
         }
 
         /** "Area  Arcs  RS: Ignore  List: All": Area/Arcs green when on, red when off; the two modes highlighted. */

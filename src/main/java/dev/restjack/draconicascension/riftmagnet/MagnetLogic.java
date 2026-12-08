@@ -1,11 +1,25 @@
 package dev.restjack.draconicascension.riftmagnet;
 
+import dev.restjack.draconicascension.ui.StatusState;
+
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
 
 /** Rift Magnet rules with no Minecraft types, so the unit test can load them. Tier 0 Wyvern, 1 Draconic, 2 Chaotic. */
 public final class MagnetLogic {
+
+    /**
+     * The status box state (#101) of a magnet's state code ({@code MagnetTile.state()}): pulling = working, buffer full
+     * or a channel with nothing to give = waiting, switched off / redstone / no power source = stopped.
+     */
+    public static StatusState statusState(String state) {
+        return switch (state) {
+            case "running" -> StatusState.WORKING;
+            case "full", "no_channel_power" -> StatusState.WAITING;
+            default -> StatusState.STOPPED;
+        };
+    }
     private MagnetLogic() {}
 
     public static final int FILTER_OFF = 0, FILTER_ALLOW = 1, FILTER_DENY = 2;

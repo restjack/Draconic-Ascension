@@ -2,12 +2,15 @@ package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.client.RadialWheel;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.pedestal.PedestalList;
+import dev.restjack.draconicascension.pedestal.PedestalLogic;
 import dev.restjack.draconicascension.pedestal.PedestalTile;
 import dev.restjack.draconicascension.pedestal.WheelGeo;
 import net.minecraft.ChatFormatting;
@@ -168,7 +171,7 @@ abstract class PedestalBase extends GadgetView {
     Component eta(long sec) {
         if (sec == 0) return tk.translate("eta.now").withStyle(good(true));
         if (sec < 0) return tk.translate("eta.never").withStyle(good(false));
-        return tk.translate("eta.wait", NumberFormat.duration(sec)).withStyle(ChatFormatting.YELLOW);
+        return StatusBox.paint(tk.translate("eta.wait", NumberFormat.duration(sec)), StatusState.WAITING);
     }
 
     /** Short state for a slot's row / the wheel's centre: Ready, ~40 s, Loading, Open 8 s, Held, Closing... */
@@ -179,7 +182,7 @@ abstract class PedestalBase extends GadgetView {
         JsonObject o = spot(Math.max(0, sp));
         if (st >= 0 && jb(o, "ret")) return tk.translate("state.return").withStyle(ChatFormatting.LIGHT_PURPLE);
         if (st >= 0 && jb(o, "bk")) return tk.translate("state.back").withStyle(ChatFormatting.LIGHT_PURPLE);
-        if (st == PedestalTile.LOADING) return tk.translate("state.loading").withStyle(ChatFormatting.YELLOW);
+        if (st == PedestalTile.LOADING) return StatusBox.paint(tk.translate("state.loading"), StatusState.WAITING);
         if (st == PedestalTile.CLOSING) return tk.translate("state.closing");
         if (st == PedestalTile.OPEN) {
             if (jb(o, "warn")) return tk.translate("state.low").withStyle(good(false));
@@ -196,7 +199,7 @@ abstract class PedestalBase extends GadgetView {
         long eta = jl(p, "eta");
         if (eta == 0) return tk.translate("state.ready").withStyle(good(true));
         if (eta < 0) return tk.translate("state.no_power").withStyle(good(false));
-        return tk.translate("state.wait", NumberFormat.durationShort(eta)).withStyle(ChatFormatting.YELLOW);
+        return StatusBox.paint(tk.translate("state.wait", NumberFormat.durationShort(eta)), StatusState.WAITING);
     }
 
     MutableComponent where(JsonObject p) {
@@ -233,18 +236,14 @@ abstract class PedestalBase extends GadgetView {
                 .withStyle(value());
     }
 
-    /** The status box's second line when nothing flashes: the most useful one-line state. */
+    /** The status box's top line when nothing flashes: the most useful one-line state (#101: {@link PedestalLogic#summary}). */
     Component summary() {
-        if (!b("use")) return tk.translate("locked", str("owner")).withStyle(good(false));
-        if (i("np") == 0) return tk.translate("sum.no_points");
         boolean open = false, loading = false;
         for (int k = 0; k < spotCount(); k++) {
             int st = ji(spot(k), "st");
             open |= spot(k).has("st") && st == PedestalTile.OPEN;
             loading |= spot(k).has("st") && st == PedestalTile.LOADING;
         }
-        if (open) return tk.translate("sum.open").withStyle(good(true));
-        if (loading) return tk.translate("sum.loading").withStyle(ChatFormatting.YELLOW);
         // low power: when the cheapest point on a spot can't be paid yet, say when it can (improvement 12)
         long best = Long.MAX_VALUE;
         for (int k = 0; k < slotCount(); k++) {
@@ -253,9 +252,8 @@ abstract class PedestalBase extends GadgetView {
             long eta = jl(p, "eta");
             best = Math.min(best, eta < 0 ? Long.MAX_VALUE - 1 : eta);
         }
-        if (best == Long.MAX_VALUE - 1) return eta(-1);
-        if (best > 0 && best < Long.MAX_VALUE) return eta(best);
-        return tk.translate("sum.idle");
+        if (best == Long.MAX_VALUE - 1) best = -1;
+        return StatusBox.text(PedestalLogic.summary(b("use"), str("owner"), i("np"), open, loading, best));
     }
 
     static String trim(Font font, String text, double w) {

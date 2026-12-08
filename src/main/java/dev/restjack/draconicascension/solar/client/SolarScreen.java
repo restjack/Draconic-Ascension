@@ -498,7 +498,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             box(r, x, y, w, h);
             Font font = r.font();
             int st = SolarLogic.clamp(tile.status.get(), 0, SolarLogic.STATUS_KEYS.length - 1);
-            int sc = st == SolarLogic.RUN || st == SolarLogic.DARK ? GOOD : st == SolarLogic.NIGHT ? PURPLE : st == SolarLogic.IDLE ? DIM : BAD;
+            int sc = 0xFF000000 | dev.restjack.draconicascension.ui.StatusBox.colour(SolarLogic.statusState(st)); // #101
             Component f = flash.get();
             if (f != null) {
                 List<net.minecraft.util.FormattedCharSequence> lines = font.split(f, (int) w - 6);

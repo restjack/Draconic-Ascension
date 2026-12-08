@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.celestial.client;
 
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.InfoPanel;
@@ -433,9 +434,19 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
             }
             List<String> lines = wrap(font, main.getString(), tw);
             for (int i = 0; i < Math.min(2, lines.size()); i++) r.drawString(lines.get(i), x + 3, y + 3 + i * 10, colour, false);
-            r.drawString(fit(font, stateLine(), tw), x + 3, y + 24, DIM, false);
+            StatusState state = stateOf();
+            r.drawString(fit(font, stateLine(), tw), x + 3, y + 24, state == null ? DIM : 0xFF000000 | dev.restjack.draconicascension.ui.StatusBox.colour(state), false);
             r.drawString(fit(font, tr("summary", tr("rs." + RS_KEYS[tile.rsModeIndex()]), tr(tile.ownerOnly.get() ? "on" : "off"),
                     tr(tile.notice.get() ? "on" : "off")).getString(), tw), x + 3, y + 34, DIM, false);
+        }
+
+        /** #101: what holds the lock / speed back, as a status colour; null when nothing does (the hint line stays grey). */
+        private StatusState stateOf() {
+            int ls = tile.lockState.get(), ss = tile.speedState.get();
+            if (ls == CelestialTile.ST_HELD || ss == CelestialTile.ST_HELD) return StatusState.WAITING;
+            if (ls == CelestialTile.ST_NO_POWER || ss == CelestialTile.ST_NO_POWER || ss == CelestialTile.ST_CYCLE_OFF
+                    || ls == CelestialTile.ST_DISABLED || ss == CelestialTile.ST_DISABLED) return StatusState.STOPPED;
+            return null;
         }
 
         private String stateLine() {

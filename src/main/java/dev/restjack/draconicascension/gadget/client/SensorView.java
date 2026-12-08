@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.FilterEditor;
 import dev.restjack.draconicascension.ui.FilterList;
 import dev.restjack.draconicascension.ui.NumberBox;
@@ -460,9 +462,10 @@ final class SensorView extends GadgetView {
     }
 
     private Component summary() {
-        if (!b("edit")) return tk.translate("locked", str("owner")).withStyle(good(false));
-        if (!str("st").equals("running")) return tk.translate("st." + str("st")).withStyle(good(false));
-        return tk.translate("sum", i("out"), valueText()).withStyle(good(i("out") > 0));
+        if (!b("edit")) return StatusBox.paint(tk.translate("locked", str("owner")), StatusState.STOPPED);
+        if (str("st").equals("starting")) return StatusBox.paint(tk.translate("st.starting"), StatusState.WAITING);
+        if (!str("st").equals("running")) return StatusBox.paint(tk.translate("st." + str("st")), StatusState.STOPPED);
+        return StatusBox.paint(tk.translate("sum", i("out"), valueText()), i("out") > 0 ? StatusState.WORKING : StatusState.WAITING);
     }
 
     private Component settingsLine() {

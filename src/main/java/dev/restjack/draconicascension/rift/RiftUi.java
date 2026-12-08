@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.rift;
 
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusState;
 import com.google.gson.JsonArray;
 import dev.restjack.draconicascension.team.TeamAccess;
 import com.google.gson.JsonObject;
@@ -117,6 +118,7 @@ public final class RiftUi {
 
     private static void crystal(JsonObject o, RiftCrystalTile c) {
         o.addProperty("st", c.status());
+        o.addProperty(StatusState.JSON, RiftLogic.statusState(c.status()).id);
         o.addProperty("on", c.online());
         o.addProperty("e", c.storedOP());
         o.addProperty("m", c.capOP());
@@ -168,6 +170,7 @@ public final class RiftUi {
 
     private static void device(JsonObject o, RiftDeviceTile d) {
         o.addProperty("st", d.status());
+        o.addProperty(StatusState.JSON, RiftLogic.statusState(d.status()).id);
         o.addProperty("on", d.online());
         o.addProperty("red", d.redstone());
         o.addProperty("fb", d.flowBelow());

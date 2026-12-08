@@ -5,6 +5,7 @@ import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.InfoPanel;
@@ -218,8 +219,10 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
             int tw = (int) w - 6, t = tile.tier(), m = tile.modeIndex();
             Tuning u = tile.tuning();
             long made = tile.rate.get();
+            // #101: shared state colours; the stats box is always dark, so the dark-theme colour
+            StatusState state = made > 0 ? StatusState.WORKING : tile.isTileEnabled() ? StatusState.WAITING : StatusState.STOPPED;
             r.drawString(fit(font, TOOLKIT.translate(made > 0 ? "state.running" : tile.isTileEnabled() ? "state.idle" : "state.off").getString(), tw),
-                    x + 3, y + 3, made > 0 ? 0xFF55E055 : DIM, false);
+                    x + 3, y + 3, 0xFF000000 | state.colour(true), false);
             r.drawString(fit(font, TOOLKIT.translate("making", NumberFormat.shortNum(made), NumberFormat.shortNum(modeOutput(u, t, m))).getString(), tw), x + 3, y + 13, GOLD, false);
             r.drawString(fit(font, TOOLKIT.translate("per_fuel", String.format(java.util.Locale.ROOT, "%.1f", opPerBurnTick(u, t, m))).getString(), tw),
                     x + 3, y + 23, AQUA, false);

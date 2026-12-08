@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.XpPanel;
 import dev.restjack.draconicascension.ui.RedstoneControl;
@@ -256,11 +257,8 @@ final class MagnetView extends GadgetView {
 
     private Component summary() {
         String st = str("state");
-        return switch (st) {
-            case "running" -> tk.translate("sum.box", MagnetLogic.size(rad()), NumberFormat.full(l("vol"))).withStyle(good(true));
-            case "full" -> tk.translate("sum.full").withStyle(good(false));
-            default -> tk.translate("sum." + st).withStyle(good(false));
-        };
+        Component words = st.equals("running") ? tk.translate("sum.box", MagnetLogic.size(rad()), NumberFormat.full(l("vol"))) : tk.translate("sum." + st);
+        return StatusBox.paint(words, MagnetLogic.statusState(st)); // #101
     }
 
     private Component settingsLine() {
