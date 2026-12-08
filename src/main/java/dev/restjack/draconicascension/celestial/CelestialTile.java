@@ -483,16 +483,19 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
 
     /** The tier's rule (config) plus the owner lock. */
     public boolean mayUse(ServerPlayer p) {
-        UUID o = owner.get();
-        MinecraftServer s = p.level().getServer();
-        return CelestialLogic.mayUse(rule(), ownerOnly.get(), isOp(p), o != null, p.getUUID().equals(o), dev.restjack.draconicascension.team.TeamAccess.sameTeam(s, o, p.getUUID()));
+        var who = who(p);
+        return CelestialLogic.mayUse(rule(), ownerOnly.get(), who.op(), !who.unowned(), who.owner(), who.team());
+    }
+
+    /** #135: the shared check; the single-player host counts as an op here. */
+    private dev.restjack.draconicascension.team.TeamRules.Who who(ServerPlayer p) {
+        return dev.restjack.draconicascension.team.TeamAccess.who(p.level().getServer(), owner.get(), p.getUUID()).withOp(isOp(p));
     }
 
     /** Owner, the owner's team or an operator (who may change the owner lock). */
     private boolean isOwnerOrTeam(ServerPlayer p) {
-        UUID o = owner.get();
-        MinecraftServer s = p.level().getServer();
-        return CelestialLogic.mayUse(RULE_TEAM, true, isOp(p), o != null, p.getUUID().equals(o), dev.restjack.draconicascension.team.TeamAccess.sameTeam(s, o, p.getUUID()));
+        var who = who(p);
+        return CelestialLogic.mayUse(RULE_TEAM, true, who.op(), !who.unowned(), who.owner(), who.team());
     }
 
     // issue #14: the shared owner model; settings (the lock) follow isOwnerOrTeam, which also lets the single-player host in

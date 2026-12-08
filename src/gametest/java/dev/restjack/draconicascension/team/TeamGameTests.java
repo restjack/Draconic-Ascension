@@ -67,6 +67,7 @@ public final class TeamGameTests {
         list.add(new DAGameTests.Test("team_access_trophy_team_break", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> trophyTeamBreak(h, c))));
         list.add(new DAGameTests.Test("team_access_trophy_explosion", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> trophyExplosion(h, c))));
         list.add(new DAGameTests.Test("team_access_core_monitor_relink", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> monitorRelink(h, c))));
+        list.add(new DAGameTests.Test("team_access_who", DAGameTests.AIR_5x4x5, 40, h -> withCast(h, c -> who(h, c))));
         list.add(new DAGameTests.Test("team_access_unowned_is_claimed", DAGameTests.AIR_5x4x5, 40, h -> withCast(h, c -> unownedClaimed(h, c))));
         return list;
     }
@@ -127,6 +128,21 @@ public final class TeamGameTests {
     }
 
     // ------------------------------------------------------------------ tests
+
+    /** #135: the one shared check on a real server, with the /rift party as the team (no FTB Teams, so no allies). */
+    static void who(GameTestHelper h, Cast c) {
+        UUID owner = c.owner().getUUID();
+        TeamRules.Who own = TeamAccess.who(owner, c.owner()), mate = TeamAccess.who(owner, c.mate()),
+                stranger = TeamAccess.who(owner, c.stranger()), op = TeamAccess.who(owner, c.op());
+        h.assertTrue(own.owner() && own.member() && !own.op(), "owner");
+        h.assertTrue(!mate.owner() && mate.team() && mate.mayEdit(), "teammate");
+        h.assertTrue(!stranger.member() && !stranger.ally() && !stranger.mayEdit(), "stranger");
+        h.assertTrue(op.op() && !op.member() && op.mayEdit() && !op.friend(), "op: settings yes, claims and wards no");
+        h.assertTrue(TeamAccess.who(null, c.stranger()).mayEdit(), "nobody owns it: open");
+        h.assertFalse(TeamAccess.who(h.getLevel().getServer(), owner, c.op().getUUID()).op(), "offline checks never count ops");
+        for (ServerPlayer p : List.of(c.owner(), c.mate(), c.stranger(), c.op()))
+            h.assertValueEqual(TeamAccess.who(owner, p).mayEdit(), TeamRules.mayEdit(TeamAccess.isOp(p), owner, p.getUUID(), TeamAccess.sameTeam(p, owner)), "same as the old rule");
+    }
 
     /** Settings and breaking on every owned block: owner, teammate and op yes, stranger no. */
     static void settings(GameTestHelper h, Cast c, String id) {

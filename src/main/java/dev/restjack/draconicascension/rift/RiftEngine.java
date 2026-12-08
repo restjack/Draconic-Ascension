@@ -138,7 +138,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
 
     /** Admins (game-master permission) may manage any channel (#27). */
     public static boolean admin(ServerPlayer p) {
-        return p.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+        return dev.restjack.draconicascension.team.TeamAccess.isOp(p); // #135: the shared op check (same level)
     }
 
     public RiftLogic.Role roleFor(RiftChannel ch, ServerPlayer p) {

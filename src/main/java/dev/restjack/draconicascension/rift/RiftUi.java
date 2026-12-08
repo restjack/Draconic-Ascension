@@ -480,7 +480,7 @@ public final class RiftUi {
         long pos = BlockPos.asLong(num(m, "x"), num(m, "y"), num(m, "z"));
         RiftChannel.Member mem = ch.members.get(RiftChannel.key(dim, pos));
         if (mem == null) return new Reply("member_gone");
-        boolean mine = p.getUUID().equals(mem.ownerId) || TeamAccess.sameTeam(eng().server(), mem.ownerId, p.getUUID());
+        boolean mine = TeamAccess.who(eng().server(), mem.ownerId, p.getUUID()).member(); // #135: the shared check
         if (!mine && !eng().roleFor(ch, p).manage) return new Reply("not_yours");
         RiftNode node = eng().node(ch.id, dim, pos);
         switch (a) {

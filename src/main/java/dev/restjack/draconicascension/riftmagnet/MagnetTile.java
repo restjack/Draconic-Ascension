@@ -321,7 +321,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
             for (WardCrystalTile w : WardIndex.at(sl, cx, cz)) {
                 if (!w.active()) continue;
                 anyWard = true;
-                if (owner == null || w.owner() == null || !dev.restjack.draconicascension.team.TeamAccess.sameTeam(sl.getServer(), owner, w.owner())) foreignWard = true; // issue #14
+                if (owner == null || !dev.restjack.draconicascension.team.TeamAccess.who(sl.getServer(), w.owner(), owner).member()) foreignWard = true; // issue #14, #135: allies do not count
             }
             return MagnetLogic.forbidden(true, owner != null, claim.isPresent(), ownClaim, anyWard, foreignWard);
         });
