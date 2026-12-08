@@ -3,7 +3,6 @@ package dev.restjack.draconicascension.grinder.client;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.BoxArea;
-import dev.restjack.draconicascension.ui.BoxOutline;
 import dev.restjack.draconicascension.ui.BoxPicker;
 import dev.restjack.draconicascension.ui.ChannelList;
 import dev.restjack.draconicascension.ui.ChannelPicker;
@@ -278,7 +277,6 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         new StatusLine(root).setEnabled(() -> largeView)
                 .constrain(LEFT, relative(root.get(LEFT), 4)).constrain(RIGHT, relative(root.get(RIGHT), -4))
                 .constrain(BOTTOM, relative(root.get(BOTTOM), -4)).constrain(HEIGHT, literal(12));
-        BoxOutline.screenOpened(tile.getBlockPos());
 
         // last: the windows lie over everything. Drop sides (#126 on the shared sides picker, #87).
         sidesWin.attach(TOOLKIT, root, sides(), this::show);

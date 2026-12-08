@@ -30,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The moving parts of the Mob Grinder: two swords (DA's own, built from boxes and drawn with
  * {@code textures/block/grinder/sword_<tier>.png}) that fly out to each target, and the kill zone outline: the shared
- * box outline (#109, #126) while the screen is open or "Show area" is on.
+ * box outline (#109, #126) while "Show area" is on (#166).
  */
 public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, GrinderRenderer.State> {
     private static final RenderType[] SWORD = new RenderType[GrinderLogic.TIERS];
@@ -88,7 +88,7 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
         state.animA = Math.min(tile.animA + partialTicks * tile.animSpeed(), 1);
         state.animB = Math.min(tile.animB + partialTicks * tile.animSpeed(), 1);
         state.area = null;
-        if (BoxOutline.shown(tile.getBlockPos(), tile.showArea.get())) state.area = BoxOutline.local(tile.box());
+        if (BoxOutline.shown(tile.showArea.get())) state.area = BoxOutline.local(tile.box());
     }
 
     private static Vector3 aim(Entity e, float partialTicks) {
@@ -171,6 +171,6 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
     @Override
     public AABB getRenderBoundingBox(MobGrinderTile tile) {
         AABB own = BlockEntityRenderer.super.getRenderBoundingBox(tile);
-        return BoxOutline.shown(tile.getBlockPos(), tile.showArea.get()) ? own.minmax(BoxOutline.world(tile.getBlockPos(), tile.box())) : own;
+        return BoxOutline.shown(tile.showArea.get()) ? own.minmax(BoxOutline.world(tile.getBlockPos(), tile.box())) : own;
     }
 }

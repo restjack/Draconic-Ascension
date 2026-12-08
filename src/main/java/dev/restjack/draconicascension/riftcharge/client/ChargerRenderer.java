@@ -71,7 +71,7 @@ public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, Charger
     /** The Wyvern+ charge area (box relative to the charger, inclusive): the shared outline (#109) rule and look. */
     private static void areaOutline(ChargerTile tile, State s) {
         int[] b = tile.box();
-        s.area = tile.tier >= ChargeLogic.WYVERN && b != null && BoxOutline.shown(tile.getBlockPos(), tile.showArea()) ? BoxOutline.local(b) : null;
+        s.area = tile.tier >= ChargeLogic.WYVERN && b != null && BoxOutline.shown(tile.showArea()) ? BoxOutline.local(b) : null;
     }
 
     @Override
@@ -110,6 +110,6 @@ public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, Charger
     public AABB getRenderBoundingBox(ChargerTile tile) {
         AABB pad = new AABB(tile.getBlockPos()).inflate(0.1, 0, 0.1).expandTowards(0, 2, 0);
         int[] b = tile.box();
-        return BoxOutline.shown(tile.getBlockPos(), tile.showArea()) && b != null ? pad.minmax(BoxOutline.world(tile.getBlockPos(), b)) : pad;
+        return BoxOutline.shown(tile.showArea()) && b != null ? pad.minmax(BoxOutline.world(tile.getBlockPos(), b)) : pad;
     }
 }
