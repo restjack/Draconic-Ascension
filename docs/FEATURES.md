@@ -82,7 +82,7 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `drakeGear` | `drake_gear/`: Drake gear and its Drake to Wyvern upgrades (point 3: own icons and model skins from #4, not seen in game yet; point 5: code checked in #4, server test left) | on | 90 | ? | ? | ? | ? | ? | Y | Y | - | Y | ? | Y |
 | `scythe` | `scythe/`: Scythes | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `riftVault` | `rift_vault/`: Vaults (Drake to Chaotic), Vault Colour Keys, Upgrade Kits, Upgrade Cards, Vault Tablets, Vault Terminal | on | 85 | Y | Y | Y | ? | ? | Y | ? | Y | Y | ? | Y |
-| `decorative` | `deco/`: decorative blocks (Drake to Chaotic): building set, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals | on | 60 | ? | ? | Y | Y | ? | Y | ? | - | Y | ? | N |
+| `decorative` | `deco/`: decorative blocks (Drake to Chaotic): building set, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals | on | 60 | ? | ? | Y | Y | ? | Y | ? | - | Y | ? | Y |
 | `crystalWeave` | `crystal_weave/`: Weave Relays and Weave I/Os (Drake to Chaotic), Weave Wireless Card | off | 40 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
