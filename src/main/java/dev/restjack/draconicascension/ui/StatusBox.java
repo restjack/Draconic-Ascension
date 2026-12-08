@@ -40,8 +40,8 @@ public final class StatusBox {
     }
 
     /**
-     * The state's text colour on the current theme (0xRRGGBB). Only for this package and screens not yet moved (the
-     * Core Monitor, after #123): elsewhere use {@link #paint}, {@link #word} or {@link #prefixed} with {@link #argb}.
+     * The state's text colour on the current theme (0xRRGGBB). Only for this package (the Core Monitor moved in #148):
+     * elsewhere use {@link #paint}, {@link #word} or {@link #prefixed} with {@link #argb}.
      */
     public static int colour(StatusState state) {
         return state.colour(BCConfig.darkMode);

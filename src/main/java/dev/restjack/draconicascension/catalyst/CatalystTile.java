@@ -192,7 +192,7 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter, d
     }
 
     void cycleRedstone(int steps) {
-        redstoneMode = Math.floorMod(redstoneMode + steps, CatalystLogic.RS_MODES);
+        redstoneMode = CatalystLogic.OUTPUT.step(redstoneMode, steps);
         signal = CatalystLogic.signal(redstoneMode, snapshot);
         level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
         setChanged();
@@ -261,7 +261,7 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter, d
     }
 
     public void readItemSettings(CompoundTag t) {
-        redstoneMode = Math.floorMod(t.getIntOr("red", redstoneMode), CatalystLogic.RS_MODES);
+        redstoneMode = CatalystLogic.OUTPUT.load(t.getIntOr("red", redstoneMode)); // #148: a broken value loads as Off
     }
 
     @Override
@@ -290,7 +290,7 @@ public class CatalystTile extends TileCrystalBase implements IRedstoneEmitter, d
     public void readExtraNBT(CompoundTag tag) {
         super.readExtraNBT(tag);
         opStorage.setCapacity(1).setMaxTransfer(0); // DE resets it to the tier's buffer here
-        redstoneMode = Math.floorMod(tag.getIntOr("cc_red", redstoneMode), CatalystLogic.RS_MODES);
+        redstoneMode = CatalystLogic.OUTPUT.load(tag.getIntOr("cc_red", redstoneMode));
         java.util.UUID ow = dev.restjack.draconicascension.rift.RiftChannel.uuid(tag.getStringOr("cc_owner", ""));
         if (ow != null) owner = ow;
         ownerName = tag.getStringOr("cc_owner_name", ownerName);

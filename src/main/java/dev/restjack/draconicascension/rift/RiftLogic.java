@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.RedstoneOutput;
 import dev.restjack.draconicascension.ui.StatusState;
 
 import java.util.ArrayList;
@@ -65,6 +66,30 @@ public final class RiftLogic {
     public static final String[] VIS_NAMES = {"private", "team", "public"};
     /** Redstone control (#40, #98: {@code RedstoneControl.STANDARD}): saved ints, Always off is the new 3. */
     public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_ALWAYS_OFF = 3;
+    /** The Rift Meter alarm's own redstone output option (#148): "On while the alarm rings". */
+    public static final RedstoneOutput.Option ON_WHILE_RINGING = RedstoneOutput.own("on_while_ringing",
+            "screen.draconicascension.rift.alarm.rs.ringing", "screen.draconicascension.rift.alarm.rs.ringing.info", false);
+    /**
+     * The Rift Meter alarm's redstone output (#148): 0 Off, 1 On while the alarm rings. Saved as the old boolean
+     * {@code rso} (true = 1, the default), so old Meters keep their setting with no migration ({@link #alarmOutput}).
+     * The Monitor merge (#107) adds the Meter's other outputs here.
+     */
+    public static final RedstoneOutput ALARM_OUTPUT = new RedstoneOutput(RedstoneOutput.OFF, ON_WHILE_RINGING);
+
+    /** The alarm output's code for the saved boolean {@code rso}. */
+    public static int alarmOutput(boolean rsOut) {
+        return rsOut ? ALARM_OUTPUT.code(ON_WHILE_RINGING) : 0;
+    }
+
+    /** The boolean to save for an alarm output code (Off = false). */
+    public static boolean alarmOutputSaved(int code) {
+        return !ALARM_OUTPUT.isOff(code);
+    }
+
+    /** The Meter's redstone signal: 15 while ringing with the output on, else 0. */
+    public static int alarmSignal(int code, boolean alarming) {
+        return RedstoneOutput.on(ALARM_OUTPUT.option(code) == ON_WHILE_RINGING && alarming);
+    }
     /**
      * Wireless redstone (#60) was removed from the Rift Crystal (#90); redstone over distance comes back with the Crystal
      * Weave redstone card (#80). Old crystals and items may still carry the saved key: 0 Off, 1 Send, 2 Give. Every

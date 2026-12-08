@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.pedestal;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.RedstoneOutput;
 import dev.restjack.draconicascension.ui.StatusLine;
 import dev.restjack.draconicascension.ui.StatusState;
 
@@ -404,9 +405,20 @@ public final class PedestalLogic {
         return e;
     }
 
+    /** The pedestal's own redstone output option (#148): "On while a portal is loading or open". */
+    public static final RedstoneOutput.Option ON_WHILE_PORTAL = RedstoneOutput.own("on_while_portal",
+            "screen.draconicascension.dislocator_pedestal.red.on_portal", "screen.draconicascension.dislocator_pedestal.red.on_portal.info", false);
+    /**
+     * The pedestal's redstone output table (#148). It has nothing to set: it always gives {@link #OUTPUT_NOW}. Not saved,
+     * so no migration; a setting later would save these ints (0 Off, 1 On while a portal is loading or open).
+     */
+    public static final RedstoneOutput OUTPUT = new RedstoneOutput(RedstoneOutput.OFF, ON_WHILE_PORTAL);
+    /** The option the pedestal always gives. */
+    public static final RedstoneOutput.Option OUTPUT_NOW = ON_WHILE_PORTAL;
+
     /** Redstone out of the pedestal: 15 while any portal is loading or open. */
     public static int redstone(boolean anyLoading, boolean anyOpen) {
-        return anyLoading || anyOpen ? 15 : 0;
+        return RedstoneOutput.on(anyLoading || anyOpen);
     }
 
     /** Comparator: 15 with a portal open, 8 while one is loading, else 0. */

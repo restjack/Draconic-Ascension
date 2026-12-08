@@ -76,8 +76,8 @@ final class DAJadeCatalyst {
             CatalystLogic.Totals t = CatalystLogic.totals(s);
             tooltip.add(JadeLines.stored(t.stored(), t.capacity()).withStyle(ChatFormatting.GOLD));
             tooltip.add(JadeLines.flow(t.in(), t.out()).withStyle(ChatFormatting.AQUA));
-            int rs = Math.floorMod((int) num(s, "rs"), CatalystLogic.RS_MODES);
-            tooltip.add(Component.translatable(S + "sum.red", Component.translatable(S + "toggle.red." + rs, CatalystLogic.LOW_PERCENT),
+            int rs = CatalystLogic.OUTPUT.load((int) num(s, "rs"));
+            tooltip.add(Component.translatable(S + "sum.red", Component.translatable(CatalystLogic.OUTPUT.option(rs).key()),
                     num(s, "cmp")).withStyle(ChatFormatting.GRAY));
         }
 

@@ -12,6 +12,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import dev.restjack.draconicascension.ui.StatusBox;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -351,7 +352,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             boolean alarmNow = live && pct >= 0 && pct < alarm;
             pctColour = !live ? GRAY : pct < 0 ? GOLD : alarmNow ? RED : pct < warn ? YELLOW : pct >= 100 ? GREEN : GOLD;
             state = CoreMonitorLogic.word(live, t.coreActive.get(), t.stabilizersOk.get(), pct, alarm, net);
-            word = tr(state.key);
+            word = StatusBox.prefixed(tr(state.key), state.state); // #102: the state's icon, not colour alone
             wordColour = !live ? GRAY : !t.coreActive.get() || !t.stabilizersOk.get() || alarmNow ? RED : net < 0 && pct < warn ? YELLOW : GREEN;
             boolean flash = ((long) (s.time / 10)) % 2 == 0;
             frame = !live ? 0xFF55555F : alarmNow ? (flash ? RED : 0xFF7A2020) : pct >= 0 && pct < warn ? YELLOW : PURPLE;

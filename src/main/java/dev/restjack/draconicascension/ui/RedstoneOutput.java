@@ -17,7 +17,9 @@ import java.util.List;
  * </ul>
  * The model is the Core Monitor's list ({@link #MONITOR}): Off / Fill level / On below alarm / On while full / On while
  * draining, the same ints it saved before #123. The Monitor family (#107, the Rift Meter joining it) adds its options
- * here as more {@link Option}s. A block with its own option makes one with {@link #own}.
+ * here as more {@link Option}s. A block with its own option makes one with {@link #own}. Tables since #148:
+ * {@code CatalystLogic.OUTPUT} (Crystal Network Monitor), {@code RiftLogic.ALARM_OUTPUT} (Rift Meter alarm, saved as its
+ * old boolean) and {@code PedestalLogic.OUTPUT} (Portal Pedestal, nothing to set).
  * <p>
  * Plain Java (no Minecraft classes): blocks, the server and unit tests use it. Screens show the words with
  * {@code Component.translatable(option.key())} and the info line under it.
