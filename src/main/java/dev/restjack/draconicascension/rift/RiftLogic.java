@@ -62,8 +62,11 @@ public final class RiftLogic {
     /** Channel balancing (#28). */
     public static final int BAL_PRIORITY = 0, BAL_RR = 1, BAL_EVEN = 2, BAL_LOWEST = 3;
     public static final String[] BAL_NAMES = {"priority", "rr", "even", "lowest"};
-    /** Visibility names for the server log (index = VIS_*). */
-    public static final String[] VIS_NAMES = {"private", "team", "public"};
+    /**
+     * Visibility names for the server log (index = VIS_*). #163: "personal" is the word list's word (#135); log lines
+     * already written with "private" stay as they are, and the saved int does not change.
+     */
+    public static final String[] VIS_NAMES = {"personal", "team", "public"};
     /** Redstone control (#40, #98: {@code RedstoneControl.STANDARD}): saved ints, Always off is the new 3. */
     public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_ALWAYS_OFF = 3;
     /** The Rift Meter alarm's own redstone output option (#148): "On while the alarm rings". */
