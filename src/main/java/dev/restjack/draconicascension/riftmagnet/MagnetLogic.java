@@ -88,13 +88,11 @@ public final class MagnetLogic {
 
     /**
      * Clamp a box in place: radius 0..reach on each axis, then the offset so no edge is more than {@code reach} blocks
-     * from the magnet. Box per axis = offset - radius .. offset + radius (see FieldLogic.box).
+     * from the magnet. Box per axis = offset - radius .. offset + radius. The shared box rule (#109,
+     * {@link dev.restjack.draconicascension.ui.BoxPicker}, reach limits).
      */
     public static void clampBox(int[] radius, int[] offset, int reach) {
-        for (int i = 0; i < 3; i++) {
-            radius[i] = clamp(radius[i], 0, reach);
-            offset[i] = clamp(offset[i], radius[i] - reach, reach - radius[i]);
-        }
+        dev.restjack.draconicascension.ui.BoxPicker.clamp(radius, offset, dev.restjack.draconicascension.ui.BoxPicker.Limits.reach(reach));
     }
 
     /** The box an old save's single range stood for: a cube of that radius around the magnet (offset 0). */
@@ -105,12 +103,12 @@ public final class MagnetLogic {
 
     /** "17x5x9": blocks along X, Y, Z. */
     public static String size(int[] radius) {
-        return (2 * radius[0] + 1) + "x" + (2 * radius[1] + 1) + "x" + (2 * radius[2] + 1);
+        return dev.restjack.draconicascension.ui.BoxPicker.size(radius);
     }
 
     /** Blocks in the box: (2rx+1)(2ry+1)(2rz+1). */
     public static long volume(int[] radius) {
-        return (2L * radius[0] + 1) * (2L * radius[1] + 1) * (2L * radius[2] + 1);
+        return dev.restjack.draconicascension.ui.BoxPicker.volume(radius);
     }
 
     /**

@@ -9,6 +9,7 @@ import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.RenderLod;
 import dev.restjack.draconicascension.fieldcrystal.FieldCrystalTile;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
+import dev.restjack.draconicascension.ui.BoxOutline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -45,6 +46,7 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
         ExtractedModel crystal, ring;
         Matrix4f crystalMat, ringMat;
         AABB box;
+        int look;
         float[] arcs; // packed x1,y1,z1,x2,y2,z2 per segment, block-local
         int[] arcAlpha;
     }
@@ -70,11 +72,9 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
         state.ring = model.ring();
         state.ringMat = FieldCrystalModel.ringPose(time);
 
-        state.box = null;
-        if (tile.showArea()) {
-            int[] b = FieldLogic.box(tile.radius(), tile.offset());
-            state.box = new AABB(b[0], b[1], b[2], b[3] + 1, b[4] + 1, b[5] + 1).deflate(0.01);
-        }
+        // the shared outline (#109): while the screen is open, or kept shown by "Show area"
+        state.box = BoxOutline.shown(pos, tile.showArea()) ? BoxOutline.local(FieldLogic.box(tile.radius(), tile.offset())) : null;
+        state.look = tile.getTier();
         state.arcs = null;
         long[] targets = tile.targets();
         boolean near = RenderLod.within(dx * dx + dy * dy + dz * dz, RenderLod.ANIMATED);
@@ -117,12 +117,7 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         CachedGeo.submit(poseStack, collector, state.crystal, state.crystalMat);
         CachedGeo.submit(poseStack, collector, state.ring, state.ringMat);
-        AABB box = state.box;
-        if (box != null) {
-            collector.submitCustomGeometry(poseStack, RenderTypes.lines(), (pose, vc) ->
-                    net.minecraft.world.phys.shapes.Shapes.create(box).forAllEdges((x1, y1, z1, x2, y2, z2) ->
-                            line(vc, pose, (float) x1, (float) y1, (float) z1, (float) x2, (float) y2, (float) z2, 0xFF2FD6C8, 2.5F)));
-        }
+        if (state.box != null) BoxOutline.submit(poseStack, collector, state.box, state.look);
         float[] arcs = state.arcs;
         if (arcs != null) {
             int[] alpha = state.arcAlpha;
@@ -144,8 +139,7 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
     public AABB getRenderBoundingBox(FieldCrystalTile tile) {
         BlockPos p = tile.getBlockPos();
         AABB own = new AABB(p).inflate(0.5);
-        if (!tile.showArea() && !tile.showArcs()) return own;
-        int[] b = FieldLogic.box(tile.radius(), tile.offset());
-        return own.minmax(new AABB(p.getX() + b[0], p.getY() + b[1], p.getZ() + b[2], p.getX() + b[3] + 1, p.getY() + b[4] + 1, p.getZ() + b[5] + 1));
+        if (!BoxOutline.shown(p, tile.showArea()) && !tile.showArcs()) return own;
+        return own.minmax(BoxOutline.world(p, FieldLogic.box(tile.radius(), tile.offset())));
     }
 }

@@ -5,8 +5,9 @@ import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
-import dev.restjack.draconicascension.ui.NumberBox;
-import dev.restjack.draconicascension.ui.NumberInput;
+import dev.restjack.draconicascension.ui.BoxArea;
+import dev.restjack.draconicascension.ui.BoxOutline;
+import dev.restjack.draconicascension.ui.BoxPicker;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -35,7 +36,6 @@ import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.fieldcrystal.FieldCrystalTile;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
@@ -126,7 +126,6 @@ final class FieldCrystalScreen extends ModularGuiScreen {
          * last second LAST_X (right-aligned, 3 px pad). 4 px gaps between columns.
          */
         private static final int NAME_X = 25, STO_X = 155, STO_W = 70, MAX_X = 81, MAX_W = 42, LAST_X = 39, LAST_W = 32;
-        private static final String[] AXES = {"X", "Y", "Z"};
         private static final String[] MODE_KEYS = {"all", "allow", "deny"};
         private static final String[] SORT_KEYS = {"near", "empty"};
         private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A,
@@ -219,12 +218,9 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             bar.bar().setEnergy(() -> s.get("e").getAsLong()).setCapacity(() -> Math.max(1L, s.get("m").getAsLong()));
             place(bar.container(), root, 5, 16, 14, 84);
 
-            // Area grid: axis header, Rad row, Off row
-            for (int i = 0; i < 3; i++) {
-                place(new GuiText(root, Component.literal(AXES[i])).setTextColour(Palette.BG::text).setShadow(false), root, 46 + i * 56, 16, 52, 8);
-            }
-            areaRow(root, "rad", 26);
-            areaRow(root, "off", 40);
+            // Area: the shared box rows (#109): axis header, Rad row, Off row; the outline shows while this screen is open
+            BoxArea.build(TOOLKIT, root, 24, 16, new AreaHost(), null);
+            BoxOutline.screenOpened(pos);
 
             // Tier limits
             GuiRectangle tierBox = TOOLKIT.shadedBorder(root).fill(Palette.Slot::fill)
@@ -306,25 +302,6 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             e.constrain(LEFT, relative(parent.get(LEFT), x)).constrain(TOP, relative(parent.get(TOP), y))
                     .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
             return e;
-        }
-
-        /** One row of the area grid: label, then "-" [value] "+" per axis; steps and typed values from NumberInput (#88). */
-        private void areaRow(GuiElement<?> root, String which, int y) {
-            place(new GuiText(root, TOOLKIT.translate(which)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT),
-                    root, 24, y + 2, 20, 9);
-            Supplier<List<Component>> tip = () -> withHints(List.of(TOOLKIT.translate("tip.area_" + which)), areaSpec(which).hints(0));
-            Supplier<List<Component>> boxTip = () -> withHints(List.of(TOOLKIT.translate("tip.area_" + which)), NumberInput.typeHints());
-            for (int i = 0; i < 3; i++) {
-                int axis = i, x = 46 + i * 56;
-                place(TOOLKIT.createFlat3DButton(root, () -> Component.literal("-")).setTooltip(tip)
-                        .onPress(() -> areaStep(which, axis, -1)), root, x, y, 12, 12);
-                var box = NumberBox.create(TOOLKIT, root, () -> areaSpec(which), () -> areaValue(which, axis), Long::toString,
-                        t -> areaTyped(which, axis, t));
-                place(box.container(), root, x + 13, y, 26, 12);
-                box.container().setTooltip(boxTip);
-                place(TOOLKIT.createFlat3DButton(root, () -> Component.literal("+")).setTooltip(tip)
-                        .onPress(() -> areaStep(which, axis, 1)), root, x + 40, y, 12, 12);
-            }
         }
 
         /** 16 px toggle like the Conductor's: green with the icon when on; dimmed icon plus a red corner when off. */
@@ -570,46 +547,63 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             return Minecraft.getInstance().hasShiftDown();
         }
 
-        /** The area's limits for this tier: radius 0 to max, offset -max to max. */
-        private NumberInput areaSpec(String which) {
-            boolean rad = which.equals("rad");
-            int t = loaded ? tier() : 0;
-            int lim = rad ? FieldLogic.radiusMax(t) : FieldLogic.offsetMax(t);
-            return NumberInput.numbers(rad ? 0 : -lim, lim);
-        }
+        /** The Field Crystal's side of the shared box rows (#109): limits per axis, one "rad" / "off" message per change. */
+        private final class AreaHost implements BoxArea.Host {
+            @Override
+            public boolean editable() {
+                return ready();
+            }
 
-        private long areaValue(String which, int axis) {
-            return loaded ? s.getAsJsonArray(which).get(axis).getAsInt() : 0;
-        }
+            @Override
+            public boolean ready() {
+                if (!loaded) say(ScreenKit.loading());
+                return loaded;
+            }
 
-        private void areaStep(String which, int axis, int sign) {
-            if (!loaded) { say(ScreenKit.loading()); return; }
-            int before = (int) areaValue(which, axis);
-            areaSet(which, axis, areaSpec(which).next(before, sign, NumberBox.shift(), NumberBox.ctrl()), null);
-        }
+            @Override
+            public int[] radius() {
+                return axes("rad");
+            }
 
-        private void areaTyped(String which, int axis, NumberInput.Typed t) {
-            if (!loaded) { say(ScreenKit.loading()); return; }
-            if (!t.ok()) { say(NumberBox.message(t, Long::toString)); return; }
-            areaSet(which, axis, (int) t.value(), t.result() == NumberInput.Result.SNAPPED ? t : null);
-        }
+            @Override
+            public int[] offset() {
+                return axes("off");
+            }
 
-        /** Sets one axis (already clamped) and sends the change; {@code snapped} says a typed value was out of range. */
-        private void areaSet(String which, int axis, int after, NumberInput.Typed snapped) {
-            boolean rad = which.equals("rad");
-            int lim = rad ? FieldLogic.radiusMax(tier()) : FieldLogic.offsetMax(tier());
-            JsonArray arr = s.getAsJsonArray(which);
-            int before = arr.get(axis).getAsInt();
-            arr.set(axis, new JsonPrimitive(after));
-            if (snapped != null) say(NumberBox.message(snapped, Long::toString));
-            else if (after == before) say(rad ? "radius_limit" : "offset_limit", AXES[axis], lim);
-            else if (rad) say("radius_set", AXES[axis], after, 2 * after + 1);
-            else say("offset_set", AXES[axis], after);
-            if (after == before) return;
-            JsonObject m = new JsonObject();
-            m.addProperty("i", axis);
-            m.addProperty("d", after - before);
-            send(which, m);
+            private int[] axes(String key) {
+                int[] v = new int[3];
+                if (loaded) for (int i = 0; i < 3; i++) v[i] = s.getAsJsonArray(key).get(i).getAsInt();
+                return v;
+            }
+
+            @Override
+            public BoxPicker.Limits limits() {
+                return FieldLogic.boxLimits(loaded ? tier() : 0);
+            }
+
+            @Override
+            public void store(int[] radius, int[] offset) {
+                JsonArray r = new JsonArray(), o = new JsonArray();
+                for (int i = 0; i < 3; i++) {
+                    r.add(radius[i]);
+                    o.add(offset[i]);
+                }
+                s.add("rad", r);
+                s.add("off", o);
+            }
+
+            @Override
+            public void say(Component message) {
+                View.this.say(message);
+            }
+
+            @Override
+            public void sendAxis(String which, int axis, int delta) {
+                JsonObject m = new JsonObject();
+                m.addProperty("i", axis);
+                m.addProperty("d", delta);
+                send(which, m);
+            }
         }
 
         private void toggle(String key) {

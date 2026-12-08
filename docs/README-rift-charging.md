@@ -22,7 +22,7 @@ A pad in four tiers. Each tier keeps what the tiers below it can do.
   fee instead, never both. Charging across dimensions (Chaotic) adds 15%. Pad and area charging need no card and no
   upkeep. Each paired Link Card costs **upkeep** while its owner is online: 1,000 OP/t (Draconic), 4,000 OP/t (Chaotic).
 - **Area** (Wyvern and up): radius and offset per axis like the Rift Magnet, copy / paste / reset. A new charger starts
-  at 4 blocks out on every side. "Show area" draws it in the world.
+  at 4 blocks out on every side. The area is outlined in the world while the screen is open; "Show area" keeps it shown.
 - **Who it charges:** the owner picks only me / my team / anyone. That applies to the pad, the area and pairing.
 - Crafted: Basic on a crafting table; Wyvern, Draconic and Chaotic by fusion, each upgrading the tier below. Breaking it
   keeps its settings on the item, and the fusion upgrade carries them over.

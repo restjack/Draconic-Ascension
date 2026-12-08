@@ -426,6 +426,27 @@ Same on every block:
   rate limit and priority (steps and a type box), Rift Crystal core reserve / emergency, Rift Meter store-low and flow
   alarms (steps), Fusion Conductor batch (item steps), Celestial Manipulator days (steps).
 
+### Box area (#109)
+
+Every block that works on a box near it uses the same picker: Field Crystal, Rift Charger, Rift Magnet, and any new
+box-area block (the Mob Grinder zone in #126). The Ward Crystal's chunk map is not a box and stays.
+
+- **Rows**: an axis header "X  17" (blocks across), then **Rad** (radius: 2r+1 across, 0 is one block thick) and
+  **Off** (offset: moves the centre; +X east, +Y up, +Z south), each "-" [value] "+" per axis with the number input
+  steps and type box above.
+- **Limits**, shown the same way in every row tooltip: per axis ("This tier: radius up to 8 (17 across), offset up to
+  ±16", the Field Crystal) or by reach ("This tier: reach 16. No edge goes further; a bigger area moves back toward the
+  block if it has to.", the Rift Charger and Rift Magnet). The server clamps with the same rule.
+- **Copy area / Paste area / Reset area** where the screen has room (Rift Charger, Rift Magnet): one copied area for
+  every box-area block; a paste is cut down to fit this block.
+- **Outline in the world**: always while the block's screen is open; after it closes only while **Show area** is on.
+  Solid lines 2.5 px wide in the block's tier colour (Drake blue, Wyvern purple, Draconic orange, Chaotic red).
+- **Anchors**: centred on the block, or **front of face** (the box sits in front of a face and touches it at offset 0;
+  for the Mob Grinder, #126).
+- Code: `ui.BoxPicker` (plain Java: limits, anchors, box, sizes; `BoxPickerTest`), `ui.BoxArea` (the rows, words,
+  messages and Copy / Paste / Reset for Brandon's Core screens), `ui.BoxOutline` (when and how the outline draws).
+  Saved data is unchanged: radius[3] and offset[3] per block.
+
 ## 5. Break time and blast resistance (#142)
 
 Hardness / resistance per tier (Drake / Wyvern / Draconic / Chaotic). One shared table in code with a test (#142).
