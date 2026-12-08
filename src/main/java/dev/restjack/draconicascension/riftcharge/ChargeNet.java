@@ -37,31 +37,6 @@ public final class ChargeNet {
         @Override public Type<Up> type() { return TYPE; }
     }
 
-    /**
-     * Rift Crystal slots (#53): "open" opens the slot screen (owner, team, channel managers, operators: same rule as the
-     * crystal's settings); "get" answers with the slot state for that screen and the Extras page box.
-     */
-    private static void rslots(ServerPlayer player, JsonObject msg) {
-        BlockPos pos = new BlockPos(msg.get("x").getAsInt(), msg.get("y").getAsInt(), msg.get("z").getAsInt());
-        var level = player.level();
-        if (!level.isLoaded(pos) || player.distanceToSqr(pos.getCenter()) > REACH_SQ) return;
-        if (!(level.getBlockEntity(pos) instanceof dev.restjack.draconicascension.rift.RiftCrystalTile tile)) return;
-        boolean edit = dev.restjack.draconicascension.rift.RiftUi.canEdit(tile, player);
-        if (msg.get("a").getAsString().equals("open")) {
-            if (edit) player.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> new RiftSlotsMenu(id, inv, tile),
-                    tile.getBlockState().getBlock().getName()), pos);
-            else player.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(tile.ownerName())); // issue #14
-            return;
-        }
-        JsonObject out = tile.slotState();
-        out.addProperty("s", "rslots");
-        out.addProperty("x", pos.getX());
-        out.addProperty("y", pos.getY());
-        out.addProperty("z", pos.getZ());
-        out.addProperty("edit", edit);
-        if (player.connection.hasChannel(Down.TYPE)) PacketDistributor.sendToPlayer(player, new Down(out.toString()));
-    }
-
     static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1").optional();
         registrar.playToClient(Down.TYPE, Down.CODEC); // client handler: ChargeClient
@@ -71,10 +46,6 @@ public final class ChargeNet {
                 JsonObject msg = JsonParser.parseString(payload.json()).getAsJsonObject();
                 JsonObject out;
                 String err;
-                if (msg.get("s").getAsString().equals("rslots")) {
-                    rslots(player, msg);
-                    return;
-                }
                 if (msg.get("s").getAsString().equals("page")) {
                     err = ChargeService.pageAction(player, msg);
                     out = ChargeService.pageState(player);

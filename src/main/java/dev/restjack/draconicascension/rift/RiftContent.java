@@ -140,9 +140,6 @@ public final class RiftContent {
     private static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(CapabilityOP.OP, CRYSTAL_TILE.get(), RiftCrystalTile::cap);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, CRYSTAL_TILE.get(), (t, side) -> asHandler(t.cap(side)));
-        // #53 slots for hoppers / pipes: chargeable items into 0, batteries into 1; full items / empty batteries out
-        event.registerBlockEntity(Capabilities.Item.BLOCK, CRYSTAL_TILE.get(),
-                (t, side) -> new net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper(t.slots(), side));
     }
 
     private static net.neoforged.neoforge.transfer.energy.EnergyHandler asHandler(Object o) {

@@ -69,6 +69,10 @@ public final class Migrations {
         // #93: the channel log is off every screen (owner); a saved channel's old "log" lines are dropped on load.
         // Who changed what goes to the server log instead, behind [auditLog] riftChannels (AuditLog).
         drop("rift_channel", "log");
+
+        // #95: the Rift Crystal's chat alerts are gone (the Rift Meter gets chat later, #96); the players' alert mutes
+        // in the Rift data file are dropped on load (RiftData step 3)
+        drop("rift_data", "mutes");
     }
 
     static void drop(String data, String... keys) {

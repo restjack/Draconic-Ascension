@@ -30,7 +30,7 @@ public final class RiftConfig {
     private static final ModConfigSpec.BooleanValue LOADING;
     // server limits (audit 2026-11-28 #9, #10, #18); read straight from the spec, not part of Tuning
     private static final ModConfigSpec.IntValue CHUNKS_PER_PLAYER;
-    private static final ModConfigSpec.BooleanValue SLOT_DIRECT, DRAW_AS_CHAOTIC;
+    private static final ModConfigSpec.BooleanValue DRAW_AS_CHAOTIC;
 
     public enum FeeModel { PERCENT, FLAT }
 
@@ -79,9 +79,8 @@ public final class RiftConfig {
         ALARM_PCT = B.comment("Rift Meter alarm: 'store low' threshold a new Meter starts with (percent of the channel store, 0 = off).").defineInRange("alarmDefaultPercent", d.alarmDefaultPct(), 0, 100);
         CHUNKS_PER_PLAYER = B.comment("Most chunks one player's Rift crystals may keep loaded (0 = no limit). Crystals past the limit stay unloaded.")
                 .defineInRange("chunkLoadingPerPlayer", 16, 0, 10_000);
-        SLOT_DIRECT = B.comment("false: a crystal's discharge slot fills the crystal's own buffer, so it is sent like its Input (tier reach and fees).",
-                "true: the old way, the slot feeds the channel directly (no fee, no reach limit).").define("dischargeSlotDirect", false);
-        DRAW_AS_CHAOTIC = B.comment("false: a Charger, Magnet or crystal slot drawing from a channel uses its own block's tier for reach and fees.",
+        // #95: "dischargeSlotDirect" went with the crystal's item slots; a line left in an old file is ignored
+        DRAW_AS_CHAOTIC = B.comment("false: a Charger or Magnet drawing from a channel uses its own block's tier for reach and fees.",
                 "true: the old way, every such draw counts as Chaotic (no reach limit on that end, lowest fee).").define("drawsCountAsChaotic", false);
         B.pop();
     }
@@ -97,10 +96,6 @@ public final class RiftConfig {
     /** Most chunks one owner's crystals may load (0 = no limit). */
     public static int chunksPerPlayer() {
         return read(CHUNKS_PER_PLAYER, 16);
-    }
-
-    public static boolean slotDirect() {
-        return read(SLOT_DIRECT, false);
     }
 
     public static boolean drawAsChaotic() {

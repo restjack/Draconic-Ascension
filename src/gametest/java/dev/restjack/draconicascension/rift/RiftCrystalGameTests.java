@@ -5,6 +5,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Items;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
@@ -24,6 +28,10 @@ import java.util.UUID;
  * #128: the Creative Rift Void Crystal became the Creative Rift Crystal's Void mode. A placed old void (its block id is
  * now an alias, its tile data the same type) loads in Void mode with its limit, sides, totals and peak; an old void item
  * places a Creative Rift Crystal in Void mode; a Creative Rift Crystal saved before #128 stays a Source.
+ * <p>
+ * #95: the item slots, chat alerts and Energy Core section are gone. Items in an old crystal's slots drop on the block
+ * (also when it is broken before its first tick); old Reserve / Emergency values load without errors and are not saved
+ * again (checked with every old setting in {@link #checkKept}). Crystal items never held the slots' items.
  */
 public final class RiftCrystalGameTests {
     private RiftCrystalGameTests() {}
@@ -35,7 +43,8 @@ public final class RiftCrystalGameTests {
                 new DAGameTests.Test("rift_old_void_crystal_loads_as_creative_void", DAGameTests.AIR_5x4x5, 100, RiftCrystalGameTests::oldVoidBlock),
                 new DAGameTests.Test("rift_old_creative_crystal_stays_source", DAGameTests.AIR_5x4x5, 40, RiftCrystalGameTests::oldCreativeSource),
                 new DAGameTests.Test("rift_old_void_item_places_creative_void", DAGameTests.AIR_5x4x5, 40, RiftCrystalGameTests::oldVoidItem),
-                new DAGameTests.Test("rift_creative_source_void_switch", DAGameTests.AIR_5x4x5, 40, RiftCrystalGameTests::sourceVoidSwitch));
+                new DAGameTests.Test("rift_creative_source_void_switch", DAGameTests.AIR_5x4x5, 40, RiftCrystalGameTests::sourceVoidSwitch),
+                new DAGameTests.Test("rift_old_slot_items_drop", DAGameTests.AIR_5x4x5, 60, RiftCrystalGameTests::oldSlots));
     }
 
     private static final BlockPos AT = new BlockPos(2, 1, 2);
@@ -209,7 +218,8 @@ public final class RiftCrystalGameTests {
         h.assertTrue(r.redstone() == 2, what + ": redstone control kept");
         h.assertTrue(r.cmpMode() == RiftLogic.CMP_FLOW, what + ": comparator mode kept");
         h.assertTrue(!r.beam(), what + ": sky beam kept");
-        h.assertTrue(r.reservePct() == 20 && r.emergencyPct() == 80, what + ": reserve and emergency kept");
+        // #95: the Energy Core section is gone: the old values load without errors and are not saved again
+        h.assertTrue(!r.settingsTag().contains("res") && !r.settingsTag().contains("emg"), what + ": reserve and emergency dropped");
         h.assertTrue(!r.settingsTag().contains(RiftLogic.OLD_WIRELESS_KEY), what + ": the wireless setting is gone (Off), not saved again");
     }
 
@@ -237,6 +247,70 @@ public final class RiftCrystalGameTests {
             h.assertTrue(!h.getBlockState(lamp).getValue(RedstoneLampBlock.LIT), "the lamp it powered goes out");
             h.assertTrue(r.status().equals("no_channel"), "the crystal still ticks (status " + r.status() + ")");
             checkKept(h, r, "after ticking");
+        });
+    }
+
+    /** The item slots as a crystal saved them before #95: one {"s": stack} per slot, {} for an empty slot. */
+    private static ListTag oldSlotList(GameTestHelper h, ItemStack... stacks) {
+        var ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        ListTag l = new ListTag();
+        for (ItemStack st : stacks) {
+            CompoundTag e = new CompoundTag();
+            if (!st.isEmpty()) ItemStack.CODEC.encodeStart(ops, st).result().ifPresent(t -> e.put("s", t));
+            l.add(e);
+        }
+        return l;
+    }
+
+    private static RiftCrystalTile placeAt(GameTestHelper h, BlockPos pos) {
+        h.setBlock(pos, RiftContent.CRYSTALS.get(RiftLogic.WYVERN).get());
+        return h.getBlockEntity(pos, RiftCrystalTile.class);
+    }
+
+    /** A crystal's save with these old slot items added. */
+    private static CompoundTag withOldSlots(GameTestHelper h, RiftCrystalTile r, ItemStack... stacks) {
+        CompoundTag tag = new CompoundTag();
+        r.writeExtraNBT(tag);
+        h.assertTrue(!tag.contains(RiftCrystalTile.OLD_SLOTS_KEY), "a crystal saves no slots now");
+        tag.put(RiftCrystalTile.OLD_SLOTS_KEY, oldSlotList(h, stacks));
+        return tag;
+    }
+
+    private static int dropped(GameTestHelper h, Item item) {
+        return h.getEntities(EntityType.ITEM).stream().filter(e -> e.getItem().is(item)).mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
+    /**
+     * #95: old saves with items in the charge and battery slots. The items stay in the save until the first server
+     * tick, then drop on the block; one broken before that tick drops them too. Empty old slots drop nothing. After
+     * that the crystal saves no slots and keeps working.
+     */
+    static void oldSlots(GameTestHelper h) {
+        RiftCrystalTile both = placeAt(h, new BlockPos(1, 1, 1));
+        both.readExtraNBT(withOldSlots(h, both, new ItemStack(Items.DIAMOND, 3), new ItemStack(Items.REDSTONE, 5)));
+        h.assertTrue(both.hasOldSlots(), "the old items wait for the first tick");
+        CompoundTag before = new CompoundTag();
+        both.writeExtraNBT(before);
+        h.assertTrue(before.getListOrEmpty(RiftCrystalTile.OLD_SLOTS_KEY).size() == 2, "saved before the first tick: the items are still in the save");
+
+        RiftCrystalTile empty = placeAt(h, new BlockPos(3, 1, 3));
+        empty.readExtraNBT(withOldSlots(h, empty, ItemStack.EMPTY, ItemStack.EMPTY));
+        h.assertTrue(!empty.hasOldSlots(), "empty old slots: nothing to drop");
+
+        BlockPos brokenAt = new BlockPos(3, 1, 1);
+        RiftCrystalTile broken = placeAt(h, brokenAt);
+        broken.readExtraNBT(withOldSlots(h, broken, ItemStack.EMPTY, new ItemStack(Items.EMERALD, 2)));
+        h.destroyBlock(brokenAt);
+
+        h.succeedWhen(() -> {
+            h.assertTrue(!both.hasOldSlots(), "the old items left the crystal");
+            h.assertTrue(dropped(h, Items.DIAMOND) == 3, "the 3 diamonds from the charge slot dropped");
+            h.assertTrue(dropped(h, Items.REDSTONE) == 5, "the 5 redstone from the battery slot dropped");
+            h.assertTrue(dropped(h, Items.EMERALD) == 2, "a crystal broken before its first tick dropped its 2 emeralds");
+            CompoundTag after = new CompoundTag();
+            both.writeExtraNBT(after);
+            h.assertTrue(!after.contains(RiftCrystalTile.OLD_SLOTS_KEY), "not saved again");
+            h.assertTrue(both.status().equals("no_channel"), "the crystal still ticks (status " + both.status() + ")");
         });
     }
 

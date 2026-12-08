@@ -13,6 +13,7 @@ import java.util.UUID;
 /**
  * #93: the channel log is gone from every screen. Rift data saved with log lines (version 1, or unversioned) loads
  * without errors, keeps every channel with its settings, roles and members, and is saved again without the log.
+ * #95: the same for the players' chat alert mutes (version 2).
  */
 public final class RiftChannelLogGameTests {
     private RiftChannelLogGameTests() {}
@@ -20,7 +21,8 @@ public final class RiftChannelLogGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("rift_old_channel_log_is_dropped", DAGameTests.AIR_5x4x5, 20, h -> oldLog(h, 1)),
-                new DAGameTests.Test("rift_unversioned_channel_log_is_dropped", DAGameTests.AIR_5x4x5, 20, h -> oldLog(h, 0)));
+                new DAGameTests.Test("rift_unversioned_channel_log_is_dropped", DAGameTests.AIR_5x4x5, 20, h -> oldLog(h, 0)),
+                new DAGameTests.Test("rift_old_alert_mutes_are_dropped", DAGameTests.AIR_5x4x5, 20, RiftChannelLogGameTests::oldMutes));
     }
 
     private static final UUID CH = UUID.fromString("1a2b3c4d-0000-4000-8000-000000000001"),
@@ -66,6 +68,45 @@ public final class RiftChannelLogGameTests {
         members.add(m);
         c.put("members", members);
         return c;
+    }
+
+    /**
+     * #95: the Rift Crystal's chat alerts are gone. Rift data saved with players' alert mutes (version 2) loads without
+     * errors, keeps its channels and parties, and is saved again without the mutes.
+     */
+    private static void oldMutes(GameTestHelper h) {
+        CompoundTag old = new CompoundTag();
+        old.putInt("version", 2);
+        ListTag chans = new ListTag();
+        CompoundTag c = oldChannel();
+        c.remove("log"); // version 2 had no log
+        chans.add(c);
+        old.put("channels", chans);
+        ListTag parties = new ListTag();
+        CompoundTag p = new CompoundTag();
+        p.putString("leader", OWNER.toString());
+        p.putString("name", "Crew");
+        ListTag pm = new ListTag();
+        pm.add(StringTag.valueOf(FRIEND.toString()));
+        p.put("m", pm);
+        parties.add(p);
+        old.put("parties", parties);
+        CompoundTag mutes = new CompoundTag();
+        mutes.putInt(OWNER.toString(), 15);
+        mutes.putInt(FRIEND.toString(), 4);
+        old.put("mutes", mutes);
+        CompoundTag before = old.copy();
+
+        RiftData d = RiftData.load(old);
+        h.assertTrue(old.equals(before), "loading never edits the saved tag it was given");
+        h.assertTrue(d.channels.containsKey(CH) && d.channels.get(CH).members.size() == 1, "the channel and its member load");
+        h.assertTrue(d.parties.containsKey(OWNER) && d.parties.get(OWNER).contains(FRIEND) && "Crew".equals(d.partyNames.get(OWNER)), "the party loads");
+        h.assertTrue(!RiftData.migrate(before, 3).contains("mutes"), "load step 3 drops the mutes");
+        CompoundTag saved = d.save();
+        h.assertTrue(!saved.contains("mutes"), "saved again without the mutes");
+        h.assertTrue(saved.getIntOr("version", 0) == RiftLogic.DATA_VERSION, "saved as the current version");
+        h.assertTrue(RiftData.load(saved).channels.containsKey(CH), "the new save loads too");
+        h.succeed();
     }
 
     private static void oldLog(GameTestHelper h, int version) {

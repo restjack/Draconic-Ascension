@@ -24,7 +24,11 @@ Every transfer pays a **fee**: about 2% next door, more with distance, about 8% 
 
 Settings stay with the crystal when it is broken or upgraded by Fusion; placed again, it rejoins its channel.
 
-**Extras**: copy / paste / reset, **Surge** (more rate for a while, extra fee), keep its chunk loaded for OP (only if the crystal holds one second of the cost, 100,000 OP by default, so not a Drake), the sky beam, and an **Energy Core** next door with **Reserve** and **Emergency** limits.
+A Draconic **Energy Core** (or a pylon) next to the crystal works like any other block on its sides: an **In** side draws from it, an **Out** side fills it. To limit how much moves, use the rate limit, the priority or redstone control.
+
+**Extras**: copy / paste / reset, **Surge** (more rate for a while, extra fee), keep its chunk loaded for OP (only if the crystal holds one second of the cost, 100,000 OP by default, so not a Drake) and the sky beam.
+
+To charge items from a channel, use a **Rift Charger**. For a warning when a channel runs low or a member goes offline, use a **Rift Meter**. Crystals from older versions that had items in their item slots drop them on the crystal.
 
 <Recipe id="draconicascension:rift/drake_rift_crystal" fallbackText="This recipe is switched off on this server." />
 

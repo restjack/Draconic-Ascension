@@ -85,7 +85,7 @@ All numbers (rates, ranges, fees, costs) are **starting values** and live in the
 33. **Channel storage blocks.** Add-on blocks that give a channel its own energy store. Makes backup power real.
 34. **Rift Gate.** Cheap block to join a channel: no storage, small rate. Early-game entry. *(2026-11-28, owner: renamed **Basic Rift Crystal**, the first tier of the crystal ladder Basic → Wyvern → Draconic → Chaotic, same look as the others; same numbers and recipe; old `rift_gate` ids load as Basic.)*
 35. **Surge mode.** Temporary boost past the rate limit, with a cooldown and an extra fee.
-36. **Alerts.** Chat message or toast when an output runs dry, a crystal goes offline, a channel loses its source, or someone joins your channel. Each player can mute each type.
+36. **Alerts.** Chat message or toast when an output runs dry, a crystal goes offline, a channel loses its source, or someone joins your channel. Each player can mute each type. *(Removed in #95, 2026-12: chat alerts move to the Rift Meter, #96.)*
 37. **Alarm block.** Sound and/or redstone signal when a channel runs low or a crystal goes offline.
 38. **Rift Meter block.** Shows a channel's live flow, stored power and crystal count. Comparator output.
 39. **Upgraded Crystal Binder.** Opens the network page from anywhere; turn crystals on or off remotely; copy and paste settings.
@@ -120,7 +120,7 @@ All numbers (rates, ranges, fees, costs) are **starting values** and live in the
 50. **Charger owner controls.** Which cards are accepted, rate limit per card, priority between players.
 51. **Charging cost.** Higher fee than block-to-block transfer, plus a small OP upkeep per card per tick even when nothing needs charging.
 52. **Rift Link armor module.** A Draconic armor module for the chestpiece module grid, as an alternative to the Binding Card. Higher tiers: more range, lower fee; Chaotic works across dimensions. Uses the same player charging page.
-53. **Charge and discharge slots** in the Rift Crystal: put a battery in to feed the channel, or an item in to charge it from the channel.
+53. **Charge and discharge slots** in the Rift Crystal: put a battery in to feed the channel, or an item in to charge it from the channel. *(Removed in #95, 2026-12: the Rift Charger does this; old slot items drop on the crystal.)*
 54. **Rift Magnet block (items and XP).**
     - Range: Wyvern 8, Draconic 16, Chaotic 32 blocks; slider to shrink.
     - Power: small upkeep per tick plus a cost per item and per XP point; from a channel or a cable.
@@ -135,7 +135,7 @@ All numbers (rates, ranges, fees, costs) are **starting values** and live in the
 
 ## Stage 4 — DA 1.7.0 "Integration and visuals"
 
-55. **Energy Core link.** A crystal next to a Draconic Energy Core reads it directly. **Reserve mode:** only send while the core is above X%. **Emergency feed:** only send while the target is below Y%.
+55. **Energy Core link.** A crystal next to a Draconic Energy Core reads it directly. **Reserve mode:** only send while the core is above X%. **Emergency feed:** only send while the target is below Y%. *(Removed in #95, 2026-12, owner: the crystal fills and draws a neighbouring core freely; priority, rate cap and redstone cover limits.)*
 56. **Chunk loading.** A crystal can keep its own chunk loaded for an OP cost; server can disable it. Uses the Ward Crystal when installed, works without it.
 57. **Public API and KubeJS events**, so other mods and pack makers can read channels and react to them.
 58. **Comparator output** for buffer and flow on every Rift block.

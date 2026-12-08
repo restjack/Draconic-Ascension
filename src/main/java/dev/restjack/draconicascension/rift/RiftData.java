@@ -19,9 +19,10 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Every channel on the server, plus the built-in party list (rule 3, used only without FTB Teams or a scoreboard team)
- * and each player's alert mutes (#36). Saved in the overworld's data folder as data/draconicascension_rift.dat, with a
- * version number (#25): older data runs {@link RiftLogic#migrationSteps} on load, newer data is read as-is.
+ * Every channel on the server, plus the built-in party list (rule 3, used only without FTB Teams or a scoreboard team).
+ * Each player's chat alert mutes (#36) went with the crystal's chat alerts (#95). Saved in the overworld's data folder
+ * as data/draconicascension_rift.dat, with a version number (#25): older data runs {@link RiftLogic#migrationSteps} on
+ * load, newer data is read as-is.
  */
 public final class RiftData extends SavedData {
     private static final SavedDataType<RiftData> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "rift"),
@@ -31,12 +32,6 @@ public final class RiftData extends SavedData {
     /** Party leader -> members (leader included). */
     public final Map<UUID, Set<UUID>> parties = new LinkedHashMap<>();
     public final Map<UUID, String> partyNames = new HashMap<>();
-    public final Map<UUID, Integer> mutes = new HashMap<>();
-
-    /** A player's muted alert types. Everything is muted until the player turns a type on (on a Rift Crystal's screen). */
-    public int mutes(UUID player) {
-        return mutes.getOrDefault(player, RiftLogic.AL_ALL);
-    }
     /** Version the data was read from (for the log and tests); always written as the current one. */
     int loadedVersion = RiftLogic.DATA_VERSION;
 
@@ -83,11 +78,6 @@ public final class RiftData extends SavedData {
             d.parties.put(leader, m);
             d.partyNames.put(leader, ct.getStringOr("name", ""));
         }
-        CompoundTag mu = t.getCompoundOrEmpty("mutes");
-        for (String k : mu.keySet()) {
-            UUID u = RiftChannel.uuid(k);
-            if (u != null) d.mutes.put(u, mu.getIntOr(k, 0));
-        }
         if (version != RiftLogic.DATA_VERSION)
             DraconicAscension.LOG.info("Rift data: read version {} (current {}), {} channels", version, RiftLogic.DATA_VERSION, d.channels.size());
         return d;
@@ -99,6 +89,8 @@ public final class RiftData extends SavedData {
      *   <li>Step 1: data from before versioning (none shipped; kept as the template for later steps).</li>
      *   <li>Step 2 (#93): the channel log is gone; each channel drops the keys {@link Migrations#dropped} lists for
      *       {@link #CHANNEL_DATA}. Nothing else in the channel changes.</li>
+     *   <li>Step 3 (#95): the Rift Crystal's chat alerts are gone; the players' alert mutes drop the keys
+     *       {@link Migrations#dropped} lists for {@link #RIFT_DATA}. Channels and parties do not change.</li>
      * </ul>
      */
     static CompoundTag migrate(CompoundTag in, int step) {
@@ -106,12 +98,15 @@ public final class RiftData extends SavedData {
         if (step == 1 && !t.contains("channels")) t.put("channels", new ListTag());
         if (step == 2) for (Tag e : t.getListOrEmpty("channels"))
             if (e instanceof CompoundTag ct) for (String k : Migrations.dropped(CHANNEL_DATA)) ct.remove(k);
+        if (step == 3) for (String k : Migrations.dropped(RIFT_DATA)) t.remove(k);
         t.putInt("version", step);
         return t;
     }
 
     /** The name of a saved channel's data in {@link Migrations#dropped}. */
     static final String CHANNEL_DATA = "rift_channel";
+    /** The name of the whole Rift data file (its top-level keys) in {@link Migrations#dropped}. */
+    static final String RIFT_DATA = "rift_data";
 
     CompoundTag save() {
         CompoundTag t = new CompoundTag();
@@ -130,11 +125,6 @@ public final class RiftData extends SavedData {
             p.add(e);
         });
         t.put("parties", p);
-        CompoundTag mu = new CompoundTag();
-        mutes.forEach((u, v) -> {
-            if (v != 0) mu.putInt(u.toString(), v);
-        });
-        t.put("mutes", mu);
         return t;
     }
 }

@@ -1196,7 +1196,7 @@ final class RiftScreen extends ModularGuiScreen {
             send("role", o);
         }
 
-        // ============================================================================================ Extras page (#20, #35, #36, #55, #56, #61)
+        // ============================================================================================ Extras page (#20, #35, #56, #61; #95 removed core, alerts, slots)
 
         private void buildExtras(GuiElement<?> root) {
             GuiElement<?> page = page(root, EXTRAS);
@@ -1218,120 +1218,14 @@ final class RiftScreen extends ModularGuiScreen {
                     () -> List.of(tr("beam"), onOff(b("beam")), tr(ChatFormatting.GRAY, "beam.info1"), tr(ChatFormatting.GRAY, "beam.info2")));
             small(page, 80, 86, 76, this::surgeNow, () -> DIM);
 
-            // Energy Core link (#55)
-            GuiRectangle core = box(page, 24, 104, 126, 100);
-            core.setTooltip(() -> List.of(tr("core"), tr(ChatFormatting.GRAY, "core.info1"), tr(ChatFormatting.GRAY, "core.info2")));
-            label(core, 4, 4, 118, () -> tr("core"), () -> LIST_TEXT, 0);
-            label(core, 4, 15, 118, () -> s.has("core") ? tr("core.fill", pctOf(a("core")), NumberFormat.shortNum(a("core").get(0).getAsLong())) : tr("core.none"), () -> s.has("core") ? VALUE : DIM, 0);
-            label(core, 4, 31, 120, () -> tr("reserve.line"), () -> LIST_TEXT, 0);
-            action(core, 4, 42, "minus", () -> step("res", -1), () -> withHints(List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")), PERCENT.hints(-1)));
-            action(core, 22, 42, "plus", () -> step("res", 1), () -> withHints(List.of(tr("reserve.tip"), tr(ChatFormatting.GRAY, "reserve.info")), PERCENT.hints(1)));
-            small(core, 42, 46, 80, () -> i("res") <= 0 ? tr("reserve.none") : tr("reserve.value", i("res")), () -> VALUE);
-            label(core, 4, 64, 120, () -> tr("emergency.line"), () -> LIST_TEXT, 0);
-            action(core, 4, 75, "minus", () -> step("emg", -1), () -> withHints(List.of(tr("emergency.tip"), tr(ChatFormatting.GRAY, "emergency.info")), PERCENT.hints(-1)));
-            action(core, 22, 75, "plus", () -> step("emg", 1), () -> withHints(List.of(tr("emergency.tip"), tr(ChatFormatting.GRAY, "emergency.info")), PERCENT.hints(1)));
-            small(core, 42, 79, 80, () -> i("emg") >= 100 ? tr("emergency.none") : tr("emergency.value", i("emg")), () -> VALUE);
-
-            buildAlerts(page, 160, 36);
-            buildSlots(page, 160, 166);
+            buildAbout(page, 160, 36);
         }
 
-        // -------------------------------------------------------------------------------------- #53 item slots (rift/charging)
-
-        /**
-         * Charge / discharge slots (#53): both items with their fill, what they did last second, and a button that opens
-         * the slot screen (a container, so items can be moved by hand). Clicking a slot opens it too.
-         */
-        private void buildSlots(GuiElement<?> page, double x, double y) {
-            GuiRectangle box = box(page, x, y, 147, 38);
-            box.setTooltip(() -> List.of(tr("slots"), tr(ChatFormatting.GRAY, "slots.info1"), tr(ChatFormatting.GRAY, "slots.info2")));
-            label(box, 3, 3, 100, () -> tr("slots"), () -> LIST_TEXT, 0);
-            for (int k = 0; k < 2; k++) place(new SlotView(box, k), box, 3 + k * 20, 16, 18, 18);
-            // the open button sits top right so the two flow lines get the full width
-            action(box, 128, 2, "rift_charge/page", this::openSlots, () -> List.of(tr("slots.open"), tr(ChatFormatting.GRAY, "slots.open.info")));
-            small(box, 46, 19, 98, () -> slotLine(0), () -> DIM);
-            small(box, 46, 28, 98, () -> slotLine(1), () -> DIM);
-        }
-
-        private JsonObject slot(int k) {
-            JsonObject sl = s.has("slots") ? s.getAsJsonObject("slots") : new JsonObject();
-            return sl.has("items") ? sl.getAsJsonArray("items").get(k).getAsJsonObject() : new JsonObject();
-        }
-
-        /** "In 1.2k OP/t" / "Out 640 OP/t" from last second, or what the slot is for when idle. */
-        private Component slotLine(int k) {
-            JsonObject sl = s.has("slots") ? s.getAsJsonObject("slots") : new JsonObject();
-            long v = sl.has(k == 0 ? "out" : "in") ? sl.get(k == 0 ? "out" : "in").getAsLong() : 0;
-            if (!slot(k).has("id")) return tr(k == 0 ? "slots.charge.empty" : "slots.discharge.empty");
-            return tr(k == 0 ? "slots.charge.flow" : "slots.discharge.flow", NumberFormat.shortNum(v / 20));
-        }
-
-        private void openSlots() {
-            if (!editable()) return;
-            say("good", "msg.slots_open");
-            dev.restjack.draconicascension.riftcharge.client.ChargeClient.openRiftSlots(pos);
-        }
-
-        /** One slot, drawn by hand (item icon + fill bar); click opens the slot screen. */
-        private final class SlotView extends GuiElement<SlotView> implements BackgroundRender {
-            private final int k;
-
-            SlotView(GuiElement<?> parent, int k) {
-                super(parent);
-                this.k = k;
-                setTooltip(() -> {
-                    JsonObject it = slot(k);
-                    List<Component> t = new ArrayList<>();
-                    t.add(tr(k == 0 ? "slots.charge" : "slots.discharge"));
-                    if (it.has("id")) {
-                        t.add(Component.literal(it.get("n").getAsString()).withStyle(ChatFormatting.AQUA));
-                        t.add(Component.literal(NumberFormat.shortNum(it.get("e").getAsLong()) + " / " + NumberFormat.shortNum(it.get("m").getAsLong()) + " OP").withStyle(ChatFormatting.GOLD));
-                    } else {
-                        t.add(tr(ChatFormatting.GRAY, k == 0 ? "slots.charge.empty" : "slots.discharge.empty"));
-                    }
-                    t.add(tr(ChatFormatting.DARK_GRAY, "slots.open.info"));
-                    return t;
-                });
-            }
-
-            @Override
-            public boolean mouseClicked(double mouseX, double mouseY, int button) {
-                if (!isMouseOver() || button != 0) return false;
-                click();
-                openSlots();
-                return true;
-            }
-
-            @Override
-            public void renderBackground(GuiRender render, double mouseX, double mouseY, float partialTicks) {
-                render.texRect(com.brandon3055.brandonscore.client.BCGuiTextures.getThemed("slot"), xMin(), yMin(), 18, 18);
-                JsonObject it = slot(k);
-                if (it.has("id")) {
-                    var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(it.get("id").getAsString()));
-                    render.renderItem(new net.minecraft.world.item.ItemStack(item), xMin() + 1, yMin() + 1);
-                    long e = it.get("e").getAsLong(), m = it.get("m").getAsLong();
-                    if (m > 0) {
-                        render.rect(xMin() + 2, yMin() + 15, 14, 1, 0xFF333333);
-                        render.rect(xMin() + 2, yMin() + 15, Math.max(1, 14 * Math.min(1, e / (double) m)), 1, e >= m ? 0xFF55E055 : VALUE);
-                    }
-                } else {
-                    render.texRect(FieldCrystalClient.TEX.get(k == 0 ? "rift_charge/slot_charge" : "rift_charge/slot_discharge"), xMin() + 1, yMin() + 1, 16, 16, 0x80FFFFFF);
-                }
-                if (isMouseOver()) render.rect(xMin() + 1, yMin() + 1, 16, 16, 0x40FFFFFF);
-            }
-        }
-
-        private void buildAlerts(GuiElement<?> page, double x, double y) {
-            label(page, x, y, 147, () -> tr("alerts"), () -> Palette.BG.text(), 0)
-                    .setTooltip(() -> List.of(tr("alerts"), tr(ChatFormatting.GRAY, "alerts.info1"), tr(ChatFormatting.GRAY, "alerts.info2")));
-            String[] icons = {"al_dry", "al_offline", "al_source", "al_join"};
-            for (int k = 0; k < 4; k++) {
-                int bit = 1 << k, kk = k;
-                toggle(page, x + k * 18, y + 12, () -> icons[kk], () -> (i("mutes") & bit) == 0, () -> mute(bit),
-                        () -> List.of(tr("alert." + RiftLogic.AL_NAMES[kk]), onOff((i("mutes") & bit) == 0), tr(ChatFormatting.GRAY, "alert." + RiftLogic.AL_NAMES[kk] + ".info"),
-                                tr(ChatFormatting.GRAY, "alerts.mine")));
-            }
-            GuiRectangle info = box(page, x, y + 34, 147, 92); // 8 lines; the #53 slots box sits under it
+        /** About this crystal: tier, rate, reach, fees, buffer, owner. #95: alone in the right column now. */
+        private void buildAbout(GuiElement<?> page, double x, double y) {
+            label(page, x, y, 147, () -> tr("about"), () -> Palette.BG.text(), 0)
+                    .setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info")));
+            GuiRectangle info = box(page, x, y + 12, 147, 92); // 8 lines
             info.setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info"), tr(ChatFormatting.GRAY, "about.owner", t("own"))));
             for (int k = 0; k < 8; k++) {
                 int line = k;
@@ -1357,11 +1251,6 @@ final class RiftScreen extends ModularGuiScreen {
                 case 7 -> tr("about.owner", t("own"));
                 default -> Component.empty();
             };
-        }
-
-        private static String pctOf(JsonArray a) {
-            long s = a.get(0).getAsLong(), m = a.get(1).getAsLong();
-            return m <= 0 ? "0" : RiftLogic.pct(100.0 * s / m);
         }
 
         private Component surgeNow() {
@@ -1391,25 +1280,6 @@ final class RiftScreen extends ModularGuiScreen {
                 return;
             }
             flip("load", "load");
-        }
-
-        private void step(String key, int d) {
-            if (!editable()) return;
-            int v = PERCENT.next(i(key), d, NumberBox.shift(), NumberBox.ctrl());
-            s.addProperty(key, v);
-            say("good", key.equals("res") ? "msg.reserve" : "msg.emergency", v >= 100 && key.equals("emg") ? str("off_lower") : v + "%");
-            JsonObject o = new JsonObject();
-            o.addProperty("v", v);
-            send(key, o);
-        }
-
-        private void mute(int bit) {
-            int m = i("mutes") ^ bit;
-            s.addProperty("mutes", m);
-            JsonObject o = new JsonObject();
-            o.addProperty("v", bit);
-            send("mute", o);
-            say((m & bit) == 0 ? "good" : "amber", "msg.alert", str("alert." + RiftLogic.AL_NAMES[Integer.numberOfTrailingZeros(bit)]), str((m & bit) == 0 ? "on_lower" : "off_lower"));
         }
 
         private void copy() {
@@ -1591,19 +1461,6 @@ final class RiftScreen extends ModularGuiScreen {
                 label(info, 3, 3 + k * 11, 121, () -> devLine(line), () -> line == 0 ? LIST_TEXT : VALUE, 0).trim();
             }
             para(page, 24, 140, 150, 3, () -> tr("dev.foot." + RiftLogic.KIND_NAMES[Math.max(1, kind())]), () -> DIM);
-            buildAlertsSmall(page);
-        }
-
-        private void buildAlertsSmall(GuiElement<?> page) {
-            String[] icons = {"al_dry", "al_offline", "al_source", "al_join"};
-            label(page, 24, 176, 150, () -> tr("alerts"), () -> Palette.BG.text(), 0)
-                    .setTooltip(() -> List.of(tr("alerts"), tr(ChatFormatting.GRAY, "alerts.info1"), tr(ChatFormatting.GRAY, "alerts.info2")));
-            for (int k = 0; k < 4; k++) {
-                int bit = 1 << k, kk = k;
-                toggle(page, 24 + k * 18, 186, () -> icons[kk], () -> (i("mutes") & bit) == 0, () -> mute(bit),
-                        () -> List.of(tr("alert." + RiftLogic.AL_NAMES[kk]), onOff((i("mutes") & bit) == 0), tr(ChatFormatting.GRAY, "alert." + RiftLogic.AL_NAMES[kk] + ".info"),
-                                tr(ChatFormatting.GRAY, "alerts.mine")));
-            }
         }
 
         private Component devLine(int k) {
@@ -1769,11 +1626,11 @@ final class RiftScreen extends ModularGuiScreen {
             Object[] args = new Object[a.size()];
             for (int k = 0; k < args.length; k++) {
                 String v = a.get(k).getAsString();
-                args[k] = v.startsWith("alert.") ? str(v) : v;
+                args[k] = v;
             }
             String key = r.get("k").getAsString();
             boolean good = List.of("created", "joined", "left", "copied", "pasted", "reset", "renamed", "role_set", "owner_set",
-                    "deleted", "muted", "unmuted", "member_on", "member_off", "surging").contains(key);
+                    "deleted", "member_on", "member_off", "surging").contains(key);
             say(good ? "good" : "bad", "msg." + key, args);
         }
 

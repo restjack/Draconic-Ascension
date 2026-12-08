@@ -81,14 +81,11 @@ public final class RiftLogic {
     public static final int CMP_BUFFER = 0, CMP_FLOW = 1;
     /** Visibility (#9), same order as RiftApi.Visibility. */
     public static final int VIS_PRIVATE = 0, VIS_TEAM = 1, VIS_PUBLIC = 2;
-    /** Alert types (#36), bit per type in a player's mute mask. */
-    public static final int AL_DRY = 1, AL_OFFLINE = 2, AL_SOURCE = 4, AL_JOIN = 8, AL_ALL = 15;
-    public static final String[] AL_NAMES = {"dry", "offline", "source", "join"};
     /** Fee model (#13). */
     public static final int FEE_PERCENT = 0, FEE_FLAT = 1;
 
     /** Saved-data version (#25). Bump when the saved layout changes and add a step to {@link #migrationSteps}. */
-    public static final int DATA_VERSION = 2;
+    public static final int DATA_VERSION = 3;
 
     public static int clamp(int v, int min, int max) {
         return Math.max(min, Math.min(max, v));
@@ -639,15 +636,6 @@ public final class RiftLogic {
     public static int comparator(long value, long max) {
         if (value <= 0 || max <= 0) return 0;
         return clamp(1 + (int) (14.0 * Math.min(1.0, (double) value / max)), 1, 15);
-    }
-
-    /** Energy Core link (#55): may a crystal take from the core now (reserve), may it fill the core now (emergency)? */
-    public static boolean coreMayGive(int reservePct, long stored, long max) {
-        return max > 0 && stored > (long) (max * (reservePct / 100.0));
-    }
-
-    public static boolean coreMayTake(int emergencyPct, long stored, long max) {
-        return emergencyPct >= 100 || max <= 0 || stored < (long) (max * (emergencyPct / 100.0));
     }
 
     // ------------------------------------------------------------------ roles (#29)
