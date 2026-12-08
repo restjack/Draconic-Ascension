@@ -653,13 +653,11 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             if (loaded) refreshList();
         }
 
-        /** Show / hide where this machine is in the world (client only, 10 s). */
+        /** Locate this machine in the world, or stop (shared Locate, #91: 30 s, waypoint in chat). */
         private void toggleHighlight(JsonObject row) {
             JsonArray p = row.getAsJsonArray("p");
             BlockPos target = new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
-            String name = I18n.get(row.get("k").getAsString());
-            if (FieldHighlight.toggle(pos, target)) say("highlight_on", name, at(row).replace(" ", ""));
-            else say("highlight_off", name);
+            say(dev.restjack.draconicascension.ui.LocateButton.click(pos, target, Component.translatable(row.get("k").getAsString())));
         }
 
         private void applyDefault() {
@@ -823,11 +821,11 @@ final class FieldCrystalScreen extends ModularGuiScreen {
 
             private boolean lit() {
                 JsonArray p = row().getAsJsonArray("p");
-                return FieldHighlight.isOn(new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()));
+                return dev.restjack.draconicascension.ui.LocateButton.isOn(new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()));
             }
 
             private KeyHints locateHint() {
-                return KeyHints.of().click(P + (lit() ? "tip.locate.off" : "tip.locate"));
+                return dev.restjack.draconicascension.ui.LocateButton.hint(lit());
             }
 
             private List<Component> tip() {

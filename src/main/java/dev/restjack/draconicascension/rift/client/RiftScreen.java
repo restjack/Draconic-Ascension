@@ -35,7 +35,7 @@ import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberInput;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
-import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
+import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.rift.RiftLogic;
 import dev.restjack.draconicascension.rift.RiftNode;
 import net.minecraft.ChatFormatting;
@@ -922,8 +922,7 @@ final class RiftScreen extends ModularGuiScreen {
                 say("amber", "msg.other_dim", where(m));
                 return;
             }
-            boolean on = FieldHighlight.toggle(pos, posOf(m), 20 * 30, 0xA850FF);
-            say(on ? "good" : "amber", on ? "msg.locate_on" : "msg.locate_off", where(m));
+            say(LocateButton.click(pos, posOf(m), Component.literal(what(m)))); // shared Locate (#91)
         }
 
         private void memberAction(JsonObject m, String a) {
@@ -960,8 +959,7 @@ final class RiftScreen extends ModularGuiScreen {
                 if (m.has("e")) l.add(tr(ChatFormatting.GOLD, "row.cell", NumberFormat.shortNum(m.get("e").getAsLong())));
                 if (!m.get("en").getAsBoolean()) l.add(tr(ChatFormatting.RED, "row.switched_off"));
                 if (!sameDim(m)) l.add(tr(ChatFormatting.GRAY, "row.no_locate"));
-                KeyHints h = KeyHints.of();
-                if (sameDim(m)) h.click(P + "row.locate");
+                KeyHints h = sameDim(m) ? LocateButton.hint(LocateButton.isOn(posOf(m))) : KeyHints.of();
                 h.rightClick(P + "row.toggle");
                 if (m.get("k").getAsInt() == RiftLogic.KIND_CRYSTAL) h.shiftClick(P + "row.copy").shiftRightClick(P + "row.paste");
                 l.addAll(ScreenKit.hints(h));
@@ -986,10 +984,9 @@ final class RiftScreen extends ModularGuiScreen {
                 JsonObject m = member(k);
                 if (m == null) return;
                 double x = xMin(), y = yMin();
-                boolean lit = sameDim(m) && FieldHighlight.isOn(posOf(m));
+                boolean lit = sameDim(m) && LocateButton.isOn(posOf(m));
                 if (isMouseOver()) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
-                if (lit) r.rect(x + 2, y + 1, 10, 9, 0xFF6A2FA8);
-                r.texRect(FieldCrystalClient.TEX.get("field_crystal/locate_small"), x + 3, y + 1, 8, 8, lit || isMouseOver() ? 0xFFFFFFFF : 0xFF8A8A8A);
+                LocateButton.drawEye(r, x + 2, y + 1, lit, isMouseOver(), sameDim(m));
                 Font font = r.font();
                 int text = m.get("mine").getAsBoolean() ? VALUE : LIST_TEXT;
                 // only a 5-digit x and z together overflow the place column; then it is trimmed (the tooltip has it all)

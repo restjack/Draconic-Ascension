@@ -32,7 +32,7 @@ import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
-import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
+import dev.restjack.draconicascension.ui.LocateButton;
 import org.lwjgl.glfw.GLFW;
 import dev.restjack.draconicascension.ward.WardCrystalTile;
 import dev.restjack.draconicascension.ward.WardLogic;
@@ -129,8 +129,9 @@ final class WardScreen extends ModularGuiScreen {
                 VALUE = 0xFF7FD8FF, ROSE = 0xFFFF6FB0, LOADC = 0xFFFFB020, TEAM = 0xFF3FBF5A, OTHER = 0xFF4A8CFF, HEAT = 0xFFFF3A2A, AMBER_D = 0xFFFFC040;
         private static final String[] TABS = {"map", "spawns", "rules", "stats", "power", "wards"};
         private static final String[] TAB_ICONS = {"tab_map", "tab_spawns", "tab_rules", "tab_stats", "tab_power", "tab_wards"};
-        /** Other crystals' markers / arrows; Locate highlight colour and length (30 s). */
-        private static final int OTHER_CRYSTAL = 0xFFC890FF, LOCATE_RGB = 0xFF6FB0, LOCATE_TICKS = 20 * 30;
+        /** Other crystals' markers / arrows. */
+        private static final int OTHER_CRYSTAL = 0xFFC890FF;
+        private static final String[] TIER_IDS = {"drake", "wyvern", "draconic", "chaotic"};
         private static final String[] TOOLS = {"ward", "load", "erase"};
         private static final String[] PRESETS = {"base", "farm", "peace"};
         private static int tab, tool;
@@ -510,7 +511,7 @@ final class WardScreen extends ModularGuiScreen {
             optToggle(page, BX + 36, 98, "anchor", WardLogic.LOADING, "loading", null);
             action(page, BX + 54, 98, "zoom_reset", this::resetZoom, () -> List.of(tr("zoom"), tr(ChatFormatting.YELLOW, "zoom.now", zoom),
                     tr(ChatFormatting.GRAY, "zoom.info1"), tr(ChatFormatting.GRAY, "zoom.info2")));
-            toggle(page, BX + 72, 98, () -> "locate", this::focusLit, () -> locate(focusCrystal()), this::locateTip);
+            place(LocateButton.create(TOOLKIT, page, this::focusLit, () -> locate(focusCrystal()), this::locateTip), page, BX + 72, 98, 16, 16);
 
             int[] sw = {ROSE, LOADC, TEAM, OTHER, HEAT};
             String[] lg = {"legend.warded", "legend.loaded", "legend.team", "legend.other", "legend.heat"};
@@ -662,14 +663,14 @@ final class WardScreen extends ModularGuiScreen {
 
         private boolean focusLit() {
             JsonObject o = focusCrystal();
-            return o != null && mine(o) && FieldHighlight.isOn(posOf(o));
+            return o != null && mine(o) && LocateButton.isOn(posOf(o));
         }
 
         private boolean lit(JsonObject o) {
-            return o.has("x") && FieldHighlight.isOn(posOf(o));
+            return o.has("x") && LocateButton.isOn(posOf(o));
         }
 
-        /** Highlight a crystal in the world for 30 s (outline through walls + a line from this crystal), or stop. */
+        /** Locate a crystal (shared Locate, #91: 30 s, outline through walls + a line from this crystal, waypoint in chat), or stop. */
         private void locate(JsonObject o) {
             if (o == null) {
                 say("amber", "msg.locate_none");
@@ -684,19 +685,16 @@ final class WardScreen extends ModularGuiScreen {
                 say("amber", "msg.locate_self");
                 return;
             }
-            if (FieldHighlight.toggle(pos, p, LOCATE_TICKS, LOCATE_RGB)) say("good", "msg.locate_on", str("tier." + o.get("t").getAsInt()), at(o));
-            else say("amber", "msg.locate_off");
+            int t = Math.max(0, Math.min(TIER_IDS.length - 1, o.get("t").getAsInt()));
+            say(LocateButton.click(pos, p, Component.translatable("block.draconicascension." + TIER_IDS[t] + "_ward_crystal")));
         }
 
         private List<Component> locateTip() {
             JsonObject o = focusCrystal();
-            List<Component> l = new ArrayList<>(List.of(tr("locate")));
-            if (o == null) l.add(tr(ChatFormatting.YELLOW, "locate.none"));
-            else if (!mine(o)) l.add(tr(ChatFormatting.RED, "locate.private"));
-            else l.add(Component.literal(otherName(o)).withStyle(ChatFormatting.LIGHT_PURPLE));
-            l.add(tr(ChatFormatting.GRAY, "locate.info1"));
-            l.add(tr(ChatFormatting.GRAY, "locate.info2"));
-            return l;
+            Component which = o == null ? tr(ChatFormatting.YELLOW, "locate.none")
+                    : !mine(o) ? tr(ChatFormatting.RED, "locate.private")
+                    : Component.literal(otherName(o)).withStyle(ChatFormatting.LIGHT_PURPLE);
+            return LocateButton.tooltip(focusLit(), which);
         }
 
         /** Hover lines for the other crystals covering a chunk: name + state, then position + owner (same team only). */
@@ -1897,7 +1895,7 @@ final class WardScreen extends ModularGuiScreen {
                 l.add(tr(ChatFormatting.GRAY, "wrow.use", o.get("n").getAsInt(), o.get("b").getAsInt(), NumberFormat.shortNum(o.get("d").getAsLong())));
                 l.add(Component.literal(stateWord(o.get("st").getAsInt())).withStyle(WardLogic.pays(o.get("st").getAsInt()) ? ChatFormatting.GREEN : ChatFormatting.RED));
                 if (o.get("self").getAsBoolean()) l.add(tr(ChatFormatting.YELLOW, "wrow.self"));
-                else l.addAll(ScreenKit.hints(KeyHints.of().click(P + (lit(o) ? "wrow.locate_off" : "wrow.locate"))));
+                else l.addAll(ScreenKit.hints(LocateButton.hint(lit(o))));
                 return l;
             }
 
@@ -1917,8 +1915,7 @@ final class WardScreen extends ModularGuiScreen {
                 double x = xMin(), y = yMin();
                 boolean self = o.get("self").getAsBoolean(), lit = lit(o), hover = isMouseOver();
                 if (hover) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
-                if (lit) r.rect(x + 2, y + 1, 10, 9, 0xFF6A2FA8);
-                r.texRect(FieldCrystalClient.TEX.get("field_crystal/locate_small"), x + 3, y + 1, 8, 8, lit || hover ? 0xFFFFFFFF : 0xFF8A8A8A);
+                LocateButton.drawEye(r, x + 2, y + 1, lit, hover, true);
                 Font font = r.font();
                 int text = self ? VALUE : LIST_TEXT, st = o.get("st").getAsInt();
                 // x, z only (the full position with y is in the tooltip) so it fits without shrinking

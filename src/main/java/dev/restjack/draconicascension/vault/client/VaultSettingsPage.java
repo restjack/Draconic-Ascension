@@ -6,6 +6,7 @@ import dev.restjack.draconicascension.ui.FilterEditor;
 import dev.restjack.draconicascension.ui.FilterList;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.LocateButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiScrolling;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -23,6 +24,7 @@ import dev.restjack.draconicascension.vault.VaultNetwork;
 import dev.restjack.draconicascension.vault.VaultSides;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
@@ -1035,10 +1037,13 @@ final class VaultSettingsPage {
                 hit(rx, y, rw - pingW - 2, 12, () -> List.of(Component.literal(name), Component.literal(where).withStyle(ChatFormatting.GRAY),
                         tr(e.hasPos() ? (e.loaded() ? "vaults.loaded" : "vaults.unloaded") : "vaults.hidden").withStyle(ChatFormatting.DARK_GRAY)),
                         b -> s.show(Component.literal(name + " · " + where)));
+                // shared Locate (#91): the server makes the vault shimmer for 30 s; with a shown position, also the outline and waypoint
+                BlockPos at = e.hasPos() ? new BlockPos(e.x(), e.y(), e.z()) : null;
                 if (!here) pill(rx + rw - pingW, y, tr("vaults.ping"), e.loaded(), false,
-                        () -> List.of(tr("vaults.ping"), tr("vaults.ping.info").withStyle(ChatFormatting.GRAY)), b -> {
+                        () -> LocateButton.tooltip(at != null && LocateButton.isOn(e.dimension(), at), tr("vaults.ping.info").withStyle(ChatFormatting.GRAY)), b -> {
                             s.menu.sendPacketToServer(VaultMenu.PKT_PING, p -> p.writeUtf(e.member(), 512));
-                            s.show(tr("vaults.ping.sent", name));
+                            s.show(at == null ? tr("vaults.ping.sent", name)
+                                    : LocateButton.click(e.dimension(), s.menu.pos != null ? s.menu.pos : at, at, Component.literal(name)));
                         });
                 y += 13;
             }

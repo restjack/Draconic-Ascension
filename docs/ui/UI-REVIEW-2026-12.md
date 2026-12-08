@@ -44,7 +44,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Redstone control + redstone output | #98 | `RedstoneControl`, `RedstoneOutput` | Always on / With signal / Without signal / Always off; optional Pulse and block extras; separate output picker |
 | Number format | #99 | `NumberFormat` (plain Java) | up to 3 significant digits, OP/t everywhere |
 | Status box | #101 | `StatusBox` | state only; green working / amber waiting / red stopped; pop-up or fixed line |
-| Locate | #91 | `LocateButton` | eye icon, 30 s, click again to stop, chat waypoint |
+| Locate | #91 | `LocateButton`, `LocateMarks` (world side), `LocateWaypoint` (plain Java) | eye icon, 30 s, click again to stop, chat waypoint; STYLE-GUIDE section 3, "Locate" |
 | Flow words | #92 | (lang only) | Sent / Received for totals, In / Out for rates |
 | Box-area picker | #109 | `BoxPicker` | in-world outline; "front of face" anchor for the Mob Grinder |
 | Filter editor | #120 | `FilterEditor`, `FilterList` (plain Java) | base: Rift Vault filter; used by the Rift Vault and Rift Magnet, Sensor syntax shared (its screen moves with #118); STYLE-GUIDE section 3, "Filters" |

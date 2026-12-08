@@ -83,7 +83,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
     public static final String[] UNITS = {"Player setting", "OP", "RF", "FE", "J"};
     public static final String[] REDSTONE_MODES = {"Off", "Fill level (0-15)", "On below alarm %", "On while full", "On while draining"};
     public static final int ALERT_CHAT = 1, ALERT_TOAST = 2, ALERT_SOUND = 4, ALERT_TEAM = 8;
-    public static final int MSG_LOOK = 6, MSG_ALERTS = 7, MSG_STATS = 8, MSG_LOCATE = 9, MSG_STATS_DATA = 11;
+    public static final int MSG_LOOK = 6, MSG_ALERTS = 7, MSG_STATS = 8, MSG_LOCATE = 9, MSG_STATS_DATA = 11; // 9: was the core waypoint, now client side (#91); keep the number unused
 
     /** Client copy of the core's stats, filled when the Stats tab asks. series: 5 min, 1 h, 24 h (oldest first). */
     public long statAvg, statPeakIn, statPeakOut;
@@ -381,24 +381,15 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
         }
     }
 
-    /** Pylon position in chat (JourneyMap waypoint form) plus a column of particles at the pylon. */
+    /** A column of particles at the pylon. The box and the chat waypoint are the screen's shared Locate (#91). */
     private void locatePylon(ServerPlayer player, BlockPos pos) {
         TileEnergyCore core = findCore();
         if (core == null || !core.pylons.contains(pos)) return;
-        player.sendSystemMessage(Component.literal("Pylon: ").withStyle(ChatFormatting.LIGHT_PURPLE).append(Component.literal(
-                "[name:\"Pylon\", x:" + pos.getX() + ", y:" + pos.getY() + ", z:" + pos.getZ() + ", dim:" + linkDim.get() + "]").withStyle(ChatFormatting.AQUA)));
         if (core.getLevel() instanceof ServerLevel sl) {
             for (int i = 0; i < 12; i++) {
                 sl.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1 + i * 0.6, pos.getZ() + 0.5, 4, 0.15, 0.15, 0.15, 0.01);
             }
         }
-    }
-
-    /** JourneyMap turns a chat line in this form into a clickable "add waypoint". */
-    private void sendLocate(ServerPlayer player) {
-        BlockPos p = linkPos.get();
-        String wp = "[name:\"" + label().replace("\"", "'") + "\", x:" + p.getX() + ", y:" + p.getY() + ", z:" + p.getZ() + ", dim:" + linkDim.get() + "]";
-        player.sendSystemMessage(Component.literal("Core: ").withStyle(ChatFormatting.LIGHT_PURPLE).append(Component.literal(wp).withStyle(ChatFormatting.AQUA)));
     }
 
 
@@ -436,10 +427,6 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
         }
         if (id == MSG_STATS) {
             sendStats(player);
-            return;
-        }
-        if (id == MSG_LOCATE) {
-            if (isLinked()) sendLocate(player);
             return;
         }
         if (id == MSG_ALERT_TEST) {

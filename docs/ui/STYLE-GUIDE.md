@@ -121,7 +121,7 @@ Keep the old files (owner rule 4) until #115 removes their use.
 | Permissions | `ui/permissions` | `rift/key`, `ward_crystal/lock` | side button |
 | Redstone control | `ui/redstone_always`, `ui/redstone_high`, `ui/redstone_low`, `ui/redstone_never`, `ui/redstone_pulse` | `gadget/redstone`, `*/red_0..2` (Field, Ward, Catalyst) | cycle button, icon = mode (#98) |
 | Redstone output | `ui/redstone_output` | `rift/alarm_redstone` | opens the output picker (#98) |
-| Locate | `ui/locate` (eye) | `gadget/locate`, `field_crystal/locate_small`, `ward_crystal/locate`, `rift_charge/locate`, `rift_vault/icon_ping`, `rift_charge/highlight` | #91 |
+| Locate | `ui/locate` (eye), `ui/locate_small` (rows) | `gadget/locate`, `field_crystal/locate_small`, `ward_crystal/locate`, `rift_charge/locate`, `rift_vault/icon_ping`, `rift_charge/highlight` | #91: `LocateButton` (done) |
 | Power on / off | `ui/power` (lightning) | `gadget/power`, Conductor grey stone | toggle; matches the guide's "lightning button" (#114) |
 | Auto / pause | `ui/auto` | `rift_charge/pause` | toggle |
 | Push output | `ui/push` | `gadget/push`, `rift/face_push` | toggle |
@@ -224,9 +224,15 @@ Sensor and Monitor output words follow this pattern when #98 / #107 / #118 build
 
 ### Locate (#91)
 
-- Word: **Locate**. Eye icon on every row and block.
-- **30 s**, click again to stop; also puts the position in chat as a JourneyMap waypoint.
-- Messages: "Locating <name> for 30 s" / "Locate off".
+- Word: **Locate**. Eye icon (`ui/locate`, rows `ui/locate_small`) on every row and block; click the eye or the row.
+- **30 s**, click again to stop; also puts the position in chat as a JourneyMap waypoint. One colour (purple) on every
+  screen; the lit eye sits on a purple box.
+- Messages: "Locating <name> for 30 s" / "Locate off". Hint: "Click: Locate (30 s)" / "Click: stop locating".
+- Tooltip: "Locate", the screen's own line if any, "Shows it through walls for 30 s and puts it in chat as a map
+  waypoint", then the hint.
+- Code: `LocateButton` in the `ui` package (`click`, `isOn`, `hint`, `tooltip`, `drawEye`, `create`); the world side is
+  `LocateMarks`, the time and waypoint text `LocateWaypoint` (plain Java). `LocateTest` fails on Ping / Highlight in
+  the lang file and on a screen that sets its own marks.
 - Stop using: Ping, Pinging, Highlight, Highlighted, "show location".
 
 ### Who: scope and permissions
@@ -411,8 +417,8 @@ nights", "Night output", "Still to come tonight", "Noon output (Drake)" (#112); 
 | Got, got (flow) | Received (total) / In (rate) | 0 (#92, checked by a test) |
 | Recv | Received | 0 (#92, checked by a test) |
 | Sending (as a total) | Sent | 0 (#92) |
-| Ping, Pinging | Locate | 3 |
-| Highlight, Highlighted (find a block) | Locate | 5 |
+| Ping, Pinging | Locate | 0 (#91, checked by a test) |
+| Highlight, Highlighted (find a block) | Locate | 0 (#91, checked by a test) |
 | Ignore / Ignored (redstone) | Always on | 11 (some are not redstone: check) |
 | Signal / No signal, Run when / while (not) powered, Stop when powered, On with / without a signal | With signal / Without signal | several per block |
 | RS: | Redstone: | 6 |
