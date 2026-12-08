@@ -1,0 +1,111 @@
+package dev.restjack.draconicascension;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
+
+/**
+ * Load migrations for what {@link Renames} does not cover (#145): a block, slot or setting that goes away loads as its new
+ * form, and nothing in an old save is lost. Plain Java (no Minecraft classes) so unit tests can load it; the world side is
+ * {@link LoadMigrations}. How to use it, with the test template and the tier rule: {@code docs/ui/MIGRATIONS.md}.
+ * <ul>
+ *   <li><b>Only the id changes</b>: a line in {@link Renames}, not here.</li>
+ *   <li><b>Block to block + state</b> (no block entity): a line in {@link #BLOCKS}. The old id stays registered as a hidden
+ *       block of the new block's class, and {@link LoadMigrations} swaps it for the new block when its chunk loads.</li>
+ *   <li><b>Block with a block entity</b>: a {@link Renames} line plus the new tile's own load code (see
+ *       {@code CompactCoreTile.adoptLegacy} for the Rift Cell).</li>
+ *   <li><b>Setting to setting</b>: {@link #setting} in the tile's read code.</li>
+ *   <li><b>Removed slot</b>: {@link #rehome} (world side: {@link LoadMigrations#moveOrDrop}) in the tile's read code.</li>
+ *   <li><b>New lower tier</b>: saved tier ints never change meaning; see {@link #tierOf}.</li>
+ * </ul>
+ * Keep every line forever: a world saved before the change needs it to load.
+ */
+public final class Migrations {
+    private Migrations() {}
+
+    /**
+     * A removed block's new form: the block {@code to} (a path in our namespace, or a full id) with these state values.
+     * Other state values of the old block that the new one also has (facing, waterlogged, ...) are kept.
+     */
+    public record BlockMove(String to, Map<String, String> state) {}
+
+    private static final Map<String, BlockMove> BLOCKS = new LinkedHashMap<>();
+
+    static {
+        // Phase 2 removals (#65) add their lines here, e.g. for #129:
+        // block("inverted_rift_lamp_wyvern", "rift_lamp_wyvern", "mode=off_with_signal");
+    }
+
+    /** Adds a line: {@code oldPath} loads as {@code newPath} with {@code state} values written as "name=value". */
+    static void block(String oldPath, String newPath, String... state) {
+        if (Renames.table().containsKey(oldPath)) throw new IllegalStateException("Already a plain rename in Renames: " + oldPath);
+        if (BLOCKS.put(oldPath, new BlockMove(newPath, parseState(state))) != null) throw new IllegalStateException("Block move listed twice: " + oldPath);
+    }
+
+    /** The new form of a removed block (a path in our namespace), or null if it never moved. */
+    public static BlockMove block(String oldPath) {
+        return BLOCKS.get(oldPath);
+    }
+
+    /** Every block move, read-only (old path -> new form). */
+    public static Map<String, BlockMove> blocks() {
+        return Collections.unmodifiableMap(BLOCKS);
+    }
+
+    /** "name=value" pairs as a map, in order. Throws on a malformed pair so a bad line fails the unit test. */
+    public static Map<String, String> parseState(String... pairs) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (String p : pairs) {
+            int eq = p.indexOf('=');
+            if (eq <= 0 || eq == p.length() - 1) throw new IllegalArgumentException("Not name=value: " + p);
+            if (out.put(p.substring(0, eq), p.substring(eq + 1)) != null) throw new IllegalArgumentException("Set twice: " + p);
+        }
+        return Collections.unmodifiableMap(out);
+    }
+
+    /**
+     * A saved setting whose old value may be gone: {@code pairs} are old, new, old, new, ... Values not listed keep their
+     * number if they are still valid ({@code 0 <= saved < count}), anything else becomes {@code fallback}.
+     * Example: a Sensor watch list that drops "energy level" (5): {@code setting(saved, 6, WATCH_DEFAULT, 5, WATCH_DEFAULT)}.
+     */
+    public static int setting(int saved, int count, int fallback, int... pairs) {
+        if (pairs.length % 2 != 0) throw new IllegalArgumentException("pairs must be old, new, old, new, ...");
+        for (int i = 0; i < pairs.length; i += 2) if (pairs[i] == saved) return pairs[i + 1];
+        return saved >= 0 && saved < count ? saved : fallback;
+    }
+
+    /**
+     * Items from a removed slot: each is offered to {@code insert} (puts it in the kept slots, returns what did not fit).
+     * Returns everything that did not fit, for the caller to drop. Nothing is thrown away here.
+     */
+    public static <T> List<T> rehome(List<T> removed, UnaryOperator<T> insert, Predicate<T> isEmpty) {
+        List<T> left = new ArrayList<>();
+        for (T stack : removed) {
+            if (isEmpty.test(stack)) continue;
+            T rest = insert.apply(stack);
+            if (!isEmpty.test(rest)) left.add(rest);
+        }
+        return left;
+    }
+
+    /**
+     * New lower tier without renumbering. A ladder whose saved ints did not start at Drake (0 Drake, 1 Wyvern,
+     * 2 Draconic, 3 Chaotic) keeps every saved int's meaning and gives a new tier the next free int. {@code codeToTier}
+     * lists, per saved int, the DA tier it means. Example, a Wyvern-based ladder that gains Drake:
+     * {@code tierOf(saved, 1, 2, 3, 0)}: 0 stays Wyvern, 1 Draconic, 2 Chaotic, and Drake is saved as 3.
+     * An int outside the list (a broken save) reads as what 0 means, the tier the ladder always had.
+     */
+    public static int tierOf(int saved, int... codeToTier) {
+        return saved >= 0 && saved < codeToTier.length ? codeToTier[saved] : codeToTier[0];
+    }
+
+    /** The reverse of {@link #tierOf}: the int to save for a DA tier, or -1 if the ladder has no such tier. */
+    public static int codeOf(int tier, int... codeToTier) {
+        for (int i = 0; i < codeToTier.length; i++) if (codeToTier[i] == tier) return i;
+        return -1;
+    }
+}
