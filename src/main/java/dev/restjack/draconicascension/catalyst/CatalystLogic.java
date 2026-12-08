@@ -250,6 +250,11 @@ public final class CatalystLogic {
         return alerts(s).stream().filter(a -> a.severity() >= WARN).count();
     }
 
+    /** Lang key (after {@code crystal_catalyst.}) of the first status line: "1 warning", not "1 warnings" (#159). */
+    public static String headKey(long warnings) {
+        return warnings == 1 ? "sum.head_one" : "sum.head";
+    }
+
     /** Links of the Monitor itself (0 = not linked to any crystal); a limited snapshot keeps it in {@code lk}. */
     public static int ownLinks(JsonObject s) {
         if (isLimited(s)) return (int) num(s, "lk");

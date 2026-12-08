@@ -1,32 +1,62 @@
-"""Rift gadgets (DA 1.4.0): screen icons, block textures and block/item models for the Compact Energy Core and Rift Magnet.
+"""Rift gadgets: screen icons, block textures and block/item models for the Compact Energy Core and Rift Magnet,
+four tiers each (Drake, Wyvern, Draconic, Chaotic; Drake since #116 / #121).
 
-Usage: python -I tools/make_gadget_assets.py
+Usage: python -I tools/make_gadget_assets.py [--force] [--json-only]
 Writes under src/main/resources/assets/draconicascension/:
   textures/gui/gadget/<icon>.png        16x16 screen icons, same style as the Field Crystal's (tools/make_field_icons.py):
                                         a 12x12 pixel map at (2, 2) with a 1 px dark outline, so it reads on green and grey
-  textures/block/compact_core_<side|top>_<tier>.png
-  textures/block/rift_magnet_<side|top>_<tier>.png, rift_magnet_bottom.png
-  models/block/*.json, blockstates/*.json, items/*.json
-Set ICON_SHEET=path.png to also write a contact sheet of the icons on both button faces (not shipped).
+  textures/block/rift_magnet_<side|top>_<tier>.png
+  models/block/*.json, models/item/<tier>_compact_energy_core.json, blockstates/*.json, items/*.json
+
+Files that already exist are SKIPPED (#159): the shipped models, item models and textures were edited by hand after
+this script first ran (slab base, gadget frame, item models), so a plain run only fills in missing files, e.g. for a
+new tier. The models it writes are a starting point, not the shipped look.
+  --force       overwrite existing files too (loses the hand edits; check the diff)
+  --json-only   write only the json files; needs no PIL (Pillow)
+Textures and icons need PIL. Run tools/make_block_bases.py afterwards if a new slab block was added.
+Set ICON_SHEET=path.png to also write a contact sheet of the icons on both button faces (not shipped; needs PIL).
 """
 import json
 import os
 import sys
 
-from PIL import Image
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import make_field_icons as fi  # noqa: E402  (shared draw() + palette)
 
 ASSETS = os.path.join(HERE, "..", "src", "main", "resources", "assets", "draconicascension")
 MOD = "draconicascension"
 
-fi.PAL.update({
-    "G": (0x7C, 0xFF, 0x4A), "g": (0x2E, 0x9A, 0x22),  # XP green
-    "B": (0x4A, 0x9C, 0xFF), "b": (0x1E, 0x4E, 0xA0),  # oxygen / liquid blue
-    "K": (0x9A, 0x5A, 0x2A), "k": (0x5A, 0x32, 0x16),  # bread / meat brown
-})
+FORCE = "--force" in sys.argv
+JSON_ONLY = "--json-only" in sys.argv
+written, skipped = [], []
+
+
+def pil():
+    """PIL (Pillow) and the Field Crystal icon helper, loaded only when a picture is drawn."""
+    from PIL import Image
+    import make_field_icons as fi  # shared draw() + palette
+    fi.PAL.update({
+        "G": (0x7C, 0xFF, 0x4A), "g": (0x2E, 0x9A, 0x22),  # XP green
+        "B": (0x4A, 0x9C, 0xFF), "b": (0x1E, 0x4E, 0xA0),  # oxygen / liquid blue
+        "K": (0x9A, 0x5A, 0x2A), "k": (0x5A, 0x32, 0x16),  # bread / meat brown
+    })
+    return Image, fi
+
+
+def should_write(path):
+    """False (and noted) when the file exists and --force is not given."""
+    if os.path.exists(path) and not FORCE:
+        skipped.append(path)
+        return False
+    written.append(path)
+    return True
+
+
+def save_png(make, path):
+    """Draws and saves a picture only when it will be written (make() returns the PIL image)."""
+    if should_write(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        make().save(path)
 
 ICONS = {
     # Face takes power in: arrow into a block face
@@ -327,7 +357,9 @@ bBBBBBBbbWBb
 .....MMM....""",
 }
 
-TIER_RGB = {"wyvern": (0x88, 0x00, 0xFF), "draconic": (0xFF, 0x6A, 0x00), "chaotic": (0xE0, 0x14, 0x3C)}
+# Tier colours, Drake first (the DA scale: 0 Drake .. 3 Chaotic). Drake blue 0x28AAFF as in #121.
+TIER_RGB = {"drake": (0x28, 0xAA, 0xFF), "wyvern": (0x88, 0x00, 0xFF), "draconic": (0xFF, 0x6A, 0x00),
+            "chaotic": (0xE0, 0x14, 0x3C)}
 TIERS = list(TIER_RGB)
 
 
@@ -351,6 +383,7 @@ def frame(px, rim_light=(0x6C, 0x6C, 0x78)):
 
 
 def magnet_texture(tier, part):
+    Image, _ = pil()
     img = Image.new("RGBA", (16, 16))
     px = img.load()
     frame(px)
@@ -374,6 +407,8 @@ def magnet_texture(tier, part):
 
 
 def write_json(path, data):
+    if not should_write(path):
+        return
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=2)
@@ -390,35 +425,47 @@ def magnet_model(tier):
         "up": face("#top", [4, 4, 12, 12]),
         **{d: face("#side", [4, 2, 12, 6]) for d in ("north", "south", "east", "west")}}}
     return {"parent": "minecraft:block/block", "textures": {
-        "particle": t + "side_" + tier, "side": t + "side_" + tier, "top": t + "top_" + tier, "bottom": t + "bottom"},
+        "particle": t + "side_" + tier, "side": t + "side_" + tier, "top": t + "top_" + tier,
+        "bottom": f"{MOD}:block/crystal_bottom_{tier}"},  # the crystals' slab base (#66), like the shipped models
         "elements": [base, head]}
 
 
-def main():
-    gui = os.path.join(ASSETS, "textures", "gui", "gadget")
-    os.makedirs(gui, exist_ok=True)
-    for name, art in ICONS.items():
-        assert len(fi.grid(art)) == 12 and len(fi.grid(art)[0]) == 12, name
-        fi.draw(art, 16, 2, True).save(os.path.join(gui, name + ".png"))
-    field = os.path.join(ASSETS, "textures", "gui", "field_crystal")
-    for name, art in FIELD_ICONS.items():
-        assert len(fi.grid(art)) == 12 and len(fi.grid(art)[0]) == 12, name
-        fi.draw(art, 16, 2, True).save(os.path.join(field, name + ".png"))
+def core_model(tier):
+    """The Ward Crystal's slab and base."""
+    return {"parent": f"{MOD}:block/field_crystal", "textures": {
+        "side": f"{MOD}:block/field_crystal_side_{tier}", "top": f"{MOD}:block/field_crystal_top_{tier}",
+        "bottom": f"{MOD}:block/crystal_bottom_{tier}", "particle": "#side"}}
 
-    blocks = os.path.join(ASSETS, "textures", "block")
-    magnet_texture("wyvern", "bottom").save(os.path.join(blocks, "rift_magnet_bottom.png"))
+
+def main():
+    if not JSON_ONLY:
+        Image, fi = pil()
+        gui = os.path.join(ASSETS, "textures", "gui", "gadget")
+        for name, art in ICONS.items():
+            assert len(fi.grid(art)) == 12 and len(fi.grid(art)[0]) == 12, name
+            save_png(lambda art=art: fi.draw(art, 16, 2, True), os.path.join(gui, name + ".png"))
+        field = os.path.join(ASSETS, "textures", "gui", "field_crystal")
+        for name, art in FIELD_ICONS.items():
+            assert len(fi.grid(art)) == 12 and len(fi.grid(art)[0]) == 12, name
+            save_png(lambda art=art: fi.draw(art, 16, 2, True), os.path.join(field, name + ".png"))
+        blocks = os.path.join(ASSETS, "textures", "block")
+        for tier in TIERS:
+            for part in ("side", "top"):
+                save_png(lambda tier=tier, part=part: magnet_texture(tier, part),
+                         os.path.join(blocks, f"rift_magnet_{part}_{tier}.png"))
+
     for tier in TIERS:
-        magnet_texture(tier, "side").save(os.path.join(blocks, f"rift_magnet_side_{tier}.png"))
-        magnet_texture(tier, "top").save(os.path.join(blocks, f"rift_magnet_top_{tier}.png"))
-        for name, model in ((f"{tier}_compact_energy_core", {"parent": f"{MOD}:block/field_crystal", "textures": {  # the Ward Crystal's slab and base
-                "side": f"{MOD}:block/field_crystal_side_{tier}", "top": f"{MOD}:block/field_crystal_top_{tier}",
-                "bottom": f"{MOD}:block/crystal_bottom_{tier}", "particle": "#side"}}), (f"{tier}_rift_magnet", magnet_model(tier))):
+        core, magnet = f"{tier}_compact_energy_core", f"{tier}_rift_magnet"
+        for name, model in ((core, core_model(tier)), (magnet, magnet_model(tier))):
             write_json(os.path.join(ASSETS, "models", "block", name + ".json"), model)
             write_json(os.path.join(ASSETS, "blockstates", name + ".json"), {"variants": {"": {"model": f"{MOD}:block/{name}"}}})
-            write_json(os.path.join(ASSETS, "items", name + ".json"), {"model": {"type": "minecraft:model", "model": f"{MOD}:block/{name}"}})
+        # The cores have their own item models (since #116); the magnets show the block model.
+        write_json(os.path.join(ASSETS, "models", "item", core + ".json"), {"parent": f"{MOD}:block/{core}"})
+        write_json(os.path.join(ASSETS, "items", core + ".json"), {"model": {"type": "minecraft:model", "model": f"{MOD}:item/{core}"}})
+        write_json(os.path.join(ASSETS, "items", magnet + ".json"), {"model": {"type": "minecraft:model", "model": f"{MOD}:block/{magnet}"}})
 
     sheet_path = os.environ.get("ICON_SHEET")
-    if sheet_path:
+    if sheet_path and not JSON_ONLY:
         names = [("gadget", n) for n in ICONS] + [("field_crystal", n) for n in FIELD_ICONS]
         sheet = Image.new("RGBA", (len(names) * 144 + 8, 2 * 144 + 8), (0x2A, 0x2A, 0x2A, 255))
         for i, (d, n) in enumerate(names):
@@ -428,7 +475,9 @@ def main():
                 tile.alpha_composite(icon)
                 sheet.paste(tile.resize((128, 128), Image.NEAREST), (i * 144 + 8, j * 144 + 8))
         sheet.save(sheet_path)
-    print("wrote", len(ICONS) + len(FIELD_ICONS), "icons and", len(TIERS) * 2, "block models")
+    print("wrote", len(written), "files, skipped", len(skipped), "that exist" + ("" if FORCE else " (use --force to overwrite)"))
+    for path in written:
+        print("  wrote", os.path.relpath(path, ASSETS))
 
 
 if __name__ == "__main__":

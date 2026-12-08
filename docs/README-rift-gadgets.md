@@ -12,11 +12,11 @@ than the Draconic Energy Core one step up.
 | Draconic | 1G OP | 4M OP/t |
 | Chaotic | 16G OP | 32M OP/t |
 
-- Right-click for its screen: energy, flow in and out, time to full or empty, and the six faces laid out as a net. Each
-  face is **Input** (takes power), **Output** (pushes power into the block there) or **Off**. "All faces" buttons and a
-  redstone mode for the outputs (Ignore / with signal / without signal).
+- Right-click for its screen: energy, flow in and out, time to full or empty, and its six sides in the Sides picker. Each
+  side is **In** (takes power), **Out** (gives power to the block there) or **Off**. "Every side" buttons and a
+  redstone mode for the Out sides (Ignore / with signal / without signal).
 - Works with OP and FE cables, Draconic crystals and anything that reads energy. Comparator output follows how full it is.
-- Breaking it keeps the energy and the face settings on the item. Fusion-upgrading (lower tier as the catalyst) keeps both.
+- Breaking it keeps the energy and the side settings on the item. Fusion-upgrading (lower tier as the catalyst) keeps both.
 - Recipes: Drake on a crafting table (a Draconic Energy Core block between two Draconium Cores, Draconium ingots and
   Redstone blocks around them, the Drake Compact Generator's pattern). Fusion: Wyvern upgrades the Drake core with Wyvern
   cores, Wyvern energy cores and Draconium blocks; Draconic and Chaotic upgrade the tier below with Awakened / Chaotic parts.
@@ -44,7 +44,7 @@ Pulls dropped items and XP orbs from a box around it into an 18-slot buffer and 
 - **XP:** stored in the tank. The shared XP panel takes or stores levels (click 1 level, shift 10, ctrl all); pumps and
   pipes can pull it as liquid XP (20 mB per point) when a mod adds a fluid in the `c:experience` tag.
 - **Output:** set any side to *Out* (the **Sides** button) and the buffer goes into the chest or pipe there; hoppers and
-  pipes may also pull from it. *Take the buffer* moves it into your inventory.
+  pipes may also take from it. *Take the buffer* moves it into your inventory.
 - Leaves alone items a player threw in the last 3 seconds, so you can drop things next to it.
 - **Claims and wards:** the server key `respectClaims` (on by default) decides for every magnet: it skips other teams'
   FTB Chunks claims and active Ward Crystals. A magnet with no owner skips every claimed or warded chunk. The status box

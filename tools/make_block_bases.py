@@ -3,7 +3,7 @@
 The Compact Energy Core, Rift Charger, Rift Magnet and Draconic Sensor now sit on the crystals' slab (Ward Crystal look),
 so they use crystal_bottom_<tier> through their models and are not listed here.
 
-Usage: python -I tools/make_block_bases.py   (run after make_gadget_assets.py, which rewrites the gadget models)
+Usage: python -I tools/make_block_bases.py   (run after make_gadget_assets.py if it wrote new gadget models)
 Set SHEET=path.png to also write a contact sheet (top, side, new base per block; not shipped).
 
 Every base is drawn from the block's own side texture, so it keeps that block's metal and noise:

@@ -305,7 +305,7 @@ final class CatalystScreen extends ModularGuiScreen {
 
         private void say(Component c) {
             flash = c;
-            flashUntil = System.currentTimeMillis() + 2000;
+            flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS; // #159: the shared timer
         }
 
         private void click() {
@@ -504,7 +504,8 @@ final class CatalystScreen extends ModularGuiScreen {
         private Component headLine(int crystals, int machines) {
             StatusState state = CatalystLogic.statusState(s);
             if (CatalystLogic.ownLinks(s) == 0) return StatusBox.paint(TOOLKIT.translate("sum.no_link"), state);
-            return StatusBox.paint(TOOLKIT.translate("sum.head", crystals, machines, CatalystLogic.warnings(s)), state);
+            long warns = CatalystLogic.warnings(s);
+            return StatusBox.paint(TOOLKIT.translate(CatalystLogic.headKey(warns), crystals, machines, warns), state);
         }
 
         private Component nodeLine(int i, int line) {
