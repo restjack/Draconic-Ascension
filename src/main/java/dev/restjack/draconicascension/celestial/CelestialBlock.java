@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial;
 
+import dev.restjack.draconicascension.ui.SavedSettings;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import net.minecraft.ChatFormatting;
@@ -69,6 +70,7 @@ public class CelestialBlock extends EntityBlockBCore {
         if (saved != null) {
             long e = saved.copyTag().getLongOr("e", 0L);
             if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.celestial.stored", NumberFormat.shortNum(e)).withStyle(ChatFormatting.AQUA));
+            tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         }
         super.appendHoverText(stack, tooltip);
     }

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.SavedSettings;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.hud.IHudBlock;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
@@ -94,7 +95,9 @@ public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
                 Component.translatable(t.crossDim()[tier] ? "tooltip.draconicascension.rift.cross_yes" : "tooltip.draconicascension.rift.cross_no")).withStyle(ChatFormatting.LIGHT_PURPLE));
         var saved = stack.get(RiftContent.SETTINGS.get());
         if (saved != null) {
-            tooltip.add(Component.translatable("tooltip.draconicascension.rift.configured").withStyle(ChatFormatting.AQUA));
+            boolean ch = !saved.copyTag().getStringOr("ch", "").isEmpty();
+            tooltip.add((ch ? SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.rift.saved.channel"))
+                    : SavedSettings.line(Component::translatable)).withStyle(ChatFormatting.AQUA));
             if (saved.copyTag().getBooleanOr("up", false))
                 tooltip.add(Component.translatable("item.draconicascension.rift_dimensional_upgrade").withStyle(ChatFormatting.DARK_PURPLE));
         }

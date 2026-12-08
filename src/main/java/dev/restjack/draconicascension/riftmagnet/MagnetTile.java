@@ -701,9 +701,19 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
     @Override
     public void writeToItemStack(CompoundTag nbt, boolean willHarvest) {}
 
+    /** A fresh magnet: full box, all switches as placed, no filter, push or channel, no XP or energy. */
+    boolean isDefault() {
+        int r = maxRange(tier);
+        for (int i = 0; i < 3; i++) if (radius[i] != r || offset[i] != 0) return false;
+        for (boolean p : push) if (p) return false;
+        return enabled && pullItems && pullXp && !showArea && filterMode == MagnetLogic.FILTER_OFF && redstone == MagnetLogic.RS_IGNORE
+                && filter.isEmpty() && channel == null && xp == 0 && energy.getOPStored() == 0;
+    }
+
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
+        if (isDefault()) return; // #106: an untouched magnet gives a plain item that stacks
         CompoundTag t = settings();
         t.putInt("xp", xp);
         t.putLong("e", energy.getOPStored());

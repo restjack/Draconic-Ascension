@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.compactcore;
 
+import dev.restjack.draconicascension.ui.SavedSettings;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import dev.restjack.draconicascension.gadget.Gadgets;
@@ -56,6 +57,7 @@ public class CompactCoreBlock extends EntityBlockBCore {
             long e = saved.copyTag().getLongOr("e", 0L);
             tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.stored", NumberFormat.full(e),
                     NumberFormat.shortNum(CompactCoreTile.capacity(tier))).withStyle(ChatFormatting.AQUA));
+            tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         }
         if (tier < 2) tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.upgrade").withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, tooltip);

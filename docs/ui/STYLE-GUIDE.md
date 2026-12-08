@@ -282,6 +282,37 @@ Ctrl-click: steps of 100
   "Click: %s"); the effect is the screen's own lang key. `KeyHintsTest` checks this order and fails on a hand-written
   hint in `en_us.json` that is not in this form.
 
+### Saved settings on a broken block (#106)
+
+Every DA block that has settings keeps them on its item when broken (pickaxe, wrench, an explosion that drops it), the
+same way, and its item tooltip shows **one aqua line**: "Saved settings: 3x3x3 box · 2 filter entries", or "Saved
+settings: back when placed" when there is no short summary. Stored OP keeps its own "Stored: ..." line (power handling
+did not change). Code: `SavedSettings` in the `ui` package (the line, and the pattern in its doc comment).
+
+- The item carries settings only when they differ from a new block, so untouched blocks still stack.
+- The owner never travels (the placer owns it); nor do positions of other blocks (links, picked machines).
+- A fusion tier upgrade carries the settings to the new tier.
+
+| Block | Keeps settings | Notes |
+|---|---|---|
+| Rift Crystal, Creative Rift (Void) Crystal | yes | rejoins its channel if the placer may join |
+| Rift Meter | yes | since #106 only when changed (so new ones stack) |
+| Rift Charger | yes | |
+| Rift Magnet | yes | settings, XP, OP; the item buffer drops; since #106 an untouched one stacks |
+| Compact Energy Core | yes | with OP |
+| Draconic Sensor | yes | |
+| Ward Crystal | yes | the chunk pattern moves with the crystal |
+| Portal (Dislocator) Pedestal | yes | its points and OP |
+| Rift Vault | yes | its channel (colours) |
+| Celestial Manipulator, Compact Generator, Mob Grinder | yes | with OP (and XP) |
+| Field Crystal | yes, since #106 | box, list mode, default cap, redstone, area / arcs, air and food; picked machines and the buffer stay behind |
+| Solar Crystal | yes, since #106 | redstone, faces, beams; links and the buffer stay behind |
+| Crystal Catalyst | yes, since #106 | redstone mode |
+| Fusion Conductor | yes, since #106 | power injectors, auto-craft, push output, redstone, recipe lock (Brandon's Core way, with its OP) |
+| Core Monitor | **no** (open) | a screen of up to 4x4 panels, and its link lets the holder change the core's limits: needs the owner |
+| Rift Terminal, Chaos Crux, Chaos Feeder | no settings | OP only, as before |
+| Trophy Pedestal | no settings | its item drops |
+
 ### Names (shown names only; ids and saved data stay, owner rule 5)
 
 | Today | New name | Issue | State |

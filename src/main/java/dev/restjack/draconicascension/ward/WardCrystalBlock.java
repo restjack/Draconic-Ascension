@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward;
 
+import dev.restjack.draconicascension.ui.SavedSettings;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.api.hud.IHudBlock;
@@ -72,18 +73,18 @@ public class WardCrystalBlock extends EntityBlockBCore implements IHudBlock {
         if (saved != null) {
             var tag = saved.copyTag();
             int o = tag.getIntOr("opts", 0), list = tag.getIntOr("list", 0);
-            List<String> w = new java.util.ArrayList<>();
-            w.add(Component.translatable("tooltip.draconicascension.ward_crystal.chunks", tag.getLongArray("w").map(v -> v.length).orElse(1)).getString());
+            List<SavedSettings.Part> w = new java.util.ArrayList<>();
+            w.add(SavedSettings.part("tooltip.draconicascension.ward_crystal.chunks", tag.getLongArray("w").map(v -> v.length).orElse(1)));
             String p = "screen.draconicascension.ward_crystal.w.";
-            if (list == WardLogic.LIST_ALLOW) w.add(Component.translatable(p + "allow_only").getString());
+            if (list == WardLogic.LIST_ALLOW) w.add(SavedSettings.part(p + "allow_only"));
             else {
-                if (WardLogic.has(o, WardLogic.HOSTILE)) w.add(Component.translatable(p + "hostile").getString());
-                if (WardLogic.has(o, WardLogic.PASSIVE)) w.add(Component.translatable(p + "passive").getString());
-                if (list == WardLogic.LIST_DENY) w.add(Component.translatable(p + "deny").getString());
+                if (WardLogic.has(o, WardLogic.HOSTILE)) w.add(SavedSettings.part(p + "hostile"));
+                if (WardLogic.has(o, WardLogic.PASSIVE)) w.add(SavedSettings.part(p + "passive"));
+                if (list == WardLogic.LIST_DENY) w.add(SavedSettings.part(p + "deny"));
             }
-            if (WardLogic.has(o, WardLogic.TP_LEAVE) || WardLogic.has(o, WardLogic.TP_ENTER)) w.add(Component.translatable(p + "tp").getString());
-            if (WardLogic.has(o, WardLogic.GRIEF_PICK) || WardLogic.has(o, WardLogic.GRIEF_BLAST)) w.add(Component.translatable(p + "grief").getString());
-            tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.configured", String.join(" · ", w)).withStyle(ChatFormatting.AQUA));
+            if (WardLogic.has(o, WardLogic.TP_LEAVE) || WardLogic.has(o, WardLogic.TP_ENTER)) w.add(SavedSettings.part(p + "tp"));
+            if (WardLogic.has(o, WardLogic.GRIEF_PICK) || WardLogic.has(o, WardLogic.GRIEF_BLAST)) w.add(SavedSettings.part(p + "grief"));
+            tooltip.add(SavedSettings.line(Component::translatable, w).withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.configured.info").withStyle(ChatFormatting.DARK_GRAY));
         }
         super.appendHoverText(stack, tooltip);

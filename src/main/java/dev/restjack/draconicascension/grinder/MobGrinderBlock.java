@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.grinder;
 
+import dev.restjack.draconicascension.ui.SavedSettings;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import net.minecraft.ChatFormatting;
@@ -80,6 +81,7 @@ public class MobGrinderBlock extends EntityBlockBCore {
             int xp = t.getIntOr("xp", 0);
             if (e > 0 || xp > 0) tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.stored",
                     NumberFormat.full(e), NumberFormat.full(xp)).withStyle(ChatFormatting.AQUA));
+            tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         }
         super.appendHoverText(stack, tooltip);
     }

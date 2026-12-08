@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst;
 
+import dev.restjack.draconicascension.ui.SavedSettings;
 import com.brandon3055.brandonscore.api.hud.IHudBlock;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -53,6 +54,7 @@ public class CatalystBlock extends EntityBlockBCore implements IHudBlock {
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("tooltip.draconicascension.crystal_catalyst.what").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.crystal_catalyst.comparator").withStyle(ChatFormatting.GRAY));
+        if (stack.get(Catalyst.SETTINGS.get()) != null) tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         tooltip.addAll(USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)));
         super.appendHoverText(stack, tooltip);
     }

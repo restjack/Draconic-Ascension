@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.sensor;
 
+import dev.restjack.draconicascension.ui.SavedSettings;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -63,8 +64,8 @@ public class SensorBlock extends EntityBlockBCore {
         var saved = stack.get(Sensors.SENSOR_DATA.get());
         if (saved != null) {
             int w = SensorLogic.validWatch(tier, saved.copyTag().getIntOr("watch", 0));
-            tooltip.add(Component.translatable("tooltip.draconicascension.sensor.saved",
-                    Component.translatable("screen.draconicascension.sensor.watch." + SensorLogic.WATCH_KEYS[w])).withStyle(ChatFormatting.AQUA));
+            tooltip.add(SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.sensor.saved",
+                    Component.translatable("screen.draconicascension.sensor.watch." + SensorLogic.WATCH_KEYS[w]))).withStyle(ChatFormatting.AQUA));
         }
         if (tier < SensorLogic.CHAOTIC) tooltip.add(Component.translatable("tooltip.draconicascension.sensor.upgrade").withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, tooltip);

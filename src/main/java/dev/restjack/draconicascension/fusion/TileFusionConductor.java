@@ -73,20 +73,21 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     public static final int INPUT = 18, OUTPUT = 9;
     public static final int OUT_START = INPUT, OUT_END = INPUT + OUTPUT, CAP_SLOT = INPUT + OUTPUT;
 
-    public final ManagedBool powerInjectors = register(new ManagedBool("power_injectors", true, DataFlags.SAVE_NBT_SYNC_TILE));
+    // #106: the settings (SAVE_BOTH) travel on the item when broken, with the stored OP (Brandon's Core way, ui.SavedSettings).
+    public final ManagedBool powerInjectors = register(new ManagedBool("power_injectors", true, DataFlags.SAVE_BOTH_SYNC_TILE));
     /** True while energy flows to injectors (client draws the beams). */
     public final ManagedBool powering = register(new ManagedBool("powering", DataFlags.SYNC_TILE));
     public final ManagedTextComponent status = register(new ManagedTextComponent("status", DataFlags.SAVE_NBT_SYNC_CONTAINER));
     public final ManagedFloat progress = register(new ManagedFloat("progress", -1, DataFlags.SYNC_CONTAINER));
     // Stage 2: lock, batch, redstone, toggles moved over from the core screen.
-    public final ManagedResource recipeLock = register(new ManagedResource("recipe_lock", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedResource recipeLock = register(new ManagedResource("recipe_lock", DataFlags.SAVE_BOTH_SYNC_TILE));
     public final ManagedInt batch = register(new ManagedInt("batch", DataFlags.SAVE_NBT_SYNC_CONTAINER));
     public final ManagedInt batchLeft = register(new ManagedInt("batch_left", DataFlags.SAVE_NBT_SYNC_CONTAINER));
     // Settings change only through packet 4 (owner check), never CLIENT_CONTROL (that path has no player to check).
-    public final ManagedBool autoCraft = register(new ManagedBool("auto_craft", true, DataFlags.SAVE_NBT_SYNC_TILE));
-    public final ManagedBool pushOutput = register(new ManagedBool("push_output", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedBool autoCraft = register(new ManagedBool("auto_craft", true, DataFlags.SAVE_BOTH_SYNC_TILE));
+    public final ManagedBool pushOutput = register(new ManagedBool("push_output", DataFlags.SAVE_BOTH_SYNC_TILE));
     /** 0 ignore, 1 run while powered, 2 run while unpowered, 3 one craft per pulse. */
-    public final ManagedByte redstoneMode = register(new ManagedByte("redstone_mode", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedByte redstoneMode = register(new ManagedByte("redstone_mode", DataFlags.SAVE_BOTH_SYNC_TILE));
     // Stage 3: owner lock + stats + computer start.
     public final ManagedUUID owner = register(new ManagedUUID("owner", (java.util.UUID) null, DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedString ownerName = register(new ManagedString("owner_name", "", DataFlags.SAVE_NBT_SYNC_TILE));

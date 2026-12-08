@@ -17,6 +17,15 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "draconicascension:crystal_catalyst_settings"
+              ],
+              "source": "block_entity"
+            }
+          ],
           "name": "draconicascension:crystal_catalyst"
         }
       ],

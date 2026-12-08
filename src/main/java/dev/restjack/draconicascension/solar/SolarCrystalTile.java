@@ -373,6 +373,38 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     @Override
     public void writeToItemStack(CompoundTag nbt, boolean willHarvest) {}
 
+    /**
+     * The settings that travel on the item (#106, {@code ui.SavedSettings}): redstone, faces and beams, only when they
+     * differ from a fresh crystal (so untouched crystals still stack). Links and the buffer stay behind as before.
+     */
+    public CompoundTag itemSettings() {
+        CompoundTag t = new CompoundTag();
+        if (redstone.get() != SolarLogic.RS_IGNORE) t.putByte("red", (byte) redstone.get());
+        if (faces.get() != 0x3F) t.putByte("faces", (byte) faces.get());
+        if (!beams.get()) t.putBoolean("beams", false);
+        return t;
+    }
+
+    public void readItemSettings(CompoundTag t) {
+        redstone.set((byte) Math.floorMod(t.getByteOr("red", (byte) redstone.get()), 3));
+        faces.set((byte) (t.getByteOr("faces", (byte) faces.get()) & 0x3F));
+        beams.set(t.getBooleanOr("beams", beams.get()));
+    }
+
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        CompoundTag t = itemSettings();
+        if (!t.isEmpty()) components.set(SolarCrystals.SETTINGS.get(), net.minecraft.world.item.component.CustomData.of(t));
+    }
+
+    @Override
+    protected void applyImplicitComponents(net.minecraft.core.component.DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        var d = components.get(SolarCrystals.SETTINGS.get());
+        if (d != null) readItemSettings(d.copyTag());
+    }
+
     @Override
     public void writeExtraNBT(CompoundTag tag) {
         super.writeExtraNBT(tag);

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftmagnet;
 
+import dev.restjack.draconicascension.ui.SavedSettings;
 import dev.restjack.draconicascension.ui.NumberFormat;
 
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
@@ -56,8 +57,12 @@ public class MagnetBlock extends EntityBlockBCore {
             var t = saved.copyTag();
             int[] rad = t.getIntArray("rad").filter(a -> a.length == 3)
                     .orElseGet(() -> MagnetLogic.radiusFromRange(t.getIntOr("range", 0), 64)); // saves from before the box
-            tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.saved_box", MagnetLogic.size(rad),
-                    t.getList("filter").map(l -> l.size()).orElse(0), t.getIntOr("xp", 0)).withStyle(ChatFormatting.AQUA));
+            List<SavedSettings.Part> parts = new java.util.ArrayList<>();
+            parts.add(SavedSettings.part("tooltip.draconicascension.rift_magnet.saved.box", MagnetLogic.size(rad)));
+            int filter = t.getList("filter").map(l -> l.size()).orElse(0), xp = t.getIntOr("xp", 0);
+            if (filter > 0) parts.add(SavedSettings.part("tooltip.draconicascension.rift_magnet.saved.filter", filter));
+            if (xp > 0) parts.add(SavedSettings.part("tooltip.draconicascension.rift_magnet.saved.xp", NumberFormat.full(xp)));
+            tooltip.add(SavedSettings.line(Component::translatable, parts).withStyle(ChatFormatting.AQUA));
         }
         if (tier < 2) tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.upgrade").withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, tooltip);

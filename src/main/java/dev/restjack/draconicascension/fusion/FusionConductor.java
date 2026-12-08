@@ -48,7 +48,16 @@ public class FusionConductor extends EntityBlockBCore {
     @Override
     public void appendHoverText(net.minecraft.world.item.ItemStack stack, java.util.List<net.minecraft.network.chat.Component> tooltip) {
         java.util.Collections.addAll(tooltip, INFO);
+        if (hasSavedSettings(stack))
+            tooltip.add(dev.restjack.draconicascension.ui.SavedSettings.line(net.minecraft.network.chat.Component::translatable)
+                    .withStyle(net.minecraft.ChatFormatting.AQUA));
         super.appendHoverText(stack, tooltip);
+    }
+
+    /** True when a broken conductor's item carries its settings (#106; Brandon's Core keeps them in its item data). */
+    public static boolean hasSavedSettings(net.minecraft.world.item.ItemStack stack) {
+        return com.brandon3055.brandonscore.utils.ItemNBTHelper.getCompound(stack).getCompoundOrEmpty(com.brandon3055.brandonscore.blocks.BlockBCore.BC_TILE_DATA_TAG)
+                .getCompoundOrEmpty("bc_managed_data").contains("auto_craft");
     }
 
     /** Placer becomes the owner (owner + team + operators may change settings). */
