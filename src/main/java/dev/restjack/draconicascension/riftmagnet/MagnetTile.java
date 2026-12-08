@@ -286,7 +286,8 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         }
     }
 
-    private boolean passes(ItemStack stack) {
+    /** The filter lets this item be pulled (public for the GameTests, #120). */
+    public boolean passes(ItemStack stack) {
         if (filterMode == MagnetLogic.FILTER_OFF) return true;
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         boolean m = MagnetLogic.matches(filter, id, tag -> {
@@ -538,15 +539,8 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
             case "red" -> redstone = RedstoneControl.STANDARD.step(redstone, msg.get("d").getAsInt() < 0 ? -1 : 1);
             case "fmode" -> filterMode = MagnetLogic.clamp(msg.get("v").getAsInt(), 0, 2);
             case "fadd" -> {
-                String e = MagnetLogic.normalize(msg.get("v").getAsString());
+                String e = MagnetLogic.entry(msg.get("v").getAsString());
                 if (e != null && filter.size() < MagnetLogic.FILTER_MAX && !filter.contains(e)) filter.add(e);
-            }
-            case "fhand" -> {
-                ItemStack hand = player.getMainHandItem();
-                if (hand.isEmpty()) return;
-                Identifier id = BuiltInRegistries.ITEM.getKey(hand.getItem());
-                String e = msg.has("mod") && msg.get("mod").getAsBoolean() ? "@" + id.getNamespace() : id.toString();
-                if (filter.size() < MagnetLogic.FILTER_MAX && !filter.contains(e)) filter.add(e);
             }
             case "fdel" -> {
                 int i = msg.get("i").getAsInt();
@@ -613,7 +607,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
 
     /** Adds a filter entry; returns the stored form, or null when it is not a valid entry, already there, or the list is full. */
     public String addFilter(String raw) {
-        String e = MagnetLogic.normalize(raw);
+        String e = MagnetLogic.entry(raw);
         if (e == null || filter.contains(e) || filter.size() >= MagnetLogic.FILTER_MAX) return null;
         filter.add(e);
         changedByComputer();
@@ -621,8 +615,8 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
     }
 
     public boolean removeFilter(String raw) {
-        String e = MagnetLogic.normalize(raw);
-        boolean removed = e != null && filter.remove(e);
+        String e = MagnetLogic.entry(raw), old = MagnetLogic.normalize(raw); // "#logs" was "#minecraft:logs" before #120
+        boolean removed = e != null && filter.remove(e) || old != null && filter.remove(old);
         if (removed) changedByComputer();
         return removed;
     }

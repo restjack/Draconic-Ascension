@@ -2,6 +2,8 @@ package dev.restjack.draconicascension.vault.client;
 
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.FilterEditor;
+import dev.restjack.draconicascension.ui.FilterList;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiScrolling;
@@ -63,6 +65,11 @@ final class VaultSettingsPage {
     private boolean chipShown, voidChipShown;
     /** The card socket whose panel is open (run 2g), or -1. */
     private int cardOpen = -1;
+    /**
+     * The shared "+ held item" picker (#120) on the item on the cursor: the item goes in the next free box, its mod or a
+     * tag becomes a chip.
+     */
+    private final FilterEditor.HeldPicker held = new FilterEditor.HeldPicker(FilterList.ITEMS);
     /** The filter's 18 boxes as last drawn (absolute), for JEI's drag targets. */
     private final List<double[]> filterBoxes = new ArrayList<>();
     private long resetAsked;
@@ -97,6 +104,7 @@ final class VaultSettingsPage {
         chipField = field(cards, () -> chipX, () -> chipY, () -> chipW, VaultFilter.CHIP_MAX, () -> chipText, v -> chipText = v, "chip.hint");
         chipField.setEnterPressed(this::sendChip);
         chipField.setEnabled(() -> s.controls() && chipShown);
+        chipField.setTooltip(() -> FilterEditor.typeTip(FilterList.MODS_AND_TAGS));
         voidChipField = field(cards, () -> vChipX, () -> vChipY, () -> vChipW, VaultFilter.CHIP_MAX, () -> voidChipText, v -> voidChipText = v, "void.chip.hint");
         voidChipField.setEnterPressed(this::sendVoidChip);
         voidChipField.setEnabled(() -> s.controls() && voidChipShown);
@@ -168,7 +176,8 @@ final class VaultSettingsPage {
         String raw = chipText.trim();
         String c = VaultFilter.chip(raw);
         if (c == null) {
-            s.show(Component.translatable("vault.draconicascension.msg.chip_bad", raw));
+            FilterList.Parsed p = FilterList.parse(raw, FilterList.MODS_AND_TAGS);
+            s.show(FilterEditor.problem(p.ok() ? FilterList.Problem.TOO_LONG : p.problem(), raw, FilterList.MODS_AND_TAGS));
             return;
         }
         s.menu.sendPacketToServer(VaultMenu.PKT_FILTER, b -> b.writeByte(VaultMenu.F_CHIP).writeByte(0).writeUtf(c, 256));
@@ -874,7 +883,8 @@ final class VaultSettingsPage {
                 }
                 rowX += tw + 3;
             }
-            if (f.chips.size() < VaultFilter.CHIPS && rowX + 90 > cw) chipsH += 14;
+            double heldW = r.font().width(FilterEditor.heldLabel()) + 10;
+            if (f.chips.size() < VaultFilter.CHIPS && rowX + 90 + heldW + 3 > cw) chipsH += 14;
             int dropLines = lines(r.font(), tr("filter.drop"), (int) w - 14);
             double h = 18 + 14 + hintLines * 10 + 2 + 38 + 4 + chipsH + 4 + dropLines * 10 + 4;
             double top = card(x, w, h, "card.filter");
@@ -883,15 +893,16 @@ final class VaultSettingsPage {
             double sx = kx;
             for (int i = 0; i < 2; i++) {
                 boolean block = i == 1, on = f.block == block;
-                Component name = tr(block ? "filter.block" : "filter.allow");
+                Component name = FilterEditor.modeName(block ? FilterList.Mode.DENY : FilterList.Mode.ALLOW);
                 int sw = segment(sx, y, name, on, true);
-                hit(sx, y, sw, 12, () -> List.of(name, tr(block ? "filter.block.info" : "filter.allow.info").withStyle(ChatFormatting.GRAY)), b -> {
+                hit(sx, y, sw, 12, () -> FilterEditor.modeTip(block ? FilterList.Mode.DENY : FilterList.Mode.ALLOW, s.menu.filter.block == block,
+                        tr(block ? "filter.block.info" : "filter.allow.info")), b -> {
                     s.menu.sendPacketToServer(VaultMenu.PKT_FILTER, p -> p.writeByte(VaultMenu.F_MODE).writeByte(block ? 1 : 0));
                     s.show(tr(block ? "filter.block.sent" : "filter.allow.sent"));
                 });
                 sx += sw;
             }
-            String count = tr("filter.count", f.items.size(), VaultFilter.ITEMS, f.chips.size()).getString();
+            String count = FilterEditor.countSplit(f.items.size(), VaultFilter.ITEMS, f.chips.size(), VaultFilter.CHIPS).getString();
             r.drawString(count, x + w - 7 - r.font().width(count), y + 2, VaultSkin.dim(), false);
             y += 14;
             wrap(r, hint, kx, y, (int) w - 14, VaultSkin.dim(), hintLines);
@@ -922,18 +933,19 @@ final class VaultSettingsPage {
                 r.drawString(c, fx + 4, y + 2, VaultSkin.text(), false);
                 boolean hx = hover(fx + tw - 10, y, 10, 12);
                 r.drawString("✕", fx + tw - 9, y + 2, hx ? 0xFFD03030 : 0xFF808080, false);
-                hit(fx, y, tw, 12, () -> List.of(Component.literal(c), tr(c.startsWith("#") ? "chip.tag" : "chip.mod").withStyle(ChatFormatting.GRAY),
-                        tr("chip.remove").withStyle(ChatFormatting.DARK_GRAY)), b -> {
+                hit(fx, y, tw, 12, () -> FilterEditor.entryTip(c, FilterList.MODS_AND_TAGS, tr(c.startsWith("#") ? "chip.tag" : "chip.mod"),
+                        KeyHints.of().click(FilterEditor.HINT_REMOVE)), b -> {
                     s.menu.sendPacketToServer(VaultMenu.PKT_FILTER, p -> p.writeByte(VaultMenu.F_UNCHIP).writeByte(idx));
                     s.show(tr("chip.removing", c));
                 });
                 fx += tw + 3;
             }
             if (f.chips.size() < VaultFilter.CHIPS) {
-                if (fx + 90 > kx + cw) {
+                if (fx + 90 + heldW + 3 > kx + cw) {
                     fx = kx;
                     y += 14;
                 }
+                fx += pill(fx, y, FilterEditor.heldLabel(), true, false, () -> held.tooltip(s.menu.getCarried()), this::heldClick) + 3;
                 chipShown = true;
                 double fw = Math.min(140, kx + cw - fx);
                 chipX = fx - x;
@@ -943,6 +955,26 @@ final class VaultSettingsPage {
             }
             y += 16;
             wrap(r, tr("filter.drop"), kx, y, (int) w - 14, VaultSkin.dim(), dropLines);
+        }
+
+        /** The "+ held item" picker: Click adds the shown choice, Right-click shows the next, Shift-click adds the mod. */
+        private void heldClick(int button) {
+            ItemStack carried = s.menu.getCarried();
+            if (button == 1) {
+                held.next(carried);
+                s.show(held.said(carried));
+                return;
+            }
+            String e = Minecraft.getInstance().hasShiftDown() ? held.mod(carried) : held.current(carried);
+            if (e == null) {
+                s.show(FilterEditor.heldEmpty());
+                return;
+            }
+            if (FilterList.kind(e, FilterList.ITEMS) == FilterList.Kind.ITEM) {
+                VaultFilter f = s.menu.filter;
+                s.menu.sendPacketToServer(VaultMenu.PKT_FILTER, p -> p.writeByte(VaultMenu.F_HELD).writeByte(f.items.size()));
+            } else s.menu.sendPacketToServer(VaultMenu.PKT_FILTER, p -> p.writeByte(VaultMenu.F_CHIP).writeByte(0).writeUtf(e, 256));
+            s.show(tr("filter.adding", FilterEditor.describe(e, FilterList.ITEMS)));
         }
 
         private void filterClick(int idx, int button, VaultFilter f) {

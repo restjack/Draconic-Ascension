@@ -20,6 +20,6 @@ Tiers: **Wyvern** reach 8 blocks (50,000 XP), **Draconic** 16 (250,000 XP), **Ch
 
 Power: a small upkeep while it is on (smaller box, smaller upkeep) plus OP for every item and XP point, from a Draconic relay, wireless or I/O crystal linked to it with the **Crystal Binder** (up to 4 links), a cable on any face, or a Rift channel picked in its screen.
 
-**Filter**: off, allow list or deny list, by item id, a whole mod (@create) or a tag (#c:ores). **Push** faces send the buffer into a chest or pipe. Take XP from the screen, all of it or one level.
+**Filter**: off, allow list or deny list, by item id, a whole mod (@create) or a tag (#c:ores). The hand button adds the held item; right-click it to pick its mod or one of its tags instead. **Push** faces send the buffer into a chest or pipe. Take XP from the screen, all of it or one level.
 
 It ignores items a player threw in the last 3 seconds, and leaves other teams' claims and Ward Crystal areas alone (a server setting). Made by Fusion; see JEI.

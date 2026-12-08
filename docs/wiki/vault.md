@@ -20,7 +20,7 @@ settings page. Breaking a vault never drops the items.
 
 - Drake: fused from a Draconium Chest. Each tier above: fusion, or a **Vault Upgrade Kit** on a placed vault.
 - Two matching vaults side by side make a **double** (twice the slots).
-- Sides: Off / In / Out / Both each; filter (Allow or Block list, tags, mods); comparator reads the fill.
+- Sides: Off / In / Out / Both each; filter (Allow or Deny list, tags, mods); comparator reads the fill.
 
 ## Upgrade cards
 

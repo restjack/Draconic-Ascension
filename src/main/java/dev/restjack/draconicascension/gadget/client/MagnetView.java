@@ -3,6 +3,8 @@ package dev.restjack.draconicascension.gadget.client;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.FilterEditor;
+import dev.restjack.draconicascension.ui.FilterList;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberInput;
@@ -151,18 +153,17 @@ final class MagnetView extends GadgetView {
         statusBox(root, 24, 89, W - 29, this::summary, this::settingsLine);
 
         // filter: text field + add / hand / clear, list in a dark frame
-        place(label(root, () -> tk.translate("filter.head", s.getAsJsonArray("filter").size(), MagnetLogic.FILTER_MAX), Align.LEFT)
+        place(label(root, () -> tk.translate("filter.head", FilterEditor.count(s.getAsJsonArray("filter").size(), MagnetLogic.FILTER_MAX)), Align.LEFT)
                 .setTooltip(() -> List.of(tk.translate("filter"), tk.translate("filter.info").withStyle(ChatFormatting.GRAY))), root, 24, 116, 150, 9);
         var tf = tk.createTextField(root);
         place(tf.container(), root, 24, 128, 104, 14);
-        tf.container().setTooltip(() -> List.of(tk.translate("filter.type"), tk.translate("filter.type.info").withStyle(ChatFormatting.GRAY)));
+        tf.container().setTooltip(() -> FilterEditor.typeTip(MagnetLogic.SYNTAX));
         field = tf.field().setMaxLength(MagnetLogic.ENTRY_MAX).setEnterPressed(this::addTyped);
         field.setTextState(TextState.create(() -> text, v -> text = v));
         place(iconButton(root, "add", this::addTyped, () -> List.of(tk.translate("filter.add"),
                 tk.translate("filter.add.info").withStyle(ChatFormatting.GRAY))), root, 130, 127, 16, 16);
-        place(iconButton(root, "hand", this::addHand, this::handTip), root, 148, 127, 16, 16);
-        place(iconButton(root, "clear", this::clearFilter, () -> List.of(tk.translate("filter.clear"),
-                tk.translate("filter.clear.info").withStyle(ChatFormatting.GRAY))), root, 166, 127, 16, 16);
+        place(cycleButton(root, () -> "hand", this::addHand, this::nextHeld, this::handTip), root, 148, 127, 16, 16);
+        place(iconButton(root, "clear", this::clearFilter, FilterEditor::clearTip), root, 166, 127, 16, 16);
         GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
         place(frame, root, 24, 146, 147, H - 151);
         list = new GuiList<Integer>(frame).setDisplayBuilder((parent, idx) -> new EntryRow(parent, idx)).setItemSpacing(0);
@@ -291,9 +292,7 @@ final class MagnetView extends GadgetView {
     }
 
     private List<Component> modeTip(int mode) {
-        boolean on = i("fmode") == mode;
-        return List.of(tk.translate("mode." + mode), Component.translatable(on ? "screen.draconicascension.gadget.selected"
-                : "screen.draconicascension.gadget.select").withStyle(good(on)), tk.translate("msg.mode_" + mode).withStyle(ChatFormatting.GRAY));
+        return FilterEditor.modeTip(FilterList.Mode.of(mode), i("fmode") == mode, tk.translate("msg.mode_" + mode));
     }
 
     private Component face(int f) {
@@ -307,10 +306,16 @@ final class MagnetView extends GadgetView {
                 tk.translate("faces.info").withStyle(ChatFormatting.GRAY));
     }
 
+    /** The "+ held item" picker (#120): the item in the main hand, its mod or one of its tags. */
+    private final FilterEditor.HeldPicker held = new FilterEditor.HeldPicker(MagnetLogic.SYNTAX);
+
+    private static net.minecraft.world.item.ItemStack hand() {
+        var p = net.minecraft.client.Minecraft.getInstance().player;
+        return p == null ? net.minecraft.world.item.ItemStack.EMPTY : p.getMainHandItem();
+    }
+
     private List<Component> handTip() {
-        String h = str("hand");
-        return withHints(List.of(tk.translate("filter.hand"), h.isEmpty() ? tk.translate("filter.hand.empty").withStyle(ChatFormatting.RED)
-                        : Component.literal(h).withStyle(ChatFormatting.AQUA)), KeyHints.of().shiftClick(lang + "filter.hand.info"));
+        return held.tooltip(hand());
     }
 
     private List<Component> xpTip() {
@@ -518,11 +523,12 @@ final class MagnetView extends GadgetView {
 
     private void addTyped() {
         if (!editable()) return;
-        String e = MagnetLogic.normalize(text);
-        if (e == null) {
-            say(text.isBlank() ? "filter_type" : "filter_bad", text);
+        FilterList.Parsed p = FilterList.parse(text, MagnetLogic.SYNTAX);
+        if (!p.ok()) {
+            say(FilterEditor.problem(p.problem(), text.strip(), MagnetLogic.SYNTAX));
             return;
         }
+        String e = p.entry();
         if (!addEntry(e)) return;
         text = "";
         JsonObject m = new JsonObject();
@@ -530,35 +536,36 @@ final class MagnetView extends GadgetView {
         send("fadd", m);
     }
 
+    /** Click: add the picked choice; Shift-click: the item's whole mod. Sent as a typed entry (the server checks it). */
     private void addHand() {
         if (!editable()) return;
-        String h = str("hand");
-        if (h.isEmpty()) {
-            say("hand_empty");
+        String e = shift() ? held.mod(hand()) : held.current(hand());
+        if (e == null) {
+            say(FilterEditor.heldEmpty());
             return;
         }
-        boolean mod = shift();
-        String e = mod ? "@" + h.substring(0, h.indexOf(':')) : h;
         if (!addEntry(e)) return;
         JsonObject m = new JsonObject();
-        m.addProperty("mod", mod);
-        send("fhand", m);
+        m.addProperty("v", e);
+        send("fadd", m);
+    }
+
+    /** Right-click: the next choice (the item, its mod, its tags). */
+    private void nextHeld() {
+        held.next(hand());
+        say(held.said(hand()));
     }
 
     /** Local copy first; false (with a message) when full or already there. */
     private boolean addEntry(String e) {
         JsonArray f = s.getAsJsonArray("filter");
-        for (JsonElement x : f) if (x.getAsString().equals(e)) {
-            say("filter_dupe", e);
-            return false;
-        }
-        if (f.size() >= MagnetLogic.FILTER_MAX) {
-            say("filter_full", MagnetLogic.FILTER_MAX);
-            return false;
-        }
+        List<String> now = new ArrayList<>();
+        for (JsonElement x : f) now.add(x.getAsString());
+        FilterList.Added a = FilterList.check(now, e, MagnetLogic.FILTER_MAX);
+        say(FilterEditor.added(a, e, MagnetLogic.SYNTAX));
+        if (a != FilterList.Added.ADDED) return false;
         f.add(e);
-        say("filter_added", e);
-        if (i("fmode") == MagnetLogic.FILTER_OFF) say("filter_added_off", e);
+        if (i("fmode") == MagnetLogic.FILTER_OFF) say("filter_added_off", FilterEditor.describe(e, MagnetLogic.SYNTAX));
         refreshList();
         return true;
     }
@@ -568,7 +575,7 @@ final class MagnetView extends GadgetView {
         JsonArray f = s.getAsJsonArray("filter");
         if (idx < 0 || idx >= f.size()) return;
         String e = f.remove(idx).getAsString();
-        say("filter_removed", e);
+        say(FilterEditor.removed(e, MagnetLogic.SYNTAX));
         refreshList();
         JsonObject m = new JsonObject();
         m.addProperty("i", idx);
@@ -578,11 +585,11 @@ final class MagnetView extends GadgetView {
     private void clearFilter() {
         if (!editable()) return;
         if (s.getAsJsonArray("filter").isEmpty()) {
-            say("filter_already_empty");
+            say(FilterEditor.cleared(true));
             return;
         }
         s.add("filter", new JsonArray());
-        say("filter_cleared");
+        say(FilterEditor.cleared(false));
         refreshList();
         send("fclear");
     }
@@ -656,13 +663,9 @@ final class MagnetView extends GadgetView {
         return font.plainSubstrByWidth(t, Math.max(0, width - font.width("..."))) + "...";
     }
 
-    /** "Cobblestone", "Mod: create", "Tag: c:ores". */
+    /** "Cobblestone", "Mod: create", "Tag: c:ores" (shared words, #120). */
     private Component describe(String e) {
-        if (e.startsWith("@")) return tk.translate("kind.mod", e.substring(1));
-        if (e.startsWith("#")) return tk.translate("kind.tag", e.substring(1));
-        Identifier id = Identifier.tryParse(e);
-        var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
-        return item == null ? tk.translate("kind.unknown", e) : item.getDefaultInstance().getHoverName();
+        return FilterEditor.describe(e, MagnetLogic.SYNTAX);
     }
 
     /** One filter entry: name, raw id dim on the right, a red × to remove. */
@@ -690,11 +693,11 @@ final class MagnetView extends GadgetView {
         private List<Component> tip() {
             String e = entry();
             if (e == null) return List.of();
-            if (onX(mx)) return List.of(tk.translate("filter.remove"));
-            return List.of(describe(e).copy().withStyle(ChatFormatting.AQUA), Component.literal(e).withStyle(ChatFormatting.GRAY),
-                    tk.translate(i("fmode") == MagnetLogic.FILTER_DENY ? "filter.row.deny" : i("fmode") == MagnetLogic.FILTER_ALLOW
-                            ? "filter.row.allow" : "filter.row.off").withStyle(ChatFormatting.GRAY),
-                    tk.translate("filter.remove").withStyle(ChatFormatting.DARK_GRAY));
+            if (onX(mx)) return withHints(List.of(describe(e).copy().withStyle(ChatFormatting.AQUA)), KeyHints.of().click(FilterEditor.HINT_REMOVE));
+            List<Component> tip = new ArrayList<>(FilterEditor.entryTip(e, MagnetLogic.SYNTAX, tk.translate(i("fmode") == MagnetLogic.FILTER_DENY ? "filter.row.deny"
+                    : i("fmode") == MagnetLogic.FILTER_ALLOW ? "filter.row.allow" : "filter.row.off"), null));
+            tip.add(tk.translate("filter.remove").withStyle(ChatFormatting.DARK_GRAY));
+            return tip;
         }
 
         @Override
@@ -714,7 +717,7 @@ final class MagnetView extends GadgetView {
             double x = xMin(), y = yMin(), right = xMax();
             boolean hover = isMouseOver();
             if (hover) render.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
-            int colour = e.startsWith("#") ? 0xFFE0A640 : e.startsWith("@") ? 0xFFB070FF : LIST_TEXT;
+            int colour = FilterEditor.colour(e, MagnetLogic.SYNTAX, LIST_TEXT);
             render.drawString(fit(font, describe(e).getString(), (int) (right - x - 16)), x + 3, y + 2,
                     i("fmode") == MagnetLogic.FILTER_OFF ? DIM : colour, false);
             boolean xHover = hover && onX(mouseX);

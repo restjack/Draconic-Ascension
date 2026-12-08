@@ -1,15 +1,17 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.FilterList;
+
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 /**
  * A vault's pipe filter (run 2f; it replaces the 18-item insert whitelist): an Allow list or a Block list of up to 18
  * items plus up to 8 tag and mod chips ({@code #c:ores}, {@code @mekanism}). Items match by item id, never by
  * components. An empty filter lets everything in, whichever mode it is in. Only pipes are filtered: a player's own
- * clicks never are. Immutable; no Minecraft types (items are ids such as {@code minecraft:stone}).
+ * clicks never are. Immutable; no Minecraft types (items are ids such as {@code minecraft:stone}). Chip syntax and
+ * matching come from the shared {@link FilterList} (#120); the saved shape (block, items, chips) did not change.
  */
 public final class VaultFilter {
     public static final int ITEMS = 18, CHIPS = 8;
@@ -49,18 +51,21 @@ public final class VaultFilter {
      */
     public boolean listed(String itemId, String modId, Iterable<String> tags) {
         if (itemId != null && items.contains(itemId)) return true;
-        for (String c : chips) {
-            if (c.startsWith("@") && c.substring(1).equals(modId)) return true;
-            if (c.startsWith("#") && tags != null) for (String t : tags) if (c.substring(1).equals(t)) return true;
-        }
-        return false;
+        java.util.Set<String> tagSet = new java.util.HashSet<>();
+        if (tags != null) for (String t : tags) tagSet.add(t);
+        // chips hold only mods and tags: the shared rule reads the mod from before the first colon
+        return FilterList.matches(chips, (modId == null ? "" : modId) + ":item", tagSet::contains);
     }
 
-    /** Pipes may put the item in: an empty filter lets everything in; Allow: only what is listed; Block: all but that. */
+    /** Pipes may put the item in: an empty filter lets everything in; Allow: only what is listed; Deny: all but that. */
     public boolean allows(String itemId, String modId, Iterable<String> tags) {
         if (isEmpty()) return true;
-        boolean on = listed(itemId, modId, tags);
-        return block != on;
+        return FilterList.allows(mode(), listed(itemId, modId, tags));
+    }
+
+    /** The shared switch (#120): Allow, or Deny for a {@link #block} list. */
+    public FilterList.Mode mode() {
+        return block ? FilterList.Mode.DENY : FilterList.Mode.ALLOW;
     }
 
     /** Whether the filter needs the item's tags at all (a tag chip is on it). */
@@ -77,30 +82,9 @@ public final class VaultFilter {
      */
     public static String chip(String raw) {
         if (raw == null) return null;
-        String s = raw.trim().toLowerCase(Locale.ROOT);
+        String s = raw.trim();
         if (s.length() < 2 || s.length() > CHIP_MAX) return null;
-        char kind = s.charAt(0);
-        String body = s.substring(1);
-        if (kind == '@') return validNamespace(body) ? s : null;
-        if (kind != '#') return null;
-        if (!body.contains(":")) body = "c:" + body;
-        int colon = body.indexOf(':');
-        String ns = body.substring(0, colon), path = body.substring(colon + 1);
-        if (!validNamespace(ns) || !validPath(path)) return null;
-        return "#" + ns + ":" + path;
-    }
-
-    static boolean validNamespace(String s) {
-        if (s.isEmpty()) return false;
-        for (char c : s.toCharArray()) if (!(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.')) return false;
-        return true;
-    }
-
-    static boolean validPath(String s) {
-        if (s.isEmpty()) return false;
-        for (char c : s.toCharArray())
-            if (!(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.' || c == '/')) return false;
-        return true;
+        return FilterList.parse(s, FilterList.MODS_AND_TAGS).entry();
     }
 
     // ------------------------------------------------------------------ changes (each returns a new filter)
