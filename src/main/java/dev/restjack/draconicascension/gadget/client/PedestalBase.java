@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -49,17 +50,7 @@ abstract class PedestalBase extends GadgetView {
 
     @Override
     JsonObject placeholder() {
-        JsonObject o = new JsonObject();
-        o.addProperty("e", 0L);
-        o.addProperty("m", 1L);
-        o.add("slots", new JsonArray());
-        o.add("spots", new JsonArray());
-        o.add("chans", new JsonArray());
-        o.addProperty("edit", true);
-        o.addProperty("use", true);
-        o.addProperty("access", 1);
-        o.addProperty("pets", true);
-        return o;
+        return ScreenPlaceholders.pedestal();
     }
 
     @Override

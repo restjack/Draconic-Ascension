@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -82,23 +83,7 @@ final class SensorView extends GadgetView {
 
     @Override
     JsonObject placeholder() {
-        JsonObject o = new JsonObject();
-        o.addProperty("t", 0);
-        o.addProperty("w", 0);
-        o.addProperty("r", 8);
-        o.addProperty("rmax", 8);
-        o.addProperty("iv", 20);
-        o.addProperty("ivmin", 20);
-        o.addProperty("from", 6);
-        o.addProperty("to", 18);
-        o.addProperty("con", 1);
-        o.addProperty("cfull", 15);
-        o.addProperty("st", "running");
-        o.add("filter", new JsonArray());
-        o.add("seen", new JsonArray());
-        o.addProperty("edit", true);
-        o.addProperty("all", true);
-        return o;
+        return ScreenPlaceholders.sensor();
     }
 
     @Override

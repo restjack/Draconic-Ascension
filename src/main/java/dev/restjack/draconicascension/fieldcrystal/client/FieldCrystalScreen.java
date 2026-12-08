@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
+import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusBox;
@@ -162,30 +163,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
 
         /** Shown until the first reply so every supplier has something to read; controls stay inert until then. */
         private static JsonObject placeholder(int tier) {
-            JsonObject o = new JsonObject();
-            o.addProperty("t", tier);
-            o.addProperty("e", 0L);
-            o.addProperty("m", FieldLogic.capacity(tier));
-            JsonArray rad = new JsonArray(), off = new JsonArray();
-            for (int i = 0; i < 3; i++) {
-                rad.add(0);
-                off.add(0);
-            }
-            o.add("rad", rad);
-            o.add("off", off);
-            o.addProperty("mode", 0);
-            o.addProperty("def", FieldLogic.perMachineMax(tier));
-            o.addProperty("red", 0);
-            o.addProperty("sig", false);
-            o.addProperty("area", false);
-            o.addProperty("arcs", false);
-            o.addProperty("links", 0);
-            o.addProperty("found", 0);
-            o.addProperty("powered", 0);
-            o.addProperty("tkn", 0);
-            o.addProperty("tkmax", 0);
-            o.add("list", new JsonArray());
-            return o;
+            return ScreenPlaceholders.fieldCrystal(tier);
         }
 
         // -------------------------------------------------------------------------------------- build
@@ -346,7 +324,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         }
 
         private boolean flag(String key) {
-            return s.get(key).getAsBoolean();
+            return s.has(key) && s.get(key).getAsBoolean();
         }
 
         /** Green / red that stays readable on both themes' status box. */
@@ -559,7 +537,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
 
             private int[] axes(String key) {
                 int[] v = new int[3];
-                if (loaded) for (int i = 0; i < 3; i++) v[i] = s.getAsJsonArray(key).get(i).getAsInt();
+                if (loaded && s.has(key)) for (int i = 0; i < 3; i++) v[i] = s.getAsJsonArray(key).get(i).getAsInt();
                 return v;
             }
 

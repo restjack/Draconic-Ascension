@@ -36,7 +36,8 @@ public final class MonitorMergeGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("monitor_merge_placed_meter", DAGameTests.AIR_5x4x5, 100, MonitorMergeGameTests::placedMeter),
-                new DAGameTests.Test("monitor_merge_meter_item", DAGameTests.AIR_5x4x5, 100, MonitorMergeGameTests::meterItem));
+                new DAGameTests.Test("monitor_merge_meter_item", DAGameTests.AIR_5x4x5, 100, MonitorMergeGameTests::meterItem),
+                new DAGameTests.Test("monitor_merge_meter_click", DAGameTests.AIR_5x4x5, 100, MonitorMergeGameTests::meterClick));
     }
 
     private static FakePlayer fake(GameTestHelper h) {
@@ -46,6 +47,19 @@ public final class MonitorMergeGameTests {
 
     private static void same(GameTestHelper h, Object got, Object want, String what) {
         h.assertTrue(java.util.Objects.equals(got, want), what + ": got " + got + ", want " + want);
+    }
+
+    /** #172: an old Meter clicked before its swap opens no screen; the click turns it into a Monitor at once. */
+    static void meterClick(GameTestHelper h) {
+        FakePlayer p = fake(h);
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, RiftContent.METER.get());
+        RiftDeviceTile meter = h.getBlockEntity(at, RiftDeviceTile.class);
+        meter.riftClaim(p);
+        meter.onBlockUse(h.getBlockState(at), p, InteractionHand.MAIN_HAND, null);
+        h.assertTrue(h.getBlockState(at).is(DAContent.CORE_MONITOR.get()), "the clicked Meter did not become a Monitor");
+        same(h, h.getBlockEntity(at, TileCoreMonitor.class).owner.get(), p.getUUID(), "owner");
+        h.succeed();
     }
 
     /** A placed Meter with every setting changed becomes a Rift Monitor that keeps them; nothing is lost. */
