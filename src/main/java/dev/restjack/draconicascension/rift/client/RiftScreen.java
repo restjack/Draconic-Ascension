@@ -1306,7 +1306,7 @@ final class RiftScreen extends ModularGuiScreen {
         private void openGuide() {
             say("good", "msg.help");
             JsonObject m = new JsonObject();
-            m.addProperty("page", tab == NETWORK ? "rift_network" : tab == CHANNEL ? "rift_channels" : kind() > 0 ? "rift_devices" : "rift_crystal");
+            m.addProperty("page", tab == NETWORK ? "rift_network" : tab == CHANNEL ? "rift_channels" : "rift_crystal");
             send("help", m);
         }
 

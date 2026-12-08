@@ -13,6 +13,7 @@ import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.Alerts;
 import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberInput;
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneOutput;
 import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
 import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
@@ -76,6 +77,12 @@ import static com.brandon3055.brandonscore.BCConfig.darkMode;
  * Control page; levels and limits use the shared number steps ({@link NumberInput}); alerts use the shared model
  * ({@link Alerts}) with a TEST per way; the redstone output uses {@link RedstoneOutput}.
  * <p>
+ * #107 (the Monitor merge): one screen for every kind it watches. Elements built inside {@link #forKinds} show only for
+ * those kinds: Energy Core pages Display, Control, Pylons, Alerts, Stats; Compact Core and Rift Display, Control,
+ * Alerts. The Control page picks a Rift channel (the shared channel list, #93); the Alerts page holds every kind's
+ * alarms (Rift: flow below, member offline, no source, someone joined, #96) and the bell; the Redstone page adds the
+ * comparator and "Alarms work" (the Rift Meter's redstone control).
+ * <p>
  * Side column (#86): Redstone (the Redstone page, out of the tab row), Locate the core, Settings (theme, and since #167
  * the "Name and background" box that was on the Display page), Info (the Info page). 298 x 236, so with the side tab it fits the smallest scaled screen (320 x 240). Every control has a tooltip.
  * Everything is painted here (no BC textures): {@link #paint} adds a drawn element, {@link #click} a clickable one.
@@ -100,6 +107,13 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private static int tab = 0; // remembered while the game runs
     private static boolean info; // the Info page is open (over the tabs)
     private static int statRange = 0;
+    /** #107: kind bits for {@link #forKinds} (1 << watch). */
+    private static final int K_CORE = 1, K_COMPACT = 2, K_RIFT = 4, K_CORES = K_CORE | K_COMPACT, K_ALL = 7;
+    /** Flow below: steps of 1k OP/t (0 = off), as the Rift Meter's. */
+    private static final NumberInput FLOW = NumberInput.numbers(0, Long.MAX_VALUE).unit(1000).suffix(" OP/t").unlimited(0);
+    /** Kinds the elements being built show for (0 = every kind). */
+    private int kindMask;
+    private Pending flowBelow;
 
     private TileCoreMonitor tile;
     private SidePanel settings;
@@ -166,10 +180,6 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 .setTooltip(() -> tip(tr("status"), tr("status.link1"), tr("status.link2"), tr("status.info")));
         buildTabs();
 
-        if (!DEConfig.extra("coreMonitor")) {
-            paint(8, 40, W - 16, 30, -1, (r, x, y, w, h, hov) -> r.drawWordWrap(tr("disabled"), x, y, (int) w, 0xFFFF5555));
-            return;
-        }
         buildDisplay();
         buildControl();
         buildPylons();
@@ -179,6 +189,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         buildInfo();
 
         gui.onTick(() -> {
+            if (!tabOk(tab)) tab = T_DISPLAY; // #107: the kind changed (a page this kind has not)
             for (Pending p : pendings) p.settle();
             GuiTextField now = null;
             for (GuiTextField f : fields) if (f.isFocused()) now = f;
@@ -193,6 +204,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         });
         if (tab == T_PYLONS) requestPylons();
         if (tab == T_STATS) requestStats();
+        requestChannels();
         // last: the Settings window lies over everything
         int setH = SidePanel.TITLE + SET_BODY + 4;
         GuiElement<?> sb = settings.attach(TOOLKIT, root, SET_W, setH, c -> say(GOOD, c));
@@ -206,11 +218,16 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     /** Locate the core: the shared eye (#91), 30 s, click again to stop, waypoint in chat. */
     private void locateCore() {
+        if (tile.watchesRift()) {
+            amber("msg.no_locate_rift"); // a channel is no one place
+            return;
+        }
         if (!tile.isLinked()) {
             bad("msg.no_link");
             return;
         }
-        Component core = tile.name.get().isEmpty() ? Component.translatable("block.draconicevolution.energy_core") : Component.literal(tile.name.get());
+        Component core = !tile.name.get().isEmpty() ? Component.literal(tile.name.get()) : tile.watch() == CoreMonitorLogic.WATCH_COMPACT
+                ? tr("compact_core") : Component.translatable("block.draconicevolution.energy_core");
         say(GOOD, LocateButton.click(tile.linkDim.get(), tile.getBlockPos(), tile.linkPos.get(), core));
     }
 
@@ -255,6 +272,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     private int linkColour() {
         boolean linked = tile.isLinked(), live = tile.loaded.get();
+        if (linked && live && tile.ringing.get()) return 0xFFFF5555;
         return !linked ? 0xFFFF5555 : !live ? 0xFF6A6A78 : !tile.coreActive.get() || !tile.stabilizersOk.get() ? 0xFFFF5555 : 0xFF8800FF;
     }
 
@@ -263,14 +281,24 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         card(r, x, y, w, h, linkColour());
         String line;
         StatusState state; // #101: linked and loaded = working, unloaded = waiting, not linked = stopped
-        if (!tile.isLinked()) {
+        if (tile.switchedOff()) {
+            line = tr("disabled").getString();
+            state = StatusState.STOPPED;
+        } else if (tile.watchesRift()) { // #107: the channel, its state word, members online
+            CoreMonitorLogic.Word kw = tile.word();
+            line = !tile.isLinked() ? tr("link.rift_none").getString()
+                    : tr("link.rift", tile.riftName.get().isEmpty() ? "?" : tile.riftName.get(), Component.translatable(kw.key), tile.online.get(), tile.members.get()).getString();
+            state = !tile.isLinked() ? StatusState.STOPPED : kw.state;
+        } else if (!tile.isLinked()) {
             line = tr("link.none").getString();
             state = StatusState.STOPPED;
         } else {
             boolean live = tile.loaded.get();
             String dim = tile.linkDim.get();
             dim = dim.substring(dim.indexOf(':') + 1).replace("the_", "");
-            line = tr("link.line", tile.tier.get(), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : "link.unloaded")).getString();
+            line = tile.watch() == CoreMonitorLogic.WATCH_COMPACT
+                    ? tr("link.compact", tierName(tile.tier.get()), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : "link.unloaded")).getString()
+                    : tr("link.line", tile.tier.get(), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : "link.unloaded")).getString();
             state = live ? StatusState.WORKING : StatusState.WAITING;
         }
         str(r, fit(StatusBox.prefixed(line, state), w - 10), x + 5, y + 3, StatusBox.argb(state));
@@ -285,15 +313,66 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     /** True while the page {@code t} is the one on screen (its tab picked and the Info page closed); T_SETTINGS: the Settings window is open. */
     private boolean shown(int t) {
         if (t == T_SETTINGS) return settings != null && settings.isOpen();
-        return tab == t && !info;
+        return tab == t && !info && tabOk(t);
+    }
+
+    /** #107: Pylons and Stats are Energy Core pages; every kind has the rest. */
+    private boolean tabOk(int t) {
+        return (t != T_PYLONS && t != T_STATS) || tile.watch() == CoreMonitorLogic.WATCH_CORE;
+    }
+
+    /** Kind bit of the tile now. */
+    private int kindBit() {
+        return 1 << tile.watch();
+    }
+
+    /** Builds elements that show only while the monitor watches one of {@code mask}'s kinds (#107). */
+    private void forKinds(int mask, Runnable build) {
+        int was = kindMask;
+        kindMask = mask;
+        build.run();
+        kindMask = was;
+    }
+
+    /** The enable rule of an element built now: its page (-1 = every page) and the kinds being built for. */
+    private Supplier<Boolean> visible(int onTab) {
+        int km = kindMask;
+        return () -> (onTab < 0 || shown(onTab)) && (km == 0 || (km & kindBit()) != 0);
+    }
+
+    /** "Drake" ... for a Compact Core's tier (0 Drake to 3 Chaotic). */
+    private static String tierName(int t) {
+        return tr("compact.tier." + Math.max(0, Math.min(3, t))).getString();
     }
 
     // ### Tabs
 
     private void buildTabs() {
+        forKinds(K_CORE, () -> buildTabRow(true));
+        forKinds(K_COMPACT | K_RIFT, () -> buildTabRow(false));
+        // the line under the tabs, broken under the active one
+        paint(8, 32, W - 16, 1, -1, (r, lx, ly, w, h, hov) -> {
+            int cx = 8;
+            for (int i = 0; i < TABS.length; i++) {
+                if (i == T_REDSTONE || !tabOk(i)) continue;
+                int tw = tabWidth(i);
+                if (shown(i)) {
+                    r.fill(lx, ly, root.xMin() + cx, ly + 1, outline());
+                    r.fill(root.xMin() + cx + tw, ly, lx + w, ly + 1, outline());
+                    return;
+                }
+                cx += tw + 2;
+            }
+            r.fill(lx, ly, lx + w, ly + 1, outline()); // Info page: an unbroken line
+        });
+    }
+
+    /** One tab row: every page ({@code core}) or the pages a Compact Core and a Rift channel have (#107). */
+    private void buildTabRow(boolean core) {
         int x = 8;
         for (int i = 0; i < TABS.length; i++) {
             if (i == T_REDSTONE) continue; // #86: the side column's Redstone button opens it
+            if (!core && (i == T_PYLONS || i == T_STATS)) continue;
             int t = i, tw = tabWidth(i), tx = x;
             click(tx, 19, tw, 14, -1, (r, bx, by, w, h, hov) -> {
                 boolean on = shown(t);
@@ -314,21 +393,6 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             }).setTooltip(() -> tip(tr("tab." + TABS[t]), tr("tab." + TABS[t] + ".info")));
             x += tw + 2;
         }
-        // the line under the tabs, broken under the active one
-        paint(8, 32, W - 16, 1, -1, (r, lx, ly, w, h, hov) -> {
-            int cx = 8;
-            for (int i = 0; i < TABS.length; i++) {
-                if (i == T_REDSTONE) continue;
-                int tw = tabWidth(i);
-                if (shown(i)) {
-                    r.fill(lx, ly, root.xMin() + cx, ly + 1, outline());
-                    r.fill(root.xMin() + cx + tw, ly, lx + w, ly + 1, outline());
-                    return;
-                }
-                cx += tw + 2;
-            }
-            r.fill(lx, ly, lx + w, ly + 1, outline()); // Info page: an unbroken line
-        });
     }
 
     private static String tabName(int t) {
@@ -404,6 +468,77 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     // ### Control (mockup board "Controls")
 
     private void buildControl() {
+        forKinds(K_CORE, this::buildCoreControl);
+        forKinds(K_COMPACT, this::buildCompactControl);
+        forKinds(K_RIFT, this::buildRiftControl);
+        // every core kind: watch a Rift channel instead (#107)
+        forKinds(K_CORES, () -> {
+            paint(8, 116, 140, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("rift.heading").getString(), x, y, head()));
+            click(8, 128, 140, 16, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr("rift.watch").getString(), btn(), hov, false),
+                    this::pickChannel).setTooltip(() -> tip(tr("rift.watch"), tr("rift.watch.info"), tr("rift.not_member")));
+        });
+    }
+
+    // ### Control for a Compact Core and a Rift channel (#107)
+
+    private void buildCompactControl() {
+        paint(8, 36, 140, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("compact_core").getString(), x, y, head()));
+        paint(8, 48, 140, 52, T_CONTROL, (r, x, y, w, h, hov) -> {
+            boolean live = tile.loaded.get();
+            card(r, x, y, w, h, !tile.isLinked() ? 0xFFFF5555 : !live ? 0xFF6A6A78 : 0xFF8800FF);
+            str(r, fit(tile.isLinked() ? tr("compact.tier_line", tierName(tile.tier.get())).getString() : tr("card.unlinked").getString(), w - 10), x + 5, y + 5, 0xFF55FFFF);
+            if (!tile.isLinked()) return;
+            long net = tile.input.get() - tile.output.get();
+            str(r, fit(tr("card.stored", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), NumberFormat.shortNum(tile.toUnit(tile.capacity.get())), tile.unitName()).getString(), w - 10), x + 5, y + 17, 0xFFAAAAAA);
+            str(r, fit(tr("card.net", signed(net), tile.unitName()).getString(), w - 10), x + 5, y + 28, 0xFFAAAAAA);
+            str(r, fit(tr(live ? "card.running" : "card.last_values").getString(), w - 10), x + 5, y + 39, 0xFFAAAAAA);
+        }).setTooltip(() -> tip(tr("compact_core"), tr("compact.info")));
+        paint(156, 36, 134, 80, T_CONTROL, (r, x, y, w, h, hov) -> r.drawWordWrap(tr("compact.link"), x, y, (int) w, muted()));
+    }
+
+    private void buildRiftControl() {
+        paint(8, 36, 140, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("rift.heading").getString(), x, y, head()));
+        paint(8, 48, 140, 62, T_CONTROL, (r, x, y, w, h, hov) -> {
+            boolean linked = tile.isLinked();
+            CoreMonitorLogic.Word word = tile.word();
+            card(r, x, y, w, h, !linked ? 0xFFFF5555 : 0xFF000000 | tile.riftColour.get());
+            String name = !linked ? tr("rift.none").getString() : tile.riftName.get().isEmpty() ? tr("rift.gone").getString() : tile.riftName.get();
+            str(r, fit(name, w - 10), x + 5, y + 5, !linked ? 0xFFFF5555 : 0xFF000000 | tile.riftColour.get());
+            if (!linked) {
+                r.drawWordWrap(tr("rift.pick_hint"), x + 5, y + 17, (int) w - 10, 0xFFAAAAAA);
+                return;
+            }
+            str(r, fit(StatusBox.prefixed(Component.translatable(word.key).getString(), word.state), w - 10), x + 5, y + 16, StatusBox.argb(word.state));
+            str(r, fit(tr("rift.members", tile.online.get(), tile.members.get()).getString(), w - 10), x + 5, y + 27, 0xFFAAAAAA);
+            str(r, fit(tr("card.stored", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), NumberFormat.shortNum(tile.toUnit(tile.capacity.get())), tile.unitName()).getString(), w - 10), x + 5, y + 38, 0xFFAAAAAA);
+            str(r, fit(tr("rift.flow", NumberFormat.shortNum(tile.toUnit(tile.input.get())), NumberFormat.shortNum(tile.toUnit(tile.output.get())), tile.unitName()).getString(), w - 10), x + 5, y + 49, 0xFFAAAAAA);
+        }).setTooltip(() -> tip(tr("rift.heading"), tr("rift.card.info"), tr("rift.not_member")));
+        click(8, 114, 140, 16, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr(tile.isLinked() ? "rift.change" : "rift.pick").getString(), btn(), hov, false),
+                this::pickChannel).setTooltip(() -> tip(tr(tile.isLinked() ? "rift.change" : "rift.pick"), tr("rift.watch.info")));
+        paint(156, 36, 134, 120, T_CONTROL, (r, x, y, w, h, hov) -> {
+            int ly = (int) y;
+            for (Component c : new Component[]{tr("rift.what"), tr("rift.not_member"), tr("rift.core_link")}) {
+                r.drawWordWrap(c, x, ly, (int) w, muted());
+                ly += font().wordWrapHeight(c, (int) w) + 4;
+            }
+        });
+    }
+
+    private void requestChannels() {
+        tile.sendPacketToServer(o -> {}, TileCoreMonitor.MSG_CHANNELS);
+    }
+
+    /** Opens the shared channel list (#93) over this screen; a pick (or "No channel") goes to the server. */
+    private void pickChannel() {
+        requestChannels();
+        good("msg.pick_channel");
+        dev.restjack.draconicascension.ui.ChannelPicker.open(tr("rift.pick_title"), tile.channelRows, tile.watchesRift() ? tile.riftChannel.get() : "", row -> {
+            String id = row.has(dev.restjack.draconicascension.ui.ChannelRows.ID) ? row.get(dev.restjack.draconicascension.ui.ChannelRows.ID).getAsString() : "";
+            tile.sendPacketToServer(o -> o.writeString(id), TileCoreMonitor.MSG_RIFT_PICK);
+        });
+    }
+
+    private void buildCoreControl() {
         paint(8, 36, 120, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("power").getString(), x, y, head()));
         // #86: Locate the core is in the side column
         paint(8, 48, 140, 40, T_CONTROL, (r, x, y, w, h, hov) -> {
@@ -694,15 +829,9 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 say(GOOD, Component.translatable(Alerts.MSG_TESTED, name));
             }).setTooltip(() -> tip(Component.translatable(Alerts.TEST).append(" · " + name), Component.translatable(c == Alerts.Channel.TEAM ? Alerts.TEST_TEAM_INFO : Alerts.TEST_INFO)));
         }
-        paint(8, 104, 146, 98, T_ALERTS, (r, x, y, w, h, hov) -> {
-            fieldset(r, x, y, w, h, tr("alerts.when").getString());
-            int ly = (int) y + 12;
-            for (String k : new String[]{"alerts.when.low", "alerts.when.stabilizer", "alerts.when.off", "alerts.who"}) {
-                Component line = tr(k, alarm.value());
-                r.drawWordWrap(line, x + 6, ly, (int) w - 12, k.equals("alerts.who") ? muted() : text());
-                ly += font().wordWrapHeight(line, (int) w - 12) + 3;
-            }
-        });
+        forKinds(K_CORE, () -> whenLines("alerts.when.low", "alerts.when.stabilizer", "alerts.when.off", "alerts.who"));
+        forKinds(K_COMPACT, () -> whenLines("alerts.when.low", "alerts.who"));
+        forKinds(K_RIFT, this::buildRiftWhen);
 
         paint(160, 36, 130, 70, T_ALERTS, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("levels").getString());
@@ -719,7 +848,65 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             sendLook(null, -1, -1);
             good("msg.alarm", v);
         }, tr("alarm"), tr("alarm.info"));
-        paint(160, 110, 130, 92, T_ALERTS, (r, x, y, w, h, hov) -> r.drawWordWrap(tr("levels.info"), x + 2, y + 2, (int) w - 4, muted()));
+        // the bell at the block while the alarm rings (the Rift Meter's sound, now every kind's, #107)
+        click(160, 110, 130, 10, T_ALERTS, (r, x, y, w, h, hov) -> check(r, x, y, w, h, tr("bell").getString(), tile.bell.get(), hov, false), () -> {
+            boolean on = !tile.bell.get();
+            sendAlarms(tile.flowBelow.get(), flags(AL_BELL, on), tile.alarmRedstone.get(), tile.comparatorMode.get());
+            good(on ? "msg.bell_on" : "msg.bell_off");
+        }).setTooltip(() -> tipState(tr("bell"), onOff(tile.bell.get()), tr("bell.info")));
+        paint(160, 124, 130, 78, T_ALERTS, (r, x, y, w, h, hov) -> r.drawWordWrap(tr("levels.info"), x + 2, y + 2, (int) w - 4, muted()));
+    }
+
+    /** The "Alert when" box as plain lines (the Energy Core's and Compact Core's fixed conditions). */
+    private void whenLines(String... keys) {
+        paint(8, 104, 146, 98, T_ALERTS, (r, x, y, w, h, hov) -> {
+            fieldset(r, x, y, w, h, tr("alerts.when").getString());
+            int ly = (int) y + 12;
+            for (String k : keys) {
+                Component line = tr(k, alarm.value());
+                r.drawWordWrap(line, x + 6, ly, (int) w - 12, k.equals("alerts.who") ? muted() : text());
+                ly += font().wordWrapHeight(line, (int) w - 12) + 3;
+            }
+        });
+    }
+
+    private static final int AL_OFFLINE = TileCoreMonitor.AL_OFFLINE, AL_SOURCE = TileCoreMonitor.AL_SOURCE, AL_JOIN = TileCoreMonitor.AL_JOIN, AL_BELL = TileCoreMonitor.AL_BELL;
+
+    /** The alarm flags now, with {@code bit} set to {@code on}. */
+    private int flags(int bit, boolean on) {
+        int f = (tile.onOffline.get() ? AL_OFFLINE : 0) | (tile.onSource.get() ? AL_SOURCE : 0) | (tile.onJoin.get() ? AL_JOIN : 0) | (tile.bell.get() ? AL_BELL : 0);
+        return on ? f | bit : f & ~bit;
+    }
+
+    private void sendAlarms(long flowBelow, int flags, int alarmRs, int cmp) {
+        tile.sendPacketToServer(o -> {
+            o.writeLong(flowBelow);
+            o.writeByte(flags);
+            o.writeByte(alarmRs);
+            o.writeByte(cmp);
+        }, TileCoreMonitor.MSG_ALARMS);
+    }
+
+    /** A Rift channel's conditions (#96, the Rift Meter's alarms): store below the alarm level, flow below, a member offline, no source, someone joined. */
+    private void buildRiftWhen() {
+        paint(8, 104, 146, 98, T_ALERTS, (r, x, y, w, h, hov) -> {
+            fieldset(r, x, y, w, h, tr("alerts.when").getString());
+            str(r, fit(tr("alerts.when.rift_low", alarm.value()).getString(), w - 12), x + 6, y + 12, text());
+            str(r, fit(tr("flow_below").getString(), w - 12), x + 6, y + 62, text());
+        });
+        String[] keys = {"offline", "source", "joined"};
+        int[] bits = {AL_OFFLINE, AL_SOURCE, AL_JOIN};
+        for (int i = 0; i < keys.length; i++) {
+            String k = keys[i];
+            int bit = bits[i];
+            click(14, 126 + i * 12, 134, 10, T_ALERTS, (r, x, y, w, h, hov) -> check(r, x, y, w, h, tr("alerts.when." + k).getString(), (flags(0, false) & bit) != 0, hov, false), () -> {
+                boolean on = (flags(0, false) & bit) == 0;
+                sendAlarms(tile.flowBelow.get(), flags(bit, on), tile.alarmRedstone.get(), tile.comparatorMode.get());
+                say(GOOD, Component.translatable(on ? Alerts.MSG_ON : Alerts.MSG_OFF, tr("alerts.when." + k)));
+            }).setTooltip(() -> tipState(tr("alerts.when." + k), onOff((flags(0, false) & bit) != 0), tr("alerts.when." + k + ".info")));
+        }
+        flowBelow = stepper(14, 178, 134, T_ALERTS, FLOW, () -> tile.flowBelow.get(), v -> v <= 0 ? tr("off").getString() : NumberFormat.shortNum(v) + " OP/t",
+                v -> sendAlarms(v, flags(0, false), tile.alarmRedstone.get(), tile.comparatorMode.get()), tr("flow_below"), tr("flow_below.info"));
     }
 
     // ### Redstone (#123: the shared redstone output, RedstoneOutput.MONITOR)
@@ -742,6 +929,37 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             r.drawWordWrap(Component.translatable(now.info()), x + 6, y + 12, (int) w - 12, text());
             str(r, RedstoneOutputPicker.now(tile.signalFrom(tile)).getString(), x + 6, y + h - 24, 0xFFFF5555);
             str(r, fit(tr("redstone.panels").getString(), w - 12), x + 6, y + h - 13, muted());
+        });
+
+        // "Alarm works" (the Rift Meter's redstone control, now every kind's, #107)
+        RedstoneControl rc = RedstoneControl.STANDARD;
+        paint(8, 140, 146, 14 + rc.size() * 12, T_REDSTONE, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("alarm_works").getString()));
+        for (int i = 0; i < rc.size(); i++) {
+            int code = i;
+            Component word = Component.translatable(rc.choice(i).key());
+            click(14, 152 + i * 12, 134, 10, T_REDSTONE, (r, x, y, w, h, hov) -> check(r, x, y, w, h, word.getString(), rc.load(tile.alarmRedstone.get()) == code, hov, true), () -> {
+                sendAlarms(tile.flowBelow.get(), flags(0, false), code, tile.comparatorMode.get());
+                good("msg.pick", tr("alarm_works").getString(), word.getString());
+            }).setTooltip(() -> tipState(Component.literal(tr("alarm_works").getString() + ": " + word.getString()),
+                    tr(rc.load(tile.alarmRedstone.get()) == code ? "selected" : "select").withStyle(rc.load(tile.alarmRedstone.get()) == code ? ChatFormatting.GREEN : ChatFormatting.GOLD),
+                    tr("alarm_works.info")));
+        }
+
+        // comparator: fill level; a Rift Monitor picks store, flow or members online (as the Rift Meter did)
+        forKinds(K_CORES, () -> paint(160, 124, 130, 40, T_REDSTONE, (r, x, y, w, h, hov) -> {
+            fieldset(r, x, y, w, h, tr("comparator").getString());
+            r.drawWordWrap(tr("comparator.fill"), x + 6, y + 12, (int) w - 12, text());
+        }));
+        forKinds(K_RIFT, () -> {
+            paint(160, 124, 130, 14 + 3 * 12, T_REDSTONE, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("comparator").getString()));
+            for (int i = 0; i < CoreMonitorLogic.CMP_IDS.length; i++) {
+                int code = i;
+                Component word = tr("comparator." + CoreMonitorLogic.CMP_IDS[i]);
+                click(166, 136 + i * 12, 118, 10, T_REDSTONE, (r, x, y, w, h, hov) -> check(r, x, y, w, h, word.getString(), tile.comparatorMode.get() == code, hov, true), () -> {
+                    sendAlarms(tile.flowBelow.get(), flags(0, false), tile.alarmRedstone.get(), code);
+                    good("msg.pick", tr("comparator").getString(), word.getString());
+                }).setTooltip(() -> tip(word, tr("comparator." + CoreMonitorLogic.CMP_IDS[code] + ".info")));
+            }
         });
     }
 
@@ -772,7 +990,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     private boolean coreLit() {
-        return tile.isLinked() && LocateButton.isOn(tile.linkDim.get(), tile.linkPos.get());
+        return tile.isLinked() && !tile.watchesRift() && LocateButton.isOn(tile.linkDim.get(), tile.linkPos.get());
     }
 
     // ### Stats (styled after Logistic Networks' I/O Monitor)
@@ -882,7 +1100,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 p.paint(r, xMin(), yMin(), xSize(), ySize(), isMouseOver());
             }
         };
-        if (onTab >= 0) e.setEnabled(() -> shown(onTab));
+        if (onTab >= 0 || kindMask != 0) e.setEnabled(visible(onTab));
         Constraints.size(e, w, h);
         Constraints.placeInside(e, root, Constraints.LayoutPos.TOP_LEFT, x, y);
         return e;
@@ -891,7 +1109,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     /** A clickable drawn element. */
     private GuiButton click(int x, int y, int w, int h, int onTab, Painter p, Runnable onPress) {
         GuiButton b = new GuiButton(root).onPress(onPress);
-        if (onTab >= 0) b.setEnabled(() -> shown(onTab));
+        if (onTab >= 0 || kindMask != 0) b.setEnabled(visible(onTab));
         Constraints.size(b, w, h);
         Constraints.placeInside(b, root, Constraints.LayoutPos.TOP_LEFT, x, y);
         GuiRectangle look = new GuiRectangle(b) {
@@ -926,7 +1144,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     private GuiTextField input(int x, int y, int w, int onTab, int colour, String value, int maxLength, Supplier<List<Component>> tooltip) {
         var f = GuiTextField.create(root, 0xFF0B0710, 0xFF1E1E1E, colour | 0xFF000000); // alpha byte required, or the text is invisible
-        f.container().setEnabled(() -> shown(onTab));
+        f.container().setEnabled(visible(onTab));
         f.container().setTooltip(tooltip);
         f.field().setMaxLength(maxLength).setTextState(TextState.simpleState(value));
         Constraints.size(f.container(), w, 12);
@@ -992,7 +1210,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             });
         }
         var f = GuiTextField.create(root, 0xFF0B0710, 0xFF1E1E1E, 0xFFFFFF55);
-        f.container().setEnabled(() -> shown(onTab));
+        f.container().setEnabled(visible(onTab));
         f.container().setTooltip(() -> {
             List<Component> t = tip(name, info);
             t.add(Component.literal(NumberFormat.full(p.value())).withStyle(ChatFormatting.GOLD));

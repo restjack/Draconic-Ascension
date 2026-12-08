@@ -22,12 +22,12 @@ public final class Features {
 
     /** Every switch, in toml order. Default on only for features at 80% or more (docs/FEATURES.md). */
     public static final List<Feature> ALL = List.of(
-            new Feature("rift", true, "Rift Crystals (Drake to Chaotic), Rift Meter, Dimensional Upgrade."),
+            new Feature("rift", true, "Rift Crystals (Drake to Chaotic), Dimensional Upgrade; Monitors can watch a channel."),
             new Feature("riftCharging", true, "Rift Chargers (Drake to Chaotic), Link Card."),
             new Feature("gadgets", true, "Compact Energy Cores and Rift Magnets (Drake to Chaotic)."),
             new Feature("fieldCrystal", true, "Field Crystals (Drake to Chaotic)."),
             new Feature("wardCrystal", true, "Ward Crystals (Drake to Chaotic). Only the recipes: the [wardCrystal] section holds its numbers."),
-            new Feature("machines", true, "Crystal Network Monitor, Fusion Conductor, Core Monitor."),
+            new Feature("machines", true, "Crystal Network Monitor, Fusion Conductor, Monitor."),
             new Feature("solarCrystal", true, "Solar Crystals (Drake to Chaotic)."),
             new Feature(CRUSHER_ORE_RECIPES, true, "Draconium ore recipes for other mods' crushers."),
             new Feature("injectorKits", true, "Injector Upgrade Kits (Wyvern to Chaotic)."),

@@ -50,6 +50,18 @@ class MigrationsTest {
             if (move.state().containsKey("mode")) assertTrue(modes.contains(move.state().get("mode")), move + ": not a light mode");
     }
 
+    /** #107: the Rift Meter hands its data to a Monitor; its old names (Rift Relay, Rift Alarm) follow it. */
+    @Test
+    void riftMeterIsHandedOverToTheMonitor() {
+        assertEquals(Map.of("rift_meter", "core_monitor"), Migrations.handovers());
+        assertEquals(new Migrations.BlockMove("core_monitor", Map.of()), Migrations.block("rift_meter"));
+        assertTrue(Migrations.hidden("rift_meter"));
+        assertFalse(Migrations.hidden("core_monitor"));
+        assertEquals(List.of("rift_meter"), Migrations.handedOverInto("core_monitor"));
+        assertEquals(List.of(), Migrations.handedOverInto("rift_meter"));
+        assertNull(Migrations.merge("rift_meter"), "a handover is not also a merge");
+    }
+
     /**
      * #128: the Creative Rift Void Crystal merged into the Creative Rift Crystal (Void mode). A merge is not also a
      * rename or a block move, its item is hidden, and the new block is never itself moved or renamed.

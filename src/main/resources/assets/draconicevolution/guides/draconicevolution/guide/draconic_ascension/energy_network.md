@@ -15,7 +15,7 @@ What Draconic Ascension adds to Draconic's **Energy Transport** section, and wha
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
 | [Rift Crystal](../energy_network/rift_crystal.md) | Drake to Chaotic, Creative | Wireless power over channels, across dimensions at Chaotic; Creative makes power (Source) or destroys it (Void), for testing | `rift` (on) |
-| [Rift Meter](../energy_network/rift_devices.md), Rift Dimensional Upgrade | - | A channel's flow, store and alarm; lets a lower tier cross dimensions | `rift` (on) |
+| [Monitor](../energy_core/core_monitor.md) (was called the Rift Meter for channels), Rift Dimensional Upgrade | - | A channel's flow, store and alarm; lets a lower tier cross dimensions | `rift` (on) |
 | [Rift Charger](../energy_network/rift_charger.md), Link Card | Drake to Chaotic | Charges players' armour, tools and Curios | `riftCharging` (on) |
 | [Rift Magnet](../energy_network/rift_magnet.md) | Drake to Chaotic | Pulls items and XP into a buffer | `gadgets` (on) |
 | [Field Crystal](../energy_network/field_crystal.md) | Drake to Chaotic | Powers every machine in a box from a crystal network | `fieldCrystal` (on) |

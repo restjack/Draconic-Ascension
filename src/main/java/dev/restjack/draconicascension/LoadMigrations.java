@@ -3,12 +3,14 @@ package dev.restjack.draconicascension;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -37,6 +39,19 @@ public final class LoadMigrations {
     private LoadMigrations() {}
 
     private static final int CHUNKS_PER_TICK = 32;
+
+    /**
+     * An old tile that hands its data to the block that replaces it (#107, a {@link Migrations#handovers} line). Called
+     * just before the swap; the old tile's removal code still runs after it (a Rift Meter leaves its channel then).
+     */
+    public interface HandsOver {
+        CompoundTag handOver();
+    }
+
+    /** The new tile that takes a {@link HandsOver} tile's data, right after the swap (server side, tile in the level). */
+    public interface TakesOver {
+        void takeOver(CompoundTag data);
+    }
 
     private record Pending(ServerLevel level, int cx, int cz, String key) {}
 
@@ -94,10 +109,25 @@ public final class LoadMigrations {
             BlockState old = level.getBlockState(pos);
             Migrations.BlockMove move = lookup.apply(old.getBlock());
             if (move == null) continue;
-            level.setBlock(pos, moved(old, move), Block.UPDATE_ALL);
+            BlockPos at = pos.immutable();
+            CompoundTag data = level.getBlockEntity(at) instanceof HandsOver h ? h.handOver() : null;
+            level.setBlock(at, moved(old, move), Block.UPDATE_ALL);
+            if (data != null) {
+                BlockEntity now = level.getBlockEntity(at);
+                if (now instanceof TakesOver t) t.takeOver(data);
+                else LOG.warn("[migrations] {} at {} handed over data, but its new block {} takes none", BuiltInRegistries.BLOCK.getKey(old.getBlock()), at, move.to());
+            }
             moved++;
         }
         return moved;
+    }
+
+    /**
+     * Swaps the one block at {@code pos} now if it is in the table (an old block placed after its chunk loaded, e.g. by
+     * a command or a structure: its tile asks for this on load). Returns true if it changed.
+     */
+    public static boolean convertNow(ServerLevel level, BlockPos pos) {
+        return convert(level, pos, pos, LoadMigrations::moveOf) > 0;
     }
 
     /** The new state for an old one: the move's block, the old state's shared values (facing, ...), then the move's values. */

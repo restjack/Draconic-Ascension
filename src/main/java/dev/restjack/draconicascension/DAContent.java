@@ -65,11 +65,13 @@ public final class DAContent {
             for (var r : List.of(BLOCKS, ITEMS, TILES)) DraconicAscension.aliasFrom("draconicevolution", r, name);
         dev.restjack.draconicascension.DraconicAscension.aliasRenamed(BLOCKS); // old ids from the rename table
         dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
+        dev.restjack.draconicascension.DraconicAscension.aliasHandedOver(ITEMS); // #107: Rift Meter items load as Monitors
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);
         MENUS.register(modBus);
         modBus.addListener(DAContent::capabilities);
+        dev.restjack.draconicascension.monitor.CompactCoreBinding.register(); // #107: Monitors watch Compact Cores too
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(ITEM_FUSION_CONDUCTOR.get());

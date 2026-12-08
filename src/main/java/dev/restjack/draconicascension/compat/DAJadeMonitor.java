@@ -4,6 +4,8 @@ import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.monitor.CoreMonitor;
 import dev.restjack.draconicascension.monitor.CoreMonitorLogic;
 import dev.restjack.draconicascension.monitor.TileCoreMonitor;
+import dev.restjack.draconicascension.ui.RedstoneButton;
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneOutput;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -19,8 +21,9 @@ import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade lines for the Core Monitor (#138): the screen's state word (or "Not linked"), the core's stored energy and flow,
- * the redstone output, and the owner with details. Every panel of a multi-panel screen says what the screen says (the
+ * Jade lines for the Monitor (#138; the Rift Meter merged in, #107): the screen's state word (or "Not linked"), the
+ * stored energy and flow of what it watches, the Rift channel (in its colour) on a Monitor set to Rift, the redstone
+ * output, and the owner with details. Every panel of a multi-panel screen says what the screen says (the
  * bottom-left panel holds the settings). Called from DAJade.
  */
 final class DAJadeMonitor {
@@ -48,14 +51,19 @@ final class DAJadeMonitor {
             CompoundTag t = new CompoundTag();
             t.putBoolean("link", m.isLinked());
             double pct = m.fillPercent();
-            t.putInt("word", CoreMonitorLogic.word(m.loaded.get(), m.coreActive.get(), m.stabilizersOk.get(), pct, m.alarmAt.get(),
-                    m.input.get() - m.output.get()).ordinal());
+            t.putInt("word", m.word().ordinal());
+            if (m.watchesRift()) {
+                t.putBoolean("rift", true);
+                t.putString("ch", m.riftName.get());
+                t.putInt("col", m.riftColour.get());
+            }
             t.putBoolean("unl", pct < 0);
             t.putLong("e", m.stored.get());
             t.putLong("m", m.capacity.get());
             t.putLong("in", m.input.get());
             t.putLong("out", m.output.get());
             t.putInt("rs", m.redstoneMode.get());
+            t.putInt("ars", m.alarmRedstone.get());
             t.putString("owner", m.accessOwnerName() == null ? "" : m.accessOwnerName());
             data.put(KEY, t);
         }
@@ -71,16 +79,22 @@ final class DAJadeMonitor {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty(KEY);
             if (t.isEmpty()) return;
+            boolean rift = t.getBooleanOr("rift", false);
             if (!t.getBooleanOr("link", false)) {
-                tooltip.add(StatusBox.paint(Component.translatable(S + "link.none"), StatusState.STOPPED));
+                tooltip.add(StatusBox.paint(Component.translatable(S + (rift ? "link.rift_none" : "link.none")), StatusState.STOPPED));
             } else {
                 CoreMonitorLogic.Word[] words = CoreMonitorLogic.Word.values();
                 CoreMonitorLogic.Word w = words[Math.max(0, Math.min(words.length - 1, t.getIntOr("word", 0)))];
                 tooltip.add(StatusBox.paint(Component.translatable(w.key), w.state));
                 if (!t.getBooleanOr("unl", false)) tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
                 tooltip.add(JadeLines.flow(t.getLongOr("in", 0), t.getLongOr("out", 0)));
+                if (rift) tooltip.add(JadeLines.channel(Component.translatable(S + "jade.channel",
+                        JadeText.fit(t.getStringOr("ch", "?"), JadeText.NAME_CHARS)), t.getIntOr("col", -1)));
             }
-            Component rs = JadeLines.redstoneOutput(RedstoneOutput.MONITOR, RedstoneOutput.MONITOR.load(t.getIntOr("rs", 0)));
+            // when the alarm works (#107, the Rift Meter's redstone control; hidden when Always on), then the output
+            Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD, RedstoneControl.STANDARD.load(t.getIntOr("ars", 0)));
+            if (rs != null) tooltip.add(rs);
+            rs = JadeLines.redstoneOutput(RedstoneOutput.MONITOR, RedstoneOutput.MONITOR.load(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
             Component owner = JadeLines.ownerDetail(accessor.showDetails(), t.getStringOr("owner", ""));
             if (owner != null) tooltip.add(owner);

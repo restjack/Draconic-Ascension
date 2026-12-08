@@ -40,7 +40,7 @@ The buttons on the right edge of its screen:
 
 Unloaded members are offline; their power stays in them.
 
-To charge items from a channel, use a **Rift Charger**. For a warning when a channel runs low or a member goes offline, use a [Rift Meter](rift_devices.md). Crystals from older versions that had items in their item slots drop them on the crystal.
+To charge items from a channel, use a **Rift Charger**. For a warning when a channel runs low or a member goes offline, use a [Monitor](../energy_core/core_monitor.md) set to the channel. Crystals from older versions that had items in their item slots drop them on the crystal.
 
 <Recipe id="draconicascension:rift/drake_rift_crystal" fallbackText="This recipe is switched off on this server." />
 

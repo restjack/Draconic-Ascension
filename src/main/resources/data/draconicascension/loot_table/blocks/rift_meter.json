@@ -26,7 +26,7 @@
               "source": "block_entity"
             }
           ],
-          "name": "draconicascension:rift_meter"
+          "name": "draconicascension:core_monitor"
         }
       ],
       "rolls": 1.0

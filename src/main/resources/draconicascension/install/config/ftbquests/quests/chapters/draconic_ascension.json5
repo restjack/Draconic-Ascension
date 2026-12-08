@@ -259,7 +259,7 @@
     },
     {
       "icon": {
-        "id": "draconicascension:rift_meter",
+        "id": "draconicascension:core_monitor",
         "count": 1
       },
       "x": 0.75,
@@ -274,7 +274,7 @@
           "id": "18EAFF364E936EAD",
           "type": "item",
           "item": {
-            "id": "draconicascension:rift_meter",
+            "id": "draconicascension:core_monitor",
             "count": 1
           }
         }

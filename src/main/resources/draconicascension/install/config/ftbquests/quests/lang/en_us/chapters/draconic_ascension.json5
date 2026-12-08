@@ -66,13 +66,13 @@
     "",
     "Make two crystals, one &3Input&r and one &3Output&r, on the same channel, then tick this off."
   ],
-  "quest.6D41930C7DDB1411.title": "&aRift Meter",
+  "quest.6D41930C7DDB1411.title": "&aMonitor a Channel",
   "quest.6D41930C7DDB1411.quest_desc": [
-    "Shows a channel's flow, store and members. A comparator reads the value you pick.",
+    "A &3Monitor&r can watch a Rift channel: open its screen, go to Control and pick the channel. It shows the channel's flow, store and members, and a comparator reads the value you pick.",
     "",
-    "Its alarm gives a redstone signal when the store is low, a member goes offline, no source is left or the flow drops too far.",
+    "Its alarm rings when the store is low, a member goes offline, no source is left or the flow drops too far. Alerts can tell you in chat, even when someone joins the channel.",
     "",
-    "Crafted from Tinted Glass, Draconium Ingots and a Comparator."
+    "Crafted from Draconium Ingots, Glass Panes, a Draconium Core and a Comparator."
   ],
   "quest.58B51C985A9AF4DC.title": "&aPick It Up",
   "quest.58B51C985A9AF4DC.quest_desc": [

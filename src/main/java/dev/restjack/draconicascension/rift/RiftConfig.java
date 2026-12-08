@@ -79,7 +79,7 @@ public final class RiftConfig {
         PER_TEAM = B.comment("Most channels one team may own.").defineInRange("channelsPerTeam", d.perTeam(), 1, 1000);
         WORK_LIMIT = B.comment("Engine work per server tick: one unit per loaded crystal plus one per 100 source x sink pairs (the rest wait a tick).").defineInRange("workLimitPerTick", d.workLimit(), 16, 1_000_000);
         IDLE_TICKS = B.comment("A channel that moved nothing this many ticks sleeps (checked once a second).").defineInRange("idleTicks", d.idleTicks(), 1, 12_000);
-        ALARM_PCT = B.comment("Rift Meter alarm: 'store low' threshold a new Meter starts with (percent of the channel store, 0 = off). Placed Meters keep their own.").defineInRange("alarmDefaultPercent", d.alarmDefaultPct(), 0, 100);
+        ALARM_PCT = B.comment("Store-low alarm level (percent, 0 = off) for an old Rift Meter that never saved its own; it becomes that Monitor's Alarm below (#107).").defineInRange("alarmDefaultPercent", d.alarmDefaultPct(), 0, 100);
         CHUNKS_PER_PLAYER = B.comment("Most chunks one player's Rift crystals may keep loaded (0 = no limit). Crystals past the limit stay unloaded.",
                         ConfigFiles.WORLD_RESTART).worldRestart().defineInRange("chunkLoadingPerPlayer", 16, 0, 10_000);
         // #95: "dischargeSlotDirect" went with the crystal's item slots; a line left in an old file is ignored

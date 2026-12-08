@@ -22,7 +22,7 @@ A **Sensor** turns one thing it watches in the world into redstone on every side
 | Draconic | + items on the ground, filter list, Seen list, comparator, Jade | up to 32 | 0.5 s |
 | Chaotic | + a whole Ward | up to 64 | 0.25 s |
 
-A Sensor watches the world. Energy to redstone is the Monitor's job: the [Core Monitor](../energy_core/core_monitor.md) gives a signal by a core's fill level.
+A Sensor watches the world. Energy to redstone is the Monitor's job: the [Monitor](../energy_core/core_monitor.md) gives a signal by a core's or channel's fill level.
 
 ## What each watch gives
 
