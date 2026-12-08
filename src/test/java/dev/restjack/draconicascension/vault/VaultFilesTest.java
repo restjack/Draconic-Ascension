@@ -10,12 +10,11 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 /**
  * Every vault tier has its blockstate, item definition, loot table (copying the vault's key) and recipe; the guide
- * pages show every tier in both formats and the Patchouli fusion pages match the recipes; the recipes' OP and tech
+ * page shows every tier (GuideME only since #82); the recipes' OP and tech
  * level follow the decided table (the owner, 2026-12-03: in line with DA's other tier fusion recipes).
  */
 class VaultFilesTest {
@@ -127,35 +126,16 @@ class VaultFilesTest {
     }
 
     @Test
-    void guidesShowEveryTierAndFusionPagesMatch() throws Exception {
+    void guideShowsEveryTier() throws Exception {
         String md = read("assets/draconicevolution/guides/draconicevolution/guide/machines/rift_vault.md");
-        JsonArray pages = json("assets/draconicevolution/patchouli_books/guide/en_us/entries/machines/rift_vault.json").getAsJsonArray("pages");
-        int fusion = 0;
         for (String t : VaultLogic.TIER_NAMES) {
             String id = "draconicascension:" + t + "_rift_vault";
             assertTrue(md.contains(id), "GuideME shows " + id);
             assertTrue(md.contains("<Recipe id=\"draconicascension:rift_vault/" + t + "_rift_vault\""), "GuideME recipe " + t);
         }
-        for (JsonElement e : pages) {
-            JsonObject p = e.getAsJsonObject();
-            if (!p.get("type").getAsString().equals("draconicevolution:fusion")) continue;
-            fusion++;
-            String result = p.get("result").getAsString();
-            JsonObject r = json(R + result.substring(result.indexOf(':') + 1) + ".json");
-            assertEquals(r.get("catalyst").getAsString(), p.get("catalyst").getAsString(), result + " catalyst");
-            List<String> got = new ArrayList<>();
-            for (int i = 0; i < 12; i++) if (p.has("has_i" + i) && p.get("has_i" + i).getAsBoolean()) got.add(p.get("i" + i).getAsString());
-            assertEquals(ingredients(r), got, result + " ingredients");
-            String tier = r.get("techLevel").getAsString();
-            String info = p.get("info").getAsString();
-            assertTrue(info.startsWith(Character.toUpperCase(tier.charAt(0)) + tier.substring(1) + " injectors"), result + ": " + info);
-            assertTrue(info.contains(String.format(Locale.ROOT, "%,dM OP", r.get("totalEnergy").getAsLong() / 1_000_000)), result + ": " + info);
-        }
-        assertEquals(9, fusion, "a fusion page per vault tier, the Draconic and Chaotic Stack cards and the Wyvern to Chaotic Rift Tablets");
         for (int i = 0; i < VaultLogic.TIERS; i++) {
             String slots = String.valueOf(VaultLogic.DEFAULT_SLOTS[i]);
             assertTrue(md.contains("| " + slots + " | " + VaultLogic.DEFAULT_CARD_SLOTS[i] + " |"), "GuideME table row " + VaultLogic.TIER_NAMES[i]);
-            assertTrue(pages.toString().contains(slots), "Patchouli shows " + slots + " slots");
         }
     }
 

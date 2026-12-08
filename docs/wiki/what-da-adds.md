@@ -1,6 +1,6 @@
 # What Draconic Ascension adds and changes (wiki source)
 
-Source text for the wiki (gh-pages is the wiki session's job). The in-game pages are the **Draconic Ascension** section of Draconic's guide: `assets/draconicevolution/guides/draconicevolution/guide/draconic_ascension/` (GuideME) and `patchouli_books/guide/en_us/entries/draconic_ascension/` (Patchouli). Defaults are from `Features.java` and `docs/FEATURES.md`.
+Source text for the wiki (gh-pages is the wiki session's job). The in-game pages are the **Draconic Ascension** section of Draconic's guide: `assets/draconicevolution/guides/draconicevolution/guide/draconic_ascension/` (GuideME; the guide needs GuideME installed). Defaults are from `Features.java` and `docs/FEATURES.md`.
 
 Draconic Ascension (DA) is an add-on for this port. It adds blocks and items to every part of Draconic Evolution, mostly in the same four tiers: Drake, Wyvern, Draconic and Chaotic. Each part below lists what DA adds to one section of Draconic's guide, what it changes in Draconic's own blocks (very little), and what is switched off.
 

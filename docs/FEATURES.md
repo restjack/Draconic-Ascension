@@ -8,7 +8,7 @@ Priority (the owner, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `se
 
 ## Switching a feature on
 
-- **For everyone (a release):** change its default in `src/main/java/dev/restjack/draconicascension/Features.java` and its row below in the same commit. Remove any `"invisible": true` flag from its quests in `src/main/resources/draconicascension/install/config/ftbquests/quests/chapters/draconic_ascension.json5`, and the "Not craftable yet" note from its guide pages (GuideME `.md` and Patchouli `.json`). `FeatureSwitchesTest` checks this table against `Features.java`.
+- **For everyone (a release):** change its default in `src/main/java/dev/restjack/draconicascension/Features.java` and its row below in the same commit. Remove any `"invisible": true` flag from its quests in `src/main/resources/draconicascension/install/config/ftbquests/quests/chapters/draconic_ascension.json5`, and the "Not craftable yet" note from its guide pages (GuideME `.md`). `FeatureSwitchesTest` checks this table against `Features.java`.
 - **On one server:** set the key in the `[features]` section of `config/draconicascension-common.toml` (`crusherOreRecipes` is at the top of that file), save, then run `/reload`. That needs NeoForge's config watcher: packs that turn it off in `config/fml.toml` (`disableConfigWatcher = true`, as FTB Evolution 2 does) read the file only at startup. Without a restart, an op runs `/da feature <key> on|off` (sets the live value and saves the file; `/da feature` lists them all), then `/reload`. Players need nothing on their side. In single player the Mods list's Config button (Draconic Ascension, Config, Features) does the same; the recipes still change only after `/reload` or rejoining the world.
 - `features.wardCrystal` only gates the Ward Crystal recipes; the `[wardCrystal]` section holds its numbers.
 - Recipes in more than one feature need every key: the Looting modules need `looting` and `scythe`, the Chaotic Sensor needs `sensor` and `rift`. A key the mod doesn't know counts as on.
@@ -90,7 +90,7 @@ Issue #9 (2026-12-06, branch `job/issue-9-sensor`, `docs/jobs/issue-9-sensor.md`
 
 ### Point 4: guides and links
 
-| Key | Guide page (both formats) | Quest | JEI recipe | Wiki |
+| Key | Guide page (GuideME) | Quest | JEI recipe | Wiki |
 |---|---|---|---|---|
 | `rift` | Y | Y | Y | Y |
 | `riftCharging` | Y | Y | Y | Y |
@@ -117,6 +117,9 @@ Issue #9 (2026-12-06, branch `job/issue-9-sensor`, `docs/jobs/issue-9-sensor.md`
 | `decorative` | Y | Y | Y | ? |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests are invisible until the feature goes on (none is off since 1.9.2).
+
+Since #82 (2026-12-07) the guide ships for GuideME only: the Patchouli copies are gone. Older notes on this page that
+say "both formats" or "GuideME and Patchouli" describe the guide as it was then.
 
 Issue #67 (2026-12-06) for `decorative`: 84 blocks, 21 per tier (incl. inverted crystal light and Rift lamp), in the looks the owner picked from `docs/mockups/deco-*.html` (building set C, rune stone C, energy trim B, crystal light B, Rift lamp B, crystal lantern C, fences, gates and walls C, trophy pedestal C). Art from `tools/make_deco_blocks.py` (our own, final unless the in-game look says otherwise), recipes behind `decorative`, the guide page (both formats), 4 quests (visible since the switch went on in 1.9.2), `docs/wiki/decorative.md`, `DecoFilesTest` and GameTests (light and redstone, lamp, trim joining, pedestal). 60%: nothing is seen in game yet. Point 6 is Y (new blocks), 8 is Y (names and the four tooltips, no Jade lines: plain blocks), 9 is Y (no optional mod used), 7 is - (decoration, cheap on purpose). Left: 1, 2, 5 and 10 in game (many lights and trims placed), the wiki upload.
 

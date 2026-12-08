@@ -13,6 +13,15 @@ import java.util.UUID;
  * comparator and the flow history. Every number comes from {@link Tuning} (config/draconicascension-rift.toml).
  */
 public final class RiftLogic {
+
+    /** The "?" button's help pages (#22), in Draconic's GuideME guide (#82). */
+    private static final List<String> HELP_PAGES = List.of("rift_crystal", "rift_channels", "rift_network", "rift_devices");
+
+    /** The GuideME page path for a help page name; unknown names fall back to the Rift Crystal page. */
+    public static String helpPagePath(String page) {
+        return "energy_network/" + (HELP_PAGES.contains(page) ? page : "rift_crystal") + ".md";
+    }
+
     private RiftLogic() {}
 
     // ------------------------------------------------------------------ constants
