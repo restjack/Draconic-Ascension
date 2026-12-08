@@ -47,6 +47,7 @@ class ScreenPlaceholdersTest {
         m.put("Rift Sensor", new Screen(ScreenPlaceholders.sensor(), gadget("SensorView")));
         m.put("Dislocator Tablet", new Screen(ScreenPlaceholders.tablet(), gadget("Tablet")));
         m.put("Crystal Weave", new Screen(ScreenPlaceholders.weave(14), gadget("WeaveView")));
+        m.put("Rift Crystal", new Screen(ScreenPlaceholders.rift(), List.of("rift/client/RiftScreen.java"))); // #173
         return m;
     }
 

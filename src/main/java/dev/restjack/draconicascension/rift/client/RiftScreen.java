@@ -120,7 +120,7 @@ final class RiftScreen extends ModularGuiScreen {
         private static int lastTab;
 
         final BlockPos pos;
-        private JsonObject s = new JsonObject();
+        private JsonObject s = dev.restjack.draconicascension.ScreenPlaceholders.rift(); // #173: checked by ScreenPlaceholdersTest
         private boolean loaded, closed;
         private int tab;
         private Component flash;

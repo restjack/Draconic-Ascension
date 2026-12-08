@@ -78,7 +78,6 @@ public final class RiftUi {
             o.addProperty("tier", n.riftTier());
             o.addProperty("edit", canEdit(n, viewer));
             if (n instanceof RiftCrystalTile c) crystal(o, c);
-            if (n instanceof RiftDeviceTile d) device(o, d);
         }
         o.add("tu", tuning());
         if (ch != null) channel(o, ch, viewer);
@@ -155,23 +154,6 @@ public final class RiftUi {
             o.addProperty("vpeak", c.voidPeak());
             o.addProperty("vtotal", c.voidTotal());
         }
-    }
-
-    private static void device(JsonObject o, RiftDeviceTile d) {
-        o.addProperty("st", d.status());
-        o.addProperty(StatusState.JSON, RiftLogic.statusState(d.status()).id);
-        o.addProperty("on", d.online());
-        o.addProperty("red", d.redstone());
-        o.addProperty("fb", d.flowBelow());
-        o.addProperty("cmp", d.cmpMode());
-        o.addProperty("low", d.lowPct());
-        o.addProperty("snd", d.sound());
-        o.addProperty("rso", d.rsOut());
-        o.addProperty("off", d.onOffline());
-        o.addProperty("src", d.onSource());
-        o.addProperty("al", d.alarming());
-        o.addProperty("own", d.ownerName());
-        o.addProperty("cmpOut", d.comparator());
     }
 
     private static void channel(JsonObject o, RiftChannel ch, ServerPlayer viewer) {
@@ -357,13 +339,11 @@ public final class RiftUi {
             default -> {}
         }
         if (n instanceof RiftCrystalTile c && crystalAction(p, c, a, msg)) return crystalReply(p, c, a, msg);
-        if (n instanceof RiftDeviceTile d && deviceAction(p, d, a, msg)) return null;
         return channelAction(p, ch, a, msg);
     }
 
     private static void join(RiftNode n, UUID id, ServerPlayer p) {
         if (n instanceof RiftCrystalTile c) c.setChannel(id, p);
-        else if (n instanceof RiftDeviceTile d) d.setChannel(id, p);
     }
 
     private static String str(JsonObject m, String k) {
@@ -453,24 +433,6 @@ public final class RiftUi {
             }
             default -> null;
         };
-    }
-
-    private static boolean deviceAction(ServerPlayer p, RiftDeviceTile d, String a, JsonObject m) {
-        if (!List.of("red", "cmp", "low", "snd", "rso", "off", "src", "fb", "reset").contains(a)) return false;
-        if (!edit(d, p)) return true;
-        switch (a) {
-            case "red" -> d.setRedstone(RedstoneControl.STANDARD.step(d.redstone(), num(m, "d")));
-            case "cmp" -> d.setCmpMode(d.cmpMode() + 1);
-            case "low" -> d.setLowPct(num(m, "v"));
-            case "snd" -> d.setSound(!d.sound());
-            case "rso" -> d.setRsOut(RiftLogic.alarmOutputSaved(RiftLogic.ALARM_OUTPUT.step(RiftLogic.alarmOutput(d.rsOut()), m.has("d") ? num(m, "d") : 1)));
-            case "off" -> d.setOnOffline(!d.onOffline());
-            case "src" -> d.setOnSource(!d.onSource());
-            case "fb" -> d.setFlowBelow(m.has("v") ? m.get("v").getAsLong() : 0);
-            case "reset" -> d.resetSettings();
-            default -> {}
-        }
-        return true;
     }
 
     /** Remote on / off and copy / paste for one member (network page, Rift Binder #39). */
@@ -601,6 +563,7 @@ public final class RiftUi {
     public static RiftNode nodeAt(ServerPlayer p, BlockPos pos) {
         ServerLevel level = p.level();
         if (!level.isLoaded(pos) || p.distanceToSqr(pos.getCenter()) > 16 * 16) return null;
-        return level.getBlockEntity(pos) instanceof RiftNode n ? n : null;
+        // #173: an old Rift Meter (RiftDeviceTile) has no screen since #172; it swaps to a Monitor on load or click
+        return level.getBlockEntity(pos) instanceof RiftNode n && !(n instanceof RiftDeviceTile) ? n : null;
     }
 }
