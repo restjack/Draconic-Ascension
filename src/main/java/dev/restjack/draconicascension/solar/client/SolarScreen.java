@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.solar.client;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -63,8 +65,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
     private static final int W = 316, H = 236, CX = 24, CY = 37, CW = W - CX - 5, CH = 101;
     static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
             GOOD = 0xFF55E055, BAD = 0xFFE05555, PURPLE = 0xFFC48CFF, SKY_DAY = 0xFF1D3557, SKY_LOW = 0xFF2A2A4A, SKY_NIGHT = 0xFF0E1222;
-    private static final ItemStack[] RS_ICONS = {new ItemStack(Items.GUNPOWDER), new ItemStack(Items.REDSTONE_TORCH), new ItemStack(Items.LEVER)};
-    private static final String[] RS_KEYS = {"ignore", "high", "low"}, CORNERS = {"nw", "ne", "se", "sw"};
+    private static final String[] CORNERS = {"nw", "ne", "se", "sw"};
     private static final String[] FACES = {"d", "u", "n", "s", "w", "e"};
     private static final int LOCATE_TICKS = 20 * 30, LOCATE_RGB = 0xFFB347;
 
@@ -107,7 +108,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                 pageButton(root, new ItemStack(DEContent.CRYSTAL_BINDER.get()), 1, "links"),
                 pageButton(root, new ItemStack(Items.HOPPER), 2, "sides"),
                 DEToggles.toggle(root, new ItemStack(Items.ENDER_EYE), this::locate, () -> FieldHighlight.isOn(tile.getBlockPos()), key("locate")),
-                redstoneButton(root, gui),
+                redstoneButton(root),
                 DEToggles.toggle(root, new ItemStack(Items.GLOWSTONE_DUST), () -> {
                     tile.sendPacketToServer(out -> {}, SolarCrystalTile.PKT_BEAMS);
                     flash.show(DEToggles.onOff(key("beams"), !tile.beams.get()));
@@ -211,30 +212,21 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         }, () -> page == p, key("page." + name));
     }
 
-    private GuiButton redstoneButton(GuiElement<?> parent, ModularGui gui) {
-        GuiButton b = TOOLKIT.createFlat3DButton(parent, null)
-                .setTooltip(() -> {
-                    List<Component> t = new ArrayList<>(List.of(TOOLKIT.translate("redstone"), TOOLKIT.translate("redstone." + RS_KEYS[rs()]).withStyle(ChatFormatting.GOLD)));
-                    t.addAll(ScreenKit.hints(KeyHints.cycle()));
-                    return t;
-                })
-                .onPress(() -> cycleRs(1), GuiButton.LEFT_CLICK)
-                .onPress(() -> cycleRs(2), GuiButton.RIGHT_CLICK);
+    /** Redstone control (#98): the shared button, modes and words. */
+    private GuiButton redstoneButton(GuiElement<?> parent) {
+        GuiButton b = RedstoneButton.create(TOOLKIT, parent, this::rsMode, () -> cycleRs(1), () -> cycleRs(-1), () -> RedstoneButton.tooltip(rsMode()));
         Constraints.size(b, 16, 16);
-        GuiItemStack icon = new GuiItemStack(b, RS_ICONS[0]).enableStackToolTip(false);
-        Constraints.bind(icon, b, 1);
-        gui.onTick(() -> icon.setStack(RS_ICONS[rs()]));
         return b;
     }
 
-    private int rs() {
-        return Math.floorMod(tile.redstone.get(), 3);
+    private RedstoneControl.Mode rsMode() {
+        return RedstoneControl.STANDARD.mode(tile.redstone.get());
     }
 
     private void cycleRs(int step) {
-        int next = (rs() + step) % 3;
+        int next = RedstoneControl.STANDARD.step(tile.redstone.get(), step);
         tile.sendPacketToServer(out -> out.writeByte(next), SolarCrystalTile.PKT_REDSTONE);
-        flash.show(TOOLKIT.translate("redstone").append(": ").append(TOOLKIT.translate("redstone." + RS_KEYS[next]).withStyle(ChatFormatting.GOLD)));
+        flash.show(RedstoneButton.said(RedstoneControl.STANDARD.mode(next)));
     }
 
     /** Outline the crystal and every bound relay for 30 s (click again to clear). */

@@ -9,7 +9,8 @@ public final class MagnetLogic {
     private MagnetLogic() {}
 
     public static final int FILTER_OFF = 0, FILTER_ALLOW = 1, FILTER_DENY = 2;
-    public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2;
+    /** Saved redstone ints (#98: {@code RedstoneControl.STANDARD}; Always off is the new 3). */
+    public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_ALWAYS_OFF = 3;
     public static final int FILTER_MAX = 32, ENTRY_MAX = 100;
     /** Liquid XP: 20 mB per XP point, the common rate (Ender IO, Mekanism, Create Enchantment Industry...). */
     public static final int MB_PER_XP = 20;
@@ -68,11 +69,7 @@ public final class MagnetLogic {
     }
 
     public static boolean redstoneAllows(int mode, boolean signal) {
-        return switch (mode) {
-            case RS_HIGH -> signal;
-            case RS_LOW -> !signal;
-            default -> true;
-        };
+        return dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.runs(mode, signal);
     }
 
     /** A player threw it less than {@code delay} ticks ago: leave it, so a player can drop items next to the magnet. */

@@ -64,6 +64,7 @@ public final class DAGameTests {
             list.addAll(MigrationGameTests.tests()); // issue #145
             list.addAll(dev.restjack.draconicascension.ui.BreakTimesGameTests.tests()); // issue #142
             list.addAll(dev.restjack.draconicascension.ui.SavedSettingsGameTests.tests()); // issue #106
+            list.addAll(dev.restjack.draconicascension.ui.RedstoneControlGameTests.tests()); // issue #98
             all = List.copyOf(list);
         }
         return all;

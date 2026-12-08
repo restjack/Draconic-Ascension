@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.lib.Vec3D;
@@ -221,7 +222,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         mobs.clear();
         for (String s : tag.getStringOr("mobs", "").split(",")) if (!s.isBlank() && mobs.size() < MOBS_MAX) mobs.add(s);
         rebuildMobTypes();
-        redstone = WardLogic.clamp(tag.getIntOr("red", redstone), 0, 2);
+        redstone = RedstoneControl.STANDARD.load(tag.getIntOr("red", redstone));
         if (sharing) {
             share = WardLogic.clamp(tag.getIntOr("share", share), 0, 2);
             ownerLock = tag.getBooleanOr("lock", ownerLock);
@@ -916,7 +917,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
             }
             case "preset" -> opts = WardLogic.applyPreset(opts, WardLogic.clamp(msg.get("v").getAsInt(), 0, 2));
             case "list" -> listMode = Math.floorMod(listMode + msg.get("d").getAsInt(), 3);
-            case "red" -> redstone = Math.floorMod(redstone + msg.get("d").getAsInt(), 3);
+            case "red" -> redstone = RedstoneControl.STANDARD.step(redstone, msg.get("d").getAsInt());
             case "share" -> {
                 if (owner != null && !owner.equals(player.getUUID()) && !gm) return "owner_only"; // issue #14: ops too
                 share = Math.floorMod(share + msg.get("d").getAsInt(), 3);
@@ -1024,7 +1025,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
             for (String s : m.split(",")) if (!s.isBlank() && mobs.size() < MOBS_MAX) mobs.add(s);
             rebuildMobTypes();
         }
-        redstone = WardLogic.clamp(tag.getIntOr("wc_red", redstone), 0, 2);
+        redstone = RedstoneControl.STANDARD.load(tag.getIntOr("wc_red", redstone));
         share = WardLogic.clamp(tag.getIntOr("wc_share", share), 0, 2);
         ownerLock = tag.getBooleanOr("wc_lock", ownerLock);
         String o = tag.getStringOr("wc_owner", "");

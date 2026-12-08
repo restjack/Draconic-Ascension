@@ -193,12 +193,22 @@ Applies to every screen and Jade line. "Got", "Recv", "Sending" (as a total) go.
 | Ignore redstone | **Always on** | Ignore, Ignored (always on), Ignore redstone |
 | Run with a signal | **With signal** | Signal, On with a signal, Run while powered, Run when powered |
 | Run without a signal | **Without signal** | No signal, On without a signal, Run while not powered, Stop when powered |
-| Never run | **Always off** | (Compact Generator only today) |
+| Never run | **Always off** | (Compact Generator and Mob Grinder before #98; every block since) |
 | One job per pulse (optional) | **Pulse** | One craft per pulse (Conductor) |
 
 Old saved modes map to the nearest new one (owner rule 7); check each block's meaning when mapping.
 Only blocks that run one job at a time offer Pulse. Click = next, right-click = back. Jade and the status box use the
 same words; "RS:" as a label goes (write "Redstone:").
+
+Built in #98: `ui.RedstoneControl` (modes, saved ints, words; plain Java) and `ui.RedstoneButton` (the button,
+tooltip, status line and Jade line). Every block with redstone control uses them: Field, Ward, Solar and Rift
+Crystals, Rift devices, Compact Core, Rift Magnet, Compact Generator, Mob Grinder, Fusion Conductor (the only one with
+Pulse). Saved ints keep their meaning: 0 Always on, 1 With signal, 2 Without signal on every block; Always off is the
+new 3, except on the Conductor, whose 3 stays Pulse and Always off is 4. Tooltip: "Redstone", the mode in gold, the
+block's own note in grey, then the key hints. Jade shows "Redstone: <mode>" when it is not Always on. The icons
+`ui/redstone_*` are stand-ins (the Field Crystal's three, plus a grey and a yellow centre for Always off and Pulse)
+until #115 draws the set. Not part of redstone control: the Celestial Manipulator's redstone triggers (Off / Pulse /
+Strength / Night pick an action, they do not switch the block on or off).
 
 ### Redstone output: what the block gives out (#98)
 

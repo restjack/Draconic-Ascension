@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.BCConfig;
@@ -237,7 +239,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             // Toggle row: area, arcs, redstone, oxygen, food (1.4.0) | All, Allow, Deny | sort
             place(toggle(root, "area", () -> toggle("area"), () -> flag("area"), "area"), root, 24, 56, 16, 16);
             place(toggle(root, "arcs", () -> toggle("arcs"), () -> flag("arcs"), "arcs"), root, 42, 56, 16, 16);
-            place(cycleButton(root, () -> "red_" + red(), () -> cycleRedstone(1), () -> cycleRedstone(2), this::redTip), root, 60, 56, 16, 16);
+            place(RedstoneButton.create(TOOLKIT, root, this::redMode, () -> cycleRedstone(1), () -> cycleRedstone(-1), this::redTip), root, 60, 56, 16, 16);
             place(toggle(root, "oxygen", () -> lifeToggle("oxy"), () -> flag("oxy"), null).setTooltip(() -> lifeTip("oxy")), root, 78, 56, 16, 16);
             place(toggle(root, "food", () -> lifeToggle("food"), () -> flag("food"), null).setTooltip(() -> lifeTip("food")), root, 96, 56, 16, 16);
             for (int i = 0; i < 3; i++) {
@@ -360,7 +362,11 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         }
 
         private int red() {
-            return Math.floorMod(s.get("red").getAsInt(), 3);
+            return RedstoneControl.STANDARD.load(s.get("red").getAsInt());
+        }
+
+        private RedstoneControl.Mode redMode() {
+            return RedstoneControl.STANDARD.mode(red());
         }
 
         private boolean flag(String key) {
@@ -419,7 +425,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                     .append(TOOLKIT.translate("summary.oxy").withStyle(good(flag("oxy")))).append("  ")
                     .append(TOOLKIT.translate(flag("food") && s.get("foodp").getAsInt() <= 0 ? "summary.food_empty" : "summary.food")
                             .withStyle(good(flag("food") && s.get("foodp").getAsInt() > 0))).append("  ")
-                    .append(TOOLKIT.translate("summary.rs", TOOLKIT.translate("summary.rs." + red()).withStyle(value))).append("  ")
+                    .append(Component.translatable(RedstoneControl.LINE, RedstoneButton.word(redMode()).withStyle(value))).append("  ")
                     .append(TOOLKIT.translate("summary.list", TOOLKIT.translate("summary.list." + s.get("mode").getAsInt()).withStyle(value)));
         }
 
@@ -456,8 +462,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         }
 
         private List<Component> redTip() {
-            return withHints(List.of(TOOLKIT.translate("toggle.red"),
-                    TOOLKIT.translate("toggle.red." + red()).withStyle(ChatFormatting.GOLD)), KeyHints.cycle());
+            return RedstoneButton.tooltip(redMode());
         }
 
         private List<Component> sortTip() {
@@ -600,13 +605,15 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             send(key);
         }
 
-        /** The server only steps +1, so "back" is two steps. */
+        /** Click = next (+1), right-click = back (-1), in the shared order (#98). */
         private void cycleRedstone(int steps) {
             if (!loaded) { say(ScreenKit.loading()); return; }
-            int v = (red() + steps) % 3;
+            int v = RedstoneControl.STANDARD.step(red(), steps);
             s.addProperty("red", v);
-            say("red_" + v);
-            for (int i = 0; i < steps; i++) send("red");
+            say(RedstoneButton.said(redMode()));
+            JsonObject m = new JsonObject();
+            m.addProperty("d", steps);
+            send("red", m);
         }
 
         private void setMode(int mode) {

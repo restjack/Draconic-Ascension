@@ -17,7 +17,8 @@ public final class FieldLogic {
     private static final int[] LINKS = {1, 2, 2, 3};
 
     public static final int MODE_ALL = 0, MODE_ALLOW = 1, MODE_DENY = 2;
-    public static final int RS_IGNORE = 0, RS_NEED_SIGNAL = 1, RS_NEED_NO_SIGNAL = 2;
+    /** Saved redstone ints (#98: {@code RedstoneControl.STANDARD}; Always off is the new 3). */
+    public static final int RS_IGNORE = 0, RS_NEED_SIGNAL = 1, RS_NEED_NO_SIGNAL = 2, RS_ALWAYS_OFF = 3;
 
     /** Max OP per tick into one machine: 8k, 32k, 128k, 512k. */
     public static int perMachineMax(int tier) {
@@ -82,11 +83,7 @@ public final class FieldLogic {
     }
 
     public static boolean redstoneAllows(int rsMode, boolean signal) {
-        return switch (rsMode) {
-            case RS_NEED_SIGNAL -> signal;
-            case RS_NEED_NO_SIGNAL -> !signal;
-            default -> true;
-        };
+        return dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.runs(rsMode, signal);
     }
 
     /** How full a machine is, 0..1; one that reports no capacity gives 2 so "emptiest first" puts it last. */

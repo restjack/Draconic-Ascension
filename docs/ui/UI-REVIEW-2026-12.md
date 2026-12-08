@@ -58,7 +58,8 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Window panel for plain vanilla screens, 320x240 rule | #144 | `Panel` | Brandon's Core screens keep their own background |
 
 Built so far: `Panel`, `Header` (vanilla screens), `StatusBox` (one or two lines, 2 s click message; no state colours
-yet, those are #101), `Texts` and `KeyHints` (#104), `SavedSettings` (#106). Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
+yet, those are #101), `Texts` and `KeyHints` (#104), `SavedSettings` (#106), `RedstoneControl` and `RedstoneButton` (#98; the output
+picker `RedstoneOutput` is still a stub). Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
 moves them.
 
 ## Block decisions

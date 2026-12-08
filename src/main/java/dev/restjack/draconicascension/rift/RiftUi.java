@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.google.gson.JsonArray;
 import dev.restjack.draconicascension.team.TeamAccess;
@@ -417,7 +418,7 @@ public final class RiftUi {
             case "rate" -> c.setRateLimit(Math.max(0, m.get("v").getAsLong()));
             case "prio" -> c.setPriority(num(m, "v"));
             case "over" -> c.setOverflow(!c.overflowOn());
-            case "red" -> c.setRedstone(c.redstone() + num(m, "d"));
+            case "red" -> c.setRedstone(RedstoneControl.STANDARD.step(c.redstone(), num(m, "d")));
             case "cmp" -> c.setCmpMode(c.cmpMode() + 1);
             case "wr" -> c.setWireless(c.wireless() + num(m, "d"));
             case "load" -> { // switching on needs a buffer that can pay a second of it (audit L20); off always works
@@ -480,7 +481,7 @@ public final class RiftUi {
         if (!List.of("red", "cmp", "low", "snd", "rso", "off", "src", "fb", "reset").contains(a)) return false;
         if (!edit(d, p)) return true;
         switch (a) {
-            case "red" -> d.setRedstone(d.redstone() + num(m, "d"));
+            case "red" -> d.setRedstone(RedstoneControl.STANDARD.step(d.redstone(), num(m, "d")));
             case "cmp" -> d.setCmpMode(d.cmpMode() + 1);
             case "low" -> d.setLowPct(num(m, "v"));
             case "snd" -> d.setSound(!d.sound());

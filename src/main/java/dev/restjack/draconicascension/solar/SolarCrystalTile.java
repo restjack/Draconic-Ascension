@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.solar;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import codechicken.lib.data.MCDataInput;
 import com.brandon3055.brandonscore.api.TechLevel;
@@ -211,8 +212,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
         BlockPos up = worldPosition.above();
         int w = level.isRainingAt(up) ? (level.isThundering() ? SolarLogic.THUNDER : SolarLogic.RAIN) : SolarLogic.CLEAR;
         boolean powered = level.hasNeighborSignal(worldPosition);
-        int rs = redstone.get();
-        boolean off = rs == SolarLogic.RS_HIGH ? !powered : rs == SolarLogic.RS_LOW && powered;
+        boolean off = !RedstoneControl.STANDARD.runs(redstone.get(), powered);
         SolarLogic.Result r = SolarLogic.frac(u, getTier(), SolarLogic.sun(level.getOverworldClockTime()), d, seesSky, w, off);
         output.set(SolarLogic.output(u, getTier(), r.frac()));
         status.set((byte) r.status());
@@ -334,7 +334,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
             return;
         }
         switch (id) {
-            case PKT_REDSTONE -> redstone.set((byte) Math.floorMod(data.readByte(), 3));
+            case PKT_REDSTONE -> redstone.set((byte) RedstoneControl.STANDARD.load(data.readByte()));
             case PKT_FACE -> {
                 int f = SolarLogic.clamp(data.readByte(), 0, 5);
                 faces.set((byte) (faces.get() ^ (1 << f)));
@@ -386,7 +386,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     }
 
     public void readItemSettings(CompoundTag t) {
-        redstone.set((byte) Math.floorMod(t.getByteOr("red", (byte) redstone.get()), 3));
+        redstone.set((byte) RedstoneControl.STANDARD.load(t.getByteOr("red", (byte) redstone.get())));
         faces.set((byte) (t.getByteOr("faces", (byte) faces.get()) & 0x3F));
         beams.set(t.getBooleanOr("beams", beams.get()));
     }

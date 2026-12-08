@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -113,7 +115,7 @@ final class MagnetView extends GadgetView {
         place(toggle(root, () -> "xp", () -> flip("xpon"), () -> b("xpon"), toggleTip("xpon", () -> b("xpon"))), root, 60, 53, 16, 16);
         // claims and wards: set by the server config, shown in the status box's settings line (no switch since 1.8.0)
         place(toggle(root, () -> "area", () -> flip("area"), () -> b("area"), toggleTip("area", () -> b("area"))), root, 78, 53, 16, 16);
-        place(cycleButton(root, () -> "field_crystal/red_" + red(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, 96, 53, 16, 16);
+        place(cycleButton(root, () -> redMode().sprite(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, 96, 53, 16, 16);
         for (int m = 0; m < 3; m++) {
             int mode = m;
             place(toggle(root, () -> MODE_ICON[mode], () -> setMode(mode), () -> i("fmode") == mode, () -> modeTip(mode)), root, 122 + m * 18, 53, 16, 16);
@@ -202,7 +204,11 @@ final class MagnetView extends GadgetView {
     // ------------------------------------------------------------------ state helpers
 
     private int red() {
-        return Math.floorMod(i("red"), 3);
+        return RedstoneControl.STANDARD.load(i("red"));
+    }
+
+    private RedstoneControl.Mode redMode() {
+        return RedstoneControl.STANDARD.mode(red());
     }
 
     private boolean pushOn(int f) {
@@ -261,7 +267,7 @@ final class MagnetView extends GadgetView {
                 .append(tk.translate("summary.items").withStyle(good(b("items")))).append("  ")
                 .append(tk.translate("summary.xp").withStyle(good(b("xpon")))).append("  ")
                 .append(tk.translate(b("claimsok") ? "summary.claims" : "summary.claims_off").withStyle(good(b("claimsok")))).append("  ")
-                .append(tk.translate("summary.rs", tk.translate("summary.rs." + red()).withStyle(value()))).append("  ")
+                .append(Component.translatable(RedstoneControl.LINE, RedstoneButton.word(redMode()).withStyle(value()))).append("  ")
                 .append(tk.translate("summary.filter", tk.translate("summary.filter." + i("fmode")).withStyle(value())));
         return c;
     }
@@ -279,8 +285,7 @@ final class MagnetView extends GadgetView {
     }
 
     private List<Component> redTip() {
-        return withHints(List.of(tk.translate("toggle.red"), tk.translate("toggle.red." + red()).withStyle(ChatFormatting.GOLD)),
-                KeyHints.cycle());
+        return RedstoneButton.tooltip(redMode());
     }
 
     private List<Component> modeTip(int mode) {
@@ -438,9 +443,9 @@ final class MagnetView extends GadgetView {
 
     private void cycleRed(int step) {
         if (!editable()) return;
-        int v = Math.floorMod(red() + step, 3);
+        int v = RedstoneControl.STANDARD.step(red(), step);
         s.addProperty("red", v);
-        say("red_" + v);
+        say(RedstoneButton.said(redMode()));
         JsonObject m = new JsonObject();
         m.addProperty("d", step);
         send("red", m);

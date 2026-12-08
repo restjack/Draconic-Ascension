@@ -52,7 +52,7 @@ The capacitor is not drained. Low power only slows the craft down; it never canc
 
 - **Recipe lock**: click the slot holding the item you want, or use JEI's +. Right-click clears.
 - **Batch**: craft this many, then stop.
-- **Redstone**: ignore, run while powered, while not powered, or one craft per pulse.
+- **Redstone**: Always on, With signal, Without signal, Always off, or Pulse (one craft per pulse).
 
 ## Live view
 

@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -97,7 +99,7 @@ final class CompactCoreView extends GadgetView {
             place(iconButton(root, all[v], () -> setAll(mode), () -> List.of(tk.translate("all." + mode),
                     tk.translate("all.info").withStyle(ChatFormatting.GRAY))), root, NET_X + v * 18, 72, 16, 16);
         }
-        place(cycleButton(root, () -> "field_crystal/red_" + red(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, NET_X + 54, 72, 16, 16);
+        place(cycleButton(root, () -> redMode().sprite(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, NET_X + 54, 72, 16, 16);
 
         // Channel storage: this core becomes a Rift channel's battery (it replaced the Rift Cell)
         place(toggle(root, () -> "power", this::flipStore, () -> b("store"), this::storeTip), root, 24, 92, 16, 16);
@@ -116,7 +118,11 @@ final class CompactCoreView extends GadgetView {
     }
 
     private int red() {
-        return Math.floorMod(i("red"), 3);
+        return RedstoneControl.STANDARD.load(i("red"));
+    }
+
+    private RedstoneControl.Mode redMode() {
+        return RedstoneControl.STANDARD.mode(red());
     }
 
     private Component face(int face) {
@@ -140,8 +146,7 @@ final class CompactCoreView extends GadgetView {
     }
 
     private List<Component> redTip() {
-        return withHints(List.of(tk.translate("toggle.red"), tk.translate("toggle.red." + red()).withStyle(ChatFormatting.GOLD),
-                tk.translate("toggle.red.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
+        return RedstoneButton.tooltip(redMode(), tk.translate("toggle.red.info"));
     }
 
     private Component timeLine() {
@@ -183,7 +188,7 @@ final class CompactCoreView extends GadgetView {
     private Component settingsLine() {
         return Component.empty()
                 .append(tk.translate("summary.faces", count(0), count(1), count(2)).withStyle(value())).append("  ")
-                .append(tk.translate("summary.rs", tk.translate("summary.rs." + red()).withStyle(value())))
+                .append(Component.translatable(RedstoneControl.LINE, RedstoneButton.word(redMode()).withStyle(value())))
                 .append(b("store") && !str("chan").isEmpty() ? Component.literal("  ").append(tk.translate("summary.store", chanName()).withStyle(value())) : Component.empty());
     }
 
@@ -290,9 +295,9 @@ final class CompactCoreView extends GadgetView {
 
     private void cycleRed(int step) {
         if (!editable()) return;
-        int v = Math.floorMod(red() + step, 3);
+        int v = RedstoneControl.STANDARD.step(red(), step);
         s.addProperty("red", v);
-        say("red_" + v);
+        say(RedstoneButton.said(redMode()));
         JsonObject m = new JsonObject();
         m.addProperty("d", step);
         send("red", m);

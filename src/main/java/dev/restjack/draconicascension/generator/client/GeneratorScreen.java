@@ -1,5 +1,8 @@
 package dev.restjack.draconicascension.generator.client;
 
+import com.brandon3055.brandonscore.lib.IRSSwitchable;
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -51,7 +54,6 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
     private static final int W = 236, H = 206;
     private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE;
     private static final String[] MODE_SHORT = {"E+", "E", "N", "P", "P+"};
-    private static final String[] RS_KEYS = {"always", "high", "low", "never"};
 
     private CompactGeneratorTile tile;
     private Supplier<Component> flash;
@@ -67,6 +69,18 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
 
     private void show(Component c) {
         show(() -> c);
+    }
+
+    /** Redstone control (#98): Brandon's Core's RSMode index is the shared code (0 always on ... 3 always off). */
+    private RedstoneControl.Mode rsMode() {
+        return RedstoneControl.STANDARD.mode(tile.getRSMode().index);
+    }
+
+    /** Sets the mode the way Brandon's Core's own switch did (synced to the server), and says it. */
+    private void cycleRs(int step) {
+        int next = RedstoneControl.STANDARD.step(tile.getRSMode().index, step);
+        tile.setRSMode(IRSSwitchable.RSMode.values()[next]);
+        show(RedstoneButton.said(RedstoneControl.STANDARD.mode(next)));
     }
 
     private void show(Supplier<Component> c) {
@@ -99,16 +113,10 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         corner.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::show));
         corner.addButton(e -> ScreenKit.infoButton(TOOLKIT, e, info, this::show));
         corner.addButton(e -> {
-            GuiButton b = TOOLKIT.createRSSwitch(e, tile);
-            b.setTooltip(() -> {
-                List<Component> rt = new ArrayList<>(List.of(TOOLKIT.translate("redstone"), TOOLKIT.translate("redstone." + RS_KEYS[tile.getRSMode().index]).withStyle(ChatFormatting.GOLD),
-                        TOOLKIT.translate("redstone.info").withStyle(ChatFormatting.GRAY)));
-                rt.addAll(ScreenKit.hints(KeyHints.cycle()));
-                return rt;
-            });
-            // the switch changes the mode itself; the line shows the mode once it has changed
-            b.onClick(() -> show(() -> TOOLKIT.translate("redstone").append(": ")
-                    .append(TOOLKIT.translate("redstone." + RS_KEYS[tile.getRSMode().index]).withStyle(ChatFormatting.GOLD))));
+            // Redstone control (#98): the shared button; Brandon's Core's RSMode index is the shared code
+            GuiButton b = RedstoneButton.create(TOOLKIT, e, this::rsMode, () -> cycleRs(1), () -> cycleRs(-1),
+                    () -> RedstoneButton.tooltip(rsMode(), TOOLKIT.translate("redstone.info")));
+            Constraints.size(b, 12, 12);
             return b;
         });
 

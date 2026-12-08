@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.fusion;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -51,8 +53,6 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
     private static final String LANG = "gui.draconicevolution.fusion_conductor.";
     public static final int GUI_WIDTH = 320;
     public static final int GUI_HEIGHT = 216;
-    private static final Item[] RS_ICONS = {Items.GUNPOWDER, Items.REDSTONE_TORCH, Items.LEVER, Items.STONE_BUTTON};
-    private static final String[] RS_KEYS = {"ignore", "high", "low", "pulse"};
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
@@ -150,7 +150,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 DEToggles.toggle(root, new ItemStack(Items.REDSTONE_TORCH), () -> flash.set(tile, TileFusionConductor.SET_AUTO, !tile.autoCraft.get(), "auto_craft"), tile.autoCraft::get, "gui.draconicevolution.fusion_conductor.auto_craft"),
                 DEToggles.toggle(root, new ItemStack(Items.HOPPER), () -> flash.set(tile, TileFusionConductor.SET_PUSH, !tile.pushOutput.get(), "push_output"), tile.pushOutput::get, "gui.draconicevolution.fusion_conductor.push_output"),
                 DEToggles.toggle(root, new ItemStack(Items.LIGHTNING_ROD), () -> flash.set(tile, TileFusionConductor.SET_POWER, !tile.powerInjectors.get(), "power_injectors"), tile.powerInjectors::get, "gui.draconicevolution.fusion_conductor.power_injectors"),
-                redstoneButton(root, gui, tile, flash),
+                redstoneButton(root, tile, flash),
                 injectorButton(root, tile, flash),
                 DEToggles.toggle(root, new ItemStack(Items.ENDER_EYE), () -> {
                     TileFusionCraftingCore c = tile.getCore();
@@ -240,9 +240,6 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         tile.sendPacketToServer(out -> out.writeByte(which).writeByte(value), 4);
     }
 
-    private static int mode(TileFusionConductor tile) {
-        return Math.floorMod(tile.redstoneMode.get(), 4);
-    }
 
     private static boolean allSingle(TileFusionConductor tile) {
         TileFusionCraftingCore core = tile.getCore();
@@ -300,9 +297,9 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         return TOOLKIT.translate("summary." + key).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED);
     }
 
-    /** "RS: Ignore  Inj: 64" */
+    /** "Redstone: Always on  Inj: 64" */
     private static Component summaryModes(TileFusionConductor tile) {
-        return TOOLKIT.translate("summary.rs", TOOLKIT.translate("summary.rs." + RS_KEYS[mode(tile)])).append("  ")
+        return RedstoneButton.line(tile.rsMode()).append("  ")
                 .append(TOOLKIT.translate("summary.inj", allSingle(tile) ? "1" : "64"));
     }
 
@@ -326,27 +323,18 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         }
     }
 
-    private static GuiButton redstoneButton(GuiElement<?> parent, ModularGui gui, TileFusionConductor tile, Flash flash) {
-        GuiButton b = TOOLKIT.createFlat3DButton(parent, null)
-                .setTooltip(() -> {
-                    List<Component> t = new ArrayList<>(List.of(TOOLKIT.translate("redstone"),
-                            TOOLKIT.translate("redstone." + RS_KEYS[mode(tile)]).withStyle(ChatFormatting.GOLD)));
-                    t.addAll(ScreenKit.hints(KeyHints.cycle()));
-                    return t;
-                })
-                .onPress(() -> cycleRs(tile, flash, 1), GuiButton.LEFT_CLICK)
-                .onPress(() -> cycleRs(tile, flash, 3), GuiButton.RIGHT_CLICK);
+    /** Redstone control (#98): the shared button, modes and words; Pulse = one craft per pulse. */
+    private static GuiButton redstoneButton(GuiElement<?> parent, TileFusionConductor tile, Flash flash) {
+        GuiButton b = RedstoneButton.create(TOOLKIT, parent, tile::rsMode, () -> cycleRs(tile, flash, 1), () -> cycleRs(tile, flash, -1),
+                () -> RedstoneButton.tooltip(tile.rsMode()));
         Constraints.size(b, 16, 16);
-        GuiItemStack icon = new GuiItemStack(b, new ItemStack(RS_ICONS[0])).enableStackToolTip(false);
-        Constraints.bind(icon, b, 1);
-        gui.onTick(() -> icon.setStack(new ItemStack(RS_ICONS[mode(tile)])));
         return b;
     }
 
     private static void cycleRs(TileFusionConductor tile, Flash flash, int step) {
-        int next = (mode(tile) + step) % 4;
+        int next = RedstoneControl.CONDUCTOR.step(tile.redstoneMode.get(), step);
         set(tile, TileFusionConductor.SET_RS, next);
-        flash.show(TOOLKIT.translate("redstone").append(": ").append(TOOLKIT.translate("redstone." + RS_KEYS[next]).withStyle(ChatFormatting.GOLD)));
+        flash.show(RedstoneButton.said(RedstoneControl.CONDUCTOR.mode(next)));
     }
 
     private static GuiButton injectorButton(GuiElement<?> parent, TileFusionConductor tile, Flash flash) {

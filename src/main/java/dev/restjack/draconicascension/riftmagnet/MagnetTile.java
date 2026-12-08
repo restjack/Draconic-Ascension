@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftmagnet;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import com.brandon3055.brandonscore.lib.IInteractTile;
@@ -82,6 +83,11 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
     private final int[] radius = new int[3], offset = new int[3];
     private boolean enabled = true, pullItems = true, pullXp = true, showArea;
     private int filterMode = MagnetLogic.FILTER_OFF, redstone = MagnetLogic.RS_IGNORE;
+
+    /** The saved redstone control int (#98, {@code RedstoneControl.STANDARD}). */
+    public int redstone() {
+        return redstone;
+    }
     private final List<String> filter = new ArrayList<>();
     private final boolean[] push = new boolean[6];
     private UUID channel;
@@ -527,7 +533,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
             case "items" -> pullItems = !pullItems;
             case "xpon" -> pullXp = !pullXp;
             case "area" -> showArea = !showArea;
-            case "red" -> redstone = Math.floorMod(redstone + (msg.get("d").getAsInt() < 0 ? -1 : 1), 3);
+            case "red" -> redstone = RedstoneControl.STANDARD.step(redstone, msg.get("d").getAsInt() < 0 ? -1 : 1);
             case "fmode" -> filterMode = MagnetLogic.clamp(msg.get("v").getAsInt(), 0, 2);
             case "fadd" -> {
                 String e = MagnetLogic.normalize(msg.get("v").getAsString());
@@ -674,7 +680,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         pullXp = t.getBooleanOr("xpon", pullXp);
         // "claims" (the per-magnet switch before 1.8.0) may still be in old saves and items: ignored (M2)
         showArea = t.getBooleanOr("area", showArea);
-        redstone = MagnetLogic.clamp(t.getIntOr("red", redstone), 0, 2);
+        redstone = RedstoneControl.STANDARD.load(t.getIntOr("red", redstone));
         filterMode = MagnetLogic.clamp(t.getIntOr("fmode", filterMode), 0, 2);
         t.getList("filter").ifPresent(list -> {
             filter.clear();

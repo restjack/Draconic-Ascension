@@ -24,7 +24,8 @@ public final class SolarLogic {
     /** Why it makes what it makes (screen status line, HUD). */
     public static final int RUN = 0, NIGHT = 1, IDLE = 2, NO_SKY = 3, WRONG_DIM = 4, REDSTONE = 5, DARK = 6;
     public static final String[] STATUS_KEYS = {"run", "night", "idle", "no_sky", "wrong_dim", "redstone", "dark"};
-    public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2;
+    /** Saved redstone ints (#98: {@code RedstoneControl.STANDARD}; Always off is the new 3). */
+    public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_ALWAYS_OFF = 3;
 
     public record Tuning(long[] peak, double[] nightFloor, double[] darkFactor, double rain, double thunder, int bufferSeconds, int[] capMult) {
         public static final Tuning DEFAULT = new Tuning(new long[]{64, 512, 4096, 16384}, new double[]{0, 0, 0.25, 0.5},
