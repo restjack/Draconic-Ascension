@@ -122,6 +122,20 @@ public final class SolarLogic {
         return sum;
     }
 
+    /**
+     * "Lasts N nights" (#112, was "Night reserve"): the full buffer over a night's draw, where the draw is what the
+     * crystal sends now, or a quarter of noon output while it sends nothing.
+     */
+    public static double nightsLasting(long capacity, long output, long peak) {
+        long draw = Math.max(1, output > 0 ? output : peak / 4);
+        return capacity / ((double) draw * DAY);
+    }
+
+    /** {@link #nightsLasting} with one decimal: "0.4". */
+    public static String nightsText(double nights) {
+        return String.format(java.util.Locale.ROOT, "%.1f", nights);
+    }
+
     public static int comparator(long stored, long max) {
         if (stored <= 0 || max <= 0) return 0;
         return 1 + (int) Math.min(14, stored * 14 / max);

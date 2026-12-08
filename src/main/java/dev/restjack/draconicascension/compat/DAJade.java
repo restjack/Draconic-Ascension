@@ -40,6 +40,7 @@ public class DAJade implements IWailaPlugin {
         DAJadePedestal.register(registration); // Advanced Dislocator Pedestal
         DAJadeSummoning.register(registration); // Chaos Summoning Crystal (job 16)
         DAJadeVault.register(registration); // Rift Vault (job 19)
+        DAJadeSolar.register(registration); // Solar Crystal (#112)
     }
 
     @Override
@@ -53,6 +54,7 @@ public class DAJade implements IWailaPlugin {
         DAJadePedestal.registerClient(registration);
         DAJadeSummoning.registerClient(registration);
         DAJadeVault.registerClient(registration);
+        DAJadeSolar.registerClient(registration); // Solar Crystal (#112)
         DAJadeLight.registerClient(registration); // crystal light shape (issue #67)
         DAJadeTrophy.registerClient(registration); // Trophy Pedestal item and owner (#127)
     }
