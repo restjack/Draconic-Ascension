@@ -8,14 +8,10 @@ import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
 import com.brandon3055.brandonscore.api.TimeKeeper;
-import com.brandon3055.brandonscore.client.render.ExtractedModel;
-import com.brandon3055.draconicevolution.DraconicEvolution;
-import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
-import com.brandon3055.draconicevolution.client.DEShaders;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
+import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.RenderLod;
 import dev.restjack.draconicascension.compactcore.CompactCoreLogic;
@@ -36,21 +32,23 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
- * Compact Energy Core "mini core" (owner 2026-11-28, on top of mockup C2): above the slab (baked model) a small Draconic
- * Energy Core, drawn with Draconic's own core model and swirl shader, sized by the fill (dim and small when empty),
- * circled by no ring (Drake, #116), one (Wyvern), two (Draconic) or three (Chaotic) like stabilizer rings. Chaotic uses Draconic's tier 8
- * colours (orange), the others the default cyan / purple. The fill comes from the synced tile energy.
+ * Compact Energy Core "mini core" (owner 2026-11-28, on top of mockup C2): above the slab (baked model) a small energy
+ * core, sized by the fill (dim and small when empty), circled by no ring (Drake, #116), one (Wyvern), two (Draconic)
+ * or three (Chaotic) like stabilizer rings. Chaotic is orange, the others cyan. The fill comes from the synced tile energy.
  * <p>
- * The two emissions (inner sphere, then the swirl shell around it) are intended: that is Draconic's core look. Since job
- * 21 (R1) both are built once and placed through the pose; the sphere takes its fill colour and pulse as a tint, the
- * shell its shader colours as before. The shell is left out past {@link RenderLod#CORE_SHELL} blocks.
+ * DA's own art since the #70 leftovers (tools/make_de_leftover_art.py): a plain sphere mesh with a pale plasma texture,
+ * and a see-through swirl shell around it, both tinted here. It used to be Draconic's core model, textures and swirl
+ * shader. The two layers (inner sphere, then the shell) keep Draconic's core idea. Since job 21 (R1) both are built
+ * once and placed through the pose, each taking its colour as a tint. The shell is left out past
+ * {@link RenderLod#CORE_SHELL} blocks.
  */
 public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRenderer.State> {
     private static final float ORB_Y = 0.66F;
-    private static final RenderType INNER = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/block/energy_core/energy_core_base.png"));
-    // the shader's colour uniforms are shared with Draconic's own cores; we set the same default / tier 8 colours they use
-    private static final RenderType OUTER = DEShaders.energyCoreShader.renderType("da_compact_core",
-            Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/block/energy_core/energy_core_overlay.png"), VertexFormat.Mode.QUADS);
+    private static final RenderType INNER = RenderTypes.entitySolid(id("textures/block/compact_core_inner.png"));
+    private static final RenderType OUTER = RenderTypes.entityTranslucentEmissive(id("textures/block/compact_core_shell.png"));
+    /** Shell tint (ARGB): pale cyan, or warm orange for Chaotic. */
+    private static final int SHELL = 0xFF8AE6FF, SHELL_CHAOTIC = 0xFFFFB866;
+    private static final int FULL_BRIGHT = 0xF000F0;
     private static CCModel model;
     private CachedGeo innerGeo, shellGeo;
 
@@ -58,20 +56,24 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
 
     private static CCModel model() {
         if (model == null) {
-            model = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "models/block/energy_core/energy_core_model.obj"))
+            model = CCModel.combine(new OBJParser(id("models/block/compact_core_sphere.obj"))
                     .quads().ignoreMtl().parse().values());
             model.computeNormals();
         }
         return model;
     }
 
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(DraconicAscension.MODID, path);
+    }
+
     public static class State extends BlockEntityRenderState {
         int tier;
         float fill, time, radius;
         Matrix4f innerMat, shellMat;
-        int innerColour, innerLight;
-        /** null past the shell's LOD distance */
-        ExtractedModel shell;
+        int innerColour, innerLight, shellColour;
+        /** false past the shell's LOD distance */
+        boolean shell;
     }
 
     @Override
@@ -93,7 +95,7 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
     }
 
     /**
-     * Draconic's energy core (inner sphere + swirl shell) at the orb's place, like RenderTileEnergyCore at a tiny scale.
+     * The mini core (inner sphere + swirl shell) at the orb's place, like Draconic's energy core at a tiny scale.
      * The geometry is the cached sphere; this works out where it goes and how it is lit this frame.
      */
     private void extractCore(State s, boolean shell) {
@@ -113,27 +115,20 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         core.rotate(rotation * MathHelper.torad, new Vector3(0F, 1F, 0.5F).normalize());
         s.innerMat = core.toMatrix4f();
         if (innerGeo == null) innerGeo = capture(INNER, 0xFFFFFFFF);
-        s.shell = null;
+        s.shell = shell;
         if (!shell) return;
-        // swirl shell (Draconic's core shader)
-        DEShaders.energyCoreActivation.glUniform1f(1);
-        float[] frame = unpack(chaotic ? TileEnergyCore.DEFAULT_FRAME_COLOUR_T8 : TileEnergyCore.DEFAULT_FRAME_COLOUR);
-        float[] tri = unpack(chaotic ? TileEnergyCore.DEFAULT_TRIANGLE_COLOUR_T8 : TileEnergyCore.DEFAULT_TRIANGLE_COLOUR);
-        float[] fx = unpack(chaotic ? TileEnergyCore.DEFAULT_EFFECT_COLOUR_T8 : TileEnergyCore.DEFAULT_EFFECT_COLOUR);
-        DEShaders.energyCoreFrameColour.glUniform3f(frame[0], frame[1], frame[2]);
-        DEShaders.energyCoreRotTriColour.glUniform3f(tri[0], tri[1], tri[2]);
-        DEShaders.energyCoreEffectColour.glUniform3f(fx[0], fx[1], fx[2]);
+        // swirl shell: DA's see-through swirl texture in the tier's shell colour, turning the other way
+        s.shellColour = chaotic ? SHELL_CHAOTIC : SHELL;
         Matrix4 mat = new Matrix4(new PoseStack());
         mat.translate(0.5, y, 0.5);
         double r = s.radius * 1.08;
         mat.scale(-r, -r, -r);
         mat.rotate(rotation * 0.5F * MathHelper.torad, new Vector3(0F, -1F, -0.5F).normalize());
         s.shellMat = mat.toMatrix4f();
-        if (shellGeo == null) shellGeo = capture(OUTER, -1);
-        s.shell = shellGeo.frame(); // snapshots the colours and time set above
+        if (shellGeo == null) shellGeo = capture(OUTER, 0xFFFFFFFF);
     }
 
-    /** The core model once, in its own space, as the old per-frame code emitted it (colour and light replaced for INNER). */
+    /** The sphere once, in its own space (colour and light are replaced at submit time). */
     private static CachedGeo capture(RenderType type, int baseColour) {
         return CachedGeo.capture(buffers -> {
             CCRenderState ccrs = CCRenderState.instance();
@@ -158,7 +153,12 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
             innerGeo.submitTinted(pose, collector, s.innerColour, s.innerLight);
             pose.popPose();
         }
-        CachedGeo.submit(pose, collector, s.shell, s.shellMat);
+        if (shellGeo != null && s.shell && s.shellMat != null) {
+            pose.pushPose();
+            pose.mulPose(s.shellMat);
+            shellGeo.submitTinted(pose, collector, s.shellColour, FULL_BRIGHT);
+            pose.popPose();
+        }
         int look = s.tier, lite = LookGeo.LITE[look]; // the core's tier is the look index (0 Drake .. 3 Chaotic)
         float r = s.radius, t = s.time;
         pose.pushPose();

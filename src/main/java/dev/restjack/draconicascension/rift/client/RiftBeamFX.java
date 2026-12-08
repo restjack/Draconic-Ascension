@@ -5,6 +5,7 @@ import codechicken.lib.vec.Vector3;
 import com.brandon3055.draconicevolution.client.render.effect.CrystalFXBase;
 import com.brandon3055.draconicevolution.client.render.effect.CrystalFXRenderer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.client.RenderLod;
 import dev.restjack.draconicascension.rift.RiftCrystalTile;
 import net.minecraft.client.Camera;
@@ -24,8 +25,9 @@ import java.util.Map;
 
 /**
  * Rift beams drawn exactly like Draconic's crystal-to-crystal energy beam: the same four crossed quads with the scrolling
- * beam texture and the glowing end cap, handed to DE's own {@link CrystalFXRenderer} (its shader and additive blend, which
- * Iris / Sodium / Embeddium already handle). The texture is DE's white "highlight" beam, tinted with the channel colour.
+ * beam texture and the glowing end cap, handed to DE's own {@link CrystalFXRenderer} (its effect shader and additive blend, which
+ * Iris / Sodium / Embeddium already handle). The texture is DA's own white beam ({@code rift_beam.png}, #70, drawn by
+ * tools/make_de_leftover_art.py; it used to be DE's "highlight" beam), tinted with the channel colour.
  * Width and brightness ease towards the flow level like DE's; a beam that stops being fed fades out within 4 ticks.
  */
 public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
@@ -37,9 +39,12 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
         super(level, tile);
     }
 
+    /** DA's beam: the beam across u 0.5..1 scrolling along v, the end glow in the corner u, v 0..0.53 (see the tool). */
+    static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/rift_beam.png");
+
     @Override
     public Identifier texture() {
-        return CrystalFXRenderer.HIGHLIGHT;
+        return TEXTURE;
     }
 
     /** Set where it runs and how it looks; {@code power} 0..1 (the beam eases towards it). */
@@ -95,7 +100,7 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
         buf.addVertex((float) p3.x, (float) p3.y, (float) p3.z).setColor(r, g, b, 1F).setUv(1.0F, anim).setUv2(240, 240);
     }
 
-    /** DE's glowing end of a beam: a camera-facing quad of the texture's corner. */
+    /** The glowing end of a beam: a camera-facing quad of the texture's corner. */
     private void cap(VertexConsumer buf, Camera camera, Vector3 at, float scale, float r, float g, float b) {
         Vector3f[] v = getRenderVectors(camera, (float) at.x, (float) at.y, (float) at.z, scale);
         float max = 0.53F;
