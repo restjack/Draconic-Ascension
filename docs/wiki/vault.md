@@ -65,7 +65,7 @@ at the vault.
 
 Drake: crafted (Draconium Ingots, Tinted Glass, 2 Draconium Cores, a Drake Rift Crystal, an Eye of Ender). Wyvern to
 Chaotic: fusion, keeping pairs and charge. Channels with items but no vault show in the list so they can be emptied.
-Ops: `/rift vault tablets <player>`, `/rift vault tablet restore <player> <id>` (a lost tablet's pairs onto a new one).
+Ops: `/rift vault tablet list <player>`, `/rift vault tablet restore <player> <id>` (a lost tablet's pairs onto a new one).
 
 ## Vault Terminal
 
