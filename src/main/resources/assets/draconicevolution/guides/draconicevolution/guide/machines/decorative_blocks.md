@@ -128,6 +128,12 @@ Thick graphite posts with a glowing band and a crystal on top, joined by solid p
 
 ## Trophy Pedestal
 
-Shows one item floating over its top. Use it with an item to put one in, use it with an empty hand to take it back. Breaking the pedestal drops the item. A comparator reads 15 while it holds something.
+Shows one item floating over its top. It comes in four colour versions (Drake, Wyvern, Draconic, Chaotic); they look different but work the same, and one does not upgrade into the next.
+
+- **Right-click** with an item to put it on, with an empty hand to take it back.
+- **Sneak + right-click** with an empty hand to turn spinning on or off. When off, the item stands still.
+- **Owner:** the player who places it. Only the owner, their team or an operator can put, take or turn spinning on or off; anyone can look. A pedestal placed before owners came in belongs to the first player who puts or takes an item.
+
+Breaking the pedestal drops the item. A comparator reads 15 while it holds something.
 
 <Recipe id="draconicascension:deco/draconic_trophy_pedestal" fallbackText="This recipe is switched off on this server." />

@@ -150,6 +150,8 @@ public final class Deco {
                         Component.literal(LightShapes.label(shape) + ": ").append(Component.translatable(LightShapes.nameKey(shape)))).withStyle(ChatFormatting.AQUA));
                 out.accept(Component.translatable("tooltip.draconicascension.deco.shape_hint").withStyle(ChatFormatting.DARK_GRAY));
             }
+            if (getBlock() instanceof TrophyPedestalBlock) // #127: key hints last
+                TrophyPedestalBlock.USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(out);
         }
 
         /** Crystal lights: sneak + use (in the air or on a block) opens the shape picker instead of placing. */

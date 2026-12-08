@@ -4,6 +4,8 @@ import dev.restjack.draconicascension.team.TeamAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import java.util.UUID;
 
@@ -11,7 +13,8 @@ import java.util.UUID;
  * Audit L4: the owner of a machine whose settings others should not change (Compact Generator, Mob Grinder). Set by
  * the player who places it and saved with the block (not on its item). A machine with no owner (placed by another
  * machine, or from before 1.8.0) is claimed by the first player who changes a setting, like the Rift Magnet. Edits use
- * the shared rule {@link TeamAccess#mayEdit}: the owner, their team or an op (issue #14).
+ * the shared rule {@link TeamAccess#mayEdit}: the owner, their team or an op (issue #14). The Trophy Pedestal uses it
+ * too (#127), claimed by the first player who puts or takes an item; it saves through {@link ValueOutput}.
  */
 public final class MachineOwner {
     private UUID owner;
@@ -52,14 +55,28 @@ public final class MachineOwner {
         if (!name.isEmpty()) tag.putString("owner_name", name);
     }
 
+    /** The same keys as {@link #save(CompoundTag)}, for a block entity that saves through {@link ValueOutput} (#127). */
+    public void save(ValueOutput out) {
+        if (owner != null) out.putString("owner", owner.toString());
+        if (!name.isEmpty()) out.putString("owner_name", name);
+    }
+
     public void load(CompoundTag tag) {
-        String o = tag.getStringOr("owner", "");
+        load(tag.getStringOr("owner", ""), tag.getStringOr("owner_name", ""));
+    }
+
+    /** No owner saved (an old save, or placed by a machine): stays unowned until someone claims it. */
+    public void load(ValueInput in) {
+        load(in.getStringOr("owner", ""), in.getStringOr("owner_name", ""));
+    }
+
+    private void load(String o, String savedName) {
         try {
             owner = o.isEmpty() ? null : UUID.fromString(o);
         } catch (IllegalArgumentException e) {
             DraconicAscension.LOG.warn("Bad machine owner id {}", o);
             owner = null;
         }
-        name = tag.getStringOr("owner_name", "");
+        name = savedName;
     }
 }
