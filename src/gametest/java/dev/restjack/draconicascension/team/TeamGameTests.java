@@ -49,11 +49,12 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 public final class TeamGameTests {
     private TeamGameTests() {}
 
-    /** Every owned DA block with an item of its own (the Compact Core and the Core Monitor get their owner differently). */
+    /** Every owned DA block with an item of its own (the Compact Core gets its owner differently; the Core Monitor joined in #123). */
     static final List<String> OWNED = List.of("drake_ward_crystal", "drake_field_crystal", "drake_solar_crystal", "drake_rift_crystal",
             "rift_meter", "drake_rift_charger", "drake_dislocator_pedestal", "wyvern_celestial_manipulator", "wyvern_mob_grinder",
             "drake_compact_generator", "drake_sensor", "wyvern_rift_magnet", "crystal_catalyst", "fusion_conductor",
-            "drake_trophy_pedestal"); // #127
+            "drake_trophy_pedestal", // #127
+            "core_monitor"); // #123: the placer owns it, like every other block
 
     public static List<DAGameTests.Test> tests() {
         List<DAGameTests.Test> list = new ArrayList<>();
@@ -65,6 +66,7 @@ public final class TeamGameTests {
         list.add(new DAGameTests.Test("team_access_trophy_stranger_break", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> trophyStrangerBreak(h, c))));
         list.add(new DAGameTests.Test("team_access_trophy_team_break", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> trophyTeamBreak(h, c))));
         list.add(new DAGameTests.Test("team_access_trophy_explosion", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> trophyExplosion(h, c))));
+        list.add(new DAGameTests.Test("team_access_core_monitor_relink", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> monitorRelink(h, c))));
         list.add(new DAGameTests.Test("team_access_unowned_is_claimed", DAGameTests.AIR_5x4x5, 40, h -> withCast(h, c -> unownedClaimed(h, c))));
         return list;
     }
@@ -179,6 +181,28 @@ public final class TeamGameTests {
         h.assertTrue(t.mayEdit(c.stranger()), "nobody owns it: the first editor may change it");
         h.assertValueEqual(t.accessOwner(), c.stranger().getUUID(), "the first editor claimed it");
         h.assertFalse(t.mayEdit(c.owner()), "now the claimer's: the earlier owner's party is not its team");
+    }
+
+    /**
+     * #123: a Core Monitor keeps its owner when a teammate (or an op) relinks it to a core; a monitor nobody owns (set
+     * by /setblock, or from before #123) is claimed by the player who links it.
+     */
+    static void monitorRelink(GameTestHelper h, Cast c) {
+        dev.restjack.draconicascension.monitor.TileCoreMonitor m = (dev.restjack.draconicascension.monitor.TileCoreMonitor) placeOwned(h, c, "core_monitor");
+        net.minecraft.core.GlobalPos core = net.minecraft.core.GlobalPos.of(h.getLevel().dimension(), h.absolutePos(new BlockPos(1, 1, 1)));
+        m.linkScreen(core, c.mate());
+        h.assertValueEqual(m.owner.get(), c.owner().getUUID(), "a teammate's relink keeps the owner");
+        h.assertTrue(m.isLinked(), "the teammate linked it");
+        m.linkScreen(core, c.op());
+        h.assertValueEqual(m.owner.get(), c.owner().getUUID(), "an op's relink keeps the owner");
+        h.assertFalse(m.allowsEdit(c.stranger()), "a stranger may not change it");
+
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, dev.restjack.draconicascension.DAContent.CORE_MONITOR.get());
+        dev.restjack.draconicascension.monitor.TileCoreMonitor free = h.getBlockEntity(at, dev.restjack.draconicascension.monitor.TileCoreMonitor.class);
+        h.assertTrue(free.accessOwner() == null, "a /setblock monitor has no owner");
+        free.linkScreen(core, c.stranger());
+        h.assertValueEqual(free.accessOwner(), c.stranger().getUUID(), "nobody owned it: the linker does now");
     }
 
     // ------------------------------------------------------------------ #151 trophy pedestal breaking

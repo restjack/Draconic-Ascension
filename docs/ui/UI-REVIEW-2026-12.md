@@ -41,7 +41,8 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Icons per action, tab icons | #115, #94 | `UiIcons` | one sprite sheet, one on / off style |
 | Sides picker | #87 | `SidesPicker`, `SidesPopup`, `SideControl`, `SideFrame`, `SidesIso` | Vault-style rendered block; new side options match it (done: STYLE-GUIDE section 3, "Sides") |
 | Number input | #88 | `NumberInput`, `NumberBox` | Click 1 / Shift 10 / Ctrl 100 / Ctrl+Shift 1000; item counts 1 / 16 / 64, Ctrl+Shift to max / min; click to type (model: Creative Rift Void Crystal input "2.5M") |
-| Redstone control + redstone output | #98 | `RedstoneControl`, `RedstoneOutput` | Always on / With signal / Without signal / Always off; optional Pulse and block extras; separate output picker |
+| Redstone control + redstone output | #98, #123, #148 | `RedstoneControl`, `RedstoneOutput`, `RedstoneOutputPicker` | Always on / With signal / Without signal / Always off; optional Pulse and block extras; separate output picker (built in #123 on the Core Monitor; #148 moves the other blocks) |
+| Alerts | #123 | `Alerts` (plain Java), `AlertSender` (server) | chat / toast / sound / team, a Test per way, once per turn to bad; Core Monitor first, then #107, #96, #113 |
 | Number format | #99 | `NumberFormat` (plain Java) | up to 3 significant digits, OP/t everywhere |
 | Status box | #101 | `StatusBox`, `StatusState` and `StatusLine` (plain Java) | state only; green working / amber waiting / red stopped; pop-up or fixed line |
 | Locate | #91 | `LocateButton`, `LocateMarks` (world side), `LocateWaypoint` (plain Java) | eye icon, 30 s, click again to stop, chat waypoint; STYLE-GUIDE section 3, "Locate" |
@@ -58,8 +59,8 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Window panel for plain vanilla screens, 320x240 rule | #144 | `Panel` | Brandon's Core screens keep their own background |
 
 Built so far: `FilterList` and `FilterEditor` (#120), `Panel`, `Header` (vanilla screens), `StatusBox` (one or two lines, 2 s click message), `StatusState` and `StatusLine` (#101: green working /
-amber waiting / red stopped on every block screen's state line), `Texts` and `KeyHints` (#104), `SavedSettings` (#106), `RedstoneControl` and `RedstoneButton` (#98; the output
-picker `RedstoneOutput` is still a stub). `BoxPicker`, `BoxArea` and `BoxOutline` (#109; Field Crystal, Rift Charger, Rift Magnet). `XpPanel`, `XpMath` and `XpTanks` (#125; Mob Grinder, Rift Magnet). `ChannelList`, `ChannelMembers`, `ChannelPicker`, `ChannelRows` and `ChannelRoles` (#93; Rift Crystal Link and Channel pages, pick page for the Rift Charger, Compact Core storage and Rift Vault push card); `ChannelJoin` (#85; the joined marker and the "join / leave MyNetwork" words); `AuditLog` (#93, #122; `[auditLog]` in the common config). Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
+amber waiting / red stopped on every block screen's state line), `Texts` and `KeyHints` (#104), `SavedSettings` (#106), `RedstoneControl` and `RedstoneButton` (#98); `RedstoneOutput` and `RedstoneOutputPicker` (#123, Core Monitor; #148
+moves the other blocks); `Alerts` and `AlertSender` (#123, Core Monitor). `BoxPicker`, `BoxArea` and `BoxOutline` (#109; Field Crystal, Rift Charger, Rift Magnet). `XpPanel`, `XpMath` and `XpTanks` (#125; Mob Grinder, Rift Magnet). `ChannelList`, `ChannelMembers`, `ChannelPicker`, `ChannelRows` and `ChannelRoles` (#93; Rift Crystal Link and Channel pages, pick page for the Rift Charger, Compact Core storage and Rift Vault push card); `ChannelJoin` (#85; the joined marker and the "join / leave MyNetwork" words); `AuditLog` (#93, #122; `[auditLog]` in the common config). Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
 moves them.
 
 ## Block decisions

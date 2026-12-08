@@ -27,6 +27,14 @@ following TEMPLATE.md, and delete this file.
   Dislocator to add its points" on its wheel and Portals page. Cables alone light the orb (it stayed grey before). The
   capacitor slot is labelled **Battery**, the Settings page is grouped into Settings and Permissions, and the info
   button has a quick start: power it, add points, open a portal.
+- **Core Monitor (#123):** one tab row: Display, Control, Pylons, Alerts, Redstone, Stats, plus an Info page ("Watch
+  and control an Energy Core", quick start, owner, computers). Locate is the eye next to Core power. Warn and alarm
+  levels, the ETA target and the core's rate limits step 1 / 10 / 100 / 1000 with Click / Shift / Ctrl / Ctrl+Shift
+  (limits in 1k OP/t), or click the number to type it ("2.5M", "Unlimited"); limits are sent at once, no Save button.
+  Each alert way (chat, toast, sound, team) has its own Test button; switching one on no longer sends a test. The
+  player who places a monitor owns it; the owner, their team and ops may change it, and a teammate who relinks it no
+  longer becomes the owner. New monitors show OP (Mine / RF / FE / J are still there); placed ones keep their unit.
+  All the text on the in-world screen ("Full in", "Last seen", "CHARGING", ...) can now be translated.
 
 ## Removed / changed
 
@@ -45,7 +53,7 @@ following TEMPLATE.md, and delete this file.
 | Rift Crystal item slots (charge an item from the channel, battery feeds the channel; Extras page) (#95) | Items still in an old crystal's slots drop on the crystal the first time it ticks after load (or when it is broken before that); nothing is lost. Hoppers and pipes no longer put items into Rift Crystals. | A Rift Charger: four Transfuser-style slots that charge or discharge, and it can run on a Rift channel. |
 | Rift chat alerts (lost its source, output ran dry, member offline, someone joined) and their switches on the Rift Crystal and Rift Meter screens (#95) | No more chat lines. Your on / off choices are dropped on load. `/rift alerts` only says where the alerts went. | A Rift Meter on the channel rings and gives a redstone signal when a member goes offline, the source is lost or the store runs low. Chat from the Meter comes later (#96). |
 | Rift Crystal Energy Core section on the Extras page (Reserve / Emergency limits) (#95) | A Draconic Energy Core or pylon next to a crystal is now filled and drawn freely, like any other block on an In or Out side. Old Reserve / Emergency values load without errors and are dropped; every other setting is kept. | Limit what moves with the crystal's rate limit, priority or redstone control. |
-| Celestial Manipulator comparator reading 15 while a skip runs (#122) | The comparator now has one meaning: how full the buffer is (0 when empty, 15 when full). A running skip shows on the screen, in the status box and in Jade instead. Saved redstone modes keep their meaning; a broken saved mode loads as Off. | Redstone builds that used a comparator reading of 15 to spot a running skip need another signal, for example the fill level or a Rift Meter. |
+| Celestial Manipulator comparator reading 15 while a skip runs (#122) | The comparator now has one meaning: how full the buffer is (0 when empty, 15 when full). A running skip shows on the screen, in the status box and in Jade instead. Saved redstone modes keep their meaning; a broken saved mode loads as Off. | Watch the status box or Jade; there is no redstone signal for a running skip yet. |
 | Rift Charger failover priority (charger screen and the K page) tried lower numbers first (#149) | It now tries **higher numbers first**, like the Rift Crystal. Saved numbers (0 to 9) are kept as they are, so if you set several chargers' priorities, the order they are tried in flips. Primaries still come before Backups, and pads / areas before card Backups. | Check your chargers on the K page and swap the numbers if you want the old order. |
 
 ### For server owners

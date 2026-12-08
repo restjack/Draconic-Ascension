@@ -44,7 +44,16 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             YELLOW = 0xFFFFFF55, WHITE = 0xFFE8E6F0, PURPLE = 0xFF8800FF, LILAC = 0xFFD9B3FF;
     // Depth layers in canvas units (1/180 block) toward the viewer.
     private static final float Z_BEZEL = 0.4F, Z_SCREEN = 0.8F, Z_BOX = 1.2F, Z_FILL = 1.6F, Z_LINE = 2.0F, Z_CORE = 2.4F, Z_TEXT = 4.0F;
-    private static final String[] RANGE_NAMES = {"5 min", "hour", "24 h"}, RANGE_CHIPS = {"5 MIN", "1 H", "24 H"};
+    // #123: every in-world word is a lang key (was hand-written English).
+    private static final String[] RANGE_NAMES = {"screen.draconicascension.core_monitor.world.range.0", "screen.draconicascension.core_monitor.world.range.1",
+            "screen.draconicascension.core_monitor.world.range.2"},
+            RANGE_CHIPS = {"screen.draconicascension.core_monitor.world.chip.0", "screen.draconicascension.core_monitor.world.chip.1",
+                    "screen.draconicascension.core_monitor.world.chip.2"};
+
+    /** A lang line as plain text (the screen draws strings). */
+    private static String tr(String key, Object... args) {
+        return Component.translatable(key, args).getString();
+    }
 
     public RenderTileCoreMonitor(BlockEntityRendererProvider.Context context) {
     }
@@ -87,6 +96,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
     }
 
     private static final int REBUILD_TICKS = 5;
+    private static final String K = "screen.draconicascension.core_monitor.world.";
     private final Map<TileCoreMonitor, Cached> cache = new WeakHashMap<>();
 
     @Override
@@ -184,6 +194,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         final int m;
         float x0, y0, x1, y1; // content box
         String unit, word, title, eta = "", targetEta = "";
+        CoreMonitorLogic.Word state = CoreMonitorLogic.Word.ACTIVE;
         long stored, cap, in, out, net;
         double pct;
         boolean live;
@@ -305,9 +316,9 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             x1 = W - pad - 2 - px;
             y1 = H - pad - 2 - py;
 
-            if (!DEConfig.extra("coreMonitor")) { message(new String[]{"Core Monitor", "disabled by", "server config"}, new int[]{CYAN, GRAY, GRAY}); return; }
+            if (!DEConfig.extra("coreMonitor")) { message(new String[]{tr(K + "off.1"), tr(K + "off.2"), tr(K + "off.3")}, new int[]{CYAN, GRAY, GRAY}); return; }
             if (!t.isLinked()) {
-                message(new String[]{"NOT LINKED", "Shift-click core", "with Crystal Binder,", "then this screen"}, new int[]{RED, GRAY, GRAY, GRAY});
+                message(new String[]{tr(K + "unlinked.1"), tr(K + "unlinked.2"), tr(K + "unlinked.3"), tr(K + "unlinked.4")}, new int[]{RED, GRAY, GRAY, GRAY});
                 return;
             }
             if (m >= 3 && show(TileCoreMonitor.SHOW_RENDER)) renderBoard();
@@ -339,23 +350,23 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             int warn = t.warnAt.get(), alarm = t.alarmAt.get();
             boolean alarmNow = live && pct >= 0 && pct < alarm;
             pctColour = !live ? GRAY : pct < 0 ? GOLD : alarmNow ? RED : pct < warn ? YELLOW : pct >= 100 ? GREEN : GOLD;
-            word = !live ? "NOT LOADED" : !t.coreActive.get() ? "INACTIVE" : !t.stabilizersOk.get() ? "STABILIZER!" : pct >= 100 ? "FULL"
-                    : alarmNow ? "LOW!" : net < 0 ? "DRAINING" : net > 0 ? "CHARGING" : "ACTIVE";
+            state = CoreMonitorLogic.word(live, t.coreActive.get(), t.stabilizersOk.get(), pct, alarm, net);
+            word = tr(state.key);
             wordColour = !live ? GRAY : !t.coreActive.get() || !t.stabilizersOk.get() || alarmNow ? RED : net < 0 && pct < warn ? YELLOW : GREEN;
             boolean flash = ((long) (s.time / 10)) % 2 == 0;
             frame = !live ? 0xFF55555F : alarmNow ? (flash ? RED : 0xFF7A2020) : pct >= 0 && pct < warn ? YELLOW : PURPLE;
-            title = t.name.get().isEmpty() ? "TIER " + t.tier.get() + (m >= 3 ? " ENERGY CORE" : " CORE") : t.name.get().toUpperCase(Locale.ROOT);
+            title = t.name.get().isEmpty() ? tr(m >= 3 ? K + "tier_energy_core" : K + "tier_core", t.tier.get()) : t.name.get().toUpperCase(Locale.ROOT);
             if (!live) {
                 long ago = Math.max(0, (level.getGameTime() - t.lastSeen.get()) / 20);
-                eta = t.lastSeen.get() == 0 ? "Core not loaded" : "Last seen " + NumberFormat.duration(ago) + " ago";
+                eta = t.lastSeen.get() == 0 ? tr(K + "not_loaded") : tr(K + "last_seen", NumberFormat.duration(ago));
             } else if (net > 0 && pct >= 0 && pct < 100) {
-                eta = "Full in " + NumberFormat.duration((long) Math.ceil((cap - stored) / (double) net / 20D));
+                eta = tr(K + "full_in", NumberFormat.duration((long) Math.ceil((cap - stored) / (double) net / 20D)));
             } else if (net < 0 && stored > 0) {
-                eta = "Empty in " + NumberFormat.duration((long) Math.ceil(stored / (double) -net / 20D));
+                eta = tr(K + "empty_in", NumberFormat.duration((long) Math.ceil(stored / (double) -net / 20D)));
             }
             int tg = t.target.get();
             if (live && tg > 0 && pct >= 0 && ((net > 0 && pct < tg) || (net < 0 && pct > tg))) {
-                targetEta = tg + "% in " + NumberFormat.duration((long) Math.ceil(Math.abs(cap * (tg / 100D) - stored) / Math.abs(net) / 20D));
+                targetEta = tr(K + "target_in", tg, NumberFormat.duration((long) Math.ceil(Math.abs(cap * (tg / 100D) - stored) / Math.abs(net) / 20D)));
             }
         }
 
@@ -382,9 +393,9 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             List<Float> heights = new ArrayList<>();
             float cx = (x0 + x1) / 2, mw = x1 - x0;
             float[] y = new float[1];
-            boolean bad = !word.equals("ACTIVE") && !word.equals("CHARGING") && !word.equals("DRAINING");
+            boolean bad = state.attention();
             boolean badShown = bad && show(TileCoreMonitor.SHOW_STATUS);
-            String head = badShown ? word : t.name.get().isEmpty() ? "CORE" : t.name.get().toUpperCase(Locale.ROOT);
+            String head = badShown ? word : t.name.get().isEmpty() ? tr(K + "core") : t.name.get().toUpperCase(Locale.ROOT);
             int headColour = badShown ? wordColour : CYAN;
             if (show(TileCoreMonitor.SHOW_HEADER) || badShown) { heights.add(20F); rows.add(() -> textCentre(head, cx, y[0], fit(head, 20, mw), headColour)); }
             if (show(TileCoreMonitor.SHOW_PERCENT)) {
@@ -452,7 +463,8 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
                 float split = x0 + (x1 - x0) * 0.55F;
                 long[] data = t.statSeries[range()];
                 float gy = y0 + (show(TileCoreMonitor.SHOW_HEADER) || show(TileCoreMonitor.SHOW_STATUS) ? 24 + gap : 0);
-                text("Net " + unit + "/t \u00B7 " + RANGE_NAMES[range()], split + 18, gy, fit("Net " + unit + "/t \u00B7 " + RANGE_NAMES[range()], 20, x1 - split - 18), CYAN);
+                String gl = tr(K + "graph", unit, tr(RANGE_NAMES[range()]));
+                text(gl, split + 18, gy, fit(gl, 20, x1 - split - 18), CYAN);
                 graph(split + 18, gy + 24, x1, y1, data);
             }
             if (show(TileCoreMonitor.SHOW_HEADER) || show(TileCoreMonitor.SHOW_STATUS)) {
@@ -476,7 +488,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             List<Object[]> lines = new ArrayList<>();
             if (show(TileCoreMonitor.SHOW_STORED) && pct >= 0) lines.add(new Object[]{num(stored), GOLD, " / " + num(cap) + " " + unit, GRAY});
             if (show(TileCoreMonitor.SHOW_INOUT)) lines.add(new Object[]{"+" + num(in), GREEN, " / ", GRAY, "-" + num(out), RED, " " + unit + "/t", GRAY});
-            if (show(TileCoreMonitor.SHOW_NET)) lines.add(new Object[]{"Net: ", GRAY, signed(net) + " " + unit + "/t", signColour(net)});
+            if (show(TileCoreMonitor.SHOW_NET)) lines.add(new Object[]{tr(K + "net_colon"), GRAY, signed(net) + " " + unit + "/t", signColour(net)});
             if (show(TileCoreMonitor.SHOW_ETA) && !eta.isEmpty()) lines.add(new Object[]{eta, WHITE});
             if (show(TileCoreMonitor.SHOW_ETA) && !targetEta.isEmpty()) lines.add(new Object[]{targetEta, YELLOW});
             for (Object[] l : lines) {
@@ -487,7 +499,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             x1 = fullX1;
             if (!sideGraph && s.h >= 3 && show(TileCoreMonitor.SHOW_GRAPH) && y1 - y > 70) {
                 long[] data = t.statSeries[range()];
-                text("Net " + unit + "/t \u00B7 last " + RANGE_NAMES[range()], x0, y, 22, CYAN);
+                text(tr(K + "graph_last", unit, tr(RANGE_NAMES[range()])), x0, y, 22, CYAN);
                 graph(x0, y + 26, x1, y1, data);
             }
         }
@@ -505,7 +517,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
                 text(p, x0, y - sz * 0.08F, sz, pctColour);
                 if (show(TileCoreMonitor.SHOW_STORED) && pct >= 0) {
                     float sx = x0 + width(p, sz) + 22, sw = x1 - sx;
-                    String a = num(stored), b = "of " + num(cap) + " " + unit;
+                    String a = num(stored), b = tr(K + "of", num(cap), unit);
                     text(a, sx, y + rowH - 58, fit(a, 28, sw), GOLD);
                     text(b, sx, y + rowH - 30, fit(b, 28, sw), GRAY);
                 }
@@ -517,7 +529,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             if (show(TileCoreMonitor.SHOW_BAR) && pct >= 0) { bar(x0, y, x1, y + 18); y += 18 + gap; }
             if (show(TileCoreMonitor.SHOW_INOUT) || show(TileCoreMonitor.SHOW_NET)) {
                 float cw = (mw - 20) / 3;
-                String[] labels = {"IN", "OUT", "NET " + unit + "/t"};
+                String[] labels = {tr(K + "in"), tr(K + "out"), tr(K + "net_unit", unit)};
                 String[] values = {"+" + num(in), "-" + num(out), signed(net)};
                 int[] colours = {GREEN, RED, signColour(net)};
                 for (int i = 0; i < 3; i++) {
@@ -533,7 +545,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             float footY = y1 - 26;
             long[] data = t.statSeries[range()];
             if (show(TileCoreMonitor.SHOW_GRAPH) && (footer ? footY - gap : y1) - y > 50) {
-                text("Net " + unit + "/t \u00B7 last " + RANGE_NAMES[range()], x0, y, 22, CYAN);
+                text(tr(K + "graph_last", unit, tr(RANGE_NAMES[range()])), x0, y, 22, CYAN);
                 graph(x0, y + 26, x1, footer ? footY - gap : y1, data);
             }
             if (footer) {
@@ -546,15 +558,15 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         void renderBoard() {
             float y = y0, gap = 10;
             if (show(TileCoreMonitor.SHOW_HEADER) || show(TileCoreMonitor.SHOW_STATUS)) {
-                String right = show(TileCoreMonitor.SHOW_STATUS) ? word + (live ? " \u00B7 " + (t.stabilizersOk.get() ? "STABILIZERS OK" : "STABILIZER MISSING") : "") : "";
-                String left = show(TileCoreMonitor.SHOW_HEADER) ? (t.name.get().isEmpty() ? "ENERGY CORE" : t.name.get().toUpperCase(Locale.ROOT)) : "";
+                String right = show(TileCoreMonitor.SHOW_STATUS) ? word + (live ? " \u00B7 " + tr(t.stabilizersOk.get() ? K + "stab_ok" : K + "stab_missing") : "") : "";
+                String left = show(TileCoreMonitor.SHOW_HEADER) ? (t.name.get().isEmpty() ? tr(K + "energy_core") : t.name.get().toUpperCase(Locale.ROOT)) : "";
                 header(y, 26, left, right, LILAC);
                 y += 26 + gap;
             }
             float pic = 210;
             ops.add(new CoreOp(x0 + pic / 2, y + pic / 2, pic / 300F));
             float cx = x0 + pic + 14, cw = x1 - cx, ly = y + 4;
-            String tier = "TIER " + t.tier.get() + " ENERGY CORE";
+            String tier = tr(K + "tier_energy_core", t.tier.get());
             text(tier, cx, ly, fit(tier, 19.5F, cw), CYAN);
             ly += 22;
             if (show(TileCoreMonitor.SHOW_PERCENT)) {
@@ -567,7 +579,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             if (show(TileCoreMonitor.SHOW_BAR) && pct >= 0) { bar(cx, ly, x1, ly + 12); ly += 18; }
             if (show(TileCoreMonitor.SHOW_NET)) {
                 int n = t.pylonCount.get();
-                pieces(cx, ly, 19.5F, cw, "Net ", GRAY, signed(net) + " " + unit + "/t", signColour(net), " \u00B7 " + n + (n == 1 ? " pylon" : " pylons"), GRAY);
+                pieces(cx, ly, 19.5F, cw, tr(K + "net_space"), GRAY, signed(net) + " " + unit + "/t", signColour(net), " \u00B7 " + tr(n == 1 ? K + "pylon" : K + "pylons", n), GRAY);
                 ly += 23;
             } else if (show(TileCoreMonitor.SHOW_INOUT)) {
                 pieces(cx, ly, 19.5F, cw, "+" + num(in), GREEN, " / ", GRAY, "-" + num(out), RED, " " + unit + "/t", GRAY);
@@ -578,10 +590,10 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             y += pic + gap;
             if (show(TileCoreMonitor.SHOW_STATS)) y = cards(y, 18, gap);
             if (show(TileCoreMonitor.SHOW_GRAPH) && y1 - y > 40) {
-                text("Net " + unit + "/t", x0, y, 16.5F, CYAN);
+                text(tr(K + "net_unit_plain", unit), x0, y, 16.5F, CYAN);
                 float rx = x1;
                 for (int i = 2; i >= 0; i--) {
-                    String chip = "[" + RANGE_CHIPS[i] + "]";
+                    String chip = "[" + tr(RANGE_CHIPS[i]) + "]";
                     textRight(chip, rx, y, 16.5F, i == range() ? WHITE : 0xFF6A6A78);
                     rx -= width(chip, 16.5F) + 6;
                 }
@@ -593,7 +605,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         float cards(float y, float size, float gap) {
             float cw = (x1 - x0 - 3 * 8) / 4, ch = size * 2 + 12;
             boolean none = t.statMinutes == 0;
-            String[] labels = {"AVG 1 H", "PEAK DRAW", "PEAK IN", "LOW 24 H"};
+            String[] labels = {tr(K + "card.avg"), tr(K + "card.peak_draw"), tr(K + "card.peak_in"), tr(K + "card.low")};
             String[] values = {none ? "-" : signed(t.statAvg) + " " + unit + "/t", none ? "-" : "-" + num(t.statPeakOut),
                     none ? "-" : "+" + num(t.statPeakIn), t.statLow < 0 ? "-" : String.format(Locale.ROOT, "%.1f%%", t.statLow)};
             int[] colours = {signColour(t.statAvg), RED, GREEN, GOLD};

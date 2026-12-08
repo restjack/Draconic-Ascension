@@ -24,21 +24,23 @@ A far core only updates while its chunk is loaded; the screen then shows the las
 
 ## Settings
 
-Right-click a panel with an empty hand.
-- **Display**: what the screen shows, unit, warning and alarm levels, graph range, background.
-- **Control**: turn the core on or off; preview the next tier.
-- **Pylons**: each pylon, its rate and mode, and rate limits.
-
-## More settings
-
-- **Options**: name, ETA target, alerts (chat, toast, sound, team; switching one on sends a TEST), redstone output, locate.
+Right-click a panel with an empty hand. One row of tabs:
+- **Display**: what the screen shows, unit (Mine, OP, RF, FE or J; new monitors show OP), graph range, ETA target, name and background.
+- **Control**: turn the core on or off, locate it, preview the next tier.
+- **Pylons**: each pylon, its rate and mode, and the core's rate limits.
+- **Alerts**: chat, toast, sound and team, each with a **Test** button; the warn and alarm levels.
+- **Redstone**: what signal the panels give.
 - **Stats**: averages, peaks and a graph over 5 minutes, 1 hour or 24 hours.
 
-Only the player who linked it and operators can change settings.
+The **i** button opens Info: what it does, a quick start, the owner and the computer peripheral.
+
+Levels and limits step with the - and + buttons (Shift, Ctrl and Ctrl+Shift for bigger steps), or click the number to type one.
+
+The player who places it owns it. The owner, their team and operators can change settings.
 
 ## Finding things
 
-The eye next to a pylon, and **Locate core**, show that block through walls for 30 s (click again to stop) and put its position in chat as a JourneyMap waypoint, like every **Locate** in DA.
+The eye next to a pylon, and the eye next to **Core power**, show that block through walls for 30 s (click again to stop) and put its position in chat as a JourneyMap waypoint, like every **Locate** in DA.
 
 With CC: Tweaked the monitor is the peripheral **draconic_monitor**.
 

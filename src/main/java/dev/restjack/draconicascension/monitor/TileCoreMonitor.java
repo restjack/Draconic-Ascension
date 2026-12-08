@@ -37,12 +37,15 @@ import java.util.UUID;
 import java.util.HashSet;
 import java.util.Set;
 
+import dev.restjack.draconicascension.ui.AlertSender;
+import dev.restjack.draconicascension.ui.Alerts;
+
 /**
  * eli.8: Core Monitor panel. Every second the server copies the linked core's numbers into synced fields, so clients
  * near the monitor see them even when the core is in another dimension. If the core's chunk is not loaded the last
  * values stay and {@link #loaded} goes false; the monitor never loads chunks itself.
  */
-public class TileCoreMonitor extends TileBCore implements IInteractTile, net.minecraft.world.MenuProvider, com.brandon3055.brandonscore.lib.IRedstoneEmitter, com.brandon3055.draconicevolution.api.ICoreBinderTarget, dev.restjack.draconicascension.team.Owned {
+public class TileCoreMonitor extends TileBCore implements IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, net.minecraft.world.MenuProvider, com.brandon3055.brandonscore.lib.IRedstoneEmitter, com.brandon3055.draconicevolution.api.ICoreBinderTarget, dev.restjack.draconicascension.team.Owned {
     public static final int MAX_SIZE = 4;
 
     public final ManagedString linkDim = register(new ManagedString("link_dim", "", DataFlags.SAVE_NBT_SYNC_TILE));
@@ -66,23 +69,21 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
     public final ManagedInt show = register(new ManagedInt("show", SHOW_ALL, DataFlags.SAVE_NBT_SYNC_TILE));
     // Round C: look, units, thresholds, ETA target, alerts, redstone.
     public final ManagedString name = register(new ManagedString("name", "", DataFlags.SAVE_NBT_SYNC_TILE));
-    public final ManagedByte unit = register(new ManagedByte("unit", DataFlags.SAVE_NBT_SYNC_TILE)); // index into UNITS
+    public final ManagedByte unit = register(new ManagedByte("unit", (byte) CoreMonitorLogic.UNIT_DEFAULT, DataFlags.SAVE_NBT_SYNC_TILE)); // index into UNITS; new ones start on OP (#123), saved ones keep theirs
     public final ManagedByte warnAt = register(new ManagedByte("warn_at", (byte) 25, DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedByte alarmAt = register(new ManagedByte("alarm_at", (byte) 10, DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedByte target = register(new ManagedByte("target", DataFlags.SAVE_NBT_SYNC_TILE)); // ETA to this %, 0 = full/empty
     public final ManagedByte bgAlpha = register(new ManagedByte("bg_alpha", DataFlags.SAVE_NBT_SYNC_TILE)); // 0 solid, 1 75%, 2 50%
-    public final ManagedInt alerts = register(new ManagedInt("alerts", ALERT_CHAT | ALERT_TOAST, DataFlags.SAVE_NBT_SYNC_TILE));
-    public final ManagedByte redstoneMode = register(new ManagedByte("redstone_mode", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedInt alerts = register(new ManagedInt("alerts", Alerts.DEFAULT, DataFlags.SAVE_NBT_SYNC_TILE)); // shared alert bits (#123)
+    public final ManagedByte redstoneMode = register(new ManagedByte("redstone_mode", DataFlags.SAVE_NBT_SYNC_TILE)); // RedstoneOutput.MONITOR code (#123)
     // Screen redo (2026-11-26): graph range on the in-world screen, pylon count, and a one-time upgrade of the show bits.
     public final ManagedByte screenRange = register(new ManagedByte("screen_range", DataFlags.SAVE_NBT_SYNC_TILE)); // 0 5 min, 1 1 h, 2 24 h
     public final ManagedByte pylonCount = register(new ManagedByte("pylon_count", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedByte showVersion = register(new ManagedByte("show_version", DataFlags.SAVE_NBT));
     private int redstoneOut;
-    private boolean primed, wasLow, wasStabOk, wasActive;
+    private final Alerts.Edge lowEdge = new Alerts.Edge(), stabEdge = new Alerts.Edge(), offEdge = new Alerts.Edge();
 
-    public static final String[] UNITS = {"Player setting", "OP", "RF", "FE", "J"};
-    public static final String[] REDSTONE_MODES = {"Off", "Fill level (0-15)", "On below alarm %", "On while full", "On while draining"};
-    public static final int ALERT_CHAT = 1, ALERT_TOAST = 2, ALERT_SOUND = 4, ALERT_TEAM = 8;
+    public static final String[] UNITS = CoreMonitorLogic.UNITS;
     public static final int MSG_LOOK = 6, MSG_ALERTS = 7, MSG_STATS = 8, MSG_LOCATE = 9, MSG_STATS_DATA = 11; // 9: was the core waypoint, now client side (#91); keep the number unused
 
     /** Client copy of the core's stats, filled when the Stats tab asks. series: 5 min, 1 h, 24 h (oldest first). */
@@ -239,20 +240,16 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
 
     /** Sets this panel's signal from {@code src}'s numbers (itself, or the screen's origin panel). */
     private void updateRedstone(TileCoreMonitor src) {
-        double pct = src.fillPercent();
-        long net = src.input.get() - src.output.get();
-        int out = switch (redstoneMode.get()) {
-            case 1 -> pct < 0 ? 15 : (int) Math.round(Math.min(100, pct) * 15 / 100);
-            case 2 -> pct >= 0 && pct < alarmAt.get() ? 15 : 0;
-            case 3 -> pct >= 100 ? 15 : 0;
-            case 4 -> net < 0 ? 15 : 0;
-            default -> 0;
-        };
-        if (!src.loaded.get() && redstoneMode.get() != 1) out = 0;
+        int out = signalFrom(src);
         if (out != redstoneOut) {
             redstoneOut = out;
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
         }
+    }
+
+    /** This panel's output for {@code src}'s numbers (the screen reads it too, for "Signal now"). */
+    public int signalFrom(TileCoreMonitor src) {
+        return CoreMonitorLogic.signal(redstoneMode.get(), src.fillPercent(), alarmAt.get(), src.input.get() - src.output.get(), src.loaded.get());
     }
 
     @Override
@@ -267,42 +264,35 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
 
     // ### Alerts
 
+    /** The shared alert model (#123): each condition alerts once when it turns bad, never on the first check after a load. */
     private void checkAlerts(TileEnergyCore core) {
         double pct = fillPercent();
-        boolean low = pct >= 0 && pct < alarmAt.get(), stabOk = core.stabilizersValid.get(), active = core.active.get();
-        if (primed && alerts.get() != 0) {
-            if (low && !wasLow) alert("below " + alarmAt.get() + "% (" + String.format(java.util.Locale.ROOT, "%.1f", pct) + "%)");
-            if (!stabOk && wasStabOk) alert("stabilizer broken or missing");
-            if (!active && wasActive) alert("core deactivated");
-        }
-        primed = true;
-        wasLow = low;
-        wasStabOk = stabOk;
-        wasActive = active;
+        boolean low = lowEdge.check(pct >= 0 && pct < alarmAt.get());
+        boolean stab = stabEdge.check(!core.stabilizersValid.get());
+        boolean off = offEdge.check(!core.active.get());
+        if (low) alert(lowText(pct));
+        if (stab) alert(Component.translatable("msg.draconicascension.core_monitor.alert.stabilizer"));
+        if (off) alert(Component.translatable("msg.draconicascension.core_monitor.alert.inactive"));
     }
 
-    private String label() {
-        if (!name.get().isEmpty()) return name.get();
+    private Component lowText(double pct) {
+        return Component.translatable("msg.draconicascension.core_monitor.alert.low", alarmAt.get(), String.format(java.util.Locale.ROOT, "%.1f%%", pct));
+    }
+
+    /** What the alerts name: the monitor's name, else "Core at x y z". */
+    private Component label() {
+        if (!name.get().isEmpty()) return Component.literal(name.get());
         BlockPos p = linkPos.get();
-        return "Core at " + p.getX() + " " + p.getY() + " " + p.getZ();
+        return Component.translatable("msg.draconicascension.core_monitor.core_at", p.getX(), p.getY(), p.getZ());
     }
 
-    private void alert(String what) {
+    private static Component blockName() {
+        return Component.translatable("block.draconicascension.core_monitor");
+    }
+
+    private void alert(Component what) {
         if (!(level instanceof ServerLevel sl) || owner.isNull()) return;
-        Set<ServerPlayer> to = new java.util.LinkedHashSet<>();
-        ServerPlayer o = sl.getServer().getPlayerList().getPlayer(owner.get());
-        if (o != null) to.add(o);
-        if ((alerts.get() & ALERT_TEAM) != 0) to.addAll(com.brandon3055.draconicevolution.utils.TeamUtils.teamMembers(sl, owner.get(), o));
-        Component chat = Component.literal("[Core Monitor] ").withStyle(ChatFormatting.LIGHT_PURPLE)
-                .append(Component.literal(label() + ": " + what).withStyle(ChatFormatting.RED));
-        for (ServerPlayer p : to) {
-            if ((alerts.get() & ALERT_CHAT) != 0) p.sendSystemMessage(chat);
-            if ((alerts.get() & ALERT_TOAST) != 0) com.brandon3055.draconicevolution.network.DraconicNetwork.sendMonitorToast(p, label(), what);
-            if ((alerts.get() & ALERT_SOUND) != 0) {
-                p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL,
-                        net.minecraft.sounds.SoundSource.BLOCKS, p.getX(), p.getY(), p.getZ(), 1F, 0.6F, p.getRandom().nextLong()));
-            }
-        }
+        AlertSender.send(sl.getServer(), owner.get(), Alerts.load(alerts.get()), blockName(), label(), what);
     }
 
     /** Binder click with a saved energy core: link this screen to it (owner/team/ops only). */
@@ -310,7 +300,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
     public boolean onCoreBinderUse(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, @Nullable net.minecraft.core.GlobalPos target) {
         java.util.UUID msg = com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalBase.MSG_ID;
         if (target == null) {
-            com.brandon3055.brandonscore.lib.ChatHelper.sendIndexed(player, net.minecraft.network.chat.Component.literal("Shift-click an energy core with the binder first.").withStyle(net.minecraft.ChatFormatting.RED), msg);
+            com.brandon3055.brandonscore.lib.ChatHelper.sendIndexed(player, Component.translatable("msg.draconicascension.core_monitor.binder_empty").withStyle(ChatFormatting.RED), msg);
             return true;
         }
         if (level == null || level.isClientSide()) {
@@ -322,8 +312,8 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
             return true;
         }
         int n = linkScreen(target, player);
-        com.brandon3055.brandonscore.lib.ChatHelper.sendIndexed(player, net.minecraft.network.chat.Component.literal("Core Monitor linked (" + n + (n == 1 ? " panel" : " panels") + ") to the core at "
-                + target.pos().getX() + " " + target.pos().getY() + " " + target.pos().getZ() + ".").withStyle(net.minecraft.ChatFormatting.GREEN), msg);
+        com.brandon3055.brandonscore.lib.ChatHelper.sendIndexed(player, Component.translatable(n == 1 ? "msg.draconicascension.core_monitor.linked_one" : "msg.draconicascension.core_monitor.linked",
+                n, target.pos().getX(), target.pos().getY(), target.pos().getZ()).withStyle(ChatFormatting.GREEN), msg);
         return true;
     }
 
@@ -368,16 +358,11 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
         }, MSG_STATS_DATA);
     }
 
-    /** A sample alert to only this player, through one channel, marked TEST so nobody mistakes it for a real one. */
+    /** A TEST through one way, to this player only (#123, shared alert model). */
     private void sendTestAlert(ServerPlayer p, int channel) {
-        String what = "TEST - this is how an alert will look";
-        if ((channel & ALERT_CHAT) != 0) p.sendSystemMessage(Component.literal("[Core Monitor] [TEST] ").withStyle(ChatFormatting.LIGHT_PURPLE)
-                .append(Component.literal(label() + ": below " + alarmAt.get() + "% (example)").withStyle(ChatFormatting.RED)));
-        if ((channel & ALERT_TOAST) != 0) com.brandon3055.draconicevolution.network.DraconicNetwork.sendMonitorToast(p, "[TEST] " + label(), what);
-        if ((channel & ALERT_SOUND) != 0) {
-            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL,
-                    net.minecraft.sounds.SoundSource.BLOCKS, p.getX(), p.getY(), p.getZ(), 1F, 0.6F, p.getRandom().nextLong()));
-            p.sendOverlayMessage(Component.literal("[TEST] alert sound").withStyle(ChatFormatting.LIGHT_PURPLE));
+        for (Alerts.Channel c : Alerts.Channel.values()) {
+            if (c.bit == channel) AlertSender.test(p, c, owner.get(), blockName(), label(),
+                    Component.translatable("msg.draconicascension.core_monitor.alert.example", alarmAt.get()));
         }
     }
 
@@ -403,8 +388,8 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
     }
 
     /**
-     * The linking player, their team and server operators may change settings; anyone may if nobody is recorded.
-     * Issue #14: the team was added (before, only the owner and ops), the same rule as every other owned block.
+     * The owner, their team and server operators may change settings; anyone may if nobody owns it yet. Issue #14 added
+     * the team; #123 made the placer the owner (like every other owned block) and keeps the owner on a relink.
      */
     public boolean canControl(ServerPlayer player) {
         return dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner.get(), player);
@@ -414,8 +399,17 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
     @Override public String accessOwnerName() { return ownerName.get(); }
     @Override public boolean allowsEdit(ServerPlayer p) { return canControl(p); }
 
-    private static Component msg(String text, ChatFormatting colour) {
-        return Component.literal(text).withStyle(colour);
+    private static Component msg(String key, ChatFormatting colour) {
+        return Component.translatable("msg.draconicascension.core_monitor." + key).withStyle(colour);
+    }
+
+    /** #123: the player who places a panel owns it, like every other owned block. */
+    @Override
+    public void onTilePlaced(net.minecraft.world.item.context.BlockPlaceContext context, BlockState state) {
+        if (context.getPlayer() != null) {
+            owner.set(context.getPlayer().getUUID());
+            ownerName.set(context.getPlayer().getGameProfile().name());
+        }
     }
 
     @Override
@@ -454,11 +448,11 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
                     p.target.set((byte) Math.max(0, Math.min(100, tg)));
                     p.bgAlpha.set((byte) Math.max(0, Math.min(2, bg)));
                 }
-                player.sendOverlayMessage(msg("Monitor look saved", ChatFormatting.GREEN));
+                player.sendOverlayMessage(msg("look_saved", ChatFormatting.GREEN));
             }
             case MSG_ALERTS -> {
-                int al = data.readInt() & 15;
-                byte rm = (byte) Math.max(0, Math.min(REDSTONE_MODES.length - 1, data.readByte()));
+                int al = Alerts.load(data.readInt());
+                byte rm = (byte) dev.restjack.draconicascension.ui.RedstoneOutput.MONITOR.load(data.readByte());
                 for (TileCoreMonitor p : connectedPanels(level, worldPosition)) {
                     p.alerts.set(al);
                     p.redstoneMode.set(rm);
@@ -474,11 +468,11 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
             }
             case MSG_TOGGLE_CORE -> {
                 TileEnergyCore core = findCore();
-                if (core == null) { player.sendOverlayMessage(msg("Core is not loaded", ChatFormatting.RED)); return; }
+                if (core == null) { player.sendOverlayMessage(msg("not_loaded", ChatFormatting.RED)); return; }
                 boolean was = core.active.get();
                 core.toggleActivation();
-                player.sendOverlayMessage(core.active.get() != was ? msg(core.active.get() ? "Core activated" : "Core deactivated", ChatFormatting.GREEN)
-                        : msg("Core can not activate: structure or stabilizers not valid", ChatFormatting.RED));
+                player.sendOverlayMessage(core.active.get() != was ? msg(core.active.get() ? "activated" : "deactivated", ChatFormatting.GREEN)
+                        : msg("cant_activate", ChatFormatting.RED));
                 tick = 0;
             }
             case MSG_PYLON_FLIP -> {
@@ -494,11 +488,11 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
                 long in = Math.max(0, data.readLong()), out = Math.max(0, data.readLong());
                 byte res = (byte) Math.max(0, Math.min(100, data.readByte()));
                 TileEnergyCore core = findCore();
-                if (core == null) { player.sendOverlayMessage(msg("Core is not loaded", ChatFormatting.RED)); return; }
+                if (core == null) { player.sendOverlayMessage(msg("not_loaded", ChatFormatting.RED)); return; }
                 core.limitIn.set(in);
                 core.limitOut.set(out);
                 core.reserve.set(res);
-                player.sendOverlayMessage(msg("Core limits saved", ChatFormatting.GREEN));
+                player.sendOverlayMessage(msg("limits_saved", ChatFormatting.GREEN));
                 tick = 0;
             }
         }
@@ -577,9 +571,12 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, net.min
     /** Links this panel and every connected panel facing the same way (one screen) to the core. */
     public int linkScreen(GlobalPos core, Player player) {
         Set<TileCoreMonitor> panels = connectedPanels(level, worldPosition);
+        // #123: the screen keeps its owner on a relink (a teammate or op does not take it over); nobody owns it: the linker does
+        UUID keep = CoreMonitorLogic.ownerAfterLink(owner.get(), player.getUUID());
+        String keepName = keep.equals(owner.get()) ? ownerName.get() : player.getName().getString();
         for (TileCoreMonitor p : panels) {
-            p.owner.set(player.getUUID());
-            p.ownerName.set(player.getName().getString());
+            p.owner.set(keep);
+            p.ownerName.set(keepName);
             p.linkDim.set(core.dimension().identifier().toString());
             p.linkPos.set(core.pos());
             p.loaded.set(false);
