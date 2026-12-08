@@ -21,28 +21,28 @@ The **Draconic Ascension** quest chapter follows this page, one column per tier.
 - **Core:** <ItemLink id="draconicevolution:draconium_core" /> (Draconium, gold and a diamond).
 - **Injectors:** Drake Fusion Crafting Injectors, about 15 s per stage.
 - **Unlocks:** the Fusion Crafting Core, Drake energy crystals, the Generator.
-- **Draconic Ascension:** Drake Rift Crystal, Field Crystal, Rift Charger, Compact Energy Core and Rift Magnet on a crafting table; Drake Ward and Solar Crystal by fusion (1M OP). Rift Meter.
+- **Draconic Ascension:** Drake Rift Crystal, Field Crystal, Rift Charger, Compact Energy Core and Rift Magnet on a crafting table; Drake Ward and Solar Crystal by fusion (1M OP). Rift Meter. Drake Sensor, Vault, Vault Tablet, Vault Terminal, Portal Pedestal, Portal Tablet, Compact Generator, Scythe and Looting I module. Drake gear (Pickaxe, Sword, Bow, Chestpiece). Drake decorative blocks.
 
 ## Wyvern
 
 - **Step up:** <ItemLink id="draconicevolution:wyvern_core" />: four Draconium Cores and a **Nether Star**. Wyvern injectors cost 32k OP each, or use a <ItemLink id="draconicascension:wyvern_injector_kit" /> on a placed Drake injector.
 - **Injectors:** about 11 s per stage.
 - **Unlocks:** the Energy Core, Wyvern tools, the Wyvern Chestpiece.
-- **Draconic Ascension:** Wyvern Rift, Field, Ward, Solar Crystal and Rift Charger; Rift Magnet; Compact Energy Core; Crystal Network Monitor; Fusion Conductor; Core Monitor; Soulbound Module.
+- **Draconic Ascension:** Wyvern Rift, Field, Ward, Solar Crystal and Rift Charger; Rift Magnet; Compact Energy Core; Sensor; Vault, Vault Tablet and Vault Upgrade Kit; Portal Pedestal and Portal Tablet; Compact Generator; Celestial Manipulator; Mob Grinder; Scythe and Looting II module; Crystal Network Monitor; Fusion Conductor; Core Monitor; Soulbound Module; Wyvern decorative blocks.
 
 ## Draconic
 
 - **Step up:** **Awakened Draconium** (four Draconium Blocks, six Draconium Cores and a **Dragon Heart**, 50M OP), then <ItemLink id="draconicevolution:awakened_core" /> (1M OP). Draconic injectors cost 256k OP each, or use a <ItemLink id="draconicascension:draconic_injector_kit" />.
 - **Injectors:** about 7 s per stage.
 - **Unlocks:** Draconic gear, the Staff of Power, enough armour for the Chaos Guardian.
-- **Draconic Ascension:** all Draconic versions, the Link Card (pairs with Draconic and Chaotic chargers) and the Rift Dimensional Upgrade.
+- **Draconic Ascension:** all Draconic versions (Looting III module included), the Link Card (pairs with Draconic and Chaotic chargers) and the Rift Dimensional Upgrade.
 
 ## Chaotic
 
 - **Step up:** **Chaos Shards** from the Chaos Guardian, then <ItemLink id="draconicevolution:chaotic_core" /> (100M OP). Chaotic injectors need a **Dragon Egg** and 8M OP, and so does the <ItemLink id="draconicascension:chaotic_injector_kit" />.
 - **Injectors:** about 3 s per stage.
 - **Unlocks:** Chaotic gear, the Draconic Reactor.
-- **Draconic Ascension:** all Chaotic versions. The Chaotic Rift Crystal crosses dimensions by itself.
+- **Draconic Ascension:** all Chaotic versions (Looting IV module included). The Chaotic Rift Crystal crosses dimensions by itself. Chaos Shards also make the Chaos Summoning Crystal (calls the Chaos Guardian back) and, with Mystical Agriculture, the Chaos Crop.
 
 ## Draconic Ascension blocks by tier
 
@@ -57,6 +57,8 @@ The **Draconic Ascension** quest chapter follows this page, one column per tier.
 | Compact Energy Core (stores) | 4M OP | 64M OP | 1G OP | 16G OP |
 | Injector Upgrade Kit (makes) | - | Wyvern | Draconic | Chaotic |
 
-One tier only: Rift Meter, Core Monitor (Drake parts); Crystal Network Monitor, Fusion Conductor, Soulbound Module (Wyvern); Link Card, Rift Dimensional Upgrade (Draconic). The Creative Rift Crystal (Source or Void) has no recipe.
+One tier only: Rift Meter, Core Monitor, Vault Terminal, Drake gear (Drake parts); Crystal Network Monitor, Fusion Conductor, Soulbound Module (Wyvern); Link Card, Rift Dimensional Upgrade (Draconic); Chaos Summoning Crystal. The Creative Rift Crystal (Source or Void) has no recipe.
+
+The Celestial Manipulator and Mob Grinder start at Wyvern: Draconic's own block is the Drake tier. Sensors, Vaults, Portal Pedestals and Tablets, Compact Generators, Scythes and decorative blocks come in all four tiers; see each one's page for its numbers.
 
 Every number here is a default. Server owners can change them in the Draconic Ascension config files.
