@@ -292,6 +292,25 @@ Ctrl-click: steps of 100
   "Click: %s"); the effect is the screen's own lang key. `KeyHintsTest` checks this order and fails on a hand-written
   hint in `en_us.json` that is not in this form.
 
+### Filters (#120)
+
+Every block with a filter uses the same editor words and typed syntax. Code: `ui/FilterList` (plain Java: syntax,
+matching, the switch, the held-item choices; `FilterListTest`) and `ui/FilterEditor` (the screen words, tooltips and
+messages). Each screen still draws its own rows.
+
+- **Switch**: **Allow list** / **Deny list**, plus **Filter off** where the block has it (Rift Magnet). Stop using
+  "Block list" (the Rift Vault's old word; its saved data still says `block`).
+- **Count**: "3 / 32 entries"; a filter with separate item boxes says "3 / 18 items · 1 / 8 tags and mods".
+- **Typed syntax** (the fallback): `minecraft:cobblestone` (bare `stone` = `minecraft:stone`), `@mod`, `#tag` (bare
+  `#ores` = `#c:ores`). World filters (Sensor): a player name or `p:Name`, `e:zombie` (mob), `i:stone` (dropped item).
+- **"+ held item"** button (the first way to add): Click: add it · Right-click: next choice (its mod, its tags) ·
+  Shift-click: add its whole mod. The tooltip says what a click adds ("Adds: Tag: c:ores", "Choice 3 of 5").
+- Entry names: the item's name, "Mod: create", "Tag: c:ores", "Player: Steve", "Mob: Zombie", "Dropped item: Stone";
+  mods purple, tags amber.
+- Messages: "Added ...", "... is already on the filter", "The filter is full (32 entries)", "Removed ...",
+  "Filter cleared", "Not a filter entry: ...", "... can't go on this filter".
+- Saved entries never change on load: a Rift Magnet entry saved as `#minecraft:logs` from a typed `#logs` stays.
+
 ### Saved settings on a broken block (#106)
 
 Every DA block that has settings keeps them on its item when broken (pickaxe, wrench, an explosion that drops it), the

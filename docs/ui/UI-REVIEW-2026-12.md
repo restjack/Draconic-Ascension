@@ -47,7 +47,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Locate | #91 | `LocateButton` | eye icon, 30 s, click again to stop, chat waypoint |
 | Flow words | #92 | (lang only) | Sent / Received for totals, In / Out for rates |
 | Box-area picker | #109 | `BoxPicker` | in-world outline; "front of face" anchor for the Mob Grinder |
-| Filter editor | #120 | `FilterEditor` | base: Rift Vault filter |
+| Filter editor | #120 | `FilterEditor`, `FilterList` (plain Java) | base: Rift Vault filter; used by the Rift Vault and Rift Magnet, Sensor syntax shared (its screen moves with #118); STYLE-GUIDE section 3, "Filters" |
 | XP panel | #125 | `XpPanel` | Grinder and Magnet |
 | Break-time table | #142 | `BreakTimes` (plain Java) | crystals 3 / 5 / 8 / 12, machines 5 / 8 / 12 / 20 |
 | Channel screen | #93, #85 | | Rift channels only; joined marker; channel logs off screens, server log behind a switch (off by default, on for Celestial) |
@@ -57,7 +57,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Capacitor slot labels | #112, #114, #124 | | **Battery** when drained, **Upgrade** when it multiplies |
 | Window panel for plain vanilla screens, 320x240 rule | #144 | `Panel` | Brandon's Core screens keep their own background |
 
-Built so far: `Panel`, `Header` (vanilla screens), `StatusBox` (one or two lines, 2 s click message; no state colours
+Built so far: `FilterList` and `FilterEditor` (#120), `Panel`, `Header` (vanilla screens), `StatusBox` (one or two lines, 2 s click message; no state colours
 yet, those are #101), `Texts` and `KeyHints` (#104), `SavedSettings` (#106), `RedstoneControl` and `RedstoneButton` (#98; the output
 picker `RedstoneOutput` is still a stub). Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
 moves them.

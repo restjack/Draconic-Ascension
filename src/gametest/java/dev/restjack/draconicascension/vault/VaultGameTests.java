@@ -8,6 +8,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -74,6 +75,7 @@ public final class VaultGameTests {
                 // run 2f
                 new DAGameTests.Test("vault_pipe_skips_pins", air, 400, VaultGameTests::pipeSkipsPins),
                 new DAGameTests.Test("vault_filter_tag", air, 600, VaultGameTests::filterTag),
+                new DAGameTests.Test("vault_filter_saved_before_120", air, 100, VaultGameTests::filterSavedBefore120),
                 // run 2g
                 new DAGameTests.Test("vault_void_always", air, 1200, VaultGameTests::voidAlways),
                 new DAGameTests.Test("vault_void_when_full", air, 1200, VaultGameTests::voidWhenFull),
@@ -747,6 +749,36 @@ public final class VaultGameTests {
                 .thenExecute(() -> t.setFilter(allowLogs.withBlock(true)))
                 .thenWaitUntil(() -> h.assertValueEqual(count(contents(st), cobble), 8L, "cobble in the vault (block list)"))
                 .thenSucceed();
+    }
+
+    /**
+     * #120 moved the filter's chips and matching onto the shared {@code ui.FilterList} without changing the saved shape:
+     * a filter saved before (Block list, items, a tag chip with a sub-path and a mod chip) reads back whole and filters
+     * the same; the Block list is the shared Deny mode.
+     */
+    static void filterSavedBefore120(GameTestHelper h) {
+        CompoundTag old = new CompoundTag();
+        old.putBoolean("block", true);
+        ListTag items = new ListTag();
+        items.add(net.minecraft.nbt.StringTag.valueOf("minecraft:cobblestone"));
+        items.add(net.minecraft.nbt.StringTag.valueOf("othermod:gone_item"));
+        old.put("items", items);
+        ListTag chips = new ListTag();
+        for (String c : List.of("#minecraft:logs", "@create", "#c:ingots/iron")) chips.add(net.minecraft.nbt.StringTag.valueOf(c));
+        old.put("chips", chips);
+        VaultFilter f = VaultTile.readFilter(old);
+        h.assertValueEqual(f.items, List.of("minecraft:cobblestone", "othermod:gone_item"), "items");
+        h.assertValueEqual(f.chips, List.of("#minecraft:logs", "@create", "#c:ingots/iron"), "chips");
+        h.assertValueEqual(VaultTile.filterTag(f), old, "saved again the same");
+        h.assertValueEqual(f.mode(), dev.restjack.draconicascension.ui.FilterList.Mode.DENY, "block list is Deny");
+        ServerPlayer p = player(h);
+        VaultTile t = placeFresh(h, p, new BlockPos(2, 1, 2));
+        t.setFilter(f);
+        h.assertFalse(t.filterAllows(ItemResource.of(Items.OAK_LOG)), Component.literal("logs denied by tag"));
+        h.assertFalse(t.filterAllows(ItemResource.of(Items.COBBLESTONE)), Component.literal("cobble denied by id"));
+        h.assertFalse(t.filterAllows(ItemResource.of(Items.IRON_INGOT)), Component.literal("iron ingot denied by #c:ingots/iron"));
+        h.assertTrue(t.filterAllows(ItemResource.of(Items.DIRT)), "dirt allowed");
+        h.succeed();
     }
 
     // ------------------------------------------------------------------ run 2g: cards

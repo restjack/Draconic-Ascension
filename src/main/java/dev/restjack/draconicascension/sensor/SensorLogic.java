@@ -1,10 +1,11 @@
 package dev.restjack.draconicascension.sensor;
 
+import dev.restjack.draconicascension.ui.FilterList;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
 
 /**
  * Draconic Sensor rules (job 09), free of Minecraft classes so they can be unit tested: which watch each tier has, the
@@ -195,43 +196,15 @@ public final class SensorLogic {
 
     // ------------------------------------------------------------------ filters
 
-    private static final Pattern PLAYER = Pattern.compile("[A-Za-z0-9_]{1,16}");
-    private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
-
     /**
      * A typed filter entry as the server stores it: {@code p:Name}, {@code e:namespace:path} or {@code i:namespace:path};
      * null when it is not valid. No colon = a player name; an id = a mob type when one exists, else an item; the
      * prefixes {@code p:}, {@code e:}, {@code i:} force the kind ({@code e:zombie} means {@code minecraft:zombie}).
+     * The shared filter syntax (#120, {@link FilterList#WORLD}).
      */
     public static String normalize(String raw, Predicate<String> isEntity, Predicate<String> isItem) {
-        if (raw == null) return null;
-        String s = raw.strip();
-        if (s.isEmpty() || s.length() > ENTRY_MAX) return null;
-        String low = s.toLowerCase(Locale.ROOT);
-        if (low.startsWith("p:")) return player(s.substring(2).strip());
-        if (low.startsWith("e:")) {
-            String id = id(low.substring(2).strip());
-            return id != null && isEntity.test(id) ? "e:" + id : null;
-        }
-        if (low.startsWith("i:")) {
-            String id = id(low.substring(2).strip());
-            return id != null && isItem.test(id) ? "i:" + id : null;
-        }
-        if (s.indexOf(':') < 0) return player(s);
-        String id = id(low);
-        if (id == null) return null;
-        if (isEntity.test(id)) return "e:" + id;
-        if (isItem.test(id)) return "i:" + id;
-        return null;
-    }
-
-    private static String player(String name) {
-        return PLAYER.matcher(name).matches() ? "p:" + name : null;
-    }
-
-    private static String id(String s) {
-        String id = s.indexOf(':') < 0 ? "minecraft:" + s : s;
-        return ID.matcher(id).matches() ? id : null;
+        if (raw == null || raw.strip().length() > ENTRY_MAX) return null;
+        return FilterList.parse(raw, FilterList.WORLD.withMax(FILTER_MAX), isEntity, isItem).entry();
     }
 
     /** 'p', 'e' or 'i'; '?' for anything else. */
@@ -248,13 +221,8 @@ public final class SensorLogic {
      * narrows only its own kind: with no entry of that kind everything of that kind passes.
      */
     public static boolean passes(List<String> list, char kind, String key) {
-        boolean any = false;
-        for (String e : list) {
-            if (kind(e) != kind) continue;
-            any = true;
-            if (kind == 'p' ? value(e).equalsIgnoreCase(key) : value(e).equals(key)) return true;
-        }
-        return !any;
+        FilterList.Kind k = kind == 'p' ? FilterList.Kind.PLAYER : kind == 'e' ? FilterList.Kind.MOB : kind == 'i' ? FilterList.Kind.DROPPED : null;
+        return k == null || FilterList.passesByKind(list, k, key);
     }
 
     // ------------------------------------------------------------------ "Seen" list

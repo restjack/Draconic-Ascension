@@ -29,9 +29,22 @@ public final class MagnetLogic {
         return Math.max(min, Math.min(max, v));
     }
 
+    /** The shared filter syntax (#120): item ids, {@code @mod}, {@code #tag}, at most {@link #FILTER_MAX} entries. */
+    public static final dev.restjack.draconicascension.ui.FilterList.Syntax SYNTAX =
+            dev.restjack.draconicascension.ui.FilterList.ITEMS.withMax(FILTER_MAX);
+
     /**
-     * A filter entry as typed: "minecraft:cobblestone" (item), "@create" (every item of a mod) or "#c:ores" (item tag).
-     * A bare "stone" means "minecraft:stone". Returns null for anything that can't be an entry.
+     * A newly typed filter entry, in the shared syntax (#120): "minecraft:cobblestone", "@create", "#c:ores"; a bare
+     * "stone" means "minecraft:stone" and "#ores" means "#c:ores". Null for anything that can't be an entry.
+     */
+    public static String entry(String raw) {
+        return dev.restjack.draconicascension.ui.FilterList.parse(raw, SYNTAX).entry();
+    }
+
+    /**
+     * Reads a <b>saved</b> entry (kept as it was before #120 so no old entry is lost on load): "minecraft:cobblestone"
+     * (item), "@create" (every item of a mod) or "#c:ores" (item tag). A bare "stone" means "minecraft:stone", a bare
+     * "#logs" "#minecraft:logs". Returns null for anything that can't be an entry. New typed entries use {@link #entry}.
      */
     public static String normalize(String raw) {
         if (raw == null) return null;
@@ -49,23 +62,12 @@ public final class MagnetLogic {
 
     /** Does one item match any entry? {@code hasTag} answers "is this item in tag x" (x without the '#'). */
     public static boolean matches(List<String> entries, String itemId, Predicate<String> hasTag) {
-        String mod = itemId.substring(0, Math.max(0, itemId.indexOf(':')));
-        for (String e : entries) {
-            if (e.startsWith("#")) {
-                if (hasTag.test(e.substring(1))) return true;
-            } else if (e.startsWith("@")) {
-                if (e.substring(1).equals(mod)) return true;
-            } else if (e.equals(itemId)) return true;
-        }
-        return false;
+        return dev.restjack.draconicascension.ui.FilterList.matches(entries, itemId, hasTag);
     }
 
+    /** The saved ints 0 off, 1 allow, 2 deny are {@link dev.restjack.draconicascension.ui.FilterList.Mode#of}'s. */
     public static boolean allowed(int mode, boolean matched) {
-        return switch (mode) {
-            case FILTER_ALLOW -> matched;
-            case FILTER_DENY -> !matched;
-            default -> true;
-        };
+        return dev.restjack.draconicascension.ui.FilterList.allows(dev.restjack.draconicascension.ui.FilterList.Mode.of(mode), matched);
     }
 
     public static boolean redstoneAllows(int mode, boolean signal) {
