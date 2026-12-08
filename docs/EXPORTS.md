@@ -4,6 +4,15 @@ Two tools in the mod record what the game draws, for the wiki: the **shape expor
 by frame, for the 3D viewer) and the **screen export** (pictures of the mod's screens on sample data). Both do nothing
 in normal play. Nothing here changes gameplay.
 
+## Dev client with a watchdog (use this from scripts and sessions)
+
+`python tools/run_client_export.py` (JDK 25 in `JAVA_HOME`) does the steps below for the screen export and guards the
+run: it refuses to start while another Minecraft runs, copies DE, Brandon's Core, CCL, Quack and Jade from `libs/` into
+`run/client/mods/` (`runClient` loads nothing from `libs/` by itself, so without them the game stops at "Error loading
+mods"), and kills the client when the log shows a load error or crash, stops moving for `--stall` seconds (default 240)
+or the run passes `--timeout` (default 1200). `--only <prefixes>`, `--shapes`, `--extra jei`. Exit 0 only when the
+export ran; per-shot errors are listed at the end. `--self-test` checks the log rules.
+
 ## How to run them
 
 1. Put a request file in the game folder:
