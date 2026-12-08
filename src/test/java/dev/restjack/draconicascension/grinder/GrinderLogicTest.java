@@ -8,6 +8,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class GrinderLogicTest {
     private static final Tuning D = Tuning.DEFAULT;
 
+    /**
+     * DE's old kill zone (the grinder's own code until #161 moved it here): block corners {minX, minY, minZ, maxX, maxY,
+     * maxZ}, inclusive, for a grinder at (x, y, z) facing (stepX, stepZ) with zone size {@code size}. Kept only so the
+     * tests can show the box path covers the same blocks as old saves did.
+     */
+    static int[] oldCube(int x, int y, int z, int stepX, int stepZ, int size) {
+        int s = Math.max(1, size), r = s - 1;
+        int cx = x + stepX * s, cz = z + stepZ * s;
+        return new int[]{cx - r, y - r, cz - r, cx + r, y + r, cz + r};
+    }
+
     @Test
     void defaultTiersMatchThePlan() {
         assertArrayEquals(new int[]{11, 15, 21}, new int[]{zoneWidth(D.maxSize()[0]), zoneWidth(D.maxSize()[1]), zoneWidth(D.maxSize()[2])});
@@ -25,11 +36,11 @@ class GrinderLogicTest {
         assertEquals(1, zoneWidth(1));
         assertEquals(1, zoneWidth(0)); // never smaller than one block
         // facing north (z - 1) from (0, 64, 0), size 4: x -3..3, y 61..67, z -7..-1
-        assertArrayEquals(new int[]{-3, 61, -7, 3, 67, -1}, zone(0, 64, 0, 0, -1, 4));
+        assertArrayEquals(new int[]{-3, 61, -7, 3, 67, -1}, oldCube(0, 64, 0, 0, -1, 4));
         // facing east, size 1: the single block in front
-        assertArrayEquals(new int[]{11, 5, 20, 11, 5, 20}, zone(10, 5, 20, 1, 0, 1));
+        assertArrayEquals(new int[]{11, 5, 20, 11, 5, 20}, oldCube(10, 5, 20, 1, 0, 1));
         // the zone never includes the grinder itself
-        int[] z = zone(0, 0, 0, 0, 1, 11);
+        int[] z = oldCube(0, 0, 0, 0, 1, 11);
         assertTrue(z[2] > 0);
     }
 
@@ -119,7 +130,7 @@ class GrinderLogicTest {
             for (int[] st : steps) {
                 int[] rel = dev.restjack.draconicascension.ui.BoxPicker.box(radiusFromSize(size), new int[3],
                         dev.restjack.draconicascension.ui.BoxPicker.Anchor.FRONT, dev.restjack.draconicascension.ui.BoxPicker.Face.of(st[0], 0, st[1]));
-                int[] old = zone(100, 64, -40, st[0], st[1], size);
+                int[] old = oldCube(100, 64, -40, st[0], st[1], size);
                 int[] abs = {rel[0] + 100, rel[1] + 64, rel[2] - 40, rel[3] + 100, rel[4] + 64, rel[5] - 40};
                 assertArrayEquals(old, abs, "size " + size + " facing " + st[0] + "," + st[1]);
             }

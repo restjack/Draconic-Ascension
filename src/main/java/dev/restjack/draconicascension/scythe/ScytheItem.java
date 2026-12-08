@@ -14,6 +14,7 @@ import com.brandon3055.draconicevolution.init.ModuleCfg;
 import com.brandon3055.draconicevolution.init.TechProperties;
 import com.brandon3055.draconicevolution.items.equipment.DETier;
 import com.brandon3055.draconicevolution.items.equipment.ModularSword;
+import dev.restjack.draconicascension.team.TeamAccess;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
@@ -186,6 +187,16 @@ public class ScytheItem extends ModularSword {
         }
     }
 
+    /**
+     * #161: is {@code e} on the swinging player's team? Vanilla's check (scoreboard teams) or, for a player, the shared
+     * team check ({@link TeamAccess#who}: FTB Teams, scoreboard team, /rift party).
+     */
+    public static boolean ally(Player player, LivingEntity e) {
+        if (player.isAlliedTo(e)) return true;
+        return e instanceof Player other && player.level() instanceof ServerLevel level
+                && TeamAccess.who(level.getServer(), player.getUUID(), other.getUUID()).member();
+    }
+
     /** Facts about one nearby living thing, for {@link ScytheMath#mayHit}. */
     private static ScytheMath.Target describe(Player player, Entity clicked, LivingEntity e) {
         boolean isPlayer = e instanceof Player;
@@ -194,7 +205,7 @@ public class ScytheItem extends ModularSword {
         return new ScytheMath.Target(
                 e == player,
                 e == clicked,
-                player.isAlliedTo(e),
+                ally(player, e),
                 player.isPassengerOfSameVehicle(e) || e.hasPassenger(player) || player.hasPassenger(e),
                 !e.isAlive() || e.isInvulnerable() || e.isSpectator(),
                 e instanceof ArmorStand,

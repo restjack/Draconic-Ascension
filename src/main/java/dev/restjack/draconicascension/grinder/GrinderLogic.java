@@ -78,19 +78,9 @@ public final class GrinderLogic {
     }
 
     /**
-     * The kill zone as block corners {minX, minY, minZ, maxX, maxY, maxZ} (inclusive) for a grinder at (x, y, z) facing
-     * (stepX, stepZ). The box encloses those blocks.
-     */
-    public static int[] zone(int x, int y, int z, int stepX, int stepZ, int size) {
-        int s = Math.max(1, size), r = s - 1;
-        int cx = x + stepX * s, cz = z + stepZ * s;
-        return new int[]{cx - r, y - r, cz - r, cx + r, y + r, cz + r};
-    }
-
-    /**
      * The zone as a shared box (#126 on #109's {@code BoxPicker}): radius per axis, offset per axis, anchored in front of
-     * the face. An old zone size s is radius s - 1 on every axis at offset 0, which is the very same cube as
-     * {@link #zone} (the front anchor puts the centre radius + 1 = s blocks out).
+     * the face. An old zone size s is radius s - 1 on every axis at offset 0, which is the very same cube as DE's old
+     * zone (the front anchor puts the centre radius + 1 = s blocks out; GrinderLogicTest keeps that cube to check it).
      */
     public static int[] radiusFromSize(int size) {
         int r = Math.max(1, size) - 1;

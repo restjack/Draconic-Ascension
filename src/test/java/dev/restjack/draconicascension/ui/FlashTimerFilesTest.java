@@ -8,7 +8,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** #159, #160: screens with their own click-message timer use the shared {@link StatusBox#FLASH_MS}, not a number. */
+/** #159, #160, #161: screens with their own click-message timer use the shared {@link StatusBox#FLASH_MS}, not a number. */
 class FlashTimerFilesTest {
     private static final Path SRC = Path.of("src/main/java/dev/restjack/draconicascension");
     private static final String[] FILES = {
@@ -19,6 +19,9 @@ class FlashTimerFilesTest {
             "fieldcrystal/client/FieldCrystalScreen.java",
             "solar/client/SolarScreen.java",
             "gadget/client/GadgetView.java",
+            "grinder/client/GrinderScreen.java",
+            "celestial/client/CelestialScreen.java",
+            "generator/client/GeneratorScreen.java",
     };
 
     @Test

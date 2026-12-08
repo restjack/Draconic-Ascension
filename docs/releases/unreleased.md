@@ -76,6 +76,12 @@ following TEMPLATE.md, and delete this file.
 
 ### For server owners
 
+- **Breaking follows the block's own lock (#161):** with `protectOwnedBlocks` on, a block can only be broken by someone
+  its own lock lets change it. A Ward Crystal with Owner lock on, or Sharing on Personal, can no longer be broken by
+  the owner's team (the owner and operators still can). A Rift channel manager can't break another player's Rift
+  block. With the switch off (the default) nothing changes.
+- **Scythe spares your whole team (#161):** the Scythe's sweep now skips players on your FTB Teams team or `/rift
+  party`, not only scoreboard teams.
 - **Config files merged (#134):** Draconic Ascension now has three config files in `config/`:
   `draconicascension-common.toml` (crafting switches, crystals, Rift, Portal Pedestal and Tablet, Solar, Chaos crop),
   `draconicascension-server.toml` (machines, gear, teams; sent to players) and `draconicascension-client.toml` (Rift
