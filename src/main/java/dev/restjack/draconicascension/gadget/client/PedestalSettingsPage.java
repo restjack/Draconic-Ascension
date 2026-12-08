@@ -2,6 +2,8 @@ package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.RedstoneOutput;
+import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -61,8 +63,10 @@ final class PedestalSettingsPage {
         GadgetView.place(v.label(page, this::ownerLine, Align.LEFT).setTooltip(this::ownerTip), page, 0, 101, 306, 9);
 
         heading(page, 116, "group.info");
-        cell(page, 0, 127, v.iconButton(page, "redstone", () -> v.say("redstone_click"), v.tip("redstone")),
-                () -> v.tr("redstone"), v.tip("redstone"));
+        // #148: the shared redstone output words; the pedestal has nothing to set
+        Supplier<List<Component>> redTip = () -> RedstoneOutputPicker.fixed(PedestalLogic.OUTPUT_NOW, v.tr("redstone.cmp"));
+        cell(page, 0, 127, v.iconButton(page, "redstone", () -> v.say("redstone_click"), redTip),
+                () -> Component.translatable(RedstoneOutput.LABEL), redTip);
         cell(page, COL_B, 127, v.iconButton(page, "computer", () -> v.say("computer_click"), v.tip("computer")),
                 () -> v.tr("computer"), v.tip("computer"));
         GadgetView.place(v.label(page, () -> v.tr("settings.hint").withStyle(ChatFormatting.GRAY), Align.LEFT).setTooltip(this::ownerTip), page, 0, 149, 306, 9);

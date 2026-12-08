@@ -14,10 +14,10 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /**
- * The redstone output picker's words for screens (#123, first user the Core Monitor; #148 moves the other blocks onto
- * it): the option's word, the status line after a pick, the tooltip ("Redstone output", the option in gold, its info
- * line in grey, the block's own notes, then the key hints) and the "Signal now" line. Options and saved ints:
- * {@link RedstoneOutput}.
+ * The redstone output picker's words for screens (#123, first user the Core Monitor; #148 moved the Crystal Network
+ * Monitor, the Rift Meter alarm and the Portal Pedestal onto it, and the Sensor's output number uses {@link #now}): the
+ * option's word, the status line after a pick, the tooltip ("Redstone output", the option in gold, its info line in grey,
+ * the block's own notes, then the key hints) and the "Signal now" line. Options and saved ints: {@link RedstoneOutput}.
  * <p>
  * Two looks share these words: a list of pick-one rows on a page with room (the Core Monitor's Redstone page: each row
  * uses {@link #rowTooltip}), or a worded cycle button for a screen with no room ({@link #create}: click = next,
@@ -69,6 +69,14 @@ public final class RedstoneOutputPicker {
         List<Component> t = head(option, info);
         t.addAll(ScreenKit.hints(KeyHints.cycle()));
         return t;
+    }
+
+    /**
+     * The tooltip of a block whose output has nothing to set (#148, the Portal Pedestal): {@link #head}, no key hints
+     * (a click only says there is nothing to set).
+     */
+    public static List<Component> fixed(RedstoneOutput.Option option, Component... info) {
+        return head(option, info);
     }
 
     /** A pick-one row's tooltip: the row's option, "Picked" or "Click: pick it". */

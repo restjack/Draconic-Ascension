@@ -180,7 +180,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private void say(int colour, Component message) {
         flash = message.getString();
         flashCol = colour;
-        flashUntil = System.currentTimeMillis() + 4000;
+        flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS; // #148: the shared 2 s (was 4 s)
     }
 
     private void good(String key, Object... args) { say(GOOD, tr(key, args)); }
@@ -215,7 +215,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         return !linked ? 0xFFFF5555 : !live ? 0xFF6A6A78 : !tile.coreActive.get() || !tile.stabilizersOk.get() ? 0xFFFF5555 : 0xFF8800FF;
     }
 
-    /** Line 1: what this monitor is linked to. Line 2: the last click's message for 4 s, else a hint for the tab. */
+    /** Line 1: what this monitor is linked to, the state's icon in front (#102). Line 2: the last click's message for 2 s, else a hint for the tab. */
     private void statusBox(GuiRender r, double x, double y, double w, double h, boolean hov) {
         card(r, x, y, w, h, linkColour());
         String line;
@@ -230,7 +230,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             line = tr("link.line", tile.tier.get(), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : "link.unloaded")).getString();
             state = live ? StatusState.WORKING : StatusState.WAITING;
         }
-        str(r, fit(line, w - 10), x + 5, y + 3, 0xFF000000 | StatusBox.colour(state));
+        str(r, fit(StatusBox.prefixed(line, state), w - 10), x + 5, y + 3, StatusBox.argb(state));
         boolean showFlash = flash != null && System.currentTimeMillis() < flashUntil;
         str(r, fit(showFlash ? flash : footer(), w - 10), x + 5, y + 13, showFlash ? flashCol : 0xFFAAAAAA);
     }

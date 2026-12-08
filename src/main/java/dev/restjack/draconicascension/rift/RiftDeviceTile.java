@@ -119,7 +119,7 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
     }
 
     public int signal() {
-        return alarming && rsOut ? 15 : 0;
+        return RiftLogic.alarmSignal(RiftLogic.alarmOutput(rsOut), alarming); // #148: the shared redstone output
     }
 
     public int comparator() {

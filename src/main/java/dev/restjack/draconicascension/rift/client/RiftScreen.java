@@ -5,6 +5,8 @@ import dev.restjack.draconicascension.ui.ChannelList;
 import dev.restjack.draconicascension.ui.ChannelMembers;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
+import dev.restjack.draconicascension.ui.RedstoneOutput;
+import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -790,6 +792,25 @@ final class RiftScreen extends ModularGuiScreen {
             send(key);
         }
 
+        /** The alarm's redstone output (#148): the shared words, saved as the boolean "rso". */
+        private RedstoneOutput.Option alarmOut() {
+            return RiftLogic.ALARM_OUTPUT.option(RiftLogic.alarmOutput(b("rso")));
+        }
+
+        private List<Component> alarmOutTip() {
+            return RedstoneOutputPicker.tooltip(alarmOut());
+        }
+
+        private void cycleAlarmOut(int d) {
+            if (!editable()) return;
+            int v = RiftLogic.ALARM_OUTPUT.step(RiftLogic.alarmOutput(b("rso")), d);
+            s.addProperty("rso", RiftLogic.alarmOutputSaved(v));
+            say(RedstoneOutputPicker.said(alarmOut()));
+            JsonObject o = new JsonObject();
+            o.addProperty("d", d);
+            send("rso", o);
+        }
+
         /** Redstone control (#98): the shared modes and words. */
         private RedstoneControl.Mode redMode() {
             return RedstoneControl.STANDARD.mode(i("red"));
@@ -1448,7 +1469,8 @@ final class RiftScreen extends ModularGuiScreen {
             label(al, 62, 90, 114, () -> l("fb") <= 0 ? tr("alarm.flow_off") : tr("alarm.flow", NumberFormat.shortNum(l("fb"))), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.info")));
             toggle(al, 24, 104, () -> "alarm_sound", () -> b("snd"), () -> flip("snd", "alarm.sound"), () -> List.of(tr("alarm.sound"), onOff(b("snd")), tr(ChatFormatting.GRAY, "alarm.sound.info")));
-            toggle(al, 42, 104, () -> "alarm_redstone", () -> b("rso"), () -> flip("rso", "alarm.rs"), () -> List.of(tr("alarm.rs"), onOff(b("rso")), tr(ChatFormatting.GRAY, "alarm.rs.info")));
+            toggle(al, 42, 104, () -> "alarm_redstone", () -> b("rso"), () -> cycleAlarmOut(1), this::alarmOutTip)
+                    .onPress(() -> cycleAlarmOut(-1), GuiButton.RIGHT_CLICK); // #148: the shared redstone output
             toggle(al, 60, 104, () -> "al_offline", () -> b("off"), () -> flip("off", "alarm.off"), () -> List.of(tr("alarm.off"), onOff(b("off")), tr(ChatFormatting.GRAY, "alarm.off.info")));
             toggle(al, 78, 104, () -> "al_source", () -> b("src"), () -> flip("src", "alarm.src"), () -> List.of(tr("alarm.src"), onOff(b("src")), tr(ChatFormatting.GRAY, "alarm.src.info")));
             label(al, 24, 126, 150, () -> b("al") ? tr("alarm.ringing") : tr("alarm.quiet"), () -> b("al") ? th("bad") : th("good"), 0);

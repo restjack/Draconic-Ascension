@@ -463,7 +463,7 @@ public final class RiftUi {
             case "cmp" -> d.setCmpMode(d.cmpMode() + 1);
             case "low" -> d.setLowPct(num(m, "v"));
             case "snd" -> d.setSound(!d.sound());
-            case "rso" -> d.setRsOut(!d.rsOut());
+            case "rso" -> d.setRsOut(RiftLogic.alarmOutputSaved(RiftLogic.ALARM_OUTPUT.step(RiftLogic.alarmOutput(d.rsOut()), m.has("d") ? num(m, "d") : 1)));
             case "off" -> d.setOnOffline(!d.onOffline());
             case "src" -> d.setOnSource(!d.onSource());
             case "fb" -> d.setFlowBelow(m.has("v") ? m.get("v").getAsLong() : 0);

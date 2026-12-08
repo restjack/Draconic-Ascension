@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.RedstoneOutput;
 import dev.restjack.draconicascension.ui.StatusState;
 
 import java.util.ArrayList;
@@ -30,11 +31,17 @@ public final class CatalystLogic {
     public static final int INFO = 0, WARN = 1, BAD = 2;
     /**
      * Redstone output modes (saved ints, never renumbered): Off, "On below 20% charge" (total charge under
-     * {@link #LOW_PERCENT}), "On while there are warnings". Words follow STYLE-GUIDE "Redstone output" (#98); the
-     * shared picker is #148. Lang: {@code screen.draconicascension.crystal_catalyst.toggle.red.<mode>}.
+     * {@link #LOW_PERCENT}), "On while there are warnings". The shared picker's table is {@link #OUTPUT} (#148).
      */
     public static final int RS_OFF = 0, RS_LOW = 1, RS_ALERT = 2, RS_MODES = 3;
     public static final int LOW_PERCENT = 20;
+    private static final String RED = "screen.draconicascension.crystal_catalyst.red.";
+    /** "On below 20% charge" (#148: the block's own option; the word has {@link #LOW_PERCENT} in it). */
+    public static final RedstoneOutput.Option ON_LOW = RedstoneOutput.own("on_low_charge", RED + "on_low", RED + "on_low.info", false);
+    /** "On while there are warnings". */
+    public static final RedstoneOutput.Option ON_WARNINGS = RedstoneOutput.own("on_warnings", RED + "on_warnings", RED + "on_warnings.info", false);
+    /** The redstone output table (#148): saved 0 Off, 1 On below 20% charge, 2 On while there are warnings (as since #113). */
+    public static final RedstoneOutput OUTPUT = new RedstoneOutput(RedstoneOutput.OFF, ON_LOW, ON_WARNINGS);
     /** A crystal at or under this fill counts as empty. */
     static final double EMPTY = 0.05;
 
@@ -229,11 +236,10 @@ public final class CatalystLogic {
     /** Should the block send a redstone signal (direct, strength 15) in this mode? */
     public static boolean signal(int mode, JsonObject s) {
         if (s == null) return false;
-        return switch (mode) {
-            case RS_LOW -> totals(s).fill() * 100 < LOW_PERCENT;
-            case RS_ALERT -> alerts(s).stream().anyMatch(a -> a.severity() >= WARN);
-            default -> false;
-        };
+        RedstoneOutput.Option o = OUTPUT.option(mode);
+        if (o == ON_LOW) return totals(s).fill() * 100 < LOW_PERCENT;
+        if (o == ON_WARNINGS) return alerts(s).stream().anyMatch(a -> a.severity() >= WARN);
+        return false;
     }
 
     // -------------------------------------------------------------------------------------- status (#101)

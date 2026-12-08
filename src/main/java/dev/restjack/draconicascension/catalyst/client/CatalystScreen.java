@@ -4,6 +4,7 @@ import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.BCConfig;
@@ -374,7 +375,7 @@ final class CatalystScreen extends ModularGuiScreen {
         }
 
         private int red() {
-            return s.has("rs") ? Math.floorMod(s.get("rs").getAsInt(), CatalystLogic.RS_MODES) : 0;
+            return s.has("rs") ? CatalystLogic.OUTPUT.load(s.get("rs").getAsInt()) : 0;
         }
 
         private void cycleRedstone(int d) {
@@ -386,9 +387,9 @@ final class CatalystScreen extends ModularGuiScreen {
                 say("locked");
                 return;
             }
-            int v = Math.floorMod(red() + d, CatalystLogic.RS_MODES);
+            int v = CatalystLogic.OUTPUT.step(red(), d);
             s.addProperty("rs", v);
-            say("red", TOOLKIT.translate("toggle.red." + v, CatalystLogic.LOW_PERCENT).withStyle(ChatFormatting.GOLD));
+            say(RedstoneOutputPicker.said(CatalystLogic.OUTPUT.option(v)));
             JsonObject m = new JsonObject();
             m.addProperty("a", "red");
             m.addProperty("d", d);
@@ -412,12 +413,9 @@ final class CatalystScreen extends ModularGuiScreen {
                     TOOLKIT.translate("toggle." + key + ".info").withStyle(ChatFormatting.GRAY));
         }
 
+        /** The shared redstone output tooltip (#148), with the comparator note. */
         private List<Component> redTip() {
-            List<Component> t = new ArrayList<>(List.of(TOOLKIT.translate("toggle.red"),
-                    TOOLKIT.translate("toggle.red." + red(), CatalystLogic.LOW_PERCENT).withStyle(ChatFormatting.GOLD),
-                    TOOLKIT.translate("toggle.red.info").withStyle(ChatFormatting.GRAY)));
-            t.addAll(ScreenKit.hints(KeyHints.cycle()));
-            return t;
+            return RedstoneOutputPicker.tooltip(CatalystLogic.OUTPUT.option(red()), TOOLKIT.translate("toggle.red.info"));
         }
 
         private List<Component> infoTip() {
@@ -488,7 +486,7 @@ final class CatalystScreen extends ModularGuiScreen {
                 return switch (line) {
                     case 0 -> headLine(s.get("nn").getAsInt(), s.get("nm").getAsInt());
                     case 1 -> TOOLKIT.translate("sum.limited");
-                    default -> TOOLKIT.translate("sum.red", TOOLKIT.translate("toggle.red." + red(), CatalystLogic.LOW_PERCENT),
+                    default -> TOOLKIT.translate("sum.red", RedstoneOutputPicker.word(CatalystLogic.OUTPUT.option(red())),
                             s.has("cmp") ? s.get("cmp").getAsInt() : 0);
                 };
             }
@@ -497,7 +495,7 @@ final class CatalystScreen extends ModularGuiScreen {
                 case 0 -> headLine(nodes.size() - 1, CatalystLogic.machines(s).size());
                 case 1 -> s.has("trunc") && s.get("trunc").getAsBoolean() ? TOOLKIT.translate("sum.trunc", s.get("cap").getAsInt())
                         : TOOLKIT.translate("sum.hint");
-                default -> TOOLKIT.translate("sum.red", TOOLKIT.translate("toggle.red." + red(), CatalystLogic.LOW_PERCENT),
+                default -> TOOLKIT.translate("sum.red", RedstoneOutputPicker.word(CatalystLogic.OUTPUT.option(red())),
                         s.has("cmp") ? s.get("cmp").getAsInt() : 0);
             };
         }

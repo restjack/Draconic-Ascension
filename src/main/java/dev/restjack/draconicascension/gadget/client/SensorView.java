@@ -26,6 +26,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.sensor.SensorLogic;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.RedstoneOutput;
+import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.sensor.SensorTile;
 import net.minecraft.ChatFormatting;
@@ -118,7 +120,7 @@ final class SensorView extends GadgetView {
         place(wb, root, 6, 16, 128, 14);
         place(toggle(root, () -> "invert", this::flipInvert, () -> b("inv"), this::invertTip), root, 138, 15, 16, 16);
         place(label(root, () -> Component.literal(String.valueOf(i("out"))).withStyle(i("out") > 0 ? ChatFormatting.RED : ChatFormatting.GRAY), Align.CENTER)
-                .setTooltip(() -> List.of(tk.translate("out"), tk.translate("out.info").withStyle(ChatFormatting.GRAY))), root, 156, 19, 14, 9);
+                .setTooltip(this::outTip), root, 156, 19, 14, 9);
 
         // the number rows follow the watch (hidden while the watch list is open)
         para(root, 6, 36, 164, 4, () -> tk.translate("help." + SensorLogic.WATCH_KEYS[watch()]), () -> !picking && SensorLogic.isOnOff(watch()) && watch() != SensorLogic.W_TIME);
@@ -384,6 +386,17 @@ final class SensorView extends GadgetView {
 
     private static Component tierName(int tier) {
         return Component.translatable("screen.draconicascension.sensor.tier." + SensorLogic.TIER_NAMES[SensorLogic.tier(tier)]);
+    }
+
+    /**
+     * The output number's tooltip in the shared redstone output words (#148): "Redstone output", "Signal now: 12", what
+     * it gives, and on Draconic+ that the comparator reads the value before Invert (#118).
+     */
+    private List<Component> outTip() {
+        List<Component> t = new ArrayList<>(List.of(Component.translatable(RedstoneOutput.LABEL),
+                RedstoneOutputPicker.now(i("out")).withStyle(ChatFormatting.GOLD), tk.translate("out.info").withStyle(ChatFormatting.GRAY)));
+        if (SensorLogic.hasComparator(tier())) t.add(tk.translate("toggle.inv.cmp").withStyle(ChatFormatting.GRAY));
+        return t;
     }
 
     private List<Component> invertTip() {

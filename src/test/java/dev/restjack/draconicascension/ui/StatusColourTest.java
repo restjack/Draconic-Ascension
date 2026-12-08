@@ -33,9 +33,7 @@ class StatusColourTest {
     private static final Pattern ICON = Pattern.compile("StatusBox\\.(prefixed|icon|paint)\\(");
 
     /** Screens not moved yet, with the issue that moves them. */
-    private static final Set<String> LATER = Set.of(
-            "CoreMonitorGui.java" // the Core Monitor is being reworked in #123: its status line gets the icon there
-    );
+    private static final Set<String> LATER = Set.of(); // CoreMonitorGui moved in #148
 
     @Test
     void everyStateHasItsOwnIcon() throws IOException {

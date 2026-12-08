@@ -245,6 +245,18 @@ hint; the status line "Redstone output: Fill level"; "Signal now: 12"; a worded 
 room, click = next, right-click = back). First user: the Core Monitor's **Redstone** page, one pick-one row per
 option and the picked option's info with "Signal now". The other blocks move onto it in #148.
 
+Moved in #148 (saved numbers keep their meaning):
+
+| Block | Options (saved ints) | Look |
+|---|---|---|
+| Crystal Network Monitor | Off 0, On below 20% charge 1, On while there are warnings 2 (`CatalystLogic.OUTPUT`) | its cycle button (sprites `catalyst/red_0..2` until `ui/redstone_output` exists); comparator note in the tooltip |
+| Rift Meter alarm | Off, On while the alarm rings (`RiftLogic.ALARM_OUTPUT`; saved as the old boolean `rso`, default on) | the alarm toggle, right-click = back |
+| Portal Pedestal | On while a portal is loading or open (`PedestalLogic.OUTPUT`, nothing to set, not saved) | info button: "Redstone output" and `RedstoneOutputPicker.fixed` tooltip with the comparator line |
+| Sensor | no picker: the strength follows the watch | the output number's tooltip says "Redstone output", "Signal now: 12" and, Draconic+, "The comparator reads the value before Invert" |
+
+The Celestial Manipulator's redstone (Off / Pulse / Strength / Night) picks an action, not an output: it stays on
+`RedstoneControl`.
+
 ### Alerts (#123)
 
 Every block that sends alerts (Core Monitor today; the Monitor merge #107, the Rift Meter's chat #96 and the Crystal
