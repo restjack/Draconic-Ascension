@@ -97,6 +97,14 @@ public final class GrinderLogic {
         return new int[]{r, r, r};
     }
 
+    /**
+     * The zone box of a new grinder (#160): the tier's largest radius ({@link #radiusFromSize}), no offset, in front of
+     * {@code face}. Relative to the grinder, inclusive: {minX, minY, minZ, maxX, maxY, maxZ} (as MobGrinderTile.box).
+     */
+    public static int[] newBox(int maxSize, BoxPicker.Face face) {
+        return BoxPicker.box(radiusFromSize(maxSize), new int[3], BoxPicker.Anchor.FRONT, face);
+    }
+
     /** The tier's box limits: radius up to largest size - 1 on each axis, offset up to the same either way. */
     public static BoxPicker.Limits limits(int maxSize) {
         int r = Math.max(1, maxSize) - 1;

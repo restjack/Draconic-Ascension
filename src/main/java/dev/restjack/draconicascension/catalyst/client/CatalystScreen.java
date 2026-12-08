@@ -505,7 +505,13 @@ final class CatalystScreen extends ModularGuiScreen {
             StatusState state = CatalystLogic.statusState(s);
             if (CatalystLogic.ownLinks(s) == 0) return StatusBox.paint(TOOLKIT.translate("sum.no_link"), state);
             long warns = CatalystLogic.warnings(s);
-            return StatusBox.paint(TOOLKIT.translate(CatalystLogic.headKey(warns), crystals, machines, warns), state);
+            return StatusBox.paint(TOOLKIT.translate("sum.head", count("crystals", crystals), count("machines", machines),
+                    count("warnings", warns)), state);
+        }
+
+        /** "1 crystal" / "3 crystals" (#160). */
+        private Component count(String noun, long n) {
+            return TOOLKIT.translate(CatalystLogic.countKey(noun, n), n);
         }
 
         private Component nodeLine(int i, int line) {

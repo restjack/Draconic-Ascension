@@ -21,6 +21,7 @@ import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.StatusBox;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -271,7 +272,7 @@ abstract class GadgetView implements GuiProvider {
     void say(Component message) {
         flash = message;
         flashAt = System.currentTimeMillis();
-        flashUntil = flashAt + 2000;
+        flashUntil = flashAt + StatusBox.FLASH_MS; // #160: the shared timer
     }
 
     Component flashOr(Component normal) {

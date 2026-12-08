@@ -72,21 +72,25 @@ class NetworkMonitorFilesTest {
         String dajade = Files.readString(SRC.resolve("compat/DAJade.java"));
         assertTrue(dajade.contains("DAJadeCatalyst.register(") && dajade.contains("DAJadeCatalyst.registerClient("), "DAJadeCatalyst is registered");
         String jade = Files.readString(SRC.resolve("compat/DAJadeCatalyst.java"));
-        for (String s : new String[]{"CatalystLogic.headKey(", "\"sum.no_link\"", "\"sum.red\"", "CatalystLogic.statusState(", "JadeLines.stored(", "JadeLines.flow("})
+        for (String s : new String[]{"CatalystLogic.countKey(", "\"sum.head\"", "\"sum.no_link\"", "\"sum.red\"", "CatalystLogic.statusState(", "JadeLines.stored(", "JadeLines.flow("})
             assertTrue(jade.contains(s), "DAJadeCatalyst uses " + s);
         String screen = Files.readString(CAT.resolve("client/CatalystScreen.java"));
-        assertTrue(screen.contains("CatalystLogic.statusState(") && screen.contains("CatalystLogic.headKey("), "the screen uses the same status rule");
+        assertTrue(screen.contains("CatalystLogic.statusState(") && screen.contains("CatalystLogic.countKey("), "the screen uses the same status rule");
     }
 
-    /** "1 warning", not "1 warnings" (#159): one warning picks the singular line, the rest the plural one. */
+    /** "1 warning", "1 crystal", "1 machine" (#159, #160): a count of one picks the singular key, the rest the plural. */
     @Test
-    void oneWarningIsSingular() throws IOException {
+    void oneIsSingular() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
         String p = "screen.draconicascension.crystal_catalyst.";
-        assertEquals("sum.head_one", CatalystLogic.headKey(1));
-        assertEquals("sum.head", CatalystLogic.headKey(0));
-        assertEquals("sum.head", CatalystLogic.headKey(2));
-        assertTrue(lang.get(p + "sum.head_one").getAsString().endsWith("%s warning"), "singular line");
-        assertTrue(lang.get(p + "sum.head").getAsString().endsWith("%s warnings"), "plural line");
+        assertEquals("%s · %s · %s", lang.get(p + "sum.head").getAsString());
+        String[][] words = {{"crystals", "crystal"}, {"machines", "machine"}, {"warnings", "warning"}};
+        for (String[] w : words) {
+            assertEquals("sum." + w[0] + "_one", CatalystLogic.countKey(w[0], 1));
+            assertEquals("sum." + w[0], CatalystLogic.countKey(w[0], 0));
+            assertEquals("sum." + w[0], CatalystLogic.countKey(w[0], 2));
+            assertEquals("%s " + w[1], lang.get(p + "sum." + w[0] + "_one").getAsString(), "singular " + w[1]);
+            assertEquals("%s " + w[0], lang.get(p + "sum." + w[0]).getAsString(), "plural " + w[0]);
+        }
     }
 }

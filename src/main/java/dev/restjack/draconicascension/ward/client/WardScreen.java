@@ -321,7 +321,7 @@ final class WardScreen extends ModularGuiScreen {
 
         private void say(Component c) {
             flash = c;
-            flashUntil = System.currentTimeMillis() + 5000; // mockup: 5 s
+            flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS; // #160: the shared 2 s (was 5 s)
         }
 
         private void say(String kind, String key, Object... args) {

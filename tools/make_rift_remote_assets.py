@@ -1,4 +1,4 @@
-"""Rift Tablet and Rift Terminal (job 19, part 2): item textures, the terminal's block textures and models.
+"""Vault Tablet and Vault Terminal (job 19, part 2): item textures, the terminal's block textures and models.
 
 Usage: python -I tools/make_rift_remote_assets.py
 Reuses tools/make_tablet_icons.py's slab and PNG writer (our own pixels, no Draconic Evolution art). Writes under
@@ -92,7 +92,7 @@ def main():
         f"facing={f}": {"model": f"{MOD}:block/rift_terminal", **({"y": y} if y else {})}
         for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
     T.write_json(os.path.join(ASSETS, "items", "rift_terminal.json"), {"model": {"type": "minecraft:model", "model": f"{MOD}:block/rift_terminal"}})
-    print("wrote 4 Rift Tablet textures and the Rift Terminal's textures and models")
+    print("wrote 4 Vault Tablet textures and the Vault Terminal's textures and models")
 
 
 if __name__ == "__main__":

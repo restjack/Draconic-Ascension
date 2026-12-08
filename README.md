@@ -53,7 +53,7 @@ More in [Pictures](#pictures). Every block in 3D, with its screens: **[the wiki]
 | **Compact Generator** (Drake, Wyvern, Draconic, Chaotic) | Fuel generator above Draconic's own: 512 / 2,048 / 8,192 / 32,768 OP/t in Normal mode, five modes (Eco Plus to Performance Plus), gives power to the blocks on its Out sides (all six to start). Every tier burns items from four fuel slots; Draconic and Chaotic also burn fluids from a tank (lava, or pack fuels through the `draconicascension:fluid_fuels` data map). No charge slot. Fusion upgrade keeps settings, sides, tank and stored OP. Server config `config/draconicascension-generator.toml` (synced to players) |
 | **Chaos crop** (needs Mystical Agriculture) | Grow Chaos Shards instead of farming the Chaos Guardian. Chaos Seeds (infusion: Prosperity Seed Base, 4 Large Chaos Fragments, 4 Insanium Essence) on farmland over a **Chaos Crux**; the crux grows the crop on its own timer for 256,000 OP/t (no power, no growth; accelerators, bone meal and Time in a Bottle do nothing). 9 Chaos Essence per harvest, 9 essence = 1 Small Chaos Fragment, 729 = 1 shard every 6 h per plant. With AgriTech Evolved, a planter with a crux as soil grows them too while a powered **Chaos Feeder** sits next to it; modules and fertilizer can't speed it up or multiply it. Config `draconicascension-chaoscrop.toml` |
 | **Drake gear** (pickaxe, sword, bow, chestpiece) | A tier between Netherite and Wyvern: fuse a Netherite pickaxe, sword or chestplate (or a bow) with a Draconium Core. Keeps its enchantments and gets a 2x2 grid for Draconium modules, 1M OP built in (chestpiece 2M). Fuse it on to Wyvern later, keeping enchantments, modules and OP. Stats in `draconicascension-drake-gear.toml` (server config) |
-| **Draconic Scythe** (Drake, Wyvern, Draconic, Chaotic) + **Looting modules** | A Draconic modular weapon for swarms and mob farms: a full-strength hit also hits every mob in an arc in front of you (90° / 120° / 160° / 213°, 3 / 4 / 5.3 / 7.1 blocks). Leaves players, pets, villagers and named mobs alone by default. Fused from a Netherite Hoe and on up the tiers; Looting I-IV comes from scythe-only modules. Numbers in `draconicascension-scythe.toml` (server config) |
+| **Scythe** (Drake, Wyvern, Draconic, Chaotic) + **Looting modules** | A Draconic modular weapon for swarms and mob farms: a full-strength hit also hits every mob in an arc in front of you (90° / 120° / 160° / 213°, 3 / 4 / 5.3 / 7.1 blocks). Leaves players, pets, villagers and named mobs alone by default. Fused from a Netherite Hoe and on up the tiers; Looting I-IV comes from scythe-only modules. Numbers in `draconicascension-scythe.toml` (server config) |
 | **Celestial Manipulator tiers** (Wyvern, Draconic, Chaotic) | Fusion upgrades for Draconic's Celestial Manipulator, cheaper at each tier. Wyvern: redstone modes (pulse, signal strength picks the action, skip every night). Draconic: weather lock (holds clear, rain or storm while powered) and skips up to 7 days. Chaotic: time speed (the day runs 0x to 8x; day length only, no extra ticks) and skips up to 30 days. Who may use each tier is set in `config/draconicascension-celestial.toml` (server config, synced to players) (default: Draconic and Chaotic for the owner, their team and operators) |
 | **Mob Grinder tiers** (Wyvern, Draconic, Chaotic) | Stronger versions of Draconic's Mob Grinder, each made by fusion from the one below: kill zone up to 11 / 15 / 21 blocks a side, Looting II / III / V on every kill (or the weapon's, if higher), up to 5 / 13.3 / 40 kills a second, XP tank of 50k / 250k / 1.5M points that pumps can drain as liquid XP. Same filter, weapon slot and drop push as Draconic's; Draconic's grinder's XP, filter and weapon carry into the Wyvern tier. Server config `config/draconicascension-grinder.toml` (sent to players) |
 | **Portal Pedestal** (Drake, Wyvern, Draconic, Chaotic; was Advanced Dislocator Pedestal) | Opens walk-through portals to saved points on a circle around it (1 / 4 / 8 / 10 portal spots, radius 3, each portal facing the pedestal; Draconic and Chaotic cross dimensions; a "One portal" mode for small rooms). Portals are thin glowing panes in a dark frame (a swirl while loading, then the far side's picture), lit at night; the orb on top is the power crystal and shows filling / low / not linked. Portals rise from the floor, stay open 10 s or held open while powered, and only let anyone through once the far side is loaded and checked (safe landing, no other team's claim or locked ward). 50,000 OP + 25 per block (x4 to another dimension), 10M OP buffer fed by cable, Crystal Binder link, Rift channel or the **Battery** slot. Points come from Dislocators (right-click the pedestal with one; an empty pedestal says so) and from your team's listed pedestals (two-way return portals). Redstone + comparator, CC: Tweaked peripheral, Jade. Fusion upgrade keeps points and settings. Right-click opens a **radial wheel** (pick a spot, Back, Close all; keys 1-0); sneak + right-click the full screen: Portals (ring view, drag a point onto a spot), Points (search, sort, favourites, item icons, 50 a page), Add points (tick a Dislocator's locations), Power (crystal and Rift input apart, Battery slot, 60 s graph), Settings (Settings and Permissions groups, incl. pets on/off). **Back** returns you to where you last left through a pedestal portal; **Locate** outlines a point for 30 s. **Pictures:** each point gets a picture of its far side, taken on your own computer when you first arrive there (only you see it); shown on the open portal, in the wheel's middle and on the Points page, darker at night, with **Refresh** (new one next visit), "old" / "moved" badges and a per-player **Show pictures** toggle. Config `draconicascension-pedestal.toml`; picture size and disk caps in the client's `draconicascension-pictures-client.toml` |
@@ -368,7 +368,7 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
   - Injector Upgrade Kits, the Soulbound module, Looting modules and the Draconic Sensor are on by default
     (`injectorKits`, `soulbound`, `looting`, `sensor` in `[features]`). An existing `config/draconicascension-common.toml`
     keeps its old values: set them to `true` there.
-  - Fixed: the Rift Tablet and Rift Terminal list drew no rows (its clip box was passed as a size where corners were
+  - Fixed: the Vault Tablet and Vault Terminal list drew no rows (its clip box was passed as a size where corners were
     expected). Renaming a row now sets the channel's own name for everyone who may use it, instead of a private label
     on that tablet or terminal that an unpaired row lost.
   - Own art in place of Draconic Evolution's textures and models: Compact Generator, Mob Grinder (own swords, no fan), Celestial
@@ -383,12 +383,12 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
     1.8.0. New blocks and items: the server and every player update together.
   - **Vaults are on by default** (`riftVault` in `[features]` of `config/draconicascension-common.toml`; set it to
     `false` to hide them). Tested in game.
-  - New: **Rift Tablet** (Drake to Chaotic): 3 / 6 / 12 / 24 paired vault channels, 2M / 8M / 32M / 128M OP, reach 256
+  - New: **Vault Tablet** (Drake to Chaotic): 3 / 6 / 12 / 24 paired vault channels, 2M / 8M / 32M / 128M OP, reach 256
     blocks / 1,024 blocks / its dimension / any dimension; pairing is free, an open costs 20,000 OP (x4 into another
     dimension). Right-click reopens the last vault, sneak + right-click lists; Alt+V toggles the list and the remote
     screen; works from a Curios charm slot. Pairs are kept in `rift_tablet.dat`, with `/rift vault tablets` and
     `/rift vault tablet restore` for ops.
-  - New: **Rift Terminal**, a wall panel listing your, your team's and Public channels with a vault in its dimension;
+  - New: **Vault Terminal**, a wall panel listing your, your team's and Public channels with a vault in its dimension;
     100 OP/t from cable power per open screen. New: **Remote Range card**, so any paired tablet reaches that channel
     from anywhere. Server config section `[riftVault.remote]`.
   - The tablet and terminal list (design A): search, sort, All / Public / Team / Personal filter with counts, Pinned /
@@ -438,8 +438,8 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
   - Needs Draconic Evolution fork build `3.1.4-unofficial-1.43` and Brandon's Core `port.6` (JEI's item list shows
     beside every Brandon's Core screen again). Network version changed: server and players update together.
   - New, **off by default** (`riftVault = true` in `[features]` of `config/draconicascension-common.toml` to try it):
-    Vaults (Drake to Chaotic) that share storage over Rift channels, Rift Colour Keys, Vault Upgrade Kits, upgrade cards
-    (Stack, Void, Compacting, Push / Pull), double vaults and `/rift vault` for ops. The Rift Tablet and Terminal come
+    Vaults (Drake to Chaotic) that share storage over Rift channels, Vault Colour Keys, Vault Upgrade Kits, upgrade cards
+    (Stack, Void, Compacting, Push / Pull), double vaults and `/rift vault` for ops. The Vault Tablet and Terminal come
     later.
   - Jade: every DA provider has its own name in Jade's config.
   - Chaos Crop: other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer) are
@@ -548,7 +548,7 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
     fighting the Chaos Guardian.
   - Drake gear: a pickaxe, sword, bow and chestpiece between Netherite and Wyvern, fused from Netherite gear, with a
     small module grid.
-  - Draconic Scythe (Drake to Chaotic): a modular weapon that hits every mob in an arc in front of you, plus scythe-only
+  - Scythe (Drake to Chaotic): a modular weapon that hits every mob in an arc in front of you, plus scythe-only
     Looting modules.
   - Draconic Sensor (Drake to Chaotic): gives a redstone signal from weather, time, nearby mobs and players, items,
     Wards and stored energy; the Chaotic one can send it over a Rift channel.

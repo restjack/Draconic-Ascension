@@ -505,7 +505,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         private void say(Component c) {
             flash = c;
             flashAt = System.currentTimeMillis();
-            flashUntil = flashAt + 2000;
+            flashUntil = flashAt + StatusBox.FLASH_MS; // #160: the shared timer
         }
 
         private void tick() {
