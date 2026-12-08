@@ -9,6 +9,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.weave.WeaveCard;
 import dev.restjack.draconicascension.weave.WeaveLogic;
 import dev.restjack.draconicascension.weave.WeaveTile;
@@ -351,7 +352,7 @@ final class WeaveView extends GadgetView {
                 tk.translate("channel.value", channel(dye)).withStyle(value())));
         if (!channelName(dye).isEmpty()) tip.add(Component.literal(channelName(dye)).withStyle(ChatFormatting.LIGHT_PURPLE));
         tip.add(tk.translate("channel.info").withStyle(ChatFormatting.GRAY));
-        tip.add(tk.translate("channel.click").withStyle(ChatFormatting.GRAY));
+        tip.addAll(hints(KeyHints.of().click(HK + "hint.name_colour")));
         return tip;
     }
 
@@ -372,19 +373,17 @@ final class WeaveView extends GadgetView {
             default -> {}
         }
         tip.add(tk.translate("row." + what + ".info").withStyle(ChatFormatting.GRAY));
-        if (what.equals("target") || what.equals("colour")) {
-            tip.add(tk.translate("key.next").withStyle(ChatFormatting.GRAY));
-            tip.add(tk.translate("key.back").withStyle(ChatFormatting.GRAY));
-        }
+        if (what.equals("target") || what.equals("colour")) tip.addAll(hints(KeyHints.cycle()));
+        if (what.equals("mode")) tip.addAll(hints(KeyHints.of().click(HK + "hint.switch")));
         return tip;
     }
 
     private List<Component> optTip(String k, Component state) {
         List<Component> tip = new ArrayList<>(List.of(tk.translate("opt." + k), state, tk.translate("opt." + k + ".info").withStyle(ChatFormatting.GRAY)));
         if (!k.equals("tog")) {
-            tip.add(tk.translate("key.up").withStyle(ChatFormatting.GRAY));
-            tip.add(tk.translate("key.down").withStyle(ChatFormatting.GRAY));
-            if (!k.equals("th")) tip.add(tk.translate("key.shift10").withStyle(ChatFormatting.GRAY));
+            KeyHints h = KeyHints.of().click(HK + "hint.up").rightClick(HK + "hint.down");
+            if (!k.equals("th")) h.shiftClick(KeyHints.STEPS, 10);
+            tip.addAll(hints(h));
         }
         return tip;
     }
@@ -394,9 +393,14 @@ final class WeaveView extends GadgetView {
     }
 
     private List<Component> cmpTip() {
-        return List.of(tk.translate("cmp"), WeaveCard.colourName(i("cmp")).copy().withStyle(value()), tk.translate("cmp.info").withStyle(ChatFormatting.GRAY),
-                tk.translate("key.next").withStyle(ChatFormatting.GRAY), tk.translate("key.back").withStyle(ChatFormatting.GRAY));
+        List<Component> tip = new ArrayList<>(List.of(tk.translate("cmp"), WeaveCard.colourName(i("cmp")).copy().withStyle(value()),
+                tk.translate("cmp.info").withStyle(ChatFormatting.GRAY)));
+        tip.addAll(hints(KeyHints.cycle()));
+        return tip;
     }
+
+    /** Lang prefix of this screen's hint effects. */
+    private static final String HK = "screen.draconicascension.weave.";
 
     private List<Component> lockTip() {
         return List.of(tk.translate("toggle.lock"), onOff(b("lock")), tk.translate("toggle.lock.info").withStyle(ChatFormatting.GRAY));
