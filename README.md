@@ -50,7 +50,7 @@ More in [Pictures](#pictures). Every block in 3D, with its screens: **[the wiki]
 | **Injector Upgrade Kits** (Wyvern, Draconic, Chaotic) | Right-click a placed Draconic Fusion Crafting Injector to raise it one tier (Drake → Wyvern → Draconic → Chaotic) without breaking it: it keeps its facing, its item and its single item / stack mode. One kit per step, made by fusion from the same parts as Draconic's own injector upgrade plus a core |
 | **Soulbound module** (Wyvern) | A Draconic Evolution module for Wyvern, Draconic and Chaotic gear: the piece it is in stays with you when you die and comes back in its slot on respawn (never on the ground or in a grave). Costs 4M OP from the piece each time (config `draconicascension-soulbound.toml`) |
 | **Chaos Guardian respawn** | Fight a beaten Chaos Island again: place four Chaos Summoning Crystals (End Crystal + 2 Large Chaos Fragments + Awakened Draconium Ingot each) due north, east, south and west of where its Chaos Crystal stood. The crystal regrows and Draconic's fight resets; same reward as the first time. 24 h cooldown per island, optional harder repeat fights (+25% health and shield each, up to +100%, off by default). Config `draconicascension-guardian.toml`. Needs the fork's per-entity Guardian shield cap (branch `release/1.7.0`) |
-| **Compact Generator** (Drake, Wyvern, Draconic, Chaotic) | Fuel generator above Draconic's own: 512 / 2,048 / 8,192 / 32,768 OP/t in Normal mode, five modes (Eco Plus to Performance Plus), pushes into every neighbour. Drake and Wyvern burn items; Draconic and Chaotic burn fluids (lava, or pack fuels through the `draconicascension:fluid_fuels` data map). Fusion upgrade keeps settings and stored OP. Server config `config/draconicascension-generator.toml` (synced to players) |
+| **Compact Generator** (Drake, Wyvern, Draconic, Chaotic) | Fuel generator above Draconic's own: 512 / 2,048 / 8,192 / 32,768 OP/t in Normal mode, five modes (Eco Plus to Performance Plus), gives power to the blocks on its Out sides (all six to start). Every tier burns items from four fuel slots; Draconic and Chaotic also burn fluids from a tank (lava, or pack fuels through the `draconicascension:fluid_fuels` data map). No charge slot. Fusion upgrade keeps settings, sides, tank and stored OP. Server config `config/draconicascension-generator.toml` (synced to players) |
 | **Chaos crop** (needs Mystical Agriculture) | Grow Chaos Shards instead of farming the Chaos Guardian. Chaos Seeds (infusion: Prosperity Seed Base, 4 Large Chaos Fragments, 4 Insanium Essence) on farmland over a **Chaos Crux**; the crux grows the crop on its own timer for 256,000 OP/t (no power, no growth; accelerators, bone meal and Time in a Bottle do nothing). 9 Chaos Essence per harvest, 9 essence = 1 Small Chaos Fragment, 729 = 1 shard every 6 h per plant. With AgriTech Evolved, a planter with a crux as soil grows them too while a powered **Chaos Feeder** sits next to it; modules and fertilizer can't speed it up or multiply it. Config `draconicascension-chaoscrop.toml` |
 | **Drake gear** (pickaxe, sword, bow, chestpiece) | A tier between Netherite and Wyvern: fuse a Netherite pickaxe, sword or chestplate (or a bow) with a Draconium Core. Keeps its enchantments and gets a 2x2 grid for Draconium modules, 1M OP built in (chestpiece 2M). Fuse it on to Wyvern later, keeping enchantments, modules and OP. Stats in `draconicascension-drake-gear.toml` (server config) |
 | **Draconic Scythe** (Drake, Wyvern, Draconic, Chaotic) + **Looting modules** | A Draconic modular weapon for swarms and mob farms: a full-strength hit also hits every mob in an arc in front of you (90° / 120° / 160° / 213°, 3 / 4 / 5.3 / 7.1 blocks). Leaves players, pets, villagers and named mobs alone by default. Fused from a Netherite Hoe and on up the tiers; Looting I-IV comes from scythe-only modules. Numbers in `draconicascension-scythe.toml` (server config) |
@@ -116,9 +116,9 @@ Rift moves OP over long distances on **channels**. A channel belongs to a player
 | **Drake Rift Crystal** | The cheap way in: 4k OP/t, 500 blocks, same dimension. Crafted. (Called the Rift Gate in the first test builds; placed Gates turn into Drake crystals.) |
 | **Wyvern / Draconic / Chaotic Rift Crystal** | 256k / 8M / 128M OP/t. Reach: 2,000 blocks / the whole dimension / anywhere. Only Chaotic crosses dimensions by itself. Made by Fusion: Drake → Wyvern → Draconic → Chaotic. Settings carry over. |
 | **Creative Rift Crystal** | Unlimited power, no fee. For pack makers and testing. |
-| **Creative Rift Void Crystal** | A creative energy trash can for testing: it destroys every OP it receives. It takes power as an output on its channel, from cables or blocks on its pull sides (all of them by default), and from Draconic crystals linked to it. It also works without a channel. Its intake limit is a preset (1k to 1G OP/t, or Unlimited) or a typed value (`2.5M`, `10k`). Its screen shows intake now, the 10 s average, the peak and the total destroyed (both can be reset). The comparator reads the intake. It has no recipe. |
+| **Creative Rift Void Crystal** | A creative energy trash can for testing: it destroys every OP it receives. It takes power as an output on its channel, from cables or blocks on its In sides (all of them by default), and from Draconic crystals linked to it. It also works without a channel. Its intake limit is a preset (1k to 1G OP/t, or Unlimited) or a typed value (`2.5M`, `10k`). Its screen shows intake now, the 10 s average, the peak and the total destroyed (both can be reset). The comparator reads the intake. It has no recipe. |
 | **Rift Meter** | Shows the channel's flow, store and members; a comparator reads the value you pick. Its alarm gives redstone (and a bell if you want) when the store is low, a member is offline, no source is left or the flow drops below a set amount. |
-| **Compact Energy Core: Channel storage** | Switch it on in a core's screen and pick a channel: the core becomes that channel's store. Spare power fills it; outputs draw from it when the inputs stop. |
+| **Compact Energy Core: Channel storage** | Switch it on in a core's screen and pick a channel: the core becomes that channel's store. Spare channel power fills it; Output crystals draw from it when no Input crystal is sending. |
 | **Rift Dimensional Upgrade** | Right-click a Drake, Wyvern or Draconic crystal so it can cross dimensions, at a higher fee. |
 
 ### Look
@@ -128,7 +128,7 @@ Each crystal has a **portal ring** floating about a block above it, tilted and s
 ### How it works
 
 - **Mode.** Input sends into the channel, Output takes from it, and Send + Receive does both. Send + Receive sends what is above half its buffer and fills up to half, so two of them never ping-pong.
-- **Power in and out.** Link a crystal into a Draconic crystal network with the Crystal Binder, like a relay crystal (it takes as many links as a relay of its tier: 8 / 16 / 32 / 64). The Charger and Magnet also link straight to relay, wireless and I/O crystals (up to 4 links). Or set each side to Push, Pull or Off. Cables only connect on push and pull sides.
+- **Power in and out.** Link a crystal into a Draconic crystal network with the Crystal Binder, like a relay crystal (it takes as many links as a relay of its tier: 8 / 16 / 32 / 64). The Charger and Magnet also link straight to relay, wireless and I/O crystals (up to 4 links). Or set each side to Off, In (takes power from the block there) or Out (gives power to it) in the Sides picker. Cables only connect on In and Out sides.
 - **Permission check.** An input crystal refuses a Draconic network that draws from blocks in another team's FTB claim.
 - **Fee.** 2% next door, plus 0.5% per 1000 blocks up to 6%, and 8% across dimensions (x1.5 with the upgrade), then scaled by tier: Drake x1, Wyvern x0.75, Draconic x0.5, Chaotic x0.25, Creative free; a transfer pays the average of its two crystals. Server config can switch to a flat OP per tick instead. Fees are spent, so a loop of crystals always loses power.
 - **Balancing.** Each channel picks Priority, Round-robin, Fill evenly or Lowest % first. An Overflow output only gets what is left. Several inputs are drained evenly.
@@ -139,9 +139,9 @@ Each crystal has a **portal ring** floating about a block above it, tilted and s
   - **Surge**: x2 rate for 10 s at +4% fee, then a 60 s cooldown.
   - **Chunk loading**: keeps the crystal's own chunk loaded for 5k OP/t. It is free where a Ward Crystal already loads that chunk.
   - **Sky beam**: the beam from the crystal into its portal ring, in the channel colour, brighter with more flow.
-  - **Energy Core**: a core or pylon next to the crystal follows Reserve (only send while the core is above X%) and Emergency (only fill it below Y%).
+  - An Energy Core or pylon next to the crystal is filled and drawn freely, like any block on an In or Out side (the Reserve / Emergency limits were removed in #95).
 - **Comparators.** Every Rift block has redstone control (ignore / with signal / without) and a comparator output.
-- **Alerts.** You get a chat line when an output runs dry, a member goes offline, the channel loses its source, or someone joins. Each player can mute each type on the Extras page.
+- **Alerts.** A Rift Meter on the channel rings and gives a redstone signal when a member goes offline, the source is lost or the store runs low. (The crystal's chat alerts were removed in #95; chat from the Meter comes later, #96.)
 - **Safety.** The engine handles one record per channel per tick, has a work limit per tick, and puts idle channels to sleep. An unloaded crystal is offline, and its power stays in it. A failed delivery goes back to the source. Saved data has a version number.
 
 ### Commands
@@ -238,14 +238,14 @@ Energy Core one step up.
 | Draconic | 1G OP | 4M OP/t |
 | Chaotic | 16G OP | 32M OP/t |
 
-- Right-click for its screen: energy, flow in and out, time to full or empty, and the six faces laid out as a net. Each
-  face is **Input** (takes power), **Output** (pushes power into the block there) or **Off**. "All faces" buttons and a
-  redstone mode for the outputs (Ignore / with signal / without signal).
+- Right-click for its screen: energy, flow in and out, time to full or empty, and its six sides in the Sides picker. Each
+  side is **In** (takes power), **Out** (gives power to the block there) or **Off**. "Every side" buttons and a
+  redstone mode for the Out sides (Ignore / with signal / without signal).
 - Works with OP and FE cables, Draconic crystals and anything that reads energy. Comparator output follows how full it is.
-- **Channel storage:** switch it on and pick a Rift channel; the core becomes that channel's store (spare power fills it,
-  outputs draw from it when the inputs stop). Power through its faces works at the same time.
+- **Channel storage:** switch it on and pick a Rift channel; the core becomes that channel's store (spare channel power fills it,
+  Output crystals draw from it when no Input crystal is sending). Power through its sides works at the same time.
 - Looks like a mini Draconic Energy Core: the orb grows and brightens as it fills; 1 / 2 / 3 rings by tier.
-- Breaking it keeps the energy, the face settings and the storage setting on the item. Fusion-upgrading (lower tier as the catalyst) keeps them.
+- Breaking it keeps the energy, the side settings and the storage setting on the item. Fusion-upgrading (lower tier as the catalyst) keeps them.
 - Recipes (Fusion): Wyvern from a Draconic Energy Core block with Wyvern cores, Wyvern energy cores and Draconium blocks;
   Draconic and Chaotic upgrade the tier below with Awakened / Chaotic parts.
 
@@ -260,7 +260,7 @@ Pulls dropped items and XP orbs from a cube around it into an 18-slot buffer and
 | Chaotic | 32 blocks | 1,500,000 points |
 
 - **Power:** a small upkeep every tick while on (more for a bigger area), plus OP for every item and XP point. It takes power
-  from a cable on any face, or from a **Rift channel** picked on its screen (you see the channels you may draw from).
+  from a cable on any side, or from a **Rift channel** picked on its screen (you see the channels you may draw from).
 - **Area box:** a radius and offset per axis (-/+, shift: 10), copy / paste / reset; no edge past the tier's reach.
 - **Show area:** the box is outlined while the screen is open; "Show area" keeps the outline shown and makes the
   "Pulse Antenna" send pulses out to the edge of the box. Turn it off and both stop.
@@ -269,8 +269,8 @@ Pulls dropped items and XP orbs from a cube around it into an 18-slot buffer and
 - **XP:** stored in the tank. *Take* or *Store* levels from the screen (Click 1 level, Shift 10, Ctrl all), the same
   XP panel as the Mob Grinder; pumps and pipes can pull it as liquid XP (20 mB a point) when a mod adds a fluid in the
   `c:experience` tag.
-- **Output:** turn on *Push* for any face and the buffer goes into the chest or pipe there; hoppers and pipes may also
-  pull from it. *Take the buffer* moves it into your inventory.
+- **Output:** set a side to *Out* (Sides button) and the buffer goes into the chest or pipe there; hoppers and pipes may
+  also take from it. *Take the buffer* moves it into your inventory.
 - Leaves alone items a player threw in the last 3 seconds, so you can drop things next to it.
 - **Respect claims and wards** (on by default): skips other teams' FTB Chunks claims and active Ward Crystals.
 - Redstone mode, comparator output (buffer fill), and a "buffer full" warning in the status box and in Jade.
