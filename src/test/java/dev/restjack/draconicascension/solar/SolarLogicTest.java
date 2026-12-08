@@ -90,4 +90,18 @@ class SolarLogicTest {
         assertEquals(dev.restjack.draconicascension.ui.StatusState.WAITING, statusState(IDLE));
         for (int st : new int[]{NO_SKY, WRONG_DIM, REDSTONE}) assertEquals(dev.restjack.draconicascension.ui.StatusState.STOPPED, statusState(st));
     }
+
+    @Test
+    void nightsLastingIsBufferOverANightsDraw() { // #112
+        // Draconic, no capacitor: 4096 * 1200 OP; sending 1024 OP/t for 12000 ticks -> 0.4 nights
+        long cap = buffer(T, 2, 0);
+        assertEquals(0.4, nightsLasting(cap, 1024, 4096), 1e-9);
+        // sending nothing: a quarter of noon output is the draw
+        assertEquals(0.4, nightsLasting(cap, 0, 4096), 1e-9);
+        // a Chaotic capacitor (x64) lasts 64 times as long
+        assertEquals(25.6, nightsLasting(buffer(T, 2, 3), 1024, 4096), 1e-9);
+        assertEquals("0.4", nightsText(0.4));
+        assertEquals("25.6", nightsText(25.6));
+        assertTrue(nightsLasting(1, 0, 0) > 0); // no divide by zero
+    }
 }

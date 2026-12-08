@@ -147,7 +147,7 @@ Keep the old files (owner rule 4) until #115 removes their use.
 | Chat waypoint | `ui/waypoint` | `ward_crystal/jm` | part of Locate (#91) |
 | Take XP / take levels | `ui/xp`, `ui/xp_level` | `gadget/take_xp`, `take_level` | XP panel (#125) uses word buttons **Take** / **Store** since #125; the sprites stay (owner rule 4) |
 | Scope: Public / Team / Personal | `ui/scope_public`, `ui/scope_team`, `ui/scope_personal` | `rift/vis_*`, `rift_charge/accept_0..2`, `ward_crystal/share_0..2` | |
-| Battery slot / Upgrade slot | `ui/slot_battery`, `ui/slot_upgrade` | `rift_charge/battery`, unlabelled grid icon | slot background (#112, #124) |
+| Battery slot / Upgrade slot | `ui/slot_battery`, `ui/slot_upgrade` | `rift_charge/battery`, unlabelled grid icon | slot background, `SlotRole` (#112 done, #124) |
 
 ### Tab types
 
@@ -284,7 +284,9 @@ Stop using "Private".
 | **Battery** | the slot's item is drained as a power source (Portal Pedestal, #124) |
 | **Upgrade** | the slot's item multiplies something (Solar Crystal #112, Fusion Conductor #114) |
 
-Shared label and icon; the tooltip says the effect on this block ("Upgrade: bigger buffer"). "Capacitor" stays the
+Shared label and icon; the tooltip says the effect on this block ("Upgrade: bigger buffer"). Code: `ui.SlotRole` (lang keys
+`ui.draconicascension.slot.*`, empty-slot icons `ui/slot_battery`, `ui/slot_upgrade`; made by `tools/make_ui_slot_icons.py`;
+first used on the Solar Crystal, #112). "Capacitor" stays the
 item's name, never the slot's label.
 
 ### Numbers and units (#99)
