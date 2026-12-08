@@ -267,7 +267,7 @@
   "quest.27D86E40E7D35EB1.quest_desc": [
     "Links energy crystals. Sneak + Right-click a crystal to save it, then right-click another to link them. Same again breaks the link.",
     "",
-    "It also links Core Monitors and Wireless Crystals to machines."
+    "It also links Monitors and Wireless Crystals to machines."
   ],
   "quest.581B32D98FF6D238.title": "&3Energy Relay Crystal",
   "quest.581B32D98FF6D238.quest_desc": [
@@ -342,9 +342,9 @@
     "",
     "Right-click the sphere to switch between &2INPUT&r and &cOUTPUT&r. Pylons do nothing while the core is inactive."
   ],
-  "quest.5E9E6D16A796C98E.title": "&3Core Monitor",
+  "quest.5E9E6D16A796C98E.title": "&3Monitor",
   "quest.5E9E6D16A796C98E.quest_desc": [
-    "Panels that show a core's numbers from anywhere, even another dimension. Same-facing panels join into one screen up to 4 by 4.",
+    "Panels that show a core's numbers from anywhere, even another dimension. Same-facing panels join into one screen up to 4 by 4. A Monitor can also watch a Compact Energy Core or a Rift channel.",
     "",
     "Sneak + Right-click the core with a Crystal Binder, then right-click a panel. Each panel can also give a redstone signal."
   ],

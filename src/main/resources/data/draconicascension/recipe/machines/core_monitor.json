@@ -1,8 +1,17 @@
 {
   "neoforge:conditions": [
     {
-      "type": "draconicevolution:config",
-      "key": "coreMonitor"
+      "type": "neoforge:or",
+      "values": [
+        {
+          "type": "draconicevolution:config",
+          "key": "coreMonitor"
+        },
+        {
+          "type": "draconicascension:config",
+          "key": "rift"
+        }
+      ]
     },
     {
       "type": "draconicascension:config",

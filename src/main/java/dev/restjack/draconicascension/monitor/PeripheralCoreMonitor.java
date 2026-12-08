@@ -2,7 +2,6 @@ package dev.restjack.draconicascension.monitor;
 
 import com.brandon3055.draconicevolution.integration.computers.*; // was in this fork package before the split
 
-import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
@@ -39,8 +38,20 @@ public class PeripheralCoreMonitor implements IPeripheral {
     }
 
     private void check() throws LuaException {
-        if (!DEConfig.extra("coreMonitor")) throw new LuaException("Core Monitor is disabled in the server config");
-        if (!t().isLinked()) throw new LuaException("Monitor is not linked to a core");
+        if (t().switchedOff()) throw new LuaException("Energy Core watching is disabled in the server config");
+        if (!t().isLinked()) throw new LuaException(t().watchesRift() ? "Monitor has no Rift channel" : "Monitor is not linked to a core");
+    }
+
+    /** What the monitor watches (#107): "energy_core", "compact_core" or "rift". */
+    @LuaFunction(mainThread = true)
+    public final String getWatch() {
+        return CoreMonitorLogic.WATCH_IDS[t().watch()];
+    }
+
+    /** The Rift channel's name on a monitor set to Rift (#107), else nil. */
+    @LuaFunction(mainThread = true)
+    public final String getChannel() {
+        return t().watchesRift() && t().isLinked() ? t().riftName.get() : null;
     }
 
     @LuaFunction(mainThread = true)

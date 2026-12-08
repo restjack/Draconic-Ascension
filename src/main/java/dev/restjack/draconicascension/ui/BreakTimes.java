@@ -9,7 +9,7 @@ import java.util.List;
  * Tier index: 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic, 4 Creative (creative breaks like Chaotic). A family that
  * starts at Wyvern still passes the real tier (Wyvern = 1), never its own list index.
  * <p>
- * Untiered machines (Crystal Network Monitor, Rift Meter, Vault Terminal, Core Monitor) use the machine table's
+ * Untiered machines (Crystal Network Monitor, Vault Terminal, Monitor; the old Rift Meter block too, #107) use the machine table's
  * Wyvern row and need a pickaxe to drop (#147).
  * <p>
  * One exception (#147): Rift Vaults are blast-proof on every tier. Their hardness follows the machine table, their
@@ -119,8 +119,8 @@ public final class BreakTimes {
     public static final List<String> CREATIVE_CRYSTALS = List.of(); // none left: the Creative Rift Void Crystal is the Creative Rift Crystal's Void mode (#128)
 
     /**
-     * Untiered machines (ids stay; shown names Crystal Network Monitor, Rift Meter, Vault Terminal, Core Monitor).
-     * Wyvern machine row, need a pickaxe to drop.
+     * Untiered machines (ids stay; shown names Crystal Network Monitor, Vault Terminal, Monitor). Wyvern machine row,
+     * need a pickaxe to drop. The hidden old Rift Meter block (#107) keeps the same values.
      */
-    public static final List<String> UNTIERED = List.of("crystal_catalyst", "rift_meter", "rift_terminal", "core_monitor");
+    public static final List<String> UNTIERED = List.of("crystal_catalyst", "rift_terminal", "core_monitor");
 }

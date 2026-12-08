@@ -63,6 +63,7 @@ public final class DAGameTests {
             list.addAll(FeatureCommandGameTests.tests()); // /da feature
             list.addAll(dev.restjack.draconicascension.team.TeamGameTests.tests()); // issue #14
             list.addAll(MigrationGameTests.tests()); // issue #145
+            list.addAll(dev.restjack.draconicascension.monitor.MonitorMergeGameTests.tests()); // issue #107
             list.addAll(dev.restjack.draconicascension.ui.BreakTimesGameTests.tests()); // issue #142
             list.addAll(dev.restjack.draconicascension.ui.SavedSettingsGameTests.tests()); // issue #106
             list.addAll(dev.restjack.draconicascension.ui.RedstoneControlGameTests.tests()); // issue #98

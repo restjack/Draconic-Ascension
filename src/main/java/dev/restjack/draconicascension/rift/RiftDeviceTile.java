@@ -23,11 +23,16 @@ import java.util.List;
 import java.util.UUID;
 
 /**
+ * #107: the Rift Meter merged into the Monitor. This tile only lives until its chunk loads: {@code LoadMigrations} swaps
+ * the block for a Monitor and {@link #handOver} gives the Monitor its channel, alarms, redstone and owner. The rest of
+ * this class is the Meter as it was, so an old save still loads it.
+ * <p>
  * The Rift Meter (#38): flow, store and crystal count, comparator out, plus the alarm (#37, it replaced the Rift Alarm):
  * redstone and an optional bell when the channel store runs low, a member goes offline, no source is left or the flow
  * drops below a set amount. The Relay and Alarm blocks of the first 1.4.0 builds load as Meters.
  */
-public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon3055.brandonscore.lib.IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, dev.restjack.draconicascension.team.Owned {
+public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon3055.brandonscore.lib.IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, dev.restjack.draconicascension.team.Owned,
+        dev.restjack.draconicascension.LoadMigrations.HandsOver {
     private UUID channel, owner;
     private String ownerName = "";
     private int redstone = RiftLogic.RS_IGNORE, cmpMode;
@@ -163,6 +168,24 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
             return;
         }
         if (level instanceof ServerLevel && channel != null) RiftEngine.INSTANCE.index(this, channel);
+        // #107: a Meter placed after its chunk loaded (a command, a structure) becomes a Monitor at once too
+        if (level instanceof ServerLevel sl) sl.getServer().execute(() -> {
+            if (!isRemoved() && sl.getBlockEntity(worldPosition) == this) dev.restjack.draconicascension.LoadMigrations.convertNow(sl, worldPosition);
+        });
+    }
+
+    /**
+     * #107: what the Monitor that replaces this Meter keeps, in the Meter's own keys ("rd_set" as saved, plus the owner).
+     * The Monitor reads them ({@code TileCoreMonitor.takeOver}). Leaving the channel's member list happens after this,
+     * in {@link #preRemoveSideEffects} (a Monitor watches a channel; it is not a member).
+     */
+    @Override
+    public CompoundTag handOver() {
+        CompoundTag t = new CompoundTag();
+        t.put("rd_set", settingsTag());
+        if (owner != null) t.putString("rd_owner", owner.toString());
+        t.putString("rd_owner_name", ownerName);
+        return t;
     }
 
     /** Removed by anything (player, explosion, /setblock, machines; not chunk unload): see {@link #onBroken} (audit #8). */

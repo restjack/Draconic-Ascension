@@ -92,10 +92,10 @@ class BreakTimesTest {
 
     @Test
     void untieredRowAndOwnValuesAreInTheGuide() throws IOException {
-        assertEquals(List.of("crystal_catalyst", "rift_meter", "rift_terminal", "core_monitor"), BreakTimes.UNTIERED);
+        assertEquals(List.of("crystal_catalyst", "rift_terminal", "core_monitor"), BreakTimes.UNTIERED); // #107: the Rift Meter is a Monitor
         String guide = Files.readString(GUIDE);
         String untiered = guide.lines().filter(l -> l.startsWith("| **Untiered machines**")).findFirst().orElseThrow();
-        for (String name : List.of("Crystal Network Monitor", "Rift Meter", "Vault Terminal", "Core Monitor"))
+        for (String name : List.of("Crystal Network Monitor", "Vault Terminal", "Monitor"))
             assertTrue(untiered.contains(name), "untiered row names " + name);
         String own = guide.lines().filter(l -> l.startsWith("| Own values")).findFirst().orElseThrow();
         assertTrue(own.contains("Fusion Conductor"), "Fusion Conductor keeps DE's values");

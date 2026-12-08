@@ -11,7 +11,7 @@ shared parts below) or sends lines and is missing from this list.
 - **Chat** only for things worth keeping: a code to write down, what came back when a block was placed again, what
   happened while you were away (death, failover), a world event near you. Chat lines start with the block's or the
   feature's name in brackets: **"[Rift Charger] Rift Charger settings restored"**. Alerts use the same prefix
-  ("[Core Monitor] Main core: Below 10% (now 8.5%)").
+  ("[Monitor] Main core: Below 10% (now 8.5%)").
 - **One colour set** for messages and command replies (`ui.Feedback.Kind`; `CommandFeedback` uses it too):
 
   | Kind | Colour | Used for |
@@ -37,7 +37,7 @@ shared parts below) or sends lines and is missing from this list.
 | Line | Where | Who gets it | Default | Switch |
 |---|---|---|---|---|
 | "[Celestial Manipulator] Alex: Day" (time, weather, lock or speed changed) | `CelestialTile` | everyone on the server | **off** | the block's Chat notice; new blocks follow `noticeByDefault` (false) |
-| Alerts, Team way | `AlertSender` (Core Monitor) | the owner's team, online | **off** | Alerts page, "Also to my team" |
+| Alerts, Team way | `AlertSender` (Monitor) | the owner's team, online | **off** | Alerts page, "Also to my team" |
 | Ward Crystal low power | `WardCrystalTile` via `AlertSender` (#167) | the owner, online; the team only with the switch | owner on, **team off** (new crystals) | Rules page, "Low-power warning" and the team switch beside it |
 | "[Rift charging] Your charger: Alex's charging switched to your charger (...)" | `ChargeService` via `AlertSender` (#167) | the charger's owner (chat) | **off** (changed in #133) | config `alertChargerOwner` |
 | Party invite / joined | `RiftCommands` | the invited player / the leader | n/a | the command itself names them |
@@ -59,8 +59,9 @@ unless the "Who" column says otherwise.
 | `LightMode` | light's redstone mode changed with a click | Bar | Info, mode word gold | `RedstoneControl.LINE` |
 | `PictureCapture` (client) | point picture taken / gave up | Bar | Done; Notice | `picture.taken`, `picture.gave_up` |
 | `CatalystClient`, `CatalystRenderer` (client) | Network Monitor flows shown / hidden / too many lines | Bar | Row; Notice | `crystal_catalyst.overlay_*` |
-| `TileCoreMonitor` | look saved, core on / off, limits saved, pylon mode, core not loaded | Bar | Done; Fail; pylon mode in Draconic's own colours | `core_monitor.*` |
-| `TileCoreMonitor` via `AlertSender` | a watched level turned bad; Test buttons | Chat, toast, sound | Info prefix, what happened red | `ui.draconicascension.alerts.*` |
+| `TileCoreMonitor` | look saved, core on / off, limits saved, pylon mode, core not loaded; Rift channel picked / refused (#107) | Bar | Done; Fail; pylon mode in Draconic's own colours | `core_monitor.*`, `core_monitor.rift.*` |
+| `CompactCoreBinding` (#107) | Compact Core saved to a Crystal Binder | Chat (Draconic's binder line) | Done green | `core_monitor.compact_saved` |
+| `TileCoreMonitor` via `AlertSender` | a watched level turned bad; on a Rift channel (#96, #107) also flow low, member offline, no source, someone joined; Test buttons | Chat, toast, sound | Info prefix, what happened red | `ui.draconicascension.alerts.*` |
 | `RiftCrystalTile` | placed again with its settings (rejoined / pick a channel); Reset; someone else's block | Chat; Bar | Done / Notice; Done; Fail | `rift.restored`, `rift.restored_no_channel`, `rift.reset` |
 | `RiftContent` | someone else's Rift block | Bar | Fail | `access.*` |
 | `RiftItems` | Dimensional upgrade used | Bar | Done; Notice (not needed, already); Fail (not yours) | `rift.upgrade_*`, `rift.no_edit` |

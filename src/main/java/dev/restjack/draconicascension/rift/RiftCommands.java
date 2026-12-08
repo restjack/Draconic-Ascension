@@ -89,7 +89,7 @@ public final class RiftCommands {
 
     /**
      * #95: the Rift Crystal's chat alerts are gone. /rift alerts [on|off] stays so old habits and scripts get one line
-     * pointing to the Rift Meter (which rings and gives redstone; its chat comes with #96) instead of an unknown command.
+     * pointing to the Monitor (#107: the Rift Meter merged in; its alerts came with #96) instead of an unknown command.
      */
     private static int alerts(CommandContext<CommandSourceStack> c) {
         CommandFeedback.notice(c.getSource(), "command.draconicascension.rift.alerts.removed");

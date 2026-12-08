@@ -12,7 +12,7 @@ class RiftHelpTest {
 
     @Test
     void everyHelpPageExists() {
-        for (String page : new String[]{"rift_crystal", "rift_channels", "rift_network", "rift_devices"}) {
+        for (String page : new String[]{"rift_crystal", "rift_channels", "rift_network"}) {
             assertEquals("energy_network/" + page + ".md", RiftLogic.helpPagePath(page));
             assertTrue(Files.exists(GUIDE.resolve(RiftLogic.helpPagePath(page))), page);
         }

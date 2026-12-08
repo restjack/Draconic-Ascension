@@ -51,9 +51,9 @@ What Draconic Ascension adds to Draconic's **Energy Core** section, and what it 
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
 | Compact Energy Core | Drake to Chaotic | A one-block energy store, no stabilizers; can be a Rift channel's store | `gadgets` (on) |
-| Core Monitor | - | A wall screen, 1x1 to 4x4, with a core's numbers from anywhere | `machines` (on) |
+| Monitor | - | A wall screen, 1x1 to 4x4, with a core's or Rift channel's numbers from anywhere | `machines` (on) |
 
-The Core Monitor gives redstone by a core's fill level. (The Chaotic Sensor's energy watch is gone: a Sensor watches the world.)
+The Monitor gives redstone by a core's fill level. (The Chaotic Sensor's energy watch is gone: a Sensor watches the world.)
 
 ### Changes to Draconic
 
@@ -72,7 +72,7 @@ What Draconic Ascension adds to Draconic's **Energy Transport** section, and wha
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
 | Rift Crystal | Drake to Chaotic, Creative | Wireless power over channels, across dimensions at Chaotic; Creative makes power (Source) or destroys it (Void), for testing | `rift` (on) |
-| Rift Meter, Rift Dimensional Upgrade | - | A channel's flow, store and alarm; lets a lower tier cross dimensions | `rift` (on) |
+| Monitor (was the Rift Meter), Rift Dimensional Upgrade | - | A channel's flow, store and alarm; lets a lower tier cross dimensions | `rift` (on) |
 | Rift Charger, Link Card | Drake to Chaotic | Charges players' armour, tools and Curios | `riftCharging` (on) |
 | Rift Magnet | Drake to Chaotic | Pulls items and XP into a buffer | `gadgets` (on) |
 | Field Crystal | Drake to Chaotic | Powers every machine in a box from a crystal network | `fieldCrystal` (on) |

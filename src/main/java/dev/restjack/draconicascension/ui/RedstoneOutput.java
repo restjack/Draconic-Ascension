@@ -53,9 +53,16 @@ public final class RedstoneOutput {
     /** 15 while more goes out than comes in. */
     public static final Option ON_WHILE_DRAINING = new Option("on_while_draining", "ui.draconicascension.redstone_output.on_while_draining",
             "ui.draconicascension.redstone_output.on_while_draining.info", false);
+    /** 15 while any of the block's alarms rings (#107: the Rift Meter's alarm output, now the Monitor's). */
+    public static final Option ON_WHILE_ALARM = new Option("on_while_alarm", "ui.draconicascension.redstone_output.on_while_alarm",
+            "ui.draconicascension.redstone_output.on_while_alarm.info", false);
 
-    /** The Core Monitor's table: saved 0 Off, 1 Fill level, 2 On below alarm, 3 On while full, 4 On while draining. */
-    public static final RedstoneOutput MONITOR = new RedstoneOutput(OFF, FILL_LEVEL, ON_BELOW_ALARM, ON_WHILE_FULL, ON_WHILE_DRAINING);
+    /**
+     * The Monitor's table (Core Monitor before #107): saved 0 Off, 1 Fill level, 2 On below alarm, 3 On while full,
+     * 4 On while draining, and since #107 5 On while the alarm rings (the old Rift Meter's alarm output). The same
+     * table for every kind it watches.
+     */
+    public static final RedstoneOutput MONITOR = new RedstoneOutput(OFF, FILL_LEVEL, ON_BELOW_ALARM, ON_WHILE_FULL, ON_WHILE_DRAINING, ON_WHILE_ALARM);
 
     /** Strongest signal. */
     public static final int MAX = 15;

@@ -28,7 +28,7 @@ why.
 |---|---|---|---|---|
 | Alert, Sound way (Core Monitor and every block on the shared alerts, #123) | `AlertSender` via `UiSounds.alarmTo` | `block.note_block.bell` | 1 / 0.6, only the player hears it | once per turn to bad (`Alerts.Edge`) |
 | Alert Test button | `AlertSender.test` via `UiSounds.alarmTo` | bell | 1 / 0.6 | once per press |
-| Rift Meter alarm (sound on) | `RiftDeviceTile` via `UiSounds.alarmAt` | bell | 1 / 0.6, everyone near | every 2 s while alarming (`UiSounds.ALARM_GAP_TICKS`); was 1.5 volume |
+| Monitor bell (Bell on; was the Rift Meter's sound, every kind since #107) | `TileCoreMonitor` via `UiSounds.alarmAt` | bell | 1 / 0.6, everyone near | every 2 s while alarming (`UiSounds.ALARM_GAP_TICKS`); was 1.5 volume |
 
 ## Portals, vaults and machines
 
@@ -74,9 +74,9 @@ Vanilla sound types on the blocks; not changed here.
 
 1. Mob Grinder at the fastest tier with a full mob farm: the strike once every half second, at 0.7, should not drown
    other machines.
-2. Rift Meter alarm at volume 1 (was 1.5): heard to 16 blocks now, not 24. Loud enough from where people stand?
+2. Monitor bell (was the Rift Meter alarm) at volume 1 (was 1.5): heard to 16 blocks now, not 24. Loud enough from where people stand?
 3. Portal open / close (respawn anchor charge / deplete): fits the portal look? Not too loud next to a busy pedestal?
-4. Alert bell and Rift Meter bell sound the same (one bell).
+4. Alert bell and the Monitor's bell sound the same (one bell).
 5. Clicks on the newly clicking parts (tablet and pedestal pages, radial wheels, Light shape, Rift Vault search
    clear): one click per action, no double click.
 6. Guardian ritual sounds at 4 (64 blocks): fine for a once-a-fight event?

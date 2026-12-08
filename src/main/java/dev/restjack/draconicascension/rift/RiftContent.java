@@ -47,7 +47,12 @@ public final class RiftContent {
 
     /** Index = Rift tier: drake, wyvern, draconic, chaotic, creative. */
     public static final List<DeferredHolder<Block, RiftCrystalBlock>> CRYSTALS = new ArrayList<>();
-    /** The Rift Meter (the only device left after the rework: Relay, Cell and Alarm were removed). */
+    /**
+     * The old Rift Meter block (the only device left after the rework: Relay, Cell and Alarm were removed). Since #107
+     * the Monitor watches channels: this block stays registered, hidden (no item, tab, recipe or JEI entry), only so a
+     * placed Meter's tile loads and hands its settings to the Monitor that replaces it ({@code Migrations.handovers}).
+     * Its item id is an alias of the Monitor item ({@code DraconicAscension.aliasHandedOver}).
+     */
     public static final DeferredHolder<Block, RiftDeviceBlock> METER;
     public static final List<DeferredHolder<Item, ? extends Item>> TAB = new ArrayList<>();
     /**
@@ -74,7 +79,7 @@ public final class RiftContent {
         OLD_VOID_ITEM = ITEMS.register("creative_rift_void_crystal", id -> new RiftItems.OldVoidItem(CRYSTALS.get(RiftLogic.CREATIVE).get(), props(id).rarity(Rarity.EPIC)));
         METER = BLOCKS.register("rift_meter", id -> new RiftDeviceBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
                 .mapColor(MapColor.COLOR_PURPLE).strength(BreakTimes.untieredHardness(), BreakTimes.untieredResistance()).requiresCorrectToolForDrops().lightLevel(s -> 4)));
-        TAB.add(ITEMS.register("rift_meter", id -> new RiftItems.BlockItem(METER.get(), props(id))));
+        // #107: no "rift_meter" item any more; the id is an alias of the Monitor item (DAContent)
     }
 
     private static Item.Properties props(net.minecraft.resources.Identifier id) {

@@ -14,6 +14,9 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import org.jetbrains.annotations.Nullable;
 
 /**
+ * #107: the Monitor (shown name; the id stays core_monitor). It watches an Energy Core, a Compact Energy Core or a Rift
+ * channel (the Rift Meter merged in), gives a redstone output and, since #107, a comparator output.
+ * <p>
  * eli.8 (restjack fork, Extras switch coreMonitor): a display panel linked to an energy core. Panels facing the same way
  * next to each other form one screen up to 4x4. Link: Shift-right-click the core (or a stabilizer/pylon) with a Crystal
  * Binder, then right-click the monitor with it.
@@ -50,6 +53,25 @@ public class CoreMonitor extends EntityBlockBCore {
     public void appendHoverText(net.minecraft.world.item.ItemStack stack, java.util.List<net.minecraft.network.chat.Component> tooltip) {
         tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.core_monitor.what").withStyle(net.minecraft.ChatFormatting.GRAY));
         tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.core_monitor.link").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        // #107: a Rift Monitor (or an old Rift Meter item) carries its channel and alarms
+        var saved = stack.get(dev.restjack.draconicascension.rift.RiftContent.SETTINGS.get());
+        if (saved != null) {
+            boolean ch = !saved.copyTag().getStringOr("ch", "").isEmpty();
+            tooltip.add((ch ? dev.restjack.draconicascension.ui.SavedSettings.line(net.minecraft.network.chat.Component::translatable,
+                    dev.restjack.draconicascension.ui.SavedSettings.part("tooltip.draconicascension.rift.saved.channel"))
+                    : dev.restjack.draconicascension.ui.SavedSettings.line(net.minecraft.network.chat.Component::translatable)).withStyle(net.minecraft.ChatFormatting.AQUA));
+        }
         super.appendHoverText(stack, tooltip);
+    }
+
+    /** #107: a comparator reads the fill level (a Rift Monitor: the reading it picked, as the Rift Meter did). */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, Direction direction) {
+        return level.getBlockEntity(pos) instanceof TileCoreMonitor t ? t.comparatorOut() : 0;
     }
 }

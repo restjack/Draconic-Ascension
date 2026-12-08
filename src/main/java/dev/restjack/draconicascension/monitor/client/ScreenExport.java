@@ -448,6 +448,6 @@ public final class ScreenExport {
         tile.statLow = 41.2F;
         tile.statMinutes = 60;
         Inventory inv = noPlayerInventory();
-        return new CoreMonitorGui.Screen(new CoreMonitorMenu(0, inv, tile), inv, Component.literal("Core Monitor"));
+        return new CoreMonitorGui.Screen(new CoreMonitorMenu(0, inv, tile), inv, Component.literal("Monitor"));
     }
 }

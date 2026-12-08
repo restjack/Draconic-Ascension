@@ -49,9 +49,9 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 public final class TeamGameTests {
     private TeamGameTests() {}
 
-    /** Every owned DA block with an item of its own (the Compact Core gets its owner differently; the Core Monitor joined in #123). */
+    /** Every owned DA block with an item of its own (the Compact Core gets its owner differently; the Core Monitor joined in #123; the Rift Meter left in #107, it is a Monitor now). */
     static final List<String> OWNED = List.of("drake_ward_crystal", "drake_field_crystal", "drake_solar_crystal", "drake_rift_crystal",
-            "rift_meter", "drake_rift_charger", "drake_dislocator_pedestal", "wyvern_celestial_manipulator", "wyvern_mob_grinder",
+            "drake_rift_charger", "drake_dislocator_pedestal", "wyvern_celestial_manipulator", "wyvern_mob_grinder",
             "drake_compact_generator", "drake_sensor", "wyvern_rift_magnet", "crystal_catalyst", "fusion_conductor",
             "drake_trophy_pedestal", // #127
             "core_monitor"); // #123: the placer owns it, like every other block

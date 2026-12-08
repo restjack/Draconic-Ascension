@@ -130,7 +130,7 @@ One set, all vanilla (`ui.UiSounds`; full list and volumes in [SOUNDS.md](SOUNDS
 
 - **Click**: the vanilla UI click at pitch 1 on every press, as Brandon's Core's buttons play it. DA's own rows, cells
   and toggles call `UiSounds.Client.click()`. Clicks on empty space or a header stay silent (the status line answers).
-- **Alarm**: one low note-block bell (volume 1, pitch 0.6) for the alert Sound way, its Test and the Rift Meter.
+- **Alarm**: one low note-block bell (volume 1, pitch 0.6) for the alert Sound way, its Test and the Monitor's Bell (was the Rift Meter's).
 - **Repeats**: a sound tied to fast work plays at most once per `UiSounds.MACHINE_GAP_TICKS` (half a second); a block
   alarm at most once per `ALARM_GAP_TICKS` (2 s).
 - No new sound files; a new sound reuses a vanilla, Brandon's Core or existing DA sound event.
@@ -270,7 +270,7 @@ A separate picker from redstone control. Pattern:
 - First option is always **Off**.
 - A 0-15 strength: **"<thing> level"** (Fill level).
 - On / off: **"On while <state>"** or **"On below <limit>"** (On while full, On while draining, On below alarm).
-- Today's Core Monitor list is the model: **Off / Fill level / On below alarm / On while full / On while draining**.
+- The Monitor's list is the model: **Off / Fill level / On below alarm / On while full / On while draining / On while the alarm rings** (the last since #107).
 - Comparator notes say what is read: "Comparator: fill level". Say when the comparator reads before Invert (Sensor, #118).
 - One meaning per block. The Celestial Manipulator reads fill level only since #122 (it used to read 15 while a skip
   ran); a running skip shows on its screen, status box and Jade.
@@ -291,7 +291,7 @@ Moved in #148 (saved numbers keep their meaning):
 | Block | Options (saved ints) | Look |
 |---|---|---|
 | Crystal Network Monitor | Off 0, On below 20% charge 1, On while there are warnings 2 (`CatalystLogic.OUTPUT`) | its cycle button (sprites `catalyst/red_0..2` until `ui/redstone_output` exists); comparator note in the tooltip |
-| Rift Meter alarm | Off, On while the alarm rings (`RiftLogic.ALARM_OUTPUT`; saved as the old boolean `rso`, default on) | the alarm toggle, right-click = back |
+| Rift Meter alarm | merged into the Monitor's list as **On while the alarm rings** (#107; an old Meter's `rso` loads as it) | the Monitor's Redstone page |
 | Portal Pedestal | On while a portal is loading or open (`PedestalLogic.OUTPUT`, nothing to set, not saved) | info button: "Redstone output" and `RedstoneOutputPicker.fixed` tooltip with the comparator line |
 | Sensor | no picker: the strength follows the watch | the output number's tooltip says "Redstone output", "Signal now: 12" and, Draconic+, "The comparator reads the value before Invert" |
 
@@ -536,7 +536,6 @@ did not change). Code: `SavedSettings` in the `ui` package (the line, and the pa
 | Block | Keeps settings | Notes |
 |---|---|---|
 | Rift Crystal, Creative Rift (Void) Crystal | yes | rejoins its channel if the placer may join |
-| Rift Meter | yes | since #106 only when changed (so new ones stack) |
 | Rift Charger | yes | |
 | Rift Magnet | yes | settings, XP, OP; the item buffer drops; since #106 an untouched one stacks |
 | Compact Energy Core | yes | with OP |
@@ -549,7 +548,7 @@ did not change). Code: `SavedSettings` in the `ui` package (the line, and the pa
 | Solar Crystal | yes, since #106 | redstone, faces, beams; links and the buffer stay behind |
 | Crystal Network Monitor | yes, since #106 | redstone output mode |
 | Fusion Conductor | yes, since #106 | power injectors, auto-craft, push output, redstone, recipe lock (Brandon's Core way, with its OP) |
-| Core Monitor | **no** (open) | a screen of up to 4x4 panels, and its link lets the holder change the core's limits: needs the owner |
+| Monitor | Rift only (#107) | watching a Rift channel: its channel and alarms (as the Rift Meter did); core kinds keep nothing (open): a screen of up to 4x4 panels, and its link lets the holder change the core's limits: needs the owner |
 | Vault Terminal, Chaos Crux, Chaos Planter Feeder | no settings | OP only, as before |
 | Trophy Pedestal | no | its item drops; spin on / off and the owner stay with the block (#127) |
 
@@ -602,7 +601,7 @@ Every DA command is listed in [COMMANDS.md](COMMANDS.md), with the old forms tha
 | Chaos Feeder | **Chaos Planter Feeder** | #119 | done (#119) |
 | Creative Rift Void Crystal | **Creative Rift Crystal** in Void mode (merge) | #128 | decided |
 | Dislocator Tablet / Draconic Tablet (two names before) | **Portal Tablet** | #124 | done (#124) |
-| Rift Meter | merges into the Core Monitor (one Monitor block) | #107 | decided |
+| Rift Meter | merged into the **Monitor** (one block for Energy Core, Compact Core or Rift channel) | #107 | done |
 
 Pairs: **Vault Terminal + Vault Tablet** open vaults; **Portal Pedestal + Portal Tablet** open portals.
 
@@ -695,7 +694,7 @@ Hardness / resistance per tier (Drake / Wyvern / Draconic / Chaotic). One shared
 | **Crystals** | Rift, Field, Ward, Solar | 3 / 5 / 8 / 12 | 8 / 16 / 32 / 64 |
 | **Machines and storage** | Compact Generator, Compact Core, Rift Magnet, Mob Grinder, Celestial, Portal Pedestal, Rift Vault, Rift Charger, Sensor | 5 / 8 / 12 / 20 | 16 / 32 / 64 / 1200 (Chaotic blast-proof) |
 | **Rift Vault** (the one exception, #147) | every Rift Vault tier | 5 / 8 / 12 / 20 (machine row) | 1200 / 1200 / 1200 / 1200 (blast-proof on every tier) |
-| **Untiered machines** | Crystal Network Monitor, Rift Meter / Monitor, Vault Terminal, Core Monitor | 8 (Wyvern row) | 32 |
+| **Untiered machines** | Crystal Network Monitor, Vault Terminal, Monitor (was Core Monitor and Rift Meter, #107) | 8 (Wyvern row) | 32 |
 | Own values | Chaos Crux (20), Chaos Summoning Crystal (3), Fusion Conductor (20, DE's hardened-machine values, #147) | unchanged | unchanged |
 | Decorative | lights etc. | unchanged, same for every colour | |
 | Creative | every creative block | Chaotic row | Chaotic row |
@@ -704,8 +703,7 @@ Hardness / resistance per tier (Drake / Wyvern / Draconic / Chaotic). One shared
 - **Every tiered block needs a pickaxe to drop**, crystals included (`mineable/pickaxe` tag).
 - **Rift Vaults stay blast-proof on every tier** (#147): the one exception to the table. Hardness follows the machine
   row; blast resistance is 1200 on every tier, so a vault and its items are never blown up.
-- **Untiered machines need a pickaxe to drop** too (#147): Crystal Network Monitor, Rift Meter, Vault Terminal, Core
-  Monitor.
+- **Untiered machines need a pickaxe to drop** too (#147): Crystal Network Monitor, Vault Terminal, Monitor (#107).
 - **Fusion Conductor keeps DE's values** (hardness 20, resistance 600, pickaxe): it sits among DE's Fusion Injectors and
   should break like them (#147).
 

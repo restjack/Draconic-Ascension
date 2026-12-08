@@ -18,6 +18,10 @@ import java.util.function.UnaryOperator;
  *   <li><b>Only the id changes</b>: a line in {@link Renames}, not here.</li>
  *   <li><b>Block to block + state</b> (no block entity): a line in {@link #BLOCKS}. The old id stays registered as a hidden
  *       block of the new block's class, and {@link LoadMigrations} swaps it for the new block when its chunk loads.</li>
+ *   <li><b>Block with a block entity into another block with a block entity</b> (#107, Rift Meter into the Monitor): a
+ *       line in {@link #HANDOVERS}. The old block and tile stay registered, hidden; {@link LoadMigrations} swaps the block
+ *       when its chunk loads and the old tile hands its data to the new one ({@link LoadMigrations.HandsOver},
+ *       {@link LoadMigrations.TakesOver}). The old item id becomes an alias of the new item (item register only).</li>
  *   <li><b>Block with a block entity</b>: a {@link Renames} line plus the new tile's own load code (see
  *       {@code CompactCoreTile.adoptLegacy} for the Rift Cell). When the old <i>item</i> must keep a mode that its
  *       data can't tell (a fresh item has no data): a line in {@link #MERGES} instead (#128).</li>
@@ -50,6 +54,12 @@ public final class Migrations {
 
     private static final Map<String, Merge> MERGES = new LinkedHashMap<>();
 
+    /**
+     * Blocks with a block entity that load as another block with a block entity (#107): old path to new path. Each is also
+     * a {@link #BLOCKS} line (no state values), so it is hidden and the chunk-load swap finds it.
+     */
+    private static final Map<String, String> HANDOVERS = new LinkedHashMap<>();
+
     /** Saved keys of a removed feature, by the data they sit in (#93). Dropped on load; nothing reads them again. */
     private static final Map<String, List<String>> DROPPED = new LinkedHashMap<>();
 
@@ -70,6 +80,10 @@ public final class Migrations {
         // Who changed what goes to the server log instead, behind [auditLog] riftChannels (AuditLog).
         drop("rift_channel", "log");
 
+        // #107: the Rift Meter merged into the Monitor (the Core Monitor block): a placed Meter becomes a Monitor set to its
+        // channel (its tile hands over channel, alarms, redstone and owner); its item id is an alias of the Monitor item
+        handover("rift_meter", "core_monitor");
+
         // #95: the Rift Crystal's chat alerts are gone (the Rift Meter gets chat later, #96); the players' alert mutes
         // in the Rift data file are dropped on load (RiftData step 3)
         drop("rift_data", "mutes");
@@ -89,6 +103,24 @@ public final class Migrations {
      */
     public static List<String> dropped(String data) {
         return List.copyOf(DROPPED.getOrDefault(data, List.of()));
+    }
+
+    /** Adds a handover line (#107): {@code oldPath} (a block with a tile) loads as {@code newPath}, its tile's data handed over. */
+    static void handover(String oldPath, String newPath) {
+        block(oldPath, newPath);
+        if (HANDOVERS.put(oldPath, newPath) != null) throw new IllegalStateException("Handover listed twice: " + oldPath);
+    }
+
+    /** Every handover, read-only (old path -> new path). */
+    public static Map<String, String> handovers() {
+        return Collections.unmodifiableMap(HANDOVERS);
+    }
+
+    /** Every old path handed over to {@code currentPath} (for its item register alias). */
+    public static List<String> handedOverInto(String currentPath) {
+        List<String> out = new ArrayList<>();
+        for (var e : HANDOVERS.entrySet()) if (e.getValue().equals(currentPath)) out.add(e.getKey());
+        return out;
     }
 
     static void merge(String oldPath, String newPath, String mode) {

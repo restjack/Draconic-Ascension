@@ -40,13 +40,26 @@ import java.util.Set;
 
 import dev.restjack.draconicascension.ui.AlertSender;
 import dev.restjack.draconicascension.ui.Alerts;
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.RedstoneOutput;
+import dev.restjack.draconicascension.ui.UiSounds;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
 
 /**
+ * #107: the Monitor (was the Core Monitor; the Rift Meter merged in). What it watches is {@link #watchKind}: an Energy
+ * Core, a Compact Energy Core or a Rift channel. Every kind fills the same synced numbers (stored, capacity, in, out),
+ * so the wall screen, Jade, the peripheral and the redstone output work for all of them. Old Rift Meters become
+ * Monitors set to Rift through {@link #takeOver} (LoadMigrations).
+ * <p>
  * eli.8: Core Monitor panel. Every second the server copies the linked core's numbers into synced fields, so clients
  * near the monitor see them even when the core is in another dimension. If the core's chunk is not loaded the last
  * values stay and {@link #loaded} goes false; the monitor never loads chunks itself.
  */
-public class TileCoreMonitor extends TileBCore implements IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, net.minecraft.world.MenuProvider, com.brandon3055.brandonscore.lib.IRedstoneEmitter, com.brandon3055.draconicevolution.api.ICoreBinderTarget, dev.restjack.draconicascension.team.Owned {
+public class TileCoreMonitor extends TileBCore implements IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, net.minecraft.world.MenuProvider, com.brandon3055.brandonscore.lib.IRedstoneEmitter, com.brandon3055.draconicevolution.api.ICoreBinderTarget, dev.restjack.draconicascension.team.Owned,
+        dev.restjack.draconicascension.LoadMigrations.TakesOver {
     public static final int MAX_SIZE = 4;
 
     public final ManagedString linkDim = register(new ManagedString("link_dim", "", DataFlags.SAVE_NBT_SYNC_TILE));
@@ -81,8 +94,36 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     public final ManagedByte screenRange = register(new ManagedByte("screen_range", DataFlags.SAVE_NBT_SYNC_TILE)); // 0 5 min, 1 1 h, 2 24 h
     public final ManagedByte pylonCount = register(new ManagedByte("pylon_count", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedByte showVersion = register(new ManagedByte("show_version", DataFlags.SAVE_NBT));
-    private int redstoneOut;
+    // #107 (the Monitor merge): what it watches, the Rift channel, and the alarms every kind shares
+    /** {@link CoreMonitorLogic#WATCH_CORE} (every monitor saved before #107), WATCH_COMPACT or WATCH_RIFT. */
+    public final ManagedByte watchKind = register(new ManagedByte("watch", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedString riftChannel = register(new ManagedString("rift_ch", "", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedString riftName = register(new ManagedString("rift_name", "", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedInt riftColour = register(new ManagedInt("rift_colour", 0x707080, DataFlags.SAVE_NBT_SYNC_TILE));
+    /** False only while the channel is there but the owner may not see it. */
+    public final ManagedBool riftAccess = register(new ManagedBool("rift_access", true, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedInt members = register(new ManagedInt("members", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedInt online = register(new ManagedInt("online", DataFlags.SAVE_NBT_SYNC_TILE));
+    /** Rift alarm conditions (the Meter's): flow below (0 = off), a member offline, no source, someone joined (#96). */
+    public final ManagedLong flowBelow = register(new ManagedLong("flow_below", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedBool onOffline = register(new ManagedBool("on_offline", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedBool onSource = register(new ManagedBool("on_source", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedBool onJoin = register(new ManagedBool("on_join", DataFlags.SAVE_NBT_SYNC_TILE));
+    /** A bell at the block while the alarm rings (the Meter's sound), every kind. */
+    public final ManagedBool bell = register(new ManagedBool("bell", DataFlags.SAVE_NBT_SYNC_TILE));
+    /** When the alarms work ({@link RedstoneControl#STANDARD}; the Meter's redstone control), every kind. */
+    public final ManagedByte alarmRedstone = register(new ManagedByte("alarm_rs", DataFlags.SAVE_NBT_SYNC_TILE));
+    /** Rift comparator choice ({@link CoreMonitorLogic#CMP_STORE} ...); cores read the fill level. */
+    public final ManagedByte comparatorMode = register(new ManagedByte("cmp", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedBool ringing = register(new ManagedBool("ringing", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedBool paused = register(new ManagedBool("paused", DataFlags.SAVE_NBT_SYNC_TILE));
+    private int redstoneOut, comparatorOut, beep;
     private final Alerts.Edge lowEdge = new Alerts.Edge(), stabEdge = new Alerts.Edge(), offEdge = new Alerts.Edge();
+    private Alerts.Edge flowEdge = new Alerts.Edge(), offlineEdge = new Alerts.Edge(), sourceEdge = new Alerts.Edge();
+    /** Member keys at the last check (null: none yet since a load or a new channel, so nobody "joined"). */
+    private Set<String> lastMembers;
+    /** Client copy of the channels this player may pick (shared channel list rows, #93). */
+    public com.google.gson.JsonArray channelRows = new com.google.gson.JsonArray();
 
     public static final String[] UNITS = CoreMonitorLogic.UNITS;
     public static final int MSG_LOOK = 6, MSG_ALERTS = 7, MSG_STATS = 8, MSG_LOCATE = 9, MSG_STATS_DATA = 11; // 9: was the core waypoint, now client side (#91); keep the number unused
@@ -96,6 +137,10 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     public static final int SHOW_HEADER = 1, SHOW_STATUS = 2, SHOW_PERCENT = 4, SHOW_BAR = 8, SHOW_STORED = 16,
             SHOW_INOUT = 32, SHOW_NET = 64, SHOW_ETA = 128, SHOW_FRAME = 256, SHOW_RENDER = 512, SHOW_GRAPH = 1024, SHOW_STATS = 2048, SHOW_ALL = 4095;
     public static final int MSG_SCREEN_RANGE = 12, MSG_ALERT_TEST = 13, MSG_PYLON_LOCATE = 14;
+    /** #107: channel list request / reply, pick a channel, the shared alarm settings. */
+    public static final int MSG_CHANNELS = 15, MSG_CHANNEL_LIST = 16, MSG_RIFT_PICK = 17, MSG_ALARMS = 18;
+    /** MSG_ALARMS flag bits. */
+    public static final int AL_OFFLINE = 1, AL_SOURCE = 2, AL_JOIN = 4, AL_BELL = 8;
     public static final int MSG_SHOW = 1, MSG_TOGGLE_CORE = 2, MSG_PYLONS = 3, MSG_PYLON_FLIP = 4, MSG_LIMITS = 5, MSG_PYLON_LIST = 10;
 
     /** Client copy of the linked core's pylons, filled when the settings screen asks. */
@@ -109,7 +154,42 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     }
 
     public boolean isLinked() {
-        return linkPos.notNull() && !linkDim.get().isEmpty();
+        return watch() == CoreMonitorLogic.WATCH_RIFT ? !riftChannel.get().isEmpty() : linkPos.notNull() && !linkDim.get().isEmpty();
+    }
+
+    /** What it watches (#107), made safe. */
+    public int watch() {
+        return CoreMonitorLogic.watchOf(watchKind.get());
+    }
+
+    public boolean watchesRift() {
+        return watch() == CoreMonitorLogic.WATCH_RIFT;
+    }
+
+    /** Energy Core watching follows Draconic's coreMonitor switch (the core's limits and history are fork code). */
+    public boolean switchedOff() {
+        return watch() == CoreMonitorLogic.WATCH_CORE && !DEConfig.extra("coreMonitor");
+    }
+
+    private UUID riftId() {
+        try {
+            return riftChannel.get().isEmpty() ? null : UUID.fromString(riftChannel.get());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** The synced channel numbers as the plain rules see them (comparator, client). */
+    public CoreMonitorLogic.Channel channelNow() {
+        return new CoreMonitorLogic.Channel(loaded.get(), riftAccess.get(), stored.get(), capacity.get(), input.get(), output.get(),
+                members.get(), online.get(), true);
+    }
+
+    /** The word the screens show for this panel's numbers (#107: every kind). */
+    public CoreMonitorLogic.Word word() {
+        boolean found = watchesRift() ? !riftName.get().isEmpty() : loaded.get();
+        return CoreMonitorLogic.word(watch(), isLinked(), found, riftAccess.get(), coreActive.get(), stabilizersOk.get(), fillPercent(),
+                alarmAt.get(), input.get() - output.get(), ringing.get(), paused.get());
     }
 
     @Override
@@ -121,7 +201,11 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             showVersion.set((byte) 1);
         }
         if (!isLinked()) adoptNeighbour();
-        if (!isLinked() || !DEConfig.extra("coreMonitor")) return;
+        if (!isLinked() || switchedOff()) {
+            ringing.set(false);
+            updateRedstone();
+            return;
+        }
         // Only the panel that draws the screen polls the core and syncs the numbers; the rest of the screen just
         // mirrors its redstone output (on a 4x4 that is 1 poll and 1 sync a second instead of 16).
         if (!isOriginPanel()) {
@@ -132,12 +216,24 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             }
         }
         if (tick % 100 == 1) pushStatsToNearby();
-        TileEnergyCore core = findCore();
+        paused.set(!RedstoneControl.STANDARD.runs(alarmRedstone.get(), level.hasNeighborSignal(worldPosition)));
+        if (watchesRift()) {
+            tickRift();
+            return;
+        }
+        BlockEntity target = findTarget();
+        if (target instanceof dev.restjack.draconicascension.compactcore.CompactCoreTile cc) {
+            tickCompact(cc);
+            return;
+        }
+        TileEnergyCore core = target instanceof TileEnergyCore c ? c : null;
         if (core == null) {
             loaded.set(false);
+            ringing.set(false);
             updateRedstone();
             return;
         }
+        if (watch() != CoreMonitorLogic.WATCH_CORE) watchKind.set((byte) CoreMonitorLogic.WATCH_CORE);
         loaded.set(true);
         lastSeen.set(level.getGameTime());
         tier.set(core.tier.get());
@@ -154,7 +250,75 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         limReserve.set(core.reserve.get());
         prunePylons(core);
         pylonCount.set((byte) Math.min(127, core.pylons.size()));
-        if (isOriginPanel()) checkAlerts(core);
+        ringing.set(!paused.get() && CoreMonitorLogic.coreRinging(true, core.active.get(), core.stabilizersValid.get(), fillPercent(), alarmAt.get()));
+        if (isOriginPanel()) checkAlerts(core.active.get(), core.stabilizersValid.get());
+        afterCheck();
+    }
+
+    /** #107: a Compact Energy Core: stored, capacity, in and out; no pylons, limits or history. */
+    private void tickCompact(dev.restjack.draconicascension.compactcore.CompactCoreTile cc) {
+        if (watch() != CoreMonitorLogic.WATCH_COMPACT) watchKind.set((byte) CoreMonitorLogic.WATCH_COMPACT);
+        loaded.set(true);
+        lastSeen.set(level.getGameTime());
+        tier.set((byte) cc.tier());
+        coreActive.set(true);
+        stabilizersOk.set(true);
+        unlimited.set(false);
+        stored.set(cc.energy.getOPStored());
+        capacity.set(cc.energy.getMaxOPStored());
+        var io = cc.energy.getIOInfo();
+        input.set(io == null ? 0 : io.currentInput());
+        output.set(io == null ? 0 : io.currentOutput());
+        pylonCount.set((byte) 0);
+        ringing.set(!paused.get() && CoreMonitorLogic.coreRinging(true, true, true, fillPercent(), alarmAt.get()));
+        if (isOriginPanel()) checkAlerts(true, true);
+        afterCheck();
+    }
+
+    /** #107 (the Rift Meter's job): a Rift channel's store and flow, its alarms and who joined. Origin panel only. */
+    private void tickRift() {
+        UUID id = riftId();
+        CoreMonitorLogic.Channel c = dev.restjack.draconicascension.rift.RiftWatch.read(id, owner.get());
+        riftName.set(dev.restjack.draconicascension.rift.RiftWatch.name(id));
+        riftColour.set(dev.restjack.draconicascension.rift.RiftWatch.colour(id));
+        riftAccess.set(!c.found() || c.access());
+        loaded.set(c.seen());
+        tier.set((byte) 0);
+        coreActive.set(true);
+        stabilizersOk.set(true);
+        unlimited.set(false);
+        if (c.seen()) {
+            lastSeen.set(level.getGameTime());
+            stored.set(c.stored());
+            capacity.set(c.capacity());
+            input.set(c.flowIn());
+            output.set(c.flowOut());
+            members.set(c.members());
+            online.set(c.online());
+        }
+        boolean run = !paused.get();
+        ringing.set(run && CoreMonitorLogic.riftRinging(c, alarmAt.get(), flowBelow.get(), onOffline.get(), onSource.get()));
+        CoreMonitorLogic.RiftAlarm[] all = CoreMonitorLogic.RiftAlarm.values();
+        Alerts.Edge[] edges = {lowEdge, flowEdge, offlineEdge, sourceEdge};
+        for (int i = 0; i < all.length; i++) {
+            boolean bad = run && CoreMonitorLogic.riftBad(all[i], c, alarmAt.get(), flowBelow.get(), onOffline.get(), onSource.get());
+            if (edges[i].check(bad)) alert(riftText(all[i], c));
+        }
+        // #96: someone joined (one alert per new member; never on the first check after a load or a new channel)
+        if (c.seen()) {
+            var now = dev.restjack.draconicascension.rift.RiftWatch.members(id);
+            if (run && onJoin.get()) for (String k : CoreMonitorLogic.joined(lastMembers, now.keySet())) alert(joinText(now.get(k)));
+            lastMembers = new HashSet<>(now.keySet());
+        } else {
+            lastMembers = null;
+        }
+        afterCheck();
+    }
+
+    /** The bell, the redstone output and the comparator after a check (origin panel). */
+    private void afterCheck() {
+        if (ringing.get() && bell.get() && level instanceof ServerLevel sl && ++beep % (UiSounds.ALARM_GAP_TICKS / 20) == 0)
+            UiSounds.alarmAt(sl, worldPosition); // #140: the one alarm bell (was the Rift Meter's sound)
         updateRedstone();
     }
 
@@ -171,6 +335,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     }
 
     private void copyFrom(TileCoreMonitor o) {
+        copyWatch(o);
         linkDim.set(o.linkDim.get());
         linkPos.set(o.linkPos.get());
         owner.set(o.owner.get());
@@ -185,7 +350,25 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         alerts.set(o.alerts.get());
         redstoneMode.set(o.redstoneMode.get());
         screenRange.set(o.screenRange.get());
+        copyAlarms(o);
         tick = 0;
+    }
+
+    private void copyWatch(TileCoreMonitor o) {
+        watchKind.set(o.watchKind.get());
+        riftChannel.set(o.riftChannel.get());
+        riftName.set(o.riftName.get());
+        riftColour.set(o.riftColour.get());
+    }
+
+    private void copyAlarms(TileCoreMonitor o) {
+        flowBelow.set(o.flowBelow.get());
+        onOffline.set(o.onOffline.get());
+        onSource.set(o.onSource.get());
+        onJoin.set(o.onJoin.get());
+        bell.set(o.bell.get());
+        alarmRedstone.set(o.alarmRedstone.get());
+        comparatorMode.set(o.comparatorMode.get());
     }
 
     /** The panel that draws this screen (bottom-left); the settings screen always edits that one. */
@@ -241,21 +424,38 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
 
     /** Sets this panel's signal from {@code src}'s numbers (itself, or the screen's origin panel). */
     private void updateRedstone(TileCoreMonitor src) {
-        int out = signalFrom(src);
+        int out = switchedOff() ? 0 : signalFrom(src);
         if (out != redstoneOut) {
             redstoneOut = out;
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+        }
+        int cmp = switchedOff() || !isLinked() ? 0 : comparatorFrom(src);
+        if (cmp != comparatorOut) {
+            comparatorOut = cmp;
+            level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
     }
 
     /** This panel's output for {@code src}'s numbers (the screen reads it too, for "Signal now"). */
     public int signalFrom(TileCoreMonitor src) {
-        return CoreMonitorLogic.signal(redstoneMode.get(), src.fillPercent(), alarmAt.get(), src.input.get() - src.output.get(), src.loaded.get());
+        return CoreMonitorLogic.signal(redstoneMode.get(), src.fillPercent(), alarmAt.get(), src.input.get() - src.output.get(), src.loaded.get(),
+                src.ringing.get());
+    }
+
+    /** #107: the comparator reading for {@code src}'s numbers (cores: fill level; Rift: the picked reading). */
+    public int comparatorFrom(TileCoreMonitor src) {
+        if (!src.loaded.get() && !watchesRift()) return src.capacity.get() > 0 ? CoreMonitorLogic.comparator(watch(), 0, src.fillPercent(), src.channelNow()) : 0;
+        return CoreMonitorLogic.comparator(watch(), comparatorMode.get(), src.fillPercent(), src.channelNow());
+    }
+
+    /** The comparator signal (the block reads it). */
+    public int comparatorOut() {
+        return comparatorOut;
     }
 
     @Override
     public int getWeakPower(BlockState blockState, Direction side) {
-        return DEConfig.extra("coreMonitor") ? redstoneOut : 0;
+        return redstoneOut;
     }
 
     @Override
@@ -265,12 +465,16 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
 
     // ### Alerts
 
-    /** The shared alert model (#123): each condition alerts once when it turns bad, never on the first check after a load. */
-    private void checkAlerts(TileEnergyCore core) {
+    /**
+     * The shared alert model (#123): each condition alerts once when it turns bad, never on the first check after a load.
+     * #107: while redstone pauses the alarms nothing is bad. A Compact Core passes active and stabilizers as fine.
+     */
+    private void checkAlerts(boolean active, boolean stabilizersOk) {
         double pct = fillPercent();
-        boolean low = lowEdge.check(pct >= 0 && pct < alarmAt.get());
-        boolean stab = stabEdge.check(!core.stabilizersValid.get());
-        boolean off = offEdge.check(!core.active.get());
+        boolean run = !paused.get();
+        boolean low = lowEdge.check(run && pct >= 0 && pct < alarmAt.get());
+        boolean stab = stabEdge.check(run && !stabilizersOk);
+        boolean off = offEdge.check(run && !active);
         if (low) alert(lowText(pct));
         if (stab) alert(Component.translatable("msg.draconicascension.core_monitor.alert.stabilizer"));
         if (off) alert(Component.translatable("msg.draconicascension.core_monitor.alert.inactive"));
@@ -280,11 +484,34 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         return Component.translatable("msg.draconicascension.core_monitor.alert.low", alarmAt.get(), String.format(java.util.Locale.ROOT, "%.1f%%", pct));
     }
 
-    /** What the alerts name: the monitor's name, else "Core at x y z". */
+    /** #107: what happened on a Rift channel, for the alert line. */
+    private Component riftText(CoreMonitorLogic.RiftAlarm a, CoreMonitorLogic.Channel c) {
+        String k = "msg.draconicascension.core_monitor.alert." + "rift_" + a.name().toLowerCase(java.util.Locale.ROOT);
+        return switch (a) {
+            case LOW -> Component.translatable(k, alarmAt.get(), String.format(java.util.Locale.ROOT, "%.1f%%", c.capacity() <= 0 ? 0D : c.stored() * 100D / c.capacity()));
+            case FLOW -> Component.translatable(k, dev.restjack.draconicascension.ui.NumberFormat.shortNum(flowBelow.get()),
+                    dev.restjack.draconicascension.ui.NumberFormat.shortNum(c.flowOut()));
+            case OFFLINE -> Component.translatable(k, c.online(), c.members());
+            case SOURCE -> Component.translatable(k);
+        };
+    }
+
+    /** #96: "someone joined" from a member entry ("owner name|kind word"). */
+    private static Component joinText(String entry) {
+        String who = entry == null ? "" : entry.substring(0, Math.max(0, entry.indexOf('|')));
+        String kind = entry == null ? "crystal" : entry.substring(entry.indexOf('|') + 1);
+        return Component.translatable("msg.draconicascension.core_monitor.alert.rift_joined", who.isEmpty() ? "?" : who,
+                Component.translatable("screen.draconicascension.rift.kind." + kind));
+    }
+
+    /** What the alerts name: the monitor's name, else "Core at x y z" or the channel's name (#107). */
     private Component label() {
         if (!name.get().isEmpty()) return Component.literal(name.get());
+        if (watchesRift()) return Component.translatable("msg.draconicascension.core_monitor.channel", riftName.get());
         BlockPos p = linkPos.get();
-        return Component.translatable("msg.draconicascension.core_monitor.core_at", p.getX(), p.getY(), p.getZ());
+        if (p == null) return Component.translatable("block.draconicascension.core_monitor");
+        return Component.translatable(watch() == CoreMonitorLogic.WATCH_COMPACT ? "msg.draconicascension.core_monitor.compact_at"
+                : "msg.draconicascension.core_monitor.core_at", p.getX(), p.getY(), p.getZ());
     }
 
     private static Component blockName() {
@@ -312,6 +539,10 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             com.brandon3055.brandonscore.lib.ChatHelper.sendIndexed(player, dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get()), msg); // issue #14
             return true;
         }
+        if (level.getServer() != null && !DEConfig.extra("coreMonitor") && !(targetAt(target) instanceof dev.restjack.draconicascension.compactcore.CompactCoreTile)) {
+            com.brandon3055.brandonscore.lib.ChatHelper.sendIndexed(player, Component.translatable("msg.draconicascension.core_monitor.core_switched_off").withStyle(ChatFormatting.RED), msg);
+            return true;
+        }
         int n = linkScreen(target, player);
         com.brandon3055.brandonscore.lib.ChatHelper.sendIndexed(player, Component.translatable(n == 1 ? "msg.draconicascension.core_monitor.linked_one" : "msg.draconicascension.core_monitor.linked",
                 n, target.pos().getX(), target.pos().getY(), target.pos().getZ()).withStyle(ChatFormatting.GREEN), msg);
@@ -321,6 +552,16 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     // ### Stats
 
     private void sendStats(ServerPlayer player) {
+        if (watchesRift()) { // #107: the channel's last minute, in minus out (no hourly or daily history)
+            long[] recent = dev.restjack.draconicascension.rift.RiftWatch.netHistory(riftId());
+            if (recent.length == 0) return;
+            sendPacketToClient(player, out -> {
+                out.writeLong(0); out.writeLong(0); out.writeLong(0); out.writeFloat(-1); out.writeVarInt(0);
+                out.writeVarInt(recent.length); for (long v : recent) out.writeLong(v);
+                out.writeVarInt(0); out.writeVarInt(0);
+            }, MSG_STATS_DATA);
+            return;
+        }
         TileEnergyCore core = findCore();
         // Core's chunk not loaded: send nothing, so the graph and stat cards keep the last series like the main
         // numbers keep their "last seen" values (DA 1.1.1). Before, empty arrays blanked them.
@@ -362,8 +603,9 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     /** A TEST through one way, to this player only (#123, shared alert model). */
     private void sendTestAlert(ServerPlayer p, int channel) {
         for (Alerts.Channel c : Alerts.Channel.values()) {
-            if (c.bit == channel) AlertSender.test(p, c, owner.get(), blockName(), label(),
-                    Component.translatable("msg.draconicascension.core_monitor.alert.example", alarmAt.get()));
+            if (c.bit == channel) AlertSender.test(p, c, owner.get(), blockName(), label(), watchesRift()
+                    ? Component.translatable("msg.draconicascension.core_monitor.alert.rift_example", alarmAt.get())
+                    : Component.translatable("msg.draconicascension.core_monitor.alert.example", alarmAt.get()));
         }
     }
 
@@ -404,6 +646,110 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         return Feedback.line(kind, "msg.draconicascension.core_monitor." + key);
     }
 
+    // ### #107: Rift settings on the item, and old Rift Meters
+
+    /**
+     * A Rift Monitor's settings in the old Rift Meter's keys (so one reader takes both): "ch", "red", "cmp", "low",
+     * "snd", "rso", "off", "src", "fb", plus the Monitor's own "out" (redstone output code), "join", "alerts", "warn".
+     */
+    public CompoundTag riftSettingsTag() {
+        CompoundTag t = new CompoundTag();
+        t.putString("ch", riftChannel.get());
+        t.putInt("red", alarmRedstone.get());
+        t.putInt("cmp", comparatorMode.get());
+        t.putInt("low", alarmAt.get());
+        t.putBoolean("snd", bell.get());
+        t.putBoolean("rso", redstoneMode.get() == RedstoneOutput.MONITOR.code(RedstoneOutput.ON_WHILE_ALARM));
+        t.putBoolean("off", onOffline.get());
+        t.putBoolean("src", onSource.get());
+        t.putLong("fb", flowBelow.get());
+        t.putInt("out", redstoneMode.get());
+        t.putBoolean("join", onJoin.get());
+        t.putInt("alerts", alerts.get());
+        t.putInt("warn", warnAt.get());
+        return t;
+    }
+
+    /**
+     * Sets this panel to watch the channel in {@code t} with its settings: a Rift Monitor's item, or an old Rift Meter
+     * (its block or its item). Old Meters' values map through {@link CoreMonitorLogic#fromMeter}; the Monitor's own keys
+     * win when present. The channel is kept as it is: watching still needs the owner to see it (checked every second).
+     */
+    public void applyRiftSettings(CompoundTag t) {
+        CoreMonitorLogic.RiftSettings r = CoreMonitorLogic.fromMeter(t.getIntOr("red", 0), t.getIntOr("cmp", 0),
+                t.getIntOr("low", dev.restjack.draconicascension.rift.RiftConfig.get().alarmDefaultPct()), t.getBooleanOr("snd", false),
+                t.getBooleanOr("rso", true), t.getBooleanOr("off", false), t.getBooleanOr("src", false), t.getLongOr("fb", 0L));
+        String ch = t.getStringOr("ch", "");
+        watchKind.set((byte) CoreMonitorLogic.WATCH_RIFT);
+        riftChannel.set(ch);
+        linkDim.set("");
+        linkPos.set((BlockPos) null);
+        alarmAt.set((byte) r.alarmAt());
+        bell.set(r.bell());
+        alarmRedstone.set((byte) r.redstone());
+        redstoneMode.set((byte) (t.contains("out") ? RedstoneOutput.MONITOR.load(t.getIntOr("out", 0)) : r.output()));
+        comparatorMode.set((byte) r.cmp());
+        onOffline.set(r.onOffline());
+        onSource.set(r.onSource());
+        flowBelow.set(r.flowBelow());
+        onJoin.set(t.getBooleanOr("join", r.onJoin()));
+        alerts.set(Alerts.load(t.getIntOr("alerts", r.alerts())));
+        if (t.contains("warn")) warnAt.set((byte) Math.max(0, Math.min(100, t.getIntOr("warn", 25))));
+        resetRiftChecks();
+        tick = 0;
+        setChanged();
+    }
+
+    /** #106 / #107: a Rift Monitor keeps its channel and alarms on its item (as the Meter did); core kinds keep nothing. */
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (watchesRift()) components.set(dev.restjack.draconicascension.rift.RiftContent.SETTINGS.get(), CustomData.of(riftSettingsTag()));
+    }
+
+    /** A Monitor item with Rift settings (a broken Rift Monitor, or an old Rift Meter item) places a Rift Monitor. */
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        CustomData d = components.get(dev.restjack.draconicascension.rift.RiftContent.SETTINGS.get());
+        if (d != null && level instanceof ServerLevel) applyRiftSettings(d.copyTag());
+    }
+
+    /**
+     * #107: an old Rift Meter at this spot just became this Monitor (LoadMigrations). It keeps the Meter's channel,
+     * alarms, redstone and owner, and faces a side with room in front where it joins no other Monitor.
+     */
+    @Override
+    public void takeOver(CompoundTag data) {
+        applyRiftSettings(data.getCompoundOrEmpty("rd_set"));
+        String o = data.getStringOr("rd_owner", "");
+        if (!o.isEmpty()) {
+            try {
+                owner.set(UUID.fromString(o));
+                ownerName.set(data.getStringOr("rd_owner_name", ""));
+            } catch (IllegalArgumentException ignored) {
+                // a broken owner id: nobody owns it, the first linker claims it (#123)
+            }
+        }
+        faceOpenSide();
+    }
+
+    private void faceOpenSide() {
+        Direction[] sides = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+        boolean[] open = new boolean[4], joins = new boolean[4];
+        for (int i = 0; i < 4; i++) {
+            Direction f = sides[i];
+            BlockPos front = worldPosition.relative(f);
+            open[i] = !level.getBlockState(front).isCollisionShapeFullBlock(level, front);
+            for (Direction d : new Direction[]{Direction.UP, Direction.DOWN, f.getClockWise(), f.getCounterClockWise()}) {
+                BlockState n = level.getBlockState(worldPosition.relative(d));
+                if (n.getBlock() instanceof CoreMonitor && n.getValue(CoreMonitor.FACING) == f) joins[i] = true;
+            }
+        }
+        Direction pick = sides[CoreMonitorLogic.pickFacing(open, joins)];
+        if (getBlockState().getValue(CoreMonitor.FACING) != pick) level.setBlock(worldPosition, getBlockState().setValue(CoreMonitor.FACING, pick), net.minecraft.world.level.block.Block.UPDATE_ALL);
+    }
+
     /** #123: the player who places a panel owns it, like every other owned block. */
     @Override
     public void onTilePlaced(net.minecraft.world.item.context.BlockPlaceContext context, BlockState state) {
@@ -432,7 +778,12 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             locatePylon(player, data.readPos());
             return;
         }
-        if (!DEConfig.extra("coreMonitor")) return;
+        if (id == MSG_CHANNELS) {
+            sendChannels(player);
+            return;
+        }
+        boolean coreOnly = id == MSG_TOGGLE_CORE || id == MSG_LIMITS || id == MSG_PYLON_FLIP;
+        if (coreOnly && !DEConfig.extra("coreMonitor")) return;
         if (!canControl(player)) {
             Feedback.bar(player, dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14
             return;
@@ -485,6 +836,21 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
                 }
                 sendPylons(player);
             }
+            case MSG_RIFT_PICK -> pickChannel(player, data.readString());
+            case MSG_ALARMS -> {
+                long fb = Math.max(0, data.readLong());
+                int flags = data.readByte(), rs = RedstoneControl.STANDARD.load(data.readByte()), cmp = Math.max(0, Math.min(2, data.readByte()));
+                for (TileCoreMonitor p : connectedPanels(level, worldPosition)) {
+                    p.flowBelow.set(fb);
+                    p.onOffline.set((flags & AL_OFFLINE) != 0);
+                    p.onSource.set((flags & AL_SOURCE) != 0);
+                    p.onJoin.set((flags & AL_JOIN) != 0);
+                    p.bell.set((flags & AL_BELL) != 0);
+                    p.alarmRedstone.set((byte) rs);
+                    p.comparatorMode.set((byte) cmp);
+                    p.tick = 0;
+                }
+            }
             case MSG_LIMITS -> {
                 long in = Math.max(0, data.readLong()), out = Math.max(0, data.readLong());
                 byte res = (byte) Math.max(0, Math.min(100, data.readByte()));
@@ -497,6 +863,57 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
                 tick = 0;
             }
         }
+    }
+
+    /** #107: the channels this player may see, as the shared channel list's rows (#93). */
+    private void sendChannels(ServerPlayer player) {
+        com.google.gson.JsonArray rows = new com.google.gson.JsonArray();
+        for (var v : dev.restjack.draconicascension.rift.api.RiftApi.channels().visibleTo(player)) rows.add(dev.restjack.draconicascension.ui.ChannelRows.row(v));
+        String json = rows.toString();
+        sendPacketToClient(player, out -> out.writeString(json), MSG_CHANNEL_LIST);
+    }
+
+    /**
+     * #107: watch a Rift channel (an empty id: no channel). Every panel of the screen follows; the core link goes. The
+     * player must be able to see the channel; the owner stays (a relink keeps it, #123).
+     */
+    private void pickChannel(ServerPlayer player, String raw) {
+        UUID id;
+        try {
+            id = raw == null || raw.isEmpty() ? null : UUID.fromString(raw);
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        if (id != null && !dev.restjack.draconicascension.rift.RiftWatch.mayWatch(id, player)) {
+            Feedback.bar(player, msg("rift.refused", Feedback.Kind.FAIL));
+            return;
+        }
+        UUID keep = CoreMonitorLogic.ownerAfterLink(owner.get(), player.getUUID());
+        String keepName = keep.equals(owner.get()) ? ownerName.get() : player.getName().getString();
+        String name = dev.restjack.draconicascension.rift.RiftWatch.name(id);
+        for (TileCoreMonitor p : connectedPanels(level, worldPosition)) {
+            p.watchKind.set((byte) CoreMonitorLogic.WATCH_RIFT);
+            p.riftChannel.set(id == null ? "" : id.toString());
+            p.riftName.set(name);
+            p.linkDim.set("");
+            p.linkPos.set((BlockPos) null);
+            p.loaded.set(false);
+            p.owner.set(keep);
+            p.ownerName.set(keepName);
+            p.resetRiftChecks();
+            p.tick = 0;
+        }
+        Feedback.bar(player, id == null ? msg("rift.none", Feedback.Kind.DONE)
+                : Feedback.line(Feedback.Kind.DONE, "msg.draconicascension.core_monitor.rift.watching", name));
+        sendChannels(player);
+    }
+
+    /** A new channel: nobody "joined" yet and every condition starts fresh (no alert for what was already bad). */
+    private void resetRiftChecks() {
+        lastMembers = null;
+        flowEdge = new Alerts.Edge();
+        offlineEdge = new Alerts.Edge();
+        sourceEdge = new Alerts.Edge();
     }
 
     private void sendPylons(ServerPlayer player) {
@@ -525,6 +942,12 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             int n = data.readVarInt();
             for (int i = 0; i < n; i++) rows.add(new PylonRow(data.readPos(), data.readBoolean(), data.readLong()));
             clientPylons = rows;
+        } else if (id == MSG_CHANNEL_LIST) {
+            try {
+                channelRows = com.google.gson.JsonParser.parseString(data.readString()).getAsJsonArray();
+            } catch (RuntimeException e) {
+                channelRows = new com.google.gson.JsonArray();
+            }
         } else if (id == MSG_STATS_DATA) {
             statAvg = data.readLong(); statPeakIn = data.readLong(); statPeakOut = data.readLong();
             statLow = data.readFloat(); statMinutes = data.readVarInt();
@@ -562,11 +985,25 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     /** The linked core if its chunk is loaded right now; never loads anything. */
     @Nullable
     public TileEnergyCore findCore() {
-        if (!(level instanceof ServerLevel sl) || !isLinked()) return null;
+        return findTarget() instanceof TileEnergyCore core ? core : null;
+    }
+
+    /** #107: the linked Energy Core or Compact Energy Core's tile, if its chunk is loaded right now. */
+    @Nullable
+    public BlockEntity findTarget() {
+        if (!(level instanceof ServerLevel sl) || !isLinked() || watchesRift()) return null;
         ServerLevel target = sl.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(linkDim.get())));
         if (target == null || !LoadedLookup.isLoaded(target, linkPos.get())) return null;
-        BlockEntity be = LoadedLookup.blockEntity(target, linkPos.get());
-        return be instanceof TileEnergyCore core ? core : null;
+        return LoadedLookup.blockEntity(target, linkPos.get());
+    }
+
+    /** The tile at a binder's saved position if loaded (null otherwise or off the server). */
+    @Nullable
+    private BlockEntity targetAt(GlobalPos pos) {
+        if (!(level instanceof ServerLevel sl)) return null;
+        ServerLevel target = sl.getServer().getLevel(pos.dimension());
+        if (target == null || !LoadedLookup.isLoaded(target, pos.pos())) return null;
+        return LoadedLookup.blockEntity(target, pos.pos());
     }
 
     /** Links this panel and every connected panel facing the same way (one screen) to the core. */
@@ -575,7 +1012,12 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         // #123: the screen keeps its owner on a relink (a teammate or op does not take it over); nobody owns it: the linker does
         UUID keep = CoreMonitorLogic.ownerAfterLink(owner.get(), player.getUUID());
         String keepName = keep.equals(owner.get()) ? ownerName.get() : player.getName().getString();
+        // #107: an Energy Core or a Compact Energy Core (a far one that is not loaded counts as an Energy Core until seen)
+        int kind = targetAt(core) instanceof dev.restjack.draconicascension.compactcore.CompactCoreTile ? CoreMonitorLogic.WATCH_COMPACT : CoreMonitorLogic.WATCH_CORE;
         for (TileCoreMonitor p : panels) {
+            p.watchKind.set((byte) kind);
+            p.riftChannel.set("");
+            p.riftName.set("");
             p.owner.set(keep);
             p.ownerName.set(keepName);
             p.linkDim.set(core.dimension().identifier().toString());

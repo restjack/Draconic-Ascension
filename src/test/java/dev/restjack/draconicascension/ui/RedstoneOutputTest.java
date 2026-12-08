@@ -20,14 +20,14 @@ class RedstoneOutputTest {
 
     @Test
     void monitorKeepsItsSavedInts() {
-        assertEquals(List.of(OFF, FILL_LEVEL, ON_BELOW_ALARM, ON_WHILE_FULL, ON_WHILE_DRAINING), MONITOR.options());
+        assertEquals(List.of(OFF, FILL_LEVEL, ON_BELOW_ALARM, ON_WHILE_FULL, ON_WHILE_DRAINING, ON_WHILE_ALARM), MONITOR.options()); // #107 added 5
         for (int i = 0; i < MONITOR.size(); i++) assertEquals(i, MONITOR.code(MONITOR.option(i)));
     }
 
     @Test
     void brokenSavesLoadAsOff() {
         assertEquals(OFF, MONITOR.option(-1));
-        assertEquals(OFF, MONITOR.option(5));
+        assertEquals(OFF, MONITOR.option(6));
         assertEquals(OFF, MONITOR.option(127));
         assertTrue(MONITOR.isOff(99));
         assertFalse(MONITOR.isOff(1));
@@ -36,8 +36,8 @@ class RedstoneOutputTest {
     @Test
     void stepWrapsBothWays() {
         assertEquals(1, MONITOR.step(0, 1));
-        assertEquals(0, MONITOR.step(4, 1));
-        assertEquals(4, MONITOR.step(0, -1));
+        assertEquals(0, MONITOR.step(5, 1));
+        assertEquals(5, MONITOR.step(0, -1));
     }
 
     @Test

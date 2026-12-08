@@ -94,4 +94,118 @@ class CoreMonitorLogicTest {
         assertEquals(0, CoreMonitorLogic.infoGap(new int[]{9, 45, 36, 9, 18, 27}, 140, 4)); // too tall even without gaps
         assertEquals(4, CoreMonitorLogic.infoGap(new int[]{9}, 5, 4));
     }
+
+    // ------------------------------------------------------------------ #107: the Monitor merge
+
+    private static CoreMonitorLogic.Channel ch(long stored, long cap, long out, int members, int online, boolean hadSource) {
+        return new CoreMonitorLogic.Channel(true, true, stored, cap, 0, out, members, online, hadSource);
+    }
+
+    @Test
+    void watchOfMakesOldAndBrokenSavesAnEnergyCore() {
+        assertEquals(CoreMonitorLogic.WATCH_CORE, CoreMonitorLogic.watchOf(0));
+        assertEquals(CoreMonitorLogic.WATCH_COMPACT, CoreMonitorLogic.watchOf(1));
+        assertEquals(CoreMonitorLogic.WATCH_RIFT, CoreMonitorLogic.watchOf(2));
+        assertEquals(CoreMonitorLogic.WATCH_CORE, CoreMonitorLogic.watchOf(7));
+        assertEquals(CoreMonitorLogic.WATCH_CORE, CoreMonitorLogic.watchOf(-1));
+    }
+
+    @Test
+    void riftAlarmsAsTheMeterHadThem() {
+        var c = ch(10, 100, 500, 3, 2, false);
+        assertTrue(CoreMonitorLogic.riftBad(CoreMonitorLogic.RiftAlarm.LOW, c, 20, 0, false, false));
+        assertFalse(CoreMonitorLogic.riftBad(CoreMonitorLogic.RiftAlarm.LOW, c, 0, 0, false, false), "0 = off");
+        assertTrue(CoreMonitorLogic.riftBad(CoreMonitorLogic.RiftAlarm.FLOW, c, 0, 1000, false, false));
+        assertFalse(CoreMonitorLogic.riftBad(CoreMonitorLogic.RiftAlarm.FLOW, c, 0, 0, false, false), "0 = off");
+        assertTrue(CoreMonitorLogic.riftBad(CoreMonitorLogic.RiftAlarm.OFFLINE, c, 0, 0, true, false), "2 of 3 online");
+        assertFalse(CoreMonitorLogic.riftBad(CoreMonitorLogic.RiftAlarm.OFFLINE, c, 0, 0, false, false));
+        assertTrue(CoreMonitorLogic.riftBad(CoreMonitorLogic.RiftAlarm.SOURCE, c, 0, 0, false, true));
+        assertFalse(CoreMonitorLogic.riftBad(CoreMonitorLogic.RiftAlarm.SOURCE, ch(10, 100, 0, 0, 0, false), 0, 0, false, true), "no members: no source alarm");
+        assertFalse(CoreMonitorLogic.riftRinging(c, 0, 0, false, false), "every condition off");
+        assertTrue(CoreMonitorLogic.riftRinging(c, 20, 0, false, false));
+        var gone = CoreMonitorLogic.Channel.NONE;
+        assertFalse(CoreMonitorLogic.riftRinging(gone, 100, 1000, true, true), "a channel not seen rings nothing");
+    }
+
+    @Test
+    void coreRingsBelowAlarmOrWhenBroken() {
+        assertTrue(CoreMonitorLogic.coreRinging(true, true, true, 5, 10));
+        assertFalse(CoreMonitorLogic.coreRinging(true, true, true, 50, 10));
+        assertTrue(CoreMonitorLogic.coreRinging(true, false, true, 50, 10));
+        assertTrue(CoreMonitorLogic.coreRinging(true, true, false, 50, 10));
+        assertFalse(CoreMonitorLogic.coreRinging(false, false, false, 5, 10), "not loaded: no alarm");
+        assertFalse(CoreMonitorLogic.coreRinging(true, true, true, -1, 10), "unlimited core");
+    }
+
+    @Test
+    void comparatorReadsFillOrThePickedRiftValue() {
+        assertEquals(15, CoreMonitorLogic.comparator(CoreMonitorLogic.WATCH_CORE, 0, -1, null), "unlimited core");
+        assertEquals(0, CoreMonitorLogic.comparator(CoreMonitorLogic.WATCH_COMPACT, 0, 0, null));
+        assertEquals(15, CoreMonitorLogic.comparator(CoreMonitorLogic.WATCH_CORE, 0, 100, null));
+        var c = ch(50, 100, 1, 4, 2, true);
+        assertEquals(8, CoreMonitorLogic.comparator(CoreMonitorLogic.WATCH_RIFT, CoreMonitorLogic.CMP_STORE, 0, c));
+        assertEquals(1, CoreMonitorLogic.comparator(CoreMonitorLogic.WATCH_RIFT, CoreMonitorLogic.CMP_FLOW, 0, c), "1 OP/t");
+        assertEquals(15, CoreMonitorLogic.comparator(CoreMonitorLogic.WATCH_RIFT, CoreMonitorLogic.CMP_FLOW, 0, ch(0, 0, 1_000_000_000L, 0, 0, true)));
+        assertEquals(8, CoreMonitorLogic.comparator(CoreMonitorLogic.WATCH_RIFT, CoreMonitorLogic.CMP_MEMBERS, 0, c), "2 of 4");
+        assertEquals(0, CoreMonitorLogic.comparator(CoreMonitorLogic.WATCH_RIFT, CoreMonitorLogic.CMP_STORE, 0, CoreMonitorLogic.Channel.NONE));
+    }
+
+    @Test
+    void joinedListsOnlyNewMembers() {
+        assertEquals(java.util.List.of(), CoreMonitorLogic.joined(null, java.util.Set.of("a", "b")), "first check after a load");
+        assertEquals(java.util.List.of("c"), CoreMonitorLogic.joined(java.util.Set.of("a", "b"), new java.util.LinkedHashSet<>(java.util.List.of("a", "c"))));
+        assertEquals(java.util.List.of(), CoreMonitorLogic.joined(java.util.Set.of("a", "b"), java.util.Set.of("a")), "leaving is not joining");
+    }
+
+    @Test
+    void oldMeterFacesAnOpenSideThatJoinsNothing() {
+        assertEquals(0, CoreMonitorLogic.pickFacing(new boolean[]{true, true, true, true}, new boolean[4]));
+        assertEquals(1, CoreMonitorLogic.pickFacing(new boolean[]{false, true, true, true}, new boolean[4]));
+        assertEquals(2, CoreMonitorLogic.pickFacing(new boolean[]{true, true, true, true}, new boolean[]{true, true, false, false}));
+        assertEquals(1, CoreMonitorLogic.pickFacing(new boolean[4], new boolean[]{true, false, false, false}), "walled in: the first that joins nothing");
+        assertEquals(0, CoreMonitorLogic.pickFacing(new boolean[4], new boolean[]{true, true, true, true}));
+    }
+
+    @Test
+    void oldMeterSettingsMapToTheMonitor() {
+        var r = CoreMonitorLogic.fromMeter(2, 1, 30, true, true, true, false, 5000);
+        assertEquals(30, r.alarmAt());
+        assertTrue(r.bell());
+        assertEquals(2, r.redstone());
+        assertEquals(dev.restjack.draconicascension.ui.RedstoneOutput.MONITOR.code(dev.restjack.draconicascension.ui.RedstoneOutput.ON_WHILE_ALARM), r.output());
+        assertEquals(5, r.output(), "saved code of On while the alarm rings");
+        assertEquals(1, r.cmp());
+        assertTrue(r.onOffline());
+        assertFalse(r.onSource());
+        assertEquals(5000, r.flowBelow());
+        assertFalse(r.onJoin(), "someone joined starts off");
+        assertEquals(0, r.alerts(), "old Meters never chatted");
+        var bad = CoreMonitorLogic.fromMeter(99, 9, 300, false, false, false, false, -5);
+        assertEquals(0, bad.redstone());
+        assertEquals(2, bad.cmp());
+        assertEquals(100, bad.alarmAt());
+        assertEquals(0, bad.output());
+        assertEquals(0, bad.flowBelow());
+    }
+
+    @Test
+    void riftWordsNameTheChannelState() {
+        int r = CoreMonitorLogic.WATCH_RIFT;
+        assertEquals(NO_CHANNEL, CoreMonitorLogic.word(r, false, false, false, true, true, 50, 10, 0, false, false));
+        assertEquals(NO_CHANNEL, CoreMonitorLogic.word(r, true, false, false, true, true, 50, 10, 0, false, false), "channel gone");
+        assertEquals(NO_ACCESS, CoreMonitorLogic.word(r, true, true, false, true, true, 50, 10, 0, false, false));
+        assertEquals(ALARM, CoreMonitorLogic.word(r, true, true, true, true, true, 50, 10, 0, true, false));
+        assertEquals(PAUSED, CoreMonitorLogic.word(r, true, true, true, true, true, 50, 10, 0, true, true));
+        assertEquals(LOW, CoreMonitorLogic.word(r, true, true, true, true, true, 5, 10, -3, true, false));
+        assertEquals(ACTIVE, CoreMonitorLogic.word(CoreMonitorLogic.WATCH_COMPACT, true, true, true, false, false, 50, 10, 0, false, false),
+                "a Compact Core has no active switch or stabilizers");
+        assertEquals(INACTIVE, CoreMonitorLogic.word(CoreMonitorLogic.WATCH_CORE, true, true, true, false, true, 50, 10, 0, true, false));
+    }
+
+    @Test
+    void ringingSignalOnlyWhileTheAlarmRings() {
+        int code = dev.restjack.draconicascension.ui.RedstoneOutput.MONITOR.code(dev.restjack.draconicascension.ui.RedstoneOutput.ON_WHILE_ALARM);
+        assertEquals(15, CoreMonitorLogic.signal(code, 50, 10, 0, true, true));
+        assertEquals(0, CoreMonitorLogic.signal(code, 50, 10, 0, true, false));
+    }
 }

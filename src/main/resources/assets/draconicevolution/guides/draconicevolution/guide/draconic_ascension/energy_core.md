@@ -15,9 +15,9 @@ What Draconic Ascension adds to Draconic's **Energy Core** section, and what it 
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
 | [Compact Energy Core](../energy_core/compact_energy_core.md) | Drake to Chaotic | A one-block energy store, no stabilizers; can be a Rift channel's store | `gadgets` (on) |
-| [Core Monitor](../energy_core/core_monitor.md) | - | A wall screen, 1x1 to 4x4, with a core's numbers from anywhere | `machines` (on) |
+| [Monitor](../energy_core/core_monitor.md) | - | A wall screen, 1x1 to 4x4, with a core's or Rift channel's numbers from anywhere | `machines` (on) |
 
-The [Core Monitor](../energy_core/core_monitor.md) gives redstone by a core's fill level. (The Chaotic Sensor's energy watch is gone: a Sensor watches the world.)
+The [Monitor](../energy_core/core_monitor.md) gives redstone by a core's fill level. (The Chaotic Sensor's energy watch is gone: a Sensor watches the world.)
 
 ## Changes to Draconic
 

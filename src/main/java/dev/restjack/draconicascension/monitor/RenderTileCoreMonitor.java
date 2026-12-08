@@ -3,7 +3,6 @@ package dev.restjack.draconicascension.monitor;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.client.render.tile.*; // was in this fork package before the split
 
-import com.brandon3055.draconicevolution.DEConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -317,12 +316,16 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             x1 = W - pad - 2 - px;
             y1 = H - pad - 2 - py;
 
-            if (!DEConfig.extra("coreMonitor")) { message(new String[]{tr(K + "off.1"), tr(K + "off.2"), tr(K + "off.3")}, new int[]{CYAN, GRAY, GRAY}); return; }
+            if (t.switchedOff()) { message(new String[]{tr(K + "off.1"), tr(K + "off.2"), tr(K + "off.3")}, new int[]{CYAN, GRAY, GRAY}); return; }
+            if (!t.isLinked() && t.watchesRift()) { // #107: a Monitor set to Rift with no channel
+                message(new String[]{tr(K + "rift_unlinked.1"), tr(K + "rift_unlinked.2")}, new int[]{RED, GRAY});
+                return;
+            }
             if (!t.isLinked()) {
                 message(new String[]{tr(K + "unlinked.1"), tr(K + "unlinked.2"), tr(K + "unlinked.3"), tr(K + "unlinked.4")}, new int[]{RED, GRAY, GRAY, GRAY});
                 return;
             }
-            if (m >= 3 && show(TileCoreMonitor.SHOW_RENDER)) renderBoard();
+            if (m >= 3 && show(TileCoreMonitor.SHOW_RENDER) && t.watch() == CoreMonitorLogic.WATCH_CORE) renderBoard();
             else if (m >= 3) large();
             else if (m == 2) medium();
             else if (s.h == 1 && s.w >= 2) wide();
@@ -351,12 +354,15 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             int warn = t.warnAt.get(), alarm = t.alarmAt.get();
             boolean alarmNow = live && pct >= 0 && pct < alarm;
             pctColour = !live ? GRAY : pct < 0 ? GOLD : alarmNow ? RED : pct < warn ? YELLOW : pct >= 100 ? GREEN : GOLD;
-            state = CoreMonitorLogic.word(live, t.coreActive.get(), t.stabilizersOk.get(), pct, alarm, net);
+            state = t.word(); // #107: every kind's word (a channel: no access, gone, paused ...)
             word = StatusBox.prefixed(tr(state.key), state.state); // #102: the state's icon, not colour alone
-            wordColour = !live ? GRAY : !t.coreActive.get() || !t.stabilizersOk.get() || alarmNow ? RED : net < 0 && pct < warn ? YELLOW : GREEN;
+            wordColour = !live ? GRAY : !t.coreActive.get() || !t.stabilizersOk.get() || alarmNow || t.ringing.get() ? RED : net < 0 && pct < warn ? YELLOW : GREEN;
             boolean flash = ((long) (s.time / 10)) % 2 == 0;
             frame = !live ? 0xFF55555F : alarmNow ? (flash ? RED : 0xFF7A2020) : pct >= 0 && pct < warn ? YELLOW : PURPLE;
-            title = t.name.get().isEmpty() ? tr(m >= 3 ? K + "tier_energy_core" : K + "tier_core", t.tier.get()) : t.name.get().toUpperCase(Locale.ROOT);
+            title = !t.name.get().isEmpty() ? t.name.get().toUpperCase(Locale.ROOT)
+                    : t.watchesRift() ? (t.riftName.get().isEmpty() ? tr(K + "rift_title") : t.riftName.get().toUpperCase(Locale.ROOT))
+                    : t.watch() == CoreMonitorLogic.WATCH_COMPACT ? tr(K + "compact_title")
+                    : tr(m >= 3 ? K + "tier_energy_core" : K + "tier_core", t.tier.get());
             if (!live) {
                 long ago = Math.max(0, (level.getGameTime() - t.lastSeen.get()) / 20);
                 eta = t.lastSeen.get() == 0 ? tr(K + "not_loaded") : tr(K + "last_seen", NumberFormat.duration(ago));
@@ -413,7 +419,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
                 rows.add(() -> { String v = signed(net) + " " + unit + "/t"; textCentre(v, cx, y[0], fit(v, 20, mw), signColour(net)); });
             }
             if (s.h >= 2 && show(TileCoreMonitor.SHOW_ETA) && !eta.isEmpty()) { heights.add(20F); rows.add(() -> textCentre(eta, cx, y[0], fit(eta, 20, mw), WHITE)); }
-            if (s.h >= 2 && show(TileCoreMonitor.SHOW_RENDER)) { heights.add(64F); rows.add(() -> ops.add(new CoreOp(cx, y[0] + 32, 0.22F))); }
+            if (s.h >= 2 && show(TileCoreMonitor.SHOW_RENDER) && t.watch() == CoreMonitorLogic.WATCH_CORE) { heights.add(64F); rows.add(() -> ops.add(new CoreOp(cx, y[0] + 32, 0.22F))); }
             if (rows.isEmpty()) { heights.add(20F); rows.add(() -> textCentre(word, cx, y[0], fit(word, 20, mw), wordColour)); }
             spread(rows, heights, y, s.h == 1);
         }
@@ -474,7 +480,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             }
             if (sideGraph) x1 = x0 + (x1 - x0) * 0.55F;
             float mw = x1 - x0;
-            boolean core = show(TileCoreMonitor.SHOW_RENDER);
+            boolean core = show(TileCoreMonitor.SHOW_RENDER) && t.watch() == CoreMonitorLogic.WATCH_CORE;
             if (show(TileCoreMonitor.SHOW_PERCENT) || core) {
                 float rowH = 64;
                 if (show(TileCoreMonitor.SHOW_PERCENT)) {
@@ -559,7 +565,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         void renderBoard() {
             float y = y0, gap = 10;
             if (show(TileCoreMonitor.SHOW_HEADER) || show(TileCoreMonitor.SHOW_STATUS)) {
-                String right = show(TileCoreMonitor.SHOW_STATUS) ? word + (live ? " \u00B7 " + tr(t.stabilizersOk.get() ? K + "stab_ok" : K + "stab_missing") : "") : "";
+                String right = show(TileCoreMonitor.SHOW_STATUS) ? word + (live && t.watch() == CoreMonitorLogic.WATCH_CORE ? " \u00B7 " + tr(t.stabilizersOk.get() ? K + "stab_ok" : K + "stab_missing") : "") : "";
                 String left = show(TileCoreMonitor.SHOW_HEADER) ? (t.name.get().isEmpty() ? tr(K + "energy_core") : t.name.get().toUpperCase(Locale.ROOT)) : "";
                 header(y, 26, left, right, LILAC);
                 y += 26 + gap;

@@ -17,8 +17,8 @@ public final class TeamConfig {
     static {
         B.comment("Teams: owner and team rules shared by every owned Draconic Ascension block.", ConfigFiles.LIVE).push("teams");
         PROTECT_BREAKING = B.comment("Only the owner, the owner's team or an operator may break an owned Draconic Ascension block",
-                        "(Ward, Field, Solar and Rift crystals, Rift Meters, chargers, pedestals, Celestial Manipulators, Mob Grinders,",
-                        "Compact Generators, sensors, magnets, Compact Cores, Catalysts, Fusion Conductors, Core Monitors).",
+                        "(Ward, Field, Solar and Rift crystals, chargers, pedestals, Celestial Manipulators, Mob Grinders,",
+                        "Compact Generators, sensors, magnets, Compact Cores, Catalysts, Fusion Conductors, Monitors).",
                         "Vaults and the Vault Terminal follow their channel's scope instead.",
                         "Off (the default): anyone may break them, and claim or protection mods decide, as before.")
                 .define("protectOwnedBlocks", false);

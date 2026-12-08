@@ -126,4 +126,17 @@ public final class DraconicAscension {
             for (String old : Migrations.mergedInto(h.getId().getPath()))
                 blocks.addAlias(Identifier.fromNamespaceAndPath(MODID, old), h.getId());
     }
+
+    /**
+     * #107: aliases every handed-over old item id ({@link Migrations#handovers}) and its own old names ({@link Renames})
+     * to the new item, so old items in chests and inventories load as the new item with their data. Item registers
+     * only: the old block stays registered (hidden) so its tile can hand its data over.
+     */
+    public static void aliasHandedOver(DeferredRegister<net.minecraft.world.item.Item> items) {
+        for (var h : items.getEntries())
+            for (String old : Migrations.handedOverInto(h.getId().getPath())) {
+                items.addAlias(Identifier.fromNamespaceAndPath(MODID, old), h.getId());
+                for (String older : Renames.oldNames(old)) items.addAlias(Identifier.fromNamespaceAndPath(MODID, older), h.getId());
+            }
+    }
 }

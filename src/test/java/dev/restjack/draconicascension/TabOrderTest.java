@@ -42,9 +42,9 @@ class TabOrderTest {
     @Test
     void familiesGoInTierOrder() {
         List<String> in = List.of("creative_rift_crystal", "chaotic_rift_crystal", "wyvern_rift_crystal", "drake_rift_crystal",
-                "draconic_rift_crystal", "rift_meter", "rift_dimensional_upgrade");
+                "draconic_rift_crystal", "drake_compact_energy_core", "rift_dimensional_upgrade");
         assertEquals(List.of("drake_rift_crystal", "wyvern_rift_crystal", "draconic_rift_crystal", "chaotic_rift_crystal",
-                "creative_rift_crystal", "rift_dimensional_upgrade", "rift_meter"), TabOrder.sort(in));
+                "creative_rift_crystal", "rift_dimensional_upgrade", "drake_compact_energy_core"), TabOrder.sort(in));
         assertEquals(List.of("item_drake_looting", "item_wyvern_looting", "item_chaotic_looting"),
                 TabOrder.sort(List.of("item_chaotic_looting", "item_drake_looting", "item_wyvern_looting")));
     }

@@ -7,7 +7,7 @@ import java.util.Map;
 
 /**
  * Old shown names that still find an item in JEI's search (#137): a renamed item (#113, #119, #124, #131) and the
- * item that took over a removed one (#128, #129). They are JEI search aliases: the old name finds the new item, and
+ * item that took over a removed one (#128, #129, #107). They are JEI search aliases: the old name finds the new item, and
  * JEI's tooltip can list them under "Search Aliases". The creative tab's own search does not see them.
  * <p>
  * Text is lang key {@code jei.draconicascension.alias.<name>} (JEI translates it). One alias per family covers every
@@ -38,6 +38,7 @@ public final class OldNames {
         FAMILIES.put("crystal_light", List.of("inverted_crystal_light"));       // #129: the inverted light is a redstone mode
         FAMILIES.put("rift_lamp", List.of("inverted_rift_lamp"));               // #129: the inverted lamp is a redstone mode
         PATHS.put("creative_rift_crystal", List.of("creative_rift_void_crystal")); // #128: Void is a mode of the Creative Rift Crystal
+        PATHS.put("core_monitor", List.of("core_monitor", "rift_meter"));          // #107: Monitor (the Rift Meter merged in)
     }
 
     /** Lang keys of the old names that find item id path {@code path}; empty for most items. */

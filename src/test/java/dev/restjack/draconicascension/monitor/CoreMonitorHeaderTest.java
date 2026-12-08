@@ -19,7 +19,7 @@ class CoreMonitorHeaderTest {
     @Test
     void headerIsTheTitleOnly() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
-        assertEquals("Core Monitor", lang.get(P + "title").getAsString());
+        assertEquals("Monitor", lang.get(P + "title").getAsString());
         assertTrue(lang.get(P + "info.size").getAsString().contains("%s×%s"), "the size line has width and height");
         String gui = Files.readString(GUI);
         assertTrue(gui.contains("tr(\"title\")"), "the header has no size args");
