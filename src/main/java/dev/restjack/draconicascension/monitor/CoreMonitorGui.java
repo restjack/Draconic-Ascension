@@ -133,8 +133,8 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         gui.renderScreenBackground(true);
         root = gui.getRoot();
 
-        int[] size = screenSize();
-        paint(8, 6, 220, 10, -1, (r, x, y, w, h, hov) -> r.drawString(tr("title", size[0], size[1]).withStyle(s -> s.withBold(true)), x, y, head(), false));
+        // #159: the header is the title only (#100 rule); the panel size moved to the Info page.
+        paint(8, 6, 220, 10, -1, (r, x, y, w, h, hov) -> r.drawString(tr("title").withStyle(s -> s.withBold(true)), x, y, head(), false));
         click(W - 64, 4, 16, 14, -1, (r, x, y, w, h, hov) -> button(r, x, y, w, h, "i", info ? LocateButton.LIT_BG : btn(), hov, false), () -> {
             info = !info;
             say(GOOD, Component.translatable(info ? "screen.draconicascension.info.open" : "screen.draconicascension.info.closed"));
@@ -712,10 +712,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             if (!info) return;
             fieldset(r, x, y, w, h, tr("info").getString());
             int ly = (int) y + 12;
+            int[] size = screenSize();
             Component[] lines = {
                     tr("info.what").withStyle(s -> s.withBold(true)),
                     tr("info.more"),
                     tr("info.start"),
+                    tr("info.size", size[0], size[1]), // #159: was in the header
                     tile.owner.isNull() ? tr("info.no_owner") : tr("info.owner", tile.ownerName.get()),
                     tr("info.cc")};
             for (Component line : lines) {

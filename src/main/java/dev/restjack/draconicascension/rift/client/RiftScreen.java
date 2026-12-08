@@ -261,7 +261,7 @@ final class RiftScreen extends ModularGuiScreen {
 
         private void say(Component c) {
             flash = c;
-            flashUntil = System.currentTimeMillis() + 5000;
+            flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS; // #159: the shared 2 s (was 5 s)
         }
 
         private void say(String kind, String key, Object... args) {

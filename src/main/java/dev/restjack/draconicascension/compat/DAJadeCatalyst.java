@@ -21,7 +21,7 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade lines for the Crystal Network Monitor (#113), the same as its screen's status box and totals: the state line
- * ("3 crystals · 2 machines · 1 warnings" in the state's colour, or "Not linked (...)"), stored, In / Out, and the
+ * ("3 crystals · 2 machines · 1 warning" in the state's colour, or "Not linked (...)"), stored, In / Out, and the
  * redstone output with the comparator level. Same lang keys and status rule ({@link CatalystLogic#statusState}) as the
  * screen. Shows the totals and counts anyone may see (the limited view, audit L6) from the block's last walk; Jade never
  * starts one. Called from DAJade.
@@ -72,7 +72,8 @@ final class DAJadeCatalyst {
                 tooltip.add(StatusBox.paint(Component.translatable(S + "sum.no_link"), state));
                 return;
             }
-            tooltip.add(StatusBox.paint(Component.translatable(S + "sum.head", num(s, "nn"), num(s, "nm"), CatalystLogic.warnings(s)), state));
+            long warns = CatalystLogic.warnings(s);
+            tooltip.add(StatusBox.paint(Component.translatable(S + CatalystLogic.headKey(warns), num(s, "nn"), num(s, "nm"), warns), state));
             CatalystLogic.Totals t = CatalystLogic.totals(s);
             tooltip.add(JadeLines.stored(t.stored(), t.capacity()).withStyle(ChatFormatting.GOLD));
             tooltip.add(JadeLines.flow(t.in(), t.out()).withStyle(ChatFormatting.AQUA));

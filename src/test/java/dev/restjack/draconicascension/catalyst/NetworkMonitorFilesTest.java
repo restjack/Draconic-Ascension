@@ -72,9 +72,21 @@ class NetworkMonitorFilesTest {
         String dajade = Files.readString(SRC.resolve("compat/DAJade.java"));
         assertTrue(dajade.contains("DAJadeCatalyst.register(") && dajade.contains("DAJadeCatalyst.registerClient("), "DAJadeCatalyst is registered");
         String jade = Files.readString(SRC.resolve("compat/DAJadeCatalyst.java"));
-        for (String s : new String[]{"\"sum.head\"", "\"sum.no_link\"", "\"sum.red\"", "CatalystLogic.statusState(", "JadeLines.stored(", "JadeLines.flow("})
+        for (String s : new String[]{"CatalystLogic.headKey(", "\"sum.no_link\"", "\"sum.red\"", "CatalystLogic.statusState(", "JadeLines.stored(", "JadeLines.flow("})
             assertTrue(jade.contains(s), "DAJadeCatalyst uses " + s);
         String screen = Files.readString(CAT.resolve("client/CatalystScreen.java"));
-        assertTrue(screen.contains("CatalystLogic.statusState(") && screen.contains("\"sum.head\""), "the screen uses the same status rule");
+        assertTrue(screen.contains("CatalystLogic.statusState(") && screen.contains("CatalystLogic.headKey("), "the screen uses the same status rule");
+    }
+
+    /** "1 warning", not "1 warnings" (#159): one warning picks the singular line, the rest the plural one. */
+    @Test
+    void oneWarningIsSingular() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        String p = "screen.draconicascension.crystal_catalyst.";
+        assertEquals("sum.head_one", CatalystLogic.headKey(1));
+        assertEquals("sum.head", CatalystLogic.headKey(0));
+        assertEquals("sum.head", CatalystLogic.headKey(2));
+        assertTrue(lang.get(p + "sum.head_one").getAsString().endsWith("%s warning"), "singular line");
+        assertTrue(lang.get(p + "sum.head").getAsString().endsWith("%s warnings"), "plural line");
     }
 }

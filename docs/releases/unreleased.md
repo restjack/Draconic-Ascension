@@ -45,6 +45,9 @@ following TEMPLATE.md, and delete this file.
 - **Rift Magnet channel power fixed (#121):** a magnet drawing from a Rift channel counted as one tier lower than it is
   (a Wyvern magnet reached like a Drake crystal). Each magnet now draws as its own tier, so it reaches farther and its
   fees follow its tier.
+- **Small fixes (#159):** click messages on the Rift Crystal and Crystal Network Monitor screens show for 2 s like
+  every other screen. The Core Monitor header is just "Core Monitor"; its panel size is on the Info page. The Crystal
+  Network Monitor says "1 warning", not "1 warnings".
 
 ## Removed / changed
 
