@@ -6,8 +6,11 @@ import com.brandon3055.brandonscore.client.gui.InfoPanel;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
+import dev.restjack.draconicascension.ui.KeyHints;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -32,6 +35,11 @@ public final class ScreenKit {
         button.onClick(() -> status.accept(Component.translatable(panel.expanded()
                 ? "screen.draconicascension.info.closed" : "screen.draconicascension.info.open")));
         return button;
+    }
+
+    /** Key hint lines (#104) for the end of a tooltip: grey, one per line, in the style guide's order. */
+    public static List<Component> hints(KeyHints hints) {
+        return hints.lines((key, args) -> Component.translatable(key, args).withStyle(ChatFormatting.GRAY));
     }
 
     /** Short message for a click that comes before the screen's first data from the server. */

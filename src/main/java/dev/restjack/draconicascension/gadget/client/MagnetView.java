@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -240,8 +241,9 @@ final class MagnetView extends GadgetView {
         if (!str("chan").isEmpty() && c != null)
             t.add(tk.translate("source.stored", NumberFormat.shortNum(c.get("st").getAsLong()), NumberFormat.shortNum(c.get("cap").getAsLong()),
                     c.get("on").getAsInt()).withStyle(ChatFormatting.GOLD));
-        t.add(tk.translate(channels().isEmpty() ? "source.none" : "source.info", channels().size()).withStyle(ChatFormatting.GRAY));
+        if (channels().isEmpty()) t.add(tk.translate("source.none").withStyle(ChatFormatting.GRAY));
         t.add(tk.translate("source.cable.info").withStyle(ChatFormatting.GRAY));
+        if (!channels().isEmpty()) t.addAll(hints(KeyHints.of().click(lang + "source.info", channels().size()).rightClick(KeyHints.BACK)));
         return t;
     }
 
@@ -277,8 +279,8 @@ final class MagnetView extends GadgetView {
     }
 
     private List<Component> redTip() {
-        return List.of(tk.translate("toggle.red"), tk.translate("toggle.red." + red()).withStyle(ChatFormatting.GOLD),
-                tk.translate("toggle.red.info").withStyle(ChatFormatting.GRAY));
+        return withHints(List.of(tk.translate("toggle.red"), tk.translate("toggle.red." + red()).withStyle(ChatFormatting.GOLD)),
+                KeyHints.cycle());
     }
 
     private List<Component> modeTip(int mode) {
@@ -300,8 +302,8 @@ final class MagnetView extends GadgetView {
 
     private List<Component> handTip() {
         String h = str("hand");
-        return List.of(tk.translate("filter.hand"), h.isEmpty() ? tk.translate("filter.hand.empty").withStyle(ChatFormatting.RED)
-                        : Component.literal(h).withStyle(ChatFormatting.AQUA), tk.translate("filter.hand.info").withStyle(ChatFormatting.GRAY));
+        return withHints(List.of(tk.translate("filter.hand"), h.isEmpty() ? tk.translate("filter.hand.empty").withStyle(ChatFormatting.RED)
+                        : Component.literal(h).withStyle(ChatFormatting.AQUA)), KeyHints.of().shiftClick(lang + "filter.hand.info"));
     }
 
     private List<Component> xpTip() {
@@ -326,8 +328,8 @@ final class MagnetView extends GadgetView {
 
     /** One row of the area grid: label, then "-" [value] "+" per axis. Shift-click steps by 10. */
     private void areaRow(GuiElement<?> root, String which, int y) {
-        Supplier<List<Component>> tip = () -> List.of(tk.translate("box." + which), tk.translate("box." + which + ".info", i("rmax")).withStyle(ChatFormatting.GRAY),
-                tk.translate("box.step").withStyle(ChatFormatting.GRAY));
+        Supplier<List<Component>> tip = () -> withHints(List.of(tk.translate("box." + which), tk.translate("box." + which + ".info", i("rmax")).withStyle(ChatFormatting.GRAY),
+                tk.translate("box.step").withStyle(ChatFormatting.GRAY)), KeyHints.of().click(KeyHints.STEPS, 1).shiftClick(KeyHints.STEPS, 10));
         place(label(root, () -> tk.translate("box." + which + ".short"), Align.LEFT).setTooltip(tip), root, 24, y + 2, 20, 9);
         for (int a = 0; a < 3; a++) {
             int axis = a, x = 46 + a * 56;

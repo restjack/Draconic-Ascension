@@ -25,6 +25,7 @@ import com.brandon3055.brandonscore.client.gui.modulargui.GuiEntityFilter;
 import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.brandon3055.brandonscore.lib.entityfilter.FilterBase;
 import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.grinder.FilterDiff;
 import dev.restjack.draconicascension.grinder.GrinderLogic;
 import dev.restjack.draconicascension.grinder.GrinderMenu;
@@ -44,6 +45,7 @@ import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -62,6 +64,16 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  */
 public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.mob_grinder");
+    private static final String LANG = "screen.draconicascension.mob_grinder.";
+    /** Take / Store: 1 level, Shift 10, Ctrl all (#104 hint lines). */
+    private static final KeyHints XP_HINTS = KeyHints.of().click(LANG + "xp.level", 1).shiftClick(LANG + "xp.levels", 10).ctrlClick(LANG + "xp.all");
+
+    /** {@code tip} followed by its key hint lines (#104). */
+    private static List<Component> withHints(List<Component> tip, KeyHints hints) {
+        List<Component> out = new ArrayList<>(tip);
+        out.addAll(ScreenKit.hints(hints));
+        return out;
+    }
     private static final int W = 316, H = 236;
     private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
             GREEN = 0xFF80FF20;
@@ -126,8 +138,8 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         corner.addButton(e -> ScreenKit.infoButton(TOOLKIT, e, info, this::show));
         corner.addButton(e -> {
             GuiButton b = TOOLKIT.createRSSwitch(e, tile);
-            b.setTooltip(() -> List.of(TOOLKIT.translate("redstone"), TOOLKIT.translate("redstone." + RS_KEYS[tile.getRSMode().index]).withStyle(ChatFormatting.GOLD),
-                    TOOLKIT.translate("redstone.info").withStyle(ChatFormatting.GRAY)));
+            b.setTooltip(() -> withHints(List.of(TOOLKIT.translate("redstone"), TOOLKIT.translate("redstone." + RS_KEYS[tile.getRSMode().index]).withStyle(ChatFormatting.GOLD),
+                    TOOLKIT.translate("redstone.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle()));
             b.onClick(() -> show(() -> TOOLKIT.translate("redstone").append(": ")
                     .append(TOOLKIT.translate("redstone." + RS_KEYS[tile.getRSMode().index]).withStyle(ChatFormatting.GOLD))));
             return b;
@@ -163,9 +175,9 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
                 .constrain(LEFT, relative(root.get(LEFT), 26))
                 .constrain(TOP, relative(root.get(TOP), 113));
         GuiButton zone = TOOLKIT.createFlat3DButton(root, () -> Component.literal(zoneText()))
-                .setTooltip(() -> List.of(TOOLKIT.translate("zone", zoneText() + "x" + GrinderLogic.zoneWidth(tile.size.get())),
-                        TOOLKIT.translate("zone.max", GrinderLogic.zoneWidth(tile.maxSize())).withStyle(ChatFormatting.GOLD),
-                        TOOLKIT.translate("zone.info").withStyle(ChatFormatting.GRAY)))
+                .setTooltip(() -> withHints(List.of(TOOLKIT.translate("zone", zoneText() + "x" + GrinderLogic.zoneWidth(tile.size.get())),
+                        TOOLKIT.translate("zone.max", GrinderLogic.zoneWidth(tile.maxSize())).withStyle(ChatFormatting.GOLD)),
+                        KeyHints.of().click(LANG + "zone.bigger").rightClick(LANG + "zone.smaller").shiftClick(LANG + "zone.smaller")))
                 .onPress(() -> stepZone(Minecraft.getInstance().hasShiftDown()), GuiButton.LEFT_CLICK)
                 .onPress(() -> stepZone(true), GuiButton.RIGHT_CLICK)
                 .constrain(LEFT, relative(weapon.get(RIGHT), 2))
@@ -184,12 +196,12 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         xp.constrain(LEFT, relative(root.get(LEFT), 5)).constrain(WIDTH, literal(137))
                 .constrain(TOP, relative(root.get(TOP), 134)).constrain(HEIGHT, literal(40));
         GuiButton take = TOOLKIT.createFlat3DButton(xp, () -> TOOLKIT.translate("xp.take"))
-                .setTooltip(TOOLKIT.translate("xp.take.info"), TOOLKIT.translate("xp.keys").withStyle(ChatFormatting.GRAY))
+                .setTooltip(() -> withHints(List.of(TOOLKIT.translate("xp.take.info")), XP_HINTS))
                 .onPress(() -> sendXp(MobGrinderTile.XP_TAKE))
                 .constrain(LEFT, relative(xp.get(LEFT), 3)).constrain(TOP, relative(xp.get(TOP), 23))
                 .constrain(WIDTH, literal(64)).constrain(HEIGHT, literal(14));
         TOOLKIT.createFlat3DButton(xp, () -> TOOLKIT.translate("xp.store"))
-                .setTooltip(TOOLKIT.translate("xp.store.info"), TOOLKIT.translate("xp.keys").withStyle(ChatFormatting.GRAY))
+                .setTooltip(() -> withHints(List.of(TOOLKIT.translate("xp.store.info")), XP_HINTS))
                 .onPress(() -> sendXp(MobGrinderTile.XP_STORE))
                 .constrain(LEFT, relative(take.get(RIGHT), 3)).constrain(TOP, match(take.get(TOP)))
                 .constrain(RIGHT, relative(xp.get(RIGHT), -3)).constrain(HEIGHT, literal(14));

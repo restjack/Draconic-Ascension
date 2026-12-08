@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
@@ -80,8 +81,8 @@ final class PedestalPortalsPage {
     }
 
     private List<Component> sortTip() {
-        return List.of(v.tr("sort"), v.tr("sort." + PedestalList.SORT_KEYS[sort] + ".long").withStyle(ChatFormatting.GOLD),
-                v.tr("sort.info").withStyle(ChatFormatting.GRAY));
+        return GadgetView.withHints(List.of(v.tr("sort"), v.tr("sort." + PedestalList.SORT_KEYS[sort] + ".long").withStyle(ChatFormatting.GOLD),
+                v.tr("sort.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
     }
 
     private void ringClick(int i, int button) {
@@ -150,11 +151,17 @@ final class PedestalPortalsPage {
             if (my < yMin() + ROW_Y) return List.of(v.tr("cols"), v.tr("cols.info").withStyle(ChatFormatting.GRAY),
                     v.tr("cols.info2").withStyle(ChatFormatting.GRAY));
             int slot = rowAt(mx, my);
-            if (slot < 0) return List.of(v.tr("rows"), v.tr("rows.info").withStyle(ChatFormatting.GRAY));
+            if (slot < 0) return GadgetView.withHints(List.of(v.tr("rows"), v.tr("rows.info").withStyle(ChatFormatting.GRAY)), rowHints());
             List<Component> tip = v.pointTip(v.slotPoint(slot), v.tr("spot", slot + 1).getString());
             tip.add(1, v.slotStateText(slot));
             tip.add(v.tr("rows.info").withStyle(ChatFormatting.DARK_GRAY));
+            tip.addAll(GadgetView.hints(rowHints()));
             return tip;
+        }
+
+        private KeyHints rowHints() {
+            return KeyHints.of().click(v.lang + "ring.seg.info").doubleClick(v.lang + "rows.open").rightClick(KeyHints.LOCATE)
+                    .drag(v.lang + "rows.drag");
         }
 
         @Override

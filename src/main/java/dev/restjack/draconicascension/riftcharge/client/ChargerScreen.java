@@ -29,6 +29,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargerMenu;
@@ -67,6 +68,7 @@ import static dev.restjack.draconicascension.riftcharge.client.RiftUi.*;
  */
 public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift_charger");
+    private static final String P = "screen.draconicascension.rift_charger.";
     private static final String K = "screen.draconicascension.rift_charger.";
     private static final int W = 316, H = 236, ROW = 11;
     private static final int HIGHLIGHT_TICKS = 20 * 30, HIGHLIGHT_RGB = 0xC890FF;
@@ -213,8 +215,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
     /** One row of the area grid: label, then "-" [value] "+" per axis. Shift-click steps by 10. */
     private void areaRow(GuiElement<?> root, String which, int y) {
-        Supplier<List<Component>> tip = () -> List.of(TOOLKIT.translate("box." + which), TOOLKIT.translate("box." + which + ".info", integer("rmax")).withStyle(ChatFormatting.GRAY),
-                TOOLKIT.translate("box.step").withStyle(ChatFormatting.GRAY));
+        Supplier<List<Component>> tip = () -> withHints(List.of(TOOLKIT.translate("box." + which), TOOLKIT.translate("box." + which + ".info", integer("rmax")).withStyle(ChatFormatting.GRAY),
+                TOOLKIT.translate("box.step").withStyle(ChatFormatting.GRAY)), KeyHints.of().click(KeyHints.STEPS, 1).shiftClick(KeyHints.STEPS, 10));
         place(new GuiText(root, TOOLKIT.translate("box." + which + ".short")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                 .setTooltip(tip), root, 24, y + 2, 20, 9);
         for (int a = 0; a < 3; a++) {
@@ -530,14 +532,23 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     }
 
     private List<Component> channelTip() {
-        return List.of(TOOLKIT.translate("channel"), channelText().copy(), TOOLKIT.translate(bool(s, "api") ? "channel.info" : "channel.no_engine")
-                .withStyle(ChatFormatting.GRAY));
+        if (!bool(s, "api"))
+            return List.of(TOOLKIT.translate("channel"), channelText().copy(), TOOLKIT.translate("channel.no_engine").withStyle(ChatFormatting.GRAY));
+        return withHints(List.of(TOOLKIT.translate("channel"), channelText().copy(), TOOLKIT.translate("channel.info").withStyle(ChatFormatting.GRAY)),
+                KeyHints.of().click(P + "channel.next").rightClick(KeyHints.BACK));
+    }
+
+    /** {@code tip} followed by its key hint lines (#104). */
+    private static List<Component> withHints(List<Component> tip, KeyHints hints) {
+        List<Component> out = new ArrayList<>(tip);
+        out.addAll(ScreenKit.hints(hints));
+        return out;
     }
 
     private List<Component> acceptTip() {
         int v = Math.floorMod(integer("accept"), 3);
-        return List.of(TOOLKIT.translate("accept"), TOOLKIT.translate("accept." + v).withStyle(ChatFormatting.GOLD),
-                TOOLKIT.translate("accept.info").withStyle(ChatFormatting.GRAY));
+        return withHints(List.of(TOOLKIT.translate("accept"), TOOLKIT.translate("accept." + v).withStyle(ChatFormatting.GOLD),
+                TOOLKIT.translate("accept.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
     }
 
     private List<Component> nameTip() {
@@ -640,8 +651,10 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             if (r == null) return List.of();
             String st = state(r);
             return switch (zone(mx)) {
-                case 1 -> List.of(TOOLKIT.translate(bool(r, "pri") ? "tip.primary" : "tip.backup"), TOOLKIT.translate("tip.pb.info").withStyle(ChatFormatting.GRAY));
-                case 2 -> List.of(TOOLKIT.translate("tip.prio", r.get("p").getAsInt()), TOOLKIT.translate("tip.prio.info").withStyle(ChatFormatting.GRAY));
+                case 1 -> withHints(List.of(TOOLKIT.translate(bool(r, "pri") ? "tip.primary" : "tip.backup"), TOOLKIT.translate("tip.pb.info").withStyle(ChatFormatting.GRAY)),
+                        KeyHints.of().click(P + "tip.pb.switch"));
+                case 2 -> withHints(List.of(TOOLKIT.translate("tip.prio", r.get("p").getAsInt()), TOOLKIT.translate("tip.prio.info").withStyle(ChatFormatting.GRAY)),
+                        KeyHints.of().click(P + "tip.prio.up").rightClick(P + "tip.prio.down"));
                 case 3 -> List.of(TOOLKIT.translate("tip.revoke").withStyle(ChatFormatting.RED), TOOLKIT.translate("tip.revoke.info").withStyle(ChatFormatting.GRAY));
                 default -> List.of(Component.literal(r.get("who").getAsString()).withStyle(ChatFormatting.AQUA),
                         TOOLKIT.translate("card." + st).withStyle(st.equals("charging") ? ChatFormatting.GREEN : ChatFormatting.GRAY),

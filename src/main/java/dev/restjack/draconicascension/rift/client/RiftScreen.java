@@ -28,6 +28,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
 import dev.restjack.draconicascension.rift.RiftLogic;
@@ -90,6 +91,8 @@ final class RiftScreen extends ModularGuiScreen {
 
     private static final class View implements GuiProvider {
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift");
+        /** The lang prefix of {@link #TOOLKIT}, with the dot. */
+        private static final String P = "screen.draconicascension.rift.";
         private static final int W = 312, H = 236;
         private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, VALUE = 0xFF7FD8FF,
                 IN_C = 0xFFC890FF, OUT_C = 0xFF4FF0E0;
@@ -150,6 +153,16 @@ final class RiftScreen extends ModularGuiScreen {
         }
 
         // -------------------------------------------------------------------------------------- small helpers
+
+        /** {@code tip} followed by its key hint lines (#104). */
+        private static List<Component> withHints(List<Component> tip, KeyHints hints) {
+            List<Component> out = new ArrayList<>(tip);
+            out.addAll(ScreenKit.hints(hints));
+            return out;
+        }
+
+        /** Priority - / +: steps of 1, Shift 10. */
+        private static final KeyHints PRIO_STEPS = KeyHints.of().click(KeyHints.STEPS, 1).shiftClick(KeyHints.STEPS, 10);
 
         private static MutableComponent tr(String key, Object... args) {
             return TOOLKIT.translate(key, args);
@@ -550,7 +563,8 @@ final class RiftScreen extends ModularGuiScreen {
                 l.add(tr(ChatFormatting.GRAY, "role_is", str("role." + ROLE_KEYS[c.get("r").getAsInt()])));
                 l.add(tr(ChatFormatting.GRAY, "members", c.get("m").getAsInt()));
                 boolean cur = c.get("id").getAsString().equals(t("ch"));
-                l.add(cur ? tr(ChatFormatting.YELLOW, "row.current") : tr(ChatFormatting.DARK_AQUA, "row.join"));
+                if (cur) l.add(tr(ChatFormatting.YELLOW, "row.current"));
+                else l.addAll(ScreenKit.hints(KeyHints.of().click(P + "row.join")));
                 return l;
             }
 
@@ -594,15 +608,14 @@ final class RiftScreen extends ModularGuiScreen {
         private void buildSides(GuiElement<?> root) {
             GuiElement<?> page = page(root, SIDES);
             label(page, 24, 36, 120, () -> tr("faces"), () -> Palette.BG.text(), 0)
-                    .setTooltip(() -> List.of(tr("faces"), tr(ChatFormatting.GRAY, "faces.info1"), tr(ChatFormatting.GRAY, "faces.info2"), tr(ChatFormatting.GRAY, "cycle.info")));
+                    .setTooltip(() -> withHints(List.of(tr("faces"), tr(ChatFormatting.GRAY, "faces.info1"), tr(ChatFormatting.GRAY, "faces.info2")), KeyHints.cycle()));
             // two columns: up / north / west, down / south / east
             int[] order = {1, 2, 4, 0, 3, 5};
             for (int k = 0; k < 6; k++) {
                 int face = order[k];
                 double x = 24 + (k / 3) * 60, y = 48 + (k % 3) * 20;
                 cycle(page, x, y, () -> FACE_ICON[faceMode(face)], () -> cycleFace(face, 1), () -> cycleFace(face, -1),
-                        () -> List.of(tr("face." + FACES[face]), tr(ChatFormatting.YELLOW, "face_mode." + faceMode(face)), tr(ChatFormatting.GRAY, "face_mode." + faceMode(face) + ".info"),
-                                tr(ChatFormatting.GRAY, "cycle.info")));
+                        () -> withHints(List.of(tr("face." + FACES[face]), tr(ChatFormatting.YELLOW, "face_mode." + faceMode(face)), tr(ChatFormatting.GRAY, "face_mode." + faceMode(face) + ".info")), KeyHints.cycle()));
                 small(page, x + 19, y + 4, 40, () -> tr("face." + FACES[face]), () -> faceMode(face) == 0 ? DIM : faceMode(face) == 1 ? 0xFFFFB020 : OUT_C);
             }
             para(page, 24, 110, 120, 4, () -> tr("faces.foot"), () -> DIM);
@@ -616,18 +629,18 @@ final class RiftScreen extends ModularGuiScreen {
 
             label(page, 150, 70, 157, () -> tr("prio", i("prio")), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("prio.tip"), tr(ChatFormatting.GRAY, "prio.info1"), tr(ChatFormatting.GRAY, "prio.info2")));
-            action(page, 150, 82, "minus", () -> prio(-1), () -> List.of(tr("prio.down"), tr(ChatFormatting.GRAY, "prio.step")));
-            action(page, 168, 82, "plus", () -> prio(1), () -> List.of(tr("prio.up"), tr(ChatFormatting.GRAY, "prio.step")));
+            action(page, 150, 82, "minus", () -> prio(-1), () -> withHints(List.of(tr("prio.down")), PRIO_STEPS));
+            action(page, 168, 82, "plus", () -> prio(1), () -> withHints(List.of(tr("prio.up")), PRIO_STEPS));
             toggle(page, 186, 82, () -> "overflow", () -> b("over"), () -> flip("over", "overflow"),
                     () -> List.of(tr("overflow"), onOff(b("over")), tr(ChatFormatting.GRAY, "overflow.info1"), tr(ChatFormatting.GRAY, "overflow.info2")));
 
             label(page, 150, 104, 157, () -> tr("controls"), () -> Palette.BG.text(), 0);
             cycle(page, 150, 116, () -> "ward_crystal/red_" + i("red"), () -> cycleRed(1), () -> cycleRed(-1),
-                    () -> List.of(tr("red"), tr(ChatFormatting.YELLOW, "red." + i("red")), tr(ChatFormatting.GRAY, "red.signal", onOff(b("sig")).getString()), tr(ChatFormatting.GRAY, "cycle.info")));
+                    () -> withHints(List.of(tr("red"), tr(ChatFormatting.YELLOW, "red." + i("red")), tr(ChatFormatting.GRAY, "red.signal", onOff(b("sig")).getString())), KeyHints.cycle()));
             cycle(page, 168, 116, () -> i("cmp") == 0 ? "cmp_buffer" : "cmp_flow", () -> cycleCmp(), () -> cycleCmp(),
                     () -> List.of(tr("cmp"), tr(ChatFormatting.YELLOW, "cmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "cmp.info")));
             cycle(page, 186, 116, () -> WR_ICON[i("wr")], () -> cycleWr(1), () -> cycleWr(-1),
-                    () -> List.of(tr("wr"), tr(ChatFormatting.YELLOW, "wr." + i("wr")), tr(ChatFormatting.GRAY, "wr.info1"), tr(ChatFormatting.GRAY, "wr.info2", i("signal")), tr(ChatFormatting.GRAY, "cycle.info")));
+                    () -> withHints(List.of(tr("wr"), tr(ChatFormatting.YELLOW, "wr." + i("wr")), tr(ChatFormatting.GRAY, "wr.info1"), tr(ChatFormatting.GRAY, "wr.info2", i("signal"))), KeyHints.cycle()));
             small(page, 206, 120, 101, () -> tr("wr.now", i("wr") == RiftLogic.WR_SEND ? i("sigIn") : i("signal")), () -> DIM);
 
             GuiRectangle info = box(page, 150, 138, 157, 66);
@@ -854,9 +867,12 @@ final class RiftScreen extends ModularGuiScreen {
                         .withStyle(m.get("on").getAsBoolean() ? ChatFormatting.GREEN : ChatFormatting.RED));
                 if (m.has("e")) l.add(tr(ChatFormatting.GOLD, "row.cell", NumberFormat.shortNum(m.get("e").getAsLong())));
                 if (!m.get("en").getAsBoolean()) l.add(tr(ChatFormatting.RED, "row.switched_off"));
-                l.add(tr(ChatFormatting.DARK_AQUA, sameDim(m) ? "row.locate" : "row.no_locate"));
-                l.add(tr(ChatFormatting.DARK_AQUA, "row.toggle"));
-                if (m.get("k").getAsInt() == RiftLogic.KIND_CRYSTAL) l.add(tr(ChatFormatting.DARK_AQUA, "row.copy"));
+                if (!sameDim(m)) l.add(tr(ChatFormatting.GRAY, "row.no_locate"));
+                KeyHints h = KeyHints.of();
+                if (sameDim(m)) h.click(P + "row.locate");
+                h.rightClick(P + "row.toggle");
+                if (m.get("k").getAsInt() == RiftLogic.KIND_CRYSTAL) h.shiftClick(P + "row.copy").shiftRightClick(P + "row.paste");
+                l.addAll(ScreenKit.hints(h));
                 return l;
             }
 
@@ -953,12 +969,12 @@ final class RiftScreen extends ModularGuiScreen {
             renameField.setEnterPressed(this::rename);
             renameField.setEditable(() -> !off.get());
             manage(action(page, 174, 34, "ch_rename", this::rename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.info"))), off);
-            manage(cycle(page, 192, 34, () -> "ch_colour", () -> colour(1), () -> colour(-1), () -> List.of(tr("colour"), tr(ChatFormatting.GRAY, "colour.info"), tr(ChatFormatting.GRAY, "cycle.info"))), off);
-            manage(cycle(page, 210, 34, () -> "sigil_" + i("chi"), () -> sigil(1), () -> sigil(-1), () -> List.of(tr("icon"), tr(ChatFormatting.GRAY, "icon.info"), tr(ChatFormatting.GRAY, "cycle.info"))), off);
+            manage(cycle(page, 192, 34, () -> "ch_colour", () -> colour(1), () -> colour(-1), () -> withHints(List.of(tr("colour"), tr(ChatFormatting.GRAY, "colour.info")), KeyHints.cycle())), off);
+            manage(cycle(page, 210, 34, () -> "sigil_" + i("chi"), () -> sigil(1), () -> sigil(-1), () -> withHints(List.of(tr("icon"), tr(ChatFormatting.GRAY, "icon.info")), KeyHints.cycle())), off);
             manage(cycle(page, 228, 34, () -> VIS_ICON[i("vis")], () -> vis(1), () -> vis(-1),
-                    () -> List.of(tr("vis"), tr(ChatFormatting.YELLOW, "vis." + i("vis")), tr(ChatFormatting.GRAY, "vis." + i("vis") + ".info"), tr(ChatFormatting.GRAY, "cycle.info"))), off);
+                    () -> withHints(List.of(tr("vis"), tr(ChatFormatting.YELLOW, "vis." + i("vis")), tr(ChatFormatting.GRAY, "vis." + i("vis") + ".info")), KeyHints.cycle())), off);
             manage(cycle(page, 246, 34, () -> BAL_ICON[i("bal")], () -> bal(1), () -> bal(-1),
-                    () -> List.of(tr("bal"), tr(ChatFormatting.YELLOW, "bal." + i("bal")), tr(ChatFormatting.GRAY, "bal." + i("bal") + ".info"), tr(ChatFormatting.GRAY, "cycle.info"))), off);
+                    () -> withHints(List.of(tr("bal"), tr(ChatFormatting.YELLOW, "bal." + i("bal")), tr(ChatFormatting.GRAY, "bal." + i("bal") + ".info")), KeyHints.cycle())), off);
 
             // row 2: a player's name, then add / manager / remove / hand over, and delete at the end
             field(page, 24, 56, 146, () -> playerText, v -> playerText = v, "name_field", () -> List.of(tr("name_field.tip"), tr(ChatFormatting.GRAY, "name_field.info")));
@@ -1114,8 +1130,8 @@ final class RiftScreen extends ModularGuiScreen {
                     JsonObject o = roleAt(k);
                     if (o == null) return List.of();
                     int rr = o.get("r").getAsInt();
-                    return List.of(Component.literal(o.get("n").getAsString()), tr(ChatFormatting.YELLOW, "role." + ROLE_KEYS[rr]), tr(ChatFormatting.GRAY, "role." + ROLE_KEYS[rr] + ".info"),
-                            tr(ChatFormatting.GRAY, "role.cycle"));
+                    return withHints(List.of(Component.literal(o.get("n").getAsString()), tr(ChatFormatting.YELLOW, "role." + ROLE_KEYS[rr]), tr(ChatFormatting.GRAY, "role." + ROLE_KEYS[rr] + ".info")),
+                            KeyHints.of().click(P + "role.cycle").rightClick(KeyHints.BACK));
                 });
             }
 
@@ -1471,7 +1487,8 @@ final class RiftScreen extends ModularGuiScreen {
                 long v = RiftLogic.VOID_PRESETS[k];
                 int kk = k;
                 toggle(page, 24 + k * 35.5, 48, 33, () -> l("vcap") == v, () -> setVoidCap(v),
-                        () -> List.of(tr("void.preset", capText(v)), onOff(l("vcap") == v), tr(ChatFormatting.GRAY, kk == 7 ? "void.preset.inf" : "void.preset.info")),
+                        () -> kk == 7 ? List.of(tr("void.preset", capText(v)), onOff(l("vcap") == v), tr(ChatFormatting.GRAY, "void.preset.inf"))
+                                : withHints(List.of(tr("void.preset", capText(v)), onOff(l("vcap") == v)), KeyHints.of().click(P + "void.preset.info")),
                         b -> place(new Label(b, () -> Component.literal(VOID_LABEL[kk]), () -> 0xFFFFFFFF, 1, 1F), b, 0, 4, 33, 9));
             }
             label(page, 24, 73, 70, () -> tr("void.type.label"), () -> Palette.BG.text(), 0);
@@ -1530,7 +1547,7 @@ final class RiftScreen extends ModularGuiScreen {
             GuiElement<?> page = page(root, DEVICE);
             label(page, 24, 36, 150, () -> tr("kind." + RiftLogic.KIND_NAMES[Math.max(1, kind())]), () -> Palette.BG.text(), 0);
             cycle(page, 24, 48, () -> "ward_crystal/red_" + i("red"), () -> cycleRed(1), () -> cycleRed(-1),
-                    () -> List.of(tr("red"), tr(ChatFormatting.YELLOW, "red." + i("red")), tr(ChatFormatting.GRAY, "cycle.info")));
+                    () -> withHints(List.of(tr("red"), tr(ChatFormatting.YELLOW, "red." + i("red"))), KeyHints.cycle()));
             cycle(page, 42, 48, () -> i("cmp") == 1 ? "meter_flow" : i("cmp") == 2 ? "meter_count" : "meter_stored", this::cycleCmp, this::cycleCmp,
                     () -> List.of(tr("mcmp"), tr(ChatFormatting.YELLOW, "mcmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "mcmp.info")))
                     .setEnabled(() -> kind() == RiftLogic.KIND_METER);

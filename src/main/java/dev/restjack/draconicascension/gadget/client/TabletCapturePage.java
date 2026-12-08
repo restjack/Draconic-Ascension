@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -206,7 +207,8 @@ final class TabletCapturePage {
     }
 
     private List<Component> iconTip() {
-        return List.of(v.tr("icon"), iconLine(), v.tr("capture.icon.info").withStyle(ChatFormatting.GRAY));
+        return GadgetView.withHints(List.of(v.tr("icon"), iconLine()),
+                KeyHints.of().click(v.lang + "capture.icon.info").rightClick(v.lang + "capture.icon.info.auto"));
     }
 
     private Component resultLine() {

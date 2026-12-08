@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.fusion;
 
+import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
 
@@ -46,6 +48,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  */
 public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("gui.draconicevolution.fusion_conductor");
+    private static final String LANG = "gui.draconicevolution.fusion_conductor.";
     public static final int GUI_WIDTH = 320;
     public static final int GUI_HEIGHT = 216;
     private static final Item[] RS_ICONS = {Items.GUNPOWDER, Items.REDSTONE_TORCH, Items.LEVER, Items.STONE_BUTTON};
@@ -122,7 +125,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .constrain(WIDTH, literal(40)).constrain(HEIGHT, literal(9));
 
         GuiButton minus = TOOLKIT.createFlat3DButton(root, () -> Component.literal("-"))
-                .setTooltip(() -> List.of(TOOLKIT.translate("batch.minus"), TOOLKIT.translate("batch.change").withStyle(ChatFormatting.GRAY)))
+                .setTooltip(() -> batchTip("batch.minus"))
                 .onPress(() -> batch(tile, -1, flash))
                 .constrain(LEFT, relative(lock.get(RIGHT), 46)).constrain(TOP, relative(lock.get(TOP), 3))
                 .constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(12));
@@ -132,7 +135,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .constrain(LEFT, relative(minus.get(RIGHT), 1)).constrain(TOP, relative(minus.get(TOP), 2))
                 .constrain(WIDTH, literal(54)).constrain(HEIGHT, literal(9));
         GuiButton plus = TOOLKIT.createFlat3DButton(root, () -> Component.literal("+"))
-                .setTooltip(() -> List.of(TOOLKIT.translate("batch.plus"), TOOLKIT.translate("batch.change").withStyle(ChatFormatting.GRAY)))
+                .setTooltip(() -> batchTip("batch.plus"))
                 .onPress(() -> batch(tile, 1, flash))
                 .constrain(LEFT, relative(batchText.get(RIGHT), 1)).constrain(TOP, match(minus.get(TOP)))
                 .constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(12));
@@ -246,6 +249,13 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         return core != null && FusionCraftingCoreGui.allSingle(core);
     }
 
+    /** Batch - / + tooltip: name, what a change does, then the steps (#104). */
+    private static List<Component> batchTip(String name) {
+        List<Component> t = new ArrayList<>(List.of(TOOLKIT.translate(name), TOOLKIT.translate("batch.change").withStyle(ChatFormatting.GRAY)));
+        t.addAll(ScreenKit.hints(KeyHints.of().click(KeyHints.STEPS, 1).shiftClick(KeyHints.STEPS, 10).ctrlClick(KeyHints.STEPS, 64)));
+        return t;
+    }
+
     private static void batch(TileFusionConductor tile, int sign, Flash flash) {
         Minecraft mc = Minecraft.getInstance();
         int step = mc.hasControlDown() ? 64 : mc.hasShiftDown() ? 10 : 1;
@@ -271,6 +281,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         RecipeHolder<IFusionRecipe> r = tile.lockedRecipe();
         if (r != null) list.add(r.value().getResultItem(tile.getLevel().registryAccess()).getHoverName().copy().withStyle(ChatFormatting.LIGHT_PURPLE));
         list.add(TOOLKIT.translate("lock.info").withStyle(ChatFormatting.GRAY));
+        list.addAll(ScreenKit.hints(KeyHints.of().click(LANG + "lock.hint.click").rightClick(LANG + "lock.hint.clear")));
         return list;
     }
 
@@ -317,9 +328,12 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
 
     private static GuiButton redstoneButton(GuiElement<?> parent, ModularGui gui, TileFusionConductor tile, Flash flash) {
         GuiButton b = TOOLKIT.createFlat3DButton(parent, null)
-                .setTooltip(() -> List.of(TOOLKIT.translate("redstone"),
-                        TOOLKIT.translate("redstone." + RS_KEYS[mode(tile)]).withStyle(ChatFormatting.GOLD),
-                        TOOLKIT.translate("redstone.info").withStyle(ChatFormatting.GRAY)))
+                .setTooltip(() -> {
+                    List<Component> t = new ArrayList<>(List.of(TOOLKIT.translate("redstone"),
+                            TOOLKIT.translate("redstone." + RS_KEYS[mode(tile)]).withStyle(ChatFormatting.GOLD)));
+                    t.addAll(ScreenKit.hints(KeyHints.cycle()));
+                    return t;
+                })
                 .onPress(() -> cycleRs(tile, flash, 1), GuiButton.LEFT_CLICK)
                 .onPress(() -> cycleRs(tile, flash, 3), GuiButton.RIGHT_CLICK);
         Constraints.size(b, 16, 16);

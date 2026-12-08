@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.monitor;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
 
@@ -613,8 +614,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             int next = (tile.redstoneMode.get() + 1) % TileCoreMonitor.REDSTONE_MODES.length;
             tile.sendPacketToServer(o -> { o.writeInt(tile.alerts.get()); o.writeByte(next); }, TileCoreMonitor.MSG_ALERTS);
             good("msg.redstone", redstoneMode(next));
-        }).setTooltip(() -> tipState(Component.literal("Redstone output"),
-                Component.literal(redstoneMode(tile.redstoneMode.get())).withStyle(ChatFormatting.GOLD), tr("redstone.info")));
+        }).setTooltip(() -> {
+            List<Component> t = tipState(Component.literal("Redstone output"),
+                    Component.literal(redstoneMode(tile.redstoneMode.get())).withStyle(ChatFormatting.GOLD));
+            t.addAll(ScreenKit.hints(KeyHints.of().click(KeyHints.NEXT)));
+            return t;
+        });
 
         paint(160, 120, 148, 82, 3, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, "Computer and locate");

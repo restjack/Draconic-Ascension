@@ -258,16 +258,29 @@ item's name, never the slot's label.
 Name of the control            (white)
 State or value: On / 1.2k OP/t (green / red for On / Off)
 What it does, one short line   (grey)
-Click: next mode               (grey; key hints last)
-Right-click: previous mode
+Click: next                    (grey; key hints last)
+Right-click: back
 Shift-click: steps of 10
 Ctrl-click: steps of 100
 ```
 
-- Key hints always in this order: **Click, Right-click, Shift-click, Ctrl-click, Ctrl+Shift-click, Scroll, Alt-click**.
-  Only the ones that do something.
-- Form: "**Key: effect**", no full stop. Spelling: "Right-click", "Shift-click" (with a hyphen).
+- Key hints always in this order: **Click, Double-click, Right-click, Sneak + right-click, Shift-click,
+  Shift-right-click, Ctrl-click, Ctrl+Shift-click, Scroll, Drag, Alt-click**. Only the ones that do something.
+  (#104 added Double-click, Sneak + right-click, Shift-right-click and Drag, which DA already used, in the places
+  shown.)
+- Form: "**Key: effect**", no full stop. Spelling: "Right-click", "Shift-click" (with a hyphen). Not "Left-click",
+  "Shift:", "Ctrl:", "Wheel:" or "right:".
 - Not "Click for the next mode, right-click for the one before" (one hint per line instead).
+- Item and block tooltips use the same form for using it in the world: "Right-click: open its screen",
+  "Sneak + right-click: show flows in the world", last.
+- Shared words: a cycle button says **Click: next** / **Right-click: back**; number steps say **steps of N**
+  ("Shift-click: steps of 10"); finding something in the world is **Locate** (#91).
+- A status line (not a tooltip) that lists several hints keeps the same form and order, joined by " · "
+  ("Shift-click: a stack · Ctrl+Shift-click: all of it · Scroll: one item · Alt-click: lock a slot").
+- Code: `KeyHints` in the `ui` package builds the lines (`KeyHints.cycle()`, `KeyHints.of().click(...).shiftClick(...)`;
+  `ScreenKit.hints` turns them into grey tooltip lines). One lang template per key (`ui.draconicascension.key.*`,
+  "Click: %s"); the effect is the screen's own lang key. `KeyHintsTest` checks this order and fails on a hand-written
+  hint in `en_us.json` that is not in this form.
 
 ### Names (shown names only; ids and saved data stay, owner rule 5)
 

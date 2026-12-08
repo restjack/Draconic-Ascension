@@ -18,6 +18,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.sensor.SensorLogic;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.sensor.SensorTile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
@@ -219,9 +220,9 @@ final class SensorView extends GadgetView {
     /** One "-  value  +" row: label (tooltip), the two buttons (Shift = bigger step), the value. */
     private void stepper(GuiElement<?> root, int row, String key, Supplier<Boolean> shown, Supplier<String> value) {
         int y = 34 + row * 16;
-        Supplier<List<Component>> tip = () -> List.of(tk.translate("row." + key), Component.literal(value.get()).withStyle(value()),
-                tk.translate("row." + key + ".info", minText(key), maxText(key)).withStyle(ChatFormatting.GRAY),
-                tk.translate("row.shift").withStyle(ChatFormatting.DARK_GRAY));
+        Supplier<List<Component>> tip = () -> withHints(List.of(tk.translate("row." + key), Component.literal(value.get()).withStyle(value()),
+                tk.translate("row." + key + ".info", minText(key), maxText(key)).withStyle(ChatFormatting.GRAY)),
+                KeyHints.of().shiftClick(lang + "row.shift"));
         place(label(root, () -> tk.translate("row." + key), Align.LEFT).setEnabled(shown).setTooltip(tip), root, 6, y + 3, 62, 9);
         GuiButton minus = tk.createFlat3DButton(root, () -> Component.literal("-")).setTooltip(tip).onPress(() -> adjust(key, -1));
         GuiButton plus = tk.createFlat3DButton(root, () -> Component.literal("+")).setTooltip(tip).onPress(() -> adjust(key, 1));
@@ -304,14 +305,13 @@ final class SensorView extends GadgetView {
         List<String> have = new ArrayList<>();
         for (int w = 0; w < SensorLogic.WATCH_KEYS.length; w++) if (SensorLogic.allowed(tier(), w)) have.add(watchName(w).getString());
         t.add(tk.translate("watch.list", String.join(", ", have)).withStyle(ChatFormatting.DARK_AQUA));
-        t.add(tk.translate("watch.cycle").withStyle(ChatFormatting.DARK_GRAY));
+        t.addAll(hints(KeyHints.cycle()));
         return t;
     }
 
     private List<Component> srcTip() {
-        return List.of(tk.translate("src"), tk.translate("src." + SensorLogic.SRC_KEYS[src()]).withStyle(ChatFormatting.GOLD),
-                tk.translate("src." + SensorLogic.SRC_KEYS[src()] + ".info").withStyle(ChatFormatting.GRAY),
-                tk.translate("watch.cycle").withStyle(ChatFormatting.DARK_GRAY));
+        return withHints(List.of(tk.translate("src"), tk.translate("src." + SensorLogic.SRC_KEYS[src()]).withStyle(ChatFormatting.GOLD),
+                tk.translate("src." + SensorLogic.SRC_KEYS[src()] + ".info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
     }
 
     private List<Component> catTip(int c) {
@@ -427,10 +427,10 @@ final class SensorView extends GadgetView {
 
     private List<Component> chanTip() {
         Component full = str("chan").isEmpty() ? tk.translate("chan.none") : tk.translate("chan.button", chanName());
-        return List.of(tk.translate("chan"), full.copy().withStyle(ChatFormatting.GOLD),
+        return withHints(List.of(tk.translate("chan"), full.copy().withStyle(ChatFormatting.GOLD),
                 tk.translate("chan.info").withStyle(ChatFormatting.GRAY),
-                tk.translate(channels().isEmpty() ? "chan.pick.none" : "chan.pick.info", channels().size()).withStyle(ChatFormatting.GRAY),
-                tk.translate("watch.cycle").withStyle(ChatFormatting.DARK_GRAY));
+                tk.translate(channels().isEmpty() ? "chan.pick.none" : "chan.pick.info", channels().size()).withStyle(ChatFormatting.GRAY)),
+                KeyHints.cycle());
     }
 
     private void cycleChannel(int step) {

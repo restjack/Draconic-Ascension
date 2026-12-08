@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -126,8 +127,8 @@ final class PedestalPointsPage {
     }
 
     private List<Component> sortTip() {
-        return List.of(v.tr("sort"), v.tr("sort." + PedestalList.SORT_KEYS[v.libSort] + ".long").withStyle(ChatFormatting.GOLD),
-                v.tr("sort.info").withStyle(ChatFormatting.GRAY));
+        return GadgetView.withHints(List.of(v.tr("sort"), v.tr("sort." + PedestalList.SORT_KEYS[v.libSort] + ".long").withStyle(ChatFormatting.GOLD),
+                v.tr("sort.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
     }
 
     private int pages() {
@@ -219,7 +220,8 @@ final class PedestalPointsPage {
     }
 
     private List<Component> spotTip() {
-        return List.of(v.tr("spot.btn"), spotText().copy().withStyle(ChatFormatting.GOLD), v.tr("spot.btn.info", v.slotCount()).withStyle(ChatFormatting.GRAY));
+        return GadgetView.withHints(List.of(v.tr("spot.btn"), spotText().copy().withStyle(ChatFormatting.GOLD), v.tr("spot.btn.info", v.slotCount()).withStyle(ChatFormatting.GRAY)),
+                KeyHints.of().click(v.lang + "spot.btn.next").rightClick(KeyHints.BACK).shiftClick(v.lang + "spot.btn.off"));
     }
 
     private void fav() {
@@ -254,7 +256,7 @@ final class PedestalPointsPage {
         List<Component> tip = new ArrayList<>();
         tip.add(v.tr("icon"));
         if (sel != null) tip.add(v.tr(jb(sel, "ica") ? "icon.is_auto" : "icon.is_set").withStyle(ChatFormatting.GOLD));
-        tip.add(v.tr("icon.info").withStyle(ChatFormatting.GRAY));
+        tip.addAll(GadgetView.hints(KeyHints.of().click(v.lang + "icon.info").rightClick(v.lang + "icon.info.auto")));
         return tip;
     }
 
@@ -358,7 +360,8 @@ final class PedestalPointsPage {
             JsonObject p = rowAt(getModularGui().computeMouseY());
             if (p == null) return List.of(v.tr("lib"), v.tr("lib.info").withStyle(ChatFormatting.GRAY));
             List<Component> tip = v.pointTip(p, ji(p, "s") >= 0 ? v.tr("spot", ji(p, "s") + 1).getString() : v.tr("library").getString());
-            tip.add(v.tr("lib.row.info").withStyle(ChatFormatting.DARK_GRAY));
+            tip.addAll(GadgetView.hints(KeyHints.of().click(v.lang + "lib.row.info").doubleClick(v.lang + "lib.row.open")
+                    .rightClick(KeyHints.LOCATE).scroll(v.lang + "lib.row.scroll")));
             return tip;
         }
 

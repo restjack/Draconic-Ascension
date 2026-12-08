@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -90,7 +91,8 @@ final class PedestalPowerPage {
     }
 
     private List<Component> chanTip() {
-        return List.of(v.tr("channel.title"), chanText().copy().withStyle(GadgetView.value()), v.tr("channel.info").withStyle(ChatFormatting.GRAY));
+        return GadgetView.withHints(List.of(v.tr("channel.title"), chanText().copy().withStyle(GadgetView.value()), v.tr("channel.info").withStyle(ChatFormatting.GRAY)),
+                KeyHints.cycle());
     }
 
     private void cycleChannel(int d) {

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
@@ -28,6 +29,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.catalyst.CatalystBlock;
 import dev.restjack.draconicascension.catalyst.CatalystLogic;
 import dev.restjack.draconicascension.catalyst.CatalystTile;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
@@ -369,17 +371,20 @@ final class CatalystScreen extends ModularGuiScreen {
         }
 
         private List<Component> redTip() {
-            return List.of(TOOLKIT.translate("toggle.red"),
+            List<Component> t = new ArrayList<>(List.of(TOOLKIT.translate("toggle.red"),
                     TOOLKIT.translate("toggle.red." + red(), CatalystLogic.LOW_PERCENT).withStyle(ChatFormatting.GOLD),
-                    TOOLKIT.translate("toggle.red.info").withStyle(ChatFormatting.GRAY));
+                    TOOLKIT.translate("toggle.red.info").withStyle(ChatFormatting.GRAY)));
+            t.addAll(ScreenKit.hints(KeyHints.cycle()));
+            return t;
         }
 
         private List<Component> infoTip() {
-            return List.of(Component.translatable("block.draconicascension.crystal_catalyst"),
+            List<Component> t = new ArrayList<>(List.of(Component.translatable("block.draconicascension.crystal_catalyst"),
                     Component.translatable("tooltip.draconicascension.crystal_catalyst.what").withStyle(ChatFormatting.GRAY),
-                    Component.translatable("tooltip.draconicascension.crystal_catalyst.use").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.flow").withStyle(ChatFormatting.GRAY),
-                    TOOLKIT.translate("info.comparator").withStyle(ChatFormatting.GRAY));
+                    TOOLKIT.translate("info.comparator").withStyle(ChatFormatting.GRAY)));
+            t.addAll(ScreenKit.hints(CatalystBlock.USE_HINTS));
+            return t;
         }
 
         private Component tabLine() {

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
@@ -110,6 +111,8 @@ final class FieldCrystalScreen extends ModularGuiScreen {
 
     private static final class View implements GuiProvider {
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.field_crystal");
+        /** The lang prefix of {@link #TOOLKIT}, with the dot. */
+        private static final String P = "screen.draconicascension.field_crystal.";
         private static final String K = "screen.draconicascension.field_crystal.";
         private static final int W = 312, H = 236, ROW = 11;
         /**
@@ -303,8 +306,8 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         private void areaRow(GuiElement<?> root, String which, int y) {
             place(new GuiText(root, TOOLKIT.translate(which)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT),
                     root, 24, y + 2, 20, 9);
-            Supplier<List<Component>> tip = () -> List.of(TOOLKIT.translate("tip.area_" + which),
-                    TOOLKIT.translate("tip.step").withStyle(ChatFormatting.GRAY));
+            Supplier<List<Component>> tip = () -> withHints(List.of(TOOLKIT.translate("tip.area_" + which)),
+                    KeyHints.of().click(KeyHints.STEPS, 1).shiftClick(KeyHints.STEPS, 10));
             for (int i = 0; i < 3; i++) {
                 int axis = i, x = 46 + i * 56;
                 place(TOOLKIT.createFlat3DButton(root, () -> Component.literal("-")).setTooltip(tip)
@@ -453,15 +456,21 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         }
 
         private List<Component> redTip() {
-            return List.of(TOOLKIT.translate("toggle.red"),
-                    TOOLKIT.translate("toggle.red." + red()).withStyle(ChatFormatting.GOLD),
-                    TOOLKIT.translate("toggle.red.info").withStyle(ChatFormatting.GRAY));
+            return withHints(List.of(TOOLKIT.translate("toggle.red"),
+                    TOOLKIT.translate("toggle.red." + red()).withStyle(ChatFormatting.GOLD)), KeyHints.cycle());
         }
 
         private List<Component> sortTip() {
-            return List.of(TOOLKIT.translate("toggle.sort"),
+            return withHints(List.of(TOOLKIT.translate("toggle.sort"),
                     TOOLKIT.translate("toggle.sort." + SORT_KEYS[sort]).withStyle(ChatFormatting.GOLD),
-                    TOOLKIT.translate("toggle.sort.info").withStyle(ChatFormatting.GRAY));
+                    TOOLKIT.translate("toggle.sort.info").withStyle(ChatFormatting.GRAY)), KeyHints.of().click(KeyHints.NEXT));
+        }
+
+        /** {@code tip} followed by its key hint lines (#104). */
+        private static List<Component> withHints(List<Component> tip, KeyHints hints) {
+            List<Component> out = new ArrayList<>(tip);
+            out.addAll(ScreenKit.hints(hints));
+            return out;
         }
 
         // -------------------------------------------------------------------------------------- network + state
@@ -789,12 +798,16 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                 return FieldHighlight.isOn(new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()));
             }
 
+            private KeyHints locateHint() {
+                return KeyHints.of().click(P + (lit() ? "tip.locate.off" : "tip.locate"));
+            }
+
             private List<Component> tip() {
                 JsonObject row = row();
                 if (row == null) return List.of();
                 long st = stored(row), sm = capacity(row);
                 return switch (zone(mx)) {
-                    case 0 -> List.of(TOOLKIT.translate("tip.tick"));
+                    case 0 -> ScreenKit.hints(KeyHints.of().click(P + "tip.tick").shiftClick(P + "tip.tick.all"));
                     case 2 -> List.of(TOOLKIT.translate("head.max.full"), row.get("c").getAsInt() >= 0
                                     ? Component.literal(NumberFormat.full(row.get("c").getAsInt()) + " OP/t").withStyle(ChatFormatting.GOLD)
                                     : TOOLKIT.translate("default_is", NumberFormat.full(s.get("def").getAsInt())).withStyle(ChatFormatting.GRAY),
@@ -803,7 +816,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                             ? List.of(TOOLKIT.translate("tip.full").withStyle(ChatFormatting.GREEN),
                                     TOOLKIT.translate("tip.full.info").withStyle(ChatFormatting.GRAY))
                             : List.of(TOOLKIT.translate("tip.last"));
-                    case 4 -> List.of(TOOLKIT.translate(lit() ? "tip.locate.off" : "tip.locate"));
+                    case 4 -> ScreenKit.hints(locateHint());
                     default -> {
                         List<Component> t = new ArrayList<>();
                         t.add(Component.translatable(row.get("k").getAsString()).withStyle(ChatFormatting.AQUA));
@@ -812,7 +825,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                                 : TOOLKIT.translate("tip.off").withStyle(ChatFormatting.RED));
                         t.add(sm > 0 ? TOOLKIT.translate("tip.stored", NumberFormat.full(st), NumberFormat.full(sm), (int) (100 * FieldLogic.fill(st, sm))).withStyle(ChatFormatting.GRAY)
                                 : TOOLKIT.translate("tip.no_storage").withStyle(ChatFormatting.GRAY));
-                        t.add(TOOLKIT.translate(lit() ? "tip.locate.off" : "tip.locate").withStyle(ChatFormatting.DARK_AQUA));
+                        t.addAll(ScreenKit.hints(locateHint()));
                         yield t;
                     }
                 };
@@ -870,4 +883,4 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             }
         }
     }
-}
+}

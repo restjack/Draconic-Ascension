@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -192,8 +193,9 @@ final class PedestalAddPage {
         tip.add(v.tr("dis.slot"));
         JsonObject d = picked();
         if (d != null) tip.add(Component.literal(js(d, "n")).withStyle(GadgetView.value()));
-        tip.add(v.tr("dis.slot.info", carried().size()).withStyle(ChatFormatting.GRAY));
         tip.add(v.tr("dis.kept").withStyle(ChatFormatting.GRAY));
+        tip.add(v.tr("dis.slot.bound").withStyle(ChatFormatting.GRAY));
+        tip.addAll(GadgetView.hints(KeyHints.of().click(v.lang + "dis.slot.info", carried().size()).rightClick(v.lang + "dis.slot.clear")));
         return tip;
     }
 
@@ -237,7 +239,7 @@ final class PedestalAddPage {
 
         private List<Component> tip() {
             int k = rowAt(getModularGui().computeMouseY());
-            if (k == -2) return List.of(v.tr("ticks.all"), v.tr("ticks.all.info").withStyle(ChatFormatting.GRAY));
+            if (k == -2) return GadgetView.withHints(List.of(v.tr("ticks.all")), KeyHints.of().click(v.lang + "ticks.all.info"));
             if (k < 0) return List.of(v.tr("ticks"), v.tr("ticks.info").withStyle(ChatFormatting.GRAY));
             JsonObject p = list().get(k);
             List<Component> tip = new ArrayList<>();

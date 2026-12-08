@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.rift.api.RiftApi;
 import dev.restjack.draconicascension.rift.api.RiftEvent;
@@ -385,6 +386,11 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         ch.hadPower = !starving;
     }
 
+    /** Hover text of the [mute] link: what it is, then the click hint (#104). */
+    private static final Component MUTE_HOVER = Component.translatable("msg.draconicascension.rift.alert.mute.info").append("\n")
+            .append(KeyHints.of().click("msg.draconicascension.rift.alert.mute.click")
+                    .lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).getFirst());
+
     /** Chat alert (#36) to the channel's owner, managers and (team channel) team who turned it on (off by default); 30 s cool-down per type. */
     public void alert(RiftChannel ch, int type, Component text) {
         if (server == null) return;
@@ -396,7 +402,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         Component line = Component.translatable("msg.draconicascension.rift.alert", text).withStyle(ChatFormatting.LIGHT_PURPLE)
                 .append(" ").append(Component.translatable("msg.draconicascension.rift.alert.mute").withStyle(st -> st.withColor(ChatFormatting.DARK_GRAY)
                         .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/rift alerts off"))
-                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.translatable("msg.draconicascension.rift.alert.mute.info")))));
+                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(MUTE_HOVER))));
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if ((d.mutes(p.getUUID()) & type) != 0) continue;
             RiftLogic.Role r = role(ch, p.getUUID());

@@ -21,6 +21,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.brandon3055.draconicevolution.client.DEGuiTextures;
 import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.celestial.CelestialMenu;
 import dev.restjack.draconicascension.celestial.CelestialTile;
 import net.minecraft.ChatFormatting;
@@ -85,6 +86,13 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         return TOOLKIT.translate(k, args);
     }
 
+    /** {@code tip} followed by the "Click: next" hint line (#104). */
+    private static List<Component> withNext(List<Component> tip) {
+        List<Component> out = new ArrayList<>(tip);
+        out.addAll(ScreenKit.hints(KeyHints.of().click(KeyHints.NEXT)));
+        return out;
+    }
+
     @Override
     public void buildGui(ModularGui gui, ContainerScreenAccess<CelestialMenu> screenAccess) {
         gui.initStandardGui(W, H);
@@ -139,16 +147,18 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
 
         label(root, "row.redstone", 92, 52, 120);
         GuiButton rsMode = TOOLKIT.createFlat3DButton(root, () -> tr("rs." + RS_KEYS[tile.rsModeIndex()]))
-                .setTooltip(() -> List.of(tr("rs"), tr("rs." + RS_KEYS[tile.rsModeIndex()]).withStyle(ChatFormatting.GOLD),
-                        tr("rs." + RS_KEYS[tile.rsModeIndex()] + ".info").withStyle(ChatFormatting.GRAY), tr("rs.click").withStyle(ChatFormatting.DARK_GRAY)))
+                .setTooltip(() -> withNext(List.of(tr("rs"), tr("rs." + RS_KEYS[tile.rsModeIndex()]).withStyle(ChatFormatting.GOLD),
+                        tr("rs." + RS_KEYS[tile.rsModeIndex()] + ".info").withStyle(ChatFormatting.GRAY))))
                 .onPress(() -> {
                     int next = (tile.rsModeIndex() + 1) % RS_KEYS.length;
                     setting(CelestialTile.SET_RS_MODE, next, tr("rs").append(": ").append(tr("rs." + RS_KEYS[next]).withStyle(ChatFormatting.GOLD)));
                 });
         place(rsMode, root, 92, 62, 58, 16);
         GuiButton rsAct = TOOLKIT.createIconButton(root, 16, () -> DEGuiTextures.get("celestial_manipulator/" + KEYS[tile.rsActionIndex()]));
-        rsAct.setTooltip(() -> List.of(tr("rs.action"), CelestialTile.label(tile.rsActionIndex()).copy().withStyle(ChatFormatting.GOLD),
-                        tr(tile.rsModeIndex() == RS_PULSE ? "rs.action.info" : "rs.action.unused").withStyle(ChatFormatting.GRAY)))
+        rsAct.setTooltip(() -> withNext(tile.rsModeIndex() == RS_PULSE
+                        ? List.of(tr("rs.action"), CelestialTile.label(tile.rsActionIndex()).copy().withStyle(ChatFormatting.GOLD))
+                        : List.of(tr("rs.action"), CelestialTile.label(tile.rsActionIndex()).copy().withStyle(ChatFormatting.GOLD),
+                                tr("rs.action.unused").withStyle(ChatFormatting.GRAY))))
                 .onPress(() -> {
                     int next = (tile.rsActionIndex() + 1) % ACTIONS;
                     setting(CelestialTile.SET_RS_ACTION, next, tr("rs.action").append(": ").append(CelestialTile.label(next).copy().withStyle(ChatFormatting.GOLD)));

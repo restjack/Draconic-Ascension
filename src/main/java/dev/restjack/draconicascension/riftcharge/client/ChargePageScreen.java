@@ -28,6 +28,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic.Group;
@@ -105,6 +106,14 @@ final class ChargePageScreen extends ModularGuiScreen {
 
     private static final class View implements GuiProvider {
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift_page");
+        private static final String P = "screen.draconicascension.rift_page.";
+
+        /** {@code tip} followed by its key hint lines (#104). */
+        private static List<Component> withHints(List<Component> tip, KeyHints hints) {
+            List<Component> out = new ArrayList<>(tip);
+            out.addAll(ScreenKit.hints(hints));
+            return out;
+        }
         private static final String K = "screen.draconicascension.rift_page.";
         private static final int W = 316, H = 236, ROW = 11, HL_TICKS = 20 * 30, HL_RGB = 0xC890FF;
         private static final String[] GROUP_ICONS = {"g_armor", "g_curios", "g_offhand", "g_hotbar", "g_main"};
@@ -406,8 +415,8 @@ final class ChargePageScreen extends ModularGuiScreen {
 
         private List<Component> orderTip() {
             String k = ChargeLogic.ORDER_KEYS[Math.floorMod(integer("order"), ChargeLogic.ORDERS.length)];
-            return List.of(TOOLKIT.translate("order"), TOOLKIT.translate("order." + k).withStyle(ChatFormatting.GOLD),
-                    TOOLKIT.translate("order.info").withStyle(ChatFormatting.GRAY));
+            return withHints(List.of(TOOLKIT.translate("order"), TOOLKIT.translate("order." + k).withStyle(ChatFormatting.GOLD),
+                    TOOLKIT.translate("order.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
         }
 
         private List<Component> skipTip() {
@@ -659,14 +668,19 @@ final class ChargePageScreen extends ModularGuiScreen {
                 };
             }
 
+            private KeyHints locateHint(JsonObject r) {
+                return KeyHints.of().click(P + (lit(r) ? "tip.locate.off" : "tip.locate"));
+            }
+
             private List<Component> tip() {
                 JsonObject r = row();
                 if (r == null) return List.of();
                 String st = r.get("st").getAsString().toLowerCase(Locale.ROOT);
                 return switch (zone(mx)) {
-                    case 0 -> List.of(TOOLKIT.translate(lit(r) ? "tip.locate.off" : "tip.locate"));
-                    case 2 -> List.of(TOOLKIT.translate(bool(r, "pri") ? "tip.primary" : "tip.backup"), TOOLKIT.translate("tip.pb.info").withStyle(ChatFormatting.GRAY));
-                    case 3 -> List.of(TOOLKIT.translate("tip.prio", r.get("p").getAsInt()), TOOLKIT.translate("tip.prio.info").withStyle(ChatFormatting.GRAY));
+                    case 0 -> ScreenKit.hints(locateHint(r));
+                    case 2 -> withHints(List.of(TOOLKIT.translate(bool(r, "pri") ? "tip.primary" : "tip.backup")), KeyHints.of().click(P + "tip.pb.info"));
+                    case 3 -> withHints(List.of(TOOLKIT.translate("tip.prio", r.get("p").getAsInt()), TOOLKIT.translate("tip.prio.info").withStyle(ChatFormatting.GRAY)),
+                            KeyHints.of().click(P + "tip.prio.up").rightClick(P + "tip.prio.down"));
                     default -> {
                         List<Component> t = new ArrayList<>();
                         t.add(Component.literal(name(r)).withStyle(ChatFormatting.AQUA));
@@ -675,7 +689,7 @@ final class ChargePageScreen extends ModularGuiScreen {
                         t.add(TOOLKIT.translate("tip.owner", r.get("owner").getAsString()).withStyle(ChatFormatting.GRAY));
                         t.add(r.has("x") ? TOOLKIT.translate("tip.at", at(r), dimName(r.get("dim").getAsString())).withStyle(ChatFormatting.GRAY)
                                 : TOOLKIT.translate("tip.hidden", dimName(r.get("dim").getAsString())).withStyle(ChatFormatting.GRAY));
-                        t.add(TOOLKIT.translate(lit(r) ? "tip.locate.off" : "tip.locate").withStyle(ChatFormatting.DARK_AQUA));
+                        t.addAll(ScreenKit.hints(locateHint(r)));
                         yield t;
                     }
                 };

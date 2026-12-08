@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
 import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
@@ -126,6 +127,8 @@ public class RiftTabletItem extends Item implements IFusionDataTransfer, IDEEqui
         Component key = clientKey.get();
         if (key != null) tip.accept(Component.translatable(k + "key", key).withStyle(ChatFormatting.DARK_GRAY));
         if (tier < VaultLogic.CHAOTIC) tip.accept(Component.translatable(k + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        KeyHints.of().rightClick(k + "use").sneakRightClick(k + "use.sneak")
+                .lines((lk, a) -> Component.translatable(lk, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
     }
 
     // ------------------------------------------------------------------ fusion upgrade, Curios

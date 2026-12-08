@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiScrolling;
@@ -42,6 +44,15 @@ import static dev.restjack.draconicascension.vault.client.VaultScreen.tr;
  * real fields placed where the pass put their boxes.
  */
 final class VaultSettingsPage {
+    /** The vault screen's lang prefix, with the dot. */
+    private static final String V = "screen.draconicascension.rift_vault.";
+
+    /** {@code tip} followed by its key hint lines (#104). */
+    private static List<Component> withHints(List<Component> tip, KeyHints hints) {
+        List<Component> out = new ArrayList<>(tip);
+        out.addAll(ScreenKit.hints(hints));
+        return out;
+    }
     private final VaultScreen s;
     private final Frame frame;
     private final GuiScrolling scroll;
@@ -400,7 +411,8 @@ final class VaultSettingsPage {
                     double px = vx + (c % 8) * 18, py = top + 49 + (c / 8) * 12;
                     boolean hv = hover(px, py, 16, 10), on = shownColour(palette) == c;
                     r.borderRect(px, py, 16, 10, 1, VaultScreen.dyeRgb(c), on ? 0xFFFFFFFF : hv ? VaultSkin.accent(s.tier()) : 0xFF373737);
-                    hit(px, py, 16, 10, () -> List.of(VaultNetwork.colourName(colour), tr("colour.palette.info").withStyle(ChatFormatting.GRAY)), b -> {
+                    hit(px, py, 16, 10, () -> withHints(List.of(VaultNetwork.colourName(colour)),
+                            KeyHints.of().click(V + "colour.palette.info").shiftClick(V + "colour.palette.all")), b -> {
                         pick(palette, colour, Minecraft.getInstance().hasShiftDown());
                         palette = -1;
                     });
@@ -476,8 +488,8 @@ final class VaultSettingsPage {
             hit(ix, iy, VaultIso.SIZE, VaultIso.SIZE, () -> {
                 int rel = VaultIso.pick(mx - ix, my - iy, hw);
                 if (rel < 0) return List.of(tr("auto.drawing"), tr("auto.drawing.info").withStyle(ChatFormatting.GRAY));
-                return List.of(tr("side", sideName(rel), compass(rel)), modeName(v.sides()[rel], false).copy().withStyle(ChatFormatting.GOLD),
-                        tr("side.info").withStyle(ChatFormatting.GRAY), tr("cycle").withStyle(ChatFormatting.DARK_GRAY));
+                return withHints(List.of(tr("side", sideName(rel), compass(rel)), modeName(v.sides()[rel], false).copy().withStyle(ChatFormatting.GOLD),
+                        tr("side.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
             }, b -> {
                 int rel = VaultIso.pick(mx - ix, my - iy, hw);
                 if (rel < 0) s.show(tr("auto.pick_side"));
@@ -497,8 +509,8 @@ final class VaultSettingsPage {
                 r.drawString(compass(rel), lx + 12 + r.font().width(nm), ry + 2, VaultSkin.dim(), false);
                 String mode = modeName(m, true).getString();
                 r.drawString(mode, lx + lw - 3 - r.font().width(mode), ry + 2, VaultSkin.MODE[m], false);
-                hit(lx, ry, lw, 12, () -> List.of(tr("side", sideName(side), compass(side)), modeName(v.sides()[side], false).copy().withStyle(ChatFormatting.GOLD),
-                        tr("side.info").withStyle(ChatFormatting.GRAY), tr("cycle").withStyle(ChatFormatting.DARK_GRAY)), b -> sendSide(side, b == 1));
+                hit(lx, ry, lw, 12, () -> withHints(List.of(tr("side", sideName(side), compass(side)), modeName(v.sides()[side], false).copy().withStyle(ChatFormatting.GOLD),
+                        tr("side.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle()), b -> sendSide(side, b == 1));
             }
             // legend
             double gy = iy + 4 + 6 * 13 + 2, gx = lx;
@@ -588,7 +600,7 @@ final class VaultSettingsPage {
             List<Component> l = new ArrayList<>();
             if (!card.isEmpty()) {
                 l.add(card.getHoverName());
-                l.add(tr("cards.open").withStyle(ChatFormatting.GRAY));
+                l.addAll(ScreenKit.hints(KeyHints.of().click(V + "cards.open")));
             } else if (pub) {
                 l.add(tr("cards.socket"));
                 l.add(tr("cards.public").withStyle(ChatFormatting.GRAY));
@@ -707,7 +719,7 @@ final class VaultSettingsPage {
                 int cur = at;
                 r.texRect(VaultSkin.tex("icon_power_rift"), sx, y, 12, 12);
                 pill(sx + 14, y, Component.literal(fit(r.font(), name, (int) (iw - 80))), true, false,
-                        () -> List.of(tr("push.channel"), tr("push.channel.info").withStyle(ChatFormatting.GRAY), tr("cycle").withStyle(ChatFormatting.DARK_GRAY)),
+                        () -> withHints(List.of(tr("push.channel"), tr("push.channel.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle()),
                         b -> {
                             List<VaultMenu.PowerChannel> l = c.power();
                             boolean back = b == 1 || Minecraft.getInstance().hasShiftDown();
@@ -827,7 +839,7 @@ final class VaultSettingsPage {
                     }
                 }
                 hit(bx, y, 18, 18, () -> t.isEmpty() ? List.of(tr("void.tray"), tr("void.tray.info").withStyle(ChatFormatting.GRAY))
-                        : List.of(t.getHoverName().copy().append(" ×" + NumberFormat.full(t.getCount())), tr("void.tray.take").withStyle(ChatFormatting.GRAY)), b -> {
+                        : withHints(List.of(t.getHoverName().copy().append(" ×" + NumberFormat.full(t.getCount()))), KeyHints.of().click(V + "void.tray.take")), b -> {
                     if (t.isEmpty()) return;
                     sendCard(VaultMenu.C_TRAY, socket, idx, 0, "");
                     s.show(tr("void.tray.taking", t.getHoverName()));

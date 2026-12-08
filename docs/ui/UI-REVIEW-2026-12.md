@@ -51,14 +51,14 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | XP panel | #125 | `XpPanel` | Grinder and Magnet |
 | Break-time table | #142 | `BreakTimes` (plain Java) | crystals 3 / 5 / 8 / 12, machines 5 / 8 / 12 / 20 |
 | Channel screen | #93, #85 | | Rift channels only; joined marker; channel logs off screens, server log behind a switch (off by default, on for Celestial) |
-| Tooltips, cut-off names, colour-only status | #104, #103, #102 | `Texts` (trim with "...", #103) | |
+| Tooltips, cut-off names, colour-only status | #104, #103, #102 | `KeyHints` (key hint lines, #104), `Texts` (trim with "...", #103) | |
 | Jade wording | #105 | | same words as the screens |
 | Settings on broken blocks | #106 | | all blocks keep settings on the item |
 | Capacitor slot labels | #112, #114, #124 | | **Battery** when drained, **Upgrade** when it multiplies |
 | Window panel for plain vanilla screens, 320x240 rule | #144 | `Panel` | Brandon's Core screens keep their own background |
 
 Built so far: `Panel`, `Header` (vanilla screens), `StatusBox` (one or two lines, 2 s click message; no state colours
-yet, those are #101) and `Texts`. Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
+yet, those are #101), `Texts` and `KeyHints` (#104). Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
 moves them.
 
 ## Block decisions
