@@ -535,6 +535,22 @@ Jade says what the block's screen says, in a short line (about 45 characters, `J
   order (state, stored, key values, modes and channel, redstone, then with details the owner last), and the shared
   lines carry their own colour. Table and order: [JADE.md](JADE.md) (#138); `JadeCoverageTest` and `JadeWordsTest`.
 
+### Commands (#132)
+
+Every DA command is listed in [COMMANDS.md](COMMANDS.md), with the old forms that still work.
+
+- **Words**: `list` lists all of a kind, `show` shows one thing, `on` / `off` switch; other verbs say what they do
+  (`set`, `delete`, `move`, `invite`, `accept`, `leave`). Values use the words above (`personal` / `team` / `public`,
+  tier and dye names). A renamed form keeps the old one working, for admins and command blocks; help shows the new one.
+- **Help**: a bare root (`/rift`, `/rift party`, `/rift vault`, `/da`) or `help` lists the commands the player may use;
+  a command typed with parts missing says "... is not complete. Usage:" and shows its usage. Lines are clickable.
+- **Tab-complete** on every argument.
+- **Colours**: list / show title light purple, rows grey, a change made green, "nothing changed" and news for another
+  player gold, errors red. Every error says what to do next ("No Rift channel called x. /rift list shows every
+  channel's name and id."). Admin changes also go to the other ops.
+- Code: `ui.CommandHelp` (plain Java: the table, help rows, usage forms; `CommandHelpTest`) and `ui.CommandFeedback`
+  (the lines, help and usage commands, suggestions). A GameTest checks the real command tree against the table.
+
 ### Names (shown names only; ids and saved data stay, owner rule 5)
 
 | Today | New name | Issue | State |

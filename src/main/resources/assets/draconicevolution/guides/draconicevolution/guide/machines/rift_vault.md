@@ -119,7 +119,7 @@ The **Vault Tablet** opens paired vaults from afar. It is not the Portal Tablet:
 | Draconic | 12 | its whole dimension | 32M OP |
 | Chaotic | 24 | any dimension | 128M OP |
 
-Reach counts to the nearest vault of the channel. A **Remote Range card** on the channel lets any tablet reach it from anywhere. Fusing a tablet to the next tier keeps its pairs and charge. Lost your tablet? An op lists your tablets with `/rift vault tablets <player>` and moves one's pairs onto the tablet in your hand with `/rift vault tablet restore <player> <id>`.
+Reach counts to the nearest vault of the channel. A **Remote Range card** on the channel lets any tablet reach it from anywhere. Fusing a tablet to the next tier keeps its pairs and charge. Lost your tablet? An op lists your tablets with `/rift vault tablet list <player>` and moves one's pairs onto the tablet in your hand with `/rift vault tablet restore <player> <id>`.
 
 ## Vault Terminal
 

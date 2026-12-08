@@ -39,10 +39,12 @@ Each crystal has a **portal ring** floating about a block above it, tilted and s
 
 ### Commands
 
+`/rift help` lists the commands you may use. The full list, with the old forms that still work: [docs/ui/COMMANDS.md](ui/COMMANDS.md).
+
 - `/rift stats` (admin): server load per channel.
-- `/rift list`, `/rift inspect <channel>` (admin).
-- `/rift set <channel> owner|visibility|name|delete` (admin).
-- `/rift party create|add|accept|leave|list`: the built-in team list, used only without FTB Teams or a scoreboard team. `add` sends an invite, and the player joins with `/rift party accept <leader>` within 5 minutes.
+- `/rift list`, `/rift show <channel>` (admin).
+- `/rift set <channel> owner|visibility|name`, `/rift delete <channel>` (admin).
+- `/rift party create|invite|accept|leave|show`: the built-in team list, used only without FTB Teams or a scoreboard team. `invite` sends an invite, and the player joins with `/rift party accept <leader>` within 5 minutes.
 - `/rift prune <channel>` (ops): removes members whose block is not loaded. Real blocks join again when their chunk loads.
 
 ### For pack makers and other mods
