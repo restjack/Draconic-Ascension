@@ -109,7 +109,7 @@ it into page files first). Removals may be in use on live servers: migrations mu
 ## How to work an issue
 
 1. Pick the lowest open phase; inside it, an issue whose **Blocked by** issues are all closed and that has no
-   `needs-decision` / `later` label. Read this file, `docs/ui/STYLE-CHECK.md` and, once it exists, `docs/ui/STYLE-GUIDE.md`.
+   `needs-decision` / `later` label. Read this file, `docs/ui/STYLE-CHECK.md` and `docs/ui/STYLE-GUIDE.md` (look, icons, word list, number steps, break times).
 2. One issue per branch. Keep the change to that issue; note anything else you find as a comment or a new issue.
 3. Follow the owner rules above (keep art, shown-name-only renames, no tier renumbering, nothing lost on load,
    inventory stays on item blocks).

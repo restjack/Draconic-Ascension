@@ -1,0 +1,355 @@
+# DA screen style guide and word list
+
+The one place every DA screen, Jade line, tooltip and chat message is checked against (#143, part of #65). Later
+issues follow this file instead of deciding again. If something here is wrong or missing, change this file in the same
+PR and say so in the PR.
+
+- **Owner rules** (same icon per action, side buttons, inventory stays, keep art, shown-name-only renames, no tier
+  renumbering, nothing lost on load, ...): [UI-REVIEW-2026-12.md, "Rules decided by the owner"](UI-REVIEW-2026-12.md#rules-decided-by-the-owner).
+  They apply to everything below.
+- **Earlier rule, still in force**: [STYLE-CHECK.md](STYLE-CHECK.md) (fits 320x240, tooltip on every control, status
+  message on every click, toggles green / grey + red corner, no cut-off or shrunk text). Shared code today:
+  `ScreenKit` (theme / info / loading messages) and `GadgetView` (toggle, cycle button, status box, colours).
+- **Open** items are marked *Open* and name the issue that decides them. Do not decide them in a code PR.
+
+Issue numbers point to the decision. "Proposed" means this guide picked a value nobody has ruled on yet; the shared-part
+issue may change it, then updates this file.
+
+---
+
+## 1. Look
+
+### Window and spacing
+
+| What | Rule |
+|---|---|
+| Size | Fits **320x240** (GUI scale 3 on 1080p). Only exception: the Rift Vault (sized from its channel, scrolls). |
+| Margin | 4 px between the window edge and any content. |
+| Buttons | 16x16 icon buttons; 2 px gap between buttons in a row (proposed). |
+| Text | One line = 9 px, Minecraft font, never scaled down. Too long = trim with "..." and the full text in the tooltip (#103). |
+| Lists | Columns wide enough for normal values; a trimmed cell shows its full text on hover (#103). |
+| Panel colours | Brandon's Core theme only: `Palette.BG` for the window, `Palette.SubItem` for boxes (status box, lists). No hard-coded panel colours, so light and dark both work. |
+| Theme | Light / dark is Brandon's Core's shared client theme. The toggle lives in **Settings** (#86, #100); one choice applies to every DA screen. |
+| Text colours | Plain text: the palette's text colour. Secondary / hint text: grey (`GadgetView.dim()`: `0xFF909090` dark, `0xFF505050` light). Values: aqua on dark, dark blue on light (`GadgetView.value()`). |
+
+### Header
+
+**Title only** (#100). No theme toggle, no "i", no "?", no output numbers (those go to the status box or Info).
+
+### Side buttons (#86)
+
+A column on the side of the window, like the Rift Vault's gear. Same order on every screen; a screen shows only the
+buttons it needs. Placement in pixels is #86's call.
+
+| Button | Holds |
+|---|---|
+| **Info** | What the block does (one or two sentences), its numbers (reach, rate cap, buffer, fees, tier rate, dimension rule, owner), a quick start (e.g. Portal Pedestal: 1. power it, 2. add points, 3. open a portal), hidden controls and hotkeys. Replaces the blue "i" and the "?" help. |
+| **Settings** | Copy / paste / reset settings; light / dark theme; looks-only toggles (Beams, show flows); per-player screen switches (status line vs pop-ups, #130); rarely used options moved out of the tabs. |
+| **Permissions** | Who may use / change it: Owner / Team / Public, locks, channel roles (join, take, give, manage). Only on blocks that have any. |
+
+### Tabs
+
+The tab row holds **pages only**. Toggles, Beams, Locate and redstone never sit in the tab row (#112). One icon per tab
+type on every screen (section 2).
+
+### Status box (#101)
+
+| Rule | |
+|---|---|
+| Where | Bottom of the screen, `Palette.SubItem` box (today `GadgetView.statusBox`). Pop-up or fixed line is a per-player choice in Settings (#101, #130). |
+| What | **State only.** No page name ("Links page"), nothing the screen already shows elsewhere, no repeat of the toggles. |
+| Wording | State first, reason in brackets: "Buffer empty (nothing feeds it)", "Needs 4 free Wyvern+ injectors, has 2". |
+| Clicks | Every click puts a short message on the top line for 2 s ("Locate on for 30 s", "Copied settings"). Before the first server data: `ScreenKit.loading()`. |
+| Colours | **Green = working, amber = waiting, red = stopped.** Never colour alone: the line also starts with the word (or icon) for the state (#102). |
+
+Status colours (readable on both themes):
+
+| State | Dark theme | Light theme |
+|---|---|---|
+| Working | `GREEN` | `DARK_GREEN` |
+| Waiting | `GOLD` | darker amber, about `0xB06000` (proposed: `GOLD` is too pale on light grey; check in game in #101) |
+| Stopped | `RED` | `DARK_RED` |
+
+(Green and red are `GadgetView.good()` today.)
+
+### Toggles
+
+One style everywhere (#115; owner confirmed the house style 2026-12-05):
+
+- **On**: green fill (`0xB040C040`) behind the icon.
+- **Off**: icon dimmed (`0x90202020` over it) plus a 4x4 red corner (`0xFFD03030`) bottom right.
+- **Pick-one** (radio) buttons: the picked one is "on", the others "off".
+- Labelled switches (icon + word, or a switch list) follow the same on / off colours.
+- Tooltip says the name, then **On** / **Off** in green / red, then what it does (`GadgetView.toggleTip`).
+- Only exception: the Rift Vault's Pin button lights in the tier colour.
+
+A button that does one thing (Locate, Copy) is a plain icon button, not a toggle. A button that steps through modes
+(redstone) is a cycle button: click = next, right-click = back, the icon shows the current mode.
+
+### Energy bar
+
+- Brandon's Core energy bar (`createEnergyBar`), as all 13 screens with energy use today.
+- Tooltip: **Stored: 1.23M / 4M OP**, then the full numbers, then **In** / **Out** rates in OP/t (section 3).
+- A Battery / Upgrade slot sits right under the bar, labelled (section 3, "Slots").
+
+### Scrollbars
+
+- Brandon's Core `vanillaScrollBar`; the mouse wheel scrolls the list under the cursor.
+- Dragging a scrollbar gives no status message (Brandon's slider has no click hook; allowed exception in STYLE-CHECK).
+- The Rift Vault keeps its own skinned bar (`rift_vault/scroll_track`, `scroll_thumb`).
+
+### Player inventory
+
+Every screen with any item slot shows the player inventory (owner rule 3). Never remove it to save space.
+
+---
+
+## 2. Icons
+
+One 16x16 sprite per action and per tab type, in **one shared sheet** (#115, #94). Proposed home: `textures/gui/ui/`,
+names below (`ui/<name>`). On / off is drawn by the toggle style above, so a toggle needs **one** sprite, not two.
+"Today" lists the sprites that exist now; the shared sprite starts from the first one listed unless #115 draws new art.
+Keep the old files (owner rule 4) until #115 removes their use.
+
+### Actions
+
+| Action | Shared sprite | Today | Notes |
+|---|---|---|---|
+| Info | `ui/info` | Brandon's Core "i", `rift/help` | side button |
+| Settings | `ui/settings` | `gadget/settings`, `rift_vault/icon_settings` | side button (gear) |
+| Permissions | `ui/permissions` | `rift/key`, `ward_crystal/lock` | side button |
+| Redstone control | `ui/redstone_always`, `ui/redstone_high`, `ui/redstone_low`, `ui/redstone_never`, `ui/redstone_pulse` | `gadget/redstone`, `*/red_0..2` (Field, Ward, Catalyst) | cycle button, icon = mode (#98) |
+| Redstone output | `ui/redstone_output` | `rift/alarm_redstone` | opens the output picker (#98) |
+| Locate | `ui/locate` (eye) | `gadget/locate`, `field_crystal/locate_small`, `ward_crystal/locate`, `rift_charge/locate`, `rift_vault/icon_ping`, `rift_charge/highlight` | #91 |
+| Power on / off | `ui/power` (lightning) | `gadget/power`, Conductor grey stone | toggle; matches the guide's "lightning button" (#114) |
+| Auto / pause | `ui/auto` | `rift_charge/pause` | toggle |
+| Push output | `ui/push` | `gadget/push`, `rift/face_push` | toggle |
+| Pull input | `ui/pull` | `rift/face_pull` | toggle |
+| Copy settings | `ui/copy` | `rift_vault/icon_copy`, `ward_crystal/copy` | in Settings |
+| Paste settings | `ui/paste` | `rift_vault/icon_paste`, `ward_crystal/paste` | in Settings |
+| Reset settings | `ui/reset` | `rift_vault/icon_reset`, `rift_charge/reset`, `ward_crystal/reset_all` | in Settings |
+| Beams (looks only) | `ui/beams` | Solar / Rift beam toggles | in Settings (#86) |
+| Show flows in the world | `ui/overlay` | `catalyst/overlay` | in Settings (#113) |
+| Recipe lock | `ui/lock` | Conductor "Any" slot | label "Recipe: any" / "Locked: item" (#114) |
+| Injector stack mode | `ui/stack` | Conductor "64" / "1" text | icon instead of the number (#114) |
+| Sides (open picker) | `ui/sides` | `rift/tab_sides`, Solar letters | #87 |
+| Side state: off / in / out / both | `ui/side_off`, `ui/side_in`, `ui/side_out`, `ui/side_both` | `gadget/side_*`, `rift/face_*`, `rift/mode_*` | same state = same icon on every block (#87) |
+| Minus / plus | `ui/minus`, `ui/plus` | `rift/minus`, `rift/plus` | number input (section 4) |
+| Add / remove / clear | `ui/add`, `ui/remove`, `ui/clear` | `gadget/add`, `gadget/clear`, `ward_crystal/clear` | |
+| Invert | `ui/invert` | `gadget/invert` | filter, Sensor |
+| Search / sort | `ui/search`, `ui/sort` | `rift_vault/icon_search`, `icon_sort` | |
+| Pin / unpin, favourite | `ui/pin`, `ui/fav` | `rift_charge/pin`, `unpin`, `gadget/fav` | |
+| Back / previous / next | `ui/back`, `ui/prev`, `ui/next` | `gadget/back`, `rift_charge/prev`, `next` | |
+| Refresh / sync | `ui/refresh` | `gadget/sync` | |
+| New / rename / delete / leave (channel) | `ui/new`, `ui/rename`, `ui/delete`, `ui/leave` | `rift/ch_*` | channel screen (#93) |
+| Chat waypoint | `ui/waypoint` | `ward_crystal/jm` | part of Locate (#91) |
+| Take XP / take levels | `ui/xp`, `ui/xp_level` | `gadget/take_xp`, `take_level` | XP panel (#125) |
+| Scope: Public / Team / Personal | `ui/scope_public`, `ui/scope_team`, `ui/scope_personal` | `rift/vis_*`, `rift_charge/accept_0..2`, `ward_crystal/share_0..2` | |
+| Battery slot / Upgrade slot | `ui/slot_battery`, `ui/slot_upgrade` | `rift_charge/battery`, unlabelled grid icon | slot background (#112, #124) |
+
+### Tab types
+
+| Tab type | Shared sprite | Today |
+|---|---|---|
+| Power / energy | `ui/tab_power` | `ward_crystal/tab_power` |
+| Channel | `ui/tab_channel` | `rift/tab_channel`, `rift_charge/channel` |
+| Sides | `ui/tab_sides` | `rift/tab_sides` |
+| Network / links | `ui/tab_network` | `rift/tab_network`, `rift/tab_link` |
+| Devices / machines | `ui/tab_devices` | `rift/tab_device`, `catalyst/machines` |
+| Graph | `ui/tab_graph` | `rift/graph`, `catalyst/graph` |
+| Alerts | `ui/tab_alerts` | `catalyst/alerts` |
+| Stats | `ui/tab_stats` | `ward_crystal/tab_stats` |
+| Map / area | `ui/tab_map` | `ward_crystal/tab_map`, `gadget/area` |
+| Rules / filter | `ui/tab_filter` | `ward_crystal/tab_rules` |
+| Points / portals | `ui/tab_points`, `ui/tab_portals` | `gadget/points`, `gadget/portals` |
+| Redstone (page) | `ui/tab_redstone` | Core Monitor "Redstone" |
+| Extras | none: the page goes away, its contents move to Settings (#86) | `rift/tab_extras` |
+
+Block-only pages (Void, Wards, Spawns, Crystals, Pylons, ...) keep their own icon; a second block that gets the same
+kind of page moves it to the shared sheet. The tab tooltip uses the tab type's name from this table.
+
+---
+
+## 3. Word list
+
+Use these words on screens, tooltips, Jade, chat, the guide, JEI, quests and the wiki. "Stop using" words are listed at
+the end with what replaces them.
+
+### Flow (#92)
+
+| Meaning | Word | Example |
+|---|---|---|
+| Total moved so far | **Sent** / **Received** | "Sent 1.2M · Received 800k OP" |
+| Live rate | **In** / **Out** | "In 4.1k OP/t · Out 3.9k OP/t" |
+
+Applies to every screen and Jade line. "Got", "Recv", "Sending" (as a total) go.
+
+### Redstone control: what an incoming signal does (#98)
+
+| Mode | Shown words | Replaces today |
+|---|---|---|
+| Ignore redstone | **Always on** | Ignore, Ignored (always on), Ignore redstone |
+| Run with a signal | **With signal** | Signal, On with a signal, Run while powered, Run when powered |
+| Run without a signal | **Without signal** | No signal, On without a signal, Run while not powered, Stop when powered |
+| Never run | **Always off** | (Compact Generator only today) |
+| One job per pulse (optional) | **Pulse** | One craft per pulse (Conductor) |
+
+Old saved modes map to the nearest new one (owner rule 7); check each block's meaning when mapping.
+Only blocks that run one job at a time offer Pulse. Click = next, right-click = back. Jade and the status box use the
+same words; "RS:" as a label goes (write "Redstone:").
+
+### Redstone output: what the block gives out (#98)
+
+A separate picker from redstone control. Pattern:
+
+- First option is always **Off**.
+- A 0-15 strength: **"<thing> level"** (Fill level).
+- On / off: **"On while <state>"** or **"On below <limit>"** (On while full, On while draining, On below alarm).
+- Today's Core Monitor list is the model: **Off / Fill level / On below alarm / On while full / On while draining**.
+- Comparator notes say what is read: "Comparator: fill level". Say when the comparator reads before Invert (Sensor, #118).
+
+Sensor and Monitor output words follow this pattern when #98 / #107 / #118 build them.
+
+### Locate (#91)
+
+- Word: **Locate**. Eye icon on every row and block.
+- **30 s**, click again to stop; also puts the position in chat as a JourneyMap waypoint.
+- Messages: "Locating <name> for 30 s" / "Locate off".
+- Stop using: Ping, Pinging, Highlight, Highlighted, "show location".
+
+### Who: scope and permissions
+
+| Word | Means |
+|---|---|
+| **Public** | anyone |
+| **Team** | you and your team |
+| **Personal** | only you |
+| **Owner** | the player who placed / owns it |
+
+Same three scope words on vaults, Rift channels, the Rift Charger, Ward sharing and the Portal Pedestal (#130).
+Stop using "Private".
+
+### Slots
+
+| Label | When |
+|---|---|
+| **Battery** | the slot's item is drained as a power source (Portal Pedestal, #124) |
+| **Upgrade** | the slot's item multiplies something (Solar Crystal #112, Fusion Conductor #114) |
+
+Shared label and icon; the tooltip says the effect on this block ("Upgrade: bigger buffer"). "Capacitor" stays the
+item's name, never the slot's label.
+
+### Numbers and units (#99)
+
+- **Up to 3 significant digits**, no trailing zeros: 999, 1.2k, 4.1k (not 4.10k), 12.5k, 125k, 1.25M, 4M.
+- Suffixes: k, M, G, T, P (proposed; #99 confirms).
+- The full value, with thousands commas, in the tooltip: "4,100 OP".
+- Energy: **OP** for amounts, **OP/t** for rates, everywhere. Never OP/s, RF, FE (in DA's own text).
+- Time: "30 s", "5 min", "2 h" (space before the unit). Percent: "45%".
+- Typed values: see section 4.
+
+### Tooltips (#104)
+
+```
+Name of the control            (white)
+State or value: On / 1.2k OP/t (green / red for On / Off)
+What it does, one short line   (grey)
+Click: next mode               (grey; key hints last)
+Right-click: previous mode
+Shift-click: steps of 10
+Ctrl-click: steps of 100
+```
+
+- Key hints always in this order: **Click, Right-click, Shift-click, Ctrl-click, Ctrl+Shift-click, Scroll, Alt-click**.
+  Only the ones that do something.
+- Form: "**Key: effect**", no full stop. Spelling: "Right-click", "Shift-click" (with a hyphen).
+- Not "Click for the next mode, right-click for the one before" (one hint per line instead).
+
+### Names (shown names only; ids and saved data stay, owner rule 5)
+
+| Today | New name | Issue | State |
+|---|---|---|---|
+| Drake / Wyvern / Draconic / Chaotic Advanced Dislocator Pedestal | Drake / ... **Portal Pedestal** | #124 | decided |
+| Rift Terminal | **Vault Terminal** | #119 | decided |
+| Rift Tablet | **Vault Tablet** | #130 | decided |
+| Crystal Catalyst | **Crystal Network Monitor** | #113 | decided ("for now") |
+| Draconic Sensor (family name) | **Sensor** (family); tiers stay Drake / Wyvern / Draconic / Chaotic Sensor | #118 | decided |
+| Chaos Feeder | **Chaos Planter Feeder** | #119 | decided |
+| Creative Rift Void Crystal | **Creative Rift Crystal** in Void mode (merge) | #128 | decided |
+| Dislocator Tablet / Draconic Tablet (two names today) | "Portal Tablet" suggested | #124 | ***Open*** (needs-decision) |
+| Rift Meter | may merge into the Core Monitor | #107 | ***Open*** (needs-decision) |
+
+Pairs: **Vault Terminal + Vault Tablet** open vaults; **Portal Pedestal + (Portal?) Tablet** open portals.
+
+Block wording already decided elsewhere (follow it there): Celestial "Weather lock" (#122); Solar Crystal "Lasts N
+nights", "Night output", "Still to come tonight", "Noon output (Drake)" (#112); Mob Grinder "Drake (DE's Mob Grinder)" (#126).
+
+### Stop using
+
+| Stop | Use | Count in `en_us.json` (2026-12-07) |
+|---|---|---|
+| Got, got (flow) | Received (total) / In (rate) | 1 + 4 (one is prose: "An output got nothing") |
+| Recv | Received | 0 |
+| Sending (as a total) | Sent | 2 |
+| Ping, Pinging | Locate | 3 |
+| Highlight, Highlighted (find a block) | Locate | 5 |
+| Ignore / Ignored (redstone) | Always on | 11 (some are not redstone: check) |
+| Signal / No signal, Run when / while (not) powered, Stop when powered, On with / without a signal | With signal / Without signal | several per block |
+| RS: | Redstone: | 6 |
+| Private | Personal | 0 (only in key names) |
+| OP/s, RF, FE | OP/t, OP | 1, 1, 2 |
+| Capacitor (as a slot label) | Battery / Upgrade | 10 uses of "Capacitor": check which are labels |
+| Crystal Catalyst, Rift Terminal, Rift Tablet, Advanced Dislocator Pedestal, Chaos Feeder, Draconic Sensor (family) | the new names above | 6, 1, 18, 8, 6, 7 |
+
+A lang check test that fails on these words is optional in #143 and left out: it only makes sense once the renames land
+(Phase 4). The table above is its list.
+
+---
+
+## 4. Number input (#88)
+
+Same on every block:
+
+| Input | Energy and other numbers | Item counts (e.g. Conductor batch) |
+|---|---|---|
+| Click | 1 | 1 |
+| Shift-click | 10 | 16 |
+| Ctrl-click | 100 | 64 |
+| Ctrl+Shift-click | 1000 | not set (*Open*, #88) |
+
+- Left-click on + / - steps up / down. The tooltip on - / + lists the steps (format in section 3).
+- Click the number to **type** an exact value; min / max checked, out-of-range snaps to the limit with a status message.
+- Typed values follow the Creative Rift Void Crystal's input (#128): "2.5M", "10k", case-insensitive suffixes, presets
+  where they help, **Unlimited** where the value has no cap.
+- A unit-aware step (e.g. steps in k OP/t for rate caps) is #88's call.
+
+---
+
+## 5. Break time and blast resistance (#142)
+
+Hardness / resistance per tier (Drake / Wyvern / Draconic / Chaotic). One shared table in code with a test (#142).
+
+| Family | Blocks | Hardness | Resistance |
+|---|---|---|---|
+| **Crystals** | Rift, Field, Ward, Solar | 3 / 5 / 8 / 12 | 8 / 16 / 32 / 64 |
+| **Machines and storage** | Compact Generator, Compact Core, Rift Magnet, Mob Grinder, Celestial, Portal Pedestal, Rift Vault, Rift Charger, Sensor | 5 / 8 / 12 / 20 | 16 / 32 / 64 / 1200 (Chaotic blast-proof) |
+| **Untiered machines** | Crystal Network Monitor, Rift Meter / Monitor, Vault Terminal | 8 (Wyvern row) | 32 |
+| Own values | Chaos Crux (20), Chaos Summoning Crystal (3) | unchanged | unchanged |
+| Decorative | lights etc. | unchanged, same for every colour | |
+| Creative | every creative block | Chaotic row | Chaotic row |
+
+- New Drake tiers (#116 Compact Core, #121 Rift Magnet) use the Drake row.
+- **Every tiered block needs a pickaxe to drop**, crystals included (`mineable/pickaxe` tag).
+
+---
+
+## 6. Checklist for a screen PR
+
+- [ ] Fits 320x240, 4 px margin, no scaled text, trimmed text has a tooltip.
+- [ ] Header = title only; Info / Settings / Permissions side buttons as needed; tabs = pages only.
+- [ ] Status box: state only, green / amber / red + a word, a message on every click.
+- [ ] Toggles green / grey + red corner; icons from the shared sheet.
+- [ ] Words from section 3 (flow, redstone, Locate, scope, slots, numbers, names); Jade says the same.
+- [ ] Tooltips in the section 3 format; number inputs as section 4.
+- [ ] Player inventory kept if the block takes any item.
+- [ ] Before / after screen export in the PR.
