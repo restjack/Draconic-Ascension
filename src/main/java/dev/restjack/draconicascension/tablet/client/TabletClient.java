@@ -12,7 +12,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -31,7 +30,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Client half of the Portal Tablet (job 07): the four hotkeys (all rebindable in Controls), the packets from the
@@ -42,7 +40,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 public final class TabletClient {
     private TabletClient() {}
 
-    static final KeyMapping.Category CATEGORY = new KeyMapping.Category(Identifier.fromNamespaceAndPath(MODID, "tablet"));
+    /** The one DA group in Controls (#130). */
+    static final KeyMapping.Category CATEGORY = dev.restjack.draconicascension.ui.DAKeys.CATEGORY;
     /** Hold for the quick wheel; let go to open what is under the mouse. Bound by key position (the key left of 1). */
     public static final KeyMapping WHEEL = new KeyMapping("key.draconicascension.tablet_wheel", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY);
@@ -63,7 +62,6 @@ public final class TabletClient {
 
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterKeyMappingsEvent e) -> {
-            e.registerCategory(CATEGORY);
             e.register(WHEEL);
             e.register(OPEN);
             e.register(BACK);

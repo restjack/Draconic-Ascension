@@ -40,7 +40,7 @@ import java.util.UUID;
  * <p>
  * Packets up ({@link #sendPacketToServer}): side mode, scope, name, colour, take over; run 2b adds sort, fill existing,
  * slot memory and pins; run 2f adds the sort order, Deposit, Restock, Ctrl+Shift-click (every stack of one item), the
- * scroll wheel's one item, the filter, copy/paste/reset and ping (the export switch is gone). The player's locked slots
+ * scroll wheel's one item, the filter, copy/paste/reset and Locate (the export switch is gone). The player's locked slots
  * (their own client setting) travel with every packet that could move them. Down: the screen's state ({@link View})
  * when it changes, a status message (a pop-up hint or the status line), the slot settings (memory and pins), the
  * filter, who else is viewing and the vaults on the channel.
@@ -51,7 +51,7 @@ import java.util.UUID;
 public class VaultMenu extends ModularGuiContainerMenu {
     public static final int PKT_SIDE = 1, PKT_SCOPE = 3, PKT_NAME = 4, PKT_COLOUR = 5, PKT_TAKE_OVER = 6;
     public static final int PKT_SORT = 7, PKT_FILL = 8, PKT_MEMORY = 9, PKT_PIN = 12, PKT_FILTER = 13, PKT_DEPOSIT = 14, PKT_RESTOCK = 15,
-            PKT_MOVE_ALL = 16, PKT_WHEEL = 17, PKT_PASTE = 18, PKT_RESET = 19, PKT_PING = 22, PKT_COLOURS = 27;
+            PKT_MOVE_ALL = 16, PKT_WHEEL = 17, PKT_PASTE = 18, PKT_RESET = 19, PKT_LOCATE = 22, PKT_COLOURS = 27;
     public static final int PKT_STATE = 10, PKT_MSG = 11, PKT_SLOTS = 20, PKT_FILTER_STATE = 21, PKT_VIEWERS = 23, PKT_VAULTS = 24;
     /** Run 2g: a card change up ({@link #C_INSERT}...), and the cards' state down. */
     public static final int PKT_CARD = 25, PKT_CARDS = 26;
@@ -654,7 +654,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
                 for (int i = 0; i < VaultSides.COUNT; i++) sides[i] = packet.readByte();
                 f = readFilter(packet);
             }
-            case PKT_PING -> text = packet.readUtf(512);
+            case PKT_LOCATE -> text = packet.readUtf(512);
             case PKT_CARD -> {
                 a = packet.readByte();
                 b = packet.readByte();
@@ -687,10 +687,10 @@ public class VaultMenu extends ModularGuiContainerMenu {
             return;
         }
         if (id == PKT_SORT || id == PKT_FILL || id == PKT_MEMORY || id == PKT_PIN || id == PKT_DEPOSIT || id == PKT_RESTOCK
-                || id == PKT_MOVE_ALL || id == PKT_WHEEL || id == PKT_PING) {
+                || id == PKT_MOVE_ALL || id == PKT_WHEEL || id == PKT_LOCATE) {
             // the channel's own slots: anyone who may use the channel (stillValid checks access), at the vault or not
             if (!stillValid(p)) return;
-            if (id != PKT_WHEEL && id != PKT_PING && !storage.mayClick()) {
+            if (id != PKT_WHEEL && id != PKT_LOCATE && !storage.mayClick()) {
                 say(Component.translatable(MSG + "busy"));
                 return;
             }
@@ -703,7 +703,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
                 case PKT_PIN -> togglePin(r.a());
                 case PKT_MOVE_ALL -> moveAll(p, r.a(), r.mask());
                 case PKT_WHEEL -> wheel(p, r.a(), r.b() != 0);
-                default -> VaultNetwork.ping(p, channelId, r.text());
+                default -> VaultNetwork.locate(p, channelId, r.text());
             };
             if (c != null) say(c);
             return;

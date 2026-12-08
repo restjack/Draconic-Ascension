@@ -146,4 +146,22 @@ class MigrationsTest {
         assertEquals(List.of("mutes"), Migrations.dropped("rift_data"));
         assertEquals(List.of("log"), Migrations.dropped("rift_channel"), "the channel's own list is separate");
     }
+
+    @Test
+    void vaultMessageSwitchesMoveToTheScreensSection() {
+        // #130: an old client file's [riftVault] statusLine / popupHints pair becomes [screens] messages
+        assertNull(Migrations.vaultMessages(false, true), "the old defaults: nothing to move");
+        assertEquals(dev.restjack.draconicascension.ui.MessageStyle.LINE, Migrations.vaultMessages(true, false));
+        assertEquals(dev.restjack.draconicascension.ui.MessageStyle.BOTH, Migrations.vaultMessages(true, true));
+        assertEquals(dev.restjack.draconicascension.ui.MessageStyle.BOTH, Migrations.vaultMessages(false, false),
+                "both off (a hand-edited file) showed both on the old screen");
+        for (boolean line : new boolean[]{false, true})
+            for (boolean popup : new boolean[]{false, true}) {
+                var moved = Migrations.vaultMessages(line, popup);
+                var shown = moved == null ? dev.restjack.draconicascension.ui.MessageStyle.DEFAULT : moved;
+                // what the old screen showed: the line when its switch was on or the pop-ups were off; pop-ups when on or the line off
+                assertEquals(line || !popup, shown.line(), "line " + line + " popup " + popup);
+                assertEquals(popup || !line, shown.popup(), "line " + line + " popup " + popup);
+            }
+    }
 }

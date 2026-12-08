@@ -28,7 +28,7 @@ public final class LookConfig {
                         "CLASSIC: the older model, a ring on four posts around a tier orb.")
                 .defineEnum("look", CelestialLook.DEFAULT);
         B.pop();
-        B.comment("DA's screens: how their text looks on this computer (#79).", ConfigFiles.LIVE).push("screens");
+        B.comment("Draconic Ascension screens: your own choices for every DA screen on this computer.", ConfigFiles.LIVE).push("screens"); // same section as ScreenConfig (#130); keep the comments equal
         SMOOTH_TEXT = B.comment("true: DA's own screens draw their text with a smooth font (Roboto) instead of Minecraft's pixel font.",
                         "Draconic Evolution's, vanilla's and Jade's text stay pixel. A screen picks it up the next time it opens.")
                 .define("smoothText", SMOOTH_TEXT_DEFAULT);

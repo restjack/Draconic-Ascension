@@ -227,15 +227,6 @@ public final class VaultLogic {
 
     // ------------------------------------------------------------------ the screen's own settings (run 2f, VaultClientConfig)
 
-    /**
-     * The status line and the pop-up hints after a change, {status line, pop-ups}: one of them always shows (the owner,
-     * 2026-12-05), so turning both off brings the pop-ups back.
-     */
-    public static boolean[] messageSwitches(boolean status, boolean popups) {
-        if (!status && !popups) return new boolean[]{false, true};
-        return new boolean[]{status, popups};
-    }
-
     /** Search history: {@code q} first, then the older ones without it, at most {@code max}; a blank search is not kept. */
     public static java.util.List<String> withRecent(java.util.List<String> old, String q, int max) {
         String t = q == null ? "" : q.trim();

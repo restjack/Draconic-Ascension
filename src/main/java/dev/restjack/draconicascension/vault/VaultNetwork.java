@@ -52,10 +52,10 @@ public final class VaultNetwork {
     /** Open screens per channel (run 2b: the inlays pulse while someone else has the channel open). */
     /** Open screens per channel: player id to name (run 2f: the screen shows who else is viewing). */
     private static final Map<UUID, Map<UUID, String>> VIEWERS = new HashMap<>();
-    /** Pinged vaults and the server tick their shimmer stops (run 2f). */
-    private static final Map<VaultTile, Integer> PINGS = new HashMap<>();
+    /** Located vaults and the server tick their shimmer stops (run 2f; Locate since #91). */
+    private static final Map<VaultTile, Integer> LOCATES = new HashMap<>();
     /** How long a Locate shimmers (the shared Locate time, #91), and how often it sends one shimmer. */
-    static final int PING_TICKS = dev.restjack.draconicascension.ui.LocateWaypoint.TICKS, PING_EVERY = 20;
+    static final int LOCATE_TICKS = dev.restjack.draconicascension.ui.LocateWaypoint.TICKS, LOCATE_EVERY = 20;
     private static int nonces;
 
     static void register() {
@@ -76,7 +76,7 @@ public final class VaultNetwork {
         UP.clear();
         TEAM_NAMES.clear();
         VIEWERS.clear();
-        PINGS.clear();
+        LOCATES.clear();
     }
 
     static VaultData index(MinecraftServer s) {
@@ -243,10 +243,10 @@ public final class VaultNetwork {
                 VaultCompacting.run(s.overworld(), st);
             }
         }
-        if (!PINGS.isEmpty() && s.getTickCount() % PING_EVERY == 0) {
+        if (!LOCATES.isEmpty() && s.getTickCount() % LOCATE_EVERY == 0) {
             int now = s.getTickCount();
-            PINGS.entrySet().removeIf(e -> e.getKey().isRemoved() || now >= e.getValue());
-            for (VaultTile t : List.copyOf(PINGS.keySet())) t.lookEvent(VaultTile.EV_REMOTE);
+            LOCATES.entrySet().removeIf(e -> e.getKey().isRemoved() || now >= e.getValue());
+            for (VaultTile t : List.copyOf(LOCATES.keySet())) t.lookEvent(VaultTile.EV_REMOTE);
         }
         if (!PENDING.isEmpty() && s.getTickCount() % 100 == 0)
             PENDING.values().removeIf(p -> !VaultLogic.confirmValid(p.askedTick, s.getTickCount()));
@@ -418,17 +418,17 @@ public final class VaultNetwork {
      * Locate (was Ping): the vault shimmers for 30 s so it can be found; asked again while it shimmers, it stops (#91).
      * Only a vault of the player's own channel; the position is never sent back. Returns the screen's message.
      */
-    static Component ping(ServerPlayer p, UUID id, String member) {
+    static Component locate(ServerPlayer p, UUID id, String member) {
         VaultData.Channel ch = index == null || id == null ? null : index.channel(id);
-        if (ch == null || !ch.members.contains(member)) return Component.translatable("vault.draconicascension.msg.ping_gone");
+        if (ch == null || !ch.members.contains(member)) return Component.translatable("vault.draconicascension.msg.locate_gone");
         Set<VaultTile> tiles = LOADED.get(id);
         if (tiles != null) for (VaultTile t : tiles) if (t.getLevel() != null && t.member().equals(member)) {
-            if (PINGS.remove(t) != null) return Component.translatable("vault.draconicascension.msg.ping_off");
-            PINGS.put(t, server.getTickCount() + PING_TICKS);
+            if (LOCATES.remove(t) != null) return Component.translatable("vault.draconicascension.msg.locate_off");
+            LOCATES.put(t, server.getTickCount() + LOCATE_TICKS);
             t.lookEvent(VaultTile.EV_REMOTE);
-            return Component.translatable("vault.draconicascension.msg.ping");
+            return Component.translatable("vault.draconicascension.msg.locate");
         }
-        return Component.translatable("vault.draconicascension.msg.ping_unloaded");
+        return Component.translatable("vault.draconicascension.msg.locate_unloaded");
     }
 
     /**

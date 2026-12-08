@@ -30,7 +30,7 @@ issue may change it, then updates this file.
 | Text | One line = 9 px, never scaled down. Font: Minecraft's pixel font, or the smooth font (Roboto) when the player turns on the client option **Smooth screen text** (`[screens] smoothText`, off by default, #79). Every screen extends `ui.DaScreen` / `ui.DaContainerScreen` (vanilla screens take `UiFont.current()` in their constructor) and measures with the screen's font, never `Minecraft.getInstance().font` (`SmoothTextTest`). A text in a fixed-width spot that does not trim must fit in both fonts (`ScreenTextFitTest`). Icon characters stay pixel: the smooth font skips `+ × • ± ∞ −`, has no ticks, crosses or arrows, and a "-" / "+" / "x" button label goes through `UiFont.pixel`. Too long = trim with "..." and the full text in the tooltip (#103). Code: `Texts.trim` in the `ui` package (pixel trim with the font; logic in the plain `TextTrim`, `TextTrimTest`); `Texts.fullIfTrimmed` gives the tooltip line where a tooltip lacks the full text. No screen trims on its own (the test fails on `plainSubstrByWidth`). |
 | Lists | Columns wide enough for normal values; a trimmed cell shows its full text on hover (#103). Two name columns side by side share their room by the longest text in each (`Texts.splitRight`), as in the Rift Crystal channel list. |
 | Panel colours | Brandon's Core theme only: `Palette.BG` for the window, `Palette.SubItem` for boxes (status box, lists). No hard-coded panel colours, so light and dark both work. |
-| Theme | Light / dark is Brandon's Core's shared client theme. The toggle lives in **Settings** (#86, #100); one choice applies to every DA screen. |
+| Theme | Light / dark is Brandon's Core's shared client theme. The toggle lives in **Settings** (#86, #100); one choice applies to every DA screen. Other choices that apply to every DA screen go in the client file's `[screens]` section (`ScreenConfig`, #130), never per block. |
 | Text colours | Plain text: the palette's text colour. Secondary / hint text: grey (`GadgetView.dim()`: `0xFF909090` dark, `0xFF505050` light). Values: aqua on dark, dark blue on light (`GadgetView.value()`). |
 
 ### Header
@@ -61,11 +61,20 @@ screen. A second click on a lit Settings / Info goes back.
 The tab row holds **pages only**. Toggles, Beams, Locate and redstone never sit in the tab row (#112). One icon per tab
 type on every screen (section 2).
 
+### Hotkeys (#130)
+
+- Every DA hotkey sits in one **Draconic Ascension** group in Options, Controls, Key Binds (`ui.DAKeys.CATEGORY`):
+  Vault Tablet (Alt+V), Rift charging page (K), Portal Tablet (wheel, open, Back, Recall home). Names start with the
+  thing they work on ("Portal Tablet: open"). A binding is saved by the key's own name, so moving groups keeps it.
+- Keys that only work inside one screen (1-0 on the Portal Pedestal, Esc) stay fixed; the screen's Info lists them with
+  its hidden clicks (the Rift Vault: the **Controls** card on its settings page). Show a rebindable key as bound
+  (`getTranslatedKeyMessage`), never as a fixed "Alt+V".
+
 ### Status box (#101)
 
 | Rule | |
 |---|---|
-| Where | Bottom of the screen, `Palette.SubItem` box (`ui.StatusBox` on vanilla screens, `GadgetView.statusBox` and each screen's own box on Brandon's Core screens). A fixed line for now; the per-player pop-up or fixed line choice comes with the DA-wide screen switches (#130). |
+| Where | Bottom of the screen, `Palette.SubItem` box (`ui.StatusBox` on vanilla screens, `GadgetView.statusBox` and each screen's own box on Brandon's Core screens). The box always shows (it holds the state). Screens that show click messages as pop-ups (the Rift Vault) follow one DA-wide client choice, `[screens] messages`: Pop-up, Line or Both (`ui.MessageStyle`, `ScreenConfig`; one of the two always shows, #130). |
 | Code | `ui.StatusState` (working / waiting / stopped, the colours below) and `ui.StatusLine` (state + lang key + arguments; a server that knows the reason sends it as "ss", "sk", "sa"). Screens colour the state line with `StatusBox.paint` / `StatusBox.colour`. Each block's state codes map to a state in its plain logic class (`RiftLogic.statusState`, `MagnetLogic.statusState`, `PedestalLogic.summary`, `GrinderLogic.statusState` on its `ST_*` codes, `FusionStatus.state`, ...), with unit tests (#101). A Brandon's Core tile syncs its state id like the Rift Crystal's "ss" (Fusion Conductor, #156). On / off words (Fusion Conductor's Auto / Push / Power) use `StatusState.on` colours, never raw GREEN / RED. |
 | What | **State only.** No page name ("Links page"), nothing the screen already shows elsewhere, no repeat of the toggles. |
 | Wording | State first, reason in brackets: "Buffer empty (nothing feeds it)", "Needs 4 free Wyvern+ injectors, has 2". |
@@ -363,6 +372,7 @@ face: next state; right-click: back. Where there is room the list of the six sid
 - Code: `LocateButton` in the `ui` package (`click`, `isOn`, `hint`, `tooltip`, `drawEye`, `create`); the world side is
   `LocateMarks`, the time and waypoint text `LocateWaypoint` (plain Java). `LocateTest` fails on Ping / Highlight in
   the lang file and on a screen that sets its own marks.
+- List rows (the Rift Vault's vault list, #130): the row eye (`drawEye`) at the row's end; a click on the eye or the row.
 - Stop using: Ping, Pinging, Highlight, Highlighted, "show location".
 
 ### Who: scope and permissions

@@ -28,6 +28,7 @@ class VaultVoidTest {
         assertTrue(VaultVoid.listed(s, item("minecraft:rotten_flesh", 64, false, false)));
         assertTrue(VaultVoid.listed(s, item("minecraft:iron_helmet", 1, false, false, "c:armors")));
         assertTrue(VaultVoid.listed(s, item("quark:thing", 64, false, false)));
+        assertFalse(VaultVoid.listed(s, item("quarkoddities:thing", 64, false, false)), "a longer mod id is another mod (FilterList, #130)");
         assertFalse(VaultVoid.listed(s, item("minecraft:cobblestone", 64, false, false)));
         assertFalse(VaultVoid.listed(s, item("minecraft:iron_helmet", 1, false, true, "c:armors")), "Keep enchanted wins");
         assertTrue(VaultVoid.listed(s.withFlag(2, false), item("minecraft:iron_helmet", 1, false, true, "c:armors")));

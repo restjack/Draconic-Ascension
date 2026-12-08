@@ -9,7 +9,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -20,19 +19,18 @@ import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 
-import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /** Client half of Rift charging: the charging page keybind (#46), both screens and their packets. */
 public final class ChargeClient {
     private ChargeClient() {}
 
-    static final KeyMapping.Category CATEGORY = new KeyMapping.Category(Identifier.fromNamespaceAndPath(MODID, "rift"));
+    /** The one DA group in Controls (#130). */
+    static final KeyMapping.Category CATEGORY = dev.restjack.draconicascension.ui.DAKeys.CATEGORY;
     public static final KeyMapping PAGE_KEY = new KeyMapping("key.draconicascension.rift_page", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
 
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterKeyMappingsEvent e) -> {
-            e.registerCategory(CATEGORY);
             e.register(PAGE_KEY);
         });
         modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
