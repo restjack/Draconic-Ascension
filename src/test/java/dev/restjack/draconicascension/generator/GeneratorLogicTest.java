@@ -87,4 +87,20 @@ class GeneratorLogicTest {
         assertEquals(1, comparator(1, 1_000_000));
         assertEquals(15, comparator(100, 100));
     }
+
+    /** #117: Out sides, one bit per side; all six on by default (old generators pushed into every side). */
+    @Test
+    void outSides() {
+        assertEquals(0x3F, ALL_FACES);
+        for (int f = 0; f < 6; f++) assertTrue(faceOn(ALL_FACES, f), "side " + f + " starts Out");
+        int m = toggleFace(ALL_FACES, 2);
+        assertFalse(faceOn(m, 2), "north switched Off");
+        assertTrue(faceOn(m, 3), "the others stay Out");
+        assertEquals(ALL_FACES, toggleFace(m, 2), "switching back");
+        assertEquals(m, toggleFace(m, 9), "a bad side index changes nothing");
+        assertEquals(m, toggleFace(m, -1));
+        assertFalse(faceOn(ALL_FACES, 6));
+        assertEquals(0x05, loadFaces(0xC5), "only the six side bits load");
+        assertEquals(ALL_FACES, loadFaces(-1), "a saved byte of -1 (all bits) loads as all six");
+    }
 }

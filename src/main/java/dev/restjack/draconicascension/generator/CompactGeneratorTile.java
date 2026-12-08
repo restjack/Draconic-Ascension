@@ -13,7 +13,6 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedInt;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedLong;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedString;
-import com.brandon3055.brandonscore.utils.EnergyUtils;
 import com.brandon3055.draconicevolution.inventory.ManagedItemHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -55,15 +54,20 @@ import static dev.restjack.draconicascension.generator.GeneratorLogic.*;
 
 /**
  * Compact Generator. Works like Draconic Evolution's Generator (same throttle: full rate until the buffer is 75% full,
- * nothing burns once it is full) with tier numbers from the config. Drake and Wyvern burn items from 4 fuel slots;
- * Draconic and Chaotic burn fluid from a tank (fuel value: the data map, else the bucket's burn time / 1000), filled by
- * pipes, buckets in slot 0 (empties come out in slot 1) or a right-click with a bucket. Pushes OP into every
- * neighbour that takes it; slot 4 charges an item. Items and fluid go in on every side.
+ * nothing burns once it is full) with tier numbers from the config. Every tier burns items from 4 fuel slots; Draconic
+ * and Chaotic also have a tank for fluid fuel (fuel value: the data map, else the bucket's burn time / 1000), filled by
+ * pipes, a fuel bucket in a fuel slot (the empty stays in the slot for pipes to take) or a right-click with a bucket.
+ * The tank burns first, then the slots (#117). Pushes OP into the neighbours on its Out sides (all six by default,
+ * set with the shared sides picker, #87). Items and fluid go in on every side.
+ * <p>
+ * #117 removed the charge slot: slot 4 stays in the saved inventory so old saves load, but nothing goes in any more;
+ * what an old save had there moves to the fuel slots or drops on the block on the first tick ({@link #retireChargeSlot}).
  */
 public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, dev.restjack.draconicascension.team.Owned {
-    public static final int CHARGE_SLOT = 4, BUCKET_IN = 0, BUCKET_OUT = 1;
-    /** Client to server packet: set the mode. */
-    public static final int PKT_MODE = 40;
+    /** The removed charge slot (#117): kept in the saved inventory only, so items an old save had in it are not lost. */
+    public static final int OLD_CHARGE_SLOT = 4;
+    /** Client to server packets: set the mode; switch one Out side (#117). */
+    public static final int PKT_MODE = 40, PKT_FACE = 41;
 
     private final int tier;
     public final ManagedItemHandler items = new ManagedItemHandler(this, 5);
@@ -83,6 +87,11 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
     /** Tank contents for the screen (the tank itself is saved in writeExtraNBT). */
     public final ManagedString tankFluid = register(new ManagedString("tank_fluid", "", DataFlags.SYNC_CONTAINER));
     public final ManagedInt tankAmount = register(new ManagedInt("tank_amount", 0, DataFlags.SYNC_CONTAINER));
+    /**
+     * Out sides (#117), one bit per Direction index, all on by default. Saved in "cg" with the other settings (and on
+     * the item), so an old generator, which has no "faces", loads with every side on as before.
+     */
+    public final ManagedByte faces = register(new ManagedByte("faces", (byte) ALL_FACES, DataFlags.SYNC_TILE));
 
     private double burnBuffer, makeBuffer;
     private int lastComparator = -1;
@@ -96,7 +105,6 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         capManager.setInternalManaged("slots", net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, items).saveTile();
         items.setStackValidator(this::canHold);
         items.setContentsChangeListener(slot -> setChanged());
-        setupPowerSlot(items, CHARGE_SLOT, opStorage, true);
         automation = items.view(this::canInsert, this::canExtract);
         installIOTracker(opStorage);
     }
@@ -115,23 +123,21 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
 
     // ------------------------------------------------------------------ items
 
+    /** Fuel slots take anything that burns, and on the fluid tiers a bucket of fuel fluid. The old charge slot takes nothing. */
     private boolean canHold(int slot, ItemStack stack) {
-        if (slot == CHARGE_SLOT) return EnergyUtils.canReceiveEnergy(stack);
-        if (burnsFluid(tier)) return slot == BUCKET_IN ? fluidValue(stack) > 0 : slot == BUCKET_OUT;
-        return slot < FUEL_SLOTS && burnTime(stack) > 0;
+        if (slot >= FUEL_SLOTS) return false;
+        return burnTime(stack) > 0 || burnsFluid(tier) && fluidValue(stack) > 0;
     }
 
-    /** Hoppers and pipes: fuel into the fuel slots, a filled bucket into the bucket slot, chargeable items into slot 4. */
+    /** Hoppers and pipes: fuel (and fuel buckets on the fluid tiers) into the fuel slots. */
     private boolean canInsert(int slot, ItemStack stack) {
-        if (burnsFluid(tier) && slot == BUCKET_OUT) return false;
         return canHold(slot, stack);
     }
 
-    /** Out: charged items, empty buckets, and anything in a fuel slot that no longer burns (a lava bucket's empty). */
+    /** Out: anything that is not fuel (a lava bucket's empty, a burnt-out remainder), and whatever is left in the old charge slot. */
     private boolean canExtract(int slot, ItemStack stack) {
-        if (slot == CHARGE_SLOT) return EnergyUtils.isFullyOrInvalid(stack);
-        if (burnsFluid(tier)) return slot == BUCKET_OUT;
-        return burnTime(stack) <= 0;
+        if (slot >= FUEL_SLOTS) return true;
+        return !canHold(slot, stack);
     }
 
     int burnTime(ItemStack stack) {
@@ -221,24 +227,29 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         else tank.set(0, FluidResource.of(fluid), Math.min(amount, tank.capacity()));
     }
 
-    /** Bucket in slot 0 into the tank, the empty bucket into slot 1. */
-    private void drainBucket() {
-        ItemStack in = items.getStackInSlot(BUCKET_IN);
-        if (in.isEmpty() || fluidValue(in) <= 0) return;
-        FluidStack fs = FluidUtil.getFirstStackContained(in);
+    /** A fuel bucket whose fluid the tank takes (same fluid, or an empty tank); it waits to be poured, not burnt as an item. */
+    private boolean pourable(ItemStack stack) {
+        if (!burnsFluid(tier) || fluidValue(stack) <= 0) return false;
         Fluid now = tankFluid();
-        if (now != Fluids.EMPTY && now != fs.getFluid()) return;
-        if (tank.capacity() - tankAmountNow() < fs.getAmount()) return;
-        ItemStack out = items.getStackInSlot(BUCKET_OUT);
-        ItemStack empty = new ItemStack(Items.BUCKET);
-        if (!out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, empty) || out.getCount() >= out.getMaxStackSize())) return;
-        setTank(fs.getFluid(), tankAmountNow() + fs.getAmount());
-        in.shrink(1);
-        items.setStackInSlot(BUCKET_IN, in.isEmpty() ? ItemStack.EMPTY : in);
-        if (out.isEmpty()) items.setStackInSlot(BUCKET_OUT, empty);
-        else {
-            out.grow(1);
-            items.setStackInSlot(BUCKET_OUT, out);
+        return now == Fluids.EMPTY || now == FluidUtil.getFirstStackContained(stack).getFluid();
+    }
+
+    /** Fluid tiers: fuel buckets in the fuel slots are poured into the tank; the empty bucket stays in the slot. */
+    private void pourBuckets() {
+        for (int i = 0; i < FUEL_SLOTS; i++) {
+            ItemStack in = items.getStackInSlot(i);
+            if (!pourable(in)) continue;
+            FluidStack fs = FluidUtil.getFirstStackContained(in);
+            if (tank.capacity() - tankAmountNow() < fs.getAmount()) return;
+            ItemStack empty = new ItemStack(Items.BUCKET);
+            if (in.getCount() == 1) items.setStackInSlot(i, empty);
+            else { // a stack of buckets (other mods): the empty needs a free fuel slot
+                int free = emptyFuelSlot();
+                if (free < 0) continue;
+                items.setStackInSlot(free, empty);
+                items.setStackInSlot(i, in.copyWithCount(in.getCount() - 1));
+            }
+            setTank(fs.getFluid(), tankAmountNow() + fs.getAmount());
         }
     }
 
@@ -255,8 +266,9 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         if (opStorage.maxExtract() != ext) opStorage.setMaxExtract(ext);
         if (burnsFluid(tier) && tank.capacity() != u.tankMb()[tier]) tank.setCapacity(Math.max(u.tankMb()[tier], tankAmountNow()));
 
-        opStorage.modifyEnergyStored(-sendEnergyToAll(opStorage.maxExtract(), opStorage.getOPStored()));
-        if (burnsFluid(tier) && onInterval(5)) drainBucket();
+        if (!items.getStackInSlot(OLD_CHARGE_SLOT).isEmpty()) retireChargeSlot();
+        opStorage.modifyEnergyStored(-pushToFaces());
+        if (burnsFluid(tier) && onInterval(5)) pourBuckets();
 
         int m = modeIndex();
         long stored = opStorage.getOPStored(), cap = opStorage.getMaxOPStored();
@@ -300,22 +312,66 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         }
     }
 
-    /** Takes fuel until at least {@code burnTicks} are on hand, or there is no more. */
+    /** OP pushed this tick into the blocks on the Out sides (#117), each up to the tier's push limit. */
+    private long pushToFaces() {
+        int mask = faces.get();
+        long avail = opStorage.getOPStored(), sent = 0;
+        if (mask == 0 || avail <= 0) return 0;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            if (!faceOn(mask, d.get3DDataValue())) continue;
+            if (sent >= avail) break;
+            sent += sendEnergyTo(Math.min(opStorage.maxExtract(), avail - sent), d);
+        }
+        return sent;
+    }
+
+    /**
+     * #117: the charge slot is gone. What an old save had in it moves into the fuel slots when it is fuel and fits; the
+     * rest drops on the block (Migrations, #145). Nothing is lost.
+     */
+    public void retireChargeSlot() {
+        if (!(level instanceof ServerLevel)) return;
+        ItemStack old = items.getStackInSlot(OLD_CHARGE_SLOT).copy();
+        items.setStackInSlot(OLD_CHARGE_SLOT, ItemStack.EMPTY);
+        dev.restjack.draconicascension.LoadMigrations.moveOrDrop(level, worldPosition, List.of(old), this::intoFuelSlots);
+        setChanged();
+    }
+
+    /** Puts as much of {@code stack} as fits into the fuel slots (only fuel goes in); returns the rest. */
+    public ItemStack intoFuelSlots(ItemStack stack) {
+        ItemStack rest = stack.copy();
+        for (int i = 0; i < FUEL_SLOTS && !rest.isEmpty(); i++) {
+            if (!canHold(i, rest)) continue;
+            ItemStack here = items.getStackInSlot(i);
+            int room = Math.min(rest.getMaxStackSize(), items.getSlotLimit(i));
+            if (here.isEmpty()) {
+                int n = Math.min(room, rest.getCount());
+                items.setStackInSlot(i, rest.copyWithCount(n));
+                rest.shrink(n);
+            } else if (ItemStack.isSameItemSameComponents(here, rest) && here.getCount() < room) {
+                int n = Math.min(room - here.getCount(), rest.getCount());
+                items.setStackInSlot(i, here.copyWithCount(here.getCount() + n));
+                rest.shrink(n);
+            }
+        }
+        return rest;
+    }
+
+    /** Takes fuel until at least {@code burnTicks} are on hand, or there is no more: the tank first, then the fuel slots. */
     private void refuel(double burnTicks) {
         if (burnsFluid(tier)) {
             int per = burnPerMb(tankFluid());
-            if (per <= 0) return;
-            int mb = Math.min(tankAmountNow(), Math.max(1, mbFor(burnTicks - fuelLeft.get(), per)));
-            if (mb <= 0) return;
-            setTank(tankFluid(), tankAmountNow() - mb);
-            fuelLeft.add((long) mb * per);
-            fuelSize.set(Math.max(1, (long) mb * per));
-            return;
+            int mb = per <= 0 ? 0 : Math.min(tankAmountNow(), Math.max(1, mbFor(burnTicks - fuelLeft.get(), per)));
+            if (mb > 0) {
+                setTank(tankFluid(), tankAmountNow() - mb);
+                fuelLeft.add((long) mb * per);
+                fuelSize.set(Math.max(1, (long) mb * per));
+            }
         }
         for (int i = 0; i < FUEL_SLOTS && fuelLeft.get() < burnTicks; i++) {
             ItemStack stack = items.getStackInSlot(i);
             int bt = burnTime(stack);
-            if (bt <= 0) continue;
+            if (bt <= 0 || pourable(stack)) continue; // a fuel bucket the tank takes is poured, not burnt
             var remainder = stack.getItem().getCraftingRemainder(stack);
             ItemStack rest = remainder == null ? ItemStack.EMPTY : remainder.create();
             if (stack.getCount() == 1) stack = rest;
@@ -357,9 +413,12 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
             int amount = level != null && level.isClientSide() ? tankAmount.get() : tankAmountNow();
             Fluid f = level != null && level.isClientSide() ? clientTank().getFluid() : tankFluid();
             total += (double) amount * burnPerMb(f);
-        } else for (int i = 0; i < FUEL_SLOTS; i++) {
+        }
+        for (int i = 0; i < FUEL_SLOTS; i++) {
             ItemStack s = items.getStackInSlot(i);
-            total += (double) burnTime(s) * s.getCount();
+            int each = burnTime(s);
+            if (burnsFluid(tier) && fluidValue(s) > 0) each = Math.max(each, fluidValue(s) * FluidUtil.getFirstStackContained(s).getAmount());
+            total += (double) each * s.getCount();
         }
         return total;
     }
@@ -398,6 +457,14 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
             if (!mayEdit(client)) return; // L4: owner, their team or an op
             mode.set((byte) clamp(m, 0, 4));
             setChanged();
+        } else if (id == PKT_FACE) {
+            int f = data.readByte();
+            if (!mayEdit(client)) {
+                client.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(owner.name()));
+                return;
+            }
+            faces.set((byte) toggleFace(faces.get(), f));
+            setChanged();
         } else super.receivePacketFromClient(data, client, id);
     }
 
@@ -415,7 +482,7 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         return owner.edit(player, this::setChanged);
     }
 
-    /** Broken: fuel, buckets and the charging item drop (energy, settings and tank stay on the item). */
+    /** Broken: fuel and buckets drop (energy, settings, Out sides and tank stay on the item). */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level instanceof ServerLevel) {
@@ -439,6 +506,7 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         t.putLong("e", opStorage.getOPStored());
         t.putByte("mode", (byte) mode.get());
         t.putInt("rs", getRSMode().index);
+        if (faces.get() != ALL_FACES) t.putByte("faces", (byte) faces.get());
         if (burnsFluid(tier) && tankAmountNow() > 0) {
             t.putString("fluid", BuiltInRegistries.FLUID.getKey(tankFluid()).toString());
             t.putInt("mb", tankAmountNow());
@@ -453,6 +521,8 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         mode.set((byte) clamp(t.getByteOr("mode", (byte) NORMAL), 0, 4));
         // Brandon's Core's RSMode index is the shared redstone code (#98): 0 always on, 1 with, 2 without, 3 always off
         if (t.contains("rs")) setRSMode(RSMode.values()[RedstoneControl.STANDARD.load(t.getIntOr("rs", 0))]);
+        // #117: no "faces" = saved before the sides picker (or all on): every side Out, as old generators pushed
+        faces.set((byte) loadFaces(t.getByteOr("faces", (byte) ALL_FACES)));
         if (burnsFluid(tier)) {
             Identifier id = Identifier.tryParse(t.getStringOr("fluid", ""));
             Fluid f = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getValue(id);
@@ -463,7 +533,8 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
     }
 
     private boolean isDefault() {
-        return opStorage.getOPStored() <= 0 && mode.get() == NORMAL && getRSMode() == RSMode.ALWAYS_ACTIVE && tankAmountNow() <= 0;
+        return opStorage.getOPStored() <= 0 && mode.get() == NORMAL && getRSMode() == RSMode.ALWAYS_ACTIVE && tankAmountNow() <= 0
+                && faces.get() == ALL_FACES;
     }
 
     @Override

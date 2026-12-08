@@ -249,7 +249,7 @@ face: next state; right-click: back. Where there is room the list of the six sid
   the Rift Magnet). Its tooltip lists the sides that are not Off.
 - Code: `SideControl` (states, saved ints, words; plain Java), `SideFrame` (world and relative sides), `SidesIso`
   (the drawing's geometry), `SidesPicker` (drawing, list, legend, tooltip, clicks), `SidesPopup`. Users: Rift Vault,
-  Rift Crystal (and the Creative / Void crystal), Compact Energy Core, Solar Crystal, Rift Magnet.
+  Rift Crystal (and the Creative / Void crystal), Compact Energy Core, Solar Crystal, Rift Magnet, Compact Generator (#117, `SidesPopup`).
 - Stop using for a side state: Push, Pull, Input, Output, Push faces, Output faces, "Sends power".
 
 ### Locate (#91)
@@ -416,7 +416,7 @@ did not change). Code: `SavedSettings` in the `ui` package (the line, and the pa
 | Ward Crystal | yes | the chunk pattern moves with the crystal |
 | Portal (Dislocator) Pedestal | yes | its points and OP |
 | Rift Vault | yes | its channel (colours) |
-| Celestial Manipulator, Compact Generator, Mob Grinder | yes | with OP (and XP) |
+| Celestial Manipulator, Compact Generator, Mob Grinder | yes | with OP (and XP); the generator also its tank and Out sides (#117) |
 | Field Crystal | yes, since #106 | box, list mode, default cap, redstone, area / arcs, air and food; picked machines and the buffer stay behind |
 | Solar Crystal | yes, since #106 | redstone, faces, beams; links and the buffer stay behind |
 | Crystal Catalyst | yes, since #106 | redstone mode |

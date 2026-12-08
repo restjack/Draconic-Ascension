@@ -1,7 +1,6 @@
 package dev.restjack.draconicascension.generator.client;
 
 import codechicken.lib.data.MCDataOutput;
-import com.brandon3055.draconicevolution.init.DEContent;
 import dev.restjack.draconicascension.generator.CompactGeneratorTile;
 import dev.restjack.draconicascension.generator.CompactGenerators;
 import dev.restjack.draconicascension.generator.GeneratorLogic;
@@ -22,7 +21,7 @@ import static dev.restjack.draconicascension.generator.GeneratorLogic.*;
 
 /**
  * Dev screen export (see {@link ScreenExport}): the Compact Generator screen, one shot per tier, running on sample
- * fuel (coal in the slots for Drake and Wyvern, lava in the tank for Draconic and Chaotic) with a different mode
+ * fuel (coal in the slots on every tier, and lava in the tank for Draconic and Chaotic) with a different mode
  * picked on each. Default config numbers (no world, so no server config).
  */
 public final class GeneratorShots {
@@ -56,15 +55,14 @@ public final class GeneratorShots {
         tile.opStorage.modifyEnergyStored(Math.round(tile.opStorage.getMaxOPStored() * FULL[t]));
         tile.fuelLeft.set(BURN_LEFT[t]);
         tile.fuelSize.set(1_600L);
-        if (burnsFluid(t)) {
+        tile.items.setStackInSlot(0, new ItemStack(Items.COAL, 48));
+        tile.items.setStackInSlot(1, new ItemStack(Items.CHARCOAL, 16));
+        if (burnsFluid(t)) { // #117: the fluid tiers burn items too; an empty bucket waits in a fuel slot for pipes
             tile.tankFluid.set("minecraft:lava");
             tile.tankAmount.set(Math.max(1, u.tankMb()[t]) * 3 / 5);
-            tile.items.setStackInSlot(CompactGeneratorTile.BUCKET_OUT, new ItemStack(Items.BUCKET, 3));
-        } else {
-            tile.items.setStackInSlot(0, new ItemStack(Items.COAL, 48));
-            tile.items.setStackInSlot(1, new ItemStack(Items.CHARCOAL, 16));
+            tile.items.setStackInSlot(2, new ItemStack(Items.BUCKET));
         }
-        tile.items.setStackInSlot(CompactGeneratorTile.CHARGE_SLOT, new ItemStack(t >= DRACONIC ? DEContent.CAPACITOR_DRACONIC.get() : DEContent.CAPACITOR_WYVERN.get()));
+        if (t == WYVERN) tile.faces.set((byte) 0b111100); // a few sides Off, for the Sides button's tooltip
         Inventory inv = ScreenExport.noPlayerInventory();
         return new GeneratorScreen.Screen(new GeneratorMenu(0, inv, tile), inv, block.getName());
     }
