@@ -28,6 +28,7 @@ import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -98,6 +99,7 @@ public final class Weave {
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Weave::binderClick); // before Draconic's own binder handler
         NeoForge.EVENT_BUS.addListener(Weave::binderAir);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> CLICK_GUARD.forget(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(WeaveNet::onNotify);
     }
 
@@ -112,6 +114,8 @@ public final class Weave {
      * (another block only says to use a Weave Card for wireless). Sneak-clicking anything else gives the binder back
      * to Draconic (its crystals, energy cores).
      */
+    static final BinderClickGuard CLICK_GUARD = new BinderClickGuard();
+
     static void binderClick(PlayerInteractEvent.RightClickBlock e) {
         ItemStack stack = e.getItemStack();
         if (e.isCanceled() || !(stack.getItem() instanceof ICrystalBinder)) return;
@@ -142,6 +146,8 @@ public final class Weave {
             Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.weave.saved_gone");
             return;
         }
+        // #171: a held right-click repeats every 4 ticks; only the first click of a hold toggles the link
+        if (!CLICK_GUARD.firstClick(sp.getUUID(), e.getPos().asLong(), level.getGameTime())) return;
         if (weave) src.toggleLink((WeaveTile) be, sp);
         else Feedback.bar(sp, Feedback.Kind.NOTICE, "msg.draconicascension.weave.binder_block");
     }

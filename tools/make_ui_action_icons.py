@@ -1,4 +1,6 @@
-"""Draw placeholder action icons for the Fusion Conductor (#114) until the shared icon sheet (#115) draws the real art.
+"""Draw the shared ui/power, ui/auto and ui/stack action icons (first made for the Fusion Conductor, #114).
+
+These are the real icons: the shared icon sheet (make_ui_icon_sheet.py, #115) keeps them and never overwrites them.
 
 Usage: python -I tools/make_ui_action_icons.py
 Writes into src/main/resources/assets/draconicascension/textures/gui/ui/: ui/power (lightning), ui/auto (play and

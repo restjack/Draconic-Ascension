@@ -180,15 +180,12 @@ class WardLogicTest {
     void lowWarningGoesToTheOwnerAndTheTeamOnlyWhenAsked() { // #133, owner rule 13
         assertTrue(has(DEFAULT_OPTS, WARN), "warning on for a new crystal");
         assertFalse(has(DEFAULT_OPTS, WARN_TEAM), "team off for a new crystal");
-        assertTrue(warnTo(true, false, DEFAULT_OPTS));
-        assertFalse(warnTo(false, true, DEFAULT_OPTS));
-        assertTrue(warnTo(false, true, DEFAULT_OPTS | WARN_TEAM));
-        assertFalse(warnTo(false, false, DEFAULT_OPTS | WARN_TEAM), "not to strangers");
-        assertFalse(warnTo(true, false, DEFAULT_OPTS & ~WARN), "warning off: nobody");
-        assertFalse(warnTo(false, true, (DEFAULT_OPTS | WARN_TEAM) & ~WARN));
-        // #167: the same rule as the shared alerts' ways
+        // #167/#171: owner always gets chat and toast; the Team way only with WARN_TEAM on; warning off: nobody
+        int team = dev.restjack.draconicascension.ui.Alerts.Channel.TEAM.bit;
         assertEquals(dev.restjack.draconicascension.ui.Alerts.DEFAULT, alertBits(DEFAULT_OPTS));
-        assertEquals(dev.restjack.draconicascension.ui.Alerts.DEFAULT | dev.restjack.draconicascension.ui.Alerts.Channel.TEAM.bit, alertBits(DEFAULT_OPTS | WARN_TEAM));
+        assertEquals(0, alertBits(DEFAULT_OPTS) & team, "team off for a new crystal");
+        assertEquals(dev.restjack.draconicascension.ui.Alerts.DEFAULT | team, alertBits(DEFAULT_OPTS | WARN_TEAM));
+        assertEquals(0, alertBits(DEFAULT_OPTS & ~WARN), "warning off: nobody");
         assertEquals(0, alertBits((DEFAULT_OPTS | WARN_TEAM) & ~WARN), "warning off: no alert");
     }
 
