@@ -61,7 +61,7 @@ public final class DraconicAscension {
         if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
             dev.restjack.draconicascension.chaoscrop.ChaosCrop.register(modBus, container);
         dev.restjack.draconicascension.drakegear.DrakeGear.register(modBus, container); // Drake gear from Netherite (job 04)
-        dev.restjack.draconicascension.scythe.Scythes.register(modBus, container); // Draconic Scythe + Looting modules (job 10)
+        dev.restjack.draconicascension.scythe.Scythes.register(modBus, container); // Scythes + Looting modules (job 10)
         dev.restjack.draconicascension.sensor.Sensors.register(modBus, container); // Sensor (job 09)
         dev.restjack.draconicascension.weave.Weave.register(modBus, container); // Crystal Weave part 1 (#80)
         dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
@@ -89,7 +89,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.pedestal.client.PedestalClient.register(modBus); // pedestal renderer + screen
             dev.restjack.draconicascension.tablet.client.TabletClient.register(modBus); // tablet keys, screens, wheel
             dev.restjack.draconicascension.vault.client.VaultClient.register(modBus); // Rift Vault screen + confirm (job 19)
-            dev.restjack.draconicascension.vault.client.RiftRemoteClient.register(modBus); // Rift Tablet hotkey + list (job 19 part 2)
+            dev.restjack.draconicascension.vault.client.RiftRemoteClient.register(modBus); // Vault Tablet hotkey + list (job 19 part 2)
             dev.restjack.draconicascension.picture.client.PictureClient.register(modBus); // point pictures (job 08)
             dev.restjack.draconicascension.deco.client.DecoClient.register(modBus); // trophy pedestal item (issue #67)
             if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))

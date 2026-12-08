@@ -29,7 +29,7 @@ import java.util.UUID;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Client half of the Rift Tablet and Vault Terminal (job 19, part 2): the hotkey (Alt+V; press opens the list of the
+ * Client half of the Vault Tablet and Vault Terminal (job 19, part 2): the hotkey (Alt+V; press opens the list of the
  * tablet held or worn, press again closes the list or the remote vault screen) and the list packets.
  */
 public final class RiftRemoteClient {
@@ -74,7 +74,7 @@ public final class RiftRemoteClient {
         return KEY.matches(event) && KEY.getKeyModifier().isActive(KeyConflictContext.GUI);
     }
 
-    /** The first Rift Tablet held (main hand, off hand) or worn in a charm slot, or EMPTY. */
+    /** The first Vault Tablet held (main hand, off hand) or worn in a charm slot, or EMPTY. */
     static ItemStack findWorn(Player p) {
         for (InteractionHand hand : InteractionHand.values()) {
             ItemStack s = p.getItemInHand(hand);

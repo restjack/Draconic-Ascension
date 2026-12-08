@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Draconic Scythe"
+  title: "Scythe"
   parent: equipment/index.md
   icon: draconicascension:draconic_scythe
   position: 9
@@ -15,7 +15,7 @@ item_ids:
   - draconicascension:item_chaotic_looting
 ---
 
-# Draconic Scythe
+# Scythe
 
 A weapon for swarms and mob farms. When you hit a mob with a full-strength swing, the scythe also hits **every other mob in an arc in front of you**. It comes in four tiers, Drake to Chaotic, and each one sweeps about a third wider and further than the one below.
 

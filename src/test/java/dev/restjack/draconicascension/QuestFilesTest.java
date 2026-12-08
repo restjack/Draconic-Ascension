@@ -105,7 +105,7 @@ class QuestFilesTest {
             feature.put("draconicascension:" + tier + "_dislocator_tablet", "tablet");
             feature.put("draconicascension:" + tier + "_scythe", "scythe");
             feature.put("draconicascension:item_" + tier + "_looting", "looting"); // issue 8
-            // job 19: the Vault and the Rift Tablet, one quest per tier
+            // job 19: the Vault and the Vault Tablet, one quest per tier
             feature.put("draconicascension:" + tier + "_rift_vault", "riftVault");
             feature.put("draconicascension:" + tier + "_rift_tablet", "riftVault");
             feature.put("draconicascension:" + tier + "_crystal_light", "decorative"); // issue #67

@@ -8,7 +8,7 @@ default since 1.9.1. The full in-game page is
 ## What it does
 
 A Wyvern-tier Draconic module (1x1, one per piece). Install it in any Wyvern, Draconic or Chaotic piece with a module
-grid (armour, chestpiece, tools, weapons, the Draconic Scythe). When you die, that piece is taken out of your inventory
+grid (armour, chestpiece, tools, weapons, the scythes). When you die, that piece is taken out of your inventory
 before anything drops, so it never lands on the ground or in a grave. When you respawn it comes back in the same slot
 (a piece from a Curios slot comes back into your inventory; if the slot is taken, it goes to any free slot, else at
 your feet).

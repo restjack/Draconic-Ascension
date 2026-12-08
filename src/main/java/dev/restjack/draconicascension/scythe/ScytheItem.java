@@ -47,7 +47,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * The Draconic Scythe: Draconic's modular sword (grid, OP, damage / speed / collection modules, Reaper, fusion data
+ * The Scythe (Drake to Chaotic): Draconic's modular sword (grid, OP, damage / speed / collection modules, Reaper, fusion data
  * transfer) with its own swing. A full-strength hit also hits every other living thing in a flat arc in front of the
  * player, out to the tier's radius ({@link ScytheMath}), nearest first, paying Draconic's OP per hit and stopping when
  * the OP runs out. Draconic's AOE module doesn't fit (the arc is the scythe's own AOE); a "Sweep Radius" slider in the

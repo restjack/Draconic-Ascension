@@ -15,7 +15,7 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
 | [Drake Gear](../equipment/drake_gear.md) | Pickaxe, sword, bow, chestpiece | A step between Netherite and Wyvern, with a 2x2 module grid | `drakeGear` (on) |
-| [Draconic Scythe](../equipment/scythe.md) | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
+| [Scythe](../equipment/scythe.md) | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
 | Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (on) |
 | [Soulbound Module](../equipment/soulbound.md) | Wyvern | The piece stays with you when you die | `soulbound` (on) |
 | [Portal Pedestal](../equipment/dislocator_pedestal.md) | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |

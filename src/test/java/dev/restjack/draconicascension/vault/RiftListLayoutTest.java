@@ -18,7 +18,7 @@ import static dev.restjack.draconicascension.vault.RiftListLayout.*;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Issue #1: the Rift Tablet / Vault Terminal list (design A) fits 320 x 240 and every GUI scale, its parts don't
+ * Issue #1: the Vault Tablet / Vault Terminal list (design A) fits 320 x 240 and every GUI scale, its parts don't
  * overlap, and the en_us texts fit their places at worst-case numbers, measured with Minecraft's default font widths
  * (so nothing is cut off in game). Like {@code VaultLayoutTest}; long names and modded dimension names may still be
  * trimmed with "..." (the row tooltip has them in full).

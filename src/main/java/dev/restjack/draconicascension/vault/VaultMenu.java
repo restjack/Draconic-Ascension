@@ -36,7 +36,7 @@ import java.util.UUID;
  * ender chest: no copy of any item is held here) and the player's inventory.
  * <p>
  * Rule A: {@link #atBlock} is set by the server when the screen was opened at the vault itself. Every settings change
- * checks it on the server; a screen opened remotely (the Rift Tablet, part 2) only views and moves items.
+ * checks it on the server; a screen opened remotely (the Vault Tablet, part 2) only views and moves items.
  * <p>
  * Packets up ({@link #sendPacketToServer}): side mode, scope, name, colour, take over; run 2b adds sort, fill existing,
  * slot memory and pins; run 2f adds the sort order, Deposit, Restock, Ctrl+Shift-click (every stack of one item), the
@@ -76,7 +76,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
     public final int slotCount, multiplier, tier;
     /** Opened at the vault itself (rule A). The server's own value is the one that counts. */
     public final boolean atBlock;
-    /** Server, remote screens (part 2): the Rift Tablet still held or worn, the Vault Terminal near and powered. */
+    /** Server, remote screens (part 2): the Vault Tablet still held or worn, the Vault Terminal near and powered. */
     @Nullable java.util.function.Predicate<Player> keepOpen;
     /** Server: the Vault Terminal that opened this screen (it pays for it while open), or null. */
     @Nullable Object via;

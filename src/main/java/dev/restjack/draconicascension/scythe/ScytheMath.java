@@ -1,7 +1,7 @@
 package dev.restjack.draconicascension.scythe;
 
 /**
- * The Draconic Scythe's numbers and its sweep maths, in plain Java (no Minecraft classes) so the unit tests can load it.
+ * The Scythe's numbers and its sweep maths, in plain Java (no Minecraft classes) so the unit tests can load it.
  * <p>
  * Tiers are indexed like Draconic's {@code TechLevel}: 0 Drake (Draconic's "Draconium"), 1 Wyvern, 2 Draconic, 3 Chaotic.
  * Angles are in degrees and use Minecraft's yaw: yaw 0 looks south (+Z), 90 looks west (-X), so the look direction on the

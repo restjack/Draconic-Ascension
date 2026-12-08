@@ -42,7 +42,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Rift Vault (job 19, part 1): tiered chests that share one inventory over a channel (scope + 3 colours + tier). Four
- * vault tiers, the Rift Colour Key, three Upgrade Kits, the upgrade cards (run 2g), one block entity, one menu, the server config
+ * vault tiers, the Vault Colour Key, three Upgrade Kits, the upgrade cards (run 2g), one block entity, one menu, the server config
  * ({@code draconicascension-vault.toml}), the confirm packets and {@code /rift vault}. Recipes are behind the
  * {@code riftVault} switch. Only called with Draconic Evolution loaded.
  */
@@ -62,10 +62,10 @@ public final class RiftVaults {
     /** An upgrade card's setup (run 2g): the Void card's list and mode, the Push / Pull card's options. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> CARD_DATA = DATA.register("rift_vault_card",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
-    /** The colour of a Rift Colour Key, 0-15 in dye order. */
+    /** The colour of a Vault Colour Key, 0-15 in dye order. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> COLOUR = DATA.register("rift_colour",
             () -> DataComponentType.<Integer>builder().persistent(Codec.intRange(0, 15)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
-    /** Part 2: a Rift Tablet's id; its pairs live in {@link RiftTabletData} under it. Not the Portal Tablet's {@code tablet_id}. */
+    /** Part 2: a Vault Tablet's id; its pairs live in {@link RiftTabletData} under it. Not the Portal Tablet's {@code tablet_id}. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<java.util.UUID>> TABLET_ID = DATA.register("rift_tablet_id",
             () -> DataComponentType.<java.util.UUID>builder().persistent(net.minecraft.core.UUIDUtil.CODEC).networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC).build());
 
@@ -120,7 +120,7 @@ public final class RiftVaults {
         return CARDS.get(VaultCards.ALL.indexOf(card)).get();
     }
 
-    /** Part 2: the Rift Tablet, Drake to Chaotic (index = tier). */
+    /** Part 2: the Vault Tablet, Drake to Chaotic (index = tier). */
     public static final List<DeferredHolder<Item, RiftTabletItem>> TABLETS = new ArrayList<>();
 
     static {

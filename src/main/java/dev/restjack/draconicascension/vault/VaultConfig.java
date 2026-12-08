@@ -54,7 +54,7 @@ public final class VaultConfig {
             STACK = new ModConfigSpec.IntValue[TIERS];
     private static final ModConfigSpec.IntValue CHANNEL_KB, ITEM_KB, PP_PER_SIDE, PP_INTERVAL, COMPACT_TICKS, TRAY_SECONDS;
     private static final ModConfigSpec.LongValue PP_UPKEEP, PP_PER_ITEM, PP_STORE;
-    // part 2: the Rift Tablet and Vault Terminal
+    // part 2: the Vault Tablet and Vault Terminal
     private static final ModConfigSpec.IntValue[] R_PAIRS = new ModConfigSpec.IntValue[TIERS], R_REACH = new ModConfigSpec.IntValue[TIERS];
     private static final ModConfigSpec.LongValue[] R_CAP = new ModConfigSpec.LongValue[TIERS];
     private static final ModConfigSpec.LongValue R_COST, T_USE, T_STORE;
@@ -90,7 +90,7 @@ public final class VaultConfig {
                 .defineInRange("compactingInterval", VaultCompacting.DEFAULT_TICKS, 1, 12000);
         TRAY_SECONDS = B.comment("Void card: seconds a destroyed item stays in the Recently destroyed tray (never saved).")
                 .defineInRange("voidTraySeconds", VaultVoid.DEFAULT_TRAY_SECONDS, 0, 3600);
-        B.comment("Rift Tablet (opens paired vaults from afar) and Vault Terminal (a wall block that lists your and your team's channels).").push("remote");
+        B.comment("Vault Tablet (opens paired vaults from afar) and Vault Terminal (a wall block that lists your and your team's channels).").push("remote");
         for (int t = 0; t < TIERS; t++) {
             B.push(TIER_NAMES[t] + "Tablet");
             R_PAIRS[t] = B.comment("Vault channels this tablet can pair.").defineInRange("pairs", RiftTabletLogic.DEFAULT_PAIRS[t], 1, 1000);
@@ -117,7 +117,7 @@ public final class VaultConfig {
 
     private static volatile RiftTabletLogic.Tuning remote = RiftTabletLogic.Tuning.DEFAULT;
 
-    /** The Rift Tablet's and Vault Terminal's numbers (part 2). */
+    /** The Vault Tablet's and Vault Terminal's numbers (part 2). */
     public static RiftTabletLogic.Tuning remote() {
         return remote;
     }

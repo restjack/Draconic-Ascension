@@ -44,13 +44,13 @@ final class VaultCommands {
                                                 .then(Commands.argument("tier", StringArgumentType.word()).executes(c -> move(c, StringArgumentType.getString(c, "tier")))))))))))
                 .then(Commands.literal("recover").then(Commands.argument("channel", StringArgumentType.string()).executes(c -> recover(c, null))
                         .then(Commands.argument("player", EntityArgument.player()).executes(c -> recover(c, EntityArgument.getPlayer(c, "player"))))))
-                // part 2: a lost Rift Tablet's pairs onto a new one
+                // part 2: a lost Vault Tablet's pairs onto a new one
                 .then(Commands.literal("tablets").then(Commands.argument("player", EntityArgument.player()).executes(VaultCommands::tablets)))
                 .then(Commands.literal("tablet").then(Commands.literal("restore").then(Commands.argument("player", EntityArgument.player())
                         .then(Commands.argument("tablet", StringArgumentType.word()).executes(VaultCommands::restoreTablet)))))));
     }
 
-    /** A player's Rift Tablets (their ids and pairs), held or lost. */
+    /** A player's Vault Tablets (their ids and pairs), held or lost. */
     private static int tablets(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = EntityArgument.getPlayer(c, "player");
         var mine = RiftTabletData.get(c.getSource().getServer()).of(p.getUUID());
@@ -69,7 +69,7 @@ final class VaultCommands {
         return mine.size();
     }
 
-    /** Moves a lost tablet's pairs (by id start) onto the Rift Tablet in the player's main hand. */
+    /** Moves a lost tablet's pairs (by id start) onto the Vault Tablet in the player's main hand. */
     private static int restoreTablet(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = EntityArgument.getPlayer(c, "player");
         String start = StringArgumentType.getString(c, "tablet").toLowerCase(Locale.ROOT);

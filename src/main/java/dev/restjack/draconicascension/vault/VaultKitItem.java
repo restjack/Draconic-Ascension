@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -113,5 +114,6 @@ public class VaultKitItem extends Item {
         tip.accept(Component.translatable("tooltip.draconicascension.rift_vault_kit", RiftVaults.tierName(tier - 1), RiftVaults.tierName(tier)).withStyle(ChatFormatting.GRAY));
         tip.accept(Component.translatable("tooltip.draconicascension.rift_vault_kit.keeps").withStyle(ChatFormatting.DARK_GRAY));
         tip.accept(Component.translatable("tooltip.draconicascension.rift_vault_kit.double").withStyle(ChatFormatting.DARK_GRAY));
+        KeyHints.of().rightClick("tooltip.draconicascension.rift_vault_kit.use").lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
     }
 }

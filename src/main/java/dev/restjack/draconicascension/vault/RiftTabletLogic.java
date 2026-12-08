@@ -5,7 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Rift Tablet and Vault Terminal rules (job 19, part 2), no Minecraft types so they can be unit-tested.
+ * Vault Tablet and Vault Terminal rules (job 19, part 2), no Minecraft types so they can be unit-tested.
  * <p>
  * The owner, 2026-12-05: four tablet tiers (Drake / Wyvern / Draconic / Chaotic) pair 3 / 6 / 12 / 24 vault channels and hold
  * 2M / 8M / 32M / 128M OP. Pairing is free; a remote open costs 20,000 OP, x4 into another dimension. Reach: Drake
