@@ -1,5 +1,8 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.SideControl;
+import dev.restjack.draconicascension.ui.SidesIso;
+import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.RedstoneControl;
@@ -21,7 +24,6 @@ import dev.restjack.draconicascension.compactcore.CompactCoreLogic;
 import dev.restjack.draconicascension.compactcore.CompactCoreTile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -30,14 +32,11 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Compact Energy Core screen, 316 x 142: energy bar, numbers, the six faces laid out as a block net (Up above, Down below
- * the four sides), "all faces" buttons, redstone mode, Channel storage (on / off + which Rift channel), status box.
+ * Compact Energy Core screen, 316 x 142: energy bar, numbers, the shared sides picker (#87: the core drawn small, one
+ * arrow per side), "every side" buttons, redstone mode, Channel storage (on / off + which Rift channel), status box.
  */
 final class CompactCoreView extends GadgetView {
-    private static final int W = 316, H = 142, NET_X = 176, NET_STEP = 26;
-    private static final String[] SIDE_ICON = {"side_in", "side_out", "side_off"};
-    /** Net cell (column, row) for each Direction ordinal: DOWN, UP, NORTH, SOUTH, WEST, EAST. */
-    private static final int[][] NET = {{1, 2}, {1, 0}, {1, 1}, {3, 1}, {0, 1}, {2, 1}};
+    private static final int W = 316, H = 142, NET_X = 176, BTN_X = NET_X + SidesIso.SMALL.size + 8;
 
     CompactCoreView(BlockPos pos) {
         super(pos, "compact_core");
@@ -89,20 +88,15 @@ final class CompactCoreView extends GadgetView {
             place(new GuiText(stats, lines.get(i)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
                     stats, 3, 3 + i * 11, 140, 9);
 
-        // faces as a net; each face letter sits to the right of its button, not on the icon
-        for (Direction d : Direction.values()) {
-            int face = d.ordinal(), x = NET_X + NET[face][0] * NET_STEP, y = 16 + NET[face][1] * 18;
-            GuiButton b = cycleButton(root, () -> SIDE_ICON[side(face)], () -> cycleSide(face, 1), () -> cycleSide(face, -1), () -> sideTip(face));
-            place(b, root, x, y, 16, 16);
-            place(label(root, () -> Component.literal(letter(face)), Align.LEFT).setTooltip(() -> sideTip(face)), root, x + 18, y + 4, 8, 9);
-        }
+        // the shared sides picker (#87): the core drawn as you see it, small; the "every side" buttons and redstone beside it
+        sides().element(root, NET_X, 15, SidesIso.SMALL.size, SidesPicker.Layout.DRAWING);
         String[] all = {"all_in", "all_out", "all_off"};
         for (int v = 0; v < 3; v++) {
             int mode = v;
             place(iconButton(root, all[v], () -> setAll(mode), () -> List.of(tk.translate("all." + mode),
-                    tk.translate("all.info").withStyle(ChatFormatting.GRAY))), root, NET_X + v * 18, 72, 16, 16);
+                    tk.translate("all.info").withStyle(ChatFormatting.GRAY))), root, BTN_X + (v % 2) * 18, 16 + (v / 2) * 18, 16, 16);
         }
-        place(cycleButton(root, () -> redMode().sprite(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, NET_X + 54, 72, 16, 16);
+        place(cycleButton(root, () -> redMode().sprite(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, BTN_X + 18, 34, 16, 16);
 
         // Channel storage: this core becomes a Rift channel's battery (it replaced the Rift Cell)
         place(toggle(root, () -> "power", this::flipStore, () -> b("store"), this::storeTip), root, 24, 92, 16, 16);
@@ -128,24 +122,54 @@ final class CompactCoreView extends GadgetView {
         return RedstoneControl.STANDARD.mode(red());
     }
 
-    private Component face(int face) {
-        return tk.translate("face." + Direction.values()[face].getSerializedName());
-    }
-
-    private String letter(int face) {
-        return tk.translate("face." + Direction.values()[face].getSerializedName() + ".short").getString();
-    }
-
     private Component near(int face) {
         String k = s.getAsJsonArray("near").get(face).getAsString();
         return k.isEmpty() ? tk.translate("near.none") : Component.translatable(k);
     }
 
-    private List<Component> sideTip(int face) {
-        return withHints(List.of(face(face).copy().withStyle(ChatFormatting.GOLD),
-                tk.translate("side." + side(face)).withStyle(value()),
-                tk.translate("next_to", near(face)).withStyle(ChatFormatting.GRAY),
-                tk.translate("side.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
+    private SidesPicker sidesPicker;
+
+    /** The faces by world side: In (default) / Out / Off, saved 0 / 1 / 2; the server steps them ("side", d = +-1). */
+    private SidesPicker sides() {
+        if (sidesPicker != null) return sidesPicker;
+        sidesPicker = SidesPicker.world(SideControl.CORE, new SidesPicker.Host() {
+            @Override
+            public int code(int side) {
+                return side(side);
+            }
+
+            @Override
+            public boolean change(int side, int code, boolean back) {
+                if (!editable()) return false;
+                s.getAsJsonArray("sides").set(side, new JsonPrimitive(code));
+                JsonObject m = new JsonObject();
+                m.addProperty("i", side);
+                m.addProperty("d", back ? -1 : 1);
+                send("side", m);
+                return true;
+            }
+
+            @Override
+            public void say(Component message) {
+                CompactCoreView.this.say(message);
+            }
+
+            @Override
+            public Component info(SideControl.Mode mode) {
+                return tk.translate("side." + SideControl.CORE.code(mode));
+            }
+
+            @Override
+            public Component detail(int side) {
+                return tk.translate("next_to", near(side));
+            }
+
+            @Override
+            public List<Component> notes() {
+                return List.of(tk.translate("side.info"));
+            }
+        }).iso(SidesIso.SMALL).look(SidesPicker.Look.theme(0xFF8A3030));
+        return sidesPicker;
     }
 
     private List<Component> redTip() {
@@ -284,17 +308,6 @@ final class CompactCoreView extends GadgetView {
             return false;
         }
         return true;
-    }
-
-    private void cycleSide(int face, int step) {
-        if (!editable()) return;
-        int v = CompactCoreLogic.nextSide(side(face), step);
-        s.getAsJsonArray("sides").set(face, new JsonPrimitive(v));
-        say("side_" + v, face(face));
-        JsonObject m = new JsonObject();
-        m.addProperty("i", face);
-        m.addProperty("d", step);
-        send("side", m);
     }
 
     private void setAll(int mode) {

@@ -15,7 +15,7 @@ item_ids:
 
 A **Solar Crystal** makes OP from sunlight. Its crystal sits in a gimbal and leans toward the sun; the rings turn while it makes power and stop when there is none.
 
-Power goes out in this order: crystals linked with the **Crystal Binder** (one link per corner gem, split evenly), then energy blocks on its output faces, then its own buffer. It never takes power from the network.
+Power goes out in this order: crystals linked with the **Crystal Binder** (one link per corner gem, split evenly), then energy blocks on its **Out** sides, then its own buffer. It never takes power from the network.
 
 Tiers (OP/t at noon, links, night floor): **Drake** 64, 1, none, Overworld only; **Wyvern** 512, 2, none, any dimension with a sky; **Draconic** 4,096, 3, 25%, also the Nether and End at 50%; **Chaotic** 16,384, 4, 50%, anywhere, sky or not.
 

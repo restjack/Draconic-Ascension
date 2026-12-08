@@ -20,6 +20,6 @@ The box is outlined while the magnet's screen is open. **Show area** keeps the o
 
 Power: a small upkeep while it is on (smaller box, smaller upkeep) plus OP for every item and XP point, from a Draconic relay, wireless or I/O crystal linked to it with the **Crystal Binder** (up to 4 links), a cable on any face, or a Rift channel picked in its screen.
 
-**Filter**: off, allow list or deny list, by item id, a whole mod (@create) or a tag (#c:ores). The hand button adds the held item; right-click it to pick its mod or one of its tags instead. **Push** faces send the buffer into a chest or pipe. **XP tank**: Take or Store levels in the screen (Click 1 level, Shift 10, Ctrl all), or pump it out as liquid XP (any liquid XP from another mod, 20 mB a point). A comparator reads how full the item buffer is, not the XP tank.
+**Filter**: off, allow list or deny list, by item id, a whole mod (@create) or a tag (#c:ores). The hand button adds the held item; right-click it to pick its mod or one of its tags instead. **Out** sides (the **Sides** button) send the buffer into a chest or pipe. **XP tank**: Take or Store levels in the screen (Click 1 level, Shift 10, Ctrl all), or pump it out as liquid XP (any liquid XP from another mod, 20 mB a point). A comparator reads how full the item buffer is, not the XP tank.
 
 It ignores items a player threw in the last 3 seconds, and leaves other teams' claims and Ward Crystal areas alone (a server setting). Made by Fusion; see JEI.
