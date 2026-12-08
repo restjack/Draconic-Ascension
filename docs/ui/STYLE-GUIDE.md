@@ -39,14 +39,22 @@ issue may change it, then updates this file.
 
 ### Side buttons (#86)
 
-A column on the side of the window, like the Rift Vault's gear. Same order on every screen; a screen shows only the
-buttons it needs. Placement in pixels is #86's call.
+A column of 18 px buttons in a tab on the window's right edge (`ui.SideButtons`), in the Rift Vault's look: vanilla's
+button sprite, a 12 px icon, a green edge while lit (its page or window is open, or it is running). Buttons sit 1 px
+apart; a hidden one takes no place. Same order on every screen; a screen shows only the buttons it has. First done on
+the Rift Crystal (owner check 2026-12-08); `tools/button_map.py` maps every screen's buttons and where they go.
 
-| Button | Holds |
-|---|---|
-| **Info** | What the block does (one or two sentences), its numbers (reach, rate cap, buffer, fees, tier rate, dimension rule, owner), a quick start (e.g. Portal Pedestal: 1. power it, 2. add points, 3. open a portal), hidden controls and hotkeys. Replaces the blue "i" and the "?" help. |
-| **Settings** | Copy / paste / reset settings; light / dark theme; looks-only toggles (Beams, show flows); per-player screen switches (status line vs pop-ups, #130); rarely used options moved out of the tabs. |
-| **Permissions** | Who may use / change it: Owner / Team / Public, locks, channel roles (join, take, give, manage). Only on blocks that have any. |
+| Order | Button | Holds |
+|---|---|---|
+| 1 | **Sides** | The in / out picker in a window (`SidesPopup`). One name everywhere (not "Push" or "Automation"). |
+| 2 | **Redstone**, **Redstone output** | Click = next mode, right-click = back. |
+| 3 | **Locate** | The eye, 30 s. Only on blocks you look for from afar. |
+| 4 | Block actions | The block's own one-click actions (Vault sort / deposit / search, Rift surge). |
+| 5 | **Settings** | Copy / paste / reset settings; light / dark theme (one for every screen); looks-only toggles (Beams, Show flows, Show area, Power arcs, Sound); rarely used options; a **Permissions** section (Owner / Team / Public, locks, who may use it). The gear is the Vault's, same tint. |
+| 6 | **Info** | What the block does, its numbers (reach, rate cap, buffer, fees, tier rate, dimension rule, owner), the Guide button. Replaces the "i", the "?" and Brandon's Core's info panel. |
+
+A screen with pages shows Settings and Info as pages (the Rift Crystal); one without opens them as a window over the
+screen. A second click on a lit Settings / Info goes back.
 
 ### Tabs
 

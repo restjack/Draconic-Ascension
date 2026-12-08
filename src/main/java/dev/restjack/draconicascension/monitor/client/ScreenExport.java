@@ -246,13 +246,17 @@ public final class ScreenExport {
             GuiElement<?> root = gui.getRoot();
             x0 = (int) Math.round((root.xMin() - MARGIN) * scale);
             y0 = (int) Math.round((root.yMin() - MARGIN) * scale);
-            x1 = (int) Math.round((root.xMax() + MARGIN) * scale);
+            // #86: a side-button tab sticks out on the right; take the widest shown child so it is in the picture
+            double right = root.xMax();
+            for (GuiElement<?> c : root.getChildren()) if (c.isEnabled() && c.xMax() <= root.xMax() + 40) right = Math.max(right, c.xMax());
+            x1 = (int) Math.round((right + MARGIN) * scale);
             y1 = (int) Math.round((root.yMax() + MARGIN) * scale);
         } else {
             x0 = y0 = 0;
             x1 = y1 = Integer.MAX_VALUE;
         }
         Path out = dir.resolve("screen-export").resolve(name + ".png");
+        writeButtons(name, s, gui, scale, Math.max(0, x0), Math.max(0, y0));
         Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
             try (NativeImage full = image) {
                 int ax = Math.max(0, x0), ay = Math.max(0, y0), bx = Math.min(full.getWidth(), x1), by = Math.min(full.getHeight(), y1);
@@ -265,6 +269,57 @@ public final class ScreenExport {
                 DraconicAscension.LOG.error("Screen export: could not write {}", out, e);
             }
         });
+    }
+
+    /**
+     * Button map (#86, owner 2026-12-08): {@code screen-export/<name>.buttons.json} next to the picture, every shown
+     * button with its place in the picture's pixels and its tooltip, for tools/button_map.py. Brandon's Core screens
+     * walk the element tree (GuiButton, and any element with "Button" in its class name and a tooltip); vanilla screens
+     * list their widgets.
+     */
+    private static void writeButtons(String name, Screen s, ModularGui gui, int scale, int ax, int ay) {
+        com.google.gson.JsonArray list = new com.google.gson.JsonArray();
+        if (gui != null) walk(gui.getRoot(), list, scale, ax, ay);
+        else for (var c : s.children()) {
+            if (!(c instanceof net.minecraft.client.gui.components.AbstractWidget w) || !w.visible) continue;
+            list.add(button(w.getX(), w.getY(), w.getWidth(), w.getHeight(), w.getClass().getSimpleName(), List.of(w.getMessage().getString()), scale, ax, ay));
+        }
+        try {
+            Files.writeString(dir.resolve("screen-export").resolve(name + ".buttons.json"), list.toString());
+        } catch (IOException e) {
+            DraconicAscension.LOG.error("Screen export: could not write the button map of {}", name, e);
+        }
+    }
+
+    private static void walk(GuiElement<?> e, com.google.gson.JsonArray list, int scale, int ax, int ay) {
+        for (GuiElement<?> c : e.getChildren()) {
+            if (!c.isEnabled()) continue;
+            String kind = c.getClass().getSimpleName();
+            boolean button = c instanceof com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton || kind.contains("Button");
+            if (button && c.getTooltip() != null) {
+                List<String> tip = new java.util.ArrayList<>();
+                try {
+                    for (var line : c.getTooltip().get()) if (!line.getString().isBlank()) tip.add(line.getString());
+                } catch (RuntimeException ex) {
+                    tip.add("(tooltip failed: " + ex + ")");
+                }
+                if (!tip.isEmpty()) list.add(button(c.xMin(), c.yMin(), c.xSize(), c.ySize(), kind, tip, scale, ax, ay));
+            }
+            walk(c, list, scale, ax, ay);
+        }
+    }
+
+    private static com.google.gson.JsonObject button(double x, double y, double w, double h, String kind, List<String> tip, int scale, int ax, int ay) {
+        var o = new com.google.gson.JsonObject();
+        o.addProperty("x", Math.round(x * scale) - ax);
+        o.addProperty("y", Math.round(y * scale) - ay);
+        o.addProperty("w", Math.round(w * scale));
+        o.addProperty("h", Math.round(h * scale));
+        o.addProperty("kind", kind);
+        var t = new com.google.gson.JsonArray();
+        tip.forEach(t::add);
+        o.add("tip", t);
+        return o;
     }
 
     private static void finish() {

@@ -50,15 +50,44 @@ public final class SidesPopup {
      */
     public static GuiButton add(GuiToolkit tk, GuiElement<?> root, double x, double y, SidesPicker picker, Supplier<int[]> codes,
                                 Consumer<Component> say) {
-        SidesPopup p = new SidesPopup();
-        GuiButton b = tk.createFlat3DButton(root, null).setTooltip(() -> p.buttonTip(picker, codes.get())).onPress(() -> {
-            p.open = !p.open;
-            say.accept(Component.translatable(P + (p.open ? "opened" : "closed")));
-        });
+        SidesPopup p = create();
+        GuiButton b = tk.createFlat3DButton(root, null).setTooltip(() -> p.tip(picker, codes.get())).onPress(p::toggle);
         b.constrain(LEFT, relative(root.get(LEFT), x)).constrain(TOP, relative(root.get(TOP), y))
                 .constrain(WIDTH, literal(16)).constrain(HEIGHT, literal(16));
         Constraints.bind(new GuiTexture(b, () -> FieldCrystalClient.TEX.get(ICON)), b);
+        p.attach(tk, root, picker, say);
+        return b;
+    }
 
+    /**
+     * A window with no button of its own, for a screen whose Sides button sits in the {@link SideButtons} column:
+     * {@link #toggle} and {@link #tip} for the button, then {@link #attach} last in the build.
+     */
+    public static SidesPopup create() {
+        return new SidesPopup();
+    }
+
+    private Consumer<Component> say = c -> {};
+
+    /** Opens or closes the window. */
+    public void toggle() {
+        open = !open;
+        say.accept(Component.translatable(P + (open ? "opened" : "closed")));
+    }
+
+    public boolean isOpen() {
+        return open;
+    }
+
+    /** The Sides button's tooltip: the sides that are not Off, then what a click does. */
+    public List<Component> tip(SidesPicker picker, int[] codes) {
+        return buttonTip(picker, codes);
+    }
+
+    /** Adds the window to {@code root}; call last, so it lies over everything. */
+    public void attach(GuiToolkit tk, GuiElement<?> root, SidesPicker picker, Consumer<Component> say) {
+        this.say = say;
+        SidesPopup p = this;
         // a dim cover over the whole screen: a click on it closes the window
         Shade shade = new Shade(root, () -> {
             p.open = false;
@@ -85,7 +114,6 @@ public final class SidesPopup {
         close.constrain(RIGHT, relative(win.get(RIGHT), -3)).constrain(TOP, relative(win.get(TOP), 3))
                 .constrain(WIDTH, literal(10)).constrain(HEIGHT, literal(10));
         picker.element(win, 4, 14, pw - 8, SidesPicker.Layout.FULL);
-        return b;
     }
 
     /** "Sides", the sides that are not Off ("Out: Up, North"), "Click: open the picker". */

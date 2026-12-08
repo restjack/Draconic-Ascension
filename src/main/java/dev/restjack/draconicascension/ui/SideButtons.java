@@ -1,12 +1,152 @@
 package dev.restjack.draconicascension.ui;
 
+import com.brandon3055.brandonscore.client.BCGuiTextures;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
+import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
+import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
+
 /**
- * Side buttons (#86): the Info / Settings / Permissions column on the side of the window, like the Rift Vault's gear.
- * Same order on every screen; a screen shows only the buttons it needs. What each holds: STYLE-GUIDE section 1,
- * "Side buttons". The theme toggle and looks-only toggles (Beams) go in Settings.
- * <p>
- * Starting class only (#144): the part itself is built in its issue.
+ * Side buttons (#86): a column of 18 px buttons in a tab on the window's right edge, in the Rift Vault's look (the
+ * owner, 2026-12-08): vanilla's button sprite, a 12 px icon in the middle, a coloured edge while lit. The tab itself
+ * uses the screen's theme background. Same order on every screen; a screen shows only the buttons it has:
+ * <ol>
+ *     <li>Sides (the in / out picker, {@link SidesPopup}), Redstone ({@link RedstoneControl}), Locate;</li>
+ *     <li>the block's own actions (Vault sort / deposit / search, Rift surge);</li>
+ *     <li>Settings (copy / paste / reset, theme, looks-only toggles, rarely used options) and Info (what it does, its
+ *     numbers, the guide), always the last two.</li>
+ * </ol>
+ * The header keeps the title only (#100). Build: {@link #of}, then {@link #button} / {@link #toggle} top down. Client
+ * only, Brandon's Core screens.
  */
 public final class SideButtons {
-    private SideButtons() {}
+    /** Button size, step between buttons (1 px apart, like the Vault's), the tab's frame. */
+    public static final int SIZE = 18, STEP = 19, PAD = 3;
+    /** Width of the tab; it starts 2 px inside the window's right edge. */
+    public static final int TAB_W = SIZE + 2 * PAD, INSET = 2;
+    /** Icons (STYLE-GUIDE section 2): the gear is the Rift Vault's, so Settings looks the same everywhere. */
+    public static final String SETTINGS_ICON = "rift_vault/icon_settings";
+    /** The gear's tint, the Vault's own ({@code VaultSkin.iconColour("settings")}), so both gears are one shade. */
+    public static final int SETTINGS_TINT = 0xFFB0C4DE;
+    /** A lit button's edge: the house "on" green. */
+    public static final int LIT = 0xFF46B35A;
+
+    private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button"),
+            BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted");
+
+    private final GuiElement<?> root;
+    private final int x, top;
+    /** The buttons top down; a hidden one takes no place (no hole in the column). */
+    private final List<Button> buttons = new java.util.ArrayList<>();
+
+    private SideButtons(GuiElement<?> root, int windowW, int top) {
+        this.root = root;
+        this.top = top;
+        this.x = windowW - INSET + PAD;
+        GuiTexture tab = new GuiTexture(root, BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
+        tab.constrain(LEFT, relative(root.get(LEFT), windowW - INSET)).constrain(TOP, relative(root.get(TOP), top))
+                .constrain(WIDTH, literal(TAB_W)).constrain(HEIGHT, dynamic(() -> (double) shown(buttons.size()) * STEP - 1 + 2 * PAD));
+    }
+
+    /**
+     * The column on {@code root}, a window {@code windowW} wide; the tab starts {@code top} px below the window's top.
+     * Call before the screen's pages so a pop-up window added later lies over it.
+     */
+    public static SideButtons of(GuiToolkit tk, GuiElement<?> root, int windowW, int top) {
+        return new SideButtons(root, windowW, top);
+    }
+
+    /** A plain button: {@code click} on a left click, {@code back} on a right click (the same when null). */
+    public GuiElement<?> button(Supplier<Material> icon, Supplier<List<Component>> tip, Runnable click, Runnable back) {
+        return add(icon, () -> false, tip, click, back == null ? click : back);
+    }
+
+    /** A button with a coloured edge while {@code lit} holds (its page or window is showing, or it is running). */
+    public GuiElement<?> toggle(Supplier<Material> icon, Supplier<Boolean> lit, Supplier<List<Component>> tip, Runnable click) {
+        return add(icon, lit, tip, click, click);
+    }
+
+    /** The shared Settings button: lit while the Settings page shows. */
+    public GuiElement<?> settings(Supplier<Boolean> open, Runnable click) {
+        return add(() -> FieldCrystalClient.TEX.get(SETTINGS_ICON), SETTINGS_TINT, open,
+                () -> List.of(Component.translatable("ui.draconicascension.side.settings"),
+                        Component.translatable("ui.draconicascension.side.settings.info").withStyle(ChatFormatting.GRAY)), click, click);
+    }
+
+    /** The shared Info button: lit while the Info page shows. */
+    public GuiElement<?> info(Supplier<Boolean> open, Runnable click) {
+        return toggle(BCGuiTextures.getter("info_panel"), open,
+                () -> List.of(Component.translatable("ui.draconicascension.side.info"),
+                        Component.translatable("ui.draconicascension.side.info.info").withStyle(ChatFormatting.GRAY)), click);
+    }
+
+    private GuiElement<?> add(Supplier<Material> icon, Supplier<Boolean> lit, Supplier<List<Component>> tip, Runnable click, Runnable back) {
+        return add(icon, 0xFFFFFFFF, lit, tip, click, back);
+    }
+
+    private GuiElement<?> add(Supplier<Material> icon, int tint, Supplier<Boolean> lit, Supplier<List<Component>> tip, Runnable click, Runnable back) {
+        Button b = new Button(root, icon, tint, lit, click, back);
+        int index = buttons.size();
+        buttons.add(b);
+        b.setTooltip(tip);
+        b.constrain(LEFT, relative(root.get(LEFT), x)).constrain(TOP, dynamic(() -> root.yMin() + top + PAD + (double) shown(index) * STEP))
+                .constrain(WIDTH, literal(SIZE)).constrain(HEIGHT, literal(SIZE));
+        return b;
+    }
+
+    /** How many of the first {@code n} buttons are shown. */
+    private int shown(int n) {
+        int k = 0;
+        for (int i = 0; i < n; i++) if (buttons.get(i).isEnabled()) k++;
+        return k;
+    }
+
+    /** One button: vanilla's button sprite (lighter on hover), the icon at 12 px, the lit edge. */
+    private static final class Button extends GuiElement<Button> implements BackgroundRender {
+        private final Supplier<Material> icon;
+        private final int tint;
+        private final Supplier<Boolean> lit;
+        private final Runnable click, back;
+
+        Button(@NotNull GuiParent<?> parent, Supplier<Material> icon, int tint, Supplier<Boolean> lit, Runnable click, Runnable back) {
+            super(parent);
+            this.icon = icon;
+            this.tint = tint;
+            this.lit = lit;
+            this.click = click;
+            this.back = back;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            int x = (int) xMin(), y = (int) yMin();
+            boolean on = lit.get();
+            r.withExtraction(() -> r.guiGraphicsWrapper().blitSprite(RenderPipelines.GUI_TEXTURED, isMouseOver() || on ? BUTTON_HOVER : BUTTON, x, y, SIZE, SIZE));
+            if (on) r.borderRect(x, y, SIZE, SIZE, 1, 0, LIT);
+            r.texRect(icon.get(), x + 3.0, y + 3.0, 12.0, 12.0, tint);
+        }
+
+        @Override
+        public boolean mouseClicked(double mx, double my, int button) {
+            if (!isMouseOver() || button != 0 && button != 1) return false;
+            UiSounds.Client.click();
+            (button == 0 ? click : back).run();
+            return true;
+        }
+    }
 }
