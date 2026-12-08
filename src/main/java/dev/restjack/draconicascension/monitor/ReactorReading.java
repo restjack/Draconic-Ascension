@@ -6,6 +6,19 @@ package dev.restjack.draconicascension.monitor;
  */
 public record ReactorReading(ReactorWatch.State state, double temperature, double field, double maxField, long saturation,
                              long maxSaturation, double fuelLeft, double fuelConverted, double generation, double fieldInput) {
+    /** Draconic's flow numbers run off the scale in a meltdown or with a full field (its field input divides by the
+     * missing field): read as 0 rather than shown as Long.MAX_VALUE OP/t. */
+    public static final double FLOW_MAX = 1e15;
+
+    public ReactorReading {
+        generation = flow(generation);
+        fieldInput = flow(fieldInput);
+    }
+
+    private static double flow(double v) {
+        return Double.isFinite(v) && Math.abs(v) <= FLOW_MAX ? v : 0;
+    }
+
     /** Nothing read yet (no reactor). */
     public static final ReactorReading NONE = new ReactorReading(ReactorWatch.State.INVALID, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 

@@ -2133,7 +2133,7 @@
   "screen.draconicascension.core_monitor.comparator.members": "Members online",
   "screen.draconicascension.core_monitor.comparator.members.info": "How many members are online, up to 15.",
   "screen.draconicascension.core_monitor.jade.channel": "Channel: %s",
-  "screen.draconicascension.core_monitor.jade.reactor": "Field %s, %s, fuel %s",
+  "screen.draconicascension.core_monitor.jade.reactor": "Field %s, %s, fuel used %s",
   "screen.draconicascension.core_monitor.jade.reactor_flow": "Makes %s, field takes %s",
   "screen.draconicascension.core_monitor.world.rift_unlinked.1": "NO CHANNEL",
   "screen.draconicascension.core_monitor.world.rift_unlinked.2": "Pick one in the screen",
