@@ -34,7 +34,7 @@ public class DAJade implements IWailaPlugin {
         registration.registerBlockDataProvider(Data.INSTANCE, TileFusionConductor.class);
         DAJadeGadgets.register(registration); // Compact Energy Core + Rift Magnet (1.4.0)
         DAJadeGenerator.register(registration); // Compact Generator
-        DAJadeCrop.register(registration); // Chaos Crux, Chaos Feeder, planters growing Chaos Seeds
+        DAJadeCrop.register(registration); // Chaos Crux, Chaos Planter Feeder, planters growing Chaos Seeds
         DAJadeCelestial.register(registration); // Celestial Manipulator tiers
         DAJadeGrinder.register(registration); // Mob Grinder tiers (job 12)
         DAJadePedestal.register(registration); // Advanced Dislocator Pedestal

@@ -37,13 +37,13 @@ The Chaos Crux needs a Dragon Heart and 2 Chaotic Cores, so you fight a Chaos Gu
 
 <Recipe id="draconicascension:chaos_crop/chaos_fragment_from_essence" fallbackText="This recipe is switched off on this server." />
 
-The crux lights up while it has power. A comparator reads how full its buffer is. Jade shows the harvest progress and time left.
+The crux lights up while it has power. A comparator reads how full its buffer is. Jade shows the harvest progress and time left, or "Needs farmland and Chaos Seeds above" when nothing grows on it.
 
 ## AgriTech planters
 
-With AgriTech Evolved, Chaos Seeds also grow in a planter, with a Chaos Crux in the soil slot (never used up). Place a **Chaos Feeder** next to the planter and power it: the planter grows Chaos Seeds only while its feeder has power, at the same 256,000 OP/t and the same time. Speed modules, yield modules, fertilizer and better soil change nothing: each harvest is still about 4 min 27 s and exactly 9 Chaos Essence, no seeds. Other crops in the planter don't need the feeder.
+With AgriTech Evolved, Chaos Seeds also grow in a planter, with a Chaos Crux in the soil slot (never used up). Place a **Chaos Planter Feeder** next to the planter and power it: the planter grows Chaos Seeds only while its feeder has power, at the same 256,000 OP/t and the same time. Speed modules, yield modules, fertilizer and better soil change nothing: each harvest is still about 4 min 27 s and exactly 9 Chaos Essence, no seeds. Other crops in the planter don't need the feeder.
 
-One feeder feeds one planter (any side). With two planters next to it, it takes the first one below, above, north, south, west, east. Jade on the feeder and on the planter says which is linked.
+One feeder feeds one planter (any side). With two planters next to it, it takes the first one below, above, north, south, west, east. Jade on the feeder and on the planter says which is linked. The feeder is a block of its own because a Crux in a soil slot is an item and can't take power.
 
 <Recipe id="draconicascension:chaos_crop/chaos_feeder" fallbackText="This recipe is switched off on this server." />
 

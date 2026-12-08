@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The Chaos Crux and Chaos Feeder keep their stored OP when broken (a missing loot function only shows in game). */
+/** The Chaos Crux and Chaos Planter Feeder keep their stored OP when broken (a missing loot function only shows in game). */
 class ChaosCropFilesTest {
     private static String read(String path) throws Exception {
         try (InputStream in = ChaosCropFilesTest.class.getClassLoader().getResourceAsStream(path)) {

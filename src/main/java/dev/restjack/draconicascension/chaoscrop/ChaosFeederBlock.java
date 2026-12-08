@@ -14,7 +14,11 @@ import net.minecraft.world.level.block.state.StateDefinition;
 
 import java.util.List;
 
-/** Chaos Feeder: powers one AgriTech planter next to it for Chaos Seeds (see {@link ChaosFeederTile}). Lit (7) while it has power. */
+/**
+ * Chaos Planter Feeder (shown name since #119; id {@code chaos_feeder}): powers one AgriTech planter next to it for Chaos
+ * Seeds (see {@link ChaosFeederTile}). Lit (7) while it has power. Not merged into the Chaos Crux (#119): a Crux item in
+ * a planter's soil slot can't take power, and a merge would cost two Cruxes (Dragon Hearts) per planter.
+ */
 public class ChaosFeederBlock extends EntityBlockBCore {
     public ChaosFeederBlock(Properties properties) {
         super(properties);
@@ -41,6 +45,8 @@ public class ChaosFeederBlock extends EntityBlockBCore {
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         CropLogic.Tuning u = CropConfig.tuning();
         tooltip.add(Component.translatable("tooltip.draconicascension.chaos_feeder.what").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.draconicascension.chaos_feeder.order").withStyle(ChatFormatting.GRAY)); // #119
+        tooltip.add(Component.translatable("tooltip.draconicascension.chaos_feeder.needs").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crop.stats", NumberFormat.full(u.opPerTick()),
                 CropLogic.shardTime(u.hoursPerShard())).withStyle(ChatFormatting.GOLD));
         long e = ChaosCrop.savedOp(stack);

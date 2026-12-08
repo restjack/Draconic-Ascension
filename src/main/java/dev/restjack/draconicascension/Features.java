@@ -34,7 +34,7 @@ public final class Features {
             new Feature("soulbound", true, "Wyvern Soulbound Module."),
             new Feature("looting", true, "Looting Modules (Drake to Chaotic). Also needs scythe."),
             new Feature("compactGenerator", true, "Compact Generators (Drake to Chaotic)."),
-            new Feature("chaosCrop", true, "Chaos Seeds, Chaos Crux, Chaos Feeder, chaos fragments from essence, the AgriTech planter recipe."),
+            new Feature("chaosCrop", true, "Chaos Seeds, Chaos Crux, Chaos Planter Feeder, chaos fragments from essence, the AgriTech planter recipe."),
             new Feature("guardianRespawn", true, "Chaos Summoning Crystal."),
             new Feature("celestial", true, "Celestial Manipulators (Wyvern to Chaotic)."),
             new Feature("mobGrinder", true, "Mob Grinders (Wyvern to Chaotic)."),

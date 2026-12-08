@@ -281,7 +281,7 @@
     "",
     "Seeds: Infusion Altar, a Prosperity Seed Base with 4 Large Chaos Fragments and 4 Insanium Essence. Crux: a Dragon Heart, 2 Chaotic Cores, a Chaos Shard, an Awakened Draconium Block and Insanium Essence.",
     "",
-    "With AgriTech Evolved it also grows in a planter next to a powered Chaos Feeder."
+    "With AgriTech Evolved it also grows in a planter next to a powered Chaos Planter Feeder."
   ],
   "quest.6261F92D77407785.title": "&aDrake Compact Generator",
   "quest.6261F92D77407785.quest_desc": [
@@ -514,9 +514,9 @@
     "",
     "Guide page: &3Respawn the Chaos Guardian&r."
   ],
-  "quest.5798EEB3BB5527AE.title": "&5Chaos Feeder",
+  "quest.5798EEB3BB5527AE.title": "&5Chaos Planter Feeder",
   "quest.5798EEB3BB5527AE.quest_desc": [
-    "With AgriTech Evolved, Chaos Seeds also grow in a planter with a Chaos Crux in its soil slot. Place a powered Chaos Feeder next to the planter: it grows only while the feeder has power, at &5256,000 OP/t&r.",
+    "With AgriTech Evolved, Chaos Seeds also grow in a planter with a Chaos Crux in its soil slot. Place a powered Chaos Planter Feeder next to the planter: it grows only while the feeder has power, at &5256,000 OP/t&r.",
     "",
     "Crafted from Awakened Draconium Ingots, four Draconic Cores and a Large Chaos Fragment. Jade on the feeder says which planter it feeds.",
     "",
@@ -594,9 +594,9 @@
     "",
     "Guide page: &3Vaults&r."
   ],
-  "quest.4FAFF7FA358E8755.title": "&aRift Terminal",
+  "quest.4FAFF7FA358E8755.title": "&aVault Terminal",
   "quest.4FAFF7FA358E8755.quest_desc": [
-    "A wall panel: lists Public channels, your Personal and your team's Team channels with a vault in its dimension, and opens one. Holds no items.",
+    "A wall panel that opens vaults in its own dimension: lists Public channels, your Personal and your team's Team channels with a vault in this dimension, and opens one. Holds no items. Stay within 8 blocks.",
     "",
     "Needs cable power: &a100 OP/t&r for each open screen, nothing per open.",
     "",

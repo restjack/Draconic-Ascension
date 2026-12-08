@@ -5,12 +5,12 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Rift Tablet and Rift Terminal rules (job 19, part 2), no Minecraft types so they can be unit-tested.
+ * Rift Tablet and Vault Terminal rules (job 19, part 2), no Minecraft types so they can be unit-tested.
  * <p>
  * The owner, 2026-12-05: four tablet tiers (Drake / Wyvern / Draconic / Chaotic) pair 3 / 6 / 12 / 24 vault channels and hold
  * 2M / 8M / 32M / 128M OP. Pairing is free; a remote open costs 20,000 OP, x4 into another dimension. Reach: Drake
  * 256 blocks, Wyvern 1,024, Draconic the whole dimension, Chaotic any dimension. A Remote Range card on the channel lets
- * any tablet reach it from anywhere. The Rift Terminal runs on cable power, has no per-open cost and opens channels
+ * any tablet reach it from anywhere. The Vault Terminal runs on cable power, has no per-open cost and opens channels
  * with a vault in its own dimension.
  */
 public final class RiftTabletLogic {

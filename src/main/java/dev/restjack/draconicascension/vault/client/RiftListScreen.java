@@ -1,8 +1,10 @@
 package dev.restjack.draconicascension.vault.client;
 
 import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.compat.JadeLines;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusLine;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -18,6 +20,7 @@ import dev.restjack.draconicascension.vault.RiftListLogic.Entry;
 import dev.restjack.draconicascension.vault.RiftListLogic.Line;
 import dev.restjack.draconicascension.vault.RiftRemote;
 import dev.restjack.draconicascension.vault.RiftTabletLogic;
+import dev.restjack.draconicascension.vault.TerminalStatus;
 import dev.restjack.draconicascension.vault.VaultLogic;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -42,9 +45,9 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 import static dev.restjack.draconicascension.vault.RiftListLayout.*;
 
 /**
- * The Rift Tablet's and Rift Terminal's channel list, design A "Compact list" (the owner, 2026-12-05; issue #1; spec
+ * The Rift Tablet's and Vault Terminal's channel list, design A "Compact list" (the owner, 2026-12-05; issue #1; spec
  * {@code docs/mockups/rift-remote-A.html}): a 314 x 231 dark window with a gold (tablet) or blue (terminal) frame; the
- * title and pair count, the charge or power bar with its numbers, the open cost on its own line under it; a search
+ * title and pair count, the charge or power bar with its numbers, the open cost (terminal: its status line, #119) on its own line under it; a search
  * field, a sort menu and a reverse button; All / Public / Team / Personal chips with counts; Pinned / Recent /
  * Channels / Lost sections; rows with a tier stripe, the pin star, the three key colours, name, tier and owner, a fill
  * bar with the slots under it, and the distance or dimension; a footer with the right-click hints. Hover a row for
@@ -94,6 +97,13 @@ public final class RiftListScreen implements GuiProvider {
 
     boolean terminal() {
         return state.has("x");
+    }
+
+    /** The terminal's status line: its power, and how far the player is from it (#119). */
+    StatusLine terminalStatus() {
+        var pl = Minecraft.getInstance().player;
+        double d = pl == null ? 0 : pl.distanceToSqr(l(state, "x") + 0.5, l(state, "y") + 0.5, l(state, "z") + 0.5);
+        return TerminalStatus.of(l(state, "op"), l(state, "use"), d);
     }
 
     /** Same source as this message (the same tablet, or the same terminal)? */
@@ -330,11 +340,15 @@ public final class RiftListScreen implements GuiProvider {
             // line 1: title and the pair count (or "Opens are free")
             Component title = terminal() ? Component.translatable("block.draconicascension.rift_terminal")
                     : Component.translatable("item.draconicascension." + VaultLogic.TIER_NAMES[(int) l(state, "tier")] + "_rift_tablet");
-            String right = terminal() ? tr("free").getString() : tr("paired", l(state, "paired"), l(state, "max")).getString();
+            // the terminal says what it lists (#119): its own dimension, plus lost channels
+            String right = terminal() ? tr("this_dim").getString() : tr("paired", l(state, "paired"), l(state, "max")).getString();
             int rw = smallWidth(font, right);
             small(r, right, cx + CW - rw, y + TITLE_Y + 2, DIM);
             r.drawString(VaultPanel.fit(font, title.getString(), CW - rw - 8), cx, y + TITLE_Y, TXT, false);
-            hit(cx, y + TITLE_Y - 1, CW, 10, () -> List.of(title, Component.literal(right).withStyle(ChatFormatting.GRAY)), null);
+            hit(cx, y + TITLE_Y - 1, CW, 10, () -> terminal()
+                    ? List.of(title, tr("this_dim.info").withStyle(ChatFormatting.GRAY), tr("free").withStyle(ChatFormatting.GRAY),
+                            tr("this_dim.tablet").withStyle(ChatFormatting.GRAY))
+                    : List.of(title, Component.literal(right).withStyle(ChatFormatting.GRAY)), null);
 
             // line 2: the charge or power bar, its numbers to the right; line 3, on its own: the open cost or the drain
             long op = l(state, "op"), cap = Math.max(1, l(state, "cap"));
@@ -345,11 +359,17 @@ public final class RiftListScreen implements GuiProvider {
             r.rect(cx, y + BAR_Y, bw * f, BAR_H, OP);
             r.rect(cx, y + BAR_Y, bw * f, 1, 0x60FFFFFF);
             small(r, nums, cx + CW - nw, y + BAR_Y - 1, TXT);
-            String line2 = terminal() ? tr("drain", NumberFormat.full(l(state, "use"))).getString()
+            // the terminal's line 3 is its status line (#119, #101): the power draw, no power, or the 8-block limit
+            StatusLine status = terminal() ? terminalStatus() : null;
+            String line2 = status != null ? Component.translatable(status.key(), status.argArray()).getString()
                     : tr("open_cost", NumberFormat.shortNum(l(state, "cost")), l(state, "costx")).getString();
-            small(r, fitSmall(font, line2, CW), cx, y + LINE2_Y, DIM);
-            Component full = tr(terminal() ? "power" : "charge", NumberFormat.full(op), NumberFormat.full(cap));
-            hit(cx, y + BAR_Y - 2, CW, LINE2_Y - BAR_Y + 9, () -> List.of(full, Component.literal(line2).withStyle(ChatFormatting.GRAY)), null);
+            small(r, fitSmall(font, line2, CW), cx, y + LINE2_Y, status != null ? 0xFF000000 | status.state().colour(true) : DIM);
+            hit(cx, y + BAR_Y - 2, CW, LINE2_Y - BAR_Y + 9, () -> {
+                if (status == null) return List.of(tr("charge", NumberFormat.full(op), NumberFormat.full(cap)),
+                        Component.literal(line2).withStyle(ChatFormatting.GRAY));
+                return List.of(JadeLines.stored(op, cap), tr("power", NumberFormat.full(op), NumberFormat.full(cap)).withStyle(ChatFormatting.GRAY),
+                        Component.translatable(status.state().key()).append(": ").append(line2).withColor(status.state().colour(true)));
+            }, null);
 
             // tools: search, sort menu, reverse
             RiftListLayout.Rect sr = search(), so = RiftListLayout.sort(), di = dir();

@@ -29,7 +29,7 @@ import java.util.UUID;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Client half of the Rift Tablet and Rift Terminal (job 19, part 2): the hotkey (Alt+V; press opens the list of the
+ * Client half of the Rift Tablet and Vault Terminal (job 19, part 2): the hotkey (Alt+V; press opens the list of the
  * tablet held or worn, press again closes the list or the remote vault screen) and the list packets.
  */
 public final class RiftRemoteClient {

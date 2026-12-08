@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Job 19 part 2: the Rift Tablet's and Rift Terminal's rules (the owner, 2026-12-05). */
+/** Job 19 part 2: the Rift Tablet's and Vault Terminal's rules (the owner, 2026-12-05). */
 class RiftTabletLogicTest {
     private static final RiftTabletLogic.Tuning T = RiftTabletLogic.Tuning.DEFAULT;
 

@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Rift Terminal (job 19, part 2): a wall panel that lists its user's and their team's vault channels and opens one
+ * The Vault Terminal (job 19, part 2): a wall panel that lists its user's and their team's vault channels and opens one
  * (a remote screen, rule A). Holds no items. Runs on cable power (OP or FE): {@code terminalUse} OP a tick for each
  * screen it has open; no per-open cost. Opens channels with a vault in its own dimension (or none at all: recovery).
  */
@@ -51,7 +51,7 @@ public class RiftTerminalTile extends TileBCore implements IInteractTile {
 
     /** May a screen it opened stay open: the terminal is there and powered, the player within 8 blocks. */
     boolean keeps(Player p) {
-        return !isRemoved() && energy.getOPStored() > 0 && p.distanceToSqr(worldPosition.getCenter()) <= 64;
+        return !isRemoved() && energy.getOPStored() > 0 && p.distanceToSqr(worldPosition.getCenter()) <= TerminalStatus.REACH_SQ;
     }
 
     @Override

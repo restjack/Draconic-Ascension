@@ -16,7 +16,7 @@ public final class CropConfig {
 
     static {
         CropLogic.Tuning d = CropLogic.Tuning.DEFAULT;
-        B.comment("Chaos crop (Mystical Agriculture): grows Chaos Essence on a Chaos Crux or in an AgriTech planter with a Chaos Feeder.",
+        B.comment("Chaos crop (Mystical Agriculture): grows Chaos Essence on a Chaos Crux or in an AgriTech planter with a Chaos Planter Feeder.",
                 "729 Chaos Essence = 1 Chaos Shard. All times are real time while the chunk is loaded.").push("chaosCrop");
         ENABLED = B.comment("Master switch: when false the crop is turned off (its recipes too, after a reload) and nothing grows.")
                 .define("enabled", true);
@@ -25,7 +25,7 @@ public final class CropConfig {
         OP_PER_TICK = B.comment("OP per tick each plant draws while it grows (crux or feeder). No power = no growth.")
                 .defineInRange("opPerTick", d.opPerTick(), 0L, 100_000_000L);
         CRUX_BUFFER = B.comment("Chaos Crux energy buffer, OP.").defineInRange("cruxBufferOP", d.cruxBuffer(), 1L, Long.MAX_VALUE / 4);
-        FEEDER_BUFFER = B.comment("Chaos Feeder energy buffer, OP.").defineInRange("feederBufferOP", d.feederBuffer(), 1L, Long.MAX_VALUE / 4);
+        FEEDER_BUFFER = B.comment("Chaos Planter Feeder energy buffer, OP.").defineInRange("feederBufferOP", d.feederBuffer(), 1L, Long.MAX_VALUE / 4);
         ESSENCE = B.comment("Chaos Essence per harvest. A shard takes 729 / this many harvests, so the harvest interval follows.")
                 .defineInRange("essencePerHarvest", d.essencePerHarvest(), 1, CropLogic.ESSENCE_PER_SHARD);
         B.pop();
