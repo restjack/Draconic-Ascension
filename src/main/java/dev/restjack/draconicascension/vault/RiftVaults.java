@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
 import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
@@ -84,14 +85,13 @@ public final class RiftVaults {
     public static final List<DeferredHolder<Item, VaultKitItem>> KITS = new ArrayList<>();
 
     static {
-        float[][] strength = {{10F, 1200F}, {15F, 1200F}, {20F, 1200F}, {30F, 3600F}};
         Rarity[] rarity = {Rarity.UNCOMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
         for (int tier = 0; tier < VaultLogic.TIERS; tier++) {
             int t = tier;
             String name = VaultLogic.TIER_NAMES[t] + "_rift_vault";
             var block = BLOCK_REG.register(name, id -> new VaultBlock(BlockBehaviour.Properties.of()
                     .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL)
-                    .strength(strength[t][0], strength[t][1]).noOcclusion().requiresCorrectToolForDrops(), t));
+                    .strength(BreakTimes.Table.MACHINE.hardness(t), BreakTimes.Table.MACHINE.resistance(t)).noOcclusion().requiresCorrectToolForDrops(), t));
             BLOCKS.add(block);
             ITEMS.add(ITEM_REG.register(name, id -> new VaultItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));
@@ -135,7 +135,7 @@ public final class RiftVaults {
     /** Part 2: the Rift Terminal, a wall panel. */
     public static final DeferredHolder<Block, RiftTerminalBlock> TERMINAL = BLOCK_REG.register("rift_terminal", id -> new RiftTerminalBlock(
             BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL)
-                    .strength(5F, 1200F).noOcclusion().requiresCorrectToolForDrops()));
+                    .strength(BreakTimes.untieredHardness(), BreakTimes.untieredResistance()).noOcclusion().requiresCorrectToolForDrops()));
     public static final DeferredHolder<Item, ItemBlockBCore> TERMINAL_ITEM = ITEM_REG.register("rift_terminal",
             id -> new ItemBlockBCore(TERMINAL.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(Rarity.UNCOMMON)));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RiftTerminalTile>> TERMINAL_TILE = TILES.register("rift_terminal",

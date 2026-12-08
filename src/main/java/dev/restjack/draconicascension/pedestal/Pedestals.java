@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.pedestal;
 
+import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
@@ -60,13 +61,12 @@ public final class Pedestals {
     public static final List<DeferredHolder<Item, PedestalItem>> ITEM_LIST = new ArrayList<>();
 
     static {
-        float[][] strength = {{8F, 32F}, {12F, 64F}, {20F, 128F}, {30F, 1200F}};
         Rarity[] rarity = {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
         for (int tier = 0; tier < 4; tier++) {
             int t = tier;
             String name = PedestalLogic.TIER_NAMES[t] + "_dislocator_pedestal";
             var block = BLOCKS.register(name, id -> new PedestalBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                    .mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL).strength(strength[t][0], strength[t][1]).noOcclusion()
+                    .mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(t), BreakTimes.Table.MACHINE.resistance(t)).noOcclusion()
                     .requiresCorrectToolForDrops().lightLevel(s -> 7), t));
             BLOCK_LIST.add(block);
             ITEM_LIST.add(ITEMS.register(name, id -> new PedestalItem(block.get(),

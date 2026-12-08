@@ -17,6 +17,50 @@
       "required": false
     },
     {
+      "id": "draconicascension:drake_rift_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_rift_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_rift_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_rift_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_rift_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_rift_void_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_solar_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_solar_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_solar_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_solar_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:rift_meter",
+      "required": false
+    },
+    {
       "id": "draconicascension:crystal_catalyst",
       "required": false
     },

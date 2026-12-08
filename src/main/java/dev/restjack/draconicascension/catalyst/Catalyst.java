@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst;
 
+import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -36,7 +37,7 @@ public final class Catalyst {
 
     public static final DeferredHolder<Block, CatalystBlock> BLOCK = BLOCKS.register(NAME, id -> new CatalystBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_GREEN)
-            .strength(5F, 16F).noOcclusion().lightLevel(s -> 7)));
+            .strength(BreakTimes.untieredHardness(), BreakTimes.untieredResistance()).noOcclusion().lightLevel(s -> 7)));
     public static final DeferredHolder<Item, ItemBlockBCore> ITEM = ITEMS.register(NAME, id -> new ItemBlockBCore(BLOCK.get(),
             new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CatalystTile>> TILE = TILES.register(NAME,

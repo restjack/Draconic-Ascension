@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.solar;
 
+import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import net.minecraft.core.registries.Registries;
@@ -40,13 +41,12 @@ public final class SolarCrystals {
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
 
     static {
-        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}}; // same as DE's crystals and our other crystals
         for (int tier = 0; tier < 4; tier++) {
             int t = tier;
             String name = SolarLogic.TIER_NAMES[tier] + "_solar_crystal";
             var block = BLOCKS.register(name, id -> new SolarCrystalBlock(BlockBehaviour.Properties.of()
                     .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_ORANGE)
-                    .strength(strength[t][0], strength[t][1]).noOcclusion().lightLevel(s -> 9), TechLevel.byIndex(t)));
+                    .strength(BreakTimes.Table.CRYSTAL.hardness(t), BreakTimes.Table.CRYSTAL.resistance(t)).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 9), TechLevel.byIndex(t)));
             BLOCK_LIST.add(block);
             ITEM_LIST.add(ITEMS.register(name, id -> new ItemBlockBCore(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())));

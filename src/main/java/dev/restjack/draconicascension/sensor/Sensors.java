@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.sensor;
 
+import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
 import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
@@ -51,12 +52,11 @@ public final class Sensors {
     public static final List<DeferredHolder<Item, SensorItem>> ITEM_LIST = new ArrayList<>();
 
     static {
-        float[][] strength = {{3F, 8F}, {5F, 16F}, {8F, 32F}, {12F, 64F}};
         for (int tier = 0; tier < 4; tier++) {
             int t = tier;
             String name = SensorLogic.TIER_NAMES[t] + "_sensor";
             var block = BLOCKS.register(name, id -> new SensorBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                    .mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL).strength(strength[t][0], strength[t][1]).requiresCorrectToolForDrops()
+                    .mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(t), BreakTimes.Table.MACHINE.resistance(t)).requiresCorrectToolForDrops()
                     .noOcclusion().lightLevel(s -> s.getValue(SensorBlock.ACTIVE) ? 7 : 0), t));
             BLOCK_LIST.add(block);
             ITEM_LIST.add(ITEMS.register(name, id -> new SensorItem(block.get(),
