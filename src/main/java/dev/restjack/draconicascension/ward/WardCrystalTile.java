@@ -758,7 +758,8 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         return canEdit(p);
     }
 
-    /** The refusal line: the owner's team when sharing lets the team edit, else the owner alone (issue #14). */
+    /** The refusal line: the owner's team when sharing lets the team edit, else the owner alone (issue #14; #161 also on a break). */
+    @Override
     public Component refusal() {
         return share == WardLogic.SHARE_TEAM_EDIT && !ownerLock ? TeamAccess.blocked(ownerName) : TeamAccess.blockedPersonal(ownerName);
     }

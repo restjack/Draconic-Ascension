@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.team;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,5 +24,10 @@ public interface Owned {
     /** May this player change the block's settings? Default: {@link TeamAccess#mayEdit(UUID, ServerPlayer)}. */
     default boolean allowsEdit(ServerPlayer p) {
         return TeamAccess.mayEdit(accessOwner(), p);
+    }
+
+    /** The line shown to a player this block refuses (#161: also on a refused break). A block with its own lock overrides it. */
+    default Component refusal() {
+        return TeamAccess.blocked(accessOwnerName());
     }
 }

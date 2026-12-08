@@ -88,7 +88,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
 
     private void show(Supplier<Component> c) {
         flash = c;
-        flashUntil = System.currentTimeMillis() + 2500;
+        flashUntil = System.currentTimeMillis() + dev.restjack.draconicascension.ui.StatusBox.FLASH_MS; // #161: the shared timer
     }
 
     private static String key(String k) {

@@ -68,6 +68,8 @@ public final class TeamGameTests {
         list.add(new DAGameTests.Test("team_access_trophy_explosion", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> trophyExplosion(h, c))));
         list.add(new DAGameTests.Test("team_access_core_monitor_relink", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> monitorRelink(h, c))));
         list.add(new DAGameTests.Test("team_access_who", DAGameTests.AIR_5x4x5, 40, h -> withCast(h, c -> who(h, c))));
+        list.add(new DAGameTests.Test("team_access_ward_lock_break", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> wardLockBreak(h, c))));
+        list.add(new DAGameTests.Test("team_access_scythe_ally", DAGameTests.AIR_5x4x5, 40, h -> withCast(h, c -> scytheAlly(h, c))));
         list.add(new DAGameTests.Test("team_access_unowned_is_claimed", DAGameTests.AIR_5x4x5, 40, h -> withCast(h, c -> unownedClaimed(h, c))));
         return list;
     }
@@ -157,6 +159,38 @@ public final class TeamGameTests {
         h.assertFalse(TeamProtection.mayBreak(true, be, c.stranger()), id + ": switch on, a stranger may not break it");
         h.assertTrue(TeamProtection.mayBreak(true, be, c.mate()), id + ": switch on, the team may break it");
         h.assertTrue(TeamProtection.mayBreak(true, be, c.op()), id + ": switch on, an operator may break it");
+    }
+
+    /**
+     * #161: with the break switch on, breaking follows the Ward Crystal's own lock: Owner lock on, or Sharing on
+     * Personal, stops the teammate too; the owner and an op still may.
+     */
+    static void wardLockBreak(GameTestHelper h, Cast c) {
+        dev.restjack.draconicascension.ward.WardCrystalTile w = (dev.restjack.draconicascension.ward.WardCrystalTile) placeOwned(h, c, "drake_ward_crystal");
+        h.assertTrue(TeamProtection.mayBreak(true, w, c.mate()), "ward, team sharing: the team may break it");
+        net.minecraft.nbt.CompoundTag lock = new net.minecraft.nbt.CompoundTag();
+        lock.putBoolean("lock", true);
+        w.applySettings(lock, false, true);
+        h.assertFalse(TeamProtection.mayBreak(true, w, c.mate()), "ward, owner lock: the team may not break it");
+        h.assertTrue(TeamProtection.mayBreak(false, w, c.mate()), "ward, owner lock, switch off: anyone may");
+        h.assertTrue(TeamProtection.mayBreak(true, w, c.owner()), "ward, owner lock: the owner may");
+        h.assertTrue(TeamProtection.mayBreak(true, w, c.op()), "ward, owner lock: an op may");
+        h.assertFalse(TeamProtection.mayBreak(true, w, c.stranger()), "ward, owner lock: a stranger may not");
+        net.minecraft.nbt.CompoundTag personal = new net.minecraft.nbt.CompoundTag();
+        personal.putBoolean("lock", false);
+        personal.putInt("share", dev.restjack.draconicascension.ward.WardLogic.SHARE_PRIVATE);
+        w.applySettings(personal, false, true);
+        h.assertFalse(TeamProtection.mayBreak(true, w, c.mate()), "ward, Personal: the team may not break it");
+        h.assertTrue(TeamProtection.mayBreak(true, w, c.owner()), "ward, Personal: the owner may");
+        h.assertValueEqual(w.refusal().getString(), TeamAccess.blockedPersonal(w.accessOwnerName()).getString(), "ward, Personal: the break line names the owner");
+    }
+
+    /** #161: the Scythe spares the swinger's team from the shared check (here the /rift party), not only scoreboard teams. */
+    static void scytheAlly(GameTestHelper h, Cast c) {
+        h.assertTrue(dev.restjack.draconicascension.scythe.ScytheItem.ally(c.owner(), c.mate()), "scythe: the party mate is spared");
+        h.assertTrue(dev.restjack.draconicascension.scythe.ScytheItem.ally(c.mate(), c.owner()), "scythe: both ways");
+        h.assertFalse(dev.restjack.draconicascension.scythe.ScytheItem.ally(c.owner(), c.stranger()), "scythe: a stranger is not");
+        h.assertFalse(dev.restjack.draconicascension.scythe.ScytheItem.ally(c.owner(), c.op()), "scythe: an op is not on the team");
     }
 
     /** A Portal Pedestal starts on Team use: owner and team walk through, a stranger does not. */

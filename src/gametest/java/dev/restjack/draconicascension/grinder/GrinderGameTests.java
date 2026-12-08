@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.grinder;
 
 import dev.restjack.draconicascension.DAGameTests;
+import dev.restjack.draconicascension.ui.BoxPicker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.core.Direction;
@@ -70,8 +71,9 @@ public final class GrinderGameTests {
     private static void check(GameTestHelper helper, MobGrinderTile t, int size) {
         BlockPos p = t.getBlockPos();
         Direction f = t.facing();
-        int[] z = GrinderLogic.zone(p.getX(), p.getY(), p.getZ(), f.getStepX(), f.getStepZ(), size);
-        AABB want = new AABB(z[0], z[1], z[2], z[3] + 1, z[4] + 1, z[5] + 1);
+        // #161: the box an old size gives (GrinderLogicTest shows it is DE's old cube), placed at the grinder
+        int[] z = GrinderLogic.newBox(size, BoxPicker.Face.of(f.getStepX(), f.getStepY(), f.getStepZ()));
+        AABB want = new AABB(p.getX() + z[0], p.getY() + z[1], p.getZ() + z[2], p.getX() + z[3] + 1, p.getY() + z[4] + 1, p.getZ() + z[5] + 1);
         helper.assertTrue(Arrays.equals(t.radius(), GrinderLogic.radiusFromSize(size)) && Arrays.equals(t.offset(), new int[3]),
                 "box of size " + size + ": " + Arrays.toString(t.radius()) + " " + Arrays.toString(t.offset()));
         helper.assertTrue(t.zone().equals(want), "zone " + t.zone() + " is the old " + want);

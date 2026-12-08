@@ -108,6 +108,8 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     /** The box the screen last asked for, until the server's copy catches up (1 s). */
     private int[] pendingRad, pendingOff;
     private long pendingUntil;
+    /** How long the screen shows the box it asked for (not a message timer; #161 named it). */
+    private static final long PENDING_MS = 1000;
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
@@ -135,7 +137,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
 
     private void show(Supplier<Component> c) {
         flash = c;
-        flashUntil = System.currentTimeMillis() + 2500;
+        flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS; // #161: the shared timer
     }
 
     private static Component on(boolean v) {
@@ -340,7 +342,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         public void store(int[] radius, int[] offset) {
             pendingRad = radius.clone();
             pendingOff = offset.clone();
-            pendingUntil = System.currentTimeMillis() + 1000;
+            pendingUntil = System.currentTimeMillis() + PENDING_MS;
         }
 
         @Override
