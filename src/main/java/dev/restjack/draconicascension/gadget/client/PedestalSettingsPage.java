@@ -17,9 +17,11 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Settings page: two columns of 22 px rows. One portal, Hold open, Who can use, Listed, Pets and leashed mobs; Redstone
- * out and Computer are info buttons (what the pedestal does, no setting); "Show pictures" (job 08, this player's own
- * choice, kept on their computer). The pedestal's name at the bottom (Enter saves).
+ * Settings page in three groups (#124), two columns each. <b>Settings</b>: One portal, Hold open, Pets and leashed mobs,
+ * "Show pictures" (job 08, this player's own choice, kept on their computer) and the pedestal's name (Enter saves).
+ * <b>Permissions</b>: Who can use it, Listed for my team, the owner line. <b>Redstone and computers</b>: info buttons
+ * (what the pedestal does, no setting). The Settings and Permissions groups are the split #86 moves behind the side
+ * buttons.
  */
 final class PedestalSettingsPage {
     private static final int COL_B = 156, CELL_W = 150;
@@ -33,31 +35,43 @@ final class PedestalSettingsPage {
     }
 
     void build(GuiElement<?> page) {
-        cell(page, 0, 2, v.toggle(page, () -> "push", () -> edit("one"), () -> v.b("one"), v.toggleTip("one", () -> v.b("one"))),
+        // #124: three groups with a heading each. Settings and Permissions are the split #86 will move behind the side
+        // buttons; until then they stay on this page.
+        heading(page, 0, "group.settings");
+        cell(page, 0, 11, v.toggle(page, () -> "push", () -> edit("one"), () -> v.b("one"), v.toggleTip("one", () -> v.b("one"))),
                 () -> state("toggle.one", v.b("one")), v.toggleTip("one", () -> v.b("one")));
-        cell(page, COL_B, 2, v.toggle(page, () -> "power", () -> edit("hold"), () -> v.b("hold"), this::holdTip),
+        cell(page, COL_B, 11, v.toggle(page, () -> "power", () -> edit("hold"), () -> v.b("hold"), this::holdTip),
                 () -> state("toggle.hold", v.b("hold")), this::holdTip);
-        cell(page, 0, 24, v.cycleButton(page, () -> "claims", () -> access(1), () -> access(-1), this::accessTip),
-                () -> v.tr("toggle.access").append(": ").append(v.tr("access." + accessKey()).withStyle(ChatFormatting.GOLD)), this::accessTip);
-        cell(page, COL_B, 24, v.toggle(page, () -> "area", () -> edit("listed"), () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))),
-                () -> state("toggle.listed", v.b("listed")), v.toggleTip("listed", () -> v.b("listed")));
-        cell(page, 0, 46, v.toggle(page, () -> "pets", () -> edit("pets"), () -> v.b("pets"), this::petsTip),
+        cell(page, 0, 30, v.toggle(page, () -> "pets", () -> edit("pets"), () -> v.b("pets"), this::petsTip),
                 () -> state("toggle.pets", v.b("pets")), this::petsTip);
-        cell(page, COL_B, 46, v.toggle(page, () -> "capture", this::pictures, this::picturesOn, v.toggleTip("pictures", this::picturesOn)),
+        cell(page, COL_B, 30, v.toggle(page, () -> "capture", this::pictures, this::picturesOn, v.toggleTip("pictures", this::picturesOn)),
                 () -> state("toggle.pictures", picturesOn()), v.toggleTip("pictures", this::picturesOn));
-        cell(page, 0, 68, v.iconButton(page, "redstone", () -> v.say("redstone_click"), v.tip("redstone")),
-                () -> v.tr("redstone"), v.tip("redstone"));
-        cell(page, COL_B, 68, v.iconButton(page, "computer", () -> v.say("computer_click"), v.tip("computer")),
-                () -> v.tr("computer"), v.tip("computer"));
-
-        GadgetView.place(v.label(page, () -> v.tr("pname"), Align.LEFT).setTooltip(v.tip("pname")), page, 0, 99, 80, 9);
-        nameField = v.field(page, 84, 96, 222, PedestalTile.NAME_MAX, () -> nameEdit, t -> {
+        GadgetView.place(v.label(page, () -> v.tr("pname"), Align.LEFT).setTooltip(v.tip("pname")), page, 0, 53, 80, 9);
+        nameField = v.field(page, 84, 50, 222, PedestalTile.NAME_MAX, () -> nameEdit, t -> {
             nameEdit = t;
             nameTouched = true;
         }, "pname.hint", v.tip("pname"));
         nameField.setEnterPressed(this::saveName);
-        GadgetView.place(v.label(page, this::ownerLine, Align.LEFT).setTooltip(this::ownerTip), page, 0, 118, 306, 9);
-        GadgetView.place(v.label(page, () -> v.tr("settings.hint").withStyle(ChatFormatting.GRAY), Align.LEFT).setTooltip(this::ownerTip), page, 0, 130, 306, 9);
+
+        heading(page, 70, "group.permissions");
+        cell(page, 0, 81, v.cycleButton(page, () -> "claims", () -> access(1), () -> access(-1), this::accessTip),
+                () -> v.tr("toggle.access").append(": ").append(v.tr("access." + accessKey()).withStyle(ChatFormatting.GOLD)), this::accessTip);
+        cell(page, COL_B, 81, v.toggle(page, () -> "area", () -> edit("listed"), () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))),
+                () -> state("toggle.listed", v.b("listed")), v.toggleTip("listed", () -> v.b("listed")));
+        GadgetView.place(v.label(page, this::ownerLine, Align.LEFT).setTooltip(this::ownerTip), page, 0, 101, 306, 9);
+
+        heading(page, 116, "group.info");
+        cell(page, 0, 127, v.iconButton(page, "redstone", () -> v.say("redstone_click"), v.tip("redstone")),
+                () -> v.tr("redstone"), v.tip("redstone"));
+        cell(page, COL_B, 127, v.iconButton(page, "computer", () -> v.say("computer_click"), v.tip("computer")),
+                () -> v.tr("computer"), v.tip("computer"));
+        GadgetView.place(v.label(page, () -> v.tr("settings.hint").withStyle(ChatFormatting.GRAY), Align.LEFT).setTooltip(this::ownerTip), page, 0, 149, 306, 9);
+    }
+
+    /** A group's heading (#124): its name in gold over a thin line, with what the group holds in the tooltip. */
+    private void heading(GuiElement<?> page, int y, String key) {
+        GadgetView.place(v.label(page, () -> v.tr(key).withStyle(ChatFormatting.GOLD), Align.LEFT).setTooltip(v.tip(key)), page, 0, y, 306, 9);
+        GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle(page).fill(0x40FFFFFF), page, 0, y + 9, 306, 1);
     }
 
     /** One cell: a 16 px button and its label (both with the same tooltip). */

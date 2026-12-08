@@ -281,7 +281,7 @@ Stop using "Private".
 
 | Label | When |
 |---|---|
-| **Battery** | the slot's item is drained as a power source (Portal Pedestal, #124) |
+| **Battery** | the slot's item is drained as a power source (Portal Pedestal's Power page, done in #124) |
 | **Upgrade** | the slot's item multiplies something (Solar Crystal #112, Fusion Conductor #114) |
 
 Shared label and icon; the tooltip says the effect on this block ("Upgrade: bigger buffer"). Code: `ui.SlotRole` (lang keys
@@ -423,7 +423,7 @@ did not change). Code: `SavedSettings` in the `ui` package (the line, and the pa
 | Compact Energy Core | yes | with OP |
 | Sensor | yes | |
 | Ward Crystal | yes | the chunk pattern moves with the crystal |
-| Portal (Dislocator) Pedestal | yes | its points and OP |
+| Portal Pedestal | yes | its points and OP |
 | Rift Vault | yes | its channel (colours) |
 | Celestial Manipulator, Compact Generator, Mob Grinder | yes | with OP (and XP); the generator also its tank and Out sides (#117) |
 | Field Crystal | yes, since #106 | box, list mode, default cap, redstone, area / arcs, air and food; picked machines and the buffer stay behind |
@@ -454,14 +454,14 @@ Jade says what the block's screen says, in a short line (about 45 characters, `J
 
 | Today | New name | Issue | State |
 |---|---|---|---|
-| Drake / Wyvern / Draconic / Chaotic Advanced Dislocator Pedestal | Drake / ... **Portal Pedestal** | #124 | decided |
+| Drake / Wyvern / Draconic / Chaotic Advanced Dislocator Pedestal | Drake / ... **Portal Pedestal** | #124 | done (#124) |
 | Rift Terminal | **Vault Terminal** | #119 | decided |
 | Rift Tablet | **Vault Tablet** | #130 | decided |
 | Crystal Catalyst | **Crystal Network Monitor** | #113 | decided ("for now") |
 | Draconic Sensor (family name) | **Sensor** (family); tiers stay Drake / Wyvern / Draconic / Chaotic Sensor | #118 | done (#118) |
 | Chaos Feeder | **Chaos Planter Feeder** | #119 | decided |
 | Creative Rift Void Crystal | **Creative Rift Crystal** in Void mode (merge) | #128 | decided |
-| Dislocator Tablet / Draconic Tablet (two names today) | **Portal Tablet** | #124 | decided |
+| Dislocator Tablet / Draconic Tablet (two names before) | **Portal Tablet** | #124 | done (#124) |
 | Rift Meter | merges into the Core Monitor (one Monitor block) | #107 | decided |
 
 Pairs: **Vault Terminal + Vault Tablet** open vaults; **Portal Pedestal + Portal Tablet** open portals.
@@ -484,7 +484,7 @@ nights", "Night output", "Still to come tonight", "Noon output (Drake)" (#112); 
 | Private | Personal | 0 (only in key names) |
 | OP/s, RF, FE | OP/t, OP | 1, 1, 2 |
 | Capacitor (as a slot label) | Battery / Upgrade | 10 uses of "Capacitor": check which are labels |
-| Crystal Catalyst, Rift Terminal, Rift Tablet, Advanced Dislocator Pedestal, Chaos Feeder, Draconic Sensor (family) | the new names above | 6, 1, 18, 8, 6, 7 |
+| Crystal Catalyst, Rift Terminal, Rift Tablet, Advanced Dislocator Pedestal, Chaos Feeder, Draconic Sensor (family) | the new names above | 6, 1, 18, 0 (#124, checked by `PedestalFilesTest`), 6, 7 |
 
 A lang check test that fails on these words is optional in #143 and left out: it only makes sense once the renames land
 (Phase 4). The table above is its list.

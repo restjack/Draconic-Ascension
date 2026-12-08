@@ -21,7 +21,7 @@ import java.util.UUID;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Every Draconic Tablet's points and settings (job 07), saved with the world (overworld data), keyed by the UUID the
+ * Every Portal Tablet's points and settings (job 07), saved with the world (overworld data), keyed by the UUID the
  * tablet item carries ({@code tablet_id}). Works like {@link PedestalData}: the item is only the key, so a fusion
  * upgrade (which keeps the UUID) keeps everything. Version field for future changes.
  */

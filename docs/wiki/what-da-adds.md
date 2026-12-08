@@ -100,8 +100,8 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 | Draconic Scythe | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
 | Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (on) |
 | Soulbound Module | Wyvern | The piece stays with you when you die | `soulbound` (on) |
-| Advanced Dislocator Pedestal | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |
-| Draconic Tablet | Drake to Chaotic | A handheld pedestal: a portal in front of you | `tablet` (on) |
+| Portal Pedestal | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |
+| Portal Tablet | Drake to Chaotic | A handheld pedestal: a portal in front of you | `tablet` (on) |
 
 ### Changes to Draconic
 

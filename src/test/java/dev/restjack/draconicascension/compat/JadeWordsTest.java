@@ -54,7 +54,9 @@ class JadeWordsTest {
             "Chaos Feeder", "block.draconicascension.chaos_feeder",
             "Rift Terminal", "block.draconicascension.rift_terminal",
             "Rift Tablet", "item.draconicascension.drake_rift_tablet",
-            "Advanced Dislocator Pedestal", "block.draconicascension.drake_dislocator_pedestal");
+            "Advanced Dislocator Pedestal", "block.draconicascension.drake_dislocator_pedestal",
+            "Dislocator Tablet", "item.draconicascension.drake_dislocator_tablet",
+            "Draconic Tablet", "screen.draconicascension.dislocator_tablet.title");
 
     private static JsonObject lang;
     /** Every DA source file with Jade lines, by path, comments taken out. */

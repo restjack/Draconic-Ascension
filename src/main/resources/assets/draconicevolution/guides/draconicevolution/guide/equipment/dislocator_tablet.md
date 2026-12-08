@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Draconic Tablet"
+  title: "Portal Tablet"
   parent: equipment/index.md
   icon: draconicascension:draconic_dislocator_tablet
   position: 8
@@ -11,9 +11,9 @@ item_ids:
   - draconicascension:chaotic_dislocator_tablet
 ---
 
-# Draconic Tablet
+# Portal Tablet
 
-A handheld [Advanced Dislocator Pedestal](dislocator_pedestal.md). It keeps a list of points and opens a walk-through portal **in front of you** to one of them. It comes in four tiers: Drake, Wyvern, Draconic and Chaotic Dislocator Tablet.
+A handheld [Portal Pedestal](dislocator_pedestal.md). It keeps a list of points and opens a walk-through portal **in front of you** to one of them. It comes in four tiers: Drake, Wyvern, Draconic and Chaotic Portal Tablet (it used to be called the Draconic Tablet or Dislocator Tablet; old tablets keep their points).
 
 | Tier | Active points | Portals at once | Other dimensions | Extras | Charge |
 |---|---|---|---|---|---|

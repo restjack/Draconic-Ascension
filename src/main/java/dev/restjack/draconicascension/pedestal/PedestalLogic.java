@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Advanced Dislocator Pedestal maths, with no Minecraft classes so the unit tests can run it: tiers, the portal spots
+ * Portal Pedestal maths, with no Minecraft classes so the unit tests can run it: tiers, the portal spots
  * around the pedestal, opening costs, access, the blocked rule, the landing search, redstone and comparator values.
  * <p>
  * Spots stand on a circle of {@code ringRadius} (3) around the pedestal (job 14, "Riftglass"): spot i at 360·i/n degrees,
@@ -264,12 +264,24 @@ public final class PedestalLogic {
     public static final int FILLING = 0, LOW = 1, NOT_LINKED = 2;
 
     /**
-     * Not linked: no crystal link, no Rift channel and no capacitor. Low: less stored than the base opening cost.
-     * Otherwise filling.
+     * Not linked: no crystal link, no Rift channel, nothing in the Battery slot and no cable feeding it ({@link #cableFed},
+     * #124). Low: less stored than the base opening cost. Otherwise filling.
      */
-    public static int powerState(boolean crystalLinked, boolean riftChannel, boolean capacitor, long stored, long openingCost) {
-        if (!crystalLinked && !riftChannel && !capacitor) return NOT_LINKED;
+    public static int powerState(boolean crystalLinked, boolean riftChannel, boolean battery, boolean cable, long stored, long openingCost) {
+        if (!crystalLinked && !riftChannel && !battery && !cable) return NOT_LINKED;
         return stored < openingCost ? LOW : FILLING;
+    }
+
+    /** How long a cable's last OP keeps the orb lit (5 s, the Power page's average). */
+    public static final long CABLE_TICKS = 100;
+
+    /**
+     * #124: do cables count as a power source for the orb? Yes when OP came in from outside (cables) within the last
+     * {@link #CABLE_TICKS}, or when it came at all since the pedestal loaded and the buffer is full now (a full buffer
+     * takes nothing, so the cable can't show itself). {@code ticksSinceCable}: -1 when no cable OP came yet.
+     */
+    public static boolean cableFed(long ticksSinceCable, boolean full) {
+        return ticksSinceCable >= 0 && (ticksSinceCable <= CABLE_TICKS || full);
     }
 
 

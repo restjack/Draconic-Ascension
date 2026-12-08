@@ -30,7 +30,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * The Draconic Tablet (job 07): a handheld Dislocator Pedestal in four tiers. Right-click opens its screen; worn in a
+ * The Portal Tablet (job 07): a handheld Portal Pedestal in four tiers. Right-click opens its screen; worn in a
  * Curios charm slot (or held) its hotkeys work without opening it. The item carries only its UUID (the points live in
  * {@link TabletData}) and its charge ({@code tablet_op}). Fusion-upgrading it to the next tier keeps both.
  */

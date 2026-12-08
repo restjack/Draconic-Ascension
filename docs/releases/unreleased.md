@@ -21,6 +21,12 @@ following TEMPLATE.md, and delete this file.
   tank first. A fuel bucket put in a fuel slot is poured into the tank. A new **Sides** button picks which sides push
   power (Out or Off); all six are Out to start, as before. The fusion upgrade keeps the Out sides with the mode,
   redstone setting, stored OP and tank.
+- **Portal Pedestal and Portal Tablet (#124, #84):** the Advanced Dislocator Pedestal is now called the **Portal
+  Pedestal** (Drake to Chaotic), and the tablet the **Portal Tablet** (it had two names, Draconic Tablet and Dislocator
+  Tablet). Placed pedestals, tablets and their points are unchanged. An empty pedestal now says "Right-click me with a
+  Dislocator to add its points" on its wheel and Portals page. Cables alone light the orb (it stayed grey before). The
+  capacitor slot is labelled **Battery**, the Settings page is grouped into Settings and Permissions, and the info
+  button has a quick start: power it, add points, open a portal.
 
 ## Removed / changed
 

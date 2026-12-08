@@ -26,7 +26,7 @@ public final class PedestalConfig {
 
     public enum Access { PRIVATE, TEAM, PUBLIC }
 
-    // [tablet] (job 07): the Draconic Tablet, per tier and shared
+    // [tablet] (job 07): the Portal Tablet, per tier and shared
     private static final ModConfigSpec.IntValue[] T_ACTIVE = new ModConfigSpec.IntValue[4], T_PORTALS = new ModConfigSpec.IntValue[4];
     private static final ModConfigSpec.LongValue[] T_CAPACITY = new ModConfigSpec.LongValue[4];
     private static final ModConfigSpec.BooleanValue[] T_CROSS = new ModConfigSpec.BooleanValue[4], T_RECALL = new ModConfigSpec.BooleanValue[4],
@@ -38,7 +38,7 @@ public final class PedestalConfig {
 
     static {
         PedestalLogic.Tuning d = PedestalLogic.Tuning.DEFAULT;
-        B.comment("Advanced Dislocator Pedestal: opens walk-through portals to saved points, on a circle around it.").push("pedestal");
+        B.comment("Portal Pedestal: opens walk-through portals to saved points, on a circle around it.").push("pedestal");
         ENABLED = B.comment("Master switch: when false, no pedestal opens portals.").define("enabled", true);
 
         B.comment("Spots and portals, per tier.").push("portals");
@@ -97,7 +97,7 @@ public final class PedestalConfig {
         B.pop();
 
         dev.restjack.draconicascension.tablet.TabletLogic.Tuning td = dev.restjack.draconicascension.tablet.TabletLogic.Tuning.DEFAULT;
-        B.comment("Draconic Tablet: a handheld pedestal. Opens a portal in front of you; costs as the pedestal's [costs].").push("tablet");
+        B.comment("Portal Tablet: a handheld pedestal. Opens a portal in front of you; costs as the pedestal's [costs].").push("tablet");
         T_ENABLED = B.comment("Master switch for tablet portals.").define("enabled", td.enabled());
         for (int t = 0; t < 4; t++) {
             B.push(TIER_NAMES[t]);

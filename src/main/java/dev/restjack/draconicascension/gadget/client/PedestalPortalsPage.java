@@ -25,7 +25,8 @@ import static dev.restjack.draconicascension.gadget.client.PedestalBase.js;
 /**
  * Portals page: the ring seen from above on the left (open portals glow; drop a dragged row on a segment to move that
  * point there), Back and Close all under it; on the right the tier's spots as rows (search, sort) with Open, Close and
- * Locate. Click a row to select it, double-click opens, right-click locates, drag onto the ring moves or swaps.
+ * Locate. Click a row to select it, double-click opens, right-click locates, drag onto the ring moves or swaps. With
+ * no point at all (#84) the list shows an Advanced Dislocator and "Right-click me with a Dislocator to add its points".
  */
 final class PedestalPortalsPage {
     private static final int LIST_X = 89, LIST_Y = 16, LIST_W = 217, ROW_Y = 12, ROW_H = 13, ROWS = 9;
@@ -152,6 +153,7 @@ final class PedestalPortalsPage {
             double mx = getModularGui().computeMouseX(), my = getModularGui().computeMouseY();
             if (my < yMin() + ROW_Y) return List.of(v.tr("cols"), v.tr("cols.info").withStyle(ChatFormatting.GRAY),
                     v.tr("cols.info2").withStyle(ChatFormatting.GRAY));
+            if (v.noPoints()) return List.of(v.tr("sum.no_points"), v.tr("portals.empty.info").withStyle(ChatFormatting.GRAY));
             int slot = rowAt(mx, my);
             if (slot < 0) return GadgetView.withHints(List.of(v.tr("rows"), v.tr("rows.info").withStyle(ChatFormatting.GRAY)), rowHints());
             List<Component> tip = v.pointTip(v.slotPoint(slot), v.tr("spot", slot + 1).getString());
@@ -255,6 +257,13 @@ final class PedestalPortalsPage {
             r.drawString(v.tr("col.used").getString(), x + 132, y + 2, dim, false);
             r.drawString(v.tr("col.state").getString(), x + 162, y + 2, dim, false);
             r.rect(x + 2, y + ROW_Y - 1, xSize() - 4, 1, 0x40FFFFFF);
+            if (v.noPoints() && query.isBlank()) { // #84: an empty pedestal shows the way instead of empty rows
+                r.renderItem(new net.minecraft.world.item.ItemStack(com.brandon3055.draconicevolution.init.DEContent.DISLOCATOR_ADVANCED.get()),
+                        x + 6, y + ROW_Y + 6);
+                r.drawWordWrap(v.tr("sum.no_points"), x + 28, y + ROW_Y + 6, (int) xSize() - 34, 0xFFFFD040);
+                r.drawWordWrap(v.tr("portals.empty.info"), x + 28, y + ROW_Y + 30, (int) xSize() - 34, dim);
+                return;
+            }
             List<Integer> rows = rows();
             if (rows.isEmpty()) {
                 r.drawString(v.tr(v.slotCount() == 0 ? "rows.loading" : "rows.none").getString(), x + 4, y + ROW_Y + 3, dim, false);

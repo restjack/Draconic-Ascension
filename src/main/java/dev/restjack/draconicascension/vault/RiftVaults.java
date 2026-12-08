@@ -65,7 +65,7 @@ public final class RiftVaults {
     /** The colour of a Rift Colour Key, 0-15 in dye order. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> COLOUR = DATA.register("rift_colour",
             () -> DataComponentType.<Integer>builder().persistent(Codec.intRange(0, 15)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
-    /** Part 2: a Rift Tablet's id; its pairs live in {@link RiftTabletData} under it. Not the Draconic Tablet's {@code tablet_id}. */
+    /** Part 2: a Rift Tablet's id; its pairs live in {@link RiftTabletData} under it. Not the Portal Tablet's {@code tablet_id}. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<java.util.UUID>> TABLET_ID = DATA.register("rift_tablet_id",
             () -> DataComponentType.<java.util.UUID>builder().persistent(net.minecraft.core.UUIDUtil.CODEC).networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC).build());
 
@@ -204,7 +204,7 @@ public final class RiftVaults {
         // run 2g: the Push / Pull card's power, from a cable (only while the channel has the card set to Cable)
         event.registerBlockEntity(com.brandon3055.brandonscore.capability.CapabilityOP.OP, TILE.get(), (t, side) -> t.energyPort());
         event.registerBlockEntity(Capabilities.Energy.BLOCK, TILE.get(), (t, side) -> t.energyPort());
-        // part 2: the terminal runs on cable power; the tablet charges like the Draconic Tablet (receive only) and fits a charm slot
+        // part 2: the terminal runs on cable power; the tablet charges like the Portal Tablet (receive only) and fits a charm slot
         event.registerBlockEntity(com.brandon3055.brandonscore.capability.CapabilityOP.OP, TERMINAL_TILE.get(), (t, side) -> t.energy);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, TERMINAL_TILE.get(), (t, side) -> t.energy);
         for (DeferredHolder<Item, RiftTabletItem> holder : TABLETS) {

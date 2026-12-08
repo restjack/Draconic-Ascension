@@ -35,7 +35,8 @@ import java.util.List;
  * ring with rune dashes and one threshold strip per spot, turned with that spot's pane.
  * <p>
  * Power states ({@link PedestalLogic#powerState}): filling (tier colour, pulsing), low (flickers towards red, beams
- * drop out, the gauge blinks red, the ring dims) and not linked (grey and dim, no beams).
+ * drop out, the gauge blinks red, the ring dims) and not linked (grey and dim, no beams: no cable, crystal link, Rift
+ * channel or Battery feeds it; cables count since #124).
  */
 public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, PedestalRenderer.State> {
     static final float PX = 1F / 16F;

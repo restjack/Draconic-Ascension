@@ -66,9 +66,9 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.weave.Weave.register(modBus, container); // Crystal Weave part 1 (#80)
         dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
         dev.restjack.draconicascension.grinder.MobGrinders.register(modBus, container); // Mob Grinder tiers (job 12)
-        dev.restjack.draconicascension.pedestal.Pedestals.register(modBus, container); // Advanced Dislocator Pedestal
+        dev.restjack.draconicascension.pedestal.Pedestals.register(modBus, container); // Portal Pedestal
         dev.restjack.draconicascension.vault.RiftVaults.register(modBus, container); // Rift Vault (job 19)
-        dev.restjack.draconicascension.tablet.Tablets.register(modBus); // Draconic Tablet (job 07)
+        dev.restjack.draconicascension.tablet.Tablets.register(modBus); // Portal Tablet (job 07)
         dev.restjack.draconicascension.deco.Deco.register(modBus); // decorative blocks (issue #67)
         TuningSync.register(modBus); // the server's pedestal, tablet and chaos crop numbers for tooltips (job 17)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {

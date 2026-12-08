@@ -18,7 +18,7 @@ class TeamAccessTest {
 
     @Test
     void scopesKeepTheSavedOrder() {
-        // the Rift Charger, Dislocator Pedestal and Rift channels saved 0 / 1 / 2 before; the order must not move
+        // the Rift Charger, Portal Pedestal and Rift channels saved 0 / 1 / 2 before; the order must not move
         assertEquals(Scope.PERSONAL, Scope.of(0));
         assertEquals(Scope.TEAM, Scope.of(1));
         assertEquals(Scope.PUBLIC, Scope.of(2));

@@ -34,7 +34,7 @@ import java.util.UUID;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Client half of the Draconic Tablet (job 07): the four hotkeys (all rebindable in Controls), the packets from the
+ * Client half of the Portal Tablet (job 07): the four hotkeys (all rebindable in Controls), the packets from the
  * server, and finding the tablet the player holds or wears. While a tablet is held (either hand) or worn in a Curios
  * charm slot and no screen is open: hold ` for the quick wheel, Alt+T opens the screen, Alt+B opens a portal Back,
  * Alt+H Recall home. The server checks again on every action.

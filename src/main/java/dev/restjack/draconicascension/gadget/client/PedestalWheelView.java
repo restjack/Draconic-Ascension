@@ -21,7 +21,8 @@ import java.util.List;
  * spots with their points (click opens, or closes an open one; right-click = Locate). Inner ring: Back, Manage (the
  * full screen), Close all. The centre shows the hovered point's icon and cost, or when it can open; a click there
  * cancels. Keys 1-0 open spots 1-10, Tab opens the full screen. In One portal mode a pick opens through the single
- * portal. After an opening the server accepted, the wheel closes so you can walk through.
+ * portal. After an opening the server accepted, the wheel closes so you can walk through. With no point at all (#84) the
+ * middle shows an Advanced Dislocator and the status box says "Right-click me with a Dislocator to add its points".
  */
 public final class PedestalWheelView extends PedestalBase {
     private static final int W = 300, H = 236, CX = W / 2, CY = 104; // wide enough for the status lines
@@ -118,6 +119,12 @@ public final class PedestalWheelView extends PedestalBase {
             line = eta == 0 ? NumberFormat.shortNum(jl(b, "c")) + " OP" : eta < 0 ? tr("state.no_power").getString() : tr("wheel.ready_in", NumberFormat.durationShort(eta)).getString();
         } else if (hover.ring() == WheelGeo.CENTRE) {
             line = tr("wheel.cancel").getString();
+        }
+        if (icon.isEmpty() && line.isEmpty() && noPoints()) {
+            // #84: an empty pedestal shows the Advanced Dislocator in the middle; the status box says "Right-click me with a Dislocator ..."
+            icon = new ItemStack(com.brandon3055.draconicevolution.init.DEContent.DISLOCATOR_ADVANCED.get());
+            line = tr("wheel.add").getString();
+            colour = 0xFFFFD040;
         }
         if (pic != null) {
             PointPicture.draw(r, pic, cx - PIC_W / 2.0, cy - 17, PIC_W, PIC_H); // job 08: the far side in the middle

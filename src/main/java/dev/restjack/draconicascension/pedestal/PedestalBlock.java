@@ -23,7 +23,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.List;
 
 /**
- * Advanced Dislocator Pedestal, four tiers, one block entity type. Faces the player who placed it: the front is where
+ * Portal Pedestal (shown name since #124; ids stay {@code <tier>_dislocator_pedestal}), four tiers, one block entity type. Faces the player who placed it: the front is where
  * the Drake's portal and the "One portal" open. Gives redstone 15 while a portal loads or is open; comparator 8 / 15.
  */
 public class PedestalBlock extends EntityBlockBCore {
@@ -95,6 +95,7 @@ public class PedestalBlock extends EntityBlockBCore {
             tooltip.add(SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.dislocator_pedestal.saved"))
                     .withStyle(ChatFormatting.AQUA));
         if (tier < 3) tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.add").withStyle(ChatFormatting.GRAY)); // #84: how points get in
         tooltip.addAll(USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)));
         super.appendHoverText(stack, tooltip);
     }

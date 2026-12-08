@@ -20,7 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Advanced Dislocator Pedestal screen (job 06), 316 x 236. Five pages behind icon tabs: Portals (the ring and the
+ * Portal Pedestal screen (job 06; shown name since #124), 316 x 236. Five pages behind icon tabs: Portals (the ring and the
  * spots), Points (the whole library, 50 rows a page from the server), Add points (a Dislocator's list to tick), Power
  * and Settings; one status box for every page. Sneak + right-click the pedestal (or Manage / Tab on the wheel) opens it.
  * The pages are built by {@link PedestalPortalsPage}, {@link PedestalPointsPage}, {@link PedestalAddPage},
@@ -181,9 +181,10 @@ public final class PedestalView extends PedestalBase {
     List<Component> infoTip() {
         return List.of(title(),
                 Component.translatable("tooltip.draconicascension.dislocator_pedestal.what").withStyle(ChatFormatting.GRAY),
-                tr("info.open").withStyle(ChatFormatting.GRAY),
-                tr("info.keys").withStyle(ChatFormatting.GRAY),
+                tr("info.start").withStyle(ChatFormatting.GOLD), // #124: quick start, 1. power it, 2. add points, 3. open a portal
+                tr("info.power").withStyle(ChatFormatting.GRAY),
                 tr("info.add").withStyle(ChatFormatting.GRAY),
-                tr("info.power").withStyle(ChatFormatting.GRAY));
+                tr("info.open").withStyle(ChatFormatting.GRAY),
+                tr("info.keys").withStyle(ChatFormatting.GRAY));
     }
 }

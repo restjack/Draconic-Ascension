@@ -22,7 +22,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * The Draconic Tablet's screen (job 07), 316 x 236 like the pedestal's: four pages behind icon tabs, Points (the whole
+ * The Portal Tablet's screen (job 07), 316 x 236 like the pedestal's: four pages behind icon tabs, Points (the whole
  * list, 50 rows a page from the server, with the check marks that make points active), Capture (save where you
  * stand), Portal (open, Back, Recall home, Party portal, the portals open now) and Settings (home pedestal and sync,
  * toggles, hotkeys); the charge and the cooldown top right; one status box for every page. Right-click the tablet or

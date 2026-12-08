@@ -34,7 +34,7 @@ On the settings page; they belong to the channel. Public channels can't hold car
 
 ## Rift Tablet
 
-Opens paired vaults from afar (not the Draconic Tablet). Sneak + right-click a vault to pair it (free).
+Opens paired vaults from afar (not the Portal Tablet). Sneak + right-click a vault to pair it (free).
 
 - **Right-click the tablet:** reopens the vault it opened last (and pays for it). With nothing opened yet, or when that
   open is refused, the list opens instead.

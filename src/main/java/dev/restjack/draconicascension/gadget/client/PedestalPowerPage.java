@@ -4,6 +4,7 @@ import dev.restjack.draconicascension.ui.ChannelList;
 import dev.restjack.draconicascension.ui.ChannelPicker;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.SlotRole;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -25,8 +26,8 @@ import static dev.restjack.draconicascension.gadget.client.PedestalBase.jl;
 import static dev.restjack.draconicascension.gadget.client.PedestalBase.js;
 
 /**
- * Power page: the buffer, crystal / cable and Rift / capacitor input shown apart (both feed at once), the Rift channel
- * picker, the capacitor slot (click an empty slot: your fullest OP item goes in; click a full one: it comes out; hoppers
+ * Power page: the buffer, crystal / cable and Rift / Battery input shown apart (both feed at once), the Rift channel
+ * picker, the Battery slot ({@link SlotRole#BATTERY}, #124: the item is drained to power the pedestal; click an empty slot: your fullest OP item goes in; click a full one: it comes out; hoppers
  * still work), what openings cost, and the last 60 s.
  */
 final class PedestalPowerPage {
@@ -138,15 +139,17 @@ final class PedestalPowerPage {
         return v.tr("cap.charge", NumberFormat.shortNum(jl(c, "e")), NumberFormat.shortNum(jl(c, "m")));
     }
 
+    /** "Battery: feeds the buffer", the item, what it does, what Battery means (#124, STYLE-GUIDE "Slots"). */
     private List<Component> capTip() {
         List<Component> tip = new ArrayList<>();
-        tip.add(v.tr("cap"));
+        tip.add(Component.translatable(SlotRole.BATTERY.lineKey(), v.tr("cap.effect")));
         JsonObject c = capItem();
         if (c != null) {
             tip.add(Component.literal(js(c, "n")).withStyle(GadgetView.value()));
             tip.add(Component.literal(NumberFormat.full(jl(c, "e")) + " / " + NumberFormat.full(jl(c, "m")) + " OP").withStyle(ChatFormatting.GOLD));
         }
         tip.add(v.tr("cap.info").withStyle(ChatFormatting.GRAY));
+        tip.add(Component.translatable(SlotRole.BATTERY.infoKey()).withStyle(ChatFormatting.GRAY));
         return tip;
     }
 
@@ -180,6 +183,7 @@ final class PedestalPowerPage {
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
             r.texRect(BCGuiTextures.getThemed("slot"), xMin(), yMin(), 18, 18);
             JsonObject c = capItem();
+            if (c == null) r.texRect(GadgetView.icon(SlotRole.BATTERY::icon).get(), xMin() + 1, yMin() + 1, 16, 16); // the shared Battery icon (#124)
             if (c != null) {
                 r.renderItem(v.stack(js(c, "id")), xMin() + 1, yMin() + 1);
                 long e = jl(c, "e"), m = jl(c, "m");

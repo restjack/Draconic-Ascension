@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Shape export source (see {@link ShapeExport}): the Dislocator Pedestal's moving parts (job 14: orb, claw tips and
+ * Shape export source (see {@link ShapeExport}): the Portal Pedestal's moving parts (job 14: orb, claw tips and
  * beams, gauge bar, floor ring and spot markers; all DA, may go on the public site; the decorative Dislocator item and
  * the halo use Draconic's art and are left out). Every tier filling and idle with its default circle, plus the Draconic
  * one with a portal open. Then one Riftglass portal pane per tier, loading (the swirl, no picture). The clock is the frame.

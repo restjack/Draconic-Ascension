@@ -53,8 +53,8 @@ lines starting `Screen export` or `Shape export`) says which shot or model faile
 |---|---|
 | `rift_crystal` | Draconic Rift Crystal, online, flow 5, with the portal plane per frame and the beam |
 | `mob_grinder` | Draconic Mob Grinder: swords striking a sample mob 2 blocks out; kill zone in `area` (the body is a plain model) |
-| `dislocator_pedestal_drake`, `_wyvern`, `_draconic`, `_chaotic` | Dislocator Pedestal (job 14): the orb, claw tips and beams, gauge bar, floor ring and spot markers, filling, idle, default circle (the stepped body is a plain model; the decorative Dislocator and the halo are Draconic's art and left out) |
-| `dislocator_pedestal_draconic_active` | Draconic Dislocator Pedestal with a portal open |
+| `dislocator_pedestal_drake`, `_wyvern`, `_draconic`, `_chaotic` | Portal Pedestal (job 14): the orb, claw tips and beams, gauge bar, floor ring and spot markers, filling, idle, default circle (the stepped body is a plain model; the decorative Dislocator and the halo are Draconic's art and left out) |
+| `dislocator_pedestal_draconic_active` | Draconic Portal Pedestal with a portal open |
 | `dislocator_pedestal_portal_drake`, `_wyvern`, `_draconic`, `_chaotic` | A Riftglass portal pane at the tier's default width, loading (swirl, no picture), facing +z; 48 frames (the swirl's cycle). Drawn with one fixed vertex layout: the swirl is still (its second layer doesn't scroll; uv and colour are frame 0's), only the loading band sweeps up; a band half at the pane's end is a zero-height quad |
 
 Every model is 200 frames at 1 tick each (10 s) unless it says otherwise; the loop may jump a little at the end.
