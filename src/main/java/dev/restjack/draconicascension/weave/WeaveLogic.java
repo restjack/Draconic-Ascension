@@ -2,7 +2,7 @@ package dev.restjack.draconicascension.weave;
 
 /**
  * Crystal Weave numbers and rules (#80, part 1), plain Java so they can be unit-tested: what each tier allows (colours,
- * card slots, remote targets, Weave links, range), the fixed colour order, and the link / remote range checks.
+ * wireless cards, Weave links, range), the fixed colour order, and the link / remote range checks.
  */
 public final class WeaveLogic {
     private WeaveLogic() {}
@@ -18,9 +18,9 @@ public final class WeaveLogic {
     public static final int[] ORDER = {14, 11, 13, 4, 10, 9, 1, 0, 6, 5, 3, 2, 12, 8, 7, 15};
 
     /** The server's numbers (config/draconicascension-weave.toml), per tier Drake..Chaotic. */
-    public record Tuning(int[] colours, int[] slots, int[] remotes, int[] links, int[] range, int[] remoteRange, int clockLimit) {}
+    public record Tuning(int[] colours, int[] remotes, int[] links, int[] range, int[] remoteRange, int clockLimit) {}
 
-    public static final Tuning DEFAULT = new Tuning(new int[]{4, 8, 16, 16}, new int[]{2, 4, 8, 12}, new int[]{2, 4, 8, 16},
+    public static final Tuning DEFAULT = new Tuning(new int[]{4, 8, 16, 16}, new int[]{2, 4, 8, 16},
             new int[]{2, 4, 8, 16}, new int[]{16, 32, 64, 128}, new int[]{8, 12, 16, 24}, 10);
 
     public static int tier(int t) {

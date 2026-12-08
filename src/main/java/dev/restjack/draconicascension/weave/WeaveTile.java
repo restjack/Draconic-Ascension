@@ -28,6 +28,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
@@ -39,10 +40,10 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Weave Relay / Weave I/O block entity (#80). Both keep Weave links (both ends list each other); the I/O also holds
- * cards (items, settings on the item) and remote targets. Redstone: In cards put their target's power on a colour,
- * {@link WeaveNet#recompute} takes the strongest per colour across the network, Out cards give it to their side.
- * Remote targets are In only in part 1 (powering a block the crystal doesn't touch needs a decision, see the job plan).
+ * Weave Relay / Weave I/O block entity (#80). Both keep Weave links (both ends list each other). The I/O has six sides,
+ * each Off, In or Out on a colour (guessed from the touching block until the player sets it: a lever is In, a lamp is
+ * Out), plus wireless cards that read a block further away (In only). Redstone: In sides and cards put their power on
+ * a colour, {@link WeaveNet#recompute} takes the strongest per colour across the network, Out sides give it out.
  */
 public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceListener, IRedstoneEmitter, IChangeListener,
         GadgetNet.Screen, dev.restjack.draconicascension.team.Owned {
@@ -52,8 +53,9 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     // saved
     private final List<BlockPos> links = new ArrayList<>();
-    private final List<BlockPos> remotes = new ArrayList<>();
-    private final List<Slot> slots = new ArrayList<>();
+    private final Slot[] sides = new Slot[6];
+    private final List<Slot> cards = new ArrayList<>();
+    private final List<ItemStack> loose = new ArrayList<>(); // old side cards (before sides had settings), dropped on the first tick
     private String name = "";
     private final String[] chanNames = new String[WeaveLogic.COLOURS];
     private UUID owner;
@@ -68,18 +70,31 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     private long nextWake = -1;
     private int lastCmp = -1, netSize = 1;
 
-    /** One card in an I/O slot. */
+    /** One side of the I/O (stack null) or one wireless card (In only, reads {@code at}). */
     static final class Slot {
-        ItemStack stack;
+        final ItemStack stack;
+        final BlockPos at;
         WeaveCard.Settings s;
+        boolean on, set; // on: In or Out (a side can be Off); set: the player picked it (no more guessing)
         final RedstoneChannels.State st = new RedstoneChannels.State();
         int reading;
         boolean broken;
 
-        Slot(ItemStack stack) {
-            this.stack = stack;
-            this.s = WeaveCard.settings(stack);
+        Slot(int side) {
+            stack = null;
+            at = null;
+            s = WeaveCard.Settings.DEFAULT.with(side, false, WeaveCard.Settings.DEFAULT.colour());
         }
+
+        Slot(ItemStack stack, BlockPos at, int colour, boolean invert) {
+            this.stack = stack;
+            this.at = at;
+            on = true;
+            s = new WeaveCard.Settings(WeaveCard.Settings.WIRELESS, false, colour, invert, 0, false, 0, 0);
+        }
+
+        boolean in() { return on && !s.out(); }
+        boolean out() { return on && s.out(); }
     }
 
     public WeaveTile(BlockPos pos, BlockState state) {
@@ -87,16 +102,18 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         tier = state.getBlock() instanceof WeaveBlock b ? b.tier : 0;
         io = state.getBlock() instanceof WeaveBlock b && b.io;
         Arrays.fill(chanNames, "");
+        for (int i = 0; i < 6; i++) sides[i] = new Slot(i);
     }
 
     public int tier() { return tier; }
     public boolean io() { return io; }
     public List<BlockPos> links() { return links; }
-    public List<BlockPos> remotes() { return remotes; }
+    public int wirelessCount() { return cards.size(); }
     public int[] channels() { return channels; }
     public String networkName() { return name; }
     public String channelName(int dye) { return chanNames[dye]; }
-    public int cardCount() { return slots.size(); }
+    /** Rows: the six sides, then the wireless cards. */
+    public int rowCount() { return 6 + cards.size(); }
     public int netSize() { return netSize; }
 
     private WeaveLogic.Tuning tuning() {
@@ -114,6 +131,14 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     public void tick() {
         super.tick();
         if (!(level instanceof ServerLevel)) return;
+        if (!loose.isEmpty()) {
+            for (ItemStack it : loose) Block.popResource(level, worldPosition, it);
+            loose.clear();
+        }
+        if (guessAll) {
+            guessAll = false;
+            for (Direction d : Direction.values()) guess(d);
+        }
         if (dirty) {
             dirty = false;
             WeaveNet.recompute(this);
@@ -124,13 +149,56 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     @Override
     public void onNeighborChange(BlockPos neighbor) {
-        if (io) dirty = true;
+        if (!io) return;
+        dirty = true;
+        for (Direction d : Direction.values()) if (worldPosition.relative(d).equals(neighbor)) guess(d);
     }
 
-    /** Puts this I/O's In card readings on their colours (strongest wins). */
+    private boolean guessAll = true;
+
+    /** A side the player hasn't set follows the block it touches (see {@link #guessMode}). */
+    private void guess(Direction d) {
+        Slot sl = sides[d.ordinal()];
+        if (sl.set || !io || !(level instanceof ServerLevel) || !level.isLoaded(worldPosition.relative(d))) return;
+        int m = guessMode(level.getBlockState(worldPosition.relative(d)), d);
+        boolean on = m != 0, out = m == 2;
+        if (on == sl.on && out == sl.s.out()) return;
+        sl.on = on;
+        setSlot(sl, sl.s.with(sl.s.target(), out, sl.s.colour()));
+    }
+
+    /**
+     * 0 Off, 1 In, 2 Out for the block on side {@code d}: a repeater or comparator by the way it faces, anything that
+     * gives power (lever, button, dust, torch, sensor) In, anything that takes power (lamp, door, piston, dispenser,
+     * note block, rail, TNT) Out, the rest Off.
+     */
+    static int guessMode(BlockState s, Direction d) {
+        if (s.isAir()) return 0;
+        if (s.getBlock() instanceof net.minecraft.world.level.block.DiodeBlock && s.hasProperty(net.minecraft.world.level.block.DiodeBlock.FACING)) {
+            Direction f = s.getValue(net.minecraft.world.level.block.DiodeBlock.FACING);
+            return f == d ? 1 : f == d.getOpposite() ? 2 : 0;
+        }
+        if (s.isSignalSource()) return 1;
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED)
+                || s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.TRIGGERED)
+                || s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.EXTENDED)
+                || s.getBlock() instanceof net.minecraft.world.level.block.RedstoneLampBlock
+                || s.getBlock() instanceof net.minecraft.world.level.block.TntBlock) return 2;
+        return 0;
+    }
+
+    private Iterable<Slot> all() {
+        List<Slot> l = new ArrayList<>(6 + cards.size());
+        l.addAll(Arrays.asList(sides));
+        l.addAll(cards);
+        return l;
+    }
+
+    /** Puts this I/O's In sides and cards on their colours (strongest wins). */
     void offerIns(int[] ch) {
-        for (Slot sl : slots) {
-            if (sl.s.out()) continue;
+        if (!io) return;
+        for (Slot sl : all()) {
+            if (!sl.in()) continue;
             sl.reading = readIn(sl);
             RedstoneChannels.offer(ch, sl.s.colour(), RedstoneChannels.in(sl.reading, sl.s.invert()));
         }
@@ -142,8 +210,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         channels = ch.clone();
         netSize = size;
         int limit = tuning().clockLimit();
-        for (Slot sl : slots) {
-            if (!sl.s.out()) continue;
+        for (Slot sl : sides) {
+            if (!sl.out()) continue;
             RedstoneChannels.feed(sl.s.outSettings(), sl.st, ch[sl.s.colour()], now, limit);
         }
         refresh(now);
@@ -152,8 +220,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     private void runTimers(long now) {
         int limit = tuning().clockLimit();
-        for (Slot sl : slots) {
-            if (!sl.s.out()) continue;
+        for (Slot sl : sides) {
+            if (!sl.out()) continue;
             RedstoneChannels.tick(sl.s.outSettings(), sl.st, now);
             RedstoneChannels.feed(sl.s.outSettings(), sl.st, channels[sl.s.colour()], now, limit); // a held card catches up
         }
@@ -164,10 +232,9 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     private void refresh(long now) {
         int[] side = new int[6];
         long wake = -1;
-        for (Slot sl : slots) {
-            if (!sl.s.out()) continue;
-            // Remote targets are In only (#80 part 1). A later Weave Pin at the target would take remote Out here.
-            if (!sl.s.remote() && sl.s.target() < 6) side[sl.s.target()] = Math.max(side[sl.s.target()], sl.st.output);
+        for (Slot sl : sides) {
+            if (!sl.out()) continue;
+            side[sl.s.target()] = sl.st.output;
             long w = sl.st.nextWake();
             if (w >= 0 && (wake < 0 || w < wake)) wake = w;
         }
@@ -197,11 +264,17 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         return lit(channels);
     }
 
-    /** Colours this I/O has a card on, as a bit mask (its jewels light only for these). */
+    /** Colours this I/O uses (a side that is In or Out, or a card), as a bit mask (its jewels light only for these). */
     public int cardMask() {
         int m = 0;
-        for (Slot sl : slots) m |= 1 << sl.s.colour();
+        if (io) for (Slot sl : all()) if (sl.on) m |= 1 << sl.s.colour();
         return m;
+    }
+
+    /** Side d's colour (dye id) when it is In or Out, else -1; for the side markers. */
+    public int sideColour(Direction d) {
+        Slot sl = sides[d.ordinal()];
+        return io && sl.on ? sl.s.colour() : -1;
     }
 
     // ------------------------------------------------------------------ reading targets
@@ -210,12 +283,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         sl.broken = false;
         int tg = sl.s.target();
         if (tg < 6) return readSide(Direction.values()[tg]);
-        int i = tg - 6;
-        if (i >= remotes.size()) {
-            sl.broken = true;
-            return 0;
-        }
-        BlockPos p = remotes.get(i);
+        BlockPos p = sl.at;
         if (!level.isLoaded(p)) return 0;
         BlockState s = level.getBlockState(p);
         if (s.isAir()) {
@@ -312,51 +380,6 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         if (links.remove(p)) changed();
     }
 
-    /** Binder on any other block: add it as a remote target of this I/O, or remove it. */
-    void toggleRemote(BlockPos target, ServerPlayer p) {
-        if (!io) {
-            tell(p, "relay_no_targets", ChatFormatting.RED);
-            return;
-        }
-        if (!mayEdit(p)) {
-            TeamAccess.tellBlocked(p, ownerName);
-            return;
-        }
-        int i = remotes.indexOf(target);
-        if (i >= 0) {
-            removeRemote(i);
-            tell(p, "remote_removed", ChatFormatting.YELLOW, target.toShortString());
-            sound(SoundEvents.AMETHYST_BLOCK_HIT);
-            return;
-        }
-        WeaveLogic.Tuning u = tuning();
-        if (remotes.size() >= u.remotes()[tier]) {
-            tell(p, "remotes_full", ChatFormatting.RED, u.remotes()[tier]);
-            return;
-        }
-        if (!WeaveLogic.remoteInRange(u, tier, worldPosition.distSqr(target))) {
-            tell(p, "too_far", ChatFormatting.RED, u.remoteRange()[tier]);
-            return;
-        }
-        remotes.add(target.immutable());
-        WeaveNet.watch(level, target, worldPosition);
-        changed();
-        tell(p, "remote_added", ChatFormatting.GREEN, remotes.size(), target.toShortString());
-        sound(SoundEvents.AMETHYST_BLOCK_CHIME);
-    }
-
-    /** Removes remote target i; cards on it lose their target (marked broken), cards on later ones move down. */
-    private void removeRemote(int i) {
-        BlockPos gone = remotes.remove(i);
-        WeaveNet.unwatch(level, gone, worldPosition);
-        for (Slot sl : slots) {
-            int r = sl.s.target() - 6;
-            if (r == i) setCard(sl, sl.s.with(Direction.DOWN.ordinal(), sl.s.out(), sl.s.colour()));
-            else if (r > i) setCard(sl, sl.s.with(sl.s.target() - 1, sl.s.out(), sl.s.colour()));
-        }
-        changed();
-    }
-
     private void sound(net.minecraft.sounds.SoundEvent e) {
         level.playSound(null, worldPosition, e, SoundSource.BLOCKS, 0.5F, 1.4F);
     }
@@ -375,38 +398,51 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     // ------------------------------------------------------------------ cards
 
-    /** Right-click with a card: into the first free slot, aimed at the clicked side. */
-    boolean insert(ItemStack held, Direction face, ServerPlayer p) {
+    /** Right-click with a card that reads a block: it goes in as a wireless In. */
+    boolean insert(ItemStack held, ServerPlayer p) {
         if (!io || !(held.getItem() instanceof WeaveCard)) return false;
         if (!mayEdit(p)) {
             TeamAccess.tellBlocked(p, ownerName);
             return true;
         }
-        if (slots.size() >= tuning().slots()[tier]) {
-            tell(p, "slots_full", ChatFormatting.RED, tuning().slots()[tier]);
+        WeaveCard.Remote r = WeaveCard.remote(held);
+        WeaveLogic.Tuning u = tuning();
+        if (r.at() == null) {
+            tell(p, "card_unset", ChatFormatting.GOLD);
             return true;
         }
+        if (r.at().dimension() != level.dimension()) {
+            tell(p, "card_other_dimension", ChatFormatting.RED);
+            return true;
+        }
+        if (!WeaveLogic.remoteInRange(u, tier, worldPosition.distSqr(r.at().pos()))) {
+            tell(p, "too_far", ChatFormatting.RED, u.remoteRange()[tier]);
+            return true;
+        }
+        if (cards.size() >= u.remotes()[tier]) {
+            tell(p, "remotes_full", ChatFormatting.RED, u.remotes()[tier]);
+            return true;
+        }
+        int c = WeaveLogic.colourAllowed(u, tier, r.colour()) ? r.colour() : WeaveLogic.ORDER[0];
         ItemStack one = held.split(1);
-        Slot sl = new Slot(one);
-        if (!WeaveLogic.colourAllowed(tuning(), tier, sl.s.colour())) sl.s = sl.s.with(sl.s.target(), sl.s.out(), WeaveLogic.ORDER[0]);
-        if (WeaveCard.settings(one).equals(WeaveCard.Settings.DEFAULT)) sl.s = sl.s.with(face.ordinal(), false, sl.s.colour());
-        WeaveCard.set(one, sl.s);
-        slots.add(sl);
+        Slot sl = new Slot(one, r.at().pos().immutable(), c, r.invert());
+        cards.add(sl);
+        WeaveNet.watch(level, sl.at, worldPosition);
         changed();
-        tell(p, "card_in", ChatFormatting.GREEN, slots.size(), WeaveCard.targetName(sl.s.target()));
+        tell(p, "card_in", ChatFormatting.GREEN, level.getBlockState(sl.at).getBlock().getName(), WeaveCard.colourName(c));
         sound(SoundEvents.AMETHYST_BLOCK_CHIME);
         return true;
     }
 
-    private void setCard(Slot sl, WeaveCard.Settings s) {
+    private void setSlot(Slot sl, WeaveCard.Settings s) {
         boolean modeChange = s.out() != sl.s.out() || !s.outSettings().equals(sl.s.outSettings());
         sl.s = s;
-        WeaveCard.set(sl.stack, s);
-        if (modeChange) {
+        if (sl.stack != null) WeaveCard.setRemote(sl.stack, new WeaveCard.Remote(net.minecraft.core.GlobalPos.of(level.dimension(), sl.at), s.colour(), s.invert()));
+        if (modeChange || !sl.on) {
             int out = sl.st.output;
             sl.st.target = -1; // re-read from the channel with the new rules
             sl.st.pendingAt = sl.st.pulseEnd = -1;
-            sl.st.output = s.out() ? out : 0;
+            sl.st.output = sl.out() ? out : 0;
         }
         changed();
     }
@@ -431,7 +467,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         ItemStack held = player.getMainHandItem();
         if (held.getItem() instanceof WeaveCard) {
             if (!io) return InteractionResult.PASS;
-            if (player instanceof ServerPlayer sp) insert(held, hit.getDirection(), sp);
+            if (player instanceof ServerPlayer sp) insert(held, sp);
             return InteractionResult.SUCCESS;
         }
         if (level.isClientSide()) Gadgets.openScreen.accept(worldPosition);
@@ -441,8 +477,9 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel) for (BlockPos r : remotes) WeaveNet.watch(level, r, worldPosition);
+        if (level instanceof ServerLevel) for (Slot sl : cards) WeaveNet.watch(level, sl.at, worldPosition);
         dirty = true;
+        guessAll = true;
     }
 
     /** Chunk unload: off the watch list; the linked crystals still loaded recompute without this one (it reads 0). */
@@ -450,7 +487,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     public void onChunkUnloaded() {
         super.onChunkUnloaded();
         if (!(level instanceof ServerLevel)) return;
-        for (BlockPos r : remotes) WeaveNet.unwatch(level, r, worldPosition);
+        for (Slot sl : cards) WeaveNet.unwatch(level, sl.at, worldPosition);
         for (BlockPos p : links)
             if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WeaveTile t) t.markDirty();
     }
@@ -459,11 +496,13 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level instanceof ServerLevel) {
-            for (BlockPos r : remotes) WeaveNet.unwatch(level, r, worldPosition);
+            for (Slot sl : cards) WeaveNet.unwatch(level, sl.at, worldPosition);
             for (BlockPos p : links)
                 if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WeaveTile t) t.unlink(worldPosition);
-            for (Slot sl : slots) Block.popResource(level, worldPosition, sl.stack.copy());
-            slots.clear();
+            for (Slot sl : cards) Block.popResource(level, worldPosition, sl.stack.copy());
+            for (ItemStack it : loose) Block.popResource(level, worldPosition, it);
+            cards.clear();
+            loose.clear();
         }
         super.preRemoveSideEffects(pos, state);
     }
@@ -490,44 +529,43 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         o.addProperty("lmax", u.links()[tier]);
         o.addProperty("range", u.range()[tier]);
         o.addProperty("net", netSize);
-        o.addProperty("smax", u.slots()[tier]);
         o.addProperty("cols", u.colours()[tier]);
         o.addProperty("rmax", u.remotes()[tier]);
         o.addProperty("rrange", u.remoteRange()[tier]);
         o.addProperty("cmp", cmpColour);
-        int brokenLinks = 0;
-        for (BlockPos p : links)
-            if (level.isLoaded(p) && !(level.getBlockEntity(p) instanceof WeaveTile)) brokenLinks++;
-        o.addProperty("blinks", brokenLinks);
-        JsonArray rem = new JsonArray();
-        for (BlockPos p : remotes) {
-            JsonObject r = new JsonObject();
-            r.addProperty("p", all ? p.toShortString() : "");
+        JsonArray lk = new JsonArray();
+        for (BlockPos p : links) {
+            JsonObject l = new JsonObject();
             boolean loaded = level.isLoaded(p);
-            r.addProperty("ok", loaded && !level.getBlockState(p).isAir());
-            r.addProperty("b", loaded ? level.getBlockState(p).getBlock().getDescriptionId() : "");
-            rem.add(r);
+            BlockEntity be = loaded ? level.getBlockEntity(p) : null;
+            l.addProperty("d", (int) Math.round(Math.sqrt(worldPosition.distSqr(p))));
+            l.addProperty("ok", !loaded || be instanceof WeaveTile);
+            l.addProperty("loaded", loaded);
+            l.addProperty("b", be instanceof WeaveTile ? be.getBlockState().getBlock().getDescriptionId() : "");
+            l.addProperty("n", be instanceof WeaveTile w && all ? w.name : "");
+            l.addProperty("p", all ? p.toShortString() : "");
+            lk.add(l);
         }
-        o.add("rem", rem);
-        JsonArray cards = new JsonArray();
-        for (Slot sl : slots) {
-            JsonObject c = new JsonObject();
-            WeaveCard.Settings s = sl.s;
-            c.addProperty("tg", s.target());
-            c.addProperty("out", s.out());
-            c.addProperty("c", s.colour());
-            c.addProperty("inv", s.invert());
-            c.addProperty("th", s.threshold());
-            c.addProperty("tog", s.toggle());
-            c.addProperty("pu", s.pulse());
-            c.addProperty("de", s.delay());
-            c.addProperty("v", s.out() ? sl.st.output : sl.reading);
-            c.addProperty("held", sl.st.held);
-            c.addProperty("broken", sl.broken);
-            c.addProperty("rout", s.out() && s.remote());
-            cards.add(c);
+        o.add("lk", lk);
+        JsonArray rows = new JsonArray();
+        if (io) for (Slot sl : all()) rows.add(row(sl, all));
+        o.add("rows", rows);
+        // who sends and who takes each colour, across the whole network (the channel tooltips)
+        JsonArray use = new JsonArray();
+        for (WeaveTile t : WeaveNet.collect(this)) {
+            if (!t.io) continue;
+            for (Slot sl : t.all()) {
+                if (!sl.on) continue;
+                JsonObject e = new JsonObject();
+                e.addProperty("c", sl.s.colour());
+                e.addProperty("o", sl.s.out());
+                e.addProperty("b", t.targetBlock(sl));
+                e.addProperty("h", t == this);
+                e.addProperty("w", sl.stack != null);
+                use.add(e);
+            }
         }
-        o.add("cards", cards);
+        o.add("use", use);
         JsonArray ch = new JsonArray(), cn = new JsonArray();
         for (int i = 0; i < WeaveLogic.COLOURS; i++) {
             ch.add(channels[i]);
@@ -538,7 +576,36 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         return o;
     }
 
-    private static final Set<String> ACTIONS = Set.of("tg", "mode", "col", "inv", "th", "tog", "pu", "de", "take", "name", "cname", "cmp", "lock", "unlink", "rmrem");
+    private JsonObject row(Slot sl, boolean all) {
+        JsonObject c = new JsonObject();
+        WeaveCard.Settings s = sl.s;
+        c.addProperty("tg", s.target());
+        c.addProperty("on", sl.on);
+        c.addProperty("set", sl.set);
+        c.addProperty("out", s.out());
+        c.addProperty("c", s.colour());
+        c.addProperty("inv", s.invert());
+        c.addProperty("th", s.threshold());
+        c.addProperty("tog", s.toggle());
+        c.addProperty("pu", s.pulse());
+        c.addProperty("de", s.delay());
+        c.addProperty("v", !sl.on ? 0 : s.out() ? sl.st.output : sl.reading);
+        c.addProperty("held", sl.st.held);
+        c.addProperty("broken", sl.broken);
+        c.addProperty("b", targetBlock(sl));
+        c.addProperty("p", sl.at != null && all ? sl.at.toShortString() : "");
+        return c;
+    }
+
+    /** The description id of the block a side touches or a card reads ("" when it is air or not loaded). */
+    private String targetBlock(Slot sl) {
+        BlockPos p = sl.at != null ? sl.at : worldPosition.relative(Direction.values()[sl.s.target()]);
+        if (!level.isLoaded(p)) return "";
+        BlockState st = level.getBlockState(p);
+        return st.isAir() ? "" : st.getBlock().getDescriptionId();
+    }
+
+    private static final Set<String> ACTIONS = Set.of("mode", "col", "inv", "th", "tog", "pu", "de", "take", "auto", "name", "cname", "cmp", "lock", "unlink");
 
     @Override
     public void action(ServerPlayer player, JsonObject msg) {
@@ -592,25 +659,34 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                 if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WeaveTile t) t.unlink(worldPosition);
                 return;
             }
-            case "rmrem" -> {
-                if (i >= 0 && i < remotes.size()) removeRemote(i);
-                return;
-            }
             default -> {}
         }
-        if (i < 0 || i >= slots.size()) return;
-        Slot sl = slots.get(i);
+        if (!io || i < 0 || i >= rowCount()) return;
+        Slot sl = i < 6 ? sides[i] : cards.get(i - 6);
         WeaveCard.Settings s = sl.s;
-        int targets = 6 + remotes.size();
         switch (a) {
             case "take" -> {
-                slots.remove(i);
+                if (sl.stack == null) return;
+                cards.remove(sl);
+                WeaveNet.unwatch(level, sl.at, worldPosition);
                 if (!player.getInventory().add(sl.stack)) player.drop(sl.stack, false);
                 changed();
                 return;
             }
-            case "tg" -> s = s.with(Math.floorMod(s.target() + d, targets), s.out(), s.colour());
-            case "mode" -> s = s.with(s.target(), !s.out(), s.colour());
+            case "auto" -> {
+                if (sl.stack != null) return;
+                sl.set = false;
+                guess(Direction.values()[i]);
+                changed();
+                return;
+            }
+            case "mode" -> {
+                if (sl.stack != null) return; // wireless cards read only
+                int m = Math.floorMod((!sl.on ? 0 : s.out() ? 2 : 1) + d, 3); // Off, In, Out
+                sl.set = true;
+                sl.on = m != 0;
+                s = s.with(s.target(), m == 2, s.colour());
+            }
             case "col" -> s = s.with(s.target(), s.out(), WeaveLogic.nextColour(u, tier, s.colour(), d));
             case "inv" -> s = new WeaveCard.Settings(s.target(), s.out(), s.colour(), !s.invert(), s.threshold(), s.toggle(), s.pulse(), s.delay());
             case "th" -> s = new WeaveCard.Settings(s.target(), s.out(), s.colour(), s.invert(), Math.floorMod(s.threshold() + d, 16), s.toggle(), s.pulse(), s.delay());
@@ -623,7 +699,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                 return;
             }
         }
-        setCard(sl, s);
+        if (sl.stack == null && !a.equals("mode")) sl.set = true; // a side the player tuned keeps its mode
+        setSlot(sl, s);
     }
 
     private static String clean(JsonObject msg) {
@@ -634,12 +711,38 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     // ------------------------------------------------------------------ save and sync
 
+    private static CompoundTag saveState(Slot sl) {
+        CompoundTag c = new CompoundTag();
+        c.put("s", sl.s.save());
+        c.putBoolean("on", sl.on);
+        c.putBoolean("set", sl.set);
+        RedstoneChannels.State st = sl.st;
+        c.putIntArray("st", new int[]{st.output, st.target, st.lastLevel, st.toggled ? 1 : 0, st.pendingValue});
+        c.putLongArray("tm", new long[]{st.pendingAt, st.pulseEnd});
+        return c;
+    }
+
+    private static void loadState(Slot sl, CompoundTag c) {
+        int[] st = c.getIntArray("st").orElse(new int[0]);
+        if (st.length == 5) {
+            sl.st.output = Math.clamp(st[0], 0, 15);
+            sl.st.target = st[1];
+            sl.st.lastLevel = st[2];
+            sl.st.toggled = st[3] != 0;
+            sl.st.pendingValue = st[4];
+        }
+        long[] tm = c.getLongArray("tm").orElse(new long[0]);
+        if (tm.length == 2) {
+            sl.st.pendingAt = tm[0];
+            sl.st.pulseEnd = tm[1];
+        }
+    }
+
     @Override
     public void writeExtraNBT(CompoundTag tag) {
         super.writeExtraNBT(tag);
         CompoundTag t = new CompoundTag();
         t.putLongArray("links", links.stream().mapToLong(BlockPos::asLong).toArray());
-        t.putLongArray("rem", remotes.stream().mapToLong(BlockPos::asLong).toArray());
         t.putIntArray("ch", channels);
         t.putIntArray("side", sideOut);
         t.putString("name", name);
@@ -650,17 +753,17 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         t.putString("ownn", ownerName);
         t.putBoolean("lock", locked);
         t.putInt("cmp", cmpColour);
-        ListTag cards = new ListTag();
-        for (Slot sl : slots) {
-            CompoundTag c = new CompoundTag();
-            c.put("s", sl.s.save());
+        ListTag sl6 = new ListTag();
+        for (Slot sl : sides) sl6.add(saveState(sl));
+        t.put("sides", sl6);
+        ListTag wl = new ListTag();
+        for (Slot sl : cards) {
+            CompoundTag c = saveState(sl);
+            c.putLong("at", sl.at.asLong());
             c.putString("item", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(sl.stack.getItem()).toString());
-            RedstoneChannels.State st = sl.st;
-            c.putIntArray("st", new int[]{st.output, st.target, st.lastLevel, st.toggled ? 1 : 0, st.pendingValue});
-            c.putLongArray("tm", new long[]{st.pendingAt, st.pulseEnd});
-            cards.add(c);
+            wl.add(c);
         }
-        t.put("cards", cards);
+        t.put("wireless", wl);
         tag.put("weave", t);
     }
 
@@ -670,8 +773,6 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         tag.getCompound("weave").ifPresent(t -> {
             links.clear();
             t.getLongArray("links").ifPresent(a -> { for (long l : a) links.add(BlockPos.of(l)); });
-            remotes.clear();
-            t.getLongArray("rem").ifPresent(a -> { for (long l : a) remotes.add(BlockPos.of(l)); });
             t.getIntArray("ch").filter(a -> a.length == WeaveLogic.COLOURS).ifPresent(a -> channels = a.clone());
             t.getIntArray("side").filter(a -> a.length == 6).ifPresent(a -> System.arraycopy(a, 0, sideOut, 0, 6));
             name = t.getStringOr("name", "");
@@ -681,38 +782,60 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             ownerName = t.getStringOr("ownn", ownerName);
             locked = t.getBooleanOr("lock", false);
             cmpColour = Math.clamp(t.getIntOr("cmp", cmpColour), 0, 15);
-            slots.clear();
+            t.getList("sides").ifPresent(l -> {
+                for (int i = 0; i < Math.min(6, l.size()); i++) {
+                    CompoundTag c = l.getCompoundOrEmpty(i);
+                    Slot sl = new Slot(i);
+                    WeaveCard.Settings s = WeaveCard.Settings.load(c.getCompoundOrEmpty("s"));
+                    sl.s = s.with(i, s.out(), s.colour());
+                    sl.on = c.getBooleanOr("on", false);
+                    sl.set = c.getBooleanOr("set", false);
+                    loadState(sl, c);
+                    sides[i] = sl;
+                }
+            });
+            cards.clear();
+            t.getList("wireless").ifPresent(l -> {
+                for (int i = 0; i < l.size(); i++) {
+                    CompoundTag c = l.getCompoundOrEmpty(i);
+                    WeaveCard.Settings s = WeaveCard.Settings.load(c.getCompoundOrEmpty("s"));
+                    BlockPos at = BlockPos.of(c.getLongOr("at", 0));
+                    Slot sl = new Slot(cardStack(c), at, s.colour(), s.invert());
+                    loadState(sl, c);
+                    cards.add(sl);
+                }
+            });
+            // before sides had settings (first Weave test builds): side cards become side settings and drop as items
+            List<BlockPos> oldRem = new ArrayList<>();
+            t.getLongArray("rem").ifPresent(a -> { for (long l : a) oldRem.add(BlockPos.of(l)); });
             t.getList("cards").ifPresent(l -> {
                 for (int i = 0; i < l.size(); i++) {
                     CompoundTag c = l.getCompoundOrEmpty(i);
-                    var id = net.minecraft.resources.Identifier.tryParse(c.getStringOr("item", ""));
-                    var item = id == null ? null : net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id);
-                    ItemStack stack = item instanceof WeaveCard ? new ItemStack(item) : new ItemStack(Weave.REDSTONE_CARD.get());
-                    WeaveCard.set(stack, WeaveCard.Settings.load(c.getCompoundOrEmpty("s")));
-                    Slot sl = new Slot(stack);
-                    int[] st = c.getIntArray("st").orElse(new int[0]);
-                    if (st.length == 5) {
-                        sl.st.output = Math.clamp(st[0], 0, 15);
-                        sl.st.target = st[1];
-                        sl.st.lastLevel = st[2];
-                        sl.st.toggled = st[3] != 0;
-                        sl.st.pendingValue = st[4];
-                    }
-                    long[] tm = c.getLongArray("tm").orElse(new long[0]);
-                    if (tm.length == 2) {
-                        sl.st.pendingAt = tm[0];
-                        sl.st.pulseEnd = tm[1];
-                    }
-                    slots.add(sl);
+                    WeaveCard.Settings s = WeaveCard.Settings.load(c.getCompoundOrEmpty("s"));
+                    ItemStack stack = cardStack(c);
+                    if (s.target() < 6) {
+                        Slot sl = sides[s.target()];
+                        sl.s = s;
+                        sl.on = sl.set = true;
+                        loose.add(stack);
+                    } else if (s.target() - 6 < oldRem.size()) {
+                        cards.add(new Slot(stack, oldRem.get(s.target() - 6), s.colour(), s.invert()));
+                    } else loose.add(stack);
                 }
             });
         });
         long wake = -1;
-        for (Slot sl : slots) {
+        for (Slot sl : sides) {
             long w = sl.st.nextWake();
             if (w >= 0 && (wake < 0 || w < wake)) wake = w;
         }
         nextWake = wake;
+    }
+
+    private static ItemStack cardStack(CompoundTag c) {
+        var id = net.minecraft.resources.Identifier.tryParse(c.getStringOr("item", ""));
+        var item = id == null ? null : net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id);
+        return item instanceof WeaveCard ? new ItemStack(item) : new ItemStack(Weave.REDSTONE_CARD.get());
     }
 
     @Nullable
@@ -726,22 +849,35 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     // ------------------------------------------------------------------ for GameTests, Jade and computers
 
-    /** The card in slot i's settings and its current value (In: the reading, Out: the output). */
+    /** Row i's settings (0..5 the sides, then the wireless cards). */
     public WeaveCard.Settings card(int i) {
-        return slots.get(i).s;
+        return slot(i).s;
+    }
+
+    private Slot slot(int i) {
+        return i < 6 ? sides[i] : cards.get(i - 6);
+    }
+
+    /** Row i is In or Out (a side can be Off). */
+    public boolean rowOn(int i) {
+        return slot(i).on;
+    }
+
+    public boolean rowSet(int i) {
+        return slot(i).set;
     }
 
     public int cardValue(int i) {
-        Slot sl = slots.get(i);
-        return sl.s.out() ? sl.st.output : sl.reading;
+        Slot sl = slot(i);
+        return !sl.on ? 0 : sl.s.out() ? sl.st.output : sl.reading;
     }
 
     public boolean cardHeld(int i) {
-        return slots.get(i).st.held;
+        return slot(i).st.held;
     }
 
     public boolean cardBroken(int i) {
-        return slots.get(i).broken;
+        return slot(i).broken;
     }
 
     public boolean seesAll(ServerPlayer p) {
@@ -752,12 +888,18 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         return ownerName;
     }
 
-    /** Test hook: put a card in without a player (as the right-click does). */
-    public void insertForTest(WeaveCard.Settings s) {
-        ItemStack stack = new ItemStack(Weave.REDSTONE_CARD.get());
-        WeaveCard.set(stack, s);
-        slots.add(new Slot(stack));
-        changed();
+    /** Test hook: set a side as the screen does (the player picked it). */
+    public void sideForTest(Direction d, boolean out, int colour) {
+        Slot sl = sides[d.ordinal()];
+        sl.on = sl.set = true;
+        setSlot(sl, sl.s.with(d.ordinal(), out, colour));
+    }
+
+    /** Test hook: set a side's Out options. */
+    public void sideForTest(Direction d, WeaveCard.Settings s) {
+        Slot sl = sides[d.ordinal()];
+        sl.on = sl.set = true;
+        setSlot(sl, s.with(d.ordinal(), s.out(), s.colour()));
     }
 
     /** Test hook: link two crystals without a binder (no range check). */
@@ -768,9 +910,10 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         other.changed();
     }
 
-    /** Test hook: add a remote target without a binder. */
-    public void remoteForTest(BlockPos target) {
-        remotes.add(target.immutable());
+    /** Test hook: a wireless card reading {@code target} without a player. */
+    public void wirelessForTest(BlockPos target, int colour) {
+        Slot sl = new Slot(new ItemStack(Weave.REDSTONE_CARD.get()), target.immutable(), colour, false);
+        cards.add(sl);
         WeaveNet.watch(level, target, worldPosition);
         changed();
     }

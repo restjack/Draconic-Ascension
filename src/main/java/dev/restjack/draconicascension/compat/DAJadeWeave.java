@@ -6,6 +6,8 @@ import dev.restjack.draconicascension.weave.WeaveCard;
 import dev.restjack.draconicascension.weave.WeaveLogic;
 import dev.restjack.draconicascension.weave.WeaveTile;
 import net.minecraft.ChatFormatting;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -20,8 +22,8 @@ import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade lines for the Weave Relay and Weave I/O (#80): the network name, links and crystal count, each card (In / Out,
- * colour, value, problems) and the colours that are on. Names only for the owner, their team or an op; strangers see
+ * Jade lines for the Weave Relay and Weave I/O (#80): the network name, links and crystal count, each side that is In or Out
+ * and each wireless card (colour, value, problems) and the colours that are on. Names only for the owner, their team or an op; strangers see
  * counts and values.
  */
 @WailaPlugin(DraconicAscension.MODID)
@@ -51,17 +53,13 @@ public class DAJadeWeave implements IWailaPlugin {
             tag.putInt("links", t.links().size());
             tag.putInt("net", t.netSize());
             tag.putIntArray("ch", t.channels());
-            int n = t.cardCount();
-            int[] cards = new int[n * 5];
-            for (int i = 0; i < n; i++) {
+            List<Integer> cards = new ArrayList<>();
+            for (int i = 0; i < t.rowCount(); i++) {
+                if (!t.rowOn(i)) continue; // Off sides say nothing
                 WeaveCard.Settings s = t.card(i);
-                cards[i * 5] = s.out() ? 1 : 0;
-                cards[i * 5 + 1] = s.colour();
-                cards[i * 5 + 2] = t.cardValue(i);
-                cards[i * 5 + 3] = t.cardBroken(i) ? 1 : t.cardHeld(i) ? 2 : 0;
-                cards[i * 5 + 4] = s.target();
+                cards.addAll(List.of(s.out() ? 1 : 0, s.colour(), t.cardValue(i), t.cardBroken(i) ? 1 : t.cardHeld(i) ? 2 : 0, s.target()));
             }
-            tag.putIntArray("cards", cards);
+            tag.putIntArray("cards", cards.stream().mapToInt(Integer::intValue).toArray());
             data.put(KEY, tag);
         }
 

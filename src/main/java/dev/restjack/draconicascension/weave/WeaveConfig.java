@@ -11,7 +11,7 @@ public final class WeaveConfig {
     private WeaveConfig() {}
 
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
-    private static final ModConfigSpec.IntValue[] COLOURS = new ModConfigSpec.IntValue[4], SLOTS = new ModConfigSpec.IntValue[4],
+    private static final ModConfigSpec.IntValue[] COLOURS = new ModConfigSpec.IntValue[4],
             REMOTES = new ModConfigSpec.IntValue[4], LINKS = new ModConfigSpec.IntValue[4], RANGE = new ModConfigSpec.IntValue[4],
             REMOTE_RANGE = new ModConfigSpec.IntValue[4];
     private static final ModConfigSpec.IntValue CLOCK;
@@ -23,12 +23,11 @@ public final class WeaveConfig {
             B.push(WeaveLogic.TIER_NAMES[t]);
             COLOURS[t] = B.comment("Channel colours this tier can use (in the fixed colour order: red, blue, green, yellow, ...).")
                     .defineInRange("colours", d.colours()[t], 1, 16);
-            SLOTS[t] = B.comment("Card slots in a Weave I/O.").defineInRange("cardSlots", d.slots()[t], 1, 16);
-            REMOTES[t] = B.comment("Remote targets a Weave I/O can link with the Crystal Binder.").defineInRange("remoteTargets", d.remotes()[t], 0, 32);
+            REMOTES[t] = B.comment("Wireless Weave Cards a Weave I/O holds (each reads one block further away).").defineInRange("wirelessCards", d.remotes()[t], 0, 32);
             LINKS[t] = B.comment("Links to other Weave crystals.").defineInRange("links", d.links()[t], 1, 32);
             RANGE[t] = B.comment("Longest link to another Weave crystal, in blocks (the shorter range of the two ends counts).")
                     .defineInRange("range", d.range()[t], 4, 256);
-            REMOTE_RANGE[t] = B.comment("Farthest remote target from the I/O, in blocks.").defineInRange("remoteRange", d.remoteRange()[t], 1, 64);
+            REMOTE_RANGE[t] = B.comment("Farthest block a wireless card in the I/O can read, in blocks.").defineInRange("remoteRange", d.remoteRange()[t], 1, 64);
             B.pop();
         }
         CLOCK = B.comment("Clock guard: an Out card whose output would change more than this many times in one second is held until the next second (0 = off).")
@@ -53,15 +52,14 @@ public final class WeaveConfig {
     }
 
     private static WeaveLogic.Tuning read() {
-        int[][] v = new int[6][4];
+        int[][] v = new int[5][4];
         for (int t = 0; t < 4; t++) {
             v[0][t] = COLOURS[t].get();
-            v[1][t] = SLOTS[t].get();
-            v[2][t] = REMOTES[t].get();
-            v[3][t] = LINKS[t].get();
-            v[4][t] = RANGE[t].get();
-            v[5][t] = REMOTE_RANGE[t].get();
+            v[1][t] = REMOTES[t].get();
+            v[2][t] = LINKS[t].get();
+            v[3][t] = RANGE[t].get();
+            v[4][t] = REMOTE_RANGE[t].get();
         }
-        return new WeaveLogic.Tuning(v[0], v[1], v[2], v[3], v[4], v[5], CLOCK.get());
+        return new WeaveLogic.Tuning(v[0], v[1], v[2], v[3], v[4], CLOCK.get());
     }
 }
