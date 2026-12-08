@@ -10,17 +10,15 @@ import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.gadget.GadgetNet;
 import dev.restjack.draconicascension.gadget.Gadgets;
 import dev.restjack.draconicascension.team.TeamAccess;
-import net.minecraft.ChatFormatting;
+import dev.restjack.draconicascension.ui.Feedback;
+import dev.restjack.draconicascension.ui.UiSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -69,6 +67,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     private boolean dirty = true;
     private long nextWake = -1;
     private int lastCmp = -1, netSize = 1;
+    private long lastSound = -1;
 
     /** One side of the I/O (stack null) or one wireless card (In only, reads {@code at}). */
     static final class Slot {
@@ -335,8 +334,9 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         return TeamAccess.mayEdit(owner, p);
     }
 
-    private void tell(ServerPlayer p, String key, ChatFormatting colour, Object... args) {
-        p.sendOverlayMessage(Component.translatable("msg.draconicascension.weave." + key, args).withStyle(colour));
+    /** Action-bar feedback for a binder or card click (#133: through {@link Feedback}). */
+    private void tell(ServerPlayer p, String key, Feedback.Kind kind, Object... args) {
+        Feedback.bar(p, kind, "msg.draconicascension.weave." + key, args);
     }
 
     /** Binder: link this crystal to {@code other}, or unlink them if linked. */
@@ -346,23 +346,23 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             return;
         }
         if (other == this) {
-            tell(p, "self", ChatFormatting.RED);
+            tell(p, "self", Feedback.Kind.FAIL);
             return;
         }
         if (links.contains(other.worldPosition)) {
             unlink(other.worldPosition);
             other.unlink(worldPosition);
-            tell(p, "unlinked", ChatFormatting.YELLOW);
-            sound(SoundEvents.AMETHYST_BLOCK_HIT);
+            tell(p, "unlinked", Feedback.Kind.DONE);
+            sound(false);
             return;
         }
         WeaveLogic.Tuning u = tuning();
         if (links.size() >= u.links()[tier] || other.links.size() >= u.links()[other.tier]) {
-            tell(p, "links_full", ChatFormatting.RED);
+            tell(p, "links_full", Feedback.Kind.FAIL);
             return;
         }
         if (!WeaveLogic.linkInRange(u, tier, other.tier, worldPosition.distSqr(other.worldPosition))) {
-            tell(p, "too_far", ChatFormatting.RED, Math.min(u.range()[tier], u.range()[other.tier]));
+            tell(p, "too_far", Feedback.Kind.FAIL, Math.min(u.range()[tier], u.range()[other.tier]));
             return;
         }
         // one name for the whole Weave: a network without a name takes the other one's
@@ -372,16 +372,24 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         other.links.add(worldPosition.immutable());
         changed();
         other.changed();
-        tell(p, "linked", ChatFormatting.GREEN, other.worldPosition.toShortString());
-        sound(SoundEvents.AMETHYST_BLOCK_CHIME);
+        tell(p, "linked", Feedback.Kind.DONE, other.worldPosition.toShortString());
+        sound(true);
     }
 
     private void unlink(BlockPos p) {
         if (links.remove(p)) changed();
     }
 
-    private void sound(net.minecraft.sounds.SoundEvent e) {
-        level.playSound(null, worldPosition, e, SoundSource.BLOCKS, 0.5F, 1.4F);
+    /**
+     * The Weave chime (#140, {@link UiSounds#weave}): a link or card goes in ({@code made}), or a link comes out. A held
+     * right-click repeats the binder click every few ticks, so this crystal plays it at most once per
+     * {@link UiSounds#WEAVE_GAP_TICKS}.
+     */
+    private void sound(boolean made) {
+        long now = level.getGameTime();
+        if (!UiSounds.due(now, lastSound, UiSounds.WEAVE_GAP_TICKS)) return;
+        lastSound = now;
+        UiSounds.weave(level, worldPosition, made);
     }
 
     private void copyNames(WeaveTile from) {
@@ -408,19 +416,19 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         WeaveCard.Remote r = WeaveCard.remote(held);
         WeaveLogic.Tuning u = tuning();
         if (r.at() == null) {
-            tell(p, "card_unset", ChatFormatting.GOLD);
+            tell(p, "card_unset", Feedback.Kind.NOTICE);
             return true;
         }
         if (r.at().dimension() != level.dimension()) {
-            tell(p, "card_other_dimension", ChatFormatting.RED);
+            tell(p, "card_other_dimension", Feedback.Kind.FAIL);
             return true;
         }
         if (!WeaveLogic.remoteInRange(u, tier, worldPosition.distSqr(r.at().pos()))) {
-            tell(p, "too_far", ChatFormatting.RED, u.remoteRange()[tier]);
+            tell(p, "too_far", Feedback.Kind.FAIL, u.remoteRange()[tier]);
             return true;
         }
         if (cards.size() >= u.remotes()[tier]) {
-            tell(p, "remotes_full", ChatFormatting.RED, u.remotes()[tier]);
+            tell(p, "remotes_full", Feedback.Kind.FAIL, u.remotes()[tier]);
             return true;
         }
         int c = WeaveLogic.colourAllowed(u, tier, r.colour()) ? r.colour() : WeaveLogic.ORDER[0];
@@ -429,8 +437,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         cards.add(sl);
         WeaveNet.watch(level, sl.at, worldPosition);
         changed();
-        tell(p, "card_in", ChatFormatting.GREEN, level.getBlockState(sl.at).getBlock().getName(), WeaveCard.colourName(c));
-        sound(SoundEvents.AMETHYST_BLOCK_CHIME);
+        tell(p, "card_in", Feedback.Kind.DONE, level.getBlockState(sl.at).getBlock().getName(), WeaveCard.colourName(c));
+        sound(true);
         return true;
     }
 
@@ -878,6 +886,18 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     public boolean cardBroken(int i) {
         return slot(i).broken;
+    }
+
+    /** The status line, as the screen shows it (#138: Jade's first line); {@link WeaveLogic#status}. */
+    public dev.restjack.draconicascension.ui.StatusLine statusLine() {
+        int used = 0, broken = 0, held = 0;
+        for (Slot sl : all()) {
+            if (!sl.on) continue;
+            used++;
+            if (sl.broken) broken++;
+            if (sl.st.held) held++;
+        }
+        return WeaveLogic.status(io, links.size(), used, broken, held, Integer.bitCount(litMask()));
     }
 
     public boolean seesAll(ServerPlayer p) {

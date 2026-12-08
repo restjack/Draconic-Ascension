@@ -515,7 +515,7 @@ final class WeaveView extends GadgetView {
     }
 
     private Component summary() {
-        if (!b("edit")) return tk.translate("locked", str("owner")).withStyle(good(false));
+        if (!b("edit")) return dev.restjack.draconicascension.ui.StatusBox.paint(tk.translate("locked", str("owner")), dev.restjack.draconicascension.ui.StatusState.STOPPED);
         int bad = 0, held = 0, on = 0, used = 0;
         for (JsonObject c : cards()) {
             if (!c.get("on").getAsBoolean()) continue;
@@ -524,11 +524,8 @@ final class WeaveView extends GadgetView {
             if (c.get("held").getAsBoolean()) held++;
         }
         for (int d = 0; d < 16; d++) if (channel(d) > 0) on++;
-        if (bad > 0) return tk.translate("sum.problem", bad).withStyle(good(false));
-        if (held > 0) return tk.translate("sum.held", held).withStyle(ChatFormatting.GOLD);
-        if (b("io") && used == 0) return tk.translate("sum.no_sides").withStyle(ChatFormatting.GOLD);
-        if (i("links") == 0) return tk.translate("sum.no_links").withStyle(ChatFormatting.GOLD);
-        return tk.translate("sum.working", on).withStyle(good(true));
+        // #80: the same line as Jade (WeaveLogic.status), in the state's colour
+        return dev.restjack.draconicascension.ui.StatusBox.text(WeaveLogic.status(b("io"), i("links"), used, bad, held, on));
     }
 
     private Component second() {

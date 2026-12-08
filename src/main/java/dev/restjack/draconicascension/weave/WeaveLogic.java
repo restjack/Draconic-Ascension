@@ -1,5 +1,8 @@
 package dev.restjack.draconicascension.weave;
 
+import dev.restjack.draconicascension.ui.StatusLine;
+import dev.restjack.draconicascension.ui.StatusState;
+
 /**
  * Crystal Weave numbers and rules (#80, part 1), plain Java so they can be unit-tested: what each tier allows (colours,
  * wireless cards, Weave links, range), the fixed colour order, and the link / remote range checks.
@@ -17,7 +20,7 @@ public final class WeaveLogic {
      */
     public static final int[] ORDER = {14, 11, 13, 4, 10, 9, 1, 0, 6, 5, 3, 2, 12, 8, 7, 15};
 
-    /** The server's numbers (config/draconicascension-weave.toml), per tier Drake..Chaotic. */
+    /** The server's numbers (the [weave] section of config/draconicascension-server.toml), per tier Drake..Chaotic. */
     public record Tuning(int[] colours, int[] remotes, int[] links, int[] range, int[] remoteRange, int clockLimit) {}
 
     public static final Tuning DEFAULT = new Tuning(new int[]{4, 8, 16, 16}, new int[]{2, 4, 8, 16},
@@ -55,5 +58,21 @@ public final class WeaveLogic {
     public static boolean remoteInRange(Tuning u, int tier, double distSq) {
         int r = u.remoteRange()[tier(tier)];
         return distSq <= (long) r * r;
+    }
+
+    /** Lang keys of the status line (the screen's, so Jade says the same words). */
+    public static final String SUM = "screen.draconicascension.weave.sum.";
+
+    /**
+     * The crystal's status line (#80, #138), the same for the screen and Jade: a card or side that can't work (target
+     * gone) stops it; held cards (clock guard), an I/O with every side Off, or no links make it wait; else it works,
+     * with how many colours are on. {@code used}: sides that are In or Out plus wireless cards.
+     */
+    public static StatusLine status(boolean io, int links, int used, int broken, int held, int coloursOn) {
+        if (broken > 0) return StatusLine.of(StatusState.STOPPED, SUM + "problem", broken);
+        if (held > 0) return StatusLine.of(StatusState.WAITING, SUM + "held", held);
+        if (io && used == 0) return StatusLine.of(StatusState.WAITING, SUM + "no_sides");
+        if (links == 0) return StatusLine.of(StatusState.WAITING, SUM + "no_links");
+        return StatusLine.of(StatusState.WORKING, SUM + "working", coloursOn);
     }
 }

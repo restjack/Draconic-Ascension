@@ -32,10 +32,11 @@ class FeedbackTest {
     private static final Pattern SENDS = Pattern.compile("Feedback\\.(bar|chat|everyone)\\(|CommandFeedback\\.tell\\(|AlertSender\\.(send|test)\\(");
     private static final Pattern FROM = Pattern.compile("Feedback\\.from\\(\"([a-z_]+)\"\\)");
 
-    /** Files not moved yet, with the reason (each is still listed in MESSAGES.md). */
-    private static final Map<String, String> LATER = Map.of(
-            "Weave.java", "Crystal Weave rework",
-            "WeaveTile.java", "Crystal Weave rework");
+    /**
+     * Files not moved yet, with the reason (each is still listed in MESSAGES.md). Empty since the Crystal Weave moved
+     * (#80); keep it for a file that has to wait.
+     */
+    private static final Map<String, String> LATER = Map.of();
 
     private static List<Path> sources() throws IOException {
         try (Stream<Path> files = Files.walk(SRC)) {

@@ -4,11 +4,10 @@ import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.draconicevolution.api.energy.ICrystalBinder;
 import com.brandon3055.draconicevolution.init.ItemData;
 import dev.restjack.draconicascension.ui.BreakTimes;
-import net.minecraft.ChatFormatting;
+import dev.restjack.draconicascension.ui.Feedback;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -25,7 +24,6 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -83,7 +81,7 @@ public final class Weave {
             () -> new BlockEntityType<>(WeaveTile::new, java.util.stream.Stream.concat(RELAYS.stream(), IOS.stream()).map(DeferredHolder::get).toArray(Block[]::new)));
 
     public static void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.SERVER, WeaveConfig.SPEC, MODID + "-weave.toml");
+        // #80: the [weave] section is in the server file (ConfigFiles); these keep tuning() up to date
         modBus.addListener(ModConfigEvent.Loading.class, WeaveConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, WeaveConfig::onConfig);
         modBus.addListener(ModConfigEvent.Unloading.class, WeaveConfig::onUnload);
@@ -127,7 +125,7 @@ public final class Weave {
             }
             stack.set(BINDER.get(), GlobalPos.of(level.dimension(), e.getPos().immutable()));
             stack.remove(ItemData.BINDER_POS);
-            if (e.getEntity() instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.translatable("msg.draconicascension.weave.saved").withStyle(ChatFormatting.GREEN));
+            if (e.getEntity() instanceof ServerPlayer sp) Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.weave.saved");
             cancel(e);
             return;
         }
@@ -136,16 +134,16 @@ public final class Weave {
         cancel(e);
         if (!(e.getEntity() instanceof ServerPlayer sp)) return;
         if (bound.dimension() != level.dimension()) {
-            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.weave.other_dimension").withStyle(ChatFormatting.RED));
+            Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.weave.other_dimension");
             return;
         }
         if (!level.isLoaded(bound.pos()) || !(level.getBlockEntity(bound.pos()) instanceof WeaveTile src)) {
             stack.remove(BINDER.get());
-            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.weave.saved_gone").withStyle(ChatFormatting.RED));
+            Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.weave.saved_gone");
             return;
         }
         if (weave) src.toggleLink((WeaveTile) be, sp);
-        else sp.sendOverlayMessage(Component.translatable("msg.draconicascension.weave.binder_block").withStyle(ChatFormatting.GOLD));
+        else Feedback.bar(sp, Feedback.Kind.NOTICE, "msg.draconicascension.weave.binder_block");
     }
 
     /** Sneak + right-click in the air clears the saved Weave crystal (Draconic clears its own the same way). */
@@ -153,7 +151,7 @@ public final class Weave {
         ItemStack stack = e.getItemStack();
         if (e.getEntity().isShiftKeyDown() && stack.getItem() instanceof ICrystalBinder && stack.has(BINDER.get())) {
             stack.remove(BINDER.get());
-            if (e.getEntity() instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.translatable("msg.draconicascension.weave.cleared"));
+            if (e.getEntity() instanceof ServerPlayer sp) Feedback.bar(sp, Feedback.Kind.ROW, "msg.draconicascension.weave.cleared");
         }
     }
 

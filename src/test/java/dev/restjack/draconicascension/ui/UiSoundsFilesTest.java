@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * #140: one sound set. Clicks and alarm bells go through {@link UiSounds}, and every file that plays a sound is in the
@@ -35,6 +36,23 @@ class UiSoundsFilesTest {
             if (text.contains("NOTE_BLOCK_BELL")) bad.add(p.getFileName() + ": rings its own bell (use UiSounds.alarmAt / alarmTo)");
         }
         assertEquals(List.of(), bad);
+    }
+
+    /** #80: the Crystal Weave plays its chime through UiSounds.weave, with a repeat gap (a held binder click is one chime). */
+    @Test
+    void weaveChimeGoesThroughUiSounds() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (Path p : sources()) {
+            if (!p.getParent().endsWith(Path.of("draconicascension", "weave"))) continue;
+            String text = Files.readString(p);
+            if (text.contains("playSound(") || text.contains("SoundEvents.")) bad.add(p.getFileName() + ": plays a sound itself (use UiSounds.weave)");
+        }
+        assertEquals(List.of(), bad);
+        String tile = Files.readString(SRC.resolve("dev/restjack/draconicascension/weave/WeaveTile.java"));
+        assertTrue(tile.contains("UiSounds.weave(") && tile.contains("UiSounds.WEAVE_GAP_TICKS"), "WeaveTile: chime through UiSounds with its gap");
+        assertTrue(UiSounds.WEAVE_VOLUME <= 0.5F, "the Weave chime stays soft");
+        // constants only (UiSounds itself needs Minecraft): a held right-click repeats every 4 ticks
+        assertTrue(UiSounds.WEAVE_GAP_TICKS > 4 && UiSounds.WEAVE_GAP_TICKS <= 20, "the gap covers a held click, not a real second click");
     }
 
     @Test

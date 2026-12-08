@@ -294,13 +294,36 @@ class JadeWordsTest {
         Pattern own = Pattern.compile("\"((jade|screen)\\.[\\w.]*\\.)?(no_)?channel\"[^;]*\\.(withColor\\(|withStyle\\((?!ChatFormatting\\.DARK_GRAY))");
         JADE.forEach((p, text) -> {
             String name = p.getFileName().toString();
-            if (name.equals("JadeLines.java") || name.equals("DAJadeWeave.java")) return; // Weave dye channels are not Rift channels (hub rework)
+            if (name.equals("JadeLines.java")) return;
             for (String line : text.split("\n")) {
                 if (line.contains("JadeLines.")) continue;
                 if (own.matcher(line).find()) bad.add(SRC.relativize(p) + ": " + line.strip());
             }
         });
         assertTrue(bad.isEmpty(), "channel lines with their own colour (use JadeLines.channel / noChannel):\n" + String.join("\n", bad));
+    }
+
+    /**
+     * #80: the Weave Relay and Weave I/O follow the line order too (docs/ui/JADE.md): the screen's state line first, then
+     * links and the sides and cards, then the network name; with details the colour strengths in dark grey and the owner
+     * last. Its dye colours are not Rift channels, so its details lines stay dark grey.
+     */
+    @Test
+    void weaveFollowsTheLineOrder() {
+        String text = JADE.entrySet().stream().filter(e -> e.getKey().endsWith("DAJadeWeave.java")).findFirst().orElseThrow().getValue();
+        String tip = text.split("appendTooltip\\(")[1];
+        int state = tip.indexOf("JadeLines.state("), links = tip.indexOf("k + \"links\""), card = tip.indexOf("k + \"card\""),
+                name = tip.indexOf("k + \"name\""), details = tip.indexOf("showDetails()"), channel = tip.indexOf("k + \"channel\""),
+                owner = tip.indexOf("JadeLines.ownerDetail(");
+        assertTrue(state >= 0, "DAJadeWeave: no state line (JadeLines.state)");
+        assertTrue(state < links && links < card && card < name, "DAJadeWeave: state, links, sides and cards, then the network name");
+        assertTrue(name < details && details < channel && channel < owner, "DAJadeWeave: details (colour strengths) after the network name, owner last");
+        assertTrue(tip.indexOf("tooltip.add(", owner) < 0 || tip.indexOf("tooltip.add(", owner) == tip.indexOf("tooltip.add(owner)", owner),
+                "DAJadeWeave: nothing after the owner");
+        String channelLine = tip.substring(channel, tip.indexOf(';', channel));
+        assertTrue(channelLine.contains("JadeLines.DETAIL_COLOUR"), "DAJadeWeave: detail lines in JadeLines.DETAIL_COLOUR: " + channelLine);
+        assertTrue(text.contains("JadeLines.pack(t.statusLine())"), "DAJadeWeave: the state line is the screen's (WeaveTile.statusLine)");
+        assertFalse(tip.contains("LIGHT_PURPLE") || tip.contains("DARK_AQUA"), "DAJadeWeave: colours outside JadeLines' set");
     }
 
     /** Index just past the ')' that closes a call whose '(' ends at {@code from}. */

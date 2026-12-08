@@ -22,9 +22,13 @@ import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade lines for the Weave Relay and Weave I/O (#80): the network name, links and crystal count, each side that is In or Out
- * and each wireless card (colour, value, problems) and the colours that are on. Names only for the owner, their team or an op; strangers see
- * counts and values.
+ * Jade lines for the Weave Relay and Weave I/O (#80), in the shared line order of {@code docs/ui/JADE.md} (#138):
+ * the screen's status line first; then the key values (links and crystal count, each side that is In or Out and each
+ * wireless card with its colour and value: aqua while it carries a signal, grey at 0, red when it can't work, gold
+ * while the clock guard holds it); then
+ * the network name (grey, like a mode); with details the strength of each colour that is on and the owner last (dark
+ * grey). The Weave uses no power and has no redstone control, so there is no stored or redstone line. Names only for
+ * the owner, their team or an op; strangers see counts and values.
  */
 @WailaPlugin(DraconicAscension.MODID)
 public class DAJadeWeave implements IWailaPlugin {
@@ -49,6 +53,8 @@ public class DAJadeWeave implements IWailaPlugin {
             if (!(accessor.getBlockEntity() instanceof WeaveTile t)) return;
             boolean all = accessor.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp && t.seesAll(sp);
             CompoundTag tag = new CompoundTag();
+            tag.putString("st", JadeLines.pack(t.statusLine()));
+            tag.putString("owner", t.ownerName());
             if (all) tag.putString("name", t.networkName());
             tag.putInt("links", t.links().size());
             tag.putInt("net", t.netSize());
@@ -75,8 +81,10 @@ public class DAJadeWeave implements IWailaPlugin {
             CompoundTag f = accessor.getServerData().getCompoundOrEmpty(KEY);
             if (f.isEmpty()) return;
             String k = "jade.draconicascension.weave.";
-            String name = f.getStringOr("name", "");
-            if (!name.isEmpty()) tooltip.add(Component.translatable(k + "name", JadeText.fit(name, JadeText.NAME_CHARS)).withStyle(ChatFormatting.LIGHT_PURPLE));
+            // 1. state
+            Component state = JadeLines.state(f.getStringOr("st", ""));
+            if (state != null) tooltip.add(state);
+            // 3. key values: links, then each side or card that is In or Out
             tooltip.add(Component.translatable(k + "links", f.getIntOr("links", 0), f.getIntOr("net", 1)).withStyle(ChatFormatting.GRAY));
             int[] c = f.getIntArray("cards").orElse(new int[0]);
             for (int i = 0; i + 4 < c.length; i += 5) {
@@ -84,13 +92,21 @@ public class DAJadeWeave implements IWailaPlugin {
                         WeaveCard.colourName(c[i + 1]), WeaveCard.targetName(Math.max(0, c[i + 4])), c[i + 2]);
                 if (c[i + 3] == 1) line = Component.translatable(k + "broken", line);
                 else if (c[i + 3] == 2) line = Component.translatable(k + "held", line);
-                tooltip.add(line.copy().withStyle(c[i + 3] != 0 ? ChatFormatting.RED : c[i + 2] > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY));
+                // can't work: red (stopped); held by the clock guard: gold (waiting), as in the state line
+                tooltip.add(line.copy().withStyle(c[i + 3] == 1 ? ChatFormatting.RED : c[i + 3] == 2 ? ChatFormatting.GOLD
+                        : c[i + 2] > 0 ? JadeLines.FLOW_COLOUR : ChatFormatting.GRAY));
             }
+            // 4. modes: the network's name (not a Rift channel, so no channel colour)
+            String name = f.getStringOr("name", "");
+            if (!name.isEmpty()) tooltip.add(Component.translatable(k + "name", JadeText.fit(name, JadeText.NAME_CHARS)).withStyle(ChatFormatting.GRAY));
+            // 6. details: each colour that is on, then the owner last
             int[] ch = f.getIntArray("ch").orElse(new int[0]);
             if (accessor.showDetails() && ch.length == WeaveLogic.COLOURS) {
                 for (int dye : WeaveLogic.ORDER)
-                    if (ch[dye] > 0) tooltip.add(Component.translatable(k + "channel", WeaveCard.colourName(dye), ch[dye]).withStyle(ChatFormatting.DARK_AQUA));
+                    if (ch[dye] > 0) tooltip.add(Component.translatable(k + "channel", WeaveCard.colourName(dye), ch[dye]).withStyle(JadeLines.DETAIL_COLOUR));
             }
+            Component owner = JadeLines.ownerDetail(accessor.showDetails(), f.getStringOr("owner", ""));
+            if (owner != null) tooltip.add(owner);
         }
 
         @Override

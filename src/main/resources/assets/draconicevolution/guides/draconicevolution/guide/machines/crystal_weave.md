@@ -60,7 +60,7 @@ Page 1 the sides, the next pages the wireless cards; under them the picked row's
 - Status glow: the crystal keeps its colour; a glow in its core is steady while any colour is on and gone when all are off. It uses no power, so it never pulses amber.
 - The owner, their team or an op can change it; Jade shows strangers values, not names.
 - With CC: Tweaked it is a read-only peripheral `weave_crystal`: `getChannels`, `getChannel`, `getNames`, `getNetworkName`, `getTier`.
-- Server owners: the tier numbers and the clock guard are in `config/draconicascension-weave.toml`.
+- Server owners: the tier numbers and the clock guard are in the `[weave]` section of `config/draconicascension-server.toml` (an old `draconicascension-weave.toml` moves in by itself).
 
 ## Recipes
 
