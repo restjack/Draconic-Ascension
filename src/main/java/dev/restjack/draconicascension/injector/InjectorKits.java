@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.injector;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.brandon3055.draconicevolution.blocks.machines.CraftingInjector;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingCore;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingInjector;
@@ -121,15 +122,14 @@ public final class InjectorKits {
             // doesn't swing; the server still decides, and only it changes the block.
             if (!(ctx.getPlayer() instanceof ServerPlayer player)) return why.isEmpty() ? InteractionResult.SUCCESS : InteractionResult.FAIL;
             if (!why.isEmpty()) {
-                player.sendOverlayMessage(Component.translatable("msg.draconicascension.injector_kit." + why,
-                        tierName(tier - 1), tierName(tier)).withStyle(ChatFormatting.GOLD));
+                Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.injector_kit." + why,
+                        tierName(tier - 1), tierName(tier));
                 return InteractionResult.FAIL;
             }
             upgrade(level, pos, state, old, INJECTORS.get(tier).get());
             if (!player.getAbilities().instabuild) stack.shrink(1);
             level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.8F, 1.2F);
-            player.sendOverlayMessage(Component.translatable("msg.draconicascension.injector_kit.done", tierName(tier))
-                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+            Feedback.bar(player, Feedback.Kind.DONE, "msg.draconicascension.injector_kit.done", tierName(tier));
             return InteractionResult.SUCCESS;
         }
 

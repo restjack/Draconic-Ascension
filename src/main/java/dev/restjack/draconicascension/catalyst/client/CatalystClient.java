@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst.client;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.client.JsonNetClient;
 import dev.restjack.draconicascension.catalyst.Catalyst;
@@ -59,8 +60,8 @@ public final class CatalystClient {
         Catalyst.toggleOverlay = pos -> {
             boolean on = toggleOverlay(pos);
             var player = Minecraft.getInstance().player;
-            if (player != null) player.sendOverlayMessage(Component.translatable(
-                    on ? "msg.draconicascension.crystal_catalyst.overlay_on" : "msg.draconicascension.crystal_catalyst.overlay_off"));
+            Feedback.bar(player, Feedback.Kind.ROW,
+                    on ? "msg.draconicascension.crystal_catalyst.overlay_on" : "msg.draconicascension.crystal_catalyst.overlay_off");
         };
     }
 

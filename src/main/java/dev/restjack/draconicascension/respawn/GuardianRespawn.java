@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.respawn;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ConfigBuilders;
 import dev.restjack.draconicascension.ConfigFiles;
 import com.brandon3055.brandonscore.worldentity.WorldEntityHandler;
@@ -220,7 +221,7 @@ public final class GuardianRespawn {
 
     private static void hint(Player player, String key, Object... args) {
         if (player instanceof ServerPlayer sp)
-            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.guardian_respawn." + key, args).withStyle(ChatFormatting.LIGHT_PURPLE));
+            Feedback.bar(sp, key.equals("count") || key.equals("started") ? Feedback.Kind.INFO : Feedback.Kind.FAIL, "msg.draconicascension.guardian_respawn." + key, args);
     }
 
     /** What the ritual at a summoning crystal would do now. Shared by {@link #tryStart} and the Jade lines. */
@@ -372,10 +373,10 @@ public final class GuardianRespawn {
 
     /** Chat line to every player within 128 blocks of the centre. */
     private static void tell(Ritual r, String key) {
-        Component msg = Component.translatable("msg.draconicascension.guardian_respawn." + key).withStyle(ChatFormatting.LIGHT_PURPLE);
+        Component msg = Feedback.line(key.equals("broken") ? Feedback.Kind.NOTICE : Feedback.Kind.INFO, "msg.draconicascension.guardian_respawn." + key);
         BlockPos c = r.centre();
         for (ServerPlayer p : r.level().players())
-            if (p.distanceToSqr(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5) < 128 * 128) p.sendSystemMessage(msg);
+            if (p.distanceToSqr(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5) < 128 * 128) Feedback.chat(p, Feedback.from("guardian"), msg);
     }
 
     // ------------------------------------------------------------------ repeat-fight scaling

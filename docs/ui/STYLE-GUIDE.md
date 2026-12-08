@@ -286,6 +286,13 @@ Network Monitor #113 next) uses the same model, `ui.Alerts` (plain Java) and `ui
   blocks start with chat + toast.
 - Owner rule 13 (notifications that reach other players are off by default): Team starts off.
 
+### Chat and action-bar messages (#133)
+
+Every chat and action-bar line, its colour and who gets it: [MESSAGES.md](MESSAGES.md). In short: the **action bar**
+for short feedback on what you just did; **chat** only for what is worth keeping, starting "[Block name] ..." like
+the alerts; one colour set with the command replies (`ui.Feedback.Kind`: info light purple, rows grey, done green,
+nothing changed / warning gold, refused red); nothing reaches other players unless switched on (owner rule 13).
+
 ### Sides (#87)
 
 One picker on every block with side settings: the Rift Vault's drawing. An isometric box seen from the front-right,

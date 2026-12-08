@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.deco;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.mojang.serialization.MapCodec;
 import dev.restjack.draconicascension.ui.KeyHints;
 import net.minecraft.ChatFormatting;
@@ -119,7 +120,7 @@ public class TrophyPedestalBlock extends BaseEntityBlock {
         if (!tile.mayEdit(sp)) return InteractionResult.SUCCESS;
         if (action == TrophyPedestalRules.Action.TOGGLE_SPIN) {
             tile.setSpin(!tile.spins());
-            sp.sendOverlayMessage(Component.translatable(MSG + (tile.spins() ? "spin_on" : "spin_off")).withStyle(ChatFormatting.GRAY));
+            Feedback.bar(sp, Feedback.Kind.ROW, MSG + (tile.spins() ? "spin_on" : "spin_off"));
         } else {
             ItemStack out = tile.item();
             tile.setItem(ItemStack.EMPTY);

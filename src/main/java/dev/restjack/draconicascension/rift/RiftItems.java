@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
 import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
@@ -77,7 +78,7 @@ public final class RiftItems {
                 if (!p.isCreative()) ctx.getItemInHand().shrink(1);
                 k = "upgrade_done";
             }
-            p.sendOverlayMessage(Component.translatable("msg.draconicascension.rift." + k).withStyle(k.equals("upgrade_done") ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GOLD));
+            Feedback.bar(p, k.equals("upgrade_done") ? Feedback.Kind.DONE : k.equals("no_edit") ? Feedback.Kind.FAIL : Feedback.Kind.NOTICE, "msg.draconicascension.rift." + k);
             return InteractionResult.SUCCESS;
         }
 

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.team;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.rift.RiftTeams;
 import dev.restjack.draconicascension.ward.WardFtb;
 import net.minecraft.ChatFormatting;
@@ -138,7 +139,7 @@ public final class TeamAccess {
 
     /** Sends {@link #blocked} on the action bar. */
     public static void tellBlocked(ServerPlayer p, @Nullable String ownerName) {
-        p.sendOverlayMessage(blocked(ownerName));
+        Feedback.bar(p, blocked(ownerName));
     }
 
     private static Object name(@Nullable String ownerName) {

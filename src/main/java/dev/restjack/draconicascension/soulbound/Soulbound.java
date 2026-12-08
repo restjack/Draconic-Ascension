@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.soulbound;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ConfigBuilders;
 import dev.restjack.draconicascension.ConfigFiles;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -226,8 +227,8 @@ public final class Soulbound {
         if (paid.isEmpty() && failed == 0) return;
         player.setData(KEPT, List.copyOf(kept));
         PAID.put(player.getUUID(), paid.stream().mapToLong(Long::longValue).toArray());
-        if (failed > 0) player.sendSystemMessage(Component.translatable("msg.draconicascension.soulbound.no_power", failed,
-                OP_PER_TRIGGER.get()).withStyle(ChatFormatting.RED));
+        if (failed > 0) Feedback.chat(player, Feedback.from("soulbound"), Feedback.Kind.FAIL, "msg.draconicascension.soulbound.no_power", failed,
+                OP_PER_TRIGGER.get());
     }
 
     /**
@@ -302,7 +303,7 @@ public final class Soulbound {
         if (kept.isEmpty()) return;
         player.setData(KEPT, List.of());
         for (Kept k : kept) putBack(player, k);
-        player.sendSystemMessage(Component.translatable("msg.draconicascension.soulbound.kept", kept.size()).withStyle(ChatFormatting.LIGHT_PURPLE));
+        Feedback.chat(player, Feedback.from("soulbound"), Feedback.Kind.DONE, "msg.draconicascension.soulbound.kept", kept.size());
     }
 
     /** Into its old slot if that is free, else anywhere in the inventory, else at the player's feet. Never lost. */

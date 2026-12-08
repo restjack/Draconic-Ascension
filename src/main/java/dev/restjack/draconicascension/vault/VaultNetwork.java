@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.rift.RiftEngine;
@@ -613,7 +614,7 @@ public final class VaultNetwork {
         MinecraftServer s = p.level().getServer();
         Component why = upgradeRefusal(s, low, highKey);
         if (why != null) {
-            p.sendOverlayMessage(why.copy().withStyle(ChatFormatting.GOLD));
+            Feedback.bar(p, Feedback.line(Feedback.Kind.FAIL, why));
             return null;
         }
         VaultStorage ls = storage(s, low.id);
@@ -684,7 +685,7 @@ public final class VaultNetwork {
         MinecraftServer s = p.level().getServer();
         Component why = upgradeRefusal(s, low, to);
         if (why != null) {
-            p.sendOverlayMessage(why.copy().withStyle(ChatFormatting.GOLD));
+            Feedback.bar(p, Feedback.line(Feedback.Kind.FAIL, why));
             return;
         }
         VaultStorage ls = storage(s, low.id);
@@ -718,12 +719,12 @@ public final class VaultNetwork {
             msg = null;
         } else msg = Component.translatable("vault.draconicascension.msg.fusion_done", RiftVaults.tierName(to.tier()));
         if (low.members.isEmpty() && index(p.level().getServer()).channel(low.id) == null) {
-            if (msg != null) p.sendOverlayMessage(msg.copy().withStyle(ChatFormatting.LIGHT_PURPLE));
+            if (msg != null) Feedback.bar(p, Feedback.line(Feedback.Kind.DONE, msg));
             return;
         }
         Component moved = moveUp(p, low, to);
-        if (moved != null) p.sendSystemMessage(moved.copy().withStyle(ChatFormatting.LIGHT_PURPLE));
-        else if (msg != null) p.sendOverlayMessage(msg.copy().withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (moved != null) Feedback.chat(p, tile.getBlockState().getBlock().getName(), Feedback.line(Feedback.Kind.DONE, moved));
+        else if (msg != null) Feedback.bar(p, Feedback.line(Feedback.Kind.DONE, msg));
         // a lower channel left empty with no vaults goes away, as when its last vault leaves
         leave(p.level().getServer(), low.id, "");
     }
@@ -810,8 +811,7 @@ public final class VaultNetwork {
             tile.getLevel().playSound(null, tile.getBlockPos(), RiftVaults.SOUND_COLOUR.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.6F,
                     0.8F + 0.05F * to.c1());
         if (screenOpen) tile.open(p); // the old screen points at the old channel: open the new one in its place
-        p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.rekeyed", channelName(target), colours(to), scopeName(to.scope()))
-                .withStyle(ChatFormatting.LIGHT_PURPLE));
+        Feedback.bar(p, Feedback.Kind.DONE, "vault.draconicascension.msg.rekeyed", channelName(target), colours(to), scopeName(to.scope()));
         lowerTierHint(p, to);
     }
 
@@ -832,11 +832,11 @@ public final class VaultNetwork {
 
     static void lowerTierHint(ServerPlayer p, VaultKey key) {
         Component c = lowerTierItems(p.level().getServer(), key);
-        if (c != null) p.sendSystemMessage(c.copy().withStyle(ChatFormatting.GOLD));
+        if (c != null) Feedback.chat(p, Feedback.from("rift_vault"), Feedback.line(Feedback.Kind.NOTICE, c));
     }
 
     static void tell(ServerPlayer p, String code) {
-        p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg." + code).withStyle(ChatFormatting.GOLD));
+        Feedback.bar(p, Feedback.Kind.NOTICE, "vault.draconicascension.msg." + code);
     }
 
     // ------------------------------------------------------------------ admin

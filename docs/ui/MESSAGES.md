@@ -1,0 +1,86 @@
+# Chat and action-bar messages (#133)
+
+Every line DA puts in a player's chat or action bar, with who gets it and whether it is on by default. Part of #65
+(one UI style). Command replies are in [COMMANDS.md](COMMANDS.md); alerts follow the alerts model in
+[STYLE-GUIDE.md](STYLE-GUIDE.md#alerts-123). `FeedbackTest` fails when a file sends a line by itself (not through the
+shared parts below) or sends lines and is missing from this list.
+
+## Rules
+
+- **Action bar** for short feedback on what you just did (a click, a right-click, an item used). No prefix; it fades.
+- **Chat** only for things worth keeping: a code to write down, what came back when a block was placed again, what
+  happened while you were away (death, failover), a world event near you. Chat lines start with the block's or the
+  feature's name in brackets: **"[Rift Charger] Rift Charger settings restored"**. Alerts use the same prefix
+  ("[Core Monitor] Main core: Below 10% (now 8.5%)").
+- **One colour set** for messages and command replies (`ui.Feedback.Kind`; `CommandFeedback` uses it too):
+
+  | Kind | Colour | Used for |
+  |---|---|---|
+  | Info | light purple | what something is ("Tank: 4k / 16k mB"), headings, the chat prefix |
+  | Row | grey | detail lines, small switches that change nothing that matters |
+  | Done | green | a change was made ("Injector upgraded to Draconic") |
+  | Notice | gold | nothing changed, a warning, news for another player |
+  | Fail | red | refused or failed; the text says what to do next |
+
+  A refusal for someone else's block is `TeamAccess.blocked` (red), the same everywhere.
+- **Nothing reaches other players by default** (owner rule 13). A line for another player is sent only when the
+  player who owns the setting, or the server owner, switched it on. World events near you (the Chaos Guardian ritual)
+  are the one exception, see the table.
+- **Alerts** (a watched thing turned bad) use `ui.Alerts` / `ui.AlertSender`: chat, toast, sound and team ways, each
+  with a Test; Team off by default. Sounds go through `ui.UiSounds` ([SOUNDS.md](SOUNDS.md)). No message here plays a
+  sound of its own.
+- Code: `ui.Feedback.bar` (action bar), `ui.Feedback.chat` (chat with the prefix), `ui.Feedback.everyone` (chat to the
+  whole server: only a notice the player switched on), `ui.CommandFeedback.tell` (a command's news for another player).
+
+## Lines that reach other players
+
+| Line | Where | Who gets it | Default | Switch |
+|---|---|---|---|---|
+| "[Celestial Manipulator] Alex: Day" (time, weather, lock or speed changed) | `CelestialTile` | everyone on the server | **off** | the block's Chat notice; new blocks follow `noticeByDefault` (false) |
+| Alerts, Team way | `AlertSender` (Core Monitor) | the owner's team, online | **off** | Alerts page, "Also to my team" |
+| Ward Crystal low power | `WardCrystalTile` | the owner within 64 blocks; the team only with the switch | owner on, **team off** (new crystals) | Rules page, "Low-power warning" and the team switch beside it |
+| "[Rift charging] Alex's charging switched to your charger (...)" | `ChargeService` | the charger's owner | **off** (changed in #133) | config `alertChargerOwner` |
+| Party invite / joined | `RiftCommands` | the invited player / the leader | n/a | the command itself names them |
+| "[Chaos Guardian] The summoning crystals wake..." and the end lines | `GuardianRespawn` | everyone within 128 blocks of the ritual | on | none: a world event, like a boss; they hear it and see it anyway |
+
+## Every line
+
+Way: **Bar** = action bar, **Chat** = chat. Colour = the Kind above. Everything here goes to the player who acted,
+unless the "Who" column says otherwise.
+
+| Where (code) | When | Way | Colour | Lang keys |
+|---|---|---|---|---|
+| `TeamAccess`, `MachineOwner`, `TeamProtection` | changing or breaking someone else's block | Bar | Fail | `msg.draconicascension.access.*` |
+| `SolarCrystalTile` | capacitor right-clicked in; someone else's block | Bar | Info; Fail | `solar_crystal.capacitor`, `access.*` |
+| `CompactGeneratorTile` | right-click with a bucket: tank level; someone else's block | Bar | Info; Fail | `compact_generator.tank`, `access.*` |
+| `TileFusionConductor` | someone else's block | Bar | Fail | `access.*` |
+| `InjectorKits` | kit used on an injector | Bar | Done; Fail | `injector_kit.done`, `.already`, `.too_low`, `.crafting` |
+| `TrophyPedestalBlock` | spin switched | Bar | Row | `trophy_pedestal.spin_on` / `spin_off` |
+| `LightMode` | light's redstone mode changed with a click | Bar | Info, mode word gold | `RedstoneControl.LINE` |
+| `PictureCapture` (client) | point picture taken / gave up | Bar | Done; Notice | `picture.taken`, `picture.gave_up` |
+| `CatalystClient`, `CatalystRenderer` (client) | Network Monitor flows shown / hidden / too many lines | Bar | Row; Notice | `crystal_catalyst.overlay_*` |
+| `TileCoreMonitor` | look saved, core on / off, limits saved, pylon mode, core not loaded | Bar | Done; Fail; pylon mode in Draconic's own colours | `core_monitor.*` |
+| `TileCoreMonitor` via `AlertSender` | a watched level turned bad; Test buttons | Chat, toast, sound | Info prefix, what happened red | `ui.draconicascension.alerts.*` |
+| `RiftCrystalTile` | placed again with its settings (rejoined / pick a channel); Reset; someone else's block | Chat; Bar | Done / Notice; Done; Fail | `rift.restored`, `rift.restored_no_channel`, `rift.reset` |
+| `RiftContent` | someone else's Rift block | Bar | Fail | `access.*` |
+| `RiftItems` | Dimensional upgrade used | Bar | Done; Notice (not needed, already); Fail (not yours) | `rift.upgrade_*`, `rift.no_edit` |
+| `RiftHelp` | "?" pressed without GuideME | Chat "[Guide]" | Notice | `guide_missing` |
+| `RiftCommands` | party invite / joined, to the other player | Chat | Notice | `command.draconicascension.rift.party_invite`, `.party_added` |
+| `ChargerTile` | Link Card paired / refused / full; placed again; someone else's charger | Bar; Chat (restored) | Done; Fail | `rift_charger.*`, `rift_card.not_yours` |
+| `LinkCard` | card bound (code) / re-bound; card info; not yours | Chat "[Link Card]"; Bar | Done / Notice; Info; Fail | `rift_card.*` |
+| `ChargeService` | your charging failed over / came back / stopped; the charger owner's copy | Chat "[Rift charging]" | Done / Notice / Fail; Notice | `rift_page.switch.*` |
+| `WardCrystalTile` | placed on a warded chunk; placed again (settings restored); food added / full; Reset; low power | Chat; Chat; Bar; Bar; Bar | Notice; Done / Notice; Done / Notice; Done; Notice | `ward_crystal.placed_overlap*`, `.restored`, `.food_*`, `.reset`, `.low` |
+| `Soulbound` | after respawn: pieces kept; pieces dropped for lack of power | Chat "[Soulbound]" | Done; Fail | `soulbound.kept`, `soulbound.no_power` |
+| `GuardianRespawn` | crystal placed (count, refusals); ritual started, stopped, done | Bar; Chat "[Chaos Guardian]" to everyone within 128 blocks | Info / Fail; Info / Notice | `guardian_respawn.*` |
+| `PedestalTile` | portal opened / refused; points added; battery in; placed again; tablet sync | Bar; Chat (restored) | Done; Fail | `dislocator_pedestal.*`, `dislocator_tablet.sync_no_edit` |
+| `TabletPortals`, `TabletService` | tablet portal opened / refused; hotkey with no tablet; opening | Bar | Done / Info; Fail | `dislocator_tablet.*` |
+| `TabletWheelView` (client) | quick wheel refusal | Bar | Fail | the server's reason |
+| `VaultTile`, `RiftTerminalTile` | locked vault, broken channel, terminal without power | Bar | Fail | `vault.draconicascension.msg.locked.*`, `.broken`, `tablet.why.power` |
+| `VaultKitItem` | vault kit used / wrong tier / not enough kits | Bar | Done; Fail | `vault...msg.kit_*` |
+| `VaultNetwork` | upgrade refused; upgrade done; items moved up (chat, "[<tier> Vault]"); re-keyed; lower tier still has items (chat "[Rift Vault]"); other notes | Bar; Chat | Fail; Done; Notice | `vault...msg.*` |
+| `RiftRemote` | Vault Tablet paired / refused / codes | Bar | Done; Fail; Row | `vault.draconicascension.tablet.*` |
+| `CelestialTile` | the Chat notice (see above) | Chat to everyone, only when on | Notice | `celestial.notice*` |
+| `Weave`, `WeaveTile` | Crystal Weave saved / cleared / refused | Bar | Done; Fail | `weave.*` (not moved yet: the Crystal Weave is being reworked) |
+
+Not in this list: lines inside a screen (the status box at the bottom of DA screens), Jade lines ([JADE.md](JADE.md))
+and tooltips. Those are not chat.

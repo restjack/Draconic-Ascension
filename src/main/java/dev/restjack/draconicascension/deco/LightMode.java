@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.deco;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.LoadMigrations;
 import dev.restjack.draconicascension.Migrations;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -107,6 +108,6 @@ public enum LightMode implements StringRepresentable {
     public static void cycle(Level level, BlockPos pos, BlockState state, Player player) {
         LightMode next = state.getValue(MODE).step(1);
         set(level, pos, next);
-        if (player instanceof net.minecraft.server.level.ServerPlayer sp) sp.sendOverlayMessage(next.said());
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) Feedback.bar(sp, Feedback.line(Feedback.Kind.INFO, next.said()));
     }
 }

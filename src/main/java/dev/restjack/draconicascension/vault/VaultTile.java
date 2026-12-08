@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import com.brandon3055.brandonscore.lib.IInteractTile;
 import dev.restjack.draconicascension.rift.RiftTeams;
@@ -680,13 +681,13 @@ public class VaultTile extends TileBCore implements IInteractTile {
         if (key == null || channelId == null) return;
         if (!VaultNetwork.mayUse(p, key)) {
             p.level().playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.CHEST_LOCKED, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
-            p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.locked." + key.scope().id(),
-                    VaultNetwork.ownerName(s, key)).withStyle(ChatFormatting.RED));
+            Feedback.bar(p, Feedback.Kind.FAIL, "vault.draconicascension.msg.locked." + key.scope().id(),
+                    VaultNetwork.ownerName(s, key));
             return;
         }
         VaultStorage st = VaultNetwork.storage(s, channelId);
         if (st == null) {
-            p.sendOverlayMessage(Component.translatable("vault.draconicascension.msg.broken").withStyle(ChatFormatting.RED));
+            Feedback.bar(p, Feedback.Kind.FAIL, "vault.draconicascension.msg.broken");
             return;
         }
         VaultData.Channel ch = VaultNetwork.index(s).channel(channelId);

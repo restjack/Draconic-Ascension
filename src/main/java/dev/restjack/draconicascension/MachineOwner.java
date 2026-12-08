@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.team.TeamAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,7 +41,7 @@ public final class MachineOwner {
      */
     public boolean edit(ServerPlayer player, Runnable changed) {
         if (!TeamAccess.mayEdit(owner, player)) {
-            player.sendOverlayMessage(TeamAccess.blocked(name));
+            Feedback.bar(player, TeamAccess.blocked(name));
             return false;
         }
         if (owner == null) {

@@ -25,13 +25,35 @@ public final class WardLogic {
             GRIEF_PICK = 1 << 6, GRIEF_BLAST = 1 << 7, JOURNEYMAP = 1 << 8, CLEAR = 1 << 9, WARN = 1 << 10, LOADING = 1 << 11,
             OV_CLAIMS = 1 << 12, OV_HEAT = 1 << 13,
             /** #110: Oxygen and Food for players in warded chunks (moved from the Field Crystal); off on a new crystal. */
-            OXYGEN = 1 << 14, FOOD = 1 << 15;
+            OXYGEN = 1 << 14, FOOD = 1 << 15,
+            /**
+             * #133: the low-power warning ({@link #WARN}) goes to the owner; this also sends it to the owner's team.
+             * Off on a new crystal (owner rule 13: nothing reaches other players by default).
+             */
+            WARN_TEAM = 1 << 16;
     /** The highest option flag; saved options are masked to the flags up to it. */
-    public static final int LAST_OPT = FOOD;
+    public static final int LAST_OPT = WARN_TEAM;
+    /** Saved with the options. 0 (none saved): from before #133, when {@link #WARN} always went to the team. */
+    public static final int OPTS_VERSION = 1;
     /** New crystal: the Base preset, map overlays on, JourneyMap + low-power warning on, chunk loading OFF (owner, 2026-11-27). */
     public static final int DEFAULT_OPTS = HOSTILE | GRIEF_PICK | GRIEF_BLAST | JOURNEYMAP | WARN | OV_CLAIMS | OV_HEAT;
     /** Options a preset sets; the rest (overlays, JourneyMap, warning, clear, loading) a preset leaves alone. */
     public static final int PRESET_MASK = HOSTILE | PASSIVE | SPAWNERS | TP_LEAVE | TP_ENTER | TP_PLAYER | GRIEF_PICK | GRIEF_BLAST;
+
+    /**
+     * Saved options as they load: masked to the known flags, and a crystal saved before #133 (version 0) with the
+     * warning on keeps sending it to its team, as it did then ({@link #WARN_TEAM}).
+     */
+    public static int loadOpts(int saved, int version) {
+        int o = saved & ((LAST_OPT << 1) - 1);
+        if (version < 1 && has(o, WARN)) o |= WARN_TEAM;
+        return o;
+    }
+
+    /** Does a player near a low ward get its warning? The owner always; a teammate only with {@link #WARN_TEAM} on. */
+    public static boolean warnTo(boolean owner, boolean sameTeam, int opts) {
+        return has(opts, WARN) && (owner || sameTeam && has(opts, WARN_TEAM));
+    }
 
     public static final int LIST_OFF = 0, LIST_DENY = 1, LIST_ALLOW = 2;
     /** Saved redstone ints (#98: {@code RedstoneControl.STANDARD}; Always off is the new 3). */

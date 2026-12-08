@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.solar;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import codechicken.lib.data.MCDataInput;
@@ -305,12 +306,12 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
             ItemStack old = items.getStackInSlot(CAP_SLOT).copy();
             items.setStackInSlot(CAP_SLOT, held.split(1));
             if (!old.isEmpty() && !player.getInventory().add(old)) player.drop(old, false);
-            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.solar_crystal.capacitor",
-                    NumberFormat.shortNum(opStorage.getMaxOPStored())).withStyle(ChatFormatting.LIGHT_PURPLE));
+            Feedback.bar(sp, Feedback.Kind.INFO, "msg.draconicascension.solar_crystal.capacitor",
+                    NumberFormat.shortNum(opStorage.getMaxOPStored()));
             return InteractionResult.CONSUME;
         }
         if (!canEdit(sp)) {
-            sp.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14
+            Feedback.bar(sp, dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14
             return InteractionResult.CONSUME;
         }
         player.openMenu(this, worldPosition);
@@ -330,7 +331,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     @Override
     public void receivePacketFromClient(MCDataInput data, ServerPlayer client, int id) {
         if (!canEdit(client)) {
-            client.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get()));
+            Feedback.bar(client, dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get()));
             return;
         }
         switch (id) {

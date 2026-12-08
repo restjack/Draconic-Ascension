@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.tablet;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.pedestal.PedestalConfig;
 import dev.restjack.draconicascension.pedestal.PedestalLogic;
 import dev.restjack.draconicascension.pedestal.PedestalPoint;
@@ -266,8 +267,7 @@ public final class TabletPortals {
 
     static void tell(MinecraftServer server, UUID player, String key, boolean bad) {
         ServerPlayer p = server.getPlayerList().getPlayer(player);
-        if (p != null) p.sendOverlayMessage(Component.translatable("msg.draconicascension.dislocator_tablet." + key)
-                .withStyle(bad ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE));
+        Feedback.bar(p, bad ? Feedback.Kind.FAIL : Feedback.Kind.DONE, "msg.draconicascension.dislocator_tablet." + key);
     }
 
     // ------------------------------------------------------------------ tick
@@ -394,8 +394,7 @@ public final class TabletPortals {
             long now = p.level().getGameTime();
             if (now - REFUSED.getOrDefault(p.getUUID(), -100L) > 40) {
                 REFUSED.put(p.getUUID(), now);
-                p.sendOverlayMessage(Component.translatable("msg.draconicascension.dislocator_tablet." + (o.party ? "not_team" : "not_yours"))
-                        .withStyle(ChatFormatting.RED));
+                Feedback.bar(p, Feedback.Kind.FAIL, "msg.draconicascension.dislocator_tablet." + (o.party ? "not_team" : "not_yours"));
             }
             return;
         }

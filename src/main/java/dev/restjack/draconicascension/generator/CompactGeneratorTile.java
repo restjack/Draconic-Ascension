@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.generator;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import codechicken.lib.data.MCDataInput;
@@ -432,8 +433,8 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         // Right-click with a bucket on a fluid tier: pour it into the tank.
         if (burnsFluid(tier) && player.getItemInHand(hand).getItem() instanceof BucketItem
                 && FluidUtil.interactWithFluidHandler(player, hand, worldPosition, tank)) {
-            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.compact_generator.tank", NumberFormat.shortNum(tankAmountNow()),
-                    NumberFormat.shortNum(tank.capacity())).withStyle(ChatFormatting.GOLD));
+            Feedback.bar(sp, Feedback.Kind.INFO, "msg.draconicascension.compact_generator.tank", NumberFormat.shortNum(tankAmountNow()),
+                    NumberFormat.shortNum(tank.capacity()));
             return InteractionResult.CONSUME;
         }
         player.openMenu(this, worldPosition);
@@ -460,7 +461,7 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         } else if (id == PKT_FACE) {
             int f = data.readByte();
             if (!mayEdit(client)) {
-                client.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(owner.name()));
+                Feedback.bar(client, dev.restjack.draconicascension.team.TeamAccess.blocked(owner.name()));
                 return;
             }
             faces.set((byte) toggleFace(faces.get(), f));

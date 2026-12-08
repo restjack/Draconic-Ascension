@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.BreakTimes;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
@@ -132,7 +133,7 @@ public final class RiftContent {
             if (!(e.getItemStack().getItem() instanceof com.brandon3055.draconicevolution.api.energy.ICrystalBinder)) return;
             if (!(e.getLevel().getBlockEntity(e.getPos()) instanceof RiftCrystalTile t) || RiftUi.canEdit(t, p)) return;
             e.setCanceled(true);
-            p.sendOverlayMessage(dev.restjack.draconicascension.team.TeamAccess.blocked(t.ownerName())); // issue #14
+            Feedback.bar(p, dev.restjack.draconicascension.team.TeamAccess.blocked(t.ownerName())); // issue #14
         });
     }
 

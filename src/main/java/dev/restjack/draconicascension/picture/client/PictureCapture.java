@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.picture.client;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.picture.PictureConfig;
@@ -84,7 +85,7 @@ final class PictureCapture {
         else if (step == PictureRules.GIVE_UP) {
             pending = null;
             ready = false;
-            if (j.tell()) p.sendOverlayMessage(Component.translatable("msg.draconicascension.picture.gave_up"));
+            if (j.tell()) Feedback.bar(p, Feedback.Kind.NOTICE, "msg.draconicascension.picture.gave_up");
         }
     }
 
@@ -129,7 +130,7 @@ final class PictureCapture {
                 mc.execute(() -> {
                     grabDone(id);
                     PictureStore.taken(j.point(), done, size, j.dim(), j.px(), j.py(), j.pz(), dark, sky, session);
-                    if (j.tell() && mc.player != null) mc.player.sendOverlayMessage(Component.translatable("msg.draconicascension.picture.taken"));
+                    if (j.tell() && mc.player != null) Feedback.bar(mc.player, Feedback.Kind.DONE, "msg.draconicascension.picture.taken");
                 });
             }));
         } catch (RuntimeException e) {

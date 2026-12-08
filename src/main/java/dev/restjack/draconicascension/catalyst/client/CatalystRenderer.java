@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst.client;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import codechicken.lib.math.MathHelper;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
@@ -193,8 +194,8 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
         }
         if (!NOTED.add(pos.immutable())) return;
         var player = Minecraft.getInstance().player;
-        if (player != null) player.sendOverlayMessage(Component.translatable("msg.draconicascension.crystal_catalyst.overlay_capped",
-                LINE_CAP, k.stat.n));
+        Feedback.bar(player, Feedback.Kind.NOTICE, "msg.draconicascension.crystal_catalyst.overlay_capped",
+                LINE_CAP, k.stat.n);
     }
 
     private static Cached build(JsonObject s, BlockPos pos) {

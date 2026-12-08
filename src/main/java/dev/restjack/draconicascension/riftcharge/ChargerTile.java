@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge;
 
+import dev.restjack.draconicascension.ui.Feedback;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
@@ -239,21 +240,21 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         String k = "msg.draconicascension.rift_charger.";
         LinkCard.Data d = LinkCard.data(sp.getItemInHand(hand));
         if (d != null && !d.owner().equals(sp.getUUID())) {
-            sp.sendOverlayMessage(Component.translatable("msg.draconicascension.rift_card.not_yours", d.name()).withStyle(ChatFormatting.RED));
+            Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.rift_card.not_yours", d.name());
             return;
         }
         if (!ChargeLogic.canPair(tier)) {
-            sp.sendOverlayMessage(Component.translatable(k + "cant_pair", getBlockState().getBlock().getName()).withStyle(ChatFormatting.RED));
+            Feedback.bar(sp, Feedback.Kind.FAIL, k + "cant_pair", getBlockState().getBlock().getName());
             return;
         }
         if (!allows(sp.getUUID())) {
-            sp.sendOverlayMessage(Component.translatable(k + "refused", ownerName).withStyle(ChatFormatting.RED));
+            Feedback.bar(sp, Feedback.Kind.FAIL, k + "refused", ownerName);
             return;
         }
         Paired mine = card(sp.getUUID());
         ChargeLogic.Pair r = ChargeLogic.pair(tier, cards.size(), mine != null, cardCap());
         if (r == ChargeLogic.Pair.FULL) {
-            sp.sendOverlayMessage(Component.translatable(k + "full", cardCap()).withStyle(ChatFormatting.RED));
+            Feedback.bar(sp, Feedback.Kind.FAIL, k + "full", cardCap());
             return;
         }
         if (d == null || !ChargeLogic.cardValid(d.generation(), ChargeData.get(sp).generation())) d = LinkCard.fresh(sp);
@@ -265,8 +266,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         }
         ChargeService.cardsChanged(sp);
         cardsChanged();
-        sp.sendOverlayMessage(Component.translatable(k + (r == ChargeLogic.Pair.REPAIRED ? "repaired" : "paired"), displayName(), cards.size(), cardCap())
-                .withStyle(ChatFormatting.LIGHT_PURPLE));
+        Feedback.bar(sp, Feedback.Kind.DONE, k + (r == ChargeLogic.Pair.REPAIRED ? "repaired" : "paired"), displayName(), cards.size(), cardCap());
     }
 
     // ------------------------------------------------------------------ power
@@ -483,7 +483,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         setChanged();
         register();
         if (restored && player instanceof ServerPlayer sp)
-            sp.sendSystemMessage(Component.translatable("msg.draconicascension.rift_charger.restored").withStyle(ChatFormatting.LIGHT_PURPLE));
+            Feedback.chat(sp, getBlockState().getBlock().getName(), Feedback.Kind.DONE, "msg.draconicascension.rift_charger.restored");
     }
 
     @Override
@@ -548,7 +548,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         }
         if (!canEdit(player)) {
             String k = "msg.draconicascension.rift_charger.not_owner" + (ChargeLogic.canPair(tier) ? "" : ".local");
-            sp.sendOverlayMessage(Component.translatable(k, ownerName).withStyle(ChatFormatting.RED));
+            Feedback.bar(sp, Feedback.Kind.FAIL, k, ownerName);
             return InteractionResult.CONSUME;
         }
         player.openMenu(this, worldPosition);
