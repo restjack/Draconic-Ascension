@@ -11,6 +11,8 @@ Writes under src/main/resources/assets/draconicascension/:
 Files that already exist are SKIPPED (#159): the shipped models, item models and textures were edited by hand after
 this script first ran (slab base, gadget frame, item models), so a plain run only fills in missing files, e.g. for a
 new tier. The models it writes are a starting point, not the shipped look.
+Checked with --force (#169): every icon and the Wyvern / Draconic / Chaotic magnet textures come out the same as the
+shipped files; the Drake magnet textures differ by a few pixels (hand-made, kept); the models differ (hand-edited).
   --force       overwrite existing files too (loses the hand edits; check the diff)
   --json-only   write only the json files; needs no PIL (Pillow)
 Textures and icons need PIL. Run tools/make_block_bases.py afterwards if a new slab block was added.

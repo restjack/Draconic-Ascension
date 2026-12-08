@@ -55,19 +55,19 @@ final class PedestalPortalsPage {
         GadgetView.place(v.label(page, () -> v.tr("ring.hint"), com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align.LEFT)
                 .setTooltip(v.tip("ring.hint")), page, 0, 140, 84, 9);
 
-        v.field(page, LIST_X, 0, 150, 32, () -> query, q -> {
+        v.field(page, LIST_X, 0, 132, 32, () -> query, q -> {
             query = q;
             scroll = 0;
         }, "search", v.tip("search"));
         GadgetView.place(v.textButton(page, () -> v.tr("sort.btn", v.tr("sort." + PedestalList.SORT_KEYS[sort])), () -> sort(1), () -> sort(-1), this::sortTip),
-                page, 244, 0, 62, 13);
+                page, 226, 0, 62, 13);
         v.box(page, LIST_X, LIST_Y, LIST_W, ROW_Y + ROWS * ROW_H + 3);
         GadgetView.place(new Rows(page), page, LIST_X, LIST_Y, LIST_W, ROW_Y + ROWS * ROW_H + 3);
 
-        GadgetView.place(v.textButton(page, () -> v.tr("open"), () -> withSel(v::openSlot), null, v.tip("open")), page, LIST_X, 152, 70, 14);
-        GadgetView.place(v.textButton(page, () -> v.tr("close"), () -> withSel(v::closeSlot), null, v.tip("close")), page, 163, 152, 70, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("open"), () -> withSel(v::openSlot), null, v.tip("open")), page, LIST_X, 152, 64, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("close"), () -> withSel(v::closeSlot), null, v.tip("close")), page, 156, 152, 64, 14);
         GadgetView.place(v.textButton(page, () -> v.tr("locate"), () -> withSel(i -> v.locate(v.slotPoint(i))), null,
-                () -> v.locateTip(sel >= 0 && sel < v.slotCount() ? v.slotPoint(sel) : null)), page, 237, 152, 69, 14);
+                () -> v.locateTip(sel >= 0 && sel < v.slotCount() ? v.slotPoint(sel) : null)), page, 223, 152, 65, 14);
     }
 
     private void withSel(java.util.function.IntConsumer action) {
@@ -256,9 +256,9 @@ final class PedestalPortalsPage {
             int text = Palette.Slot.text(), dim = GadgetView.dim();
             r.drawString(v.tr("col.n").getString(), x + 3, y + 2, dim, false);
             r.drawString(v.tr("col.name").getString(), x + 25, y + 2, dim, false);
-            r.drawString(v.tr("col.far").getString(), x + 99, y + 2, dim, false);
-            r.drawString(v.tr("col.used").getString(), x + 132, y + 2, dim, false);
-            r.drawString(v.tr("col.state").getString(), x + 162, y + 2, dim, false);
+            r.drawString(v.tr("col.far").getString(), x + 87, y + 2, dim, false);
+            r.drawString(v.tr("col.used").getString(), x + 120, y + 2, dim, false);
+            r.drawString(v.tr("col.state").getString(), x + 150, y + 2, dim, false);
             r.rect(x + 2, y + ROW_Y - 1, xSize() - 4, 1, 0x40FFFFFF);
             if (v.noPoints() && query.isBlank()) { // #84: an empty pedestal shows the way instead of empty rows
                 r.renderItem(new net.minecraft.world.item.ItemStack(com.brandon3055.draconicevolution.init.DEContent.DISLOCATOR_ADVANCED.get()),
@@ -288,11 +288,11 @@ final class PedestalPortalsPage {
                 }
                 r.renderItem(v.icon(p), x + 13, ry + 1.5, 10);
                 String name = (jb(p, "fav") ? "★" : "") + js(p, "n") + (jb(p, "ped") ? "↔" : "");
-                PedestalBase.drawTrim(r, name, x + 25, ry + 3, 73, text);
-                PedestalBase.drawTrim(r, js(p, "far"), x + 99, ry + 3, 31, text);
-                PedestalBase.drawTrim(r, PedestalList.ago(jl(p, "u")), x + 132, ry + 3, 29, text); // "59 min" fits (#146)
+                PedestalBase.drawTrim(r, name, x + 25, ry + 3, 61, text);
+                PedestalBase.drawTrim(r, js(p, "far"), x + 87, ry + 3, 31, text);
+                PedestalBase.drawTrim(r, PedestalList.ago(jl(p, "u")), x + 120, ry + 3, 29, text); // "59 min" fits (#146)
                 boolean located = v.located(p);
-                PedestalBase.drawTrim(r, v.slotStateText(slot), x + 162, ry + 3, 53, text);
+                PedestalBase.drawTrim(r, v.slotStateText(slot), x + 150, ry + 3, 46, text);
                 if (located) r.texRect(GadgetView.icon(() -> LocateButton.ICON_SMALL).get(), x + 17, ry + 5, 8, 8); // located in the world now (#91)
             }
             if (rows.size() > ROWS) { // scroll bar
