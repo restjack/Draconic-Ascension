@@ -80,7 +80,7 @@ class JadeWordsTest {
     /** The lang lines Jade shows: its own keys, its config names and the shared lines it uses. */
     private static boolean jadeKey(String key) {
         return key.startsWith("jade.") || key.startsWith("config.jade.") || key.equals(JadeLines.STORED) || key.equals(JadeLines.FLOW)
-                || key.equals(JadeLines.OWNER);
+                || key.equals(JadeLines.OWNER) || key.equals(JadeLines.XP);
     }
 
     @Test
@@ -177,6 +177,24 @@ class JadeWordsTest {
             if (!used) unused.add(key);
         }
         assertTrue(unused.isEmpty(), "Jade lang keys no code shows:\n" + String.join("\n", unused));
+    }
+
+    /** #154: every XP tank says the same Jade line (JadeLines.xp), not its own copy. */
+    @Test
+    void xpTanksShareOneJadeLine() {
+        assertTrue(lang.has(JadeLines.XP), "missing " + JadeLines.XP);
+        String line = lang.get(JadeLines.XP).getAsString();
+        assertTrue(line.startsWith("XP: ") && line.split("%s", -1).length == 4, JadeLines.XP + " = " + line);
+        List<String> bad = new ArrayList<>();
+        for (String file : new String[]{"DAJadeGrinder.java", "DAJadeGadgets.java"}) {
+            String text = JADE.entrySet().stream().filter(e -> e.getKey().endsWith(file)).findFirst().orElseThrow().getValue();
+            if (!text.contains("JadeLines.xp(")) bad.add(file + " does not use JadeLines.xp");
+        }
+        Pattern ownXp = Pattern.compile("\\bXP:? %s");
+        for (Map.Entry<String, JsonElement> e : lang.entrySet())
+            if (e.getKey().startsWith("jade.draconicascension.") && ownXp.matcher(e.getValue().getAsString()).find())
+                bad.add(e.getKey() + " = " + e.getValue().getAsString() + "  (use JadeLines.xp)");
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
     @Test
