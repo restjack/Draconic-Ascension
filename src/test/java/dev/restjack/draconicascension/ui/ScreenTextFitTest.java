@@ -54,6 +54,9 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.mob_grinder.zone.reset", 60 - BUTTON_PAD, "Mob Grinder Reset button"),
             // Rift Charger: the "Name" label before the name box
             new Spot("screen.draconicascension.rift_charger.name", 28, "Rift Charger name label"),
+            // Monitor Control page: the power card's state word (card 140 px; the tier on its left trims, #175)
+            new Spot("screen.draconicascension.core_monitor.card.unloaded", 70, "Monitor power card word"),
+            new Spot("screen.draconicascension.core_monitor.card.not_built", 70, "Monitor power card word"),
             // Box area rows (Field Crystal, Rift Charger, Rift Magnet, Mob Grinder)
             new Spot("ui.draconicascension.box.rad.short", 20, "box area row label"),
             new Spot("ui.draconicascension.box.off.short", 20, "box area row label"));

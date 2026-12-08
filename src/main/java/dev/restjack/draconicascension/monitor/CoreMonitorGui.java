@@ -301,10 +301,10 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             String dim = tile.linkDim.get();
             dim = dim.substring(dim.indexOf(':') + 1).replace("the_", "");
             line = tile.watchesReactor() // #15
-                    ? tr("link.reactor", coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : "link.unloaded"), Component.translatable(tile.word().key)).getString()
+                    ? tr("link.reactor", coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : notSeen("link.unloaded", "link.not_built")), Component.translatable(tile.word().key)).getString()
                     : tile.watch() == CoreMonitorLogic.WATCH_COMPACT
-                    ? tr("link.compact", tierName(tile.tier.get()), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : "link.unloaded")).getString()
-                    : tr("link.line", tile.tier.get(), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : "link.unloaded")).getString();
+                    ? tr("link.compact", tierName(tile.tier.get()), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : notSeen("link.unloaded", "link.not_built"))).getString()
+                    : tr("link.line", tile.tier.get(), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : notSeen("link.unloaded", "link.not_built"))).getString();
             state = !live ? StatusState.WAITING : tile.watchesReactor() ? tile.word().state : StatusState.WORKING;
         }
         str(r, fit(StatusBox.prefixed(line, state), w - 10), x + 5, y + 3, StatusBox.argb(state));
@@ -579,12 +579,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             boolean on = tile.coreActive.get(), live = tile.loaded.get();
             r.fill(x, y, x + w, y + h, !tile.isLinked() || !live ? 0xFF6A6A78 : on ? 0xFF8800FF : 0xFFFF5555);
             r.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF0B0710);
-            String word = tr(!tile.isLinked() ? "card.unlinked" : !live ? "card.unloaded" : on ? "card.active" : "card.inactive").getString();
+            String word = tr(!tile.isLinked() ? "card.unlinked" : !live ? notSeen("card.unloaded", "card.not_built") : on ? "card.active" : "card.inactive").getString();
             int ww = font().width(word);
             str(r, word, x + w - 5 - ww, y + 5, !tile.isLinked() || !on ? 0xFFFF5555 : !live ? 0xFFAAAAAA : 0xFF55FF55);
             str(r, fit(tr("card.tier", tile.tier.get()).getString(), w - ww - 14), x + 5, y + 5, 0xFF55FFFF);
             long net = tile.input.get() - tile.output.get();
-            String state = tr(!tile.isLinked() ? "card.link_first" : !live ? "card.last_values" : on ? "card.running" : "card.stopped").getString();
+            String state = tr(!tile.isLinked() ? "card.link_first" : !live ? notSeen("card.last_values", "card.no_core") : on ? "card.running" : "card.stopped").getString();
             String amount = !tile.isLinked() ? "" : on
                     ? tr("card.net", signed(net), tile.unitName()).getString()
                     : tr("card.kept", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), tile.unitName()).getString();
@@ -595,7 +595,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                         tile.coreActive.get() ? 0xFF8B3A3A : 0xFF3A7A3A, hov, !tile.isLinked() || !tile.loaded.get()),
                 () -> {
                     if (!tile.isLinked()) bad("msg.no_link");
-                    else if (!tile.loaded.get()) bad("msg.not_loaded");
+                    else if (!tile.loaded.get()) bad(notSeen("msg.not_loaded", "msg.not_built"));
                     else {
                         good(tile.coreActive.get() ? "msg.deactivating" : "msg.activating");
                         tile.sendPacketToServer(o -> {}, TileCoreMonitor.MSG_TOGGLE_CORE);
@@ -634,7 +634,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             str(r, fit(capText(t), w - 8), x + 4, y + 15, 0xFF55FF55);
             long cap = capacity(t), now = capacity(cur);
             String ratio = (cap < 0 ? tr("ratio.unlimited") : now <= 0 || t == cur ? tr("ratio.current") : cap >= now
-                    ? tr("ratio.times", String.format(Locale.ROOT, "%.1f", cap / (double) now)) : tr("ratio.percent", String.format(Locale.ROOT, "%.0f", cap * 100D / now))).getString();
+                    ? tr("ratio.times", NumberFormat.decimal(cap / (double) now)) : tr("ratio.percent", String.format(Locale.ROOT, "%.0f", cap * 100D / now))).getString();
             str(r, fit(ratio, w - 8), x + 4, y + 26, 0xFFAAAAAA);
         });
         paint(156, 90, 134, 48, T_CONTROL, (r, x, y, w, h, hov) -> {
@@ -746,7 +746,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         paint(8, 36, W - 16, 128, T_PYLONS, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("pylons").getString());
             if (tile.clientPylons.isEmpty()) {
-                str(r, tr(tile.loaded.get() ? "pylons.none" : "pylons.unloaded").getString(), x + 6, y + 14, muted());
+                str(r, tr(tile.loaded.get() ? "pylons.none" : notSeen("pylons.unloaded", "pylons.not_built")).getString(), x + 6, y + 14, muted());
             } else if (tile.clientPylons.size() > PYLON_ROWS) {
                 str(r, tr("pylons.more", tile.clientPylons.size() - PYLON_ROWS).getString(), x + 6, y + h - 11, muted());
             }
@@ -823,6 +823,14 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         return v <= 0 ? tr("unlimited").getString() : NumberFormat.shortNum(v);
     }
 
+    /**
+     * #175: the key for a core the monitor does not see: {@code unloaded} when its chunk is not loaded, {@code notBuilt}
+     * when the chunk is loaded but no core is built at the linked spot.
+     */
+    private String notSeen(String unloaded, String notBuilt) {
+        return tile.missing() == CoreMonitorLogic.Missing.NOT_BUILT ? notBuilt : unloaded;
+    }
+
     /** Sends the three limits (the ones being stepped at their new value); needs a linked, loaded core. */
     private boolean sendLimits() {
         if (!tile.isLinked()) {
@@ -830,7 +838,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             return false;
         }
         if (!tile.loaded.get()) {
-            bad("msg.not_loaded");
+            bad(notSeen("msg.not_loaded", "msg.not_built"));
             return false;
         }
         long a = limIn.value(), b = limOut.value();

@@ -7,6 +7,7 @@ import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusState;
+import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.ui.SidesPopup;
@@ -154,6 +155,10 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         // Stats.
         new StatsBox(root).constrain(LEFT, relative(root.get(LEFT), 132)).constrain(RIGHT, relative(root.get(RIGHT), -5))
                 .constrain(TOP, relative(root.get(TOP), 18)).constrain(HEIGHT, literal(80));
+        // #176: the state line trims in this narrow box ("Idle (no fuel or the bu..."): its full text on hover
+        new GuiRectangle(root).setTooltip(() -> List.of(StatusBox.paint(TOOLKIT.translate(stateKey()), state())))
+                .constrain(LEFT, relative(root.get(LEFT), 132)).constrain(RIGHT, relative(root.get(RIGHT), -5))
+                .constrain(TOP, relative(root.get(TOP), 18)).constrain(HEIGHT, literal(12));
 
         // last: the windows lie over everything. Out sides (#117): the shared sides picker (#87).
         sidesWin.attach(TOOLKIT, root, sides(), this::show);
@@ -230,7 +235,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         GuiButton b = TOOLKIT.createFlat3DButton(parent, () -> Component.literal(MODE_SHORT[m]))
                 .setTooltip(() -> List.of(TOOLKIT.translate("mode." + MODE_KEYS[m]),
                         TOOLKIT.translate("mode.output", NumberFormat.shortNum(modeOutput(tile.tuning(), tile.tier(), m))).withStyle(ChatFormatting.GOLD),
-                        TOOLKIT.translate("mode.fuel", String.format(java.util.Locale.ROOT, "%.1f", opPerBurnTick(tile.tuning(), tile.tier(), m)))
+                        TOOLKIT.translate("mode.fuel", NumberFormat.decimal(opPerBurnTick(tile.tuning(), tile.tier(), m)))
                                 .withStyle(ChatFormatting.AQUA),
                         TOOLKIT.translate(picked.get() ? "mode.picked" : "mode.pick").withStyle(picked.get() ? ChatFormatting.GREEN : ChatFormatting.GRAY)))
                 .onPress(() -> {
@@ -255,6 +260,16 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         }
     }
 
+    /** Running, idle or off: the state ({@link StatusState}, #101). */
+    private StatusState state() {
+        return tile.rate.get() > 0 ? StatusState.WORKING : tile.isTileEnabled() ? StatusState.WAITING : StatusState.STOPPED;
+    }
+
+    /** The state line's lang key (short name; the stats box trims it, the hover shows it all, #176). */
+    private String stateKey() {
+        return tile.rate.get() > 0 ? "state.running" : tile.isTileEnabled() ? "state.idle" : "state.off";
+    }
+
     /** What it makes, the mode's most, the fuel value, fuel left, the buffer and the comparator level. */
     private class StatsBox extends Panel {
         StatsBox(@NotNull GuiParent<?> parent) {
@@ -270,11 +285,9 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
             Tuning u = tile.tuning();
             long made = tile.rate.get();
             // #101: shared state colours; the stats box is always dark, so the dark-theme colour
-            StatusState state = made > 0 ? StatusState.WORKING : tile.isTileEnabled() ? StatusState.WAITING : StatusState.STOPPED;
-            r.drawString(fit(font, TOOLKIT.translate(made > 0 ? "state.running" : tile.isTileEnabled() ? "state.idle" : "state.off").getString(), tw),
-                    x + 3, y + 3, 0xFF000000 | state.colour(true), false);
+            r.drawString(fit(font, TOOLKIT.translate(stateKey()).getString(), tw), x + 3, y + 3, 0xFF000000 | state().colour(true), false);
             r.drawString(fit(font, TOOLKIT.translate("making", NumberFormat.shortNum(made), NumberFormat.shortNum(modeOutput(u, t, m))).getString(), tw), x + 3, y + 13, GOLD, false);
-            r.drawString(fit(font, TOOLKIT.translate("per_fuel", String.format(java.util.Locale.ROOT, "%.1f", opPerBurnTick(u, t, m))).getString(), tw),
+            r.drawString(fit(font, TOOLKIT.translate("per_fuel", NumberFormat.decimal(opPerBurnTick(u, t, m))).getString(), tw),
                     x + 3, y + 23, AQUA, false);
             long secs = secondsLeft(u, t, m, tile.fuelOnHand());
             r.drawString(fit(font, TOOLKIT.translate("fuel_left", NumberFormat.duration(secs)).getString(), tw), x + 3, y + 33, TEXT, false);

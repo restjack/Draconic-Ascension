@@ -472,7 +472,8 @@ public final class RiftRemote {
             m.keepOpen = tid != null ? q -> q instanceof ServerPlayer sp && find(sp, tid) != null : q -> term.keeps(q);
             m.via = term;
             return m;
-        }, VaultNetwork.channelName(ch)), buf -> VaultMenu.writeOpenData(buf, st, null, false, chTier, view));
+        }, VaultNetwork.channelName(ch)), buf -> VaultMenu.writeOpenData(buf, st, null, false, chTier, view,
+                term != null ? term.getBlockPos() : null));
         if (term != null) term.opened(p);
         return true;
     }

@@ -70,7 +70,9 @@ public final class CoreMonitorLogic {
         R_COOLING("screen.draconicascension.core_monitor.word.r_cooling", StatusState.WAITING),
         R_FIELD_LOW("screen.draconicascension.core_monitor.word.r_field_low", StatusState.STOPPED),
         R_HOT("screen.draconicascension.core_monitor.word.r_hot", StatusState.STOPPED),
-        R_CRITICAL("screen.draconicascension.core_monitor.word.r_critical", StatusState.STOPPED);
+        R_CRITICAL("screen.draconicascension.core_monitor.word.r_critical", StatusState.STOPPED),
+        // #175: the core's chunk is loaded but no core stands at the linked spot; added at the end (ordinals)
+        NOT_BUILT("screen.draconicascension.core_monitor.word.not_built", StatusState.STOPPED);
 
         /** Lang key of the shown word ("CHARGING"). */
         public final String key;
@@ -105,6 +107,28 @@ public final class CoreMonitorLogic {
      */
     public static Word word(int watch, boolean linked, boolean found, boolean access, boolean active, boolean stabilizersOk,
                             double pct, int alarmAt, long net, boolean ringing, boolean paused) {
+        return word(watch, linked, found, false, access, active, stabilizersOk, pct, alarmAt, net, ringing, paused);
+    }
+
+    /**
+     * #175: why a linked core is not seen. {@code chunkLoaded}: the linked spot's chunk is loaded (so the core is not
+     * there or not a core yet, "Core not built"); otherwise the chunk is not loaded ("Core not loaded"). A core that is
+     * there but not formed or not active is {@link Word#INACTIVE}. Not for Rift channels (no chunk).
+     */
+    public static Missing missing(int watch, boolean linked, boolean found, boolean chunkLoaded) {
+        if (!linked || found || watch == WATCH_RIFT) return Missing.NONE;
+        return chunkLoaded ? Missing.NOT_BUILT : Missing.NOT_LOADED;
+    }
+
+    /** #175: a linked core the monitor does not see: none (seen, or not linked), chunk not loaded, or nothing built there. */
+    public enum Missing {
+        NONE, NOT_LOADED, NOT_BUILT
+    }
+
+    /** {@link #word(int, boolean, boolean, boolean, boolean, boolean, double, int, long, boolean, boolean)}, plus #175's "not built". */
+    public static Word word(int watch, boolean linked, boolean found, boolean chunkLoaded, boolean access, boolean active, boolean stabilizersOk,
+                            double pct, int alarmAt, long net, boolean ringing, boolean paused) {
+        if (missing(watch, linked, found, chunkLoaded) == Missing.NOT_BUILT) return Word.NOT_BUILT;
         if (watch == WATCH_RIFT) {
             if (!linked) return Word.NO_CHANNEL;
             if (!found) return Word.NO_CHANNEL;

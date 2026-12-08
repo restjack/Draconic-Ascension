@@ -44,6 +44,11 @@ public final class ConfigEdit {
         return n;
     }
 
+    /** The {@code /da config list} row for a section of {@code n} options: "1 option", else "n options" (#176). */
+    public static String sectionRowKey(int n) {
+        return "command.draconicascension.config.list.sub" + (n == 1 ? ".one" : "");
+    }
+
     /** The kinds of option {@code /da config set} can change. A list is edited in the file. */
     public enum Kind { BOOLEAN, INT, LONG, DOUBLE, ENUM, TEXT, LIST }
 

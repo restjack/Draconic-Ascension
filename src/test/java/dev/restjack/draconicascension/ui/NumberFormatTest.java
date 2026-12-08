@@ -102,4 +102,16 @@ class NumberFormatTest {
         assertEquals("59.95 s", NumberFormat.seconds(1199));
         assertEquals("1 min", NumberFormat.seconds(1200));
     }
+
+    @Test
+    void decimalHasAtMostOneDecimal() { // #176
+        assertEquals("5", NumberFormat.decimal(5));
+        assertEquals("13.3", NumberFormat.decimal(13.333));
+        assertEquals("0.4", NumberFormat.decimal(0.4));
+        assertEquals("2", NumberFormat.decimal(1.97));
+        assertEquals("10", NumberFormat.decimal(10.0));
+        assertEquals("-1.5", NumberFormat.decimal(-1.5));
+        assertEquals("0", NumberFormat.decimal(-0.04));
+        assertEquals("0.1", NumberFormat.decimal(0.05));
+    }
 }

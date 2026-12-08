@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.gadget.client.GadgetView;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import com.brandon3055.brandonscore.BCConfig;
@@ -71,14 +72,14 @@ final class RiftUi {
         return b;
     }
 
-    /** Green / red that stays readable on both themes' status box. */
+    /** Green / red for both themes: the shared {@link GadgetView#good} (#176). */
     static ChatFormatting good(boolean on) {
-        return on ? (BCConfig.darkMode ? ChatFormatting.GREEN : ChatFormatting.DARK_GREEN)
-                : (BCConfig.darkMode ? ChatFormatting.RED : ChatFormatting.DARK_RED);
+        return GadgetView.good(on);
     }
 
+    /** The shared {@link GadgetView#value} (#176). */
     static ChatFormatting value() {
-        return BCConfig.darkMode ? ChatFormatting.AQUA : ChatFormatting.DARK_BLUE;
+        return GadgetView.value();
     }
 
     static MutableComponent onOff(GuiToolkit kit, boolean on) {

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst.client;
 
+import static dev.restjack.draconicascension.gadget.client.GadgetView.good;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -404,11 +405,6 @@ final class CatalystScreen extends DaScreen {
         }
 
         // -------------------------------------------------------------------------------------- text
-
-        private static ChatFormatting good(boolean on) {
-            return on ? (BCConfig.darkMode ? ChatFormatting.GREEN : ChatFormatting.DARK_GREEN)
-                    : (BCConfig.darkMode ? ChatFormatting.RED : ChatFormatting.DARK_RED);
-        }
 
         private List<Component> tip(String key, boolean on) {
             return List.of(TOOLKIT.translate("toggle." + key),

@@ -131,9 +131,9 @@ public final class SolarLogic {
         return capacity / ((double) draw * DAY);
     }
 
-    /** {@link #nightsLasting} with one decimal: "0.4". */
+    /** {@link #nightsLasting} with at most one decimal: "0.4", "3". */
     public static String nightsText(double nights) {
-        return String.format(java.util.Locale.ROOT, "%.1f", nights);
+        return dev.restjack.draconicascension.ui.NumberFormat.decimal(nights);
     }
 
     public static int comparator(long stored, long max) {

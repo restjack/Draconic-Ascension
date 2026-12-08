@@ -313,7 +313,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     }
 
     public static String trim(double v) {
-        return v == Math.rint(v) ? String.valueOf((long) v) : String.format("%.1f", v);
+        return dev.restjack.draconicascension.ui.NumberFormat.decimal(v);
     }
 
     /** Powers the running craft's injectors (charge phase) and speeds the craft phase up. */

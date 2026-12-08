@@ -81,6 +81,8 @@ public class VaultMenu extends ModularGuiContainerMenu {
     /** Server: the Vault Terminal that opened this screen (it pays for it while open), or null. */
     @Nullable Object via;
     public final @Nullable BlockPos pos;
+    /** Client: the Vault Terminal that opened this screen, for its 8-block warning (#176); null at a vault or from a tablet. */
+    public final @Nullable BlockPos terminalPos;
 
     // server
     private final @Nullable VaultStorage storage;
@@ -243,6 +245,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
         this.tier = tier;
         this.atBlock = atBlock && tile != null;
         this.pos = tile == null ? null : tile.getBlockPos();
+        this.terminalPos = null;
         this.generation = storage.generation();
         this.local = null;
         VaultSlot.Backing b = new ServerBacking(storage);
@@ -263,6 +266,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
         this.tier = VaultLogic.tier(buf.readByte());
         this.atBlock = buf.readBoolean();
         this.pos = buf.readBoolean() ? buf.readBlockPos() : null;
+        this.terminalPos = buf.readBoolean() ? buf.readBlockPos() : null;
         this.view = View.read(buf);
         this.local = new VaultModel<>(new VaultModel.Items<>() {
             @Override public int maxStack(ItemResource k) { return k.getMaxStackSize(); }
@@ -284,6 +288,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
         buf.writeBoolean(atBlock);
         buf.writeBoolean(atBlock);
         if (atBlock) buf.writeBlockPos(BlockPos.ZERO);
+        buf.writeBoolean(false);
         view.write(buf);
         try {
             return new VaultMenu(0, inv, buf);
@@ -299,8 +304,9 @@ public class VaultMenu extends ModularGuiContainerMenu {
         local.setPinned(slot, pinned);
     }
 
-    /** What the client constructor reads. */
-    public static void writeOpenData(RegistryFriendlyByteBuf buf, VaultStorage storage, @Nullable VaultTile tile, boolean atBlock, int tier, View view) {
+    /** What the client constructor reads. {@code terminal}: the Vault Terminal that opens it, or null (#176). */
+    public static void writeOpenData(RegistryFriendlyByteBuf buf, VaultStorage storage, @Nullable VaultTile tile, boolean atBlock, int tier, View view,
+                                     @Nullable BlockPos terminal) {
         buf.writeUUID(storage.id);
         buf.writeVarInt(storage.size());
         buf.writeVarInt(storage.multiplier());
@@ -308,6 +314,8 @@ public class VaultMenu extends ModularGuiContainerMenu {
         buf.writeBoolean(atBlock && tile != null);
         buf.writeBoolean(tile != null);
         if (tile != null) buf.writeBlockPos(tile.getBlockPos());
+        buf.writeBoolean(terminal != null);
+        if (terminal != null) buf.writeBlockPos(terminal);
         view.write(buf);
     }
 

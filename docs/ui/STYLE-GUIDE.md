@@ -51,7 +51,7 @@ the Rift Crystal (owner check 2026-12-08); `tools/button_map.py` maps every scre
 | 3 | **Locate** | The eye, 30 s. Only on blocks you look for from afar. |
 | 4 | Block actions | The block's own one-click actions (Vault sort / deposit / search, Rift surge). |
 | 5 | **Settings** | Copy / paste / reset settings; light / dark theme (one for every screen); looks-only toggles (Beams, Show flows, Show area, Power arcs, Sound); rarely used options; a **Permissions** section (Owner / Team / Public, locks, who may use it). The gear is the Vault's, same tint. |
-| 6 | **Info** | What the block does, its numbers (reach, rate cap, buffer, fees, tier rate, dimension rule, owner), the Guide button. Replaces the "i", the "?" and Brandon's Core's info panel. |
+| 6 | **Info** | What the block does, its numbers (reach, rate cap, buffer, fees, tier rate, dimension rule, owner), the Guide button. Replaces the "i", the "?" and Brandon's Core's info panel. The one exception is the Rift Vault: it has no Info button; its Controls card is on its settings page (#130). |
 
 A screen with pages shows Settings and Info as pages (the Rift Crystal); one without opens them as a window over the
 screen. A second click on a lit Settings / Info goes back.
