@@ -106,6 +106,11 @@ class CoreMonitorLogicTest {
         assertEquals(CoreMonitorLogic.WATCH_CORE, CoreMonitorLogic.watchOf(0));
         assertEquals(CoreMonitorLogic.WATCH_COMPACT, CoreMonitorLogic.watchOf(1));
         assertEquals(CoreMonitorLogic.WATCH_RIFT, CoreMonitorLogic.watchOf(2));
+        assertEquals(CoreMonitorLogic.WATCH_REACTOR, CoreMonitorLogic.watchOf(3)); // #15
+        assertEquals("reactor", CoreMonitorLogic.WATCH_IDS[3]);
+        // #15: sent / saved word ordinals keep their meaning (reactor words only at the end)
+        assertEquals(11, CoreMonitorLogic.Word.PAUSED.ordinal());
+        assertEquals(12, CoreMonitorLogic.Word.R_NO_STRUCTURE.ordinal());
         assertEquals(CoreMonitorLogic.WATCH_CORE, CoreMonitorLogic.watchOf(7));
         assertEquals(CoreMonitorLogic.WATCH_CORE, CoreMonitorLogic.watchOf(-1));
     }

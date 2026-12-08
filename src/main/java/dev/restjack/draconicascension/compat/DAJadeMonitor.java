@@ -57,6 +57,12 @@ final class DAJadeMonitor {
                 t.putString("ch", m.riftName.get());
                 t.putInt("col", m.riftColour.get());
             }
+            if (m.watchesReactor()) { // #15: field, temperature, fuel
+                t.putBoolean("reactor", true);
+                t.putDouble("rf", m.reactorField.get());
+                t.putDouble("rt", m.reactorTemp.get());
+                t.putDouble("ru", m.reactorFuel.get());
+            }
             t.putBoolean("unl", pct < 0);
             t.putLong("e", m.stored.get());
             t.putLong("m", m.capacity.get());
@@ -86,8 +92,16 @@ final class DAJadeMonitor {
                 CoreMonitorLogic.Word[] words = CoreMonitorLogic.Word.values();
                 CoreMonitorLogic.Word w = words[Math.max(0, Math.min(words.length - 1, t.getIntOr("word", 0)))];
                 tooltip.add(StatusBox.paint(Component.translatable(w.key), w.state));
-                if (!t.getBooleanOr("unl", false)) tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
-                tooltip.add(JadeLines.flow(t.getLongOr("in", 0), t.getLongOr("out", 0)));
+                if (t.getBooleanOr("reactor", false)) { // #15: field and temperature first, then saturation and what it gives
+                    tooltip.add(Component.translatable(S + "jade.reactor", dev.restjack.draconicascension.ui.NumberFormat.percent(t.getDoubleOr("rf", 0)),
+                            dev.restjack.draconicascension.monitor.ReactorWatch.temp(t.getDoubleOr("rt", 0)), dev.restjack.draconicascension.ui.NumberFormat.percent(t.getDoubleOr("ru", 0)))
+                            .withStyle(JadeLines.STORED_COLOUR));
+                    tooltip.add(Component.translatable(S + "jade.reactor_flow", dev.restjack.draconicascension.ui.NumberFormat.opt(t.getLongOr("in", 0)),
+                            dev.restjack.draconicascension.ui.NumberFormat.opt(t.getLongOr("out", 0))).withStyle(JadeLines.FLOW_COLOUR));
+                } else {
+                    if (!t.getBooleanOr("unl", false)) tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
+                    tooltip.add(JadeLines.flow(t.getLongOr("in", 0), t.getLongOr("out", 0)));
+                }
                 if (rift) tooltip.add(JadeLines.channel(Component.translatable(S + "jade.channel",
                         JadeText.fit(t.getStringOr("ch", "?"), JadeText.NAME_CHARS)), t.getIntOr("col", -1)));
             }

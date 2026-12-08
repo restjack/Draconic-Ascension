@@ -89,6 +89,14 @@ following TEMPLATE.md, and delete this file.
   Redstone page adds **On while the alarm rings**, the comparator (Store / Flow / Members online on a channel) and
   **Alarm works** (the Meter's redstone control). A Monitor watches a channel without joining it. JEI still finds it
   as "Rift Meter" and "Core Monitor".
+- **Watch a Draconic Reactor (#15):** a Monitor can now watch a reactor. Shift-right-click the reactor core, a
+  stabilizer or an injector with a Crystal Binder, then right-click a panel. The screen shows **REACTOR**, the state and
+  temperature, the field strength as the big percent, saturation, fuel used, and what the reactor gives (made minus the
+  field's input). Alarms: field below the alarm level (a 10% level moves to 20% on the first reactor link),
+  temperature above 8,000 C, fuel used at a set percent (off), and Critical. The redstone choices read the reactor
+  (Fill level = field), the comparator reads the temperature, Jade and the `getReactor()` peripheral call show it.
+  **Shut down on alarm** (off by default) presses the reactor's own Shutdown once when the alarm starts. Guide page
+  "Watching the Reactor" under Endgame.
 
 ## Removed / changed
 

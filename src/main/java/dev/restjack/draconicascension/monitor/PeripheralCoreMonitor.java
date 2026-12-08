@@ -39,10 +39,10 @@ public class PeripheralCoreMonitor implements IPeripheral {
 
     private void check() throws LuaException {
         if (t().switchedOff()) throw new LuaException("Energy Core watching is disabled in the server config");
-        if (!t().isLinked()) throw new LuaException(t().watchesRift() ? "Monitor has no Rift channel" : "Monitor is not linked to a core");
+        if (!t().isLinked()) throw new LuaException(t().watchesRift() ? "Monitor has no Rift channel" : (t().watchesReactor() ? "Monitor is not linked to a reactor" : "Monitor is not linked to a core"));
     }
 
-    /** What the monitor watches (#107): "energy_core", "compact_core" or "rift". */
+    /** What the monitor watches (#107): "energy_core", "compact_core", "rift" or (#15) "reactor". */
     @LuaFunction(mainThread = true)
     public final String getWatch() {
         return CoreMonitorLogic.WATCH_IDS[t().watch()];
@@ -52,6 +52,26 @@ public class PeripheralCoreMonitor implements IPeripheral {
     @LuaFunction(mainThread = true)
     public final String getChannel() {
         return t().watchesRift() && t().isLinked() ? t().riftName.get() : null;
+    }
+
+    /**
+     * #15: a monitor set to Reactor: its last reading (state, temperature in C, field, saturation and fuel conversion in
+     * percent, generation and field input in OP/t), else nil.
+     */
+    @LuaFunction(mainThread = true)
+    public final java.util.Map<String, Object> getReactor() {
+        if (!t().watchesReactor() || !t().isLinked()) return null;
+        ReactorReading r = t().reactorNow();
+        java.util.Map<String, Object> m = new java.util.HashMap<>();
+        m.put("status", r.state().name().toLowerCase(java.util.Locale.ROOT));
+        m.put("temperature", r.temperature());
+        m.put("field", r.fieldPct());
+        m.put("saturation", r.saturationPct());
+        m.put("fuelConversion", r.fuelPct());
+        m.put("generation", (long) r.generation());
+        m.put("fieldInput", (long) r.fieldInput());
+        m.put("loaded", t().loaded.get());
+        return m;
     }
 
     @LuaFunction(mainThread = true)

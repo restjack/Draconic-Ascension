@@ -117,9 +117,25 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     public final ManagedByte comparatorMode = register(new ManagedByte("cmp", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedBool ringing = register(new ManagedBool("ringing", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedBool paused = register(new ManagedBool("paused", DataFlags.SAVE_NBT_SYNC_TILE));
+    // #15 (watch 3, a Draconic Reactor): stored / capacity hold the saturation, input the generation, output the field
+    // input; these hold the rest. New keys with safe defaults: older saves load with them unset (nothing to migrate).
+    /** {@link ReactorWatch.State} ordinal. */
+    public final ManagedByte reactorState = register(new ManagedByte("r_state", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedDouble reactorTemp = register(new ManagedDouble("r_temp", DataFlags.SAVE_NBT_SYNC_TILE));
+    /** Field strength and fuel conversion, in percent. */
+    public final ManagedDouble reactorField = register(new ManagedDouble("r_field", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedDouble reactorFuel = register(new ManagedDouble("r_fuel", DataFlags.SAVE_NBT_SYNC_TILE));
+    /** Reactor alarms: temperature above (C, 0 = off), fuel conversion at or above (%, 0 = off). The field uses alarmAt. */
+    public final ManagedInt tempAbove = register(new ManagedInt("temp_above", ReactorWatch.TEMP_DEFAULT, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedByte fuelAbove = register(new ManagedByte("fuel_above", DataFlags.SAVE_NBT_SYNC_TILE));
+    /** "Shut down on alarm": Draconic's own Shutdown once when the alarm turns on. Off by default. */
+    public final ManagedBool reactorSafety = register(new ManagedBool("r_safety", DataFlags.SAVE_NBT_SYNC_TILE));
     private int redstoneOut, comparatorOut, beep;
     private final Alerts.Edge lowEdge = new Alerts.Edge(), stabEdge = new Alerts.Edge(), offEdge = new Alerts.Edge();
     private Alerts.Edge flowEdge = new Alerts.Edge(), offlineEdge = new Alerts.Edge(), sourceEdge = new Alerts.Edge();
+    /** #15: reactor alarm edges (temperature, fuel, about to explode; the field uses lowEdge) and the safety's own edge. */
+    private final Alerts.Edge tempEdge = new Alerts.Edge(), fuelEdge = new Alerts.Edge(), critEdge = new Alerts.Edge();
+    private boolean safetyWas;
     /** Member keys at the last check (null: none yet since a load or a new channel, so nobody "joined"). */
     private Set<String> lastMembers;
     /** Client copy of the channels this player may pick (shared channel list rows, #93). */
@@ -139,6 +155,8 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     public static final int MSG_SCREEN_RANGE = 12, MSG_ALERT_TEST = 13, MSG_PYLON_LOCATE = 14;
     /** #107: channel list request / reply, pick a channel, the shared alarm settings. */
     public static final int MSG_CHANNELS = 15, MSG_CHANNEL_LIST = 16, MSG_RIFT_PICK = 17, MSG_ALARMS = 18;
+    /** #15: the reactor alarms and the safety switch (temperature int, fuel byte, safety boolean). */
+    public static final int MSG_REACTOR = 19;
     /** MSG_ALARMS flag bits. */
     public static final int AL_OFFLINE = 1, AL_SOURCE = 2, AL_JOIN = 4, AL_BELL = 8;
     public static final int MSG_SHOW = 1, MSG_TOGGLE_CORE = 2, MSG_PYLONS = 3, MSG_PYLON_FLIP = 4, MSG_LIMITS = 5, MSG_PYLON_LIST = 10;
@@ -166,6 +184,19 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         return watch() == CoreMonitorLogic.WATCH_RIFT;
     }
 
+    /** #15: set to a Draconic Reactor. */
+    public boolean watchesReactor() {
+        return watch() == CoreMonitorLogic.WATCH_REACTOR;
+    }
+
+    /** #15: the synced reactor numbers as the plain rules see them (field and fuel as percents of 100). */
+    public ReactorReading reactorNow() {
+        ReactorWatch.State[] st = ReactorWatch.State.values();
+        int i = reactorState.get();
+        return new ReactorReading(i >= 0 && i < st.length ? st[i] : ReactorWatch.State.INVALID, reactorTemp.get(), reactorField.get(), 100,
+                stored.get(), capacity.get(), 100 - reactorFuel.get(), reactorFuel.get(), input.get(), output.get());
+    }
+
     /** Energy Core watching follows Draconic's coreMonitor switch (the core's limits and history are fork code). */
     public boolean switchedOff() {
         return watch() == CoreMonitorLogic.WATCH_CORE && !DEConfig.extra("coreMonitor");
@@ -187,6 +218,8 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
 
     /** The word the screens show for this panel's numbers (#107: every kind). */
     public CoreMonitorLogic.Word word() {
+        if (watchesReactor()) return !isLinked() ? CoreMonitorLogic.Word.NOT_LOADED
+                : ReactorWatch.word(loaded.get(), reactorNow(), alarmAt.get(), tempAbove.get(), fuelAbove.get(), paused.get());
         boolean found = watchesRift() ? !riftName.get().isEmpty() : loaded.get();
         return CoreMonitorLogic.word(watch(), isLinked(), found, riftAccess.get(), coreActive.get(), stabilizersOk.get(), fillPercent(),
                 alarmAt.get(), input.get() - output.get(), ringing.get(), paused.get());
@@ -222,6 +255,11 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             return;
         }
         BlockEntity target = findTarget();
+        ReactorSource reactor = reactorAt(target);
+        if (reactor != null || watchesReactor()) {
+            tickReactor(reactor);
+            return;
+        }
         if (target instanceof dev.restjack.draconicascension.compactcore.CompactCoreTile cc) {
             tickCompact(cc);
             return;
@@ -273,6 +311,73 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         ringing.set(!paused.get() && CoreMonitorLogic.coreRinging(true, true, true, fillPercent(), alarmAt.get()));
         if (isOriginPanel()) checkAlerts(true, true);
         afterCheck();
+    }
+
+    /**
+     * #15: a Draconic Reactor (null: its chunk is not loaded or the core is gone; the last values stay). Reads it, rings
+     * and alerts on the reactor alarms, and with "Shut down on alarm" on presses Draconic's own Shutdown once when the
+     * alarm turns on. Never touches the field or the energy going in or out.
+     */
+    private void tickReactor(@Nullable ReactorSource src) {
+        if (!watchesReactor()) { // a far reactor linked while unloaded counted as an Energy Core until seen
+            alarmAt.set((byte) ReactorWatch.fieldLevelOnLink(alarmAt.get(), false));
+            watchKind.set((byte) CoreMonitorLogic.WATCH_REACTOR);
+        }
+        tier.set((byte) 0);
+        coreActive.set(true);
+        stabilizersOk.set(true);
+        unlimited.set(false);
+        pylonCount.set((byte) 0);
+        if (src == null) {
+            loaded.set(false);
+            ringing.set(false);
+            safetyWas = false;
+            updateRedstone();
+            return;
+        }
+        ReactorReading r = ReactorReading.of(src);
+        loaded.set(true);
+        lastSeen.set(level.getGameTime());
+        reactorState.set((byte) r.state().ordinal());
+        reactorTemp.set(r.temperature());
+        reactorField.set(r.fieldPct());
+        reactorFuel.set(r.fuelPct());
+        stored.set(r.saturation());
+        capacity.set(r.maxSaturation());
+        input.set(Math.round(r.generation()));
+        output.set(Math.round(r.fieldInput()));
+        boolean run = !paused.get();
+        int fb = alarmAt.get(), ta = tempAbove.get(), fa = fuelAbove.get();
+        boolean ring = ReactorWatch.ringing(r, fb, ta, fa);
+        ringing.set(run && ring);
+        if (isOriginPanel()) {
+            if (lowEdge.check(run && ReactorWatch.bad(ReactorWatch.Alarm.FIELD, r, fb, ta, fa)))
+                alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_field", fb, pct(r.fieldPct())));
+            if (tempEdge.check(run && ReactorWatch.bad(ReactorWatch.Alarm.TEMP, r, fb, ta, fa)))
+                alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_temp", ReactorWatch.temp(ta), ReactorWatch.temp(r.temperature())));
+            if (fuelEdge.check(run && ReactorWatch.bad(ReactorWatch.Alarm.FUEL, r, fb, ta, fa)))
+                alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_fuel", fa, pct(r.fuelPct())));
+            if (critEdge.check(ReactorWatch.bad(ReactorWatch.Alarm.CRITICAL, r, fb, ta, fa)))
+                alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_critical"));
+            // the safety acts on the alarm turning on, also on the first check after a load (unlike the chat alerts)
+            boolean started = ring && !safetyWas;
+            safetyWas = ring;
+            if (ReactorWatch.shouldShutDown(reactorSafety.get(), started, !run, src.canStop())) {
+                src.shutDown();
+                alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_shutdown"));
+            }
+        }
+        afterCheck();
+    }
+
+    /** #15: the reactor (or a GameTest mock) at the linked spot; null when none or not loaded. */
+    @Nullable
+    private ReactorSource reactorAt(@Nullable BlockEntity target) {
+        if (!(level instanceof ServerLevel sl) || !isLinked() || watchesRift()) return null;
+        ServerLevel tl = sl.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(linkDim.get())));
+        if (tl == null) return null;
+        if (DeReactorSource.mocked(GlobalPos.of(tl.dimension(), linkPos.get()))) return DeReactorSource.at(tl, linkPos.get(), null);
+        return target == null ? null : DeReactorSource.at(tl, linkPos.get(), target);
     }
 
     /** #107 (the Rift Meter's job): a Rift channel's store and flow, its alarms and who joined. Origin panel only. */
@@ -362,6 +467,9 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     }
 
     private void copyAlarms(TileCoreMonitor o) {
+        tempAbove.set(o.tempAbove.get());
+        fuelAbove.set(o.fuelAbove.get());
+        reactorSafety.set(o.reactorSafety.get());
         flowBelow.set(o.flowBelow.get());
         onOffline.set(o.onOffline.get());
         onSource.set(o.onSource.get());
@@ -402,6 +510,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     }
 
     public double fillPercent() {
+        if (watchesReactor()) return reactorField.get(); // #15: the field strength is a reactor's big number
         return unlimited.get() || capacity.get() <= 0 ? -1 : stored.get() * 100D / capacity.get();
     }
 
@@ -438,12 +547,14 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
 
     /** This panel's output for {@code src}'s numbers (the screen reads it too, for "Signal now"). */
     public int signalFrom(TileCoreMonitor src) {
+        if (watchesReactor()) return ReactorWatch.signal(redstoneMode.get(), src.reactorNow(), alarmAt.get(), src.loaded.get(), src.ringing.get());
         return CoreMonitorLogic.signal(redstoneMode.get(), src.fillPercent(), alarmAt.get(), src.input.get() - src.output.get(), src.loaded.get(),
                 src.ringing.get());
     }
 
     /** #107: the comparator reading for {@code src}'s numbers (cores: fill level; Rift: the picked reading). */
     public int comparatorFrom(TileCoreMonitor src) {
+        if (watchesReactor()) return ReactorWatch.comparator(src.reactorNow()); // #15: temperature (last value while not loaded)
         if (!src.loaded.get() && !watchesRift()) return src.capacity.get() > 0 ? CoreMonitorLogic.comparator(watch(), 0, src.fillPercent(), src.channelNow()) : 0;
         return CoreMonitorLogic.comparator(watch(), comparatorMode.get(), src.fillPercent(), src.channelNow());
     }
@@ -480,6 +591,10 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         if (off) alert(Component.translatable("msg.draconicascension.core_monitor.alert.inactive"));
     }
 
+    private static String pct(double p) {
+        return String.format(java.util.Locale.ROOT, "%.1f%%", p);
+    }
+
     private Component lowText(double pct) {
         return Component.translatable("msg.draconicascension.core_monitor.alert.low", alarmAt.get(), String.format(java.util.Locale.ROOT, "%.1f%%", pct));
     }
@@ -511,6 +626,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         BlockPos p = linkPos.get();
         if (p == null) return Component.translatable("block.draconicascension.core_monitor");
         return Component.translatable(watch() == CoreMonitorLogic.WATCH_COMPACT ? "msg.draconicascension.core_monitor.compact_at"
+                : watchesReactor() ? "msg.draconicascension.core_monitor.reactor_at"
                 : "msg.draconicascension.core_monitor.core_at", p.getX(), p.getY(), p.getZ());
     }
 
@@ -539,7 +655,9 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             com.brandon3055.brandonscore.lib.ChatHelper.sendIndexed(player, dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get()), msg); // issue #14
             return true;
         }
-        if (level.getServer() != null && !DEConfig.extra("coreMonitor") && !(targetAt(target) instanceof dev.restjack.draconicascension.compactcore.CompactCoreTile)) {
+        BlockEntity at = targetAt(target);
+        boolean otherKind = at instanceof dev.restjack.draconicascension.compactcore.CompactCoreTile || DeReactorSource.coreOf(at) != null;
+        if (level.getServer() != null && !DEConfig.extra("coreMonitor") && !otherKind) {
             com.brandon3055.brandonscore.lib.ChatHelper.sendIndexed(player, Component.translatable("msg.draconicascension.core_monitor.core_switched_off").withStyle(ChatFormatting.RED), msg);
             return true;
         }
@@ -605,6 +723,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         for (Alerts.Channel c : Alerts.Channel.values()) {
             if (c.bit == channel) AlertSender.test(p, c, owner.get(), blockName(), label(), watchesRift()
                     ? Component.translatable("msg.draconicascension.core_monitor.alert.rift_example", alarmAt.get())
+                    : watchesReactor() ? Component.translatable("msg.draconicascension.core_monitor.alert.r_example", alarmAt.get())
                     : Component.translatable("msg.draconicascension.core_monitor.alert.example", alarmAt.get()));
         }
     }
@@ -851,6 +970,16 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
                     p.tick = 0;
                 }
             }
+            case MSG_REACTOR -> {
+                int ta = Math.max(0, Math.min(ReactorWatch.MAX_TEMP, data.readInt()));
+                byte fa = (byte) Math.max(0, Math.min(100, data.readByte()));
+                boolean safety = data.readBoolean();
+                for (TileCoreMonitor p : connectedPanels(level, worldPosition)) {
+                    p.tempAbove.set(ta);
+                    p.fuelAbove.set(fa);
+                    p.reactorSafety.set(safety);
+                }
+            }
             case MSG_LIMITS -> {
                 long in = Math.max(0, data.readLong()), out = Math.max(0, data.readLong());
                 byte res = (byte) Math.max(0, Math.min(100, data.readByte()));
@@ -1013,8 +1142,12 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         UUID keep = CoreMonitorLogic.ownerAfterLink(owner.get(), player.getUUID());
         String keepName = keep.equals(owner.get()) ? ownerName.get() : player.getName().getString();
         // #107: an Energy Core or a Compact Energy Core (a far one that is not loaded counts as an Energy Core until seen)
-        int kind = targetAt(core) instanceof dev.restjack.draconicascension.compactcore.CompactCoreTile ? CoreMonitorLogic.WATCH_COMPACT : CoreMonitorLogic.WATCH_CORE;
+        BlockEntity at = targetAt(core);
+        int kind = at instanceof dev.restjack.draconicascension.compactcore.CompactCoreTile ? CoreMonitorLogic.WATCH_COMPACT
+                : DeReactorSource.coreOf(at) != null || DeReactorSource.mocked(core) ? CoreMonitorLogic.WATCH_REACTOR : CoreMonitorLogic.WATCH_CORE;
         for (TileCoreMonitor p : panels) {
+            // #15: a screen's first reactor link moves a still-default 10% alarm level to 20% (the field alarm)
+            if (kind == CoreMonitorLogic.WATCH_REACTOR) p.alarmAt.set((byte) ReactorWatch.fieldLevelOnLink(p.alarmAt.get(), p.watchesReactor()));
             p.watchKind.set((byte) kind);
             p.riftChannel.set("");
             p.riftName.set("");

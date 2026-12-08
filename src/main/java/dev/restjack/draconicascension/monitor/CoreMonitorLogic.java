@@ -61,7 +61,16 @@ public final class CoreMonitorLogic {
         NO_CHANNEL("screen.draconicascension.core_monitor.word.no_channel", StatusState.STOPPED),
         NO_ACCESS("screen.draconicascension.core_monitor.word.no_access", StatusState.STOPPED),
         ALARM("screen.draconicascension.core_monitor.word.alarm", StatusState.STOPPED),
-        PAUSED("screen.draconicascension.core_monitor.word.paused", StatusState.WAITING);
+        PAUSED("screen.draconicascension.core_monitor.word.paused", StatusState.WAITING),
+        // #15 (reactor); added at the end so a saved / sent ordinal keeps its word
+        R_NO_STRUCTURE("screen.draconicascension.core_monitor.word.r_no_structure", StatusState.STOPPED),
+        R_OFFLINE("screen.draconicascension.core_monitor.word.r_offline", StatusState.WAITING),
+        R_RUNNING("screen.draconicascension.core_monitor.word.r_running", StatusState.WORKING),
+        R_STOPPING("screen.draconicascension.core_monitor.word.r_stopping", StatusState.WAITING),
+        R_COOLING("screen.draconicascension.core_monitor.word.r_cooling", StatusState.WAITING),
+        R_FIELD_LOW("screen.draconicascension.core_monitor.word.r_field_low", StatusState.STOPPED),
+        R_HOT("screen.draconicascension.core_monitor.word.r_hot", StatusState.STOPPED),
+        R_CRITICAL("screen.draconicascension.core_monitor.word.r_critical", StatusState.STOPPED);
 
         /** Lang key of the shown word ("CHARGING"). */
         public final String key;
@@ -75,7 +84,7 @@ public final class CoreMonitorLogic {
 
         /** A word the small screen puts in its header instead of the name (something to look at). */
         public boolean attention() {
-            return this != ACTIVE && this != CHARGING && this != DRAINING && this != PAUSED;
+            return this != ACTIVE && this != CHARGING && this != DRAINING && this != PAUSED && this != R_RUNNING;
         }
     }
 
@@ -110,10 +119,10 @@ public final class CoreMonitorLogic {
 
     // ------------------------------------------------------------------ #107: what a Monitor watches
 
-    /** What a Monitor watches, saved as the byte "watch": 0 for every monitor saved before #107. */
-    public static final int WATCH_CORE = 0, WATCH_COMPACT = 1, WATCH_RIFT = 2;
+    /** What a Monitor watches, saved as the byte "watch": 0 for every monitor saved before #107; 3 Reactor since #15. */
+    public static final int WATCH_CORE = 0, WATCH_COMPACT = 1, WATCH_RIFT = 2, WATCH_REACTOR = 3;
     /** Lang key ends and peripheral words, by watch. */
-    public static final String[] WATCH_IDS = {"energy_core", "compact_core", "rift"};
+    public static final String[] WATCH_IDS = {"energy_core", "compact_core", "rift", "reactor"};
 
     /** A saved watch, made safe: anything unknown reads as an Energy Core (what every old monitor watched). */
     public static int watchOf(int saved) {
