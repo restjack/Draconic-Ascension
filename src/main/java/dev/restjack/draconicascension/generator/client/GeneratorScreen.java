@@ -284,8 +284,8 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
             int tw = (int) w - 6, t = tile.tier(), m = tile.modeIndex();
             Tuning u = tile.tuning();
             long made = tile.rate.get();
-            // #101: shared state colours; the stats box is always dark, so the dark-theme colour
-            r.drawString(fit(font, TOOLKIT.translate(stateKey()).getString(), tw), x + 3, y + 3, 0xFF000000 | state().colour(true), false);
+            // #101: shared state colours; the stats box is always dark, so the dark-theme colour. #179: the state's icon in front (#102)
+            r.drawString(fit(font, StatusBox.prefixed(TOOLKIT.translate(stateKey()).getString(), state()), tw), x + 3, y + 3, 0xFF000000 | state().colour(true), false);
             r.drawString(fit(font, TOOLKIT.translate("making", NumberFormat.shortNum(made), NumberFormat.shortNum(modeOutput(u, t, m))).getString(), tw), x + 3, y + 13, GOLD, false);
             r.drawString(fit(font, TOOLKIT.translate("per_fuel", NumberFormat.decimal(opPerBurnTick(u, t, m))).getString(), tw),
                     x + 3, y + 23, AQUA, false);
