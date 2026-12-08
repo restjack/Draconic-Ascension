@@ -66,8 +66,9 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 import static dev.restjack.draconicascension.riftcharge.client.RiftUi.*;
 
 /**
- * Rift Charger screen, Fusion Conductor style, 316 x 236 (fits 320 x 240): energy bar with the discharge / charge slots
- * under it, an info box (owner, channel, status line), a row of 16 px toggles (channel, who may charge, show location,
+ * Rift Charger screen, Fusion Conductor style, 316 x 236 (fits 320 x 240): energy bar down the left side, the four item
+ * slots of DE's Energy Transfuser left of the player inventory (#108: per slot its item's charge, a Charge / Discharge
+ * button and the slot), an info box (owner, channel, status line), a row of 16 px toggles (channel, who may charge, show location,
  * Locate, show area, charging page, reset) plus the name field, the area box grid (Wyvern up: radius + offset per
  * axis, copy / paste / reset, like the Rift Magnet), the paired Link Card list (Draconic up: status, last second,
  * Primary / Backup, priority, Revoke), and the player inventory. Slots go through the menu; everything else is JSON
@@ -124,17 +125,12 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_CENTER, 0, -7);
         TOOLKIT.playerInvTitle(playInv.container());
 
-        // Energy bar, discharge (battery in) and charge (item in) slots under it (#53)
+        // The charger's energy bar down the left side
         var bar = TOOLKIT.createEnergyBar(root, tile.opStorage);
-        place(bar.container(), root, 5, 16, 14, 54);
-        GuiSlots dis = GuiSlots.singleSlot(root, screenAccess, menu.discharge, 0)
-                .setSlotTexture(slot -> BCGuiTextures.getThemed("slot")).setEmptyIcon(icon("slot_discharge"))
-                .setTooltip(() -> List.of(TOOLKIT.translate("discharge"), TOOLKIT.translate("discharge.info").withStyle(ChatFormatting.GRAY)));
-        place(dis, root, 3, 72, 18, 18);
-        GuiSlots chg = GuiSlots.singleSlot(root, screenAccess, menu.charge, 0)
-                .setSlotTexture(slot -> BCGuiTextures.getThemed("slot")).setEmptyIcon(icon("slot_charge"))
-                .setTooltip(() -> List.of(TOOLKIT.translate("charge"), TOOLKIT.translate("charge.info").withStyle(ChatFormatting.GRAY)));
-        place(chg, root, 3, 92, 18, 18);
+        place(bar.container(), root, 5, 16, 14, 124);
+
+        // Four item slots, as DE's Energy Transfuser (#108): per column the item's charge, the mode button, the slot
+        for (int i = 0; i < ChargeLogic.SLOTS; i++) itemColumn(root, screenAccess, menu, i, 3 + 18 * i);
 
         // Info box: owner · channel, then the status line (last click's message, or the summary)
         GuiRectangle info = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill)
@@ -157,8 +153,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
                 () -> LocateButton.tooltip(LocateButton.isOn(pos))), root, 78, y, 16, 16);
         place(toggle(TOOLKIT, root, () -> "gadget/area", () -> flip("area"), () -> bool(s, "area"),
                 () -> tip("toggle.area", bool(s, "area"))), root, 96, y, 16, 16);
-        place(button(TOOLKIT, root, () -> "page", this::openPage, this::openPage,
-                () -> List.of(TOOLKIT.translate("page"), TOOLKIT.translate("page.info").withStyle(ChatFormatting.GRAY))), root, 114, y, 16, 16);
+        place(button(TOOLKIT, root, () -> "page", this::openPage, this::openPage, this::pageTip), root, 114, y, 16, 16);
         place(button(TOOLKIT, root, () -> "reset", this::reset, this::reset,
                 () -> List.of(TOOLKIT.translate("reset"), TOOLKIT.translate("reset.info").withStyle(ChatFormatting.GRAY))), root, 132, y, 16, 16);
         place(new GuiText(root, TOOLKIT.translate("name")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
@@ -210,6 +205,49 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             }
         });
         send("get", new JsonObject());
+    }
+
+    /** One Transfuser-style column at {@code x}, next to the player inventory: item charge bar, Charge / Discharge, slot. */
+    private void itemColumn(GuiElement<?> root, ContainerScreenAccess<ChargerMenu> screenAccess, ChargerMenu menu, int i, int x) {
+        Supplier<String> icon = () -> discharging(i) ? "slot_discharge" : "slot_charge";
+        GuiSlots slot = GuiSlots.singleSlot(root, screenAccess, menu.slotGroups[i], 0)
+                .setSlotTexture(sl -> BCGuiTextures.getThemed("slot")).setEmptyIcon(sl -> icon(icon.get()))
+                .setTooltip(() -> slotTip(i));
+        place(slot, root, x, H - 25, 18, 18);
+        place(button(TOOLKIT, root, icon, () -> cycleMode(i), () -> cycleMode(i), () -> modeTip(i)), root, x + 1, H - 42, 16, 16);
+        var itemBar = TOOLKIT.createEnergyBar(root, null);
+        place(itemBar.container(), root, x + 5, H - 88, 8, 45);
+        itemBar.bar().setItemSupplier(() -> tile.items.getStackInSlot(i))
+                .setShaderEnabled(() -> com.brandon3055.brandonscore.utils.EnergyUtils.isEnergyItem(tile.items.getStackInSlot(i)));
+    }
+
+    /** Mode of slot {@code i}: the server's last word, or the block's own copy before the first answer. */
+    private boolean discharging(int i) {
+        if (s.has("modes") && s.getAsJsonArray("modes").size() > i) return s.getAsJsonArray("modes").get(i).getAsInt() == ChargeLogic.MODE_DISCHARGE;
+        return tile != null && tile.mode(i) == ChargeLogic.MODE_DISCHARGE;
+    }
+
+    private void cycleMode(int i) {
+        if (!editable()) return;
+        int v = discharging(i) ? ChargeLogic.MODE_CHARGE : ChargeLogic.MODE_DISCHARGE;
+        JsonArray m = s.has("modes") ? s.getAsJsonArray("modes") : null;
+        if (m != null && m.size() > i) m.set(i, new com.google.gson.JsonPrimitive(v));
+        say(v == ChargeLogic.MODE_DISCHARGE ? "mode_discharge" : "mode_charge", i + 1);
+        JsonObject msg = new JsonObject();
+        msg.addProperty("i", i);
+        msg.addProperty("v", v);
+        send("mode", msg);
+    }
+
+    private List<Component> slotTip(int i) {
+        String k = discharging(i) ? "discharge" : "charge";
+        return List.of(TOOLKIT.translate(k, i + 1), TOOLKIT.translate(k + ".info").withStyle(ChatFormatting.GRAY));
+    }
+
+    private List<Component> modeTip(int i) {
+        String k = discharging(i) ? "discharge" : "charge";
+        return withHints(List.of(TOOLKIT.translate("mode", i + 1), TOOLKIT.translate("mode." + k).withStyle(ChatFormatting.GOLD),
+                TOOLKIT.translate("mode.info").withStyle(ChatFormatting.GRAY)), KeyHints.of().click(P + "mode.switch"));
     }
 
     // ------------------------------------------------------------------ state
@@ -546,6 +584,12 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         int v = Math.floorMod(integer("accept"), 3);
         return withHints(List.of(TOOLKIT.translate("accept"), TOOLKIT.translate("accept." + v).withStyle(ChatFormatting.GOLD),
                 TOOLKIT.translate("accept.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
+    }
+
+    /** "My charging page": also opened by its key (#108 names the key, so players find it without this screen). */
+    private List<Component> pageTip() {
+        return List.of(TOOLKIT.translate("page"), TOOLKIT.translate("page.info").withStyle(ChatFormatting.GRAY),
+                TOOLKIT.translate("page.key", ChargeClient.pageKeyName()).withStyle(ChatFormatting.DARK_GRAY));
     }
 
     private List<Component> nameTip() {

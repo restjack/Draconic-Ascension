@@ -179,6 +179,68 @@ public final class ChargeLogic {
         return chargerFee + (crossDimension ? dimensionalFee : 0);
     }
 
+    /**
+     * Fee models (#108). {@link #FEE_RIFT} (default): one rule with the Rift channels. Every hop of power pays the Rift fee
+     * for that hop with the "playerCharge" purpose: power from the charger's own buffer pays the hop charger to player
+     * (next door, or across dimensions), power drawn live from a channel pays the channel's fee to the charger plus, for
+     * a player in another dimension, the cross-dimension hop. {@link #FEE_FLAT}: the old flat percent (10%, +15% across
+     * dimensions), kept as a config choice.
+     */
+    public static final int FEE_RIFT = 0, FEE_FLAT = 1;
+
+    /** The Rift fee (percent) of one hop from a charger of {@code tier} to a player next door or in another dimension. */
+    public static double riftHopFee(dev.restjack.draconicascension.rift.RiftLogic.Tuning t, int tier, boolean crossDimension, int purpose) {
+        var here = new dev.restjack.draconicascension.rift.RiftLogic.End("here", 0, 0, 0, tier, false);
+        var there = crossDimension ? new dev.restjack.draconicascension.rift.RiftLogic.End("there", 0, 0, 0, tier, false) : here;
+        return dev.restjack.draconicascension.rift.RiftLogic.feePct(t, here, there, purpose, false);
+    }
+
+    /** Fee (percent) on power from the charger's own buffer, by {@code model}. {@code riftSame} / {@code riftCross}: {@link #riftHopFee}. */
+    public static double bufferFee(int model, double chargerFee, double dimensionalFee, double riftSame, double riftCross, boolean crossDimension) {
+        if (model == FEE_FLAT) return feePercent(chargerFee, dimensionalFee, crossDimension);
+        return crossDimension ? riftCross : riftSame;
+    }
+
+    /** Extra fee (percent) on power drawn live from a channel, on top of the channel's own fee: only across dimensions. */
+    public static double channelExtra(int model, double dimensionalFee, double riftCross, boolean crossDimension) {
+        if (!crossDimension) return 0;
+        return model == FEE_FLAT ? dimensionalFee : riftCross;
+    }
+
+    // ------------------------------------------------------------------ item slots (#108, built on DE's Energy Transfuser)
+
+    /** Item slots: four, each set to charge or discharge, like DE's Energy Transfuser. */
+    public static final int SLOTS = 4;
+    public static final int MODE_CHARGE = 0, MODE_DISCHARGE = 1;
+    /** A new charger: the left two charge, the right two discharge (batteries in). */
+    public static final int[] DEFAULT_MODES = {MODE_CHARGE, MODE_CHARGE, MODE_DISCHARGE, MODE_DISCHARGE};
+    /** Before #108: slot 0 charged an item, slot 1 took a battery. */
+    public static final int OLD_CHARGE_SLOT = 0, OLD_BATTERY_SLOT = 1;
+
+    public static int[] defaultModes() {
+        return DEFAULT_MODES.clone();
+    }
+
+    /** A saved mode list: 4 values of 0 / 1; anything else (missing, broken) loads as the default. */
+    public static int[] readModes(int[] saved) {
+        int[] m = defaultModes();
+        if (saved == null) return m;
+        for (int i = 0; i < Math.min(SLOTS, saved.length); i++) m[i] = saved[i] == MODE_DISCHARGE ? MODE_DISCHARGE : MODE_CHARGE;
+        return m;
+    }
+
+    /** Slots in {@code mode}, left to right: where an old save's item of that kind goes. */
+    public static List<Integer> slotsIn(int[] modes, int mode) {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < modes.length; i++) if (modes[i] == mode) out.add(i);
+        return out;
+    }
+
+    /** Which mode an item in an old slot keeps: the old battery slot discharges, the old charge slot charges. */
+    public static int oldSlotMode(int oldSlot) {
+        return oldSlot == OLD_BATTERY_SLOT ? MODE_DISCHARGE : MODE_CHARGE;
+    }
+
     // ------------------------------------------------------------------ what to charge (#46)
 
     /** Inventory groups on the player page. Bit = 1 << ordinal in {@link Settings#groups}. */

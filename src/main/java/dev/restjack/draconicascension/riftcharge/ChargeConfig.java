@@ -20,6 +20,9 @@ public final class ChargeConfig {
     public static final ModConfigSpec.IntValue[] AREA_REACH = new ModConfigSpec.IntValue[N], CARD_CAP = new ModConfigSpec.IntValue[N];
     public static final ModConfigSpec.DoubleValue FEE, DIM_FEE;
     public static final ModConfigSpec.BooleanValue FORCE_SKIP_BATTERIES, ALERT_OWNER;
+    /** #108: RIFT = one fee rule with the Rift channels (ChargeLogic.FEE_RIFT); FLAT = the old chargeFeePercent / dimensionalFeePercent. */
+    public enum FeeModel { RIFT, FLAT }
+    public static final ModConfigSpec.EnumValue<FeeModel> FEE_MODEL;
 
     static {
         B.comment("Rift Chargers and Link Cards.").push("riftCharging");
@@ -33,7 +36,7 @@ public final class ChargeConfig {
             THROUGHPUT[i] = B.comment("Most OP per tick the charger sends to all players together.").defineInRange("throughput", through[i], 1L, Long.MAX_VALUE / 4);
             PLAYER_RATE[i] = B.comment("Most OP per tick one player gets from this charger (the owner can set a lower limit per paired card).")
                     .defineInRange("perPlayerRate", player[i], 1L, Long.MAX_VALUE / 4);
-            SLOT_RATE[i] = B.comment("OP per tick in or out of the charge / discharge item slots.").defineInRange("itemSlotRate", slot[i], 1L, Long.MAX_VALUE / 4);
+            SLOT_RATE[i] = B.comment("OP per tick in or out of each of the four item slots (each set to charge or discharge).").defineInRange("itemSlotRate", slot[i], 1L, Long.MAX_VALUE / 4);
             if (i >= ChargeLogic.WYVERN)
                 AREA_REACH[i] = B.comment("Largest distance in blocks the charging area may reach from the charger on each axis (radius + offset).")
                         .defineInRange("areaReach", reach[i], 0, 256);
@@ -43,10 +46,16 @@ public final class ChargeConfig {
             }
             B.pop();
         }
-        FEE = B.comment("Charging fee, percent of what a player receives (block-to-block Rift transfer is about 2%).",
+        FEE_MODEL = B.comment("How charging fees work.",
+                "RIFT: the same fee rule as Rift channels (draconicascension-rift.toml [rift.fee], times playerCharge under purposeMultiplier).",
+                "  Power from the charger's own buffer pays one hop from the charger to the player, at the charger's tier;",
+                "  a player in another dimension pays the cross-dimension hop instead. Power drawn live from a channel pays the",
+                "  channel's own fee, plus the cross-dimension hop for a player in another dimension.",
+                "FLAT: the old fixed fees below (chargeFeePercent, dimensionalFeePercent).").defineEnum("feeModel", FeeModel.RIFT);
+        FEE = B.comment("FLAT fee model only. Charging fee, percent of what a player receives (block-to-block Rift transfer is about 2%).",
                 "Applies to power from the charger's own buffer; power drawn live from a channel pays the channel's own fee instead",
                 "(times playerCharge under [rift.fee.purposeMultiplier] in draconicascension-rift.toml), never both.").defineInRange("chargeFeePercent", 10.0, 0.0, 1000.0);
-        DIM_FEE = B.comment("Extra percent when a Chaotic charger charges a Link Card's player in another dimension.").defineInRange("dimensionalFeePercent", 15.0, 0.0, 1000.0);
+        DIM_FEE = B.comment("FLAT fee model only. Extra percent when a Chaotic charger charges a Link Card's player in another dimension.").defineInRange("dimensionalFeePercent", 15.0, 0.0, 1000.0);
         FORCE_SKIP_BATTERIES = B.comment("Never charge batteries / capacitors in players' inventories, whatever their page says.",
                 "Stops players using the charger to carry power across dimensions.").define("forceSkipBatteries", false);
         ALERT_OWNER = B.comment("Also tell the charger's owner when someone's charging fails over to or from their charger.").define("alertChargerOwner", true);
@@ -90,6 +99,16 @@ public final class ChargeConfig {
         } catch (IllegalStateException e) {
             return v.getDefault();
         }
+    }
+
+    static int feeModel() {
+        FeeModel m;
+        try {
+            m = FEE_MODEL.get();
+        } catch (IllegalStateException e) {
+            m = FEE_MODEL.getDefault();
+        }
+        return m == FeeModel.FLAT ? ChargeLogic.FEE_FLAT : ChargeLogic.FEE_RIFT;
     }
 
     static boolean get(ModConfigSpec.BooleanValue v) {

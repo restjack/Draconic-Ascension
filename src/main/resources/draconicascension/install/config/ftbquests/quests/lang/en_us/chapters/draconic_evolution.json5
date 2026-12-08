@@ -309,7 +309,9 @@
   "quest.558C19E0DD3EE805.quest_desc": [
     "A four-slot charger, one slot per side. Each slot charges, discharges, buffers or is off. Energy goes in and out through top and bottom.",
     "",
-    "Balanced mode splits power evenly. Pipes can pull items out once they are full."
+    "Balanced mode splits power evenly. Pipes can pull items out once they are full.",
+    "",
+    "Upgrade: a Transfuser is the heart of the &aDrake Rift Charger&r, which also charges players."
   ],
   "quest.18B8D8D8A98CAE6D.title": "&6Energy Core",
   "quest.18B8D8D8A98CAE6D.quest_subtitle": "Billions of OP in one place",

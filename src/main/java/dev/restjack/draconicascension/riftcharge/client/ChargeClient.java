@@ -58,6 +58,11 @@ public final class ChargeClient {
         });
     }
 
+    /** The charging page key as the player set it ("K" by default), for the charger screen's page button (#108). */
+    static Component pageKeyName() {
+        return PAGE_KEY.getTranslatedKeyMessage();
+    }
+
     static void openPage() {
         Minecraft.getInstance().setScreen(new ChargePageScreen());
     }

@@ -55,8 +55,8 @@ public final class ChargeShots {
                 public void sendPacketToServer(Consumer<MCDataOutput> writer, int id) {}
             };
             tile.opStorage.modifyEnergyStored(tile.opStorage.getMaxOPStored() * 65 / 100);
-            tile.items.setStackInSlot(tile.chargeSlot, new ItemStack(DEContent.CAPACITOR_WYVERN.get()));
-            tile.items.setStackInSlot(tile.dischargeSlot, new ItemStack(DEContent.CAPACITOR_DRACONIC.get()));
+            tile.items.setStackInSlot(0, new ItemStack(DEContent.CAPACITOR_WYVERN.get()));
+            tile.items.setStackInSlot(2, new ItemStack(DEContent.CAPACITOR_DRACONIC.get()));
             made[0] = tile;
             Inventory inv = sampleInventory();
             return new ChargerScreen.Screen(new ChargerMenu(0, inv, tile), inv, tile.getBlockState().getBlock().getName());

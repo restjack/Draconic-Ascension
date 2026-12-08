@@ -16,11 +16,16 @@ A pad in four tiers. Each tier keeps what the tiers below it can do.
 | Draconic | + players with a paired Link Card, whole dimension (area up to 16) | 1M OP/t | 4M OP/t | up to 8 |
 | Chaotic | + players with a paired Link Card, any dimension (area up to 32) | 16M OP/t | 64M OP/t | up to 32 |
 
-- **Power:** cables next to it, a battery or capacitor in its **discharge slot**, or a **Rift channel** it draws from
-  (picked in its screen). Its **charge slot** charges any item put in it.
-- **Cost:** a charging fee (10%) on power from its own buffer; power drawn live from a channel pays the channel's own
-  fee instead, never both. Charging across dimensions (Chaotic) adds 15%. Pad and area charging need no card and no
-  upkeep. Each paired Link Card costs **upkeep** while its owner is online: 1,000 OP/t (Draconic), 4,000 OP/t (Chaotic).
+- **Built on DE's Energy Transfuser:** the Drake charger is crafted from one, and has its **four item slots**, each set
+  to **charge** (the charger charges the item) or **discharge** (the item's power fills the charger). Pipes put items in
+  and take them out when done.
+- **Power:** linked Draconic crystals (Crystal Binder), cables next to it, items in its discharge slots, or a **Rift
+  channel** it draws from (picked in its screen).
+- **Cost:** the Rift channel fee rule (`feeModel = RIFT`): power from its own buffer pays one Rift hop from the charger
+  to the player ("playerCharge" purpose, lower at higher tiers); power drawn live from a channel pays the channel's own
+  fee; a player in another dimension (Chaotic) pays the cross-dimension hop. `feeModel = FLAT` brings back the old 10%
+  (+15% across dimensions). Pad and area charging need no card and no upkeep. Each paired Link Card costs **upkeep**
+  while its owner is online: 1,000 OP/t (Draconic), 4,000 OP/t (Chaotic).
 - **Area** (Wyvern and up): radius and offset per axis like the Rift Magnet, copy / paste / reset. A new charger starts
   at 4 blocks out on every side. The area is outlined in the world while the screen is open; "Show area" keeps it shown.
 - **Who it charges:** the owner picks only me / my team / anyone. That applies to the pad, the area and pairing.
