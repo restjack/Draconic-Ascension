@@ -86,11 +86,12 @@ public final class ChargeLogic {
     public record Allocation(long id, long amount, boolean primary) {}
 
     /**
-     * Orders candidates the way the selector tries them: primaries before backups, then lower priority number first,
-     * then the bigger supply, then id (stable between ticks, so the choice doesn't flicker).
+     * Orders candidates the way the selector tries them: primaries before backups, then higher priority number first
+     * (#149: every priority in DA runs higher-first, like the Rift Crystal), then the bigger supply, then id (stable
+     * between ticks, so the choice doesn't flicker).
      */
     public static final Comparator<Candidate> ORDER = Comparator.comparing((Candidate c) -> !c.primary())
-            .thenComparingInt(Candidate::priority)
+            .thenComparing(Comparator.comparingInt(Candidate::priority).reversed())
             .thenComparing(Comparator.comparingLong(Candidate::available).reversed())
             .thenComparingLong(Candidate::id);
 
@@ -296,7 +297,7 @@ public final class ChargeLogic {
         return dev.restjack.draconicascension.team.TeamRules.allows(dev.restjack.draconicascension.team.TeamRules.Scope.of(mode), false, isOwner, sameTeam);
     }
 
-    /** Failover priority of a paired card (0 = tried first). */
+    /** Failover priority of a paired card, 0 to 9: higher numbers are tried first (#149). */
     public static final int MAX_PRIORITY = 9;
 
     public static int clampPriority(int v) {

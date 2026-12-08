@@ -51,8 +51,8 @@ public final class ChargeService {
 
     private static final long ROOM_PROBE = 1L << 40;
     private static final int ALERT_STABLE_TICKS = 40;
-    /** Pad / area chargers: backups, tried before the card backups. */
-    private static final int LOCAL_PRIORITY = -1;
+    /** Pad / area chargers: backups, tried before the card backups (above any card priority; higher first, #149). */
+    private static final int LOCAL_PRIORITY = ChargeLogic.MAX_PRIORITY + 1;
     /** Ticks a player whose items needed nothing is not scanned again (audit L11). */
     private static final int IDLE_TICKS = 20;
 
