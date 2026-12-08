@@ -357,7 +357,7 @@ final class WeaveView extends GadgetView {
 
     /** "North: Lever", trimmed to the button. */
     private Component rowLabel(JsonObject c, int w) {
-        var font = net.minecraft.client.Minecraft.getInstance().font;
+        var font = dev.restjack.draconicascension.ui.UiFont.current();
         String t = Component.empty().append(targetText(c)).append(": ").append(blockName(c)).getString();
         return Component.literal(dev.restjack.draconicascension.ui.TextTrim.trim(font::width, t, w))
                 .withStyle(c.get("on").getAsBoolean() ? ChatFormatting.WHITE : ChatFormatting.GRAY);

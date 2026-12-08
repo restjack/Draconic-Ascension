@@ -81,7 +81,7 @@ public final class TabletView extends TabletBase {
         place(new ChargeBar(root), root, 186, 17, 60, 6);
         // the cooldown only while it runs: "ready" is already in the status line, and with it a Draconic charge didn't fit
         place(label(root, () -> cooldown() > 0 ? Component.empty().append(chargeText()).append(" ").append(cooldownText()) : chargeText(), Align.LEFT)
-                .setTooltip(this::chargeTip), root, 186, 25, 120, 9);
+                .setTooltip(this::chargeTip), root, 186, 25, W - 4 - 186, 9); // #65: ends at the 4 px margin (was 120 wide, past the window)
         points.build(page(root, POINTS));
         capture.build(page(root, CAPTURE));
         portal.build(page(root, PORTAL));

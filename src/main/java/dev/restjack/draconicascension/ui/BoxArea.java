@@ -125,13 +125,13 @@ public final class BoxArea {
                 .setTooltip(() -> rowTip(radius, false)), root, x, y + 2, 20, 9);
         for (int a = 0; a < 3; a++) {
             int axis = a, ax = x + 22 + a * 56;
-            place(tk.createFlat3DButton(root, () -> Component.literal("-")).setTooltip(() -> rowTip(radius, false))
+            place(tk.createFlat3DButton(root, () -> UiFont.pixel("-")).setTooltip(() -> rowTip(radius, false))
                     .onPress(() -> step(radius, axis, -1)), root, ax, y, 12, 12);
             var box = NumberBox.create(tk, root, () -> spec(radius), () -> (radius ? host.radius() : host.offset())[axis], Long::toString,
                     t -> typed(radius, axis, t));
             place(box.container(), root, ax + 13, y, 26, 12);
             box.container().setTooltip(() -> rowTip(radius, true));
-            place(tk.createFlat3DButton(root, () -> Component.literal("+")).setTooltip(() -> rowTip(radius, false))
+            place(tk.createFlat3DButton(root, () -> UiFont.pixel("+")).setTooltip(() -> rowTip(radius, false))
                     .onPress(() -> step(radius, axis, 1)), root, ax + 40, y, 12, 12);
         }
     }

@@ -319,7 +319,7 @@ public final class TabletWheelView extends TabletBase {
                 var mc = Minecraft.getInstance();
                 boolean cross = mc.level != null && !js(p, "d").equals(mc.level.dimension().identifier().toString());
                 if (why.isEmpty()) {
-                    line = NumberFormat.shortNum(jl(p, "c")) + " OP";
+                    line = NumberFormat.op(jl(p, "c"));
                     if (cross) colour = 0xFFFF6060; // x4 to another dimension
                 } else {
                     line = why.equals("cooldown") ? NumberFormat.durationTicks(cooldown()) : whyText(why).getString();

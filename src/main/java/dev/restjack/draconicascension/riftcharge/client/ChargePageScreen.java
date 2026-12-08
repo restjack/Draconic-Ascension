@@ -8,7 +8,7 @@ import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
+import dev.restjack.draconicascension.ui.DaScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
@@ -64,7 +64,7 @@ import static dev.restjack.draconicascension.riftcharge.client.RiftUi.*;
  * charger your Link Card is paired with: its state, Primary / Backup and priority, and a Locate eye.
  * Same look as the charger screen; 316 x 236.
  */
-final class ChargePageScreen extends ModularGuiScreen {
+final class ChargePageScreen extends DaScreen {
     private final View view;
     private int poll;
 
@@ -568,7 +568,7 @@ final class ChargePageScreen extends ModularGuiScreen {
                 if (!st.isEmpty()) {
                     t.add(st.getHoverName());
                     if (EnergyUtils.isEnergyItem(st)) t.add(Component.literal(NumberFormat.shortNum(EnergyUtils.getEnergyStored(st)) + " / "
-                            + NumberFormat.shortNum(EnergyUtils.getMaxEnergyStored(st)) + " OP").withStyle(ChatFormatting.GOLD));
+                            + NumberFormat.op(EnergyUtils.getMaxEnergyStored(st))).withStyle(ChatFormatting.GOLD));
                     else t.add(TOOLKIT.translate("slot.no_energy").withStyle(ChatFormatting.DARK_GRAY));
                 }
                 if (!groupOn) t.add(TOOLKIT.translate("slot.group_off").withStyle(ChatFormatting.RED));

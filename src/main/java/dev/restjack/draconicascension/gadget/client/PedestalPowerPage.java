@@ -146,7 +146,7 @@ final class PedestalPowerPage {
         JsonObject c = capItem();
         if (c != null) {
             tip.add(Component.literal(js(c, "n")).withStyle(GadgetView.value()));
-            tip.add(Component.literal(NumberFormat.full(jl(c, "e")) + " / " + NumberFormat.full(jl(c, "m")) + " OP").withStyle(ChatFormatting.GOLD));
+            tip.add(Component.literal(NumberFormat.full(jl(c, "e")) + " / " + NumberFormat.fullOp(jl(c, "m"))).withStyle(ChatFormatting.GOLD));
         }
         tip.add(v.tr("cap.info").withStyle(ChatFormatting.GRAY));
         tip.add(Component.translatable(SlotRole.BATTERY.infoKey()).withStyle(ChatFormatting.GRAY));

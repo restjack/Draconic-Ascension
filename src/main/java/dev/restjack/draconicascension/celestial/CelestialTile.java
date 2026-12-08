@@ -637,7 +637,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
     }
 
     public void addDisplayData(List<Component> list) {
-        list.add(Component.literal(NumberFormat.shortNum(opStorage.getOPStored()) + " OP").withStyle(ChatFormatting.GOLD));
+        list.add(Component.literal(NumberFormat.op(opStorage.getOPStored())).withStyle(ChatFormatting.GOLD));
     }
 
     // ------------------------------------------------------------------ save + item

@@ -7,7 +7,7 @@ import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusLine;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
+import dev.restjack.draconicascension.ui.DaScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiProvider;
@@ -535,7 +535,7 @@ public final class RiftListScreen implements GuiProvider {
             int col = lost ? LOST : acc2();
             String t = tr("sect." + sect.id).getString().toUpperCase(java.util.Locale.ROOT);
             small(r, t, x + 1, y + 3, col);
-            double tw = smallWidth(Minecraft.getInstance().font, t);
+            double tw = smallWidth(dev.restjack.draconicascension.ui.UiFont.current(), t);
             r.rect(x + tw + 4, y + 5, w - tw - 5, 1, (col & 0xFFFFFF) | 0x50000000);
             if (lost) hit(x, y, w, SECT, () -> List.of(tr("sect.lost"), tr("lost.info").withStyle(ChatFormatting.GRAY)), null);
         }
@@ -751,7 +751,7 @@ public final class RiftListScreen implements GuiProvider {
             if (!isMouseOver()) return false;
             if (renaming != null && renameField != null && !renameField.isMouseOver()) commitRename();
             if (menuRow != null) {
-                double[] m = menuBox(Minecraft.getInstance().font);
+                double[] m = menuBox(dev.restjack.draconicascension.ui.UiFont.current());
                 if (!(mouseX >= m[0] && mouseX < m[0] + m[2] && mouseY >= m[1] && mouseY < m[1] + m[3])) {
                     menuRow = null;
                     say(tr("msg.menu_closed"));
@@ -788,7 +788,7 @@ public final class RiftListScreen implements GuiProvider {
     }
 
     /** The screen; the hotkey (or Esc) closes it, Esc first ends a rename. */
-    public static final class Screen extends ModularGuiScreen {
+    public static final class Screen extends DaScreen {
         final RiftListScreen list;
 
         Screen(RiftListScreen list) {

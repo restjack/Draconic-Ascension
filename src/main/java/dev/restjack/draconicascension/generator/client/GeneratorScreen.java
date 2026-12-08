@@ -16,7 +16,7 @@ import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
+import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiFluidTank;
@@ -162,9 +162,9 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::show);
         GuiElement<?> ib = info.attach(TOOLKIT, root, 200, SidePanel.TITLE + 40, this::show);
         SidePanel.text(ib, 0, 0, 192, 36, () -> List.of(
-                line("info.normal", Component.literal(NumberFormat.shortNum(modeOutput(tile.tuning(), t, NORMAL)) + " OP/t")),
+                line("info.normal", Component.literal(NumberFormat.opt(modeOutput(tile.tuning(), t, NORMAL)))),
                 line("info.fuel", Component.literal(tile.tuning().opPerBurnTick()[t] + " OP")),
-                line("info.kind", TOOLKIT.translate(burnsFluid(t) ? "info.kind.fluid" : "info.kind.solid"))), () -> TEXT);
+                line("info.kind", TOOLKIT.translate(burnsFluid(t) ? "info.kind.fluid" : "info.kind.solid"))), com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text);
     }
 
     /** "Label: value", gold and grey, for the Info window. */
@@ -279,7 +279,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
             long secs = secondsLeft(u, t, m, tile.fuelOnHand());
             r.drawString(fit(font, TOOLKIT.translate("fuel_left", NumberFormat.duration(secs)).getString(), tw), x + 3, y + 33, TEXT, false);
             long stored = tile.opStorage.getOPStored(), cap = Math.max(1, tile.opStorage.getMaxOPStored());
-            r.drawString(fit(font, NumberFormat.shortNum(stored) + " / " + NumberFormat.shortNum(cap) + " OP", tw), x + 3, y + 45, TEXT, false);
+            r.drawString(fit(font, NumberFormat.shortNum(stored) + " / " + NumberFormat.op(cap), tw), x + 3, y + 45, TEXT, false);
             r.rect(x + 3, y + 55, w - 6, 3, 0xFF111111);
             r.rect(x + 3, y + 55, (w - 6) * Math.min(1, stored / (double) cap), 3, 0xFF4CCF4C);
             if (burnsFluid(t)) {
@@ -306,7 +306,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         }
     }
 
-    public static class Screen extends ModularGuiContainer<GeneratorMenu> {
+    public static class Screen extends DaContainerScreen<GeneratorMenu> {
         public Screen(GeneratorMenu menu, Inventory inv, Component title) {
             super(menu, inv, new GeneratorScreen());
             getModularGui().setGuiTitle(title);

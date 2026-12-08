@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -7,7 +8,7 @@ import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
+import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
@@ -231,7 +232,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         SidePanel.text(ib, 0, 0, 212, 44, () -> List.of(
                 line("info.owner", Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())),
                 line("info.rule", tr("rule." + RULE_NAMES[tile.rule()].toLowerCase(java.util.Locale.ROOT))),
-                line("info.weather", Component.literal(NumberFormat.shortNum(tile.tuning().weatherCost()[t]) + " / " + NumberFormat.shortNum(tile.tuning().stormCost()[t]) + " OP")),
+                line("info.weather", Component.literal(NumberFormat.shortNum(tile.tuning().weatherCost()[t]) + " / " + NumberFormat.op(tile.tuning().stormCost()[t]))),
                 line("info.skip", tr("info.skip.value", tile.tuning().opPerSkippedTick()[t], tile.tuning().maxDays()[t]))), () -> Palette.BG.text());
     }
 
@@ -299,7 +300,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     }
 
     private static Component onOff(String key, boolean on) {
-        return tr(key).append(": ").append(tr(on ? "on" : "off").withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED));
+        return tr(key).append(": ").append(dev.restjack.draconicascension.ui.StatusBox.word(tr(on ? "on" : "off"), StatusState.on(on)));
     }
 
     private void label(GuiElement<?> root, String key, int x, int y, int w) {
@@ -309,13 +310,13 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     }
 
     private static GuiButton smallButton(GuiElement<?> root, String text, Supplier<List<Component>> tip, Runnable press) {
-        return TOOLKIT.createFlat3DButton(root, () -> Component.literal(text)).setTooltip(tip).onPress(press);
+        return TOOLKIT.createFlat3DButton(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel(text)).setTooltip(tip).onPress(press);
     }
 
     /** On/off toggle: green when on, grey with a red corner when off. */
     private static GuiButton toggle(GuiElement<?> root, String key, Supplier<Boolean> state, Runnable press) {
         GuiButton b = TOOLKIT.createFlat3DButton(root, () -> tr(key + ".short"))
-                .setTooltip(() -> List.of(tr(key), tr(state.get() ? "on" : "off").withStyle(state.get() ? ChatFormatting.GREEN : ChatFormatting.RED),
+                .setTooltip(() -> List.of(tr(key), dev.restjack.draconicascension.ui.StatusBox.word(tr(state.get() ? "on" : "off"), StatusState.on(state.get())),
                         tr(key + ".info").withStyle(ChatFormatting.GRAY)))
                 .onPress(press).setToggleMode(state);
         marks(b, state);
@@ -434,7 +435,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
             long time = tile.getLevel() == null ? 0 : tile.getLevel().getOverworldClockTime();
             String weather = tr(tile.raining.get() && tile.thundering.get() ? "word.storm" : tile.raining.get() ? "word.rain" : "word.clear").getString();
             r.drawString(fit(font, clock(time) + "  " + weather, tw), x + 3, y + 3, TEXT, false);
-            r.drawString(fit(font, NumberFormat.shortNum(tile.opStorage.getOPStored()) + " OP", tw), x + 3, y + 13, GOLD, false);
+            r.drawString(fit(font, NumberFormat.op(tile.opStorage.getOPStored()), tw), x + 3, y + 13, GOLD, false);
             int t = tile.tier();
             int ls = tile.lockState.get(), ss = tile.speedState.get();
             // "Weather lock" in full (#122): one name on the screen, Jade and the guide
@@ -534,7 +535,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         }
     }
 
-    public static class Screen extends ModularGuiContainer<CelestialMenu> {
+    public static class Screen extends DaContainerScreen<CelestialMenu> {
         public Screen(CelestialMenu menu, Inventory inv, Component title) {
             super(menu, inv, new CelestialScreen());
             getModularGui().setGuiTitle(title);

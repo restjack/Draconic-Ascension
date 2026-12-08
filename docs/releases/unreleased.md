@@ -4,6 +4,12 @@ following TEMPLATE.md, and delete this file.
 -->
 ## Changes
 
+- **Smooth screen text (#79):** a new client option, **Smooth screen text** (Mods, Draconic Ascension, Config, or
+  `smoothText` in `[screens]` of `draconicascension-client.toml`; off by default), draws the text of every Draconic
+  Ascension screen with a smooth font (Roboto) instead of the pixel font. The Roboto font and its Apache 2.0 licence
+  are in the jar.
+- **Screens look more alike (#65):** energy amounts and rates, percents and On / Off words use the shared number format
+  and state colours on more screens; the Portal Tablet's charge line and settings page no longer run past their edge.
 - **Guide is GuideME only (#82):** Draconic Ascension's guide pages now ship for GuideME only; the Patchouli copies
   are gone. The "?" button on Rift screens opens the GuideME page, or says in chat that GuideME is not installed.
 - **Jade says what the screens say (#105):** every Draconic Ascension Jade line uses the screen's words and short

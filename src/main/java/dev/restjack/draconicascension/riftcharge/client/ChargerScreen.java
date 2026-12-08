@@ -8,7 +8,7 @@ import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
+import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
@@ -732,7 +732,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             String word = TOOLKIT.translate("card." + st + ".short").getString();
             render.drawString(fit(font, word, 48), x + 4, y + 2, colour(st), false);
             // only the player name may shorten (full name in the tooltip); code and rate always show whole
-            String tail = "  " + r.get("code").getAsString() + "  " + NumberFormat.shortNum(r.get("last").getAsLong() / 20) + " OP/t";
+            String tail = "  " + r.get("code").getAsString() + "  " + NumberFormat.opt(r.get("last").getAsLong() / 20);
             double tx = x + 56;
             String text = fit(font, r.get("who").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(tail)) + tail;
             render.drawString(text, tx, y + 2, LIST_TEXT, false);
@@ -750,7 +750,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         }
     }
 
-    public static class Screen extends ModularGuiContainer<ChargerMenu> {
+    public static class Screen extends DaContainerScreen<ChargerMenu> {
         private final ChargerScreen provider;
 
         public Screen(ChargerMenu menu, Inventory inv, Component title) {

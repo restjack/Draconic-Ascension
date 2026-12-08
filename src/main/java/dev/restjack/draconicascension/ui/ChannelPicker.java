@@ -3,7 +3,6 @@ package dev.restjack.draconicascension.ui;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
@@ -34,7 +33,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * The block's screen stays open behind it (a container screen keeps its menu); the rows are the ones that screen last
  * got from the server. Client only, Brandon's Core.
  */
-public final class ChannelPicker extends ModularGuiScreen {
+public final class ChannelPicker extends DaScreen {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("ui.draconicascension.channel");
     private static final int W = 220, H = 196;
 

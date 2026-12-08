@@ -234,7 +234,7 @@ abstract class TabletBase extends GadgetView {
     }
 
     Component chargeText() {
-        return Component.literal(NumberFormat.shortNum(l("e")) + " / " + NumberFormat.shortNum(l("m")) + " OP").withStyle(value());
+        return Component.literal(NumberFormat.shortNum(l("e")) + " / " + NumberFormat.op(l("m"))).withStyle(value());
     }
 
     /** "⟳ ready" or "⟳ 12 s". */

@@ -15,7 +15,7 @@ import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
+import dev.restjack.draconicascension.ui.DaScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
@@ -70,7 +70,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * (#91). Rates are OP/t only (owner, #113: the per-second toggle is gone). State is the snapshot JSON from CatalystNet, asked
  * for once a second while open. 298 x 236 (with the side column fits 320 x 240).
  */
-final class CatalystScreen extends ModularGuiScreen {
+final class CatalystScreen extends DaScreen {
     private final View view;
     private int poll;
 
@@ -412,7 +412,7 @@ final class CatalystScreen extends ModularGuiScreen {
 
         private List<Component> tip(String key, boolean on) {
             return List.of(TOOLKIT.translate("toggle." + key),
-                    TOOLKIT.translate(on ? "on" : "off").withStyle(good(on)),
+                    StatusBox.word(TOOLKIT.translate(on ? "on" : "off"), StatusState.on(on)),
                     TOOLKIT.translate("toggle." + key + ".info").withStyle(ChatFormatting.GRAY));
         }
 
@@ -948,7 +948,7 @@ final class CatalystScreen extends ModularGuiScreen {
                     return;
                 }
                 double f = CatalystLogic.fill(n);
-                String pct = (int) Math.round(f * 100) + "%";
+                String pct = NumberFormat.percent(f * 100);
                 render.drawString(pct, pctX - font.width(pct), y + 2, fillColour(f), false);
                 String in = shortFlow(CatalystLogic.linkIn(s, key)), out = shortFlow(CatalystLogic.linkOut(s, key));
                 render.drawString(in, inX - font.width(in), y + 2, 0xFF7FE8DE, false);

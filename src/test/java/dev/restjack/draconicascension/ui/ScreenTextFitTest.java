@@ -1,0 +1,83 @@
+package dev.restjack.draconicascension.ui;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * #65 / #79: lang texts drawn in fixed-width spots that neither trim nor wrap fit their room in both text looks
+ * (Minecraft's pixel font and the smooth font, {@link FontWidths}). A button's room is its width minus 2 px a side.
+ * A new fixed-width spot with a lang text gets a line here; a spot that trims with "..." ({@code Texts.trim}) needs none.
+ */
+class ScreenTextFitTest {
+    private static final JsonObject LANG;
+
+    static {
+        try {
+            LANG = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/draconicascension/lang/en_us.json"))).getAsJsonObject();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** A lang key, its room in px and where it is drawn. */
+    private record Spot(String key, int room, String where) {
+    }
+
+    private static final int BUTTON_PAD = 4;
+
+    private static final List<Spot> SPOTS = List.of(
+            // Field Crystal: the default-cap unit and the machine list's column heads (STO_W 70, MAX_W 42, LAST_W 32)
+            new Spot("screen.draconicascension.field_crystal.unit", 24, "Field Crystal default cap unit"),
+            new Spot("screen.draconicascension.field_crystal.head.stored", 70, "Field Crystal list head"),
+            new Spot("screen.draconicascension.field_crystal.head.max", 42, "Field Crystal list head"),
+            new Spot("screen.draconicascension.field_crystal.head.last", 32, "Field Crystal list head"),
+            // Celestial Manipulator: Stop (40 px button), weather lock radios (40 px), option toggles (28 px)
+            new Spot("screen.draconicascension.celestial.stop", 40 - BUTTON_PAD, "Celestial Stop button"),
+            new Spot("screen.draconicascension.celestial.lock.off", 40 - BUTTON_PAD, "Celestial weather lock"),
+            new Spot("screen.draconicascension.celestial.lock.clear", 40 - BUTTON_PAD, "Celestial weather lock"),
+            new Spot("screen.draconicascension.celestial.lock.rain", 40 - BUTTON_PAD, "Celestial weather lock"),
+            new Spot("screen.draconicascension.celestial.lock.storm", 40 - BUTTON_PAD, "Celestial weather lock"),
+            new Spot("screen.draconicascension.celestial.owner_only.short", 28 - BUTTON_PAD, "Celestial option toggle"),
+            new Spot("screen.draconicascension.celestial.notice.short", 28 - BUTTON_PAD, "Celestial option toggle"),
+            // Mob Grinder: Zone / Filter (36 px), Reset area (60 px)
+            new Spot("screen.draconicascension.mob_grinder.zone.button", 36 - BUTTON_PAD, "Mob Grinder Zone button"),
+            new Spot("screen.draconicascension.mob_grinder.zone.filter", 36 - BUTTON_PAD, "Mob Grinder Zone button"),
+            new Spot("screen.draconicascension.mob_grinder.zone.reset", 60 - BUTTON_PAD, "Mob Grinder Reset button"),
+            // Rift Charger: the "Name" label before the name box
+            new Spot("screen.draconicascension.rift_charger.name", 28, "Rift Charger name label"),
+            // Box area rows (Field Crystal, Rift Charger, Rift Magnet, Mob Grinder)
+            new Spot("ui.draconicascension.box.rad.short", 20, "box area row label"),
+            new Spot("ui.draconicascension.box.off.short", 20, "box area row label"));
+
+    @Test
+    void fixedWidthTextsFitInBothLooks() {
+        List<String> bad = new ArrayList<>();
+        for (Spot s : SPOTS) {
+            assertTrue(LANG.has(s.key()), "missing " + s.key());
+            String text = LANG.get(s.key()).getAsString();
+            int px = FontWidths.pixel(text), sm = FontWidths.smooth(text);
+            if (Math.max(px, sm) > s.room())
+                bad.add(s.where() + ": \"" + text + "\" (" + s.key() + ") is " + px + " px pixel / " + sm + " px smooth, room " + s.room());
+        }
+        assertEquals(List.of(), bad);
+    }
+
+    /** The smooth widths come from the real font: plain text is narrower than the pixel font's, icons fall back. */
+    @Test
+    void smoothWidthsAreSane() {
+        String sample = "Stored: 1.23M / 4M OP";
+        int px = FontWidths.pixel(sample), sm = FontWidths.smooth(sample);
+        assertTrue(sm > px / 2 && sm < px, sample + ": " + sm + " smooth vs " + px + " pixel");
+        assertEquals(FontWidths.pixel("✔"), FontWidths.smooth("✔"), "a tick is not in Roboto: pixel font");
+        assertEquals(FontWidths.pixel("+"), FontWidths.smooth("+"), "+ is skipped by font/ui.json: pixel font");
+    }
+}

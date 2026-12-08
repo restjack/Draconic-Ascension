@@ -110,7 +110,7 @@ public final class SidePanel {
         new GuiText(win, () -> Component.translatable(nameKey)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                 .constrain(LEFT, relative(win.get(LEFT), 5)).constrain(TOP, relative(win.get(TOP), 4))
                 .constrain(WIDTH, literal(w - 24)).constrain(HEIGHT, literal(9));
-        GuiButton x = tk.createFlat3DButton(win, () -> Component.literal("x"))
+        GuiButton x = tk.createFlat3DButton(win, () -> UiFont.pixel("x"))
                 .setTooltip(() -> List.of(Component.translatable(P + "close"))).onPress(this::close);
         x.constrain(RIGHT, relative(win.get(RIGHT), -3)).constrain(TOP, relative(win.get(TOP), 3))
                 .constrain(WIDTH, literal(10)).constrain(HEIGHT, literal(10));
