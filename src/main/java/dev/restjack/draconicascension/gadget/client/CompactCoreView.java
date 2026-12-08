@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -167,16 +169,16 @@ final class CompactCoreView extends GadgetView {
     }
 
     private Component summary() {
-        if (!b("edit")) return tk.translate("locked", str("sowner")).withStyle(good(false));
+        if (!b("edit")) return StatusBox.paint(tk.translate("locked", str("sowner")), StatusState.STOPPED);
         boolean outsBlocked = !CompactCoreLogic.outputAllowed(red(), b("sig"));
         int outs = count(CompactCoreLogic.SIDE_OUT);
-        if (outs > 0 && outsBlocked) return tk.translate("sum.redstone").withStyle(good(false));
+        if (outs > 0 && outsBlocked) return StatusBox.paint(tk.translate("sum.redstone"), StatusState.STOPPED);
         long net = l("in") - l("out");
-        if (l("e") >= l("m") && l("m") > 0) return tk.translate("sum.full").withStyle(good(true));
-        if (net > 0) return tk.translate("sum.charging", NumberFormat.shortNum(net));
-        if (net < 0) return tk.translate("sum.draining", NumberFormat.shortNum(-net));
-        if (count(CompactCoreLogic.SIDE_IN) == 0 && outs == 0) return tk.translate("sum.all_off").withStyle(good(false));
-        return tk.translate("sum.idle");
+        if (l("e") >= l("m") && l("m") > 0) return StatusBox.paint(tk.translate("sum.full"), StatusState.WORKING);
+        if (net > 0) return StatusBox.paint(tk.translate("sum.charging", NumberFormat.shortNum(net)), StatusState.WORKING);
+        if (net < 0) return StatusBox.paint(tk.translate("sum.draining", NumberFormat.shortNum(-net)), StatusState.WORKING);
+        if (count(CompactCoreLogic.SIDE_IN) == 0 && outs == 0) return StatusBox.paint(tk.translate("sum.all_off"), StatusState.STOPPED);
+        return StatusBox.paint(tk.translate("sum.idle"), StatusState.WAITING);
     }
 
     private int count(int mode) {

@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.grinder;
 
+import dev.restjack.draconicascension.ui.StatusState;
+
 import java.util.Locale;
 
 /**
@@ -10,6 +12,18 @@ import java.util.Locale;
  */
 public final class GrinderLogic {
     private GrinderLogic() {}
+
+    /**
+     * The status box state (#101) of a grinder status code ({@code MobGrinderTile.ST_*}: 0 idle, 1 running, 2 no power,
+     * 3 off by redstone, 4 off in the config): running = working, idle (nothing to kill) = waiting, the rest = stopped.
+     */
+    public static StatusState statusState(int status) {
+        return switch (status) {
+            case 1 -> StatusState.WORKING;
+            case 0 -> StatusState.WAITING;
+            default -> StatusState.STOPPED;
+        };
+    }
 
     public static final String[] TIER_NAMES = {"wyvern", "draconic", "chaotic"};
     public static final int WYVERN = 0, DRACONIC = 1, CHAOTIC = 2, TIERS = 3;

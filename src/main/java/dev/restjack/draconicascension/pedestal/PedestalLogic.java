@@ -2,6 +2,9 @@ package dev.restjack.draconicascension.pedestal;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusLine;
+import dev.restjack.draconicascension.ui.StatusState;
 
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
@@ -19,6 +22,25 @@ import java.util.List;
  */
 public final class PedestalLogic {
     private PedestalLogic() {}
+
+    /** Lang prefix of the pedestal screen's words. */
+    private static final String SCREEN = "screen.draconicascension.dislocator_pedestal.";
+
+    /**
+     * The status box line (#101) of the pedestal screen and wheel: locked (stopped), no points (waiting), a portal open
+     * (working), loading (waiting), too little power for any point (stopped), the next opening in N s (waiting), or
+     * ready (working). {@code bestEta}: seconds until the cheapest point can open, -1 never, {@link Long#MAX_VALUE} no
+     * point to check.
+     */
+    public static StatusLine summary(boolean canUse, String owner, int points, boolean open, boolean loading, long bestEta) {
+        if (!canUse) return StatusLine.of(StatusState.STOPPED, SCREEN + "locked", owner);
+        if (points == 0) return StatusLine.of(StatusState.WAITING, SCREEN + "sum.no_points");
+        if (open) return StatusLine.of(StatusState.WORKING, SCREEN + "sum.open");
+        if (loading) return StatusLine.of(StatusState.WAITING, SCREEN + "sum.loading");
+        if (bestEta < 0) return StatusLine.of(StatusState.STOPPED, SCREEN + "eta.never");
+        if (bestEta > 0 && bestEta < Long.MAX_VALUE) return StatusLine.of(StatusState.WAITING, SCREEN + "eta.wait", NumberFormat.duration(bestEta));
+        return StatusLine.of(StatusState.WORKING, SCREEN + "sum.idle");
+    }
 
     public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
     public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;

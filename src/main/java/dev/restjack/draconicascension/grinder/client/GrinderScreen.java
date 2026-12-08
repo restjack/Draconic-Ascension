@@ -294,8 +294,9 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
             Font font = r.font();
             int tw = (int) w - 6;
             int st = GrinderLogic.clamp(tile.status.get(), 0, STATE_KEYS.length - 1);
+            // #101: shared state colours; the stats box is always dark, so the dark-theme colour
             r.drawString(fit(font, TOOLKIT.translate("state." + STATE_KEYS[st]).getString(), tw), x + 3, y + 3,
-                    st == MobGrinderTile.ST_RUNNING ? 0xFF55E055 : st == MobGrinderTile.ST_IDLE ? DIM : 0xFFE05555, false);
+                    0xFF000000 | GrinderLogic.statusState(st).colour(true), false);
             int zw = GrinderLogic.zoneWidth(tile.size.get());
             r.drawString(fit(font, TOOLKIT.translate("stat.zone", zw + "x" + zw + "x" + zw).getString(), tw), x + 3, y + 12, TEXT, false);
             int weaponLoot = tile.weaponLooting();

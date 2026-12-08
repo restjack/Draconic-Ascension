@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -202,11 +204,12 @@ public class RiftSlotsScreen extends ContainerGuiProvider<RiftSlotsMenu> {
     private Component statusLine() {
         if (flash.get() != null) return flash.get();
         if (!loaded) return TOOLKIT.translate("loading");
-        if (!s.get("ch").getAsBoolean()) return TOOLKIT.translate("sum.no_channel").withStyle(good(false));
-        if (!s.get("on").getAsBoolean()) return TOOLKIT.translate("sum.offline").withStyle(good(false));
+        // #101: same states as the Rift Crystal (no channel = waiting)
+        if (!s.get("ch").getAsBoolean()) return StatusBox.paint(TOOLKIT.translate("sum.no_channel"), StatusState.WAITING);
+        if (!s.get("on").getAsBoolean()) return StatusBox.paint(TOOLKIT.translate("sum.offline"), StatusState.STOPPED);
         long in = s.get("in").getAsLong(), out = s.get("out").getAsLong();
-        if (in > 0 || out > 0) return TOOLKIT.translate("sum.moving", NumberFormat.shortNum(out / 20), NumberFormat.shortNum(in / 20)).withStyle(good(true));
-        return TOOLKIT.translate("sum.idle");
+        if (in > 0 || out > 0) return StatusBox.paint(TOOLKIT.translate("sum.moving", NumberFormat.shortNum(out / 20), NumberFormat.shortNum(in / 20)), StatusState.WORKING);
+        return StatusBox.paint(TOOLKIT.translate("sum.idle"), StatusState.WAITING);
     }
 
     private Component summaryLine() {

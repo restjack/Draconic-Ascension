@@ -4,6 +4,8 @@ import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -954,8 +956,8 @@ final class RiftScreen extends ModularGuiScreen {
                 l.add(tr(ChatFormatting.LIGHT_PURPLE, "row.member", what(m), where(m)));
                 l.add(tr(ChatFormatting.GRAY, "row.owner", m.get("o").getAsString()));
                 String st = m.has("st") ? m.get("st").getAsString() : "unloaded";
-                l.add(Component.translatable("hud.draconicascension.rift.status." + (m.get("ld").getAsBoolean() ? st : "unloaded"))
-                        .withStyle(m.get("on").getAsBoolean() ? ChatFormatting.GREEN : ChatFormatting.RED));
+                if (!m.get("ld").getAsBoolean()) st = "unloaded";
+                l.add(Component.translatable("hud.draconicascension.rift.status." + st).withColor(StatusBox.colour(RiftLogic.statusState(st))));
                 if (m.has("e")) l.add(tr(ChatFormatting.GOLD, "row.cell", NumberFormat.shortNum(m.get("e").getAsLong())));
                 if (!m.get("en").getAsBoolean()) l.add(tr(ChatFormatting.RED, "row.switched_off"));
                 if (!sameDim(m)) l.add(tr(ChatFormatting.GRAY, "row.no_locate"));
@@ -1779,9 +1781,10 @@ final class RiftScreen extends ModularGuiScreen {
             if (!loaded) return tr("loading");
             if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
             String st = t("st");
-            boolean on = b("on");
-            if (st.equals("no_channel") && tab == LINK) return tr("pick_here").withColor(th("amber") & 0xFFFFFF);
-            return Component.translatable("hud.draconicascension.rift.status." + st).withColor(th(on ? "good" : st.equals("no_channel") ? "amber" : "bad") & 0xFFFFFF);
+            // #101: the server sends the state next to the reason; a screen export without it maps the code here
+            StatusState state = StatusState.of(s.has(StatusState.JSON) ? t(StatusState.JSON) : null, RiftLogic.statusState(st));
+            if (st.equals("no_channel") && tab == LINK) return StatusBox.paint(tr("pick_here"), state);
+            return StatusBox.paint(Component.translatable("hud.draconicascension.rift.status." + st), state);
         }
 
         /**

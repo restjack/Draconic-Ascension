@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -428,12 +430,12 @@ final class ChargePageScreen extends ModularGuiScreen {
         private Component statusLine() {
             if (flash.get() != null) return flash.get();
             if (!loaded) return TOOLKIT.translate("loading");
-            if (bool(s, "paused")) return TOOLKIT.translate("sum.paused").withStyle(good(false));
+            // #101: green = working, amber = waiting, red = stopped
+            if (bool(s, "paused")) return StatusBox.paint(TOOLKIT.translate("sum.paused"), StatusState.STOPPED);
             if (!str("lead").isEmpty())
-                return TOOLKIT.translate(bool(s, "leadPrimary") ? "sum.charging" : "sum.backup", str("lead"), NumberFormat.shortNum(s.get("sec").getAsLong() / 20))
-                        .withStyle(bool(s, "leadPrimary") ? good(true) : ChatFormatting.GOLD);
-            if (rows.isEmpty()) return TOOLKIT.translate("sum.no_chargers");
-            return TOOLKIT.translate("sum.idle");
+                return StatusBox.paint(TOOLKIT.translate(bool(s, "leadPrimary") ? "sum.charging" : "sum.backup", str("lead"), NumberFormat.shortNum(s.get("sec").getAsLong() / 20)), StatusState.WORKING);
+            if (rows.isEmpty()) return StatusBox.paint(TOOLKIT.translate("sum.no_chargers"), StatusState.WAITING);
+            return StatusBox.paint(TOOLKIT.translate("sum.idle"), StatusState.WAITING);
         }
 
         /** "Order: Armor first  Batteries skipped  Below 80%  2 pinned" */

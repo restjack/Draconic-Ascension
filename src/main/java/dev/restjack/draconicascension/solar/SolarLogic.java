@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.solar;
 
+import dev.restjack.draconicascension.ui.StatusState;
+
 /**
  * Solar Crystal rules (DA 1.5.0), no Minecraft types so the tests can run them. Owner's design 2026-11-29:
  * <ul>
@@ -24,6 +26,18 @@ public final class SolarLogic {
     /** Why it makes what it makes (screen status line, HUD). */
     public static final int RUN = 0, NIGHT = 1, IDLE = 2, NO_SKY = 3, WRONG_DIM = 4, REDSTONE = 5, DARK = 6;
     public static final String[] STATUS_KEYS = {"run", "night", "idle", "no_sky", "wrong_dim", "redstone", "dark"};
+
+    /**
+     * The status box state (#101) of a status: making power (day, night floor, dark flat rate) = working, idle with no
+     * sun = waiting, no sky / wrong dimension / redstone = stopped.
+     */
+    public static StatusState statusState(int status) {
+        return switch (status) {
+            case RUN, NIGHT, DARK -> StatusState.WORKING;
+            case IDLE -> StatusState.WAITING;
+            default -> StatusState.STOPPED;
+        };
+    }
     /** Saved redstone ints (#98: {@code RedstoneControl.STANDARD}; Always off is the new 3). */
     public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_ALWAYS_OFF = 3;
 

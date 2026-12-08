@@ -81,4 +81,13 @@ class SolarLogicTest {
         assertEquals(4096L / 4 * 12000, rest(T, 2, 12000, DIM_OVERWORLD, true, CLEAR));
         assertEquals(0, rest(T, 1, 12000, DIM_OVERWORLD, true, CLEAR));
     }
+
+    @Test
+    void statusStates() { // #101
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.WORKING, statusState(RUN));
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.WORKING, statusState(NIGHT));
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.WORKING, statusState(DARK));
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.WAITING, statusState(IDLE));
+        for (int st : new int[]{NO_SKY, WRONG_DIM, REDSTONE}) assertEquals(dev.restjack.draconicascension.ui.StatusState.STOPPED, statusState(st));
+    }
 }

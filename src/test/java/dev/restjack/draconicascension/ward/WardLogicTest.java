@@ -187,4 +187,13 @@ class WardLogicTest {
         assertFalse(keepOwnTicket(OFF, 601));
         assertEquals(600, OWN_TICKET_GRACE);
     }
+
+    @Test
+    void statusStateFollowsTheRunState() { // #101
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.WORKING, statusState(RUN, false));
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.WAITING, statusState(RUN, true));
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.WAITING, statusState(LOW, false));
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.STOPPED, statusState(DOWN, false));
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.STOPPED, statusState(OFF, false));
+    }
 }
