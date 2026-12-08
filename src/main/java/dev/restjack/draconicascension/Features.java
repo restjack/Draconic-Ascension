@@ -23,7 +23,7 @@ public final class Features {
     /** Every switch, in toml order. Default on only for features at 80% or more (docs/FEATURES.md). */
     public static final List<Feature> ALL = List.of(
             new Feature("rift", true, "Rift Crystals (Drake to Chaotic), Rift Meter, Dimensional Upgrade."),
-            new Feature("riftCharging", true, "Rift Chargers (Drake to Chaotic), Rift Link Card."),
+            new Feature("riftCharging", true, "Rift Chargers (Drake to Chaotic), Link Card."),
             new Feature("gadgets", true, "Compact Energy Cores and Rift Magnets (Drake to Chaotic)."),
             new Feature("fieldCrystal", true, "Field Crystals (Drake to Chaotic)."),
             new Feature("wardCrystal", true, "Ward Crystals (Drake to Chaotic). Only the recipes: the [wardCrystal] section holds its numbers."),
@@ -43,9 +43,9 @@ public final class Features {
             new Feature("tablet", true, "Portal Tablets (Drake to Chaotic)."),
             new Feature("drakeGear", true, "Drake bow, chestpiece, pickaxe and sword, and their upgrades to Wyvern."),
             new Feature("scythe", true, "Scythes (Drake to Chaotic)."),
-            new Feature("riftVault", true, "Vaults (Drake to Chaotic), Vault Colour Keys, Vault Upgrade Kits."),
+            new Feature("riftVault", true, "Vaults (Drake to Chaotic), Vault Colour Keys, Vault Upgrade Kits, Upgrade Cards, Vault Tablets, Vault Terminal."),
             new Feature("decorative", true, "Decorative blocks (Drake to Chaotic): stone, bricks, tiles, stairs, slabs, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals."),
-            new Feature("crystalWeave", false, "Weave Relays and Weave I/Os (Drake to Chaotic), Weave Redstone Card."));
+            new Feature("crystalWeave", false, "Weave Relays and Weave I/Os (Drake to Chaotic), Weave Wireless Card."));
 
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 

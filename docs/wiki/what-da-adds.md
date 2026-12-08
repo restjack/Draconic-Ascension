@@ -8,7 +8,10 @@ Draconic Ascension (DA) is an add-on for this port. It adds blocks and items to 
 
 A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Server owners can switch one on: `/da feature <key> on` (ops), then `/reload`. Editing `config/draconicascension-common.toml` works too, but packs that turn off NeoForge's config watcher (FTB Evolution 2 does) only read it at a restart. In single player: Mods, Draconic Ascension, Config, Features.
 
-Every feature is on by default since 1.9.2.
+Every feature but `crystalWeave` (Crystal Weave: Weave Relays, Weave I/Os, Weave Wireless Card) is on by default.
+
+Recipes only change after `/reload` (or rejoining a single-player world), also when a switch is changed in the Config
+screen; the screen's tooltips say so.
 
 ## Everywhere
 
@@ -73,7 +76,7 @@ What Draconic Ascension adds to Draconic's **Energy Transport** section, and wha
 | Rift Charger, Rift Link Card | Drake to Chaotic | Charges players' armour, tools and Curios | `riftCharging` (on) |
 | Rift Magnet | Drake to Chaotic | Pulls items and XP into a buffer | `gadgets` (on) |
 | Field Crystal | Drake to Chaotic | Powers every machine in a box from a crystal network | `fieldCrystal` (on) |
-| Ward Crystal | Drake to Chaotic | Protects the chunks you paint on its map | `wardCrystal` (on) |
+| Ward Crystal | Drake to Chaotic | Protects the chunks you paint on its map; Oxygen and Food for players there | `wardCrystal` (on) |
 | Crystal Network Monitor | - | Shows where a crystal network's power goes | `machines` (on) |
 | Solar Crystal | Drake to Chaotic | Power from sunlight | `solarCrystal` (on) |
 | Compact Generator | Drake to Chaotic | A fuel generator well above Draconic's own | `compactGenerator` (on) |

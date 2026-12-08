@@ -12,6 +12,7 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.types.IRecipeHolderType;
 import mezz.jei.api.recipe.types.IRecipeType;
+import mezz.jei.api.registration.IIngredientAliasRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
@@ -23,11 +24,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
  * JEI: the "+" on a fusion recipe sets the Fusion Conductor's recipe lock (moves no items), plus an info page per item
- * family. Run 2f: JEI drags onto the Rift Vault's filter and its search syncs with the vault's ({@link DAJeiVault}).
+ * family and old names as search aliases (#137). Run 2f: JEI drags onto the Rift Vault's filter and its search syncs
+ * with the vault's ({@link DAJeiVault}).
  */
 @JeiPlugin
 public class DAJei implements IModPlugin {
@@ -87,6 +90,17 @@ public class DAJei implements IModPlugin {
     public void registerItemSubtypes(ISubtypeRegistration registration) {
         registration.registerSubtypeInterpreter(dev.restjack.draconicascension.vault.RiftVaults.COLOUR_KEY.get(),
                 (stack, ctx) -> dev.restjack.draconicascension.vault.ColourKeyItem.colourOf(stack));
+    }
+
+    /** #137: old shown names (renames, removed blocks) still find the item for a while ({@link OldNames}). */
+    @Override
+    public void registerIngredientAliases(IIngredientAliasRegistration registration) {
+        for (Item item : BuiltInRegistries.ITEM) {
+            Identifier id = BuiltInRegistries.ITEM.getKey(item);
+            if (!id.getNamespace().equals(DraconicAscension.MODID)) continue;
+            List<String> keys = OldNames.keys(id.getPath());
+            if (!keys.isEmpty()) registration.addAliases(item, keys);
+        }
     }
 
     @Override

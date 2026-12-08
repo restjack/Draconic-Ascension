@@ -4,7 +4,7 @@ Every Draconic Ascension feature has a switch that decides whether its recipes l
 
 A feature that isn't ready yet is **off by default**. A feature may go on at **80%** (see the definition of done below).
 
-Priority (the owner, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `sensor` are low-priority work in progress and stay off for now. Switched on for 1.9.1 (the owner's decision, 2026-12-06): all four are on by default since 1.9.1. `decorative` on by default since 1.9.2 (the owner's decision, 2026-12-07, below the 80% bar: decoration only, nothing to lose).
+Priority (the owner, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `sensor` were low-priority work in progress and stayed off until the owner switched them on for 1.9.1 (2026-12-06). `decorative` on by default since 1.9.2 (the owner's decision, 2026-12-07, below the 80% bar: decoration only, nothing to lose).
 
 ## Switching a feature on
 
@@ -61,7 +61,7 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | Key | Recipes and items | Default | % | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `rift` | `rift/`: Rift Crystals (Drake to Chaotic), Rift Meter, Dimensional Upgrade | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
-| `riftCharging` | `rift_charging/`: Rift Chargers (Drake to Chaotic), Rift Link Card | on | 85 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `riftCharging` | `rift_charging/`: Rift Chargers (Drake to Chaotic), Link Card | on | 85 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `gadgets` | `gadgets/`: Compact Energy Cores (Drake to Chaotic), Rift Magnets (Drake to Chaotic) | on | 85 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `fieldCrystal` | `field_crystal/`: Field Crystals | on | 90 | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | Y |
 | `wardCrystal` | `ward_crystal/`: Ward Crystals | on | 90 | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | Y |

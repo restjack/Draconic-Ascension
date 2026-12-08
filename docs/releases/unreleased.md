@@ -60,6 +60,11 @@ following TEMPLATE.md, and delete this file.
 - **Ward Crystal low-power warning (#133):** goes to the owner; a new team switch beside it on the Rules page also
   sends it to the team. New crystals start with the team switch off. Crystals placed before this update keep warning
   their team.
+- **Creative tab and JEI order (#137):** the Draconic Ascension creative tab is grouped: power, machines, storage,
+  travel, gear, then decorative blocks, and each family goes Drake, Wyvern, Draconic, Chaotic (decorative blocks go
+  tier by tier). JEI's list follows the same order. Old names still find renamed blocks and items in JEI's search for
+  a while, for example "Crystal Catalyst", "Advanced Dislocator Pedestal", "Rift Tablet" or "Inverted Rift Lamp". A
+  few JEI information pages now say what the item does first, like the tooltips.
 
 ## Removed / changed
 
@@ -106,6 +111,12 @@ following TEMPLATE.md, and delete this file.
   old files in `defaultconfigs/` become a new default file there (the old ones stay); old files in a world's
   `serverconfig/` move into that world's own `draconicascension-server.toml`. Packs that ship config files: ship the
   three new files from now on.
+- **Config review (#77):** every option's comment (the Config screen's tooltip) was checked: units added, old wording
+  removed, clearer names in the Config screen, short tooltips for the long ones. These options now need a world or
+  server restart, and the Config screen asks for one after a change (placed blocks read them only when they load):
+  the Rift Charger `buffer`, the Rift Magnet `energyBuffer`, the Vault's `pushPull.store` and `terminalStore`, Rift
+  `bufferTicks` and `chunkLoadingPerPlayer`, the Ward Crystal tiers' `range`, `maxChunks` and `extraLoadedChunks`, and
+  the Portal Pedestal's `ticketRadius`. `packInstaller` in the start-up file needs a game restart. No default changed.
 
 - **Rift Crystal wireless redstone removed (#90):** old crystals and items with Send / Give load as Off; nothing else
   in their saved data changes. No config or command changes.

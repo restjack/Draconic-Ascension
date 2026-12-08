@@ -42,9 +42,12 @@ public final class Config {
         B.comment("Ward Crystal: protects chosen chunks, paid from the Draconic crystal network.", ConfigFiles.LIVE).push("wardCrystal");
         for (int i = 0; i < 4; i++) {
             B.push(TIERS[i]);
-            WARD_RANGE[i] = B.comment("Reach in chunks around the crystal (1 = 3x3, 3 = 7x7, 7 = 15x15, 12 = 25x25).").defineInRange("range", D_RANGE[i], 0, 32);
-            WARD_BUDGET[i] = B.comment("Most chunks one crystal can ward (its own chunk included).").defineInRange("maxChunks", D_BUDGET[i], 1, 4225);
-            WARD_LOADED[i] = B.comment("Extra chunks it may keep loaded (besides its own), when chunk loading is on.").defineInRange("extraLoadedChunks", D_LOADED[i], 0, 256);
+            WARD_RANGE[i] = B.comment("Reach in chunks around the crystal (1 = 3x3, 3 = 7x7, 7 = 15x15, 12 = 25x25).", ConfigFiles.WORLD_RESTART).worldRestart()
+                    .defineInRange("range", D_RANGE[i], 0, 32);
+            WARD_BUDGET[i] = B.comment("Most chunks one crystal can ward (its own chunk included).", ConfigFiles.WORLD_RESTART).worldRestart()
+                    .defineInRange("maxChunks", D_BUDGET[i], 1, 4225);
+            WARD_LOADED[i] = B.comment("Extra chunks it may keep loaded (besides its own), when chunk loading is on.", ConfigFiles.WORLD_RESTART).worldRestart()
+                    .defineInRange("extraLoadedChunks", D_LOADED[i], 0, 256);
             B.pop();
         }
         WARD_PER_CHUNK = B.comment("OP per tick for every warded chunk (same on every tier).").defineInRange("opPerChunk", 1000L, 0L, 1_000_000_000L);
@@ -62,8 +65,9 @@ public final class Config {
         WARD_MULT = B.comment("Multiplies every OP cost above.").defineInRange("costMultiplier", 1.0, 0.0, 100.0);
         WARD_GRACE = B.comment("Grace buffer: seconds of the current draw the crystal holds, so the ward survives a short power gap.").defineInRange("graceSeconds", 30, 1, 3600);
         WARD_RESTART = B.comment("After the ward drops, it restarts once the buffer is this full (percent).").defineInRange("restartPercent", 25, 1, 100);
-        WARD_LOADING = B.comment("Allow wards to keep chunks loaded at all (each ward still has its own toggle, off by default).").define("allowChunkLoading", true);
-        WARD_SERVER_CAP = B.comment("Most chunks all wards together may keep loaded (own chunks included).").defineInRange("maxLoadedChunksServer", 64, 0, 4096);
+        WARD_LOADING = B.comment("Allow wards to keep chunks loaded at all (each ward still has its own toggle, which starts off).").define("allowChunkLoading", true);
+        WARD_SERVER_CAP = B.comment("Most chunks all wards together may keep loaded (own chunks included).",
+                "Lowering it does not unload chunks wards already hold; they are freed as wards let go of them.").defineInRange("maxLoadedChunksServer", 64, 0, 4096);
         WARD_CLAIMS = B.comment("Wards can't cover another FTB team's claimed chunks.").define("respectClaims", true);
         WARD_PLAYER_LOCK = B.comment("Allow the 'Players: lock pearls and chorus fruit' option.").define("allowPlayerTeleportLock", true);
         WARD_OVERLAP = B.comment("Let two Ward Crystals ward the same chunk (both pay, cost split). Off: painting a chunk another crystal",

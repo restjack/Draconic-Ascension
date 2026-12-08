@@ -8,8 +8,8 @@ import static dev.restjack.draconicascension.drakegear.DrakeStats.*;
 
 /**
  * Drake gear numbers: {@code [drakeGear]} in the server config ({@code config/draconicascension-server.toml}, #134;
- * NeoForge sends it to the clients, so tooltips match). Every value is read when it is used, so a change applies without a restart (a piece in
- * hand picks it up on its next tick).
+ * NeoForge sends it to the clients, so tooltips match). Every value is read when it is used, so a change applies without a
+ * restart: damage on the next tick, attack speed and the chestpiece's armour when the piece is next equipped (#77).
  */
 public final class DrakeConfig {
     private DrakeConfig() {}
@@ -19,7 +19,8 @@ public final class DrakeConfig {
     static {
         B.comment("Drake gear: the Drake tier of Draconic's pickaxe, sword, bow and chestpiece, fused from Netherite.", ConfigFiles.LIVE)
                 .push("drakeGear");
-        B.comment("Drake Pickaxe. Netherite: speed 9, damage 6, attack speed 1.2. Wyvern: 15, 6.25, 1.5.").push("pickaxe");
+        B.comment("Drake Pickaxe. Netherite: speed 9, damage 6, attack speed 1.2. Wyvern: 15, 6.25, 1.5.",
+                "A held tool picks up a new attack speed when it is next equipped.").push("pickaxe");
     }
     public static final ModConfigSpec.DoubleValue PICKAXE_MINING_SPEED = B.comment("Mining speed.")
             .defineInRange("miningSpeed", PICKAXE_SPEED, 0.0, 1000.0);
@@ -29,7 +30,8 @@ public final class DrakeConfig {
             .defineInRange("attackSpeed", PICKAXE_SWING, 0.1, 100.0);
 
     static {
-        B.pop().comment("Drake Sword. Netherite: damage 8, attack speed 1.6. Wyvern: 8.75, 2.0.").push("sword");
+        B.pop().comment("Drake Sword. Netherite: damage 8, attack speed 1.6. Wyvern: 8.75, 2.0.",
+                "A held sword picks up a new attack speed when it is next equipped.").push("sword");
     }
     public static final ModConfigSpec.DoubleValue SWORD_ATTACK_DAMAGE = B.comment("Attack damage (before damage modules).")
             .defineInRange("attackDamage", SWORD_DAMAGE, 0.0, 1000.0);
@@ -37,7 +39,8 @@ public final class DrakeConfig {
             .defineInRange("attackSpeed", SWORD_SWING, 0.1, 100.0);
 
     static {
-        B.pop().comment("Drake Chestpiece (no shield at this tier). Netherite chestplate: 8, 3, 0.1.").push("chestpiece");
+        B.pop().comment("Drake Chestpiece (no shield at this tier). Netherite chestplate: armour 8, toughness 3, knockback resistance 0.1.",
+                "A worn chestpiece picks up new numbers when it is next put on or charged.").push("chestpiece");
     }
     public static final ModConfigSpec.IntValue CHESTPIECE_ARMOR = B.comment("Armour points.")
             .defineInRange("armor", CHEST_ARMOR, 0, 30);

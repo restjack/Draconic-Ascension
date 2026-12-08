@@ -11,9 +11,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import java.util.Arrays;
 
 /**
- * config/draconicascension-common.toml: every Rift number (all of them are starting values, design rule "numbers live in
- * the config"). Its own file so the Rift section never collides with the main DA config. Rebuilt into
- * {@link RiftLogic.Tuning} on load and on every save while the game runs.
+ * The [rift] section of config/draconicascension-common.toml: every Rift number (all of them are starting values, design
+ * rule "numbers live in the config"). Rebuilt into {@link RiftLogic.Tuning} on load and on every save while the game
+ * runs; bufferTicks and chunkLoadingPerPlayer wait for a world restart (#77).
  */
 public final class RiftConfig {
     private RiftConfig() {}
@@ -48,14 +48,15 @@ public final class RiftConfig {
                     .defineInRange("feeMultiplier", d.tierFeeMult()[i], 0.0, 10.0);
             B.pop();
         }
-        BUFFER_TICKS = B.comment("A crystal's buffer holds this many ticks of its rate (kept small: the channel record does the work).").defineInRange("bufferTicks", d.bufferTicks(), 1, 200);
-        B.comment("Transfer fee: power is spent moving it. Also stops free-power loops.").push("fee");
+        BUFFER_TICKS = B.comment("A crystal's buffer holds this many ticks of its rate (kept small: the channel record does the work).", ConfigFiles.WORLD_RESTART)
+                .worldRestart().defineInRange("bufferTicks", d.bufferTicks(), 1, 200);
+        B.comment("Transfer fee: some power is lost on the way. Also stops free-power loops.").push("fee");
         FEE_MODEL = B.comment("PERCENT of what is sent, or FLAT OP per tick per sending pair.").defineEnum("model", FeeModel.PERCENT);
         FEE_BASE = B.comment("Percent in the same dimension, next door.").defineInRange("basePercent", d.feeBasePct(), 0.0, 99.0);
         FEE_PER_K = B.comment("Extra percent per 1000 blocks in the same dimension.").defineInRange("percentPer1000Blocks", d.feePerKPct(), 0.0, 99.0);
         FEE_MAX_SAME = B.comment("Most percent in the same dimension.").defineInRange("maxSameDimensionPercent", d.feeMaxSamePct(), 0.0, 99.0);
         FEE_CROSS = B.comment("Percent across dimensions.").defineInRange("crossDimensionPercent", d.feeCrossPct(), 0.0, 99.0);
-        UPGRADE_MULT = B.comment("Cross fee multiplier when a lower tier crosses with the Dimensional upgrade.").defineInRange("upgradeMultiplier", d.upgradeFeeMult(), 1.0, 10.0);
+        UPGRADE_MULT = B.comment("Cross-dimension fee multiplier when a lower tier crosses with the Dimensional upgrade.").defineInRange("upgradeMultiplier", d.upgradeFeeMult(), 1.0, 10.0);
         FLAT_SAME = B.comment("FLAT model: OP per tick, same dimension.").defineInRange("flatSameDimension", d.flatSame(), 0L, 1L << 40);
         FLAT_CROSS = B.comment("FLAT model: OP per tick, across dimensions.").defineInRange("flatCrossDimension", d.flatCross(), 0L, 1L << 40);
         String[] purposes = {"block", "playerCharge", "magnet", "computer", "script"};
@@ -77,9 +78,9 @@ public final class RiftConfig {
         PER_TEAM = B.comment("Most channels one team may own.").defineInRange("channelsPerTeam", d.perTeam(), 1, 1000);
         WORK_LIMIT = B.comment("Engine work per server tick: one unit per loaded crystal plus one per 100 source x sink pairs (the rest wait a tick).").defineInRange("workLimitPerTick", d.workLimit(), 16, 1_000_000);
         IDLE_TICKS = B.comment("A channel that moved nothing this many ticks sleeps (checked once a second).").defineInRange("idleTicks", d.idleTicks(), 1, 12_000);
-        ALARM_PCT = B.comment("Rift Meter alarm: 'store low' threshold a new Meter starts with (percent of the channel store, 0 = off).").defineInRange("alarmDefaultPercent", d.alarmDefaultPct(), 0, 100);
-        CHUNKS_PER_PLAYER = B.comment("Most chunks one player's Rift crystals may keep loaded (0 = no limit). Crystals past the limit stay unloaded.")
-                .defineInRange("chunkLoadingPerPlayer", 16, 0, 10_000);
+        ALARM_PCT = B.comment("Rift Meter alarm: 'store low' threshold a new Meter starts with (percent of the channel store, 0 = off). Placed Meters keep their own.").defineInRange("alarmDefaultPercent", d.alarmDefaultPct(), 0, 100);
+        CHUNKS_PER_PLAYER = B.comment("Most chunks one player's Rift crystals may keep loaded (0 = no limit). Crystals past the limit stay unloaded.",
+                        ConfigFiles.WORLD_RESTART).worldRestart().defineInRange("chunkLoadingPerPlayer", 16, 0, 10_000);
         // #95: "dischargeSlotDirect" went with the crystal's item slots; a line left in an old file is ignored
         DRAW_AS_CHAOTIC = B.comment("false: a Charger or Magnet drawing from a channel uses its own block's tier for reach and fees.",
                 "true: the old way, every such draw counts as Chaotic (no reach limit on that end, lowest fee).").define("drawsCountAsChaotic", false);

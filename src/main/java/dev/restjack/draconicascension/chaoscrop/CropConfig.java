@@ -20,7 +20,7 @@ public final class CropConfig {
         CropLogic.Tuning d = CropLogic.Tuning.DEFAULT;
         B.comment("Chaos crop (Mystical Agriculture): grows Chaos Essence on a Chaos Crux or in an AgriTech planter with a Chaos Planter Feeder.",
                 "729 Chaos Essence = 1 Chaos Shard. All times are real time while the chunk is loaded.", ConfigFiles.LIVE).push("chaosCrop");
-        ENABLED = B.comment("Master switch: when false the crop is turned off (its recipes too, after a reload) and nothing grows.")
+        ENABLED = B.comment("Master switch: when false the crop is turned off (its recipes too, after /reload) and nothing grows.")
                 .define("enabled", true);
         HOURS = B.comment("Real hours of growing per plant for one Chaos Shard (729 essence).")
                 .defineInRange("hoursPerShard", d.hoursPerShard(), 0.25, 720.0);

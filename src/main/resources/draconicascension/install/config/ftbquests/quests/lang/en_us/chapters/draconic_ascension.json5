@@ -20,7 +20,7 @@
     "",
     "The Drake crystal moves up to &a4,096 OP/t&r within &a500 blocks&r, same dimension only.",
     "",
-    "Right-click it, make a channel on the &3Link&r page and pick &3Input&r, &3Output&r or &3Send + Receive&r. Feed it with the Crystal Binder from a Draconic crystal network (up to 8 links) or set its sides to pull and push.",
+    "Right-click it, make a channel on the &3Link&r page and pick &3Input&r, &3Output&r or &3Send + Receive&r. Feed it with the Crystal Binder from a Draconic crystal network (up to 8 links) or set its sides to &3In&r or &3Out&r.",
     "",
     "Every higher tier is a fusion upgrade of this one."
   ],
@@ -60,7 +60,7 @@
   "quest.3AD2DB1499359CCA.quest_desc": [
     "A channel belongs to you or your team and lives on the server, not in a block. Every crystal on it shows on its &3Network&r page.",
     "",
-    "- &3Private&r: you plus an allow list. &3Team&r: your team. &3Public&r: anyone may join.",
+    "- &3Personal&r: you plus an allow list. &3Team&r: your team. &3Public&r: anyone may join.",
     "- Every transfer pays a fee: &a2%&r next door, plus &a0.5%&r per 1,000 blocks, up to &a6%&r. Higher tiers pay less.",
     "- An unloaded crystal is offline and keeps its power.",
     "",
@@ -113,7 +113,7 @@
   ],
   "quest.37D8CB30165963E8.title": "&aDrake Rift Magnet",
   "quest.37D8CB30165963E8.quest_desc": [
-    "Pulls dropped items and XP orbs into an 18-slot buffer and an XP tank. Filters, side output, and it runs on cable or channel power.",
+    "Pulls dropped items and XP orbs into an 18-slot buffer and an XP tank. Filters, &3Out&r sides, and it runs on crystal, cable or channel power.",
     "",
     "Drake: &a4&r blocks range, &a10,000&r XP points.",
     "",
@@ -123,7 +123,7 @@
   ],
   "quest.572CF094894B35B1.title": "&3Wyvern Rift Magnet",
   "quest.572CF094894B35B1.quest_desc": [
-    "Fusion upgrade with two Wyvern Cores, a Wyvern Energy Controller, an Eye of Ender and two Hoppers. Wyvern injectors, &316M OP&r.",
+    "Fusion upgrade of the Drake Rift Magnet with two Wyvern Cores, a Wyvern Energy Controller, an Eye of Ender and two Hoppers. Wyvern injectors, &316M OP&r.",
     "",
     "&38&r blocks range, &350,000&r XP points. Settings, XP and energy carry over."
   ],
@@ -131,7 +131,7 @@
   "quest.79034FF78DD2E2AA.quest_desc": [
     "A one-block energy store: no stabilizers, no multiblock. &a4M OP&r, &a64,000 OP/t&r in and out.",
     "",
-    "Each face is Input, Output or Off. Switch on &3Channel storage&r and it becomes a Rift channel's store (reach like a Drake crystal: &a500&r blocks, same dimension).",
+    "Each side is &3In&r, &3Out&r or &3Off&r. Switch on &3Channel storage&r and it becomes a Rift channel's store (reach like a Drake crystal: &a500&r blocks, same dimension).",
     "",
     "Crafted from Draconic's &6Energy Core&r block, two Draconium Cores, Draconium Ingots and Redstone Blocks.",
     "",
@@ -139,9 +139,9 @@
   ],
   "quest.15C8A20CC9CEA956.title": "&3Wyvern Compact Energy Core",
   "quest.15C8A20CC9CEA956.quest_desc": [
-    "Fusion upgrade with two Wyvern Cores, two Wyvern Energy Controllers and two Draconium Blocks. Wyvern injectors, &316M OP&r.",
+    "Fusion upgrade of the Drake Compact Energy Core with two Wyvern Cores, two Wyvern Energy Controllers and two Draconium Blocks. Wyvern injectors, &316M OP&r.",
     "",
-    "&364M OP&r stored, &3512,000 OP/t&r in and out. Energy and face settings carry over."
+    "&364M OP&r stored, &3512,000 OP/t&r in and out. Energy and side settings carry over."
   ],
   "quest.30D4E69254A3FF27.title": "&3Wyvern Injector Upgrade Kit",
   "quest.30D4E69254A3FF27.quest_desc": [
@@ -206,7 +206,7 @@
   "quest.6695CC6F1C036895.quest_desc": [
     "Fusion upgrade with two Draconic Cores, two Draconic Energy Controllers and two Awakened Draconium Blocks. Draconic injectors, &d128M OP&r.",
     "",
-    "&d1G OP&r stored, &d4M OP/t&r in and out. Energy and face settings carry over."
+    "&d1G OP&r stored, &d4M OP/t&r in and out. Energy and side settings carry over."
   ],
   "quest.3567DFD8C741B066.title": "&dDraconic Injector Upgrade Kit",
   "quest.3567DFD8C741B066.quest_desc": [
@@ -301,7 +301,7 @@
   ],
   "quest.6261F92D77407785.title": "&aDrake Compact Generator",
   "quest.6261F92D77407785.quest_desc": [
-    "A fuel generator that pushes power into every block touching it: &a512 OP/t&r from anything a furnace burns.",
+    "A fuel generator: &a512 OP/t&r from anything a furnace burns, given out on its &3Out&r sides (all six to start; the &3Sides&r button changes them).",
     "",
     "Crafted from Draconic's Generator, two Draconium Cores, Draconium Ingots and Redstone Blocks. Feed it coal and put a Draconic block next to it.",
     "",
@@ -367,7 +367,7 @@
   "quest.5C5336A048D5B6C0.quest_desc": [
     "Fusion upgrade with two Wyvern Cores and four Draconium Blocks. Wyvern injectors, &316M OP&r.",
     "",
-    "&32,048 OP/t&r from item fuel. Mode, redstone setting and stored OP carry over.",
+    "&32,048 OP/t&r from item fuel. Mode, redstone setting, Out sides and stored OP carry over.",
     "",
     "Guide page: &3Compact Generator&r."
   ],
@@ -375,7 +375,7 @@
   "quest.18C6B24E6D984720.quest_desc": [
     "Fusion upgrade with two Draconic Cores, two Awakened Draconium Blocks and two Lava Buckets. Draconic injectors, &d128M OP&r.",
     "",
-    "&d8,192 OP/t&r, and it burns fluids now: fill its tank with lava by pipe or bucket.",
+    "&d8,192 OP/t&r, and it burns fluids too: fill its tank with lava by pipe or bucket. The 4 item fuel slots stay.",
     "",
     "Guide page: &3Compact Generator&r."
   ],
@@ -383,7 +383,7 @@
   "quest.7FC8F8CF09D931A1.quest_desc": [
     "Fusion upgrade with two Chaotic Cores and four Large Chaos Fragments. Chaotic injectors, &51,024M OP&r.",
     "",
-    "&532,768 OP/t&r from fluid fuel, with a 32,000 mB tank.",
+    "&532,768 OP/t&r from item or fluid fuel, with a 32,000 mB tank.",
     "",
     "Guide page: &3Compact Generator&r."
   ],
@@ -544,7 +544,7 @@
     "",
     "Fused from a Draconium Chest with a Drake Rift Crystal, two Draconium Ingots and two Eyes of Ender. Breaking it never drops the items.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.1B901E7842D60BAA.title": "&3Wyvern Vault",
   "quest.1B901E7842D60BAA.quest_desc": [
@@ -552,7 +552,7 @@
     "",
     "A Wyvern Vault Upgrade Kit raises a placed vault in place and brings its items and cards along, after asking.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.74A2A8AB8ADD849B.title": "&6Draconic Vault",
   "quest.74A2A8AB8ADD849B.quest_desc": [
@@ -560,7 +560,7 @@
     "",
     "A Draconic Vault Upgrade Kit raises a placed vault in place and brings its items and cards along, after asking.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.6C558429BA5DDF63.title": "&5Chaotic Vault",
   "quest.6C558429BA5DDF63.quest_desc": [
@@ -568,7 +568,7 @@
     "",
     "A Chaotic Vault Upgrade Kit raises a placed vault in place and brings its items and cards along, after asking.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.1B936545BB3B89FE.title": "&aDrake Vault Tablet",
   "quest.1B936545BB3B89FE.quest_desc": [
@@ -576,7 +576,7 @@
     "",
     "Drake: &a3&r pairs, &a256&r blocks, &a2M OP&r. Each open costs &a20,000 OP&r (x4 into another dimension). From afar you move items only.",
     "",
-    "Not the Portal Tablet. Guide page: &3Vaults&r."
+    "Not the Portal Tablet. Guide page: &3Vault&r."
   ],
   "quest.7E4917C1A05654CC.title": "&3Wyvern Vault Tablet",
   "quest.7E4917C1A05654CC.quest_desc": [
@@ -584,7 +584,7 @@
     "",
     "&36&r pairs, reach 1,024 blocks, &38M OP&r charge.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.2EF9D226DDB6C65A.title": "&6Draconic Vault Tablet",
   "quest.2EF9D226DDB6C65A.quest_desc": [
@@ -592,7 +592,7 @@
     "",
     "&612&r pairs, reach its whole dimension, &632M OP&r charge.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.73A943B560699EDA.title": "&5Chaotic Vault Tablet",
   "quest.73A943B560699EDA.quest_desc": [
@@ -600,7 +600,7 @@
     "",
     "&524&r pairs, reach any dimension, &5128M OP&r charge.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.2BC9A4B7BC4325FA.title": "&aVault Colour Key",
   "quest.2BC9A4B7BC4325FA.quest_desc": [
@@ -608,7 +608,7 @@
     "",
     "1 Draconium Ingot and 1 dye make 2.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.4FAFF7FA358E8755.title": "&aVault Terminal",
   "quest.4FAFF7FA358E8755.quest_desc": [
@@ -616,7 +616,7 @@
     "",
     "Needs cable power: &a100 OP/t&r for each open screen, nothing per open.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.7383E3F3817BDF34.title": "&3Upgrade Cards",
   "quest.7383E3F3817BDF34.quest_desc": [
@@ -624,7 +624,7 @@
     "",
     "&3Stack&r cards (Drake to Chaotic: 4 / 16 / 64 / 1,024 stacks a slot), &3Void&r, &3Compacting&r and &3Push / Pull&r. Public channels can't hold cards.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.6E1BBDCF2BCFC628.title": "&3Vault Upgrade Kit",
   "quest.6E1BBDCF2BCFC628.quest_desc": [
@@ -632,13 +632,13 @@
     "",
     "Wyvern, Draconic and Chaotic kits.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.2737F9F0A24527BB.title": "&3Remote Range Card",
   "quest.2737F9F0A24527BB.quest_desc": [
     "An upgrade card: any Vault Tablet paired with the channel reaches it from any distance and any dimension. The open still costs charge.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.55759A1276FD5B03.title": "&aDrake Decor",
   "quest.55759A1276FD5B03.quest_desc": [
@@ -716,24 +716,24 @@
     "",
     "Crafted around Draconic's Rain Sensor with a Clock, redstone, Draconium Ingots and a Draconium Core.",
     "",
-    "Guide page: &3Sensors&r."
+    "Guide page: &3Sensor&r."
   ],
   "quest.11D40661795545E1.title": "&3Wyvern Sensor",
   "quest.11D40661795545E1.quest_desc": [
     "Fusion upgrade of the Drake Sensor with an Entity Detector: it also counts &3mobs and players&r in a box up to &38&r blocks out. \"On at\" gives 1, \"Full at\" gives 15. Settings are kept.",
     "",
-    "Guide page: &3Sensors&r."
+    "Guide page: &3Sensor&r."
   ],
   "quest.7ABB670AE887614E.title": "&6Draconic Sensor",
   "quest.7ABB670AE887614E.quest_desc": [
     "Fusion upgrade with an Advanced Entity Detector: boxes up to &632&r blocks, &6items on the ground&r, a &6filter list&r (players, mobs, items), the &6Seen&r list, a comparator and Jade lines.",
     "",
-    "Guide page: &3Sensors&r."
+    "Guide page: &3Sensor&r."
   ],
   "quest.2E6449CC8F6D6206.title": "&5Chaotic Sensor",
   "quest.2E6449CC8F6D6206.quest_desc": [
     "Fusion upgrade with a Chaotic Core and a Calibrated Sculk Sensor: boxes up to &564&r blocks, a whole &5Ward&r counted at once, and scans every &50.25 s&r.",
     "",
-    "Guide page: &3Sensors&r."
+    "Guide page: &3Sensor&r."
   ]
 }

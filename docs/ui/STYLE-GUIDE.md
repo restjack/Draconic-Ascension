@@ -607,6 +607,10 @@ nights", "Night output", "Still to come tonight", "Noon output (Drake)" (#112); 
 A lang check test that fails on these words is optional in #143 and left out: it only makes sense once the renames land
 (Phase 4). The table above is its list.
 
+The one place old names stay on purpose: JEI search aliases (`jei.draconicascension.alias.*`, `compat.OldNames`, #137),
+so a player who searches JEI for "Crystal Catalyst" or "Rift Tablet" still finds the block. The tests above skip those
+lines. They go after two releases.
+
 ---
 
 ## 4. Number input (#88)

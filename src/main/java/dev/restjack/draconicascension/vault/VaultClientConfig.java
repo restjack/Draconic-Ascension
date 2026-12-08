@@ -35,7 +35,7 @@ public final class VaultClientConfig {
                 .translation("config.draconicascension.rift_vault.memory").define("slotMemory", false);
         NAME_IN_TITLE = B.comment("Show the channel's name as the title (the tier goes under it).")
                 .translation("config.draconicascension.rift_vault.name_in_title").define("nameInTitle", true);
-        VIEWERS = B.comment("Show who else has the channel open (their heads in the header).")
+        VIEWERS = B.comment("Not used now: the vault screen no longer shows who else has the channel open. Kept so old files load.")
                 .translation("config.draconicascension.rift_vault.viewers").define("showViewers", true);
         STATUS_LINE = B.comment("Show the status line under the grid. When off, messages are pop-up hints.")
                 .translation("config.draconicascension.rift_vault.status_line").define("statusLine", false);
