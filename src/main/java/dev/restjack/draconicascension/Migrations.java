@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension;
 
+import dev.restjack.draconicascension.deco.DecoIds;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -36,8 +38,14 @@ public final class Migrations {
     private static final Map<String, BlockMove> BLOCKS = new LinkedHashMap<>();
 
     static {
-        // Phase 2 removals (#65) add their lines here, e.g. for #129:
-        // block("inverted_rift_lamp_wyvern", "rift_lamp_wyvern", "mode=off_with_signal");
+        // Phase 2 removals (#65) add their lines here.
+
+        // #129: the inverted lights are the plain light with a redstone mode (mode names: RedstoneControl.LIGHT)
+        for (String t : DecoIds.LIGHT_TIERS) {
+            var id = t.equals(DecoIds.RAINBOW) ? DecoIds.rainbowIds() : DecoIds.ids(t);
+            block(id.get("inv_light"), id.get("light"), "mode=with_signal");
+            if (id.containsKey("inv_lamp")) block(id.get("inv_lamp"), id.get("lamp"), "mode=without_signal");
+        }
     }
 
     /** Adds a line: {@code oldPath} loads as {@code newPath} with {@code state} values written as "name=value". */
@@ -49,6 +57,14 @@ public final class Migrations {
     /** The new form of a removed block (a path in our namespace), or null if it never moved. */
     public static BlockMove block(String oldPath) {
         return BLOCKS.get(oldPath);
+    }
+
+    /**
+     * True for an old id that is only kept so old saves load (a moved block and its item): no creative tab, no recipe,
+     * no JEI entry or Information page.
+     */
+    public static boolean hidden(String path) {
+        return BLOCKS.containsKey(path);
     }
 
     /** Every block move, read-only (old path -> new form). */

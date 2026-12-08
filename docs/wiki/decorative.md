@@ -33,12 +33,17 @@ The tier part of every recipe:
 
 | Block | Recipe | Light | Notes |
 |---|---|---|---|
-| Crystal Light | 3 Amethyst Shards, the tier part, a Polished Stone Slab: 4 | 14 | Floor, wall or ceiling, like an amethyst cluster. A redstone signal turns it off. 36 shapes (cube to start): sneak + use it in hand to pick one from a picture list, or sneak + use a placed light with an empty hand. A broken light keeps its shape |
-| Rainbow Crystal Light | One Crystal Light of each tier: 4 | 14 | Its colour fades slowly through the rainbow (a 48 second cycle). Same 36 shapes; inverted with a Redstone Torch like the others |
-| Rift Lamp | Redstone Lamp + the tier part | 15 when on | On with redstone, like a Redstone Lamp. The core pulses slowly |
-| Inverted Crystal Light | Crystal Light + Redstone Torch (craft it alone to turn it back) | 14 with a signal | Dark until it gets a redstone signal |
-| Inverted Rift Lamp | Rift Lamp + Redstone Torch (craft it alone to turn it back) | 15 without a signal | Lit until it gets a redstone signal |
-| Crystal Lantern | Lantern + Amethyst Shard + the tier part | 15 | Stands on a block or hangs under one |
+| Crystal Light | 3 Amethyst Shards, the tier part, a Polished Stone Slab: 4 | 14 when on | Floor, wall or ceiling, like an amethyst cluster. Redstone: Without signal to start (a signal turns it off). 36 shapes (cube to start) and the redstone mode: sneak + use it in hand for a picture list, or sneak + use a placed light with an empty hand. A broken light keeps its shape (and a changed mode) |
+| Rainbow Crystal Light | One Crystal Light of each tier: 4 | 14 when on | Its colour fades slowly through the rainbow (a 48 second cycle). Same 36 shapes and modes |
+| Rift Lamp | Redstone Lamp + the tier part | 15 when on | Redstone: With signal to start, like a Redstone Lamp. Sneak + use with an empty hand for the next mode. The core pulses slowly |
+| Crystal Lantern | Lantern + Amethyst Shard + the tier part | 15 when on | Stands on a block or hangs under one. Redstone: Always on to start; sneak + use with an empty hand for the next mode |
+
+Redstone modes (same words as the machine screens): **Always on**, **With signal** (lit only with a signal), **Without
+signal** (a signal turns it off). Jade shows the mode when it is not Always on.
+
+The Inverted Crystal Light and Inverted Rift Lamp were removed in #129: they are the plain block in the other mode
+now. Placed ones change into it when their chunk loads (same tier, shape and facing; they light the same way), and old
+items still place it. You can no longer craft them.
 
 ## Rift theme
 

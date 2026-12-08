@@ -21,18 +21,19 @@ import org.jetbrains.annotations.Nullable;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * The crystal light shape picker's one packet: the client picked {@code shape} for the light in a hand, or for the
- * placed light at a position. The server checks the shape, the item or block, and the reach before changing anything.
+ * The crystal light screen's packets: the client picked a shape ({@link Pick}) or a redstone mode ({@link SetMode},
+ * #129) for the light in a hand, or for the placed light at a position. The server checks the value, the item or
+ * block, and the reach before changing anything.
  */
 public final class LightShapeNet {
     private LightShapeNet() {}
 
     /** Opens the picker (set by the client; a no-op on a dedicated server). hand null = the placed light at pos. */
     public interface Opener {
-        void open(@Nullable InteractionHand hand, @Nullable BlockPos pos, int current);
+        void open(@Nullable InteractionHand hand, @Nullable BlockPos pos, int current, LightMode mode);
     }
 
-    public static Opener opener = (hand, pos, current) -> {};
+    public static Opener opener = (hand, pos, current, mode) -> {};
 
     /** hand: 0 main, 1 off, -1 the placed light at pos. */
     public record Pick(int shape, int hand, BlockPos pos) implements CustomPacketPayload {
@@ -42,10 +43,36 @@ public final class LightShapeNet {
         @Override public Type<Pick> type() { return TYPE; }
     }
 
+    /** #129: the redstone mode (a {@link LightMode} ordinal) for the light in a hand (0, 1) or the placed light at pos (-1). */
+    public record SetMode(int mode, int hand, BlockPos pos) implements CustomPacketPayload {
+        public static final Type<SetMode> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "light_mode"));
+        static final StreamCodec<RegistryFriendlyByteBuf, SetMode> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, SetMode::mode, ByteBufCodecs.VAR_INT, SetMode::hand, BlockPos.STREAM_CODEC, SetMode::pos, SetMode::new);
+        @Override public Type<SetMode> type() { return TYPE; }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("1").optional().playToServer(Pick.TYPE, Pick.CODEC, (p, context) -> {
             if (context.player() instanceof ServerPlayer player) apply(player, p);
+        }).playToServer(SetMode.TYPE, SetMode.CODEC, (p, context) -> {
+            if (context.player() instanceof ServerPlayer player) apply(player, p);
         });
+    }
+
+    /** The server half of a mode pick; false when refused. Only crystal lights have the screen. */
+    public static boolean apply(ServerPlayer player, SetMode p) {
+        if (p.mode() < 0 || p.mode() >= LightMode.values().length) return false;
+        LightMode mode = LightMode.values()[p.mode()];
+        if (p.hand() < 0) {
+            if (!player.isWithinBlockInteractionRange(p.pos(), 1.0)) return false;
+            if (!(player.level().getBlockState(p.pos()).getBlock() instanceof CrystalLightBlock)) return false;
+            return LightMode.set(player.level(), p.pos(), mode);
+        }
+        if (p.hand() > 1) return false;
+        ItemStack stack = player.getItemInHand(p.hand() == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
+        if (!isLight(stack)) return false;
+        LightMode.setOnItem(stack, mode);
+        return true;
     }
 
     /** The server half; false when the pick was refused. */

@@ -6,7 +6,28 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "draconicascension:drake_crystal_lantern"
+          "name": "draconicascension:drake_crystal_lantern",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "draconicascension:drake_crystal_lantern",
+              "properties": [
+                "mode"
+              ],
+              "conditions": [
+                {
+                  "condition": "minecraft:inverted",
+                  "term": {
+                    "condition": "minecraft:block_state_property",
+                    "block": "draconicascension:drake_crystal_lantern",
+                    "properties": {
+                      "mode": "always_on"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "rolls": 1.0,

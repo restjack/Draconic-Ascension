@@ -14,9 +14,12 @@ public final class JeiInfo {
 
     private JeiInfo() {}
 
-    /** The family of item id path {@code path}, or null when it has its own info page (the Fusion Conductor). */
+    /**
+     * The family of item id path {@code path}, or null when it has its own info page (the Fusion Conductor) or none
+     * (an old id kept only for old saves, {@link dev.restjack.draconicascension.Migrations#hidden}, #129).
+     */
     public static String family(String path) {
-        if (path.equals("fusion_conductor")) return null;
+        if (path.equals("fusion_conductor") || dev.restjack.draconicascension.Migrations.hidden(path)) return null;
         String p = path.startsWith("item_") ? path.substring(5) : path;
         if (p.startsWith("polished_") || p.startsWith("chiseled_")) p = p.substring(9);
         for (String t : TIERS) if (p.startsWith(t)) { p = p.substring(t.length()); break; }

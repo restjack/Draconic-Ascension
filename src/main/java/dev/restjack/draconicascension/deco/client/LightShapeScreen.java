@@ -1,10 +1,12 @@
 package dev.restjack.draconicascension.deco.client;
 
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import dev.restjack.draconicascension.deco.LightMode;
 import dev.restjack.draconicascension.deco.LightShapeNet;
 import dev.restjack.draconicascension.deco.LightShapes;
 import dev.restjack.draconicascension.ui.Header;
 import dev.restjack.draconicascension.ui.Panel;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.StatusBox;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -12,6 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -21,7 +24,9 @@ import java.util.List;
 
 /**
  * The crystal light shape picker: all 36 shapes as 3D item icons in the light's tier (A-H, then forms 1-28), the
- * current one outlined. A click sends {@link LightShapeNet.Pick} and closes; the server checks it.
+ * current one outlined. A click sends {@link LightShapeNet.Pick} and closes; the server checks it. Under the grid, the
+ * redstone mode row (#129): a cycle button (click = next, right-click = back) that sends {@link LightShapeNet.SetMode}
+ * and stays open.
  * <p>
  * The example screen for the shared parts package (#144): themed window ({@link Panel}), title-only header
  * ({@link Header}) and a status box ({@link StatusBox}) with a message for every click that does not pick a shape.
@@ -31,20 +36,24 @@ public class LightShapeScreen extends Screen {
     /** Window size; {@code LightShapeLayoutTest} checks it fits the 320x240 rule. */
     static final int WIDTH = COLS * CELL + 2 * Panel.MARGIN;
     static final int GRID_TOP = Panel.MARGIN + Header.HEIGHT;
-    static final int STATUS_TOP = GRID_TOP + ROWS * CELL + Panel.MARGIN;
+    /** #129: the redstone mode row (a 16 px cycle button with its word). */
+    static final int MODE_TOP = GRID_TOP + ROWS * CELL + Panel.MARGIN, MODE_H = 18, MODE_W = 150;
+    static final int STATUS_TOP = MODE_TOP + MODE_H + Panel.MARGIN;
     static final int HEIGHT = STATUS_TOP + StatusBox.ONE_LINE + Panel.MARGIN;
 
     private final ItemStack[] icons = new ItemStack[LightShapes.COUNT];
     private final @Nullable InteractionHand hand;
     private final @Nullable BlockPos pos;
     private final int current;
+    private LightMode mode;
     private final StatusBox status = new StatusBox();
 
-    public LightShapeScreen(ItemStack light, @Nullable InteractionHand hand, @Nullable BlockPos pos, int current) {
+    public LightShapeScreen(ItemStack light, @Nullable InteractionHand hand, @Nullable BlockPos pos, int current, LightMode mode) {
         super(Component.translatable("screen.draconicascension.light_shape"));
         this.hand = hand;
         this.pos = pos;
         this.current = current;
+        this.mode = mode;
         for (int i = 0; i < icons.length; i++) {
             icons[i] = light.copyWithCount(1);
             LightShapeNet.setShape(icons[i], i);
@@ -65,6 +74,11 @@ public class LightShapeScreen extends Screen {
         if (mx < x0 || my < y0 || c >= COLS || r >= ROWS) return -1;
         int i = r * COLS + c;
         return i < LightShapes.COUNT ? i : -1;
+    }
+
+    private boolean onMode(double mx, double my) {
+        int x = left() + Panel.MARGIN, y = top() + MODE_TOP;
+        return mx >= x && mx < x + MODE_W && my >= y && my < y + MODE_H;
     }
 
     private static Component shapeName(int shape) {
@@ -90,9 +104,19 @@ public class LightShapeScreen extends Screen {
             g.pose().popMatrix();
             g.text(font, LightShapes.label(i), x + 3, y + 3, Palette.SubItem.text(), false);
         }
+        int mx0 = x0, my0 = top + MODE_TOP;
+        boolean modeHover = onMode(mouseX, mouseY);
+        g.fill(mx0, my0, mx0 + MODE_W, my0 + MODE_H, Palette.SubItem.fill());
+        if (modeHover) g.fill(mx0, my0, mx0 + MODE_W, my0 + MODE_H, 0x40FFFFFF);
+        g.blit(Identifier.fromNamespaceAndPath(dev.restjack.draconicascension.DraconicAscension.MODID, "textures/gui/" + mode.control.sprite() + ".png"),
+                mx0 + 1, my0 + 1, mx0 + 17, my0 + 17, 0F, 1F, 0F, 1F);
+        g.text(font, mode.said(), mx0 + 21, my0 + (MODE_H - 8) / 2, Palette.SubItem.text(), false);
         Component state = Component.translatable("screen.draconicascension.light_shape.current", shapeName(current));
         status.draw(g, font, x0, top + STATUS_TOP, WIDTH - 2 * Panel.MARGIN, state, null);
-        if (hover >= 0)
+        if (modeHover)
+            g.setComponentTooltipForNextFrame(font, RedstoneButton.tooltip(mode.control,
+                    Component.translatable("screen.draconicascension.light_shape.mode.info")), mouseX, mouseY);
+        else if (hover >= 0)
             g.setTooltipForNextFrame(font, Component.literal(LightShapes.label(hover) + ": ").append(Component.translatable(LightShapes.nameKey(hover))), mouseX, mouseY);
         else if (status.hovered(mouseX, mouseY))
             g.setComponentTooltipForNextFrame(font, List.of(Component.translatable("screen.draconicascension.gadget.status"), status.top(state),
@@ -101,13 +125,19 @@ public class LightShapeScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        int h = hand == null ? -1 : hand == InteractionHand.MAIN_HAND ? 0 : 1;
+        if (onMode(event.x(), event.y()) && (event.button() == 0 || event.button() == 1)) { // #129: cycle, stays open
+            mode = mode.step(event.button() == 0 ? 1 : -1);
+            ClientPacketDistributor.sendToServer(new LightShapeNet.SetMode(mode.ordinal(), h, pos == null ? BlockPos.ZERO : pos));
+            status.say(mode.said());
+            return true;
+        }
         int i = at(event.x(), event.y());
         if (i < 0 || event.button() != 0) {
             // every click gets a message (style rule); a shape click closes the screen, so it needs none
             status.say(Component.translatable("screen.draconicascension.light_shape.click_shape"));
             return true;
         }
-        int h = hand == null ? -1 : hand == InteractionHand.MAIN_HAND ? 0 : 1;
         ClientPacketDistributor.sendToServer(new LightShapeNet.Pick(i, h, pos == null ? BlockPos.ZERO : pos));
         onClose();
         return true;

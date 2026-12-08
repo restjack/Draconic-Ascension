@@ -21,9 +21,7 @@ item_ids:
   - draconicascension:drake_rift_rune_stone
   - draconicascension:drake_energy_trim
   - draconicascension:drake_crystal_light
-  - draconicascension:drake_inverted_crystal_light
   - draconicascension:drake_rift_lamp
-  - draconicascension:drake_inverted_rift_lamp
   - draconicascension:drake_crystal_lantern
   - draconicascension:drake_trophy_pedestal
   - draconicascension:polished_wyvern_stone
@@ -42,9 +40,7 @@ item_ids:
   - draconicascension:wyvern_rift_rune_stone
   - draconicascension:wyvern_energy_trim
   - draconicascension:wyvern_crystal_light
-  - draconicascension:wyvern_inverted_crystal_light
   - draconicascension:wyvern_rift_lamp
-  - draconicascension:wyvern_inverted_rift_lamp
   - draconicascension:wyvern_crystal_lantern
   - draconicascension:wyvern_trophy_pedestal
   - draconicascension:polished_draconic_stone
@@ -63,9 +59,7 @@ item_ids:
   - draconicascension:draconic_rift_rune_stone
   - draconicascension:draconic_energy_trim
   - draconicascension:draconic_crystal_light
-  - draconicascension:draconic_inverted_crystal_light
   - draconicascension:draconic_rift_lamp
-  - draconicascension:draconic_inverted_rift_lamp
   - draconicascension:draconic_crystal_lantern
   - draconicascension:draconic_trophy_pedestal
   - draconicascension:polished_chaotic_stone
@@ -84,13 +78,10 @@ item_ids:
   - draconicascension:chaotic_rift_rune_stone
   - draconicascension:chaotic_energy_trim
   - draconicascension:chaotic_crystal_light
-  - draconicascension:chaotic_inverted_crystal_light
   - draconicascension:chaotic_rift_lamp
-  - draconicascension:chaotic_inverted_rift_lamp
   - draconicascension:chaotic_crystal_lantern
   - draconicascension:chaotic_trophy_pedestal
   - draconicascension:rainbow_crystal_light
-  - draconicascension:rainbow_inverted_crystal_light
 ---
 
 # Decorative Blocks
@@ -111,11 +102,12 @@ Thick graphite posts with a glowing band and a crystal on top, joined by solid p
 
 ## Lights
 
-- **Crystal Light:** a tier crystal in one of 36 shapes (a cube to start with). Sneak and use it in your hand to pick a shape from a picture list; sneak and use a placed light with an empty hand to change it. Place it on a floor, wall or ceiling like a torch. Light 14. A redstone signal turns it off.
-- **Rainbow Crystal Light:** one Crystal Light of each tier make 4. Its colour fades slowly through the rainbow. Same 36 shapes; there is an inverted one too.
-- **Rift Lamp:** a full block with a glowing core that pulses slowly. On with a redstone signal, like a Redstone Lamp. Light 15.
-- **Inverted Crystal Light** and **Inverted Rift Lamp:** the other way round: the light is dark until it gets a signal, the lamp is lit until it gets one. Craft the plain one with a Redstone Torch; craft the inverted one alone to turn it back.
-- **Crystal Lantern:** a slim glass pillar with a crystal on top. Stands on a block or hangs under one. Light 15.
+- **Crystal Light:** a tier crystal in one of 36 shapes (a cube to start with). Sneak and use it in your hand to pick a shape and redstone mode from a picture list; sneak and use a placed light with an empty hand to change them. Place it on a floor, wall or ceiling like a torch. Light 14. Starts as **Without signal**: a redstone signal turns it off.
+- **Rainbow Crystal Light:** one Crystal Light of each tier make 4. Its colour fades slowly through the rainbow. Same 36 shapes and modes.
+- **Rift Lamp:** a full block with a glowing core that pulses slowly. Starts as **With signal**: on with a redstone signal, like a Redstone Lamp. Light 15.
+- **Crystal Lantern:** a slim glass pillar with a crystal on top. Stands on a block or hangs under one. Light 15. Starts as **Always on**.
+
+Every light has a **redstone mode**: **Always on**, **With signal** (lit only with a signal) or **Without signal** (a signal turns it off). Sneak and use a Rift Lamp or Crystal Lantern with an empty hand for the next mode; the Crystal Light has a row for it in its shape screen. Jade shows the mode, and a broken light keeps a mode you changed. The old Inverted Crystal Light and Inverted Rift Lamp are now the plain block in the other mode: placed ones change on their own, and old items still place.
 
 <Recipe id="draconicascension:deco/draconic_crystal_light" fallbackText="This recipe is switched off on this server." />
 

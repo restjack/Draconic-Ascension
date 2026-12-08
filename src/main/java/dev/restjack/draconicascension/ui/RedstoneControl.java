@@ -63,6 +63,11 @@ public final class RedstoneControl {
 
     /** Field, Ward, Solar, Rift Crystal, Rift devices, Compact Core, Rift Magnet, Compact Generator, Mob Grinder. */
     public static final RedstoneControl STANDARD = new RedstoneControl(Mode.ALWAYS_ON, Mode.WITH_SIGNAL, Mode.WITHOUT_SIGNAL, Mode.ALWAYS_OFF);
+    /**
+     * Decorative lights (#129): Crystal Light, Rift Lamp, Crystal Lantern. "Runs" means "is lit". No Always off: a dark
+     * decoration is one you break. The block state keeps the mode by name ({@code mode=with_signal}), not by int.
+     */
+    public static final RedstoneControl LIGHT = new RedstoneControl(Mode.ALWAYS_ON, Mode.WITH_SIGNAL, Mode.WITHOUT_SIGNAL);
     /** Fusion Conductor: its saved 3 was "One craft per pulse" before #98, so Always off is the new 4. */
     public static final RedstoneControl CONDUCTOR = new RedstoneControl(Mode.ALWAYS_ON, Mode.WITH_SIGNAL, Mode.WITHOUT_SIGNAL, Mode.PULSE, Mode.ALWAYS_OFF);
 

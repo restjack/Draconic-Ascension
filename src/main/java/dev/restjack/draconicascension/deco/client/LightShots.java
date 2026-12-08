@@ -19,6 +19,6 @@ public final class LightShots {
 
     public static List<Shot> shots() {
         return List.of(new Shot("light_shape", () -> new LightShapeScreen(new ItemStack(Deco.LIGHTS.getFirst().get()), null,
-                BlockPos.ZERO, LightShapes.DEFAULT), s -> {}));
+                BlockPos.ZERO, LightShapes.DEFAULT, dev.restjack.draconicascension.deco.LightMode.WITHOUT_SIGNAL), s -> {}));
     }
 }

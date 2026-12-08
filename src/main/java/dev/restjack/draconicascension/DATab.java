@@ -12,7 +12,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Our own creative tab: every Draconic Ascension block and item, in registration order. Built from the item registry
- * when the tab opens, so new content shows up without being listed here.
+ * when the tab opens, so new content shows up without being listed here. Old ids kept only for old saves
+ * ({@link Migrations#hidden}) are left out.
  */
 final class DATab {
     private DATab() {}
@@ -23,7 +24,8 @@ final class DATab {
             .title(Component.translatable("itemGroup.draconicascension"))
             .icon(DATab::icon)
             .displayItems((params, out) -> BuiltInRegistries.ITEM.forEach(item -> {
-                if (BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(DraconicAscension.MODID)) out.accept(item);
+                var id = BuiltInRegistries.ITEM.getKey(item);
+                if (id.getNamespace().equals(DraconicAscension.MODID) && !Migrations.hidden(id.getPath())) out.accept(item); // #129: no old ids
             }))
             .build());
 

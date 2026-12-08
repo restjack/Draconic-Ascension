@@ -19,6 +19,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
+import dev.restjack.draconicascension.LoadMigrations;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
@@ -33,6 +34,10 @@ public final class DecoGameTests {
                 new DAGameTests.Test("deco_crystal_light_redstone_off", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lightRedstone),
                 new DAGameTests.Test("deco_rift_lamp_redstone_on", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lampRedstone),
                 new DAGameTests.Test("deco_inverted_light_and_lamp", DAGameTests.AIR_5x4x5, 40, DecoGameTests::inverted),
+                new DAGameTests.Test("deco_old_inverted_blocks_load_as_plain_in_other_mode", DAGameTests.AIR_5x4x5, 40, DecoGameTests::oldInvertedLoads),
+                new DAGameTests.Test("deco_old_inverted_item_places_plain_block", DAGameTests.AIR_5x4x5, 40, DecoGameTests::oldInvertedItem),
+                new DAGameTests.Test("deco_light_modes_with_and_without_signal", DAGameTests.AIR_5x4x5, 40, DecoGameTests::modes),
+                new DAGameTests.Test("deco_lamp_sneak_use_cycles_mode", DAGameTests.AIR_5x4x5, 40, DecoGameTests::sneakCycles),
                 new DAGameTests.Test("deco_crystal_light_shape_kept", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lightShape),
                 new DAGameTests.Test("deco_energy_trim_joins", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimJoins),
                 new DAGameTests.Test("deco_trophy_pedestal_holds_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestal),
@@ -62,7 +67,10 @@ public final class DecoGameTests {
         helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(pos).getLightEmission() == 15, "lit lamp gives light 15"));
     }
 
-    /** The inverted light is dark until a signal lights it; the inverted lamp is lit until a signal turns it off. */
+    /**
+     * The old inverted light is dark until a signal lights it; the old inverted lamp is lit until a signal turns it off
+     * (#129: hidden blocks of the same class, in the other mode, until their chunk loads them as the plain block).
+     */
     static void inverted(GameTestHelper helper) {
         BlockPos floor = new BlockPos(1, 1, 2), light = floor.above(), lamp = new BlockPos(3, 1, 2);
         helper.setBlock(floor, Blocks.STONE);
@@ -76,6 +84,124 @@ public final class DecoGameTests {
             helper.assertTrue(helper.getBlockState(light).getLightEmission() == 14, "a powered inverted light gives light 14");
             helper.assertTrue(helper.getBlockState(lamp).getLightEmission() == 0, "a powered inverted lamp is dark");
         });
+    }
+
+    /**
+     * #129: placed old inverted lights and lamps load (chunk load: {@link LoadMigrations#convert} with the real lookup) as
+     * the plain block of the same tier in the other mode, keeping facing, shape and signal, and light the same way.
+     */
+    static void oldInvertedLoads(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(1, 1, 1), light = floor.above(), rainbow = new BlockPos(3, 2, 1), lamp = new BlockPos(1, 1, 3), signal = new BlockPos(3, 1, 3);
+        helper.setBlock(floor, Blocks.STONE);
+        helper.setBlock(rainbow.below(), Blocks.STONE);
+        int dodeca = LightShapes.KEYS.indexOf("dodecahedron");
+        helper.setBlock(light, Deco.INVERTED_LIGHTS.get(2).get().defaultBlockState().setValue(CrystalLightBlock.FACING, Direction.UP)
+                .setValue(CrystalLightBlock.SHAPE, dodeca));
+        helper.setBlock(rainbow, Deco.INVERTED_LIGHTS.get(4).get().defaultBlockState().setValue(CrystalLightBlock.FACING, Direction.UP));
+        helper.setBlock(lamp, Deco.INVERTED_LAMPS.get(1).get());
+        helper.setBlock(signal, Deco.INVERTED_LAMPS.get(0).get().defaultBlockState().setValue(RedstoneLampBlock.LIT, true)); // saved with a signal
+        int moved = LoadMigrations.convert(helper.getLevel(), helper.absolutePos(BlockPos.ZERO), helper.absolutePos(new BlockPos(4, 3, 4)), LoadMigrations::moveOf);
+        helper.assertTrue(moved == 4, "four old blocks moved, got " + moved);
+        BlockState l = helper.getBlockState(light);
+        helper.assertTrue(l.is(Deco.LIGHTS.get(2).get()), "the old Draconic inverted light is a Draconic Crystal Light");
+        helper.assertTrue(l.getValue(LightMode.MODE) == LightMode.WITH_SIGNAL, "set to With signal");
+        helper.assertTrue(l.getValue(CrystalLightBlock.FACING) == Direction.UP && l.getValue(CrystalLightBlock.SHAPE) == dodeca, "keeps facing and shape");
+        helper.assertTrue(l.getLightEmission() == 0, "dark without a signal, as before");
+        helper.assertTrue(helper.getBlockState(rainbow).is(Deco.LIGHTS.get(4).get()), "the rainbow one too");
+        BlockState m = helper.getBlockState(lamp);
+        helper.assertTrue(m.is(Deco.LAMPS.get(1).get()) && m.getValue(LightMode.MODE) == LightMode.WITHOUT_SIGNAL, "the old lamp is a Wyvern Rift Lamp, Without signal");
+        helper.assertTrue(m.getLightEmission() == 15, "lit without a signal, as before");
+        BlockState s = helper.getBlockState(signal);
+        helper.assertTrue(s.is(Deco.LAMPS.get(0).get()) && s.getValue(RedstoneLampBlock.LIT), "keeps its signal");
+        helper.assertTrue(s.getLightEmission() == 0, "dark with a signal, as before");
+        helper.setBlock(new BlockPos(2, 2, 1), Blocks.REDSTONE_BLOCK); // next to the light
+        helper.setBlock(new BlockPos(1, 1, 4), Blocks.REDSTONE_BLOCK); // next to the lamp
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getBlockState(light).getLightEmission() == 14, "a signal lights the moved light");
+            helper.assertTrue(helper.getBlockState(lamp).getLightEmission() == 0, "a signal turns the moved lamp off");
+        });
+    }
+
+    /** #129: an old inverted item (in a chest or hand) still places, as the plain block in the other mode. */
+    static void oldInvertedItem(GameTestHelper helper) {
+        FakePlayer p = fake(helper, "placer");
+        BlockPos lamp = new BlockPos(1, 1, 2), light = new BlockPos(3, 2, 2);
+        helper.setBlock(light.below(), Blocks.STONE);
+        ItemStack lampItem = new ItemStack(Deco.INVERTED_LAMPS.get(3).get());
+        helper.assertTrue(LightMode.ofItem(lampItem) == LightMode.WITHOUT_SIGNAL, "the old lamp item says Without signal");
+        p.setItemInHand(InteractionHand.MAIN_HAND, lampItem);
+        helper.placeAt(p, lampItem, lamp.below(), Direction.UP);
+        BlockState placed = helper.getBlockState(lamp);
+        helper.assertTrue(placed.is(Deco.LAMPS.get(3).get()) && placed.getValue(LightMode.MODE) == LightMode.WITHOUT_SIGNAL, "places a Chaotic Rift Lamp, Without signal");
+        helper.assertTrue(placed.getLightEmission() == 15, "lit without a signal");
+        ItemStack lightItem = new ItemStack(Deco.INVERTED_LIGHTS.get(0).get());
+        LightShapeNet.setShape(lightItem, 3);
+        p.setItemInHand(InteractionHand.MAIN_HAND, lightItem);
+        helper.placeAt(p, lightItem, light.below(), Direction.UP);
+        BlockState l = helper.getBlockState(light);
+        helper.assertTrue(l.is(Deco.LIGHTS.get(0).get()) && l.getValue(LightMode.MODE) == LightMode.WITH_SIGNAL, "places a Drake Crystal Light, With signal");
+        helper.assertTrue(l.getValue(CrystalLightBlock.SHAPE) == 3, "with the item's shape");
+        helper.assertTrue(l.getLightEmission() == 0, "dark without a signal");
+        helper.succeed();
+    }
+
+    /** #129: every light in every mode, without and then with a signal. */
+    static void modes(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(0, 1, 0);
+        LightMode[] modes = LightMode.values();
+        BlockPos[] lights = new BlockPos[3], lamps = new BlockPos[3], lanterns = new BlockPos[3];
+        for (int i = 0; i < 3; i++) {
+            lights[i] = new BlockPos(i, 2, 0);
+            lamps[i] = new BlockPos(i, 1, 2);
+            lanterns[i] = new BlockPos(i, 2, 4);
+            helper.setBlock(lights[i].below(), Blocks.STONE);
+            helper.setBlock(lanterns[i].below(), Blocks.STONE);
+            helper.setBlock(lights[i], Deco.LIGHTS.get(1).get().defaultBlockState().setValue(CrystalLightBlock.FACING, Direction.UP).setValue(LightMode.MODE, modes[i]));
+            helper.setBlock(lamps[i], Deco.LAMPS.get(1).get().defaultBlockState().setValue(LightMode.MODE, modes[i]));
+            helper.setBlock(lanterns[i], Deco.LANTERNS.get(1).get().defaultBlockState().setValue(LightMode.MODE, modes[i]));
+        }
+        int[] noSignal = {1, 0, 1}; // Always on, With signal, Without signal
+        for (int i = 0; i < 3; i++) {
+            helper.assertTrue(helper.getBlockState(lights[i]).getLightEmission() == 14 * noSignal[i], "light " + modes[i] + " without a signal");
+            helper.assertTrue(helper.getBlockState(lamps[i]).getLightEmission() == 15 * noSignal[i], "lamp " + modes[i] + " without a signal");
+            helper.assertTrue(helper.getBlockState(lanterns[i]).getLightEmission() == 15 * noSignal[i], "lantern " + modes[i] + " without a signal");
+        }
+        helper.assertTrue(Deco.LIGHTS.get(1).get().defaultBlockState().getValue(LightMode.MODE) == LightMode.WITHOUT_SIGNAL, "a new light: Without signal");
+        helper.assertTrue(Deco.LAMPS.get(1).get().defaultBlockState().getValue(LightMode.MODE) == LightMode.WITH_SIGNAL, "a new lamp: With signal");
+        helper.assertTrue(Deco.LANTERNS.get(1).get().defaultBlockState().getValue(LightMode.MODE) == LightMode.ALWAYS_ON, "a new lantern: Always on");
+        for (int i = 0; i < 3; i++) { // a redstone block behind each: x = 3 is free on every row
+            helper.setBlock(new BlockPos(i, 3, 0), Blocks.REDSTONE_BLOCK);
+            helper.setBlock(new BlockPos(i, 1, 3), Blocks.REDSTONE_BLOCK);
+            helper.setBlock(new BlockPos(i, 3, 4), Blocks.REDSTONE_BLOCK);
+        }
+        int[] withSignal = {1, 1, 0};
+        helper.succeedWhen(() -> {
+            for (int i = 0; i < 3; i++) {
+                helper.assertTrue(helper.getBlockState(lights[i]).getLightEmission() == 14 * withSignal[i], "light " + modes[i] + " with a signal");
+                helper.assertTrue(helper.getBlockState(lamps[i]).getLightEmission() == 15 * withSignal[i], "lamp " + modes[i] + " with a signal");
+                helper.assertTrue(helper.getBlockState(lanterns[i]).getLightEmission() == 15 * withSignal[i], "lantern " + modes[i] + " with a signal");
+            }
+        });
+    }
+
+    /** #129: sneak + right-click with an empty hand steps a lamp's and a lantern's mode; a plain right-click does not. */
+    static void sneakCycles(GameTestHelper helper) {
+        BlockPos lamp = new BlockPos(1, 1, 2), lantern = new BlockPos(3, 2, 2);
+        helper.setBlock(lantern.below(), Blocks.STONE);
+        helper.setBlock(lamp, Deco.LAMPS.get(2).get());
+        helper.setBlock(lantern, Deco.LANTERNS.get(2).get());
+        FakePlayer p = fake(helper, "cycler");
+        click(helper, p, lamp, false);
+        helper.assertTrue(helper.getBlockState(lamp).getValue(LightMode.MODE) == LightMode.WITH_SIGNAL, "a plain click changes nothing");
+        click(helper, p, lamp, true);
+        helper.assertTrue(helper.getBlockState(lamp).getValue(LightMode.MODE) == LightMode.WITHOUT_SIGNAL, "With signal -> Without signal");
+        helper.assertTrue(helper.getBlockState(lamp).getLightEmission() == 15, "and it lights up");
+        click(helper, p, lamp, true);
+        helper.assertTrue(helper.getBlockState(lamp).getValue(LightMode.MODE) == LightMode.ALWAYS_ON, "-> Always on (wraps round)");
+        click(helper, p, lantern, true);
+        helper.assertTrue(helper.getBlockState(lantern).getValue(LightMode.MODE) == LightMode.WITH_SIGNAL, "lantern: Always on -> With signal");
+        helper.assertTrue(helper.getBlockState(lantern).getLightEmission() == 0, "dark without a signal");
+        helper.succeed();
     }
 
     /** A light starts as the cube; a picked shape is set on the block, and a broken light drops an item that keeps it. */

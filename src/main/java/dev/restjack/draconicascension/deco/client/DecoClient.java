@@ -13,12 +13,12 @@ public final class DecoClient {
 
     public static void register(IEventBus modBus) {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerBlockEntityRenderer(Deco.PEDESTAL_TILE.get(), TrophyPedestalRenderer::new));
-        LightShapeNet.opener = (hand, pos, current) -> {
+        LightShapeNet.opener = (hand, pos, current, mode) -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.level == null) return;
             ItemStack icon = hand != null ? mc.player.getItemInHand(hand).copyWithCount(1)
                     : new ItemStack(mc.level.getBlockState(pos).getBlock().asItem());
-            mc.setScreen(new LightShapeScreen(icon, hand, pos, current));
+            mc.setScreen(new LightShapeScreen(icon, hand, pos, current, mode));
         };
     }
 }
