@@ -16,7 +16,7 @@ A **Rift Crystal** moves power wirelessly over a **channel**. Tiers: **Drake** (
 
 Right-click it. On **Link** pick or make a channel and choose **Input** (sends into the channel), **Output** (takes from it) or **Send + Receive**. Only the crystal's owner, their team or an op can move it to another channel.
 
-Feed it from a Draconic crystal network (link it with the **Crystal Binder**; it takes as many links as a relay crystal of its tier: 8 / 16 / 32 / 64) or set its **Sides** to pull from generators and push into machines.
+Feed it from a Draconic crystal network (link it with the **Crystal Binder**; it takes as many links as a relay crystal of its tier: 8 / 16 / 32 / 64) or set its **Sides**: **In** from generators, **Out** into machines.
 
 On **Sides**, **Priority** (-99 to 99) sets which outputs are filled first: **higher numbers first**. It only counts when the channel has **Priority** balancing (Overflow outputs always go by it); the label greys out when it has no effect.
 
@@ -32,8 +32,8 @@ Settings stay with the crystal when it is broken or upgraded by Fusion; placed a
 
 The **Creative Rift Crystal** is for testing. It has no recipe, no fee and the Chaotic reach. Its **Creative** page has a **Source / Void** switch:
 
-- **Source**: endless power. As an input it fills its channel; its push sides feed the blocks next to it.
-- **Void**: an energy trash can. It destroys every OP it receives: as an output on its channel, from cables or blocks on its pull sides (all of them when none was set), and from Draconic crystals linked to it. It also works without a channel.
+- **Source**: endless power. As an input it fills its channel; its **Out** sides feed the blocks next to it.
+- **Void**: an energy trash can. It destroys every OP it receives: as an output on its channel, from cables or blocks on its **In** sides (all of them when none was set), and from Draconic crystals linked to it. It also works without a channel.
 
 In Void mode, set the **intake limit**: a preset from 1k to 1G OP/t, Unlimited, or click the box and type a value like 2.5M or 10k. The page shows the intake now, the 10 second average, the peak and the total destroyed; both can be reset. A comparator reads the intake.
 

@@ -726,7 +726,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
                 afterChange();
                 copyToPartner();
                 return Component.translatable(k + "side", Component.translatable("vault.draconicascension.side." + VaultSides.NAMES[a]),
-                        Component.translatable("vault.draconicascension.mode." + VaultLogic.MODE_NAMES[sides[a]]));
+                        Component.translatable("vault.draconicascension.mode." + VaultLogic.MODE_NAMES[sides[a]] + ".short"));
             }
             case NAME -> {
                 String clean = cleanName(name);

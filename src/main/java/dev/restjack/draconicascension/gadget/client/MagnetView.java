@@ -1,5 +1,9 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.SideControl;
+import dev.restjack.draconicascension.ui.SideFrame;
+import dev.restjack.draconicascension.ui.SidesPicker;
+import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.XpPanel;
@@ -37,7 +41,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -177,11 +180,9 @@ final class MagnetView extends GadgetView {
         int rx = 192;
         place(label(root, () -> tk.translate("faces"), Align.LEFT).setTooltip(() -> List.of(tk.translate("faces"),
                 tk.translate("faces.info").withStyle(ChatFormatting.GRAY))), root, rx, 116, 110, 9);
-        for (Direction d : Direction.values()) {
-            int f = d.ordinal();
-            place(toggle(root, () -> "push", () -> togglePush(f), () -> pushOn(f), () -> faceTip(f)), root, rx + f * 18, 127, 16, 16);
-            place(label(root, () -> tk.translate("face." + d.getSerializedName() + ".short"), Align.CENTER).setTooltip(() -> faceTip(f)), root, rx + f * 18, 145, 16, 9);
-        }
+        // the shared sides picker (#87) opens from this button (no room for the drawing here); the Out sides beside it
+        place(label(root, this::outSides, Align.LEFT).setTooltip(() -> List.of(tk.translate("faces"),
+                tk.translate("faces.info").withStyle(ChatFormatting.GRAY))), root, rx + 20, 131, 90, 9);
         // the shared XP panel (#125): Take / Store, Click 1 level, Shift 10, Ctrl all
         XpPanel.build(tk, root, rx, 157, 110, new XpPanel.Host() {
             @Override public long xp() { return l("xp"); }
@@ -201,6 +202,8 @@ final class MagnetView extends GadgetView {
         place(label(root, () -> tk.translate("pulled.xp", NumberFormat.shortNum(l("pulledxp"))), Align.LEFT).setTooltip(pulledTip), root, rx + 20, 210, 92, 9);
         place(label(root, () -> b("edit") ? Component.empty() : tk.translate("locked", str("owner")).withStyle(good(false)), Align.LEFT)
                 .setTooltip(() -> b("edit") ? List.of() : List.of(tk.translate("locked", str("owner")), tk.translate("locked.info").withStyle(ChatFormatting.GRAY))), root, rx, 222, 112, 9);
+        // last, so its window lies over everything
+        SidesPopup.add(tk, root, rx, 127, sides(), this::pushCodes, this::say);
     }
 
     // ------------------------------------------------------------------ state helpers
@@ -291,15 +294,64 @@ final class MagnetView extends GadgetView {
         return FilterEditor.modeTip(FilterList.Mode.of(mode), i("fmode") == mode, tk.translate("msg.mode_" + mode));
     }
 
-    private Component face(int f) {
-        return tk.translate("face." + Direction.values()[f].getSerializedName());
+    /** Push faces as saved ints for the shared picker: 1 = Out (pushes the buffer there), 0 = Off. */
+    private int[] pushCodes() {
+        int[] c = new int[6];
+        for (int f = 0; f < 6; f++) c[f] = pushOn(f) ? 1 : 0;
+        return c;
     }
 
-    private List<Component> faceTip(int f) {
-        String k = s.getAsJsonArray("near").get(f).getAsString();
-        return List.of(face(f).copy().withStyle(ChatFormatting.GOLD), onOff(pushOn(f)),
-                tk.translate("next_to", k.isEmpty() ? tk.translate("near.none") : Component.translatable(k)).withStyle(ChatFormatting.GRAY),
-                tk.translate("faces.info").withStyle(ChatFormatting.GRAY));
+    /** "Out: U N" (the sides that push), or "All Off". */
+    private Component outSides() {
+        StringBuilder sb = new StringBuilder();
+        for (int w : SideFrame.WORLD_LIST) if (pushOn(w)) sb.append(sb.length() == 0 ? "" : " ").append(SidesPicker.worldLetter(w));
+        return sb.length() == 0 ? Component.translatable("ui.draconicascension.sides.all_off").withStyle(ChatFormatting.GRAY)
+                : SidesPicker.word(SideControl.Mode.OUT).append(": " + sb);
+    }
+
+    private SidesPicker sidesPicker;
+
+    private SidesPicker sides() {
+        if (sidesPicker != null) return sidesPicker;
+        sidesPicker = SidesPicker.world(SideControl.OUT_ONLY, new SidesPicker.Host() {
+            @Override
+            public int code(int side) {
+                return pushOn(side) ? 1 : 0;
+            }
+
+            @Override
+            public boolean change(int side, int code, boolean back) {
+                if (!editable()) return false;
+                if ((code == 1) == pushOn(side)) return true;
+                s.getAsJsonArray("push").set(side, new JsonPrimitive(code == 1));
+                JsonObject m = new JsonObject();
+                m.addProperty("i", side);
+                send("push", m);
+                return true;
+            }
+
+            @Override
+            public void say(Component message) {
+                MagnetView.this.say(message);
+            }
+
+            @Override
+            public Component info(SideControl.Mode mode) {
+                return tk.translate("side." + SideControl.OUT_ONLY.code(mode));
+            }
+
+            @Override
+            public Component detail(int side) {
+                String k = s.getAsJsonArray("near").get(side).getAsString();
+                return tk.translate("next_to", k.isEmpty() ? tk.translate("near.none") : Component.translatable(k));
+            }
+
+            @Override
+            public List<Component> notes() {
+                return List.of(tk.translate("faces.info"));
+            }
+        }).look(SidesPicker.Look.theme(0xFF4F7AB8));
+        return sidesPicker;
     }
 
     /** The "+ held item" picker (#120): the item in the main hand, its mod or one of its tags. */
@@ -534,16 +586,6 @@ final class MagnetView extends GadgetView {
         say(FilterEditor.cleared(false));
         refreshList();
         send("fclear");
-    }
-
-    private void togglePush(int f) {
-        if (!editable()) return;
-        boolean on = !pushOn(f);
-        s.getAsJsonArray("push").set(f, new JsonPrimitive(on));
-        say(on ? "push_on" : "push_off", face(f));
-        JsonObject m = new JsonObject();
-        m.addProperty("i", f);
-        send("push", m);
     }
 
     private void sendXp(int op, int levels) {

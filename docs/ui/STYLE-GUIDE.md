@@ -134,8 +134,8 @@ Keep the old files (owner rule 4) until #115 removes their use.
 | Show flows in the world | `ui/overlay` | `catalyst/overlay` | in Settings (#113) |
 | Recipe lock | `ui/lock` | Conductor "Any" slot | label "Recipe: any" / "Locked: item" (#114) |
 | Injector stack mode | `ui/stack` | Conductor "64" / "1" text | icon instead of the number (#114) |
-| Sides (open picker) | `ui/sides` | `rift/tab_sides`, Solar letters | #87 |
-| Side state: off / in / out / both | `ui/side_off`, `ui/side_in`, `ui/side_out`, `ui/side_both` | `gadget/side_*`, `rift/face_*`, `rift/mode_*` | same state = same icon on every block (#87) |
+| Sides (open picker) | `ui/sides` | `rift/tab_sides`, Solar letters | `SidesPopup` (#87, done) |
+| Side state: off / in / out / both | `ui/side_off`, `ui/side_in`, `ui/side_out`, `ui/side_both` | `gadget/side_*`, `rift/face_*`, `rift/mode_*` | same state = same icon on every block (#87); the picker draws the state as an arrow in its colour (section 3, "Sides"); the sprites are for buttons |
 | Minus / plus | `ui/minus`, `ui/plus` | `rift/minus`, `rift/plus` | number input (section 4) |
 | Add / remove / clear | `ui/add`, `ui/remove`, `ui/clear` | `gadget/add`, `gadget/clear`, `ward_crystal/clear` | |
 | Invert | `ui/invert` | `gadget/invert` | filter, Sensor |
@@ -222,6 +222,35 @@ A separate picker from redstone control. Pattern:
 - Comparator notes say what is read: "Comparator: fill level". Say when the comparator reads before Invert (Sensor, #118).
 
 Sensor and Monitor output words follow this pattern when #98 / #107 / #118 build them.
+
+### Sides (#87)
+
+One picker on every block with side settings: the Rift Vault's drawing. An isometric box seen from the front-right,
+one arrow per side, the side's name beside it; hidden sides (Back, Left, Bottom) dashed. Click an arrow, a name or a
+face: next state; right-click: back. Where there is room the list of the six sides and a legend sit beside it.
+
+| State | Word | Arrow | Colour | Replaces today |
+|---|---|---|---|---|
+| Nothing in or out | **Off** | grey cross | grey | Off, No push |
+| Goes into the block | **In** | points into the box | blue | Pull, Input, Insert |
+| The block gives out | **Out** | points away | orange | Push, Output, Extract, Sends power |
+| Both ways | **Both** | both ways | green | Both |
+
+- Cycle order is always Off, In, Out, Both (states a block does not offer are skipped).
+- Saved ints keep their meaning per block (`ui.SideControl` tables: `VAULT`, `RIFT`, `CORE`, `OUT_ONLY`); nothing in a
+  save changes.
+- Tooltip: the side's name, then "<word>: <what it does on this block>" in gold, then a "Next to" line where the block
+  knows it, the block's note in grey, then the key hints. Click message: "North side: Out".
+- Names: world sides **Up, Down, North, South, West, East** (letters U D N S W E); blocks that save from their front
+  (the Vault) use **Front, Back, Left, Right, Top, Bottom** with the compass letter beside it. A block with no front is
+  drawn as the player sees it: the side facing the player is the Front of the drawing.
+- Sizes: `SidesIso.VAULT` (112 px, full names), `MEDIUM` (92 px), `SMALL` (66 px, letters only).
+- No room on a screen: a **Sides** button (`ui/sides`) opens the picker in a window over the screen (`SidesPopup`;
+  the Rift Magnet). Its tooltip lists the sides that are not Off.
+- Code: `SideControl` (states, saved ints, words; plain Java), `SideFrame` (world and relative sides), `SidesIso`
+  (the drawing's geometry), `SidesPicker` (drawing, list, legend, tooltip, clicks), `SidesPopup`. Users: Rift Vault,
+  Rift Crystal (and the Creative / Void crystal), Compact Energy Core, Solar Crystal, Rift Magnet.
+- Stop using for a side state: Push, Pull, Input, Output, Push faces, Output faces, "Sends power".
 
 ### Locate (#91)
 

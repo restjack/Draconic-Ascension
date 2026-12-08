@@ -37,6 +37,8 @@ import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberInput;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.LocateButton;
+import dev.restjack.draconicascension.ui.SideControl;
+import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.rift.RiftLogic;
 import dev.restjack.draconicascension.rift.RiftNode;
 import net.minecraft.ChatFormatting;
@@ -102,8 +104,6 @@ final class RiftScreen extends ModularGuiScreen {
         private static final int W = 312, H = 236;
         private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, VALUE = 0xFF7FD8FF,
                 IN_C = 0xFFC890FF, OUT_C = 0xFF4FF0E0;
-        private static final String[] FACES = {"down", "up", "north", "south", "west", "east"};
-        private static final String[] FACE_ICON = {"face_off", "face_push", "face_pull"};
         private static final String[] MODE_ICON = {"mode_in", "mode_out", "mode_both"};
         private static final String[] VIS_ICON = {"vis_private", "vis_team", "vis_public"};
         private static final String[] BAL_ICON = {"bal_priority", "bal_rr", "bal_even", "bal_lowest"};
@@ -668,16 +668,9 @@ final class RiftScreen extends ModularGuiScreen {
             GuiElement<?> page = page(root, SIDES);
             label(page, 24, 36, 120, () -> tr("faces"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> withHints(List.of(tr("faces"), tr(ChatFormatting.GRAY, "faces.info1"), tr(ChatFormatting.GRAY, "faces.info2")), KeyHints.cycle()));
-            // two columns: up / north / west, down / south / east
-            int[] order = {1, 2, 4, 0, 3, 5};
-            for (int k = 0; k < 6; k++) {
-                int face = order[k];
-                double x = 24 + (k / 3) * 60, y = 48 + (k % 3) * 20;
-                cycle(page, x, y, () -> FACE_ICON[faceMode(face)], () -> cycleFace(face, 1), () -> cycleFace(face, -1),
-                        () -> withHints(List.of(tr("face." + FACES[face]), tr(ChatFormatting.YELLOW, "face_mode." + faceMode(face)), tr(ChatFormatting.GRAY, "face_mode." + faceMode(face) + ".info")), KeyHints.cycle()));
-                small(page, x + 19, y + 4, 40, () -> tr("face." + FACES[face]), () -> faceMode(face) == 0 ? DIM : faceMode(face) == 1 ? 0xFFFFB020 : OUT_C);
-            }
-            para(page, 24, 110, 120, 4, () -> tr("faces.foot"), () -> DIM);
+            // the shared sides picker (#87): the crystal drawn as you see it, one arrow per side (saved ints unchanged:
+            // 0 off, 1 push = Out, 2 pull = In)
+            sides().element(page, 24, 47, 120, SidesPicker.Layout.DRAWING);
 
             // rate limit, priority, overflow
             label(page, 150, 36, 157, () -> tr("rate", s.has("lim") && l("lim") > 0 ? NumberFormat.shortNum(l("lim")) : tr("rate.cap").getString(), NumberFormat.shortNum(tierCap())), () -> Palette.BG.text(), 0)
@@ -713,7 +706,7 @@ final class RiftScreen extends ModularGuiScreen {
             label(info, 4, 33, 149, () -> b("forb") ? tr("flow.forbidden") : tr("flow.allowed"), () -> b("forb") ? th("bad") : DIM, 0);
             label(info, 4, 43, 149, () -> tr("flow.fee", feeLine()), () -> DIM, 0);
             label(info, 4, 53, 149, () -> b("up") ? tr("flow.upgrade") : tr("flow.no_upgrade"), () -> DIM, 0);
-            para(page, 24, 154, 120, 5, () -> tr("sides.foot"), () -> DIM);
+            para(page, 24, 174, 120, 3, () -> tr("sides.foot"), () -> DIM);
         }
 
         /** #89: does this crystal's priority do anything now (needs a channel, an output, Priority balancing or Overflow)? */
@@ -745,16 +738,45 @@ final class RiftScreen extends ModularGuiScreen {
             return f < a.size() ? a.get(f).getAsInt() : 0;
         }
 
-        private void cycleFace(int f, int d) {
-            if (!editable()) return;
-            int v = Math.floorMod(faceMode(f) + d, 3);
-            JsonArray a = a("faces");
-            if (f < a.size()) a.set(f, new com.google.gson.JsonPrimitive(v));
-            say(v == 0 ? "amber" : "good", "msg.face", str("face." + FACES[f]), str("face_mode." + v));
-            JsonObject o = new JsonObject();
-            o.addProperty("i", f);
-            o.addProperty("v", v);
-            send("face", o);
+        private SidesPicker sidesPicker;
+
+        /** The Sides page's picker: the crystal's faces by world side, In / Out / Off. */
+        private SidesPicker sides() {
+            if (sidesPicker != null) return sidesPicker;
+            sidesPicker = SidesPicker.world(SideControl.RIFT, new SidesPicker.Host() {
+                @Override
+                public int code(int side) {
+                    return faceMode(side);
+                }
+
+                @Override
+                public boolean change(int side, int code, boolean back) {
+                    if (!editable()) return false;
+                    JsonArray a = a("faces");
+                    if (side < a.size()) a.set(side, new com.google.gson.JsonPrimitive(code));
+                    JsonObject o = new JsonObject();
+                    o.addProperty("i", side);
+                    o.addProperty("v", code);
+                    send("face", o);
+                    return true;
+                }
+
+                @Override
+                public void say(Component message) {
+                    View.this.say(message.copy().withColor(th("good") & 0xFFFFFF));
+                }
+
+                @Override
+                public Component info(SideControl.Mode mode) {
+                    return tr("face_mode." + SideControl.RIFT.code(mode) + ".info");
+                }
+
+                @Override
+                public List<Component> notes() {
+                    return List.of(tr("faces.info2"), tr("faces.foot"));
+                }
+            }).look(SidesPicker.Look.theme(0xFF7A4FB8));
+            return sidesPicker;
         }
 
         private void rate(int dir) {

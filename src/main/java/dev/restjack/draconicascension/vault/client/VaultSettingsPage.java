@@ -7,6 +7,9 @@ import dev.restjack.draconicascension.ui.FilterList;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.LocateButton;
+import dev.restjack.draconicascension.ui.SideControl;
+import dev.restjack.draconicascension.ui.SidesIso;
+import dev.restjack.draconicascension.ui.SidesPicker;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiScrolling;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -81,6 +84,8 @@ final class VaultSettingsPage {
     private int palette = -1;
     /** Copied settings (this computer only, until the game closes): sides and filter. */
     private static int[] clipSides;
+    /** The sides picker, made on first draw. */
+    private SidesPicker picker;
     private static VaultFilter clipFilter;
 
     VaultSettingsPage(VaultScreen screen, GuiElement<?> root) {
@@ -188,12 +193,6 @@ final class VaultSettingsPage {
         s.show(tr("chip.sent", c));
     }
 
-    private void sendSide(int rel, boolean back) {
-        int to = VaultLogic.nextMode(s.view().sides()[rel], back);
-        s.menu.sendPacketToServer(VaultMenu.PKT_SIDE, b -> b.writeByte(rel).writeByte(to));
-        s.show(tr("side.set", sideName(rel), modeName(to, false)));
-    }
-
     /** The colour inlay {@code i} shows on this page: the picked one, else the vault's. */
     private int shownColour(int i) {
         return pending != null ? pending[i] : s.colour(i);
@@ -233,18 +232,53 @@ final class VaultSettingsPage {
         s.show(tr("scope.sent", VaultNetwork.scopeName(VaultKey.Scope.of(to))));
     }
 
-    static Component sideName(int rel) {
-        return Component.translatable("vault.draconicascension.side." + VaultSides.NAMES[rel]);
-    }
+    /**
+     * The sides picker (#87, shared with every block that has side settings), with the vault's box textures and card
+     * colours. Sides are saved from the latch (relative); the server checks who may change them.
+     */
+    private SidesPicker sidesPicker() {
+        if (picker != null) return picker;
+        SidesPicker.Host host = new SidesPicker.Host() {
+            @Override
+            public int code(int side) {
+                return s.view().sides()[side];
+            }
 
-    static Component modeName(int m, boolean shortName) {
-        return Component.translatable("vault.draconicascension.mode." + VaultLogic.MODE_NAMES[VaultLogic.mode(m)] + (shortName ? ".short" : ""));
-    }
+            @Override
+            public boolean change(int side, int code, boolean back) {
+                s.menu.sendPacketToServer(VaultMenu.PKT_SIDE, b -> b.writeByte(side).writeByte(code));
+                return true;
+            }
 
-    /** The compass side of a relative side, as a short letter (N, E, S, W, U, D). */
-    private String compass(int rel) {
-        int w = VaultSides.world(rel, s.view().facing());
-        return Component.translatable("vault.draconicascension.side." + VaultSides.WORLD_NAMES[w] + ".short").getString();
+            @Override
+            public void say(Component message) {
+                s.show(message);
+            }
+
+            @Override
+            public Component info(SideControl.Mode mode) {
+                return Component.translatable("vault.draconicascension.mode." + VaultLogic.MODE_NAMES[SideControl.VAULT.code(mode)]);
+            }
+
+            @Override
+            public List<Component> notes() {
+                return List.of(tr("side.info"));
+            }
+        };
+        SidesPicker.Look look = new SidesPicker.Look(VaultSkin::text, VaultSkin::dim, () -> VaultSkin.ROW, () -> VaultSkin.ROW_ALT,
+                () -> 0xFFFFFFFF, () -> VaultSkin.accent(s.tier()), (r, ox, oy, iso, hw) -> {
+            int edge = VaultSkin.alpha(VaultSkin.accent(s.tier()), s.tier() == VaultLogic.CHAOTIC ? 255 : 210);
+            if (hw > SidesIso.SINGLE) {
+                r.texRect(VaultSkin.tex("iso_double"), ox + VaultIso.DOUBLE_X, oy + VaultIso.DOUBLE_Y, VaultIso.DOUBLE_W, VaultIso.DOUBLE_H);
+                r.texRect(VaultSkin.tex("iso_double_edge"), ox + VaultIso.DOUBLE_X, oy + VaultIso.DOUBLE_Y, VaultIso.DOUBLE_W, VaultIso.DOUBLE_H, edge);
+            } else {
+                r.texRect(VaultSkin.tex("iso_single"), ox + VaultIso.BOX_X, oy + VaultIso.BOX_Y, VaultIso.BOX, VaultIso.BOX);
+                r.texRect(VaultSkin.tex("iso_single_edge"), ox + VaultIso.BOX_X, oy + VaultIso.BOX_Y, VaultIso.BOX, VaultIso.BOX, edge);
+            }
+        });
+        picker = SidesPicker.fromFront(SideControl.VAULT, host, () -> s.view().facing()).iso(VaultIso.ISO).look(look)
+                .halfWidth(() -> cards.isDouble() ? SidesIso.DOUBLE : SidesIso.SINGLE);
+        return picker;
     }
 
     // ------------------------------------------------------------------ the page
@@ -484,98 +518,18 @@ final class VaultSettingsPage {
         }
 
         private void automationCard(double x, double w) {
-            VaultMenu.View v = s.view();
             int noteLines = lines(r.font(), tr("auto.note"), (int) w - 14);
             double top = card(x, w, 18 + VaultIso.SIZE + 2 + noteLines * 10 + 4, "card.automation");
             double ix = x + 7, iy = top + 16;
-            // the drawing: one long box with a dashed seam for a double vault (run 2g); one setting covers both halves
-            boolean dbl = isDouble();
-            double hw = dbl ? VaultIso.DOUBLE : VaultIso.SINGLE;
-            int edge = VaultSkin.alpha(VaultSkin.accent(s.tier()), s.tier() == VaultLogic.CHAOTIC ? 255 : 210);
-            if (dbl) {
-                r.texRect(VaultSkin.tex("iso_double"), ix + VaultIso.DOUBLE_X, iy + VaultIso.DOUBLE_Y, VaultIso.DOUBLE_W, VaultIso.DOUBLE_H);
-                r.texRect(VaultSkin.tex("iso_double_edge"), ix + VaultIso.DOUBLE_X, iy + VaultIso.DOUBLE_Y, VaultIso.DOUBLE_W, VaultIso.DOUBLE_H, edge);
-                r.drawString(tr("auto.double").getString(), ix, iy - 2, VaultSkin.dim(), false);
-            } else {
-                r.texRect(VaultSkin.tex("iso_single"), ix + VaultIso.BOX_X, iy + VaultIso.BOX_Y, VaultIso.BOX, VaultIso.BOX);
-                r.texRect(VaultSkin.tex("iso_single_edge"), ix + VaultIso.BOX_X, iy + VaultIso.BOX_Y, VaultIso.BOX, VaultIso.BOX, edge);
-            }
-            for (int pass = 0; pass < 2; pass++)
-                for (int rel = 0; rel < VaultSides.COUNT; rel++)
-                    if (VaultSides.hidden(rel) == (pass == 0)) arrow(ix, iy, rel, v.sides()[rel], hw);
-            hit(ix, iy, VaultIso.SIZE, VaultIso.SIZE, () -> {
-                int rel = VaultIso.pick(mx - ix, my - iy, hw);
-                if (rel < 0) return List.of(tr("auto.drawing"), tr("auto.drawing.info").withStyle(ChatFormatting.GRAY));
-                return withHints(List.of(tr("side", sideName(rel), compass(rel)), modeName(v.sides()[rel], false).copy().withStyle(ChatFormatting.GOLD),
-                        tr("side.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
-            }, b -> {
-                int rel = VaultIso.pick(mx - ix, my - iy, hw);
-                if (rel < 0) s.show(tr("auto.pick_side"));
-                else sendSide(rel, b == 1);
+            // the shared sides picker (#87): the drawing (one long box for a double vault, run 2g), the list and the legend
+            if (isDouble()) r.drawString(tr("auto.double").getString(), ix, iy - 2, VaultSkin.dim(), false);
+            SidesPicker p = sidesPicker();
+            double pw = x + w - 7 - ix;
+            p.draw(r, ix, iy, pw, mx, my, SidesPicker.Layout.FULL);
+            hit(ix, iy, pw, p.height(SidesPicker.Layout.FULL), () -> p.tooltip(mx, my), b -> {
+                if (!p.click(mx, my, b)) s.show(Component.translatable("ui.draconicascension.sides.pick"));
             });
-            // the list
-            double lx = ix + VaultIso.SIZE + 4, lw = x + w - 7 - lx;
-            for (int rel = 0; rel < VaultSides.COUNT; rel++) {
-                int m = v.sides()[rel], side = rel;
-                double ry = iy + 4 + rel * 13;
-                boolean hv = hover(lx, ry, lw, 12);
-                r.rect(lx, ry, lw, 12, hv ? 0xFFFFFFFF : rel % 2 == 0 ? VaultSkin.ROW : VaultSkin.ROW_ALT);
-                if (hv) r.rect(lx, ry, 1, 12, VaultSkin.accent(s.tier()));
-                r.rect(lx + 3, ry + 4, 4, 4, VaultSkin.MODE[m]);
-                String nm = sideName(rel).getString();
-                r.drawString(nm, lx + 10, ry + 2, VaultSkin.text(), false);
-                r.drawString(compass(rel), lx + 12 + r.font().width(nm), ry + 2, VaultSkin.dim(), false);
-                String mode = modeName(m, true).getString();
-                r.drawString(mode, lx + lw - 3 - r.font().width(mode), ry + 2, VaultSkin.MODE[m], false);
-                hit(lx, ry, lw, 12, () -> withHints(List.of(tr("side", sideName(side), compass(side)), modeName(v.sides()[side], false).copy().withStyle(ChatFormatting.GOLD),
-                        tr("side.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle()), b -> sendSide(side, b == 1));
-            }
-            // legend
-            double gy = iy + 4 + 6 * 13 + 2, gx = lx;
-            for (int m = 0; m < VaultLogic.MODES; m++) {
-                String word = modeName(m, true).getString();
-                r.rect(gx, gy + 3, 4, 4, VaultSkin.MODE[m]);
-                r.drawString(word, gx + 6, gy + 1, VaultSkin.dim(), false);
-                gx += 10 + r.font().width(word);
-            }
-            hit(lx, gy, lw, 10, () -> List.of(tr("auto.legend"), tr("auto.legend.info").withStyle(ChatFormatting.GRAY)), b -> s.show(tr("auto.legend.info")));
             wrap(r, tr("auto.note"), x + 7, iy + VaultIso.SIZE + 2, (int) w - 14, VaultSkin.dim(), noteLines);
-        }
-
-        /** One side's arrow: In points into the vault, Out away, Both both ways, Off a cross. Hidden sides are dashed. */
-        private void arrow(double ox, double oy, int rel, int mode, double hw) {
-            double[] a = VaultIso.arrow(rel, hw), n = VaultIso.normal(rel), l = VaultIso.label(rel, hw);
-            int col = VaultSkin.MODE[VaultLogic.mode(mode)];
-            boolean dashed = VaultSides.hidden(rel);
-            if (mode == VaultLogic.OFF) {
-                r.drawString("✕", ox + a[2] - 3, oy + a[3] - 4, col, true);
-            } else {
-                line(ox + a[0], oy + a[1], ox + a[2], oy + a[3], col, dashed);
-                if (mode == VaultLogic.INSERT || mode == VaultLogic.BOTH) head(ox + a[0], oy + a[1], -n[0], -n[1], col);
-                if (mode == VaultLogic.EXTRACT || mode == VaultLogic.BOTH) head(ox + a[2], oy + a[3], n[0], n[1], col);
-            }
-            String name = sideName(rel).getString();
-            r.drawString(name, ox + l[0] - r.font().width(name) / 2.0, oy + l[1] - 4, VaultSkin.text(), false);
-        }
-
-        /** A 2 px line made of small squares (Brandon's renderer has no lines); dashed: 3 on, 2 off. */
-        private void line(double x0, double y0, double x1, double y1, int col, boolean dashed) {
-            double len = Math.hypot(x1 - x0, y1 - y0);
-            for (double t = 0; t <= len; t += 1) {
-                if (dashed && (int) t % 5 >= 3) continue;
-                double f = len == 0 ? 0 : t / len;
-                r.rect(x0 + (x1 - x0) * f - 1, y0 + (y1 - y0) * f - 1, 2, 2, col);
-            }
-        }
-
-        /** A filled arrow head with its tip at (x, y) pointing along (dx, dy). */
-        private void head(double x, double y, double dx, double dy, int col) {
-            double px = -dy, py = dx;
-            for (double t = 0; t <= 6; t += 0.5) {
-                double half = t * 0.7;
-                double cx = x - dx * t, cy = y - dy * t;
-                for (double sdev = -half; sdev <= half; sdev += 0.75) r.rect(cx + px * sdev - 0.5, cy + py * sdev - 0.5, 1.2, 1.2, col);
-            }
         }
 
         // -------------------------------------------------------------- run 2g: Upgrade cards

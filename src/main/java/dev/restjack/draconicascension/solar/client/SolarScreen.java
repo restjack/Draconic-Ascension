@@ -28,6 +28,9 @@ import com.brandon3055.draconicevolution.client.gui.DEToggles;
 import com.brandon3055.draconicevolution.init.DEContent;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.LocateButton;
+import dev.restjack.draconicascension.ui.SideControl;
+import dev.restjack.draconicascension.ui.SidesIso;
+import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.solar.SolarCrystalTile;
 import dev.restjack.draconicascension.solar.SolarLogic;
 import dev.restjack.draconicascension.solar.SolarMenu;
@@ -54,7 +57,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * <li>Power: sky dial (sun arc, crystal tilt, dawn-noon-dusk bar, "Sunset in 6:02" of the 10:00 day) and the factor table
  * (peak, sunlight, weather, sky, night floor, dimension, total, rest of today).</li>
  * <li>Links: one row per corner gem (bound relay, distance, share, unbind); sealed corners name the tier that opens them.</li>
- * <li>Sides: output face toggles and what sits on each face.</li>
+ * <li>Sides: the shared sides picker (#87), Out or Off per side, and the order power goes out in.</li>
  * </ul>
  * Everything comes from the tile's synced fields and the client world clock; buttons send small tile packets.
  */
@@ -64,7 +67,8 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
     static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
             GOOD = 0xFF55E055, BAD = 0xFFE05555, PURPLE = 0xFFC48CFF, SKY_DAY = 0xFF1D3557, SKY_LOW = 0xFF2A2A4A, SKY_NIGHT = 0xFF0E1222;
     private static final String[] CORNERS = {"nw", "ne", "se", "sw"};
-    private static final String[] FACES = {"d", "u", "n", "s", "w", "e"};
+    /** The sides picker's width on the Sides page (drawing 92, list 96). */
+    private static final int SIDES_W = 192;
 
     /** Page a new screen opens on (the dev screen export sets it per shot). */
     static int startPage;
@@ -132,21 +136,9 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                     .setEnabled(() -> page == 1 && idx < tile.getLinks().size());
             place(x, root, CX + CW - 14, CY + 14 + idx * 12, 10, 10);
         }
-        place(new SidesPage(root), root, CX, CY, CW, CH).setEnabled(() -> page == 2);
-        for (int i = 0; i < 6; i++) {
-            int f = i;
-            GuiButton b = TOOLKIT.createFlat3DButton(root, () -> Component.literal(FACES[f].toUpperCase())
-                            .withStyle(on(f) ? ChatFormatting.GREEN : ChatFormatting.RED))
-                    .setToggleMode(() -> on(f))
-                    .setTooltip(() -> List.of(TOOLKIT.translate("face." + FACES[f]),TOOLKIT.translate(on(f) ? "face.on" : "face.off")
-                            .withStyle(on(f) ? ChatFormatting.GREEN : ChatFormatting.RED)))
-                    .onPress(() -> {
-                        tile.sendPacketToServer(out -> out.writeByte(f), SolarCrystalTile.PKT_FACE);
-                        flash.show(TOOLKIT.translate("face." + FACES[f]).append(": ").append(TOOLKIT.translate(on(f) ? "face.off" : "face.on")));
-                    })
-                    .setEnabled(() -> page == 2);
-            place(b, root, CX + 4 + i * 20, CY + 14, 16, 16);
-        }
+        // Sides page: the shared sides picker (#87) on the left, the order power goes in on the right
+        sides().element(root, CX, CY, SIDES_W, SidesPicker.Layout.FULL).setEnabled(() -> page == 2);
+        place(new SidesPage(root), root, CX + SIDES_W + 4, CY, CW - SIDES_W - 4, CH).setEnabled(() -> page == 2);
 
         // Player inventory, status box beside it.
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
@@ -191,6 +183,49 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
 
     private boolean on(int face) {
         return (tile.faces.get() & (1 << face)) != 0;
+    }
+
+    private SidesPicker sidesPicker;
+
+    /** Output faces by world side: Out (sends power into the block there) or Off; saved as one bit each. */
+    private SidesPicker sides() {
+        if (sidesPicker != null) return sidesPicker;
+        sidesPicker = SidesPicker.world(SideControl.OUT_ONLY, new SidesPicker.Host() {
+            @Override
+            public int code(int side) {
+                return on(side) ? 1 : 0;
+            }
+
+            @Override
+            public boolean change(int side, int code, boolean back) {
+                if ((code == 1) != on(side)) tile.sendPacketToServer(out -> out.writeByte(side), SolarCrystalTile.PKT_FACE);
+                return true;
+            }
+
+            @Override
+            public void say(Component message) {
+                flash.show(message);
+            }
+
+            @Override
+            public Component info(SideControl.Mode mode) {
+                return TOOLKIT.translate("side." + SideControl.OUT_ONLY.code(mode));
+            }
+
+            @Override
+            public Component detail(int side) {
+                Level l = tile.getLevel();
+                if (l == null) return null;
+                var state = l.getBlockState(tile.getBlockPos().relative(net.minecraft.core.Direction.from3DDataValue(side)));
+                return state.isAir() ? null : state.getBlock().getName();
+            }
+
+            @Override
+            public List<Component> notes() {
+                return List.of(TOOLKIT.translate("page.sides.info"));
+            }
+        }).iso(SidesIso.MEDIUM).look(SidesPicker.Look.theme(0xFFB8902F));
+        return sidesPicker;
     }
 
     private Component corner(int i) {
@@ -451,38 +486,29 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         }
     }
 
-    /** Output face toggles (buttons drawn by the screen) and what sits on each face. */
+    /** Beside the sides picker: the order power goes out in, and the live rate to the sides. */
     private class SidesPage extends Panel {
         SidesPage(@NotNull GuiParent<?> parent) {
             super(parent);
+            setTooltip(() -> List.of(TOOLKIT.translate("sides.order"), TOOLKIT.translate("sides.order1").withStyle(ChatFormatting.GRAY),
+                    TOOLKIT.translate("sides.order2").withStyle(ChatFormatting.GRAY), TOOLKIT.translate("sides.order3").withStyle(ChatFormatting.GRAY)));
         }
 
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double x = xMin(), y = yMin(), w = xSize();
             Font font = r.font();
-            r.drawString(TOOLKIT.translate("sides.title").getString(), x + 4, y + 3, Palette.BG.text(), false);
-            double ox = x + 130;
-            box(r, ox, y, w - 130, 33);
-            r.drawString(TOOLKIT.translate("sides.order").getString(), ox + 3, y + 3, DIM, false);
-            r.drawString(TOOLKIT.translate("sides.order1").getString(), ox + 3, y + 13, AQUA, false);
-            r.drawString(TOOLKIT.translate("sides.order2").getString(), ox + 3, y + 22, TEXT, false);
-            box(r, x, y + 36, w, 54);
-            Level l = tile.getLevel();
-            net.minecraft.core.Direction[] dirs = net.minecraft.core.Direction.values();
-            int row = 0;
-            for (int i = 0; i < 6 && l != null; i++) {
-                var state = l.getBlockState(tile.getBlockPos().relative(dirs[i]));
-                if (state.isAir()) continue;
-                double ty = y + 39 + row * 9;
-                if (row >= 5) break;
-                boolean onFace = on(i);
-                r.drawString(FACES[i].toUpperCase(), x + 3, ty, onFace ? GOOD : DIM, false);
-                r.drawString(fit(font, state.getBlock().getName().getString(), (int) w - 40), x + 16, ty, onFace ? 0xFFFFFF55 : DIM, false);
-                row++;
+            box(r, x, y, w, 43);
+            r.drawString(fit(font, TOOLKIT.translate("sides.order").getString(), (int) w - 6), x + 3, y + 3, DIM, false);
+            r.drawString(fit(font, TOOLKIT.translate("sides.order1").getString(), (int) w - 6), x + 3, y + 13, AQUA, false);
+            r.drawString(fit(font, TOOLKIT.translate("sides.order2").getString(), (int) w - 6), x + 3, y + 22, TEXT, false);
+            r.drawString(fit(font, TOOLKIT.translate("sides.order3").getString(), (int) w - 6), x + 3, y + 31, TEXT, false);
+            int ly = 0;
+            for (var line : font.split(TOOLKIT.translate("sides.sent", NumberFormat.shortNum(tile.toFaces.get())), (int) w - 2)) {
+                if (ly >= 2) break;
+                r.drawString(line, x + 1, y + 48 + ly * 10, Palette.BG.text(), false);
+                ly++;
             }
-            if (row == 0) r.drawString(TOOLKIT.translate("sides.none").getString(), x + 3, y + 39, DIM, false);
-            r.drawString(TOOLKIT.translate("sides.sent", NumberFormat.shortNum(tile.toFaces.get())).getString(), x + 1, y + 93, Palette.BG.text(), false);
         }
     }
 
