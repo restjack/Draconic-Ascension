@@ -109,6 +109,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:drake_rift_magnet",
+      "required": false
+    },
+    {
       "id": "draconicascension:wyvern_rift_magnet",
       "required": false
     },

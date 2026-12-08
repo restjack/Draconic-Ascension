@@ -10,7 +10,7 @@
     }
   ],
   "type": "draconicevolution:fusion_crafting",
-  "catalyst": "draconicevolution:advanced_magnet",
+  "catalyst": "draconicascension:drake_rift_magnet",
   "ingredients": [
     {
       "consume": true,

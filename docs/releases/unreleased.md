@@ -39,6 +39,12 @@ following TEMPLATE.md, and delete this file.
   Draconic's Energy Core block, two Draconium Cores, Draconium Ingots and Redstone Blocks. As a channel's storage it
   counts as a Drake crystal (500 blocks, same dimension). The Wyvern Compact Energy Core is now a Fusion upgrade of the
   Drake one (energy and settings carry up), like every other tier ladder.
+- **Drake Rift Magnet (#121):** a new first tier: reach 4 blocks, 10,000 XP tank, made on a crafting table from
+  Draconic's Magnet, two Draconium Cores, Draconium Ingots and Hoppers. The Wyvern Rift Magnet is now a Fusion upgrade
+  of the Drake one (settings, XP and energy carry up).
+- **Rift Magnet channel power fixed (#121):** a magnet drawing from a Rift channel counted as one tier lower than it is
+  (a Wyvern magnet reached like a Drake crystal). Each magnet now draws as its own tier, so it reaches farther and its
+  fees follow its tier.
 
 ## Removed / changed
 
@@ -59,6 +65,7 @@ following TEMPLATE.md, and delete this file.
 | Rift Crystal Energy Core section on the Extras page (Reserve / Emergency limits) (#95) | A Draconic Energy Core or pylon next to a crystal is now filled and drawn freely, like any other block on an In or Out side. Old Reserve / Emergency values load without errors and are dropped; every other setting is kept. | Limit what moves with the crystal's rate limit, priority or redstone control. |
 | Celestial Manipulator comparator reading 15 while a skip runs (#122) | The comparator now has one meaning: how full the buffer is (0 when empty, 15 when full). A running skip shows on the screen, in the status box and in Jade instead. Saved redstone modes keep their meaning; a broken saved mode loads as Off. | Watch the status box or Jade; there is no redstone signal for a running skip yet. |
 | Wyvern Compact Energy Core recipe: Draconic's Energy Core block as the Fusion catalyst (#116) | Placed Wyvern, Draconic and Chaotic cores and their items keep their tier, energy and settings. | Make a Drake Compact Energy Core (crafting table, with the Energy Core block in the middle) and put it in as the Wyvern Fusion catalyst. |
+| Wyvern Rift Magnet recipe: Draconic's Advanced Magnet as the Fusion catalyst (#121) | Placed Wyvern, Draconic and Chaotic magnets and their items keep their tier, settings, XP and energy. | Make a Drake Rift Magnet (crafting table, with Draconic's Magnet in the middle) and put it in as the Wyvern Fusion catalyst. |
 | Rift Charger failover priority (charger screen and the K page) tried lower numbers first (#149) | It now tries **higher numbers first**, like the Rift Crystal. Saved numbers (0 to 9) are kept as they are, so if you set several chargers' priorities, the order they are tried in flips. Primaries still come before Backups, and pads / areas before card Backups. | Check your chargers on the K page and swap the numbers if you want the old order. |
 
 ### For server owners
@@ -83,6 +90,12 @@ following TEMPLATE.md, and delete this file.
   `draconicascension-gadgets.toml` (`capacity` 4,000,000, `ratePerTick` 64,000), added to old files on start. The
   Wyvern core's Fusion recipe takes the Drake core as its catalyst (`gadgets` switch). The CC: Tweaked peripheral's
   `getTier` can now return "drake". No saved data changes: the tier is in the block id.
+
+- **Drake Rift Magnet (#121):** a new `drake` section in `[riftMagnet]` of `draconicascension-gadgets.toml` (`range` 4,
+  `xpTank` 10,000, `energyBuffer` 250,000), added to old files on start. Its upkeep is half of `upkeepPerTick`. The
+  Wyvern magnet's Fusion recipe takes the Drake magnet as its catalyst (`gadgets` switch). No saved data changes: the
+  tier is in the block id. Magnets on a Rift channel now draw as their own tier (they drew one tier low before), so
+  their reach and fees change while `drawsCountAsChaotic` is off (the default).
 
 - **Rift Charger failover now tries higher numbers first (#149):** same direction as the Rift Crystal's priority. Saved
   priorities (0 to 9) are not changed, so players with several chargers may find them tried in the opposite order.

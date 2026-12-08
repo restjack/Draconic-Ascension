@@ -54,7 +54,7 @@ public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRen
 
     @Override
     public void submit(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-        int look = s.tier + 1;
+        int look = s.tier; // the magnet's tier is the look index (0 Drake .. 3 Chaotic, #121)
         float t = s.time;
         // tip glow over the model's tier-coloured tip
         float glow = s.on ? 0.55F + 0.3F * (float) Math.sin(t * 0.5) : (Math.sin(t * 0.1) > 0.7 ? 0.6F : 0.12F);

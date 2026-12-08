@@ -121,7 +121,7 @@ public final class RedstoneControlGameTests {
             RedstoneControl.Mode meant = v < 3 ? OLD_THREE[v] : ALWAYS_OFF;
             check(h, "Compact Core", v, viaItem(h, Gadgets.CORES.get(0).get(), CompactCoreTile.class, Gadgets.CORE_DATA.get(), red("red", v),
                     CompactCoreTile::redstone), s, meant);
-            check(h, "Rift Magnet", v, viaItem(h, Gadgets.MAGNETS.get(0).get(), MagnetTile.class, Gadgets.MAGNET_DATA.get(), red("red", v),
+            check(h, "Rift Magnet", v, viaItem(h, Gadgets.MAGNETS.get(dev.restjack.draconicascension.riftmagnet.MagnetLogic.WYVERN).get(), MagnetTile.class, Gadgets.MAGNET_DATA.get(), red("red", v),
                     MagnetTile::redstone), s, meant);
             // Brandon's Core order: always active, active high, active low, never active
             check(h, "Compact Generator", v, viaItem(h, CompactGenerators.BLOCK_LIST.get(0).get(), CompactGeneratorTile.class,

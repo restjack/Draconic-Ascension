@@ -21,7 +21,7 @@ The **Draconic Ascension** quest chapter follows this page, one column per tier.
 - **Core:** <ItemLink id="draconicevolution:draconium_core" /> (Draconium, gold and a diamond).
 - **Injectors:** Drake Fusion Crafting Injectors, about 15 s per stage.
 - **Unlocks:** the Fusion Crafting Core, Drake energy crystals, the Generator.
-- **Draconic Ascension:** Drake Rift Crystal, Field Crystal, Rift Charger and Compact Energy Core on a crafting table; Drake Ward and Solar Crystal by fusion (1M OP). Rift Meter.
+- **Draconic Ascension:** Drake Rift Crystal, Field Crystal, Rift Charger, Compact Energy Core and Rift Magnet on a crafting table; Drake Ward and Solar Crystal by fusion (1M OP). Rift Meter.
 
 ## Wyvern
 
@@ -53,7 +53,7 @@ The **Draconic Ascension** quest chapter follows this page, one column per tier.
 | Ward Crystal (reach, chunks) | 3x3, 9 | 7x7, 25 | 15x15, 100 | 25x25, 300 |
 | Solar Crystal (OP/t at noon) | 64 | 512 | 4,096 | 16,384 |
 | Rift Charger (OP/t per player) | 32k, pad | 64k, area 8 | 1M, area 16 | 16M, area 32 |
-| Rift Magnet (range) | - | 8 blocks | 16 blocks | 32 blocks |
+| Rift Magnet (range) | 4 blocks | 8 blocks | 16 blocks | 32 blocks |
 | Compact Energy Core (stores) | 4M OP | 64M OP | 1G OP | 16G OP |
 | Injector Upgrade Kit (makes) | - | Wyvern | Draconic | Chaotic |
 

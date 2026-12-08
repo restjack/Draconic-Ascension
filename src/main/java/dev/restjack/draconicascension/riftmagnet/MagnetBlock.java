@@ -20,9 +20,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 
-/** The magnet: a plinth with an antenna mast (block model; the selection box is the plinth only), one block entity type for all three tiers. */
+/** The magnet: a plinth with an antenna mast (block model; the selection box is the plinth only), one block entity type for all four tiers (Drake to Chaotic, #121). */
 public class MagnetBlock extends EntityBlockBCore {
     private static final VoxelShape SHAPE = net.minecraft.world.phys.shapes.Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(1, 5, 1, 15, 10, 15));
+    /** DA scale: 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic ({@link MagnetLogic}); comes from the block id. */
     public final int tier;
 
     public MagnetBlock(Properties properties, int tier) {
@@ -64,7 +65,7 @@ public class MagnetBlock extends EntityBlockBCore {
             if (xp > 0) parts.add(SavedSettings.part("tooltip.draconicascension.rift_magnet.saved.xp", NumberFormat.full(xp)));
             tooltip.add(SavedSettings.line(Component::translatable, parts).withStyle(ChatFormatting.AQUA));
         }
-        if (tier < 2) tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        if (MagnetLogic.canUpgrade(tier)) tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.upgrade").withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, tooltip);
     }
 }

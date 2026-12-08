@@ -71,6 +71,7 @@ import java.util.UUID;
 public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceListener, GadgetNet.Screen, com.brandon3055.draconicevolution.api.energy.ICrystalLink, dev.restjack.draconicascension.team.Owned {
     public static final int SLOTS = 18;
 
+    /** DA scale: 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic ({@link MagnetLogic}); comes from the block id (#121). */
     private final int tier;
     public final OPStorage energy;
     private final dev.restjack.draconicascension.gadget.CrystalPort port;
@@ -192,8 +193,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         long now = level.getGameTime();
         if (channel != null && owner != null && stored < max && now >= nextDraw && (stored < max / 2 || onInterval(10))) {
             long want = energy.getMaxOPStored() - energy.getOPStored();
-            long got = RiftApi.channels().draw(channel, want,
-                    new RiftApi.Access(owner, level.dimension(), worldPosition, RiftApi.Purpose.MAGNET, tier, false), false);
+            long got = RiftApi.channels().draw(channel, want, riftAccess(), false);
             if (got > 0) energy.modifyEnergyStored(got);
             else nextDraw = now + DRAW_BACKOFF;
         }
@@ -217,6 +217,15 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
                 level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
             }
         }
+    }
+
+    /**
+     * Who draws from the channel and as what: the owner, here, as a crystal of the magnet's own tier. Before #121 this
+     * passed the old code (0 = Wyvern), which the Rift reads as Drake, so every magnet drew one tier low (#145). The
+     * magnet now counts on the Rift scale, so its tier goes in as it is.
+     */
+    public RiftApi.Access riftAccess() {
+        return new RiftApi.Access(owner, level.dimension(), worldPosition, RiftApi.Purpose.MAGNET, MagnetLogic.riftTier(tier), false);
     }
 
     private void pull(ServerLevel sl) {

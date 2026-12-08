@@ -142,7 +142,7 @@ public final class SavedSettingsGameTests {
 
     /** #106 made the magnet follow the rule: an untouched magnet (no XP, no energy) gives a plain item. */
     static void magnetStacks(GameTestHelper h) {
-        Block magnet = Gadgets.MAGNETS.get(0).get();
+        Block magnet = Gadgets.MAGNETS.get(dev.restjack.draconicascension.riftmagnet.MagnetLogic.WYVERN).get();
         h.setBlock(A, magnet);
         ItemStack plain = drop(h, A);
         h.assertTrue(!plain.has(Gadgets.MAGNET_DATA.get()), "an untouched magnet's item carries settings");

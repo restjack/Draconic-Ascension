@@ -85,7 +85,7 @@ public final class XpPanelGameTests {
     }
 
     static void magnet(GameTestHelper h) {
-        h.setBlock(AT, Gadgets.MAGNETS.get(0).get());
+        h.setBlock(AT, Gadgets.MAGNETS.get(dev.restjack.draconicascension.riftmagnet.MagnetLogic.WYVERN).get());
         MagnetTile t = h.getBlockEntity(AT, MagnetTile.class);
         CompoundTag tag = new CompoundTag();
         tag.putInt("mg_xp", 50);

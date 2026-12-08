@@ -33,7 +33,7 @@ public final class FilterGameTests {
     private static final List<String> OLD = List.of("minecraft:cobblestone", "@create", "#minecraft:logs");
 
     static void magnetOldEntries(GameTestHelper h) {
-        Block magnet = Gadgets.MAGNETS.get(0).get();
+        Block magnet = Gadgets.MAGNETS.get(dev.restjack.draconicascension.riftmagnet.MagnetLogic.WYVERN).get();
         h.setBlock(A, magnet);
         MagnetTile t = h.getBlockEntity(A, MagnetTile.class);
         CompoundTag saved = new CompoundTag();

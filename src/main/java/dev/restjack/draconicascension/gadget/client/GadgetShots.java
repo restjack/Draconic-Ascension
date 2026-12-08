@@ -109,11 +109,11 @@ public final class GadgetShots {
         return c;
     }
 
-    /** Draconic tier (t=1, default config: reach 16, 4M OP buffer, 250k XP tank), running on "Main Base" with a deny filter. */
+    /** Draconic tier (t=2 since #121, default config: reach 16, 4M OP buffer, 250k XP tank), running on "Main Base" with a deny filter. */
     private static JsonObject magnetState() {
         int[] rad = {12, 6, 12};
         JsonObject o = at(MAGNET);
-        o.addProperty("t", 1);
+        o.addProperty("t", 2);
         o.addProperty("e", 2_650_000L);
         o.addProperty("m", 4_000_000L);
         o.add("rad", ints(rad));
