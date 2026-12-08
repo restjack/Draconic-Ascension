@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.compat;
 
 import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
@@ -121,9 +122,9 @@ final class DAJadeGadgets {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_magnet");
             if (t.isEmpty()) return;
             String state = t.getStringOr("state", "off");
-            tooltip.add((state.equals("running") ? Component.translatable("screen.draconicascension.rift_magnet.sum.box", t.getStringOr("size", "?"), op(t.getLongOr("vol", 0)))
-                            : Component.translatable("screen.draconicascension.rift_magnet.sum." + state))
-                    .withStyle(state.equals("running") ? ChatFormatting.GREEN : ChatFormatting.RED));
+            // the screen's status line: colour and icon (#101, #102)
+            tooltip.add(StatusBox.paint(state.equals("running") ? Component.translatable("screen.draconicascension.rift_magnet.sum.box", t.getStringOr("size", "?"), op(t.getLongOr("vol", 0)))
+                    : Component.translatable("screen.draconicascension.rift_magnet.sum." + state), MagnetLogic.statusState(state)));
             tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("jade.draconicascension.rift_magnet.store", t.getIntOr("used", 0), MagnetTile.SLOTS).withStyle(ChatFormatting.GRAY));
             tooltip.add(JadeLines.xp(t.getIntOr("xp", 0), t.getIntOr("xpmax", 0)).withStyle(ChatFormatting.GREEN));

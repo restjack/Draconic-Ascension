@@ -925,7 +925,7 @@ final class RiftScreen extends ModularGuiScreen {
                 l.add(tr(ChatFormatting.GRAY, "row.owner", m.get("o").getAsString()));
                 String st = m.has("st") ? m.get("st").getAsString() : "unloaded";
                 if (!m.get("ld").getAsBoolean()) st = "unloaded";
-                l.add(Component.translatable("hud.draconicascension.rift.status." + st).withColor(StatusBox.colour(RiftLogic.statusState(st))));
+                l.add(StatusBox.paint(Component.translatable("hud.draconicascension.rift.status." + st), RiftLogic.statusState(st))); // #102
                 if (m.has("e")) l.add(tr(ChatFormatting.GOLD, "row.cell", NumberFormat.shortNum(m.get("e").getAsLong())));
                 if (!m.get("en").getAsBoolean()) l.add(tr(ChatFormatting.RED, "row.switched_off"));
                 if (!sameDim(m)) l.add(tr(ChatFormatting.GRAY, "row.no_locate"));

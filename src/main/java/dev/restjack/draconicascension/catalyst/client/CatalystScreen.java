@@ -796,12 +796,18 @@ final class CatalystScreen extends ModularGuiScreen {
             pose.popPose();
         }
 
-        private Component alertText(CatalystLogic.Alert a) {
+        /** The alert's words, no colour: "Relay 2: Empty". */
+        private MutableComponent alertWords(CatalystLogic.Alert a) {
             Object[] args = a.args().clone();
             for (int i = 0; i < args.length; i++) if (args[i] instanceof String str && str.contains(".")) args[i] = I18n.get(str);
-            ChatFormatting f = a.severity() == CatalystLogic.BAD ? ChatFormatting.RED : a.severity() == CatalystLogic.WARN ? ChatFormatting.GOLD : ChatFormatting.GRAY;
             MutableComponent where = a.node() >= 0 ? Component.literal(name(CatalystLogic.node(s, a.node())) + ": ") : Component.empty();
-            return where.append(TOOLKIT.translate("alert." + a.key(), args)).withStyle(f);
+            return where.append(TOOLKIT.translate("alert." + a.key(), args));
+        }
+
+        /** The alert for its tooltip: problems and warnings with their state's icon and colour (#102), notes grey. */
+        private Component alertText(CatalystLogic.Alert a) {
+            StatusState st = CatalystLogic.alertState(a.severity());
+            return st == null ? alertWords(a).withStyle(ChatFormatting.GRAY) : StatusBox.paint(alertWords(a), st);
         }
 
         // -------------------------------------------------------------------------------------- list rows
@@ -961,10 +967,12 @@ final class CatalystScreen extends ModularGuiScreen {
             private void alertRow(GuiRender render, Font font, double x, double y, double w) {
                 if (key >= alerts.size()) return;
                 CatalystLogic.Alert a = alerts.get(key);
-                int col = a.severity() == CatalystLogic.BAD ? BAD : a.severity() == CatalystLogic.WARN ? LOW : GREY;
-                render.rect(x + 2, y + 2, 6, 6, col);
+                // #102: a problem or warning shows its state's icon (cross, hourglass) in its colour; a note a grey square
+                StatusState st = CatalystLogic.alertState(a.severity());
+                if (st == null) render.rect(x + 2, y + 2, 6, 6, GREY);
+                else render.drawString(StatusBox.icon(st), x + 1, y + 1, StatusBox.argb(st), false);
                 // two lines; only a very long crystal name from another mod can still need the "..." (full text in the tooltip)
-                String t = alertText(a).getString();
+                String t = alertWords(a).getString();
                 int tw = (int) (w - 14);
                 var lines = font.getSplitter().splitLines(t, tw, net.minecraft.network.chat.Style.EMPTY);
                 String first = lines.isEmpty() ? t : lines.get(0).getString();

@@ -262,6 +262,14 @@ public final class CatalystLogic {
         return warnings(s) > 0 ? StatusState.WAITING : StatusState.WORKING;
     }
 
+    /**
+     * The status state an alert's severity reads as (#102): problem = stopped, warning = waiting, info = null (no state:
+     * a grey note). The alert row and its tooltip show that state's icon and colour, so severity is not colour alone.
+     */
+    public static StatusState alertState(int severity) {
+        return severity >= BAD ? StatusState.STOPPED : severity == WARN ? StatusState.WAITING : null;
+    }
+
     // -------------------------------------------------------------------------------------- graph layout
 
     /**

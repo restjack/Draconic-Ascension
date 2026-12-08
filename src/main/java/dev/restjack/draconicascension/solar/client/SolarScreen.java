@@ -37,6 +37,7 @@ import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.solar.SolarCrystalTile;
 import dev.restjack.draconicascension.solar.SolarLogic;
 import dev.restjack.draconicascension.solar.SolarMenu;
+import dev.restjack.draconicascension.ui.StatusState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.core.BlockPos;
@@ -553,14 +554,16 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             box(r, x, y, w, h);
             Font font = r.font();
             int st = SolarLogic.clamp(tile.status.get(), 0, SolarLogic.STATUS_KEYS.length - 1);
-            int sc = 0xFF000000 | dev.restjack.draconicascension.ui.StatusBox.colour(SolarLogic.statusState(st)); // #101
+            StatusState state = SolarLogic.statusState(st);
+            int sc = dev.restjack.draconicascension.ui.StatusBox.argb(state); // #101
             Component f = flash.get();
             int line = 0;
             if (f != null) {
                 List<net.minecraft.util.FormattedCharSequence> lines = font.split(f, (int) w - 6);
                 for (; line < lines.size() && line < 2; line++) r.drawString(lines.get(line), x + 3, y + 3 + line * 9, TEXT, false);
             } else {
-                for (var l : font.split(TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]), (int) w - 6)) {
+                // #102: the state's icon starts the line, so it does not rest on the colour alone
+                for (var l : font.split(dev.restjack.draconicascension.ui.StatusBox.paint(TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]), state), (int) w - 6)) {
                     if (line >= 2) break;
                     r.drawString(l, x + 3, y + 3 + line++ * 9, sc, false);
                 }

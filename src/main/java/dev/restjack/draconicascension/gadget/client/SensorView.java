@@ -368,7 +368,8 @@ final class SensorView extends GadgetView {
 
     /** "Rain", or a locked one: "Ward entities: opens at Chaotic". */
     private Component watchRow(int w) {
-        if (SensorLogic.allowed(tier(), w)) return watchName(w);
+        // #102: the picked row has a tick as well as its green fill
+        if (SensorLogic.allowed(tier(), w)) return watch() == w ? Component.literal("\u2713 ").append(watchName(w)) : watchName(w);
         return tk.translate("watch.locked", watchName(w), tierName(SensorLogic.watchTier(w))).withStyle(ChatFormatting.DARK_GRAY);
     }
 

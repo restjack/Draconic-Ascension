@@ -88,7 +88,7 @@ class FusionStatusTest {
             if (line.contains(FusionStatus.PREFIX)) assertFalse(line.contains("withStyle(ChatFormatting."), "status with its own colour: " + line.strip());
         String gui = Files.readString(SRC.resolve("FusionConductorGui.java"));
         assertFalse(gui.contains("on ? ChatFormatting.GREEN : ChatFormatting.RED"), "toggle words use raw GREEN / RED");
-        assertTrue(gui.contains("StatusBox.colour(StatusState.on(on))"), "On / Off words use the status colours");
+        assertTrue(gui.contains("StatusBox.word(TOOLKIT.translate(on ? \"on\" : \"off\"), StatusState.on(on))"), "On / Off words use the status colours (#102: StatusBox.word)");
         assertTrue(gui.contains("tile.statusState.get()"), "screen reads the server's state");
     }
 }

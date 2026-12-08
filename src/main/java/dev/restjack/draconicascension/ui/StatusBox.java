@@ -5,6 +5,7 @@ import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import dev.restjack.draconicascension.ScreenKit;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.jetbrains.annotations.Nullable;
@@ -16,6 +17,11 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * Brandon's Core screens draw their box with their own elements and colour the state line with {@link #paint}, so every
  * screen uses the same colours. Client only.
+ * <p>
+ * Never colour alone (#102): {@link #paint} and {@link #prefixed} start the line with the state's icon
+ * ({@link StatusState#icon}: tick, hourglass, cross), so the state reads without the colour. Hand-drawn text takes
+ * {@link #prefixed} and {@link #argb}; a word that already names the state ("On", "Off") takes {@link #word}.
+ * {@code StatusColourTest} fails on a state colour used without them.
  */
 public final class StatusBox {
     /** How long a click's message stays on the top line. */
@@ -33,14 +39,42 @@ public final class StatusBox {
         flashUntil = System.currentTimeMillis() + FLASH_MS;
     }
 
-    /** The state's text colour on the current theme (0xRRGGBB). */
+    /**
+     * The state's text colour on the current theme (0xRRGGBB). Only for this package and screens not yet moved (the
+     * Core Monitor, after #123): elsewhere use {@link #paint}, {@link #word} or {@link #prefixed} with {@link #argb}.
+     */
     public static int colour(StatusState state) {
         return state.colour(BCConfig.darkMode);
     }
 
-    /** A copy of a status line in its state's colour. */
+    /** The state's colour as 0xAARRGGBB for hand-drawn text that starts with {@link #prefixed} (#102). */
+    public static int argb(StatusState state) {
+        return 0xFF000000 | colour(state);
+    }
+
+    /** The state's icon as text ("\u2714"), from the lang file (#102). */
+    public static String icon(StatusState state) {
+        return I18n.get(state.icon());
+    }
+
+    /** Hand-drawn text with the state's icon in front ("\u2714 Charging"); draw it in {@link #argb} (#102). Trim after, not before. */
+    public static String prefixed(String text, StatusState state) {
+        String icon = icon(state);
+        return text.startsWith(icon) ? text : icon + " " + text;
+    }
+
+    /** A copy of a status line in its state's colour, the state's icon in front (#102). Painting twice adds one icon. */
     public static MutableComponent paint(Component line, StatusState state) {
-        return line.copy().withColor(colour(state));
+        if (line.getString().startsWith(icon(state))) return line.copy().withColor(colour(state));
+        return Component.translatable(state.icon()).append(" ").append(line.copy()).withColor(colour(state));
+    }
+
+    /**
+     * A word that itself names the state ("On", "Off", "Online") in the state's colour, no icon: the word already says
+     * it (#102). Not for a line that only says why ("Buffer empty"): that takes {@link #paint}.
+     */
+    public static MutableComponent word(Component word, StatusState state) {
+        return word.copy().withColor(colour(state));
     }
 
     /** A {@link StatusLine}'s words in its state's colour. */
