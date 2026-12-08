@@ -119,13 +119,21 @@
     "",
     "Fusion: an Advanced Item Dislocator as the catalyst, two Wyvern Cores, a Wyvern Energy Controller, an Eye of Ender and two Hoppers. Wyvern injectors, &316M OP&r."
   ],
+  "quest.79034FF78DD2E2AA.title": "&aDrake Compact Energy Core",
+  "quest.79034FF78DD2E2AA.quest_desc": [
+    "A one-block energy store: no stabilizers, no multiblock. &a4M OP&r, &a64,000 OP/t&r in and out.",
+    "",
+    "Each face is Input, Output or Off. Switch on &3Channel storage&r and it becomes a Rift channel's store (reach like a Drake crystal: &a500&r blocks, same dimension).",
+    "",
+    "Crafted from Draconic's &6Energy Core&r block, two Draconium Cores, Draconium Ingots and Redstone Blocks.",
+    "",
+    "Guide page: &3Compact Energy Core&r."
+  ],
   "quest.15C8A20CC9CEA956.title": "&3Wyvern Compact Energy Core",
   "quest.15C8A20CC9CEA956.quest_desc": [
-    "A one-block energy store: no stabilizers, no multiblock. &364M OP&r, &3512,000 OP/t&r in and out.",
+    "Fusion upgrade with two Wyvern Cores, two Wyvern Energy Controllers and two Draconium Blocks. Wyvern injectors, &316M OP&r.",
     "",
-    "Each face is Input, Output or Off. Switch on &3Channel storage&r and it becomes a Rift channel's store.",
-    "",
-    "Fusion: a Draconic &6Energy Core&r block as the catalyst, two Wyvern Cores, two Wyvern Energy Controllers and two Draconium Blocks. Wyvern injectors, &316M OP&r."
+    "&364M OP&r stored, &3512,000 OP/t&r in and out. Energy and face settings carry over."
   ],
   "quest.30D4E69254A3FF27.title": "&3Wyvern Injector Upgrade Kit",
   "quest.30D4E69254A3FF27.quest_desc": [

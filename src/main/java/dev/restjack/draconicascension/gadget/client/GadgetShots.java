@@ -74,10 +74,10 @@ public final class GadgetShots {
         return a;
     }
 
-    /** Draconic tier (t=1, default config: 1G OP, 4M OP/t), 60% full, charging, storing on "Main Base". */
+    /** Draconic tier (t=2 since #116, default config: 1G OP, 4M OP/t), 60% full, charging, storing on "Main Base". */
     private static JsonObject coreState() {
         JsonObject o = at(CORE);
-        o.addProperty("t", 1);
+        o.addProperty("t", 2);
         o.addProperty("e", 600_000_000L);
         o.addProperty("m", 1_000_000_000L);
         o.addProperty("rate", 4_000_000L);

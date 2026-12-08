@@ -142,14 +142,14 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
     @Override public UUID riftChannel() { return storage ? channel : null; }
     @Override public UUID riftOwner() { return owner; }
     @Override public int riftKind() { return RiftLogic.KIND_STORE; }
-    @Override public int riftTier() { return tier + 1; }
+    @Override public int riftTier() { return tier; } // the core's tier is on the Rift scale already (#116)
     @Override public int riftMode() { return RiftLogic.MODE_BOTH; }
     @Override public boolean riftOnline() { return online; }
 
     @Override public long storeStored() { return energy.getOPStored(); }
     @Override public long storeRoom() { return Math.max(0, energy.getMaxOPStored() - energy.getOPStored()); }
 
-    /** Core tier 0-2 (Wyvern, Draconic, Chaotic) is Rift tier 1-3, so a Wyvern core reaches 2,000 blocks and stays in its dimension. */
+    /** The core counts as a Rift crystal of its tier: a Drake core reaches 500 blocks and a Wyvern core 2,000, both in their dimension. */
     @Override
     public RiftLogic.End storeEnd() {
         return new RiftLogic.End(level.dimension().identifier().toString(), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), riftTier(), false);

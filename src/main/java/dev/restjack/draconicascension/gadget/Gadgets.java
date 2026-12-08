@@ -38,7 +38,7 @@ import java.util.function.Supplier;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * DA 1.4.0 gadgets: Compact Energy Core (#65) and Rift Magnet (#54), three tiers each (Wyvern, Draconic, Chaotic).
+ * DA 1.4.0 gadgets: Compact Energy Core (#65; Drake to Chaotic since #116) and Rift Magnet (#54; Wyvern, Draconic, Chaotic).
  * Registration, data components, capabilities and the shared screen packets. Only called with Draconic Evolution loaded.
  */
 public final class Gadgets {
@@ -61,14 +61,19 @@ public final class Gadgets {
     public static final List<DeferredHolder<Item, GadgetItem>> ITEM_LIST = new ArrayList<>();
 
     static {
-        for (int tier = 0; tier < 3; tier++) {
+        // Compact Energy Cores on the DA tier scale, 0 Drake to 3 Chaotic (#116); CORES.get(tier). The tier lives in the
+        // block id only, so the old Wyvern / Draconic / Chaotic ids keep their tier.
+        for (int tier = 0; tier < GadgetConfig.CORE_TIERS.length; tier++) {
             int t = tier;
-            String core = GadgetConfig.TIERS[t] + "_compact_energy_core";
+            String core = GadgetConfig.CORE_TIERS[t] + "_compact_energy_core";
             var cb = BLOCKS.register(core, id -> new CompactCoreBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                    .mapColor(MapColor.COLOR_ORANGE).sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.WYVERN + t), BreakTimes.Table.MACHINE.resistance(BreakTimes.WYVERN + t)).requiresCorrectToolForDrops()
-                    .lightLevel(s -> 5 + 3 * t), t));
+                    .mapColor(MapColor.COLOR_ORANGE).sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(t), BreakTimes.Table.MACHINE.resistance(t)).requiresCorrectToolForDrops()
+                    .lightLevel(s -> 2 + 3 * t), t));
             CORES.add(cb);
             ITEM_LIST.add(ITEMS.register(core, id -> new GadgetItem(cb.get(), props(id), CORE_DATA)));
+        }
+        for (int tier = 0; tier < 3; tier++) {
+            int t = tier;
             String magnet = GadgetConfig.TIERS[t] + "_rift_magnet";
             var mb = BLOCKS.register(magnet, id -> new MagnetBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
                     .mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.WYVERN + t), BreakTimes.Table.MACHINE.resistance(BreakTimes.WYVERN + t)).requiresCorrectToolForDrops()

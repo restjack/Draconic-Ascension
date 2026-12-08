@@ -553,14 +553,52 @@
     },
     {
       "icon": {
+        "id": "draconicascension:drake_compact_energy_core",
+        "count": 1
+      },
+      "x": 0.0,
+      "y": 8.0,
+      "dependencies": [
+        "37727E493B759EC9",
+        "18B8D8D8A98CAE6D"
+      ],
+      "size": 1.0,
+      "id": "79034FF78DD2E2AA",
+      "tasks": [
+        {
+          "id": "413CE5B4F2E6C8BC",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:drake_compact_energy_core",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1D0C7A30DA97BFD5",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "791CC31915A81F14",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
         "id": "draconicascension:wyvern_compact_energy_core",
         "count": 1
       },
       "x": 5.75,
       "y": 5.0,
       "dependencies": [
-        "494EBDC380E5A70C",
-        "18B8D8D8A98CAE6D"
+        "79034FF78DD2E2AA",
+        "494EBDC380E5A70C"
       ],
       "size": 1.0,
       "id": "15C8A20CC9CEA956",

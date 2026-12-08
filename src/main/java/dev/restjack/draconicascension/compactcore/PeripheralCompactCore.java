@@ -43,7 +43,7 @@ public class PeripheralCompactCore implements IPeripheral {
     public final long getMaxRate() { return CompactCoreTile.rate(tile.tier()); }
 
     @LuaFunction(mainThread = true)
-    public final String getTier() { return dev.restjack.draconicascension.gadget.GadgetConfig.TIERS[tile.tier()]; }
+    public final String getTier() { return dev.restjack.draconicascension.gadget.GadgetConfig.CORE_TIERS[tile.tier()]; }
 
     /** {down = "input", up = "output", north = "off", ...} */
     @LuaFunction(mainThread = true)

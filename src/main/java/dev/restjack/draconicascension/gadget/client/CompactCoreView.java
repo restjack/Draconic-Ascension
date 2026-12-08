@@ -189,7 +189,7 @@ final class CompactCoreView extends GadgetView {
                 Component.translatable("tooltip.draconicascension.compact_core.what").withStyle(ChatFormatting.GRAY),
                 tk.translate("info.faces").withStyle(ChatFormatting.GRAY),
                 tk.translate("info.break").withStyle(ChatFormatting.GRAY)));
-        if (i("t") < 2) tip.add(Component.translatable("tooltip.draconicascension.compact_core.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        if (CompactCoreLogic.canUpgrade(i("t"))) tip.add(Component.translatable("tooltip.draconicascension.compact_core.upgrade").withStyle(ChatFormatting.DARK_GRAY));
         return tip;
     }
 

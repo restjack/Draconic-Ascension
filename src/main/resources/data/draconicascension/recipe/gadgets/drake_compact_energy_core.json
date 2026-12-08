@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "gadgets"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IRI",
+    "CEC",
+    "IRI"
+  ],
+  "key": {
+    "I": "#c:ingots/draconium",
+    "R": "minecraft:redstone_block",
+    "C": "draconicevolution:draconium_core",
+    "E": "draconicevolution:energy_core"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_compact_energy_core"
+  }
+}

@@ -10,7 +10,7 @@
     }
   ],
   "type": "draconicevolution:fusion_crafting",
-  "catalyst": "draconicevolution:energy_core",
+  "catalyst": "draconicascension:drake_compact_energy_core",
   "ingredients": [
     {
       "consume": true,

@@ -2,11 +2,12 @@
 
 ### Compact Energy Core
 
-A one-block energy store for the mid game: no stabilizers, no multiblock. Three tiers, each holding less than the Draconic
-Energy Core one step up.
+A one-block energy store for the mid game: no stabilizers, no multiblock. Four tiers (Drake since #116), each holding less
+than the Draconic Energy Core one step up.
 
 | Tier | Stores | In / out per tick |
 |---|---|---|
+| Drake | 4M OP | 64k OP/t |
 | Wyvern | 64M OP | 512k OP/t |
 | Draconic | 1G OP | 4M OP/t |
 | Chaotic | 16G OP | 32M OP/t |
@@ -16,8 +17,9 @@ Energy Core one step up.
   redstone mode for the outputs (Ignore / with signal / without signal).
 - Works with OP and FE cables, Draconic crystals and anything that reads energy. Comparator output follows how full it is.
 - Breaking it keeps the energy and the face settings on the item. Fusion-upgrading (lower tier as the catalyst) keeps both.
-- Recipes (Fusion): Wyvern from a Draconic Energy Core block with Wyvern cores, Wyvern energy cores and Draconium blocks;
-  Draconic and Chaotic upgrade the tier below with Awakened / Chaotic parts.
+- Recipes: Drake on a crafting table (a Draconic Energy Core block between two Draconium Cores, Draconium ingots and
+  Redstone blocks around them, the Drake Compact Generator's pattern). Fusion: Wyvern upgrades the Drake core with Wyvern
+  cores, Wyvern energy cores and Draconium blocks; Draconic and Chaotic upgrade the tier below with Awakened / Chaotic parts.
 
 ### Rift Magnet
 
@@ -74,7 +76,7 @@ With CC: Tweaked installed:
   `addFilter`/`removeFilter`, and Rift channels as the magnet's owner sees them: `getChannel`, `listChannels`,
   `getChannelInfo(id)`, `setChannel(id or nil)`.
 - `compact_energy_core`: `getEnergy`, `getEnergyCapacity`, `getInputRate`, `getOutputRate`, `getMaxRate`, `getTier`,
-  `getSides`, `setSide(face, "input"|"output"|"off")`.
+  `getSides`, `setSide(face, "input"|"output"|"off")`. `getTier` returns "drake", "wyvern", "draconic" or "chaotic".
 
 ### Config
 

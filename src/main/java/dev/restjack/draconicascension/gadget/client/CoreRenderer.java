@@ -18,6 +18,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.RenderLod;
+import dev.restjack.draconicascension.compactcore.CompactCoreLogic;
 import dev.restjack.draconicascension.compactcore.CompactCoreTile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -37,7 +38,7 @@ import org.joml.Matrix4f;
 /**
  * Compact Energy Core "mini core" (owner 2026-11-28, on top of mockup C2): above the slab (baked model) a small Draconic
  * Energy Core, drawn with Draconic's own core model and swirl shader, sized by the fill (dim and small when empty),
- * circled by one ring (Wyvern), two (Draconic) or three (Chaotic) like stabilizer rings. Chaotic uses Draconic's tier 8
+ * circled by no ring (Drake, #116), one (Wyvern), two (Draconic) or three (Chaotic) like stabilizer rings. Chaotic uses Draconic's tier 8
  * colours (orange), the others the default cyan / purple. The fill comes from the synced tile energy.
  * <p>
  * The two emissions (inner sphere, then the swirl shell around it) are intended: that is Draconic's core look. Since job
@@ -98,7 +99,7 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
     private void extractCore(State s, boolean shell) {
         float rotation = s.time / 2F;
         double y = ORB_Y + Math.sin(s.time * 0.075) * 0.02;
-        boolean chaotic = s.tier >= 2;
+        boolean chaotic = s.tier >= CompactCoreLogic.CHAOTIC;
         // inner sphere: dim when empty, Draconic's pulsing brightness when it holds power
         int pulse = (int) Math.abs(Math.sin(s.time / 100F) * 100F);
         float lit = 0.25F + 0.75F * s.fill;
@@ -158,13 +159,13 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
             pose.popPose();
         }
         CachedGeo.submit(pose, collector, s.shell, s.shellMat);
-        int look = s.tier + 1, lite = LookGeo.LITE[look];
+        int look = s.tier, lite = LookGeo.LITE[look]; // the core's tier is the look index (0 Drake .. 3 Chaotic)
         float r = s.radius, t = s.time;
         pose.pushPose();
         pose.translate(0.5F, ORB_Y + (float) Math.sin(t * 0.075) * 0.02F, 0.5F);
         // stabilizer-style rings: flat, then leaning either way, alternate spin; silver / tier light
         float[] leanX = {0, 0.35F, -0.2F}, leanZ = {0, 0.1F, 0.35F};
-        for (int k = 0; k <= s.tier; k++) {
+        for (int k = 0; k < CompactCoreLogic.rings(s.tier); k++) {
             float rr = r + 0.08F + k * 0.05F, spin = t * (0.05F + k * 0.025F) * (k % 2 == 0 ? 1 : -1);
             int col = k % 2 == 0 ? LookGeo.SILVER : lite;
             pose.pushPose();
