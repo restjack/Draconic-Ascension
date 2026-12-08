@@ -198,7 +198,7 @@ final class WardScreen extends ModularGuiScreen {
         View(BlockPos pos) {
             this.pos = pos;
             var level = Minecraft.getInstance().level;
-            s = placeholder(level != null && level.getBlockEntity(pos) instanceof WardCrystalTile t ? t.getTier() : 0);
+            s = placeholder(level != null && level.getBlockEntity(pos) instanceof WardCrystalTile t ? t.getTier() : 0, pos);
         }
 
         Component title() {
@@ -206,7 +206,8 @@ final class WardScreen extends ModularGuiScreen {
             return level == null ? Component.translatable("screen.draconicascension.ward_crystal") : level.getBlockState(pos).getBlock().getName();
         }
 
-        private static JsonObject placeholder(int tier) {
+        /** The state shown until the server's first reply; it needs every key a hover or paint reads (cx / cz: hovering the map before the reply crashed). */
+        private static JsonObject placeholder(int tier, BlockPos pos) {
             JsonObject o = new JsonObject();
             o.addProperty("t", tier);
             for (String k : new String[]{"e", "m", "draw", "total", "srv", "links", "in"}) o.addProperty(k, 0L);
@@ -218,8 +219,10 @@ final class WardScreen extends ModularGuiScreen {
             o.addProperty("lock", false);
             o.addProperty("edit", false);
             o.addProperty("owner", "");
-            o.addProperty("bx", 8);
-            o.addProperty("bz", 8);
+            o.addProperty("cx", pos.getX() >> 4);
+            o.addProperty("cz", pos.getZ() >> 4);
+            o.addProperty("bx", pos.getX() & 15);
+            o.addProperty("bz", pos.getZ() & 15);
             for (String k : new String[]{"w", "ld", "mobs", "cr", "mr", "spark"}) o.add(k, new JsonArray());
             JsonObject lf = new JsonObject();
             for (String k : new String[]{"oxyok", "foodok"}) lf.addProperty(k, true);
