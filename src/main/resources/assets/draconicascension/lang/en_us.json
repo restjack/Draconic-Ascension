@@ -4384,6 +4384,8 @@
   "tooltip.draconicascension.deco.shape_hint": "Sneak + use to pick one of 36 shapes.",
   "screen.draconicascension.light_shape": "Crystal Light Shape",
   "screen.draconicascension.light_shape.hint": "Click a shape. Sneak + use a placed light with an empty hand to change it.",
+  "screen.draconicascension.light_shape.current": "Current shape: %s",
+  "screen.draconicascension.light_shape.click_shape": "Left-click a shape to pick it",
   "shape.draconicascension.light.socket_spire": "Socket Spire",
   "shape.draconicascension.light.caged_crystal": "Caged Crystal",
   "shape.draconicascension.light.flush_lens": "Flush Lens",

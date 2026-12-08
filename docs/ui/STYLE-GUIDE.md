@@ -9,7 +9,8 @@ PR and say so in the PR.
   They apply to everything below.
 - **Earlier rule, still in force**: [STYLE-CHECK.md](STYLE-CHECK.md) (fits 320x240, tooltip on every control, status
   message on every click, toggles green / grey + red corner, no cut-off or shrunk text). Shared code today:
-  `ScreenKit` (theme / info / loading messages) and `GadgetView` (toggle, cycle button, status box, colours).
+  `ScreenKit` (theme / info / loading messages) and `GadgetView` (toggle, cycle button, status box, colours); shared parts go in the `dev.restjack.draconicascension.ui` package, one class per part (#144, table in
+  [UI-REVIEW-2026-12.md](UI-REVIEW-2026-12.md#shared-parts-to-build-first)).
 - **Open** items are marked *Open* and name the issue that decides them. Do not decide them in a code PR.
 
 Issue numbers point to the decision. "Proposed" means this guide picked a value nobody has ruled on yet; the shared-part
