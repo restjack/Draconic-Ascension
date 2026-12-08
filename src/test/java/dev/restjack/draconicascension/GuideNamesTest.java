@@ -62,7 +62,8 @@ class GuideNamesTest {
             "machines/decorative_blocks.md",    // the building set and lights
             "machines/crystal_weave.md",        // Weave Relay and Weave I/O
             "endgame/chaos_crop.md",            // Chaos Crux and Chaos Planter Feeder
-            "endgame/guardian_respawn.md");     // Chaos Summoning Crystal
+            "endgame/guardian_respawn.md",      // Chaos Summoning Crystal
+            "endgame/reactor_monitor.md");      // the Monitor set to a reactor (#15)
 
     private record Page(String path, String title, String body, List<String> listed) {}
 

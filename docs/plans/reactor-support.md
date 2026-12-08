@@ -106,6 +106,16 @@ Monitor synced fields -> wall screen, screen, Jade, peripheral, redstone. Safety
 | Safety action | DE's own Shutdown, once per alarm, off by default | None (redstone only); also cut energy out (DA has no safe hook for that) |
 | Net OP/t | Generation minus field input | Generation only |
 
+## Done so far
+
+- Slice 1: `ReactorSource`, `ReactorReading`, `ReactorWatch` (`ReactorWatchTest`), watch 3 and the reactor words.
+- Slice 2 and 4: `DeReactorSource` (Draconic's core, GameTest mocks), binder link (`CompactCoreBinding`), the Monitor's
+  reactor reading, alarms, alerts, redstone, comparator, Jade, `getReactor()`, and "Shut down on alarm"
+  (`ReactorMonitorGameTests`: mock reading, safety on / off, a real reactor core read without change).
+- Slice 3: Control card, reactor alarms and the safety switch on the Alerts page, comparator line; wall screen title,
+  temperature beside the state, no ETA. Needs the owner's look in game.
+- Slice 5: guide page `endgame/reactor_monitor.md`, Monitor page, Endgame table, wiki source, release notes.
+
 ## Open for later
 
 - Map display (#10 slice 3).

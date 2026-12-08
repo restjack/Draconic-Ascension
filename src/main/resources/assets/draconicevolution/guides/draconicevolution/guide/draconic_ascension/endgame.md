@@ -16,13 +16,14 @@ What Draconic Ascension adds to Draconic's **Endgame** section, and what it chan
 |---|---|---|---|
 | [Respawn the Chaos Guardian](../endgame/guardian_respawn.md) | - | Four Chaos Summoning Crystals regrow a beaten island's Chaos Crystal | `guardianRespawn` (on) |
 | [Chaos Crop](../endgame/chaos_crop.md) | - | Grow Chaos Shards with Mystical Agriculture: Chaos Seeds, Chaos Crux, Chaos Planter Feeder | `chaosCrop` (on) |
+| [Watching the Reactor](../endgame/reactor_monitor.md) | - | A Monitor shows a reactor's field, temperature and state, rings alarms and gives redstone | `machines` (on) |
 
 ## Changes to Draconic
 
 - A beaten Chaos Island can be fought again. Draconic's fight resets and gives the same reward, with a 24 hour cooldown per island.
 - With the Chaos Crop on, other mods' recipes that take Chaos Seeds or make Chaos Essence are removed.
 - Our pack sets Draconic's `chaosIslandSeparation` to 2000. This only happens with `packInstaller = true` in `config/draconicascension-startup.toml` (off unless the pack ships it).
-- The Draconic Reactor and the Chaos Guardian fight itself are unchanged.
+- The Draconic Reactor and the Chaos Guardian fight itself are unchanged. The Monitor only reads the reactor; with **Shut down on alarm** on (off to start) it presses the reactor's own Shutdown.
 
 ## Off by default
 
