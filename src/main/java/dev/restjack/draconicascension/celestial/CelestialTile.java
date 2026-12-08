@@ -15,6 +15,7 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedString;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedTextComponent;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedUUID;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -126,7 +127,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
     }
 
     public int rsModeIndex() {
-        return clamp(rsMode.get(), RS_OFF, RS_NIGHT);
+        return RS.load(rsMode.get());
     }
 
     public int rsActionIndex() {
@@ -466,7 +467,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
     }
 
     public int comparator() {
-        return CelestialLogic.comparator(active.get(), opStorage.getOPStored(), opStorage.getMaxOPStored());
+        return CelestialLogic.comparator(opStorage.getOPStored(), opStorage.getMaxOPStored());
     }
 
     // ------------------------------------------------------------------ owner and permission
@@ -538,10 +539,10 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
                     setStatus(Component.translatable("msg.draconicascension.celestial.days", pickedDays(), NumberFormat.shortNum(costOf(SKIP_DAYS))));
                 }
                 case SET_RS_MODE -> {
-                    rsMode.set((byte) clamp(v, RS_OFF, RS_NIGHT));
+                    rsMode.set((byte) RS.load(v));
                     rsLast.set((byte) level.getBestNeighborSignal(worldPosition));
-                    setStatus(Component.translatable("msg.draconicascension.celestial.rs_mode",
-                            Component.translatable("screen.draconicascension.celestial.rs." + RS_KEYS[rsModeIndex()])));
+                    setStatus(Component.translatable(RedstoneControl.LINE,
+                            Component.translatable(RS.choice(rsModeIndex()).key()).withStyle(ChatFormatting.GOLD)));
                 }
                 case SET_RS_ACTION -> {
                     rsAction.set((byte) clamp(v, 0, ACTIONS - 1));
@@ -654,7 +655,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         opStorage.setCapacity(Math.max(tuning().buffer()[tier], e));
         opStorage.modifyEnergyStored(e - opStorage.getOPStored());
         days.set((byte) days(tuning(), tier, t.getByteOr("days", (byte) 1)));
-        rsMode.set((byte) clamp(t.getByteOr("rs", (byte) RS_OFF), RS_OFF, RS_NIGHT));
+        rsMode.set((byte) RS.load(t.getByteOr("rs", (byte) RS_OFF)));
         rsAction.set((byte) clamp(t.getByteOr("rsa", (byte) CLEAR), 0, ACTIONS - 1));
         lock.set((byte) (hasLock(tier) ? clamp(t.getByteOr("lock", (byte) LOCK_OFF), LOCK_OFF, LOCK_STORM) : LOCK_OFF));
         speed.set((byte) (hasSpeed(tier) ? rateIndex(t.getByteOr("speed", (byte) NORMAL_RATE)) : NORMAL_RATE));

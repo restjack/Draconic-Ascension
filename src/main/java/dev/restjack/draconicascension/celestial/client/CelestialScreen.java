@@ -26,6 +26,7 @@ import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberInput;
+import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.celestial.CelestialMenu;
 import dev.restjack.draconicascension.celestial.CelestialTile;
 import net.minecraft.ChatFormatting;
@@ -47,12 +48,16 @@ import static dev.restjack.draconicascension.celestial.CelestialLogic.*;
 /**
  * Celestial Manipulator screen (Wyvern / Draconic / Chaotic), 300 x 206 (style rule: fits 320 x 240, a tooltip on
  * every control, a status message on every click, picked = green, others grey with a red corner, no cut text).
- * Rows: weather + skips; days, redstone, toggles; weather lock (Draconic+); time speed (Chaotic). Energy bar on the left,
- * a stats box on the right, the status box at the bottom. Action icons are Draconic Evolution's own (its GUI atlas).
+ * Rows: weather + skips (in Strength mode the signal for each under it, #122); days, redstone, toggles; weather lock
+ * (Draconic+); time speed (Chaotic). Energy bar on the left, a stats box on the right, the status box at the bottom.
+ * Action icons are Draconic Evolution's own (its GUI atlas). The Team lock and Chat toggles stay in the Options group
+ * until the side buttons (#86) take them: Team lock to Permissions, Chat to Settings.
  */
 public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.celestial");
     private static final int W = 300, H = 206;
+    /** Top of row 2 (days, redstone, options) and row 3 (weather lock, stats box); row 1's Strength table sits above. */
+    private static final int ROW2 = 61, ROW3 = 93;
     private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
             GREEN = 0xFF55E055, RED = 0xFFE05555;
 
@@ -137,26 +142,32 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                 });
         place(stop, root, 232, 28, 40, 18);
 
-        // Row 2: days, redstone, toggles.
-        label(root, "row.days", 24, 52, 62);
-        // days: the shared number steps (#88), 1 to the tier's max
-        GuiButton less = smallButton(root, "-", () -> daysTip("days.less", -1, t), () -> stepDays(-1, t));
-        place(less, root, 24, 62, 14, 16);
-        TextBox daysBox = new TextBox(root, () -> tr("days.value", tile.pickedDays()).getString(), TEXT);
-        daysBox.setTooltip(() -> List.of(tr("days"), tr("days.info", tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY)));
-        GuiButton more = smallButton(root, "+", () -> daysTip("days.more", 1, t), () -> stepDays(1, t));
-        place(more, root, 72, 62, 14, 16);
-        place(daysBox, root, 39, 62, 32, 16);
+        // Strength mode: the signal -> action table under the buttons (#122): 1-10 under each action, 11-15 under Stop.
+        for (int a = CLEAR; a <= SKIP_DAYS; a++) strengthMark(root, a, (a < SUNRISE ? 24 + a * 20 : 90 + (a - SUNRISE) * 20) - 1, 20);
+        strengthMark(root, -2, 232, 40);
 
-        label(root, "row.redstone", 92, 52, 120);
-        GuiButton rsMode = TOOLKIT.createFlat3DButton(root, () -> tr("rs." + RS_KEYS[tile.rsModeIndex()]))
-                .setTooltip(() -> withNext(List.of(tr("rs"), tr("rs." + RS_KEYS[tile.rsModeIndex()]).withStyle(ChatFormatting.GOLD),
-                        tr("rs." + RS_KEYS[tile.rsModeIndex()] + ".info").withStyle(ChatFormatting.GRAY))))
-                .onPress(() -> {
-                    int next = (tile.rsModeIndex() + 1) % RS_KEYS.length;
-                    setting(CelestialTile.SET_RS_MODE, next, tr("rs").append(": ").append(tr("rs." + RS_KEYS[next]).withStyle(ChatFormatting.GOLD)));
-                });
-        place(rsMode, root, 92, 62, 58, 16);
+        // Row 2: days, redstone, toggles.
+        label(root, "row.days", 24, ROW2, 62);
+        // days: the shared number steps and typed box (#88), 1 to the tier's max
+        GuiButton less = smallButton(root, "-", () -> daysTip("days.less", -1, t), () -> stepDays(-1, t));
+        place(less, root, 24, ROW2 + 10, 14, 16);
+        var daysBox = NumberBox.create(TOOLKIT, root, () -> daysSpec(t), () -> tile.pickedDays(), Long::toString, typed -> typedDays(typed));
+        place(daysBox.container(), root, 39, ROW2 + 10, 32, 16);
+        daysBox.container().setTooltip(() -> {
+            List<Component> tip = new ArrayList<>(List.of(tr("days"), tr("days.info", tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY)));
+            tip.addAll(ScreenKit.hints(NumberInput.typeHints()));
+            return tip;
+        });
+        GuiButton more = smallButton(root, "+", () -> daysTip("days.more", 1, t), () -> stepDays(1, t));
+        place(more, root, 72, ROW2 + 10, 14, 16);
+
+        label(root, "row.redstone", 92, ROW2, 120);
+        // the shared redstone control with this block's own modes (#98, #122): click = next, right-click = back
+        GuiButton rsMode = RedstoneButton.createWorded(TOOLKIT, root, () -> RS.choice(tile.rsModeIndex()),
+                () -> rsStep(1), () -> rsStep(-1),
+                () -> tile.rsModeIndex() == RS_PULSE ? RedstoneButton.tooltip(RS.choice(RS_PULSE), tr("rs.pulse.info"))
+                        : RedstoneButton.tooltip(RS.choice(tile.rsModeIndex())));
+        place(rsMode, root, 92, ROW2 + 10, 58, 16);
         GuiButton rsAct = TOOLKIT.createIconButton(root, 16, () -> DEGuiTextures.get("celestial_manipulator/" + KEYS[tile.rsActionIndex()]));
         rsAct.setTooltip(() -> withNext(tile.rsModeIndex() == RS_PULSE
                         ? List.of(tr("rs.action"), CelestialTile.label(tile.rsActionIndex()).copy().withStyle(ChatFormatting.GOLD))
@@ -166,21 +177,21 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                     int next = (tile.rsActionIndex() + 1) % ACTIONS;
                     setting(CelestialTile.SET_RS_ACTION, next, tr("rs.action").append(": ").append(CelestialTile.label(next).copy().withStyle(ChatFormatting.GOLD)));
                 });
-        place(rsAct, root, 152, 62, 16, 16);
+        place(rsAct, root, 152, ROW2 + 10, 16, 16);
         new GuiRectangle(rsAct).fill(0x90202020).setEnabled(() -> tile.rsModeIndex() != RS_PULSE)
                 .constrain(LEFT, relative(rsAct.get(LEFT), 1)).constrain(TOP, relative(rsAct.get(TOP), 1))
                 .constrain(RIGHT, relative(rsAct.get(RIGHT), -1)).constrain(BOTTOM, relative(rsAct.get(BOTTOM), -1));
 
-        label(root, "row.options", 176, 52, 60);
+        label(root, "row.options", 176, ROW2, 60);
         GuiButton lockT = toggle(root, "owner_only", tile.ownerOnly::get, () -> setting(CelestialTile.SET_OWNER_ONLY, tile.ownerOnly.get() ? 0 : 1,
                 onOff("owner_only", !tile.ownerOnly.get())));
-        place(lockT, root, 176, 62, 28, 16);
+        place(lockT, root, 176, ROW2 + 10, 28, 16);
         GuiButton noticeT = toggle(root, "notice", tile.notice::get, () -> setting(CelestialTile.SET_NOTICE, tile.notice.get() ? 0 : 1,
                 onOff("notice", !tile.notice.get())));
-        place(noticeT, root, 206, 62, 28, 16);
+        place(noticeT, root, 206, ROW2 + 10, 28, 16);
 
         // Row 3: weather lock (Draconic+).
-        label(root, hasLock(t) ? "row.lock" : "row.lock.locked", 24, 84, 180);
+        label(root, hasLock(t) ? "row.lock" : "row.lock.locked", 24, ROW3, 164);
         if (hasLock(t)) {
             for (int i = 0; i < LOCK_KEYS.length; i++) {
                 int l = i;
@@ -188,13 +199,14 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                         () -> List.of(tr("lock"), tr("lock." + LOCK_KEYS[l]).withStyle(ChatFormatting.GOLD),
                                 tr(l == LOCK_OFF ? "lock.off.info" : "lock.on.info", NumberFormat.shortNum(tile.tuning().lockPerTick()[t])).withStyle(ChatFormatting.GRAY)),
                         () -> setting(CelestialTile.SET_LOCK, l, tr("lock").append(": ").append(tr("lock." + LOCK_KEYS[l]).withStyle(ChatFormatting.GOLD))));
-                place(b, root, 24 + i * 44, 94, 42, 14);
+                place(b, root, 24 + i * 41, ROW3 + 10, 40, 14);
             }
         }
 
         // Row 4: time speed (Chaotic).
         // with the lock row locked too (Wyvern) its one line leaves room: no empty gap between the two notes
-        label(root, hasSpeed(t) ? "row.speed" : "row.speed.locked", 24, hasLock(t) ? 114 : 98, 180);
+        int row4 = hasLock(t) ? ROW3 + 30 : ROW3 + 14;
+        label(root, hasSpeed(t) ? "row.speed" : "row.speed.locked", 24, row4, 164);
         if (hasSpeed(t)) {
             for (int i = 0; i < RATES.length; i++) {
                 int s = i;
@@ -204,17 +216,17 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                                         NumberFormat.shortNum(speedCost(tile.tuning(), s))).withStyle(ChatFormatting.GRAY),
                                 tr("speed.crops").withStyle(ChatFormatting.DARK_GRAY)),
                         () -> setting(CelestialTile.SET_SPEED, s, tr("speed").append(": ").append(Component.literal(RATE_LABELS[s] + "x").withStyle(ChatFormatting.GOLD))));
-                place(b, root, 24 + i * 26, 124, 24, 14);
+                place(b, root, 24 + i * 23, row4 + 10, 22, 14);
             }
         }
 
         // Stats box (right) and status box (bottom).
         StatsBox stats = new StatsBox(root);
-        stats.setTooltip(() -> List.of(tr("stats"), tr("stats.info").withStyle(ChatFormatting.GRAY)));
-        place(stats, root, 210, 84, 85, 66);
+        stats.setTooltip(() -> List.of(tr("stats"), tr("stats.info").withStyle(ChatFormatting.GRAY), tr("stats.comparator").withStyle(ChatFormatting.GRAY)));
+        place(stats, root, 191, ROW3, 104, 66);
         StatusBox status = new StatusBox(root);
         status.setTooltip(() -> List.of(tr("status"), tr("status.info").withStyle(ChatFormatting.GRAY)));
-        place(status, root, 5, 156, 290, 45);
+        place(status, root, 5, 163, 290, 38);
     }
 
     // ------------------------------------------------------------------ controls
@@ -232,6 +244,34 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         List<Component> tip = new ArrayList<>(List.of(tr(name), tr("days.info", tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY)));
         tip.addAll(ScreenKit.hints(daysSpec(t).hints(dir)));
         return tip;
+    }
+
+    /** A typed day count (#88): unreadable text changes nothing, out of range snaps to the limit. */
+    private void typedDays(NumberInput.Typed typed) {
+        Component m = NumberBox.message(typed, Long::toString);
+        if (!typed.ok()) {
+            show(m);
+            return;
+        }
+        setting(CelestialTile.SET_DAYS, (int) typed.value(), m != null ? m : tr("days.now", typed.value()));
+    }
+
+    private void rsStep(int dir) {
+        int next = RS.step(tile.rsModeIndex(), dir);
+        setting(CelestialTile.SET_RS_MODE, next, RedstoneButton.said(RS.choice(next)));
+    }
+
+    /**
+     * One cell of the Strength table (#122): the signal under an action button ("1" ... "10"), or "11-15" under Stop
+     * ({@code action} -2). Shown only in Strength mode.
+     */
+    private void strengthMark(GuiElement<?> root, int action, int x, int w) {
+        String text = action < 0 ? STOP_STRENGTH + "-15" : Integer.toString(strengthFor(action));
+        TextBox mark = new TextBox(root, () -> text, GOLD, true);
+        mark.setEnabled(() -> tile.rsModeIndex() == RS_STRENGTH);
+        mark.setTooltip(() -> List.of(tr("strength.cell", text), (action < 0 ? tr("stop") : CelestialTile.label(action).copy()).withStyle(ChatFormatting.GOLD),
+                tr("strength.cell.info").withStyle(ChatFormatting.GRAY)));
+        place(mark, root, x, 48, w, 9);
     }
 
     private void stepDays(int dir, int t) {
@@ -324,6 +364,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         List<Component> list = new ArrayList<>();
         list.add(CelestialTile.label(action));
         if (action == SKIP_DAYS) list.add(tr("skip_days", tile.pickedDays()).withStyle(ChatFormatting.GRAY));
+        if (tile.rsModeIndex() == RS_STRENGTH) list.add(tr("strength.cell", strengthFor(action)).withStyle(ChatFormatting.GRAY));
         list.add(tr("cost", NumberFormat.shortNum(tile.costOf(action))).withStyle(ChatFormatting.GOLD));
         if (!isWeather(action)) list.add(tr("takes", NumberFormat.duration(skipSeconds(tile.tuning(), tile.tier(), tile.skipLength(action)))).withStyle(ChatFormatting.GRAY));
         Component no = why(action);
@@ -347,11 +388,17 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     private class TextBox extends Panel {
         private final Supplier<String> text;
         private final int colour;
+        private final boolean centred;
 
         TextBox(@NotNull GuiParent<?> parent, Supplier<String> text, int colour) {
+            this(parent, text, colour, false);
+        }
+
+        TextBox(@NotNull GuiParent<?> parent, Supplier<String> text, int colour, boolean centred) {
             super(parent);
             this.text = text;
             this.colour = colour;
+            this.centred = centred;
         }
 
         @Override
@@ -360,7 +407,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
             String s = fit(font, text.get(), (int) xSize());
             double y = yMin() + Math.max(0, (ySize() - 8) / 2);
             if (ySize() > 10) r.borderRect(xMin(), yMin(), xSize(), ySize(), 1, BG, EDGE);
-            double x = ySize() > 10 ? xMin() + (xSize() - font.width(s)) / 2 : xMin();
+            double x = ySize() > 10 || centred ? xMin() + (xSize() - font.width(s)) / 2 : xMin();
             r.drawString(s, x, y, colour, false);
         }
     }
@@ -383,13 +430,17 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
             r.drawString(fit(font, NumberFormat.shortNum(tile.opStorage.getOPStored()) + " OP", tw), x + 3, y + 13, GOLD, false);
             int t = tile.tier();
             int ls = tile.lockState.get(), ss = tile.speedState.get();
+            // "Weather lock" in full (#122): one name on the screen, Jade and the guide
             String lock = hasLock(t) ? tr("stat.lock", tr("lock." + LOCK_KEYS[tile.lockIndex()])).getString() : tr("stat.lock.none").getString();
             r.drawString(fit(font, lock, tw), x + 3, y + 23, stateColour(ls), false);
             String sp = hasSpeed(t) ? tr("stat.speed", RATE_LABELS[tile.speedIndex()] + "x").getString()
                     : tr("stat.world_speed", RATE_LABELS[rateIndex(tile.worldRate.get())] + "x").getString();
             r.drawString(fit(font, sp, tw), x + 3, y + 33, hasSpeed(t) ? stateColour(ss) : DIM, false);
             int cd = tile.cooldown.get();
-            r.drawString(fit(font, cd > 0 ? tr("stat.cooldown", NumberFormat.duration(cd)).getString() : tr("stat.ready").getString(), tw), x + 3, y + 43, cd > 0 ? GOLD : GREEN, false);
+            // a running skip shows here (and in the status box and Jade), not on the comparator (#122)
+            String ready = tile.active.get() ? tr("stat.running").getString()
+                    : cd > 0 ? tr("stat.cooldown", NumberFormat.duration(cd)).getString() : tr("stat.ready").getString();
+            r.drawString(fit(font, ready, tw), x + 3, y + 43, tile.active.get() ? AQUA : cd > 0 ? GOLD : GREEN, false);
             r.drawString(fit(font, tr("stat.comparator", tile.comparator()).getString(), tw), x + 3, y + 53, DIM, false);
         }
 
@@ -435,9 +486,8 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
             List<String> lines = wrap(font, main.getString(), tw);
             for (int i = 0; i < Math.min(2, lines.size()); i++) r.drawString(lines.get(i), x + 3, y + 3 + i * 10, colour, false);
             StatusState state = stateOf();
-            r.drawString(fit(font, stateLine(), tw), x + 3, y + 24, state == null ? DIM : 0xFF000000 | dev.restjack.draconicascension.ui.StatusBox.colour(state), false);
-            r.drawString(fit(font, tr("summary", tr("rs." + RS_KEYS[tile.rsModeIndex()]), tr(tile.ownerOnly.get() ? "on" : "off"),
-                    tr(tile.notice.get() ? "on" : "off")).getString(), tw), x + 3, y + 34, DIM, false);
+            // state only (#101): the toggles' summary line went, the buttons show them
+            r.drawString(fit(font, stateLine(), tw), x + 3, y + 25, state == null ? DIM : 0xFF000000 | dev.restjack.draconicascension.ui.StatusBox.colour(state), false);
         }
 
         /** #101: what holds the lock / speed back, as a status colour; null when nothing does (the hint line stays grey). */

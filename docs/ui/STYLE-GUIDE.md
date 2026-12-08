@@ -208,8 +208,14 @@ Pulse). Saved ints keep their meaning: 0 Always on, 1 With signal, 2 Without sig
 new 3, except on the Conductor, whose 3 stays Pulse and Always off is 4. Tooltip: "Redstone", the mode in gold, the
 block's own note in grey, then the key hints. Jade shows "Redstone: <mode>" when it is not Always on. The icons
 `ui/redstone_*` are stand-ins (the Field Crystal's three, plus a grey and a yellow centre for Always off and Pulse)
-until #115 draws the set. Not part of redstone control: the Celestial Manipulator's redstone triggers (Off / Pulse /
-Strength / Night pick an action, they do not switch the block on or off).
+until #115 draws the set. A block may add its **own modes** (#122): `RedstoneControl.withOwn` mixes shared modes and
+the block's `RedstoneControl.Extra` entries (id, word, info line); saved ints keep their place, code 0 is the default
+(Always on, or the block's own "redstone does nothing"), the cycle shows the default, then the shared modes, then the
+block's own. Its own modes have no shared icon, so the button shows the word (`RedstoneButton.createWorded`); Jade uses
+`RedstoneButton.jadeLine(control, code)`, hidden for code 0. First user: the Celestial Manipulator, **Off / Pulse /
+Strength / Night**: its default is called Off, not Always on, because the block does nothing on its own; Pulse is
+the shared mode. Its
+Strength mode shows the signal for each action under the action buttons (1-10, 11-15 = Stop).
 
 ### Redstone output: what the block gives out (#98)
 
@@ -220,6 +226,8 @@ A separate picker from redstone control. Pattern:
 - On / off: **"On while <state>"** or **"On below <limit>"** (On while full, On while draining, On below alarm).
 - Today's Core Monitor list is the model: **Off / Fill level / On below alarm / On while full / On while draining**.
 - Comparator notes say what is read: "Comparator: fill level". Say when the comparator reads before Invert (Sensor, #118).
+- One meaning per block. The Celestial Manipulator reads fill level only since #122 (it used to read 15 while a skip
+  ran); a running skip shows on its screen, status box and Jade.
 
 Sensor and Monitor output words follow this pattern when #98 / #107 / #118 build them.
 
@@ -516,7 +524,7 @@ Same on every block:
   Void limit is a `NumberBox` too (`RiftLogic.VOID_INPUT`, #128).
 - Built in #88 on: Field Crystal, Rift Magnet and Rift Charger area (steps and a type box per axis), Rift Crystal
   rate limit and priority (steps and a type box), Rift Crystal core reserve / emergency, Rift Meter store-low and flow
-  alarms (steps), Fusion Conductor batch (item steps), Celestial Manipulator days (steps).
+  alarms (steps), Fusion Conductor batch (item steps), Celestial Manipulator days (steps and a type box since #122).
 - Sensor (#118): hours, range, scan time, On at and Full at (steps and a type box; the screen sends the new value,
   the server clamps it). Hours also take "06:00"; the scan time shows seconds and takes "2.5", "2.5 s" or "50 ticks"
   (`SensorLogic.typedHour` / `typedInterval`, `NumberBox.create` with a reader).

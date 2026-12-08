@@ -9,7 +9,7 @@ import dev.restjack.draconicascension.ui.StatusState;
  * world clock every second, never "time passed", so a Celestial Manipulator skip or sleeping gives no free energy.</li>
  * <li>Tiers: Drake Overworld only; Wyvern any skylit dimension; Draconic also works in dark dimensions (Nether, End) at a
  * flat rate and keeps a night floor; Chaotic works anywhere, sky or not.</li>
- * <li>Weather is the same for every tier (rain, thunder multiply); the Celestial Manipulator's "keep skies clear" is the fix.</li>
+ * <li>Weather is the same for every tier (rain, thunder multiply); the Celestial Manipulator's Weather lock (Clear) is the fix.</li>
  * <li>A dimension with fixed time and skylight counts as noon (same rule as FTB Evolution Companion's solar patch).</li>
  * <li>Buffer = bufferSeconds of peak, times the capacitor in the slot (Wyvern x4, Draconic x16, Chaotic x64).</li>
  * </ul>

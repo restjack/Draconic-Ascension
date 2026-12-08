@@ -141,6 +141,44 @@ class CelestialLogicTest {
         assertTrue(isNight(24_000 * 3 + 18_000));
     }
 
+    /** #122: the Strength table on screen is the same table the block runs: each action's number gives it back. */
+    @Test
+    void strengthTableMatchesTheButtons() {
+        for (int a = CLEAR; a <= SKIP_DAYS; a++) {
+            assertEquals(a + 1, strengthFor(a));
+            assertEquals(a, actionForStrength(strengthFor(a)));
+        }
+        assertEquals(11, STOP_STRENGTH);
+        for (int s = STOP_STRENGTH; s <= 15; s++) assertEquals(-2, actionForStrength(s));
+        assertEquals(0, strengthFor(-1));
+    }
+
+    /** #122: the redstone button runs on the shared control; the saved ints 0-3 keep their meaning. */
+    @Test
+    void redstoneModesOnTheSharedControl() {
+        var off = RS.choice(RS_OFF);
+        assertInstanceOf(dev.restjack.draconicascension.ui.RedstoneControl.Extra.class, off);
+        assertEquals("off", off.id());
+        assertEquals(dev.restjack.draconicascension.ui.RedstoneControl.Mode.PULSE, RS.choice(RS_PULSE));
+        assertEquals("strength", RS.choice(RS_STRENGTH).id());
+        assertEquals("night", RS.choice(RS_NIGHT).id());
+        for (int i = 0; i < RS_KEYS.length; i++) {
+            assertEquals(RS_KEYS[i], RS.choice(i).id(), "saved int " + i);
+            assertEquals(i, RS.load(i), "a saved int never changes");
+            // Pulse uses the shared word; the block's own modes keep their lang keys
+            if (i != RS_PULSE) assertEquals("screen.draconicascension.celestial.rs." + RS_KEYS[i], RS.choice(i).key());
+            assertFalse(RS.runs(i, true), "the block acts on its modes itself");
+        }
+        // cycle: Off, Pulse, Strength, Night (same order as before), right-click goes back
+        assertEquals(java.util.List.of(RS_PULSE, RS_STRENGTH, RS_NIGHT, RS_OFF),
+                java.util.List.of(RS.step(RS_OFF, 1), RS.step(RS_PULSE, 1), RS.step(RS_STRENGTH, 1), RS.step(RS_NIGHT, 1)));
+        assertEquals(RS_NIGHT, RS.step(RS_OFF, -1));
+        // a broken save loads as Off, not as Night
+        assertEquals(RS_OFF, RS.load(9));
+        assertTrue(RS.isDefault(RS_OFF));
+        assertFalse(RS.isDefault(RS_STRENGTH));
+    }
+
     @Test
     void permissions() {
         // ANYONE: everyone, unless the owner lock is on
@@ -167,10 +205,14 @@ class CelestialLogicTest {
 
     @Test
     void display() {
-        assertEquals(15, comparator(true, 0, 100));
-        assertEquals(0, comparator(false, 0, 100));
-        assertEquals(14, comparator(false, 100, 100));
-        assertEquals(7, comparator(false, 50, 100));
+        // #122: fill level only (a running skip no longer reads 15)
+        assertEquals(0, comparator(0, 100));
+        assertEquals(1, comparator(1, 100));
+        assertEquals(8, comparator(50, 100));
+        assertEquals(14, comparator(99, 100));
+        assertEquals(15, comparator(100, 100));
+        assertEquals(15, comparator(256_000_000L, 256_000_000L));
+        assertEquals(0, comparator(5, 0));
         assertEquals("06:00", clock(0));
         assertEquals("12:00", clock(6000));
         assertEquals("00:00", clock(18_000));

@@ -16,11 +16,38 @@ import java.util.List;
  * Always off as the new 3 ({@link #STANDARD}); the Fusion Conductor keeps Pulse at 3 and gets Always off as 4
  * ({@link #CONDUCTOR}). Read saved ints through {@link #load}, so a broken value loads as Always on.
  * <p>
+ * A block may add its <b>own modes</b> next to the shared ones ({@link Extra}, #122): the Celestial Manipulator's
+ * Off / Pulse / Strength / Night ({@link #withOwn}). Its own modes keep its own words and saved ints; the cycle, the
+ * load check, the tooltip and the Jade line stay shared. {@link #runs} is false for them: the block acts on them itself.
+ * <p>
  * Plain Java (no Minecraft classes), like {@link KeyHints}: blocks, the server and unit tests use it.
  */
 public final class RedstoneControl {
+    /** One entry on a block's redstone button: a shared {@link Mode} or the block's own {@link Extra} (#122). */
+    public sealed interface Choice permits Mode, Extra {
+        /** Short id ("with_signal", "strength"). */
+        String id();
+
+        /** The shown word's lang key. */
+        String key();
+
+        /** The 16 px icon under {@code textures/gui/}, or null when there is none (a block's own mode shows its word). */
+        String sprite();
+    }
+
+    /**
+     * A block's own mode (#122): its id, the lang key of its word and of its grey info line (null for none). It has no
+     * shared icon, so the block's button shows the word.
+     */
+    public record Extra(String id, String key, String info) implements Choice {
+        @Override
+        public String sprite() {
+            return null;
+        }
+    }
+
     /** The modes, in the order the cycle button shows them. */
-    public enum Mode {
+    public enum Mode implements Choice {
         /** Ignores redstone (was Ignore, Ignored, Ignore redstone). */
         ALWAYS_ON("always_on", "redstone_always"),
         /** Runs only with a signal (was Signal, Run when / while powered, On with a signal). */
@@ -41,12 +68,19 @@ public final class RedstoneControl {
             this.sprite = sprite;
         }
 
+        @Override
+        public String id() {
+            return id;
+        }
+
         /** The shown word's lang key: "Always on", "With signal", ... */
+        @Override
         public String key() {
             return WORD_PREFIX + id;
         }
 
         /** The 16 px icon, a path under {@code textures/gui/} (STYLE-GUIDE section 2). */
+        @Override
         public String sprite() {
             return "ui/" + sprite;
         }
@@ -71,17 +105,36 @@ public final class RedstoneControl {
     /** Fusion Conductor: its saved 3 was "One craft per pulse" before #98, so Always off is the new 4. */
     public static final RedstoneControl CONDUCTOR = new RedstoneControl(Mode.ALWAYS_ON, Mode.WITH_SIGNAL, Mode.WITHOUT_SIGNAL, Mode.PULSE, Mode.ALWAYS_OFF);
 
-    private final Mode[] byCode;
-    private final List<Mode> shown;
+    private final Choice[] byCode;
+    private final List<Choice> shown;
 
     /** {@code byCode[i]} is the mode the saved int {@code i} means. Code 0 must be Always on (the default). */
     public RedstoneControl(Mode... byCode) {
-        if (byCode.length == 0 || byCode[0] != Mode.ALWAYS_ON) throw new IllegalArgumentException("code 0 must be Always on");
-        if (Arrays.stream(byCode).distinct().count() != byCode.length) throw new IllegalArgumentException("a mode listed twice");
+        this((Choice[]) byCode);
+    }
+
+    private RedstoneControl(Choice[] byCode) {
+        if (byCode.length == 0) throw new IllegalArgumentException("no modes");
+        if (Arrays.stream(byCode).map(Choice::id).distinct().count() != byCode.length) throw new IllegalArgumentException("a mode listed twice");
+        if (byCode[0] instanceof Mode m && m != Mode.ALWAYS_ON) throw new IllegalArgumentException("code 0 must be Always on or the block's own default");
         this.byCode = byCode.clone();
-        List<Mode> s = new ArrayList<>(Arrays.asList(byCode));
-        s.sort(null);
+        // shown order: the default (code 0), then the shared modes in the shared order, then the block's own in code order
+        List<Choice> s = new ArrayList<>();
+        s.add(byCode[0]);
+        List<Mode> shared = new ArrayList<>();
+        for (int i = 1; i < byCode.length; i++) if (byCode[i] instanceof Mode m) shared.add(m);
+        shared.sort(null);
+        s.addAll(shared);
+        for (int i = 1; i < byCode.length; i++) if (byCode[i] instanceof Extra) s.add(byCode[i]);
         this.shown = List.copyOf(s);
+    }
+
+    /**
+     * A block with its own modes (#122). {@code byCode[i]} is what the saved int {@code i} means: shared modes and the
+     * block's {@link Extra}s mixed. Code 0 is the default: Always on, or the block's own "redstone does nothing" mode.
+     */
+    public static RedstoneControl withOwn(Choice... byCode) {
+        return new RedstoneControl(byCode);
     }
 
     /** How many modes this block offers. */
@@ -89,40 +142,57 @@ public final class RedstoneControl {
         return byCode.length;
     }
 
-    /** The modes in the shown order. */
+    /** The shared modes this block offers, in the shown order (its own modes: {@link #choices}). */
     public List<Mode> modes() {
+        List<Mode> out = new ArrayList<>();
+        for (Choice c : shown) if (c instanceof Mode m) out.add(m);
+        return out;
+    }
+
+    /** Every mode, shared and the block's own, in the shown order. */
+    public List<Choice> choices() {
         return shown;
     }
 
-    public boolean has(Mode m) {
+    public boolean has(Choice m) {
         return shown.contains(m);
     }
 
-    /** A saved int, made safe: kept when valid, anything else (a broken save) loads as Always on (0). */
+    /** A saved int, made safe: kept when valid, anything else (a broken save) loads as the default (0). */
     public int load(int saved) {
         return Migrations.setting(saved, byCode.length, 0);
     }
 
-    /** The mode a saved int means (broken values read as Always on). */
+    /** The shared mode a saved int means (broken values read as code 0); null when it is the block's own mode. */
     public Mode mode(int code) {
+        return byCode[load(code)] instanceof Mode m ? m : null;
+    }
+
+    /** What a saved int means, shared or the block's own (broken values read as code 0). */
+    public Choice choice(int code) {
         return byCode[load(code)];
     }
 
+    /** True for code 0 (and broken values): the default, which Jade does not mention. */
+    public boolean isDefault(int code) {
+        return load(code) == 0;
+    }
+
     /** The int to save for a mode; -1 when this block does not offer it. */
-    public int code(Mode m) {
-        for (int i = 0; i < byCode.length; i++) if (byCode[i] == m) return i;
+    public int code(Choice m) {
+        for (int i = 0; i < byCode.length; i++) if (byCode[i].equals(m)) return i;
         return -1;
     }
 
     /** The code {@code steps} places on in the shown order: 1 = next (click), -1 = back (right-click). Wraps around. */
     public int step(int code, int steps) {
-        int at = shown.indexOf(mode(code));
+        int at = shown.indexOf(choice(code));
         return code(shown.get(Math.floorMod(at + steps, shown.size())));
     }
 
-    /** True when a block with this code may run now. Pulse: false, the block counts pulses itself. */
+    /** True when a block with this code may run now. Pulse and a block's own modes: false, the block acts itself. */
     public boolean runs(int code, boolean signal) {
-        return runs(mode(code), signal);
+        return choice(code) instanceof Mode m && runs(m, signal);
     }
 
     /** True when a block in this mode may run now. Pulse: false, the block counts pulses itself. */

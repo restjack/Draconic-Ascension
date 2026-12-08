@@ -19,7 +19,7 @@ Power goes out in this order: crystals linked with the **Crystal Binder** (one l
 
 Tiers (OP/t at noon, links, night output): **Drake** 64, 1, none, Overworld only; **Wyvern** 512, 2, none, any dimension with a sky; **Draconic** 4,096, 3, 25%, also the Nether and End at 50%; **Chaotic** 16,384, 4, 50%, anywhere, sky or not.
 
-Rain halves the output and thunder quarters it, on every tier. A **Celestial Manipulator** with "Keep skies clear" fixes that. Skipping the night or sleeping gives no free energy: the crystal reads the clock, not the time that passed.
+Rain halves the output and thunder quarters it, on every tier. A Draconic or Chaotic **Celestial Manipulator** with its **Weather lock** on Clear fixes that. Skipping the night or sleeping gives no free energy: the crystal reads the clock, not the time that passed.
 
 The buffer holds 60 seconds of peak. A Wyvern, Draconic or Chaotic **Capacitor** in the **Upgrade** slot under the energy bar makes it 4, 16 or 64 times bigger (it is not used up), enough to carry a load through the night. Right-click the crystal with a capacitor to put it in.
 
