@@ -30,7 +30,6 @@ class ScytheFilesTest {
     void everyTierIsComplete() throws Exception {
         String lang = read("assets/draconicascension/lang/en_us.json");
         String guide = read("assets/draconicevolution/guides/draconicevolution/guide/equipment/scythe.md");
-        String patchouli = read("assets/draconicevolution/patchouli_books/guide/en_us/entries/equipment/scythe.json");
         String meleeTag = read("data/minecraft/tags/item/enchantable/melee_weapon.json");
         for (int t = 0; t < 4; t++) {
             String tier = ScytheMath.TIERS[t];
@@ -44,7 +43,6 @@ class ScytheFilesTest {
             assertTrue(recipe.contains("\"techLevel\": \"" + TECH[t] + "\""), "recipe tier " + id);
             assertTrue(recipe.contains("\"catalyst\": \"" + CATALYST[t] + "\""), "recipe catalyst " + id);
             assertTrue(guide.contains("draconicascension:" + id), "GuideME page lists " + id);
-            assertTrue(patchouli.contains("draconicascension:" + id), "Patchouli page shows " + id);
             assertTrue(meleeTag.contains("draconicascension:" + id), "enchantable " + id);
 
             String mod = "item_" + tier + "_looting";
@@ -54,7 +52,6 @@ class ScytheFilesTest {
             exists("assets/draconicascension/textures/module/" + tier + "_looting.png"); // also the grid's sprite (module atlas)
             assertTrue(read("data/draconicascension/recipe/modules/" + mod + ".json").contains("\"id\": \"draconicascension:" + mod + "\""), "recipe " + mod);
             assertTrue(guide.contains("draconicascension:" + mod), "GuideME page lists " + mod);
-            assertTrue(patchouli.contains("draconicascension:modules/" + mod), "Patchouli page shows " + mod);
         }
         for (String key : new String[]{"module_type.draconicevolution.looting.name", "item_prop.draconicevolution.scythe_radius",
                 "item_prop.draconicevolution.scythe_radius.info", "tooltip.draconicascension.scythe", "tooltip.draconicascension.scythe.looting",

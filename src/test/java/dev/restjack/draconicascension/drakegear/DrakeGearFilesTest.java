@@ -28,7 +28,6 @@ class DrakeGearFilesTest {
     void everyPieceIsComplete() throws Exception {
         String lang = read("assets/draconicascension/lang/en_us.json");
         String guide = read("assets/draconicevolution/guides/draconicevolution/guide/equipment/drake_gear.md");
-        String patchouli = read("assets/draconicevolution/patchouli_books/guide/en_us/entries/equipment/drake_gear.json");
         for (String p : PIECES) {
             String id = "drake_" + p;
             assertTrue(lang.contains("\"item.draconicascension." + id + "\""), "lang " + id);
@@ -43,7 +42,6 @@ class DrakeGearFilesTest {
             String up = read("data/draconicascension/recipe/drake_gear/wyvern_" + p + "_from_drake.json");
             assertTrue(up.contains("\"catalyst\": \"draconicascension:" + id + "\"") && up.contains("draconicevolution:wyvern_" + p), "upgrade " + id);
             assertTrue(guide.contains("draconicascension:" + id), "GuideME page lists " + id);
-            assertTrue(patchouli.contains("draconicascension:" + id), "Patchouli page shows " + id);
         }
         exists("assets/draconicevolution/textures/item/equipment/shader_fallback_draconium.png");
         assertTrue(lang.contains("\"tooltip.draconicascension.drake_gear\""));

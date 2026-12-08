@@ -1,33 +1,49 @@
 package dev.restjack.draconicascension.rift;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.ModList;
 
-import java.util.Set;
+import java.lang.reflect.Method;
 
 /**
- * The "?" button on every Rift screen (#22): opens our page in Draconic's guide book (Patchouli, book
- * draconicevolution:guide, category Energy Transport). Patchouli is optional, so it is reached by reflection; without it
- * the screen says the guide is not installed (the same pages also ship for GuideMe under guides/).
+ * The "?" button on every Rift screen (#22): opens our page in Draconic's guide (GuideME, guide
+ * draconicevolution:guide, folder energy_network). GuideME is optional, so it is reached by reflection; without it the
+ * player is told in chat that the guide is not installed (#82: the guide ships for GuideME only).
  */
 public final class RiftHelp {
     private RiftHelp() {}
 
-    private static final Set<String> PAGES = Set.of("rift_crystal", "rift_channels", "rift_network", "rift_devices");
+    static final String MOD = "guideme";
+    static final String GUIDE = "draconicevolution:guide";
 
     public static boolean open(ServerPlayer p, String page) {
-        if (!ModList.get().isLoaded("patchouli")) return false;
-        String entry = PAGES.contains(page) ? page : "rift_crystal";
+        if (ModList.get().isLoaded(MOD) && openGuide(p, page)) return true;
+        p.sendSystemMessage(Component.translatable("msg.draconicascension.guide_missing").withStyle(ChatFormatting.GOLD));
+        return false;
+    }
+
+    private static boolean openGuide(ServerPlayer p, String page) {
+        Identifier guide = Identifier.parse(GUIDE);
+        Identifier pageId = Identifier.fromNamespaceAndPath("draconicevolution", RiftLogic.helpPagePath(page));
         try {
-            Class<?> api = Class.forName("vazkii.patchouli.api.PatchouliAPI");
-            var get = api.getMethod("get");
-            Object inst = get.invoke(null);
-            get.getReturnType().getMethod("openBookEntry", ServerPlayer.class, Identifier.class, Identifier.class, int.class)
-                    .invoke(inst, p, Identifier.fromNamespaceAndPath("draconicevolution", "guide"),
-                            Identifier.fromNamespaceAndPath("draconicevolution", "energy_network/" + entry), 0);
+            Class<?> common = Class.forName("guideme.GuidesCommon");
+            Class<?> anchorType = Class.forName("guideme.PageAnchor");
+            Object anchor = anchorType.getMethod("page", Identifier.class).invoke(null, pageId);
+            for (Method m : common.getMethods()) {
+                Class<?>[] t = m.getParameterTypes();
+                if (m.getName().equals("openGuide") && t.length == 3 && t[0].isAssignableFrom(Player.class)
+                        && t[1] == Identifier.class && t[2] == anchorType) {
+                    m.invoke(null, p, guide, anchor);
+                    return true;
+                }
+            }
+            common.getMethod("openGuide", Player.class, Identifier.class).invoke(null, p, guide);
             return true;
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return false;
         }
     }

@@ -29,7 +29,6 @@ class FeatureSwitchesTest {
     private static final Path RECIPES = DATA.resolve("recipe");
     private static final Path ASSETS = Path.of("src/main/resources/assets/draconicevolution");
     private static final Path GUIDE = ASSETS.resolve("guides/draconicevolution/guide");
-    private static final Path BOOK = ASSETS.resolve("patchouli_books/guide/en_us/entries");
     private static final String CONDITION = "draconicascension:config";
 
     /** Recipe folder -> its switch (docs/jobs/15-plan.md). */
@@ -169,14 +168,12 @@ class FeatureSwitchesTest {
         Set<String> covered = new HashSet<>();
         for (var e : OFF_PAGES.entrySet()) {
             String md = Files.readString(GUIDE.resolve(e.getKey() + ".md"));
-            String book = Files.readString(BOOK.resolve(e.getKey() + ".json"));
             // The "Not craftable yet" note is for a page whose own item is off (the first key). A part that is off on its own
             // (the scythe's Looting modules) only needs the line that names its switch.
             boolean mainOff = off.contains(e.getValue().get(0));
             assertEquals(mainOff, md.contains("**Not craftable yet on most servers.**"), e.getKey() + ".md note");
-            assertEquals(mainOff, book.contains("\"title\": \"Not craftable yet\""), e.getKey() + ".json note");
             for (String k : e.getValue()) {
-                if (off.contains(k)) assertTrue(md.contains("`" + k + " = true`") && book.contains(k + " = true"), e.getKey() + " names " + k);
+                if (off.contains(k)) assertTrue(md.contains("`" + k + " = true`"), e.getKey() + " names " + k);
                 covered.add(k);
             }
         }
@@ -198,19 +195,17 @@ class FeatureSwitchesTest {
     void coreMonitorGuideUsesOurRecipe() throws IOException {
         assertTrue(Files.exists(RECIPES.resolve("machines/core_monitor.json")));
         assertTrue(Files.readString(GUIDE.resolve("energy_core/core_monitor.md")).contains("<Recipe id=\"draconicascension:machines/core_monitor\""));
-        assertTrue(Files.readString(BOOK.resolve("energy_core/core_monitor.json")).contains("\"recipe\": \"draconicascension:machines/core_monitor\""));
     }
 
     @Test
     void guideRecipeIdsExist() throws IOException {
         // every draconicascension recipe a guide page shows must exist (the Core Monitor one pointed at Draconic's)
-        Pattern id = Pattern.compile("(?:<Recipe id=|\"recipe\\d?\": )\"draconicascension:([^\"]+)\"");
-        for (Path root : List.of(GUIDE, BOOK))
-            try (Stream<Path> files = Files.walk(root)) {
-                for (Path p : files.filter(Files::isRegularFile).toList()) {
-                    Matcher m = id.matcher(Files.readString(p));
-                    while (m.find()) assertTrue(Files.exists(RECIPES.resolve(m.group(1) + ".json")), p + ": no recipe " + m.group(1));
-                }
+        Pattern id = Pattern.compile("<Recipe id=\"draconicascension:([^\"]+)\"");
+        try (Stream<Path> files = Files.walk(GUIDE)) {
+            for (Path p : files.filter(Files::isRegularFile).toList()) {
+                Matcher m = id.matcher(Files.readString(p));
+                while (m.find()) assertTrue(Files.exists(RECIPES.resolve(m.group(1) + ".json")), p + ": no recipe " + m.group(1));
             }
+        }
     }
 }
