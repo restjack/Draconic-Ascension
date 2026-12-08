@@ -136,14 +136,6 @@ public final class CropLogic {
         return (int) Math.min(15, 1 + 14 * stored / cap);
     }
 
-    /** "1h 05m", "4m 12s", "38s". */
-    public static String duration(long ticks) {
-        long s = Math.max(0, ticks) / 20;
-        if (s >= 3600) return String.format(Locale.ROOT, "%dh %02dm", s / 3600, s % 3600 / 60);
-        if (s >= 60) return String.format(Locale.ROOT, "%dm %02ds", s / 60, s % 60);
-        return s + "s";
-    }
-
     /** Hours with up to two decimals, no trailing zeros ("6", "0.25"). */
     public static String hours(double h) {
         String s = String.format(Locale.ROOT, "%.2f", h);

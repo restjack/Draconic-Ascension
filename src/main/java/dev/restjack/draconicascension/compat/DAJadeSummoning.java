@@ -2,7 +2,7 @@ package dev.restjack.draconicascension.compat;
 
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.respawn.GuardianRespawn;
-import dev.restjack.draconicascension.respawn.RespawnLogic;
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.respawn.SummoningCrystalBlock;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -69,8 +69,8 @@ final class DAJadeSummoning {
                 case DISABLED -> Component.translatable(base + "disabled").withStyle(ChatFormatting.RED);
                 case OFF_CENTRE -> Component.translatable(base + "off_centre").withStyle(ChatFormatting.GRAY);
                 case HAS_GUARDIAN -> Component.translatable(base + "has_guardian").withStyle(ChatFormatting.RED);
-                case CHARGING -> Component.translatable(base + "charging", (left + 19) / 20).withStyle(ChatFormatting.LIGHT_PURPLE);
-                case COOLDOWN -> Component.translatable(base + "cooldown", RespawnLogic.formatLeft(left)).withStyle(ChatFormatting.GOLD);
+                case CHARGING -> Component.translatable(base + "charging", NumberFormat.duration((left + 19) / 20)).withStyle(ChatFormatting.LIGHT_PURPLE);
+                case COOLDOWN -> Component.translatable(base + "cooldown", NumberFormat.duration(left / 1000)).withStyle(ChatFormatting.GOLD);
                 case READY -> Component.translatable(base + "ready").withStyle(ChatFormatting.GREEN);
             };
             tooltip.add(line);

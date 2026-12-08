@@ -82,7 +82,7 @@ public class DAJadeWeave implements IWailaPlugin {
             tooltip.add(Component.translatable(k + "links", f.getIntOr("links", 0), f.getIntOr("net", 1)).withStyle(ChatFormatting.GRAY));
             int[] c = f.getIntArray("cards").orElse(new int[0]);
             for (int i = 0; i + 4 < c.length; i += 5) {
-                Component line = Component.translatable(k + "card", Component.translatable(k + (c[i] == 1 ? "out" : "in")),
+                Component line = Component.translatable(k + "card", Component.translatable("screen.draconicascension.weave." + (c[i] == 1 ? "out" : "in")),
                         WeaveCard.colourName(c[i + 1]), WeaveCard.targetName(Math.max(0, c[i + 4])), c[i + 2]);
                 if (c[i + 3] == 1) line = Component.translatable(k + "broken", line);
                 else if (c[i + 3] == 2) line = Component.translatable(k + "held", line);

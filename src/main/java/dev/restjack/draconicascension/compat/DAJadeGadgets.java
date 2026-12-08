@@ -73,15 +73,13 @@ final class DAJadeGadgets {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_core");
             if (t.isEmpty()) return;
-            long e = t.getLongOr("e", 0), m = Math.max(1, t.getLongOr("m", 1));
-            tooltip.add(Component.literal(op(e) + " / " + op(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("jade.draconicascension.compact_core.flow", op(t.getLongOr("in", 0)), op(t.getLongOr("out", 0)))
-                    .withStyle(ChatFormatting.GRAY));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
+            tooltip.add(JadeLines.flow(t.getLongOr("in", 0), t.getLongOr("out", 0)).withStyle(ChatFormatting.GRAY));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
             if (accessor.showDetails()) {
                 int[] n = t.getIntArray("sides").orElse(new int[3]);
-                if (n.length == 3) tooltip.add(Component.translatable("jade.draconicascension.compact_core.faces", n[0], n[1], n[2]).withStyle(ChatFormatting.DARK_GRAY));
+                if (n.length == 3) tooltip.add(Component.translatable("screen.draconicascension.compact_core.summary.faces", n[0], n[1], n[2]).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 
@@ -126,7 +124,7 @@ final class DAJadeGadgets {
             tooltip.add((state.equals("running") ? Component.translatable("screen.draconicascension.rift_magnet.sum.box", t.getStringOr("size", "?"), op(t.getLongOr("vol", 0)))
                             : Component.translatable("screen.draconicascension.rift_magnet.sum." + state))
                     .withStyle(state.equals("running") ? ChatFormatting.GREEN : ChatFormatting.RED));
-            tooltip.add(Component.literal(op(t.getLongOr("e", 0)) + " / " + op(t.getLongOr("m", 0)) + " OP").withStyle(ChatFormatting.GOLD));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("jade.draconicascension.rift_magnet.store", t.getIntOr("used", 0), MagnetTile.SLOTS,
                     op(t.getIntOr("xp", 0)), op(t.getIntOr("xpmax", 0))).withStyle(ChatFormatting.GRAY));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));

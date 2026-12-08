@@ -47,7 +47,7 @@ class TeamWordingTest {
             assertEquals(owners, l.get(k).getAsString(), k);
     }
 
-    /** The scope pickers on every block use Personal / Team / Public. */
+    /** The scope pickers on every block use Personal / Team / Public (the pedestal's Jade line reads its screen keys, #105). */
     @Test
     void scopeNames() throws IOException {
         JsonObject l = lang();
@@ -55,7 +55,6 @@ class TeamWordingTest {
                 "screen.draconicascension.rift.vis.", "0 1 2",
                 "screen.draconicascension.rift_charger.accept.", "0 1 2",
                 "screen.draconicascension.dislocator_pedestal.access.", "private team public",
-                "jade.draconicascension.dislocator_pedestal.access.", "private team public",
                 "vault.draconicascension.scope.", "personal team public");
         String[] names = {"Personal", "Team", "Public"};
         want.forEach((prefix, codes) -> {

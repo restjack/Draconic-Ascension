@@ -4,6 +4,7 @@ import dev.restjack.draconicascension.ui.NumberFormat;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.compat.JadeLines;
 import dev.restjack.draconicascension.compat.JadeText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -64,7 +65,7 @@ public class ChargeJade implements IWailaPlugin {
             if (!o.get("paid").getAsBoolean()) tooltip.add(Component.translatable(k + "no_upkeep", NumberFormat.shortNum(o.get("upk").getAsLong())).withStyle(ChatFormatting.RED));
             if (accessor.showDetails()) {
                 tooltip.add(Component.translatable(k + "upkeep", NumberFormat.shortNum(o.get("upk").getAsLong())).withStyle(ChatFormatting.DARK_GRAY));
-                if (!o.get("owner").getAsString().isEmpty()) tooltip.add(Component.translatable(k + "owner", JadeText.fit(o.get("owner").getAsString(), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
+                if (!o.get("owner").getAsString().isEmpty()) tooltip.add(JadeLines.owner(o.get("owner").getAsString()).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 

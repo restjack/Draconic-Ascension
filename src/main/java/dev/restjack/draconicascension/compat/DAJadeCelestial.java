@@ -1,6 +1,6 @@
 package dev.restjack.draconicascension.compat;
 
-import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.celestial.CelestialBlock;
 import dev.restjack.draconicascension.celestial.CelestialLogic;
@@ -64,8 +64,7 @@ final class DAJadeCelestial {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_celestial");
             if (t.isEmpty()) return;
-            long e = t.getLongOr("e", 0), m = Math.max(1, t.getLongOr("m", 1));
-            tooltip.add(Component.literal(NumberFormat.shortNum(e) + " / " + NumberFormat.shortNum(m) + " OP (" + Math.round(100.0 * e / m) + "%)").withStyle(ChatFormatting.GOLD));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
             if (t.getBooleanOr("run", false))
                 tooltip.add(Component.translatable("jade.draconicascension.celestial.running", CelestialTile.label(t.getIntOr("act", -1))).withStyle(ChatFormatting.AQUA));
             int tier = t.getIntOr("tier", 1);
@@ -80,9 +79,10 @@ final class DAJadeCelestial {
             }
             int rs = CelestialLogic.clamp(t.getIntOr("rs", 0), 0, 3);
             if (rs != CelestialLogic.RS_OFF)
-                tooltip.add(Component.translatable("jade.draconicascension.celestial.redstone", Component.translatable(S + "rs." + CelestialLogic.RS_KEYS[rs])).withStyle(ChatFormatting.GRAY));
+                // its triggers are not redstone control (#98), but the line reads the same: "Redstone: Pulse"
+                tooltip.add(Component.translatable(RedstoneControl.LINE, Component.translatable(S + "rs." + CelestialLogic.RS_KEYS[rs])).withStyle(ChatFormatting.GRAY));
             String owner = t.getStringOr("owner", "");
-            if (!owner.isEmpty()) tooltip.add(Component.translatable("jade.draconicascension.celestial.owner", owner).withStyle(ChatFormatting.DARK_GRAY));
+            if (!owner.isEmpty()) tooltip.add(JadeLines.owner(owner).withStyle(ChatFormatting.DARK_GRAY));
         }
 
         private static Component state(int s) {
