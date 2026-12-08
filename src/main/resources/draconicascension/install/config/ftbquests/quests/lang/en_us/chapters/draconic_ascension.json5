@@ -544,7 +544,7 @@
     "",
     "Fused from a Draconium Chest with a Drake Rift Crystal, two Draconium Ingots and two Eyes of Ender. Breaking it never drops the items.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.1B901E7842D60BAA.title": "&3Wyvern Vault",
   "quest.1B901E7842D60BAA.quest_desc": [
@@ -552,7 +552,7 @@
     "",
     "A Wyvern Vault Upgrade Kit raises a placed vault in place and brings its items and cards along, after asking.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.74A2A8AB8ADD849B.title": "&6Draconic Vault",
   "quest.74A2A8AB8ADD849B.quest_desc": [
@@ -560,7 +560,7 @@
     "",
     "A Draconic Vault Upgrade Kit raises a placed vault in place and brings its items and cards along, after asking.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.6C558429BA5DDF63.title": "&5Chaotic Vault",
   "quest.6C558429BA5DDF63.quest_desc": [
@@ -568,7 +568,7 @@
     "",
     "A Chaotic Vault Upgrade Kit raises a placed vault in place and brings its items and cards along, after asking.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.1B936545BB3B89FE.title": "&aDrake Vault Tablet",
   "quest.1B936545BB3B89FE.quest_desc": [
@@ -576,7 +576,7 @@
     "",
     "Drake: &a3&r pairs, &a256&r blocks, &a2M OP&r. Each open costs &a20,000 OP&r (x4 into another dimension). From afar you move items only.",
     "",
-    "Not the Portal Tablet. Guide page: &3Vaults&r."
+    "Not the Portal Tablet. Guide page: &3Vault&r."
   ],
   "quest.7E4917C1A05654CC.title": "&3Wyvern Vault Tablet",
   "quest.7E4917C1A05654CC.quest_desc": [
@@ -584,7 +584,7 @@
     "",
     "&36&r pairs, reach 1,024 blocks, &38M OP&r charge.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.2EF9D226DDB6C65A.title": "&6Draconic Vault Tablet",
   "quest.2EF9D226DDB6C65A.quest_desc": [
@@ -592,7 +592,7 @@
     "",
     "&612&r pairs, reach its whole dimension, &632M OP&r charge.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.73A943B560699EDA.title": "&5Chaotic Vault Tablet",
   "quest.73A943B560699EDA.quest_desc": [
@@ -600,7 +600,7 @@
     "",
     "&524&r pairs, reach any dimension, &5128M OP&r charge.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.2BC9A4B7BC4325FA.title": "&aVault Colour Key",
   "quest.2BC9A4B7BC4325FA.quest_desc": [
@@ -608,7 +608,7 @@
     "",
     "1 Draconium Ingot and 1 dye make 2.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.4FAFF7FA358E8755.title": "&aVault Terminal",
   "quest.4FAFF7FA358E8755.quest_desc": [
@@ -616,7 +616,7 @@
     "",
     "Needs cable power: &a100 OP/t&r for each open screen, nothing per open.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.7383E3F3817BDF34.title": "&3Upgrade Cards",
   "quest.7383E3F3817BDF34.quest_desc": [
@@ -624,7 +624,7 @@
     "",
     "&3Stack&r cards (Drake to Chaotic: 4 / 16 / 64 / 1,024 stacks a slot), &3Void&r, &3Compacting&r and &3Push / Pull&r. Public channels can't hold cards.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.6E1BBDCF2BCFC628.title": "&3Vault Upgrade Kit",
   "quest.6E1BBDCF2BCFC628.quest_desc": [
@@ -632,13 +632,13 @@
     "",
     "Wyvern, Draconic and Chaotic kits.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.2737F9F0A24527BB.title": "&3Remote Range Card",
   "quest.2737F9F0A24527BB.quest_desc": [
     "An upgrade card: any Vault Tablet paired with the channel reaches it from any distance and any dimension. The open still costs charge.",
     "",
-    "Guide page: &3Vaults&r."
+    "Guide page: &3Vault&r."
   ],
   "quest.55759A1276FD5B03.title": "&aDrake Decor",
   "quest.55759A1276FD5B03.quest_desc": [
@@ -716,24 +716,24 @@
     "",
     "Crafted around Draconic's Rain Sensor with a Clock, redstone, Draconium Ingots and a Draconium Core.",
     "",
-    "Guide page: &3Sensors&r."
+    "Guide page: &3Sensor&r."
   ],
   "quest.11D40661795545E1.title": "&3Wyvern Sensor",
   "quest.11D40661795545E1.quest_desc": [
     "Fusion upgrade of the Drake Sensor with an Entity Detector: it also counts &3mobs and players&r in a box up to &38&r blocks out. \"On at\" gives 1, \"Full at\" gives 15. Settings are kept.",
     "",
-    "Guide page: &3Sensors&r."
+    "Guide page: &3Sensor&r."
   ],
   "quest.7ABB670AE887614E.title": "&6Draconic Sensor",
   "quest.7ABB670AE887614E.quest_desc": [
     "Fusion upgrade with an Advanced Entity Detector: boxes up to &632&r blocks, &6items on the ground&r, a &6filter list&r (players, mobs, items), the &6Seen&r list, a comparator and Jade lines.",
     "",
-    "Guide page: &3Sensors&r."
+    "Guide page: &3Sensor&r."
   ],
   "quest.2E6449CC8F6D6206.title": "&5Chaotic Sensor",
   "quest.2E6449CC8F6D6206.quest_desc": [
     "Fusion upgrade with a Chaotic Core and a Calibrated Sculk Sensor: boxes up to &564&r blocks, a whole &5Ward&r counted at once, and scans every &50.25 s&r.",
     "",
-    "Guide page: &3Sensors&r."
+    "Guide page: &3Sensor&r."
   ]
 }

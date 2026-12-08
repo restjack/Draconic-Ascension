@@ -4,8 +4,6 @@ navigation:
   parent: energy_network/index.md
   icon: draconicascension:draconic_rift_crystal
   position: 12
-item_ids:
-  - draconicascension:draconic_rift_crystal
 ---
 
 # Rift Network Page

@@ -41,7 +41,7 @@ A burn tick is the furnace's unit: coal is 1,600, so a Drake makes 80,000 OP fro
 
 More output burns fuel faster for less OP each. A Chaotic in Performance Plus makes 65,536 OP/t but drinks about 98 buckets of lava a minute.
 
-It runs at full rate until its buffer is 75% full, then slows down, and burns nothing once it is full. Redstone control (always, with a signal, without one, never) is in the corner of its screen. A comparator reads how full the buffer is. To charge a capacitor or gear, use a Rift Charger or Draconic's Energy Transfuser.
+It runs at full rate until its buffer is 75% full, then slows down, and burns nothing once it is full. Redstone control (**Always on**, **With signal**, **Without signal**, **Always off**) is a button on its screen. A comparator reads how full the buffer is. To charge a capacitor or gear, use a Rift Charger or Draconic's Energy Transfuser.
 
 ## Sides
 

@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Vaults"
+  title: "Vault"
   parent: machines/index.md
   icon: draconicascension:draconic_rift_vault
   position: 30
@@ -28,7 +28,7 @@ item_ids:
   - draconicascension:rift_terminal
 ---
 
-# Vaults
+# Vault
 
 A **vault** (Drake, Wyvern, Draconic or Chaotic Vault) is a chest whose items live on a **channel**, not in the block. Every vault of the same tier with the same scope and the same three colours opens the same items, in any dimension, also while the other vaults are unloaded. Each tier is its own channel: a Red/Red/Blue Drake vault and a Red/Red/Blue Wyvern vault hold different items.
 
