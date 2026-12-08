@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.ward;
 
+import dev.restjack.draconicascension.ui.AlertSender;
+import dev.restjack.draconicascension.ui.Alerts;
 import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -94,7 +96,8 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     private int claimCheck;
     /** Seconds in a row the ward has been DOWN or OFF (saved): the own-chunk ticket goes after 10 minutes (audit L22). */
     private int stoppedSeconds;
-    private int warnTimer;
+    /** #167: the low-power alert rings once when the ward turns low (the shared {@link Alerts.Edge}), not every 5 s. */
+    private final Alerts.Edge lowEdge = new Alerts.Edge();
     /** Buffer right after last second's payment, and what the network put in since (OP per tick). */
     private long lastAfter = -1, netIn;
     private final Long2IntOpenHashMap chunkNow = new Long2IntOpenHashMap(), chunkLast = new Long2IntOpenHashMap();
@@ -411,10 +414,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         stoppedSeconds = active() ? 0 : (int) Math.min(Integer.MAX_VALUE - 1L, stoppedSeconds + 1L);
         if (stoppedBefore != stoppedSeconds && (stoppedSeconds == 0 || stoppedSeconds == WardLogic.OWN_TICKET_GRACE)) setChanged();
         if (active() && !clearDone && WardLogic.has(opts, WardLogic.CLEAR)) clearHostiles(sl);
-        if (state == WardLogic.LOW && WardLogic.has(opts, WardLogic.WARN) && (before != WardLogic.LOW || ++warnTimer >= 5)) {
-            warnTimer = 0;
-            warnTeam(sl);
-        }
+        if (lowEdge.check(state == WardLogic.LOW)) alertLow(sl);
         syncTickets(sl);
         if (before != state) {
             updateBlock();
@@ -466,15 +466,17 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         capRefused = WardTickets.sync(sl, worldPosition, wanted);
     }
 
-    /** The low-power warning on the action bar within 64 blocks: to the owner, and to the team with "Also to my team" on (#133). */
-    private void warnTeam(ServerLevel sl) {
-        Component msg = Feedback.line(Feedback.Kind.NOTICE, "msg.draconicascension.ward_crystal.low", worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
-                NumberFormat.duration(WardLogic.secondsLeft(opStorage.getEnergyStored(), draw)));
-        for (ServerPlayer p : sl.players()) {
-            if (p.distanceToSqr(worldPosition.getCenter()) > 64 * 64) continue;
-            boolean isOwner = p.getUUID().equals(owner);
-            if (WardLogic.warnTo(isOwner, !isOwner && TeamAccess.sameTeam(sl.getServer(), owner, p.getUUID()), opts)) Feedback.bar(p, msg);
-        }
+    /**
+     * The low-power warning (#133), on the shared alerts since #167 ({@link AlertSender}): chat and toast to the owner,
+     * and to the online team with "Also to my team" on ({@link WardLogic#alertBits}), wherever they are.
+     */
+    private void alertLow(ServerLevel sl) {
+        int bits = WardLogic.alertBits(opts);
+        if (bits == 0 || owner == null) return;
+        AlertSender.send(sl.getServer(), owner, bits, getBlockState().getBlock().getName(),
+                Component.translatable("msg.draconicascension.ward_crystal.alert_at", worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()),
+                Component.translatable("msg.draconicascension.ward_crystal.alert_low", NumberFormat.duration(WardLogic.secondsLeft(opStorage.getEnergyStored(), draw))),
+                ChatFormatting.GOLD);
     }
 
     /** One-time: remove natural hostiles (never tamed, named, bosses or persistent ones) in loaded warded chunks. */

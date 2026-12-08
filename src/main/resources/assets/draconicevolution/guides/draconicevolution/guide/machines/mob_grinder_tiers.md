@@ -37,7 +37,7 @@ Every kill gets the tier's Looting, even with no weapon. A weapon in the weapon 
 
 ## Power
 
-A kill costs the OP per health point times the mob's health (at least 5 points), so a zombie costs 2,000 / 3,200 / 5,120 OP. It holds 4M / 16M / 64M OP, takes in up to 512k / 2M / 8M OP/t, and only runs with at least 50 points' worth stored. Power it with cables, a charged capacitor in its **Battery** slot (it is drained into the grinder), **Crystal Binder** links from Draconic's relay, wireless or I/O crystals (up to 4, like the Rift Magnet), or a **Rift channel** (the channel button: pick one from the list, right-click for none).
+A kill costs the OP per health point times the mob's health (at least 5 points), so a zombie costs 2,000 / 3,200 / 5,120 OP. At full speed on zombies that is about 500 / 2,100 / 10,000 OP/t; bigger mobs cost more. It holds 4M / 16M / 64M OP, takes in up to 512k / 2M / 8M OP/t, and only runs with at least 50 points' worth stored. Power it with cables, a charged capacitor in its **Battery** slot (it is drained into the grinder), **Crystal Binder** links from Draconic's relay, wireless or I/O crystals (up to 4, like the Rift Magnet), or a **Rift channel** (the channel button: pick one from the list, right-click for none).
 
 ## XP
 

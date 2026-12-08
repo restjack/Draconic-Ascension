@@ -8,6 +8,9 @@ import dev.restjack.draconicascension.gadget.Gadgets;
 import dev.restjack.draconicascension.pedestal.PedestalConfig;
 import dev.restjack.draconicascension.pedestal.PedestalTickets;
 import dev.restjack.draconicascension.rift.RiftConfig;
+import dev.restjack.draconicascension.rift.RiftContent;
+import dev.restjack.draconicascension.rift.RiftCrystalTile;
+import dev.restjack.draconicascension.rift.RiftLogic;
 import dev.restjack.draconicascension.riftcharge.ChargerTile;
 import dev.restjack.draconicascension.riftcharge.RiftCharge;
 import dev.restjack.draconicascension.riftmagnet.MagnetTile;
@@ -134,6 +137,7 @@ public final class ConfigFollowUpGameTests {
         clamps(h, new BlockPos(3, 1, 1), Gadgets.MAGNETS.get(1).get(), MagnetTile.class, t -> t.energy);
         clamps(h, new BlockPos(5, 1, 1), RiftVaults.BLOCKS.get(VaultLogic.DRAKE).get(), VaultTile.class, t -> t.energy);
         clamps(h, new BlockPos(7, 1, 1), RiftVaults.TERMINAL.get(), RiftTerminalTile.class, t -> t.energy);
+        clamps(h, new BlockPos(1, 1, 3), RiftContent.CRYSTALS.get(RiftLogic.WYVERN).get(), RiftCrystalTile.class, t -> (OPStorage) t.cap(null)); // #167
         h.succeed();
     }
 

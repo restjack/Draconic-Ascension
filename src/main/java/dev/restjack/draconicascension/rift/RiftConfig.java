@@ -29,7 +29,8 @@ public final class RiftConfig {
     private static final ModConfigSpec.DoubleValue[] PURPOSE = new ModConfigSpec.DoubleValue[5];
     private static final ModConfigSpec.LongValue FLAT_SAME, FLAT_CROSS, LOAD_COST;
     private static final ModConfigSpec.BooleanValue LOADING;
-    // server limits (audit 2026-11-28 #9, #10, #18); read straight from the spec, not part of Tuning
+    // server limits (audit 2026-11-28 #9, #10, #18); read straight from the spec, not part of Tuning. Server only: no client
+    // text shows them (RiftTickets and RiftEngine read them), so TuningSync doesn't send them (checked in #167)
     private static final ModConfigSpec.IntValue CHUNKS_PER_PLAYER;
     private static final ModConfigSpec.BooleanValue DRAW_AS_CHAOTIC;
 

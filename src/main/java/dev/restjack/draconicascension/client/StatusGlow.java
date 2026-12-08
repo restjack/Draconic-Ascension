@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.client;
 
+import dev.restjack.draconicascension.pedestal.PedestalLogic;
 import dev.restjack.draconicascension.solar.SolarLogic;
 import dev.restjack.draconicascension.ward.WardLogic;
 
@@ -80,6 +81,18 @@ public final class StatusGlow {
     /** Crystal Weave: steady while any colour is on, none when idle. Uses no power. */
     public static Glow weave(boolean anyOn) {
         return anyOn ? Glow.STEADY : Glow.NONE;
+    }
+
+    /**
+     * Portal Pedestal orb (#167, {@code PedestalLogic.powerState}): filling = steady, low (less than one opening stored) =
+     * amber, not linked (nothing feeds it) = none. The orb keeps its tier colour in every state.
+     */
+    public static Glow pedestal(int powerState) {
+        return switch (powerState) {
+            case PedestalLogic.FILLING -> Glow.STEADY;
+            case PedestalLogic.LOW -> Glow.LOW;
+            default -> Glow.NONE;
+        };
     }
 
     // ------------------------------------------------------------------ look

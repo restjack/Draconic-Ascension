@@ -5,6 +5,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.pedestal.PedestalList;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.tablet.TabletLogic;
 import dev.restjack.draconicascension.tablet.client.TabletClient;
 import net.minecraft.ChatFormatting;
@@ -23,10 +24,11 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
 /**
  * Tablet Settings page (job 07): the home pedestal (sync now, unlink, when it last synced), the toggles (Auto-sync, Ask
  * before other dimension, Pets and leashed mobs, job 08's "Show pictures" kept on this computer), the four hotkeys as bound
- * now with a button to Controls, where the tablet is (worn / held), and the tier's limits.
+ * now with a button to Controls, where the tablet is (worn / held), and the tier's limits. Since #167 also the light /
+ * dark theme: the side Settings button opens this page, so there is one Settings.
  */
 final class TabletSettingsPage {
-    private static final int TOGGLE_Y = 34, COL2 = 144, KEYS_Y = 80;
+    private static final int TOGGLE_Y = 31, ROW = 18, COL2 = 144, KEYS_Y = 86;
     private final TabletView v;
 
     TabletSettingsPage(TabletView v) {
@@ -41,11 +43,13 @@ final class TabletSettingsPage {
 
         toggle(page, 0, TOGGLE_Y, "autosync", "autosync");
         toggle(page, COL2, TOGGLE_Y, "confirm", "confirm");
-        toggle(page, 0, TOGGLE_Y + 22, "pets", "pets");
+        toggle(page, 0, TOGGLE_Y + ROW, "pets", "pets");
         GadgetView.place(v.toggle(page, () -> "capture", this::pictures, this::picturesOn, v.toggleTip("pictures", this::picturesOn)),
-                page, COL2, TOGGLE_Y + 22, 16, 16);
+                page, COL2, TOGGLE_Y + ROW, 16, 16);
         GadgetView.place(v.label(page, () -> v.tr("toggle.pictures"), Align.LEFT).setTooltip(v.toggleTip("pictures", this::picturesOn)),
-                page, COL2 + 20, TOGGLE_Y + 26, 124, 9);
+                page, COL2 + 20, TOGGLE_Y + ROW + 4, 124, 9);
+        // #167: the light / dark row, the same one every Settings window has (the side Settings button opens this page)
+        SidePanel.themeRow(v.tk, page, 0, TOGGLE_Y + 2 * ROW, v::say);
 
         v.box(page, 0, KEYS_Y, 288, 46).setTooltip(v.tip("keys"));
         KeyMapping[] keys = {TabletClient.WHEEL, TabletClient.OPEN, TabletClient.BACK, TabletClient.HOME};
@@ -58,9 +62,9 @@ final class TabletSettingsPage {
         }
         GadgetView.place(v.textButton(page, () -> v.tr("controls"), this::controls, null, v.tip("controls")), page, 184, KEYS_Y + 16, 100, 14);
 
-        GadgetView.place(v.label(page, this::wornLine, Align.LEFT).setTooltip(this::wornTip), page, 0, 132, 288, 9);
-        GadgetView.place(v.label(page, this::tierLine, Align.LEFT).setTooltip(this::tierTip), page, 0, 144, 288, 9);
-        GadgetView.place(v.label(page, this::tierLine2, Align.LEFT).setTooltip(this::tierTip), page, 0, 155, 288, 9);
+        GadgetView.place(v.label(page, this::wornLine, Align.LEFT).setTooltip(this::wornTip), page, 0, 135, 288, 9);
+        GadgetView.place(v.label(page, this::tierLine, Align.LEFT).setTooltip(this::tierTip), page, 0, 146, 288, 9);
+        GadgetView.place(v.label(page, this::tierLine2, Align.LEFT).setTooltip(this::tierTip), page, 0, 157, 288, 9);
     }
 
     private void toggle(GuiElement<?> page, int x, int y, String key, String action) {

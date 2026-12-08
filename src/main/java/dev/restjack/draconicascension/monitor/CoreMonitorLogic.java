@@ -79,4 +79,17 @@ public final class CoreMonitorLogic {
     public static UUID ownerAfterLink(UUID owner, UUID linker) {
         return owner != null ? owner : linker;
     }
+
+    /**
+     * #167: the gap between the Info page's paragraphs. {@code heights} are the wrapped paragraphs' heights, {@code room}
+     * the height they may fill: the full {@code maxGap} when it fits, else as much as fits (0 at least), so the text
+     * never runs past the bottom edge of its box when it still fits without gaps.
+     */
+    public static int infoGap(int[] heights, int room, int maxGap) {
+        if (heights.length < 2) return maxGap;
+        int sum = 0;
+        for (int h : heights) sum += h;
+        int gaps = heights.length - 1;
+        return Math.max(0, Math.min(maxGap, (room - sum) / gaps));
+    }
 }

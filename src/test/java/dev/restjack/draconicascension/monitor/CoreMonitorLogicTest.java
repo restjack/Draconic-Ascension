@@ -86,4 +86,12 @@ class CoreMonitorLogicTest {
         assertEquals("OP", CoreMonitorLogic.UNITS[CoreMonitorLogic.UNIT_DEFAULT]);
         assertEquals(5, CoreMonitorLogic.UNITS.length);
     }
+
+    @Test
+    void infoGapShrinksSoTheTextStaysInItsBox() { // #167
+        assertEquals(4, CoreMonitorLogic.infoGap(new int[]{9, 45, 36}, 150, 4));   // fits with the full gap
+        assertEquals(2, CoreMonitorLogic.infoGap(new int[]{9, 45, 36, 9, 18, 27}, 154, 4)); // 144 of text, 10 px for 5 gaps
+        assertEquals(0, CoreMonitorLogic.infoGap(new int[]{9, 45, 36, 9, 18, 27}, 140, 4)); // too tall even without gaps
+        assertEquals(4, CoreMonitorLogic.infoGap(new int[]{9}, 5, 4));
+    }
 }

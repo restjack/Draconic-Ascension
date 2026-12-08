@@ -36,6 +36,8 @@ The buttons on the right edge of its screen:
 - **Settings**: copy / paste / reset, the light or dark theme, the sky beam, keeping its chunk loaded for OP (only if the crystal holds one second of the cost, 100,000 OP by default, so not a Drake; free where a Ward Crystal already loads the chunk) and what a comparator reads (buffer fill or flow).
 - **Info**: what it does, this crystal's numbers (tier, rate cap, reach, whether it crosses dimensions, fee, tier fee rate, buffer, owner) and the **Guide** button that opens this page.
 
+**Status glow**: the crystal keeps its tier colour; a glow in its core shows its state: steady while it runs, an amber pulse when it is short of power (no power, buffer empty, no input), none when it is offline. A crystal in Void mode always glows.
+
 Unloaded members are offline; their power stays in them.
 
 To charge items from a channel, use a **Rift Charger**. For a warning when a channel runs low or a member goes offline, use a [Rift Meter](rift_devices.md). Crystals from older versions that had items in their item slots drop them on the crystal.

@@ -19,6 +19,8 @@ Tiers (most OP/t per machine, machines at once, links): **Drake** 8k, 16, 1; **W
 
 In its screen set the box (radius and offset per axis; turn on **Area** to see its outline), the **mode** (all machines, an allow list or a deny list: tick machines in the list), redstone, and see which machines get power. Click a machine's name to locate it for 30 seconds. It only takes power; it never gives any back.
 
+**Status glow**: the crystal keeps its tier colour; a glow in its core shows its state: steady while it runs, an amber pulse when its buffer is empty and a link could feed it, none when redstone stops it or it has no link.
+
 **Oxygen** and **Food** for players are on the [Ward Crystal](ward_crystal.md) now. An older Field Crystal's stored food moves to the Ward Crystal that wards its chunk when the world loads, or drops on the block as food.
 
 <Recipe id="draconicascension:field_crystal/drake_field_crystal" fallbackText="This recipe is switched off on this server." />

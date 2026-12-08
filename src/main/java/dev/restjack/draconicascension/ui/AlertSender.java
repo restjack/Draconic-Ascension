@@ -36,8 +36,16 @@ public final class AlertSender {
 
     /** One alert through every way that is on in {@code bits}. {@code block}: the block's name; {@code watched}: what it watches. */
     public static void send(MinecraftServer server, UUID owner, int bits, Component block, Component watched, Component what) {
+        send(server, owner, bits, block, watched, what, ChatFormatting.RED);
+    }
+
+    /**
+     * {@link #send}, with "what happened" in {@code colour} instead of red: for the good turn of a watched thing that
+     * also alerts (#167: the Rift charging failover's "Back on your primary" is green).
+     */
+    public static void send(MinecraftServer server, UUID owner, int bits, Component block, Component watched, Component what, ChatFormatting colour) {
         if (!Alerts.any(bits)) return;
-        Component chat = Component.translatable(Alerts.CHAT_LINE, block, watched, what.copy().withStyle(ChatFormatting.RED)).withStyle(ChatFormatting.LIGHT_PURPLE);
+        Component chat = Component.translatable(Alerts.CHAT_LINE, block, watched, what.copy().withStyle(colour)).withStyle(ChatFormatting.LIGHT_PURPLE);
         for (ServerPlayer p : recipients(server, owner, bits)) {
             if (Alerts.on(bits, Alerts.Channel.CHAT)) p.sendSystemMessage(chat);
             if (Alerts.on(bits, Alerts.Channel.TOAST)) toast(p, watched.getString(), what.getString());

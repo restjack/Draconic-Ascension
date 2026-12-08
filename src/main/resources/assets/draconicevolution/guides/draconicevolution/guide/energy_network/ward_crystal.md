@@ -27,4 +27,6 @@ The map zooms with the mouse wheel and pans with middle-drag. A chunk another cr
 
 **Sharing**: **Personal** (only the owner changes it), **Team** (the owner's team too, the default) or **Team views** (the team only looks). The **Owner lock** keeps everyone but the owner out. Anyone may look; operators may always change it.
 
+**Status glow**: the crystal stays Rose; a glow in its core shows its state: steady while it wards, an amber pulse when its power is low, none when it is down or off.
+
 Breaking a crystal keeps its settings on the item; placed again, its chunk pattern follows it. Upgraded by Fusion; see JEI.

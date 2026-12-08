@@ -22,6 +22,7 @@ class FlashTimerFilesTest {
             "grinder/client/GrinderScreen.java",
             "celestial/client/CelestialScreen.java",
             "generator/client/GeneratorScreen.java",
+            "vault/client/RiftListScreen.java", // #167: the Vault's pop-up toasts
     };
 
     @Test
@@ -33,6 +34,7 @@ class FlashTimerFilesTest {
             assertFalse(src.matches("(?s).*currentTimeMillis\\(\\) \\+ \\d{4}.*"), f + " has no own message time");
             assertFalse(src.matches("(?s).*flashAt \\+ \\d{4}.*"), f + " has no own message time");
             assertFalse(src.contains("latest(5000)"), f + " has no 5 s status line");
+            assertFalse(src.contains("2200"), f + " has no own 2.2 s toast (#167)");
         }
     }
 }

@@ -159,13 +159,16 @@ abstract class GadgetView implements GuiProvider {
         SidePanel.pair(settings, info);
         SideButtons side = SideButtons.of(tk, root, width(), 16);
         sideButtons(side);
-        side.settings(settings::isOpen, settings::toggle);
+        if (settingsIsTab()) side.settings(this::onSettingsTab, () -> {
+            if (info.isOpen()) info.toggle();
+            settingsTab();
+        });
+        else side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
         build(root);
         // last: the windows lie over everything
         windows(root);
-        GuiElement<?> sb = settings.attach(tk, root, SETTINGS_W, SidePanel.TITLE + settingsHeight() + 4, this::say);
-        settings(sb);
+        if (!settingsIsTab()) settings(settings.attach(tk, root, SETTINGS_W, SidePanel.TITLE + settingsHeight() + 4, this::say));
         GuiElement<?> ib = info.attach(tk, root, 240, SidePanel.TITLE + INFO_H + 4, this::say);
         SidePanel.text(ib, 0, 0, 232, INFO_H, () -> {
             List<Component> tip = infoTip();
@@ -185,6 +188,22 @@ abstract class GadgetView implements GuiProvider {
 
     /** Windows of the view's own (a {@link dev.restjack.draconicascension.ui.SidesPopup}), attached before Settings and Info. */
     void windows(GuiElement<?> root) {}
+
+    /**
+     * #167: the view has a Settings tab (Pedestal, Tablet), which then holds the light / dark row too: the side Settings
+     * button opens that tab (lit while it shows, a second click goes back) and there is no Settings window.
+     */
+    boolean settingsIsTab() {
+        return false;
+    }
+
+    /** With {@link #settingsIsTab}: is the Settings tab showing. */
+    boolean onSettingsTab() {
+        return false;
+    }
+
+    /** With {@link #settingsIsTab}: the side Settings button was clicked (open the tab, or go back from it). */
+    void settingsTab() {}
 
     /** Height of {@link #settings}'s rows: by default "Look" and the theme row. */
     int settingsHeight() {

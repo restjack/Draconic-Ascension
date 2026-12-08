@@ -34,7 +34,7 @@ Every portal is 3 blocks tall. The pedestal faces you when you place it: spot 1 
 
 Each portal is a thin pane of glowing energy in a dark frame, lit at night too. While it loads you see its swirl in the tier's colour; once it opens, the far side's picture fades in (or the swirl stays, when there is no picture yet). A glowing ring on the floor joins the portals, with a mark under each spot.
 
-The orb on top is the pedestal's power crystal, and a Crystal Binder link's beam lands on it. It glows and pulses in the tier's colour while the buffer fills, flickers towards red when the buffer holds less than one opening (50,000 OP), and turns grey when nothing feeds it (no cable, crystal link, Rift channel or Battery). A cable counts while it sends OP, and while the buffer it filled stays full. The bar in the front window shows how full the buffer is. A pink ring circles the orb while a Rift channel is set.
+The orb on top is the pedestal's power crystal, and a Crystal Binder link's beam lands on it. It keeps the tier's colour; a glow in its core shows its state: steady while the buffer fills, an amber pulse when the buffer holds less than one opening (50,000 OP), none when nothing feeds it (no cable, crystal link, Rift channel or Battery; the claw beams go out too). A cable counts while it sends OP, and while the buffer it filled stays full. The bar in the front window shows how full the buffer is. A pink ring circles the orb while a Rift channel is set.
 
 ## The wheel and the screen
 

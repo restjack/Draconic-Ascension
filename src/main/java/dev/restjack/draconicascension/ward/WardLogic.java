@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward;
 
+import dev.restjack.draconicascension.ui.Alerts;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.StatusLine;
@@ -50,7 +51,16 @@ public final class WardLogic {
         return o;
     }
 
-    /** Does a player near a low ward get its warning? The owner always; a teammate only with {@link #WARN_TEAM} on. */
+    /**
+     * #167: the low-power warning's ways on the shared alerts ({@code ui.Alerts}): none with {@link #WARN} off; else chat
+     * and toast ({@link Alerts#DEFAULT}) to the owner, plus the Team way with {@link #WARN_TEAM} on.
+     */
+    public static int alertBits(int opts) {
+        if (!has(opts, WARN)) return 0;
+        return Alerts.DEFAULT | (has(opts, WARN_TEAM) ? Alerts.Channel.TEAM.bit : 0);
+    }
+
+    /** Who gets the low-power warning: the owner always; a teammate only with {@link #WARN_TEAM} on (same rule as {@link #alertBits}). */
     public static boolean warnTo(boolean owner, boolean sameTeam, int opts) {
         return has(opts, WARN) && (owner || sameTeam && has(opts, WARN_TEAM));
     }
