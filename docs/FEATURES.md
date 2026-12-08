@@ -9,7 +9,7 @@ Priority (the owner, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `se
 ## Switching a feature on
 
 - **For everyone (a release):** change its default in `src/main/java/dev/restjack/draconicascension/Features.java` and its row below in the same commit. Remove any `"invisible": true` flag from its quests in `src/main/resources/draconicascension/install/config/ftbquests/quests/chapters/draconic_ascension.json5`, and the "Not craftable yet" note from its guide pages (GuideME `.md`). `FeatureSwitchesTest` checks this table against `Features.java`.
-- **On one server:** set the key in the `[features]` section of `config/draconicascension-common.toml` (`crusherOreRecipes` is at the top of that file), save, then run `/reload`. That needs NeoForge's config watcher: packs that turn it off in `config/fml.toml` (`disableConfigWatcher = true`, as FTB Evolution 2 does) read the file only at startup. Without a restart, an op runs `/da feature <key> on|off` (sets the live value and saves the file; `/da feature` lists them all), then `/reload`. Players need nothing on their side. In single player the Mods list's Config button (Draconic Ascension, Config, Features) does the same; the recipes still change only after `/reload` or rejoining the world.
+- **On one server:** set the key in the `[features]` section of `config/draconicascension-common.toml` (`crusherOreRecipes` too; it was at the top of the file before #165), save, then run `/reload`. That needs NeoForge's config watcher: packs that turn it off in `config/fml.toml` (`disableConfigWatcher = true`, as FTB Evolution 2 does) read the file only at startup. Without a restart, an op runs `/da feature <key> on|off` (sets the live value and saves the file; `/da feature` lists them all), then `/reload`. Players need nothing on their side. In single player the Mods list's Config button (Draconic Ascension, Config, Features) does the same; the recipes still change only after `/reload` or rejoining the world.
 - `features.wardCrystal` only gates the Ward Crystal recipes; the `[wardCrystal]` section holds its numbers.
 - Recipes in more than one feature need every key: the Looting modules need `looting` and `scythe`. (The Chaotic Sensor needed `sensor` and `rift` until #118.) A key the mod doesn't know counts as on.
 
@@ -67,7 +67,7 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `wardCrystal` | `ward_crystal/`: Ward Crystals | on | 90 | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | Y |
 | `machines` | `machines/`, `crystal_catalyst.json`: Crystal Network Monitor, Fusion Conductor, Core Monitor | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `solarCrystal` | `solar_crystal/`: Solar Crystals | on | 90 | ? | Y | ? | ? | ? | ? | ? | ? | ? | ? | Y |
-| `crusherOreRecipes` | `compat/`: Draconium ore in other mods' crushers (top level of the toml, not in `[features]`) | on | 90 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
+| `crusherOreRecipes` | `compat/`: Draconium ore in other mods' crushers (in `[features]`; at the top level before #165) | on | 90 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
 | `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
 | `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
 | `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
@@ -170,8 +170,8 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
   starts its cooldown (`cooldownHours`, 24 by default) then. A finished ritual also starts the clock, so a crystal
   that disappears without a break or explosion still leaves the island on cooldown.
 - **`pedestal` and `tablet`, chunk cap:** portals load the chunks around their destination (`ticketRadius`, 3x3 by
-  default) while they load, stay open and linger. New keys in `[pedestal.loading]` of
-  `[pedestal]` in `config/draconicascension-common.toml`: `maxLoadedChunksServer` (256) and `maxLoadedChunksPerPlayer` (90, so 10
+  default) while they load, stay open and linger. New keys in `[portalPedestal.loading]` of
+  `[portalPedestal]` (`[pedestal]` before #165) in `config/draconicascension-common.toml`: `maxLoadedChunksServer` (256) and `maxLoadedChunksPerPlayer` (90, so 10
   portals at radius 1: one full Chaotic pedestal), 0 = no cap. A pedestal portal counts for the player who opened it, or the pedestal's owner
   (computers); a tablet portal for its holder. Held-open portals and the linger after a close count. Opening one more
   portal over either cap is refused with "Too many chunks loaded by portals" (computers get `chunk_cap`); the refusal is
@@ -233,7 +233,7 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
   read (an item from a removed mod) is skipped with a log warning; the others still come back.
 - **Soulbound, fake players (issue #7):** another mod's fake player (a deployer, a turtle) that dies keeps nothing: it
   never respawns, so its soulbound gear drops as it would without the module.
-- **`pedestal`, saved data (run 4b):** a pedestal holds at most 500 points by default (`maxPoints` in `[pedestal]`, was
+- **`pedestal`, saved data (run 4b):** a pedestal holds at most 500 points by default (`maxPoints` in `[portalPedestal]`, was
   0 = unlimited; existing lists over 500 keep their points but can't add more). The saved list of a pedestal that was
   broken and not placed again is forgotten after 90 days (its item then starts empty); pedestals broken before 1.8.0
   count from the first start on 1.8.0. The tablet's point limit is unchanged.

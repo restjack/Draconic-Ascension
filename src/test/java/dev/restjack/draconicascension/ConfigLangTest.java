@@ -47,9 +47,9 @@ class ConfigLangTest {
                 }
             }
         }
-        // [features] switches have their own keys (Config.FEATURE_LANG) and a /reload note; crusherOreRecipes is top level
+        // [features] switches have their own keys (Config.FEATURE_LANG) and a /reload note (crusherOreRecipes too since #165)
         for (Features.Feature f : Features.ALL) {
-            String key = f.key().equals(Features.CRUSHER_ORE_RECIPES) ? PRE + f.key() : PRE + "features." + f.key();
+            String key = PRE + "features." + f.key();
             for (String k : new String[]{key, key + ".tooltip.warning"})
                 if (!lang.contains("\"" + k + "\"")) missing.add("Features: " + k);
         }

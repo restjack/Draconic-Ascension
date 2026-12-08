@@ -78,6 +78,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.riftmagnet.MagnetGameTests.tests()); // issue #121
             list.addAll(ConfigMoveGameTests.tests()); // issue #134
             list.addAll(ConfigRestartGameTests.tests()); // issue #77
+            list.addAll(ConfigFollowUpGameTests.tests()); // issue #165
             list.addAll(dev.restjack.draconicascension.ui.UiSoundsGameTests.tests()); // issue #140
             list.addAll(CommandGameTests.tests()); // issue #132
             all = List.copyOf(list);

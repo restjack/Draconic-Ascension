@@ -2,12 +2,22 @@ package dev.restjack.draconicascension.gadget;
 
 import dev.restjack.draconicascension.ConfigBuilders;
 import dev.restjack.draconicascension.ConfigFiles;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * config/draconicascension-common.toml (DA 1.4.0): Compact Energy Core, Rift Magnet, the Field Crystal's box limits and
  * the Ward Crystal's Oxygen and Food toggles (#110). Every number is a starting value the owner may tune; changes
  * apply when the file is saved, also while the server runs, except the Rift Magnet's energyBuffer (world restart, #77).
+ * The server sends its values to each player for tooltips (TuningSync, #165); {@link #get} reads them.
  */
 public final class GadgetConfig {
     private GadgetConfig() {}
@@ -98,17 +108,76 @@ public final class GadgetConfig {
         B.pop();
     }
 
+    // ------------------------------------------------------------------ the server's numbers on a client (#165)
 
-    /** Config values throw before the file is loaded (item tooltips during start-up); fall back to the default then. */
+    /** Every value in this class by its path in the file ("riftMagnet.wyvern.range"), in file order: what TuningSync sends. */
+    private static final Map<String, ModConfigSpec.ConfigValue<?>> SYNCED = new LinkedHashMap<>();
+
+    static {
+        List<ModConfigSpec.ConfigValue<?>> all = new ArrayList<>();
+        for (int t = 0; t < CORE_TIERS.length; t++) all.addAll(List.of(CORE_CAPACITY[t], CORE_RATE[t]));
+        for (int t = 0; t < MAGNET_TIERS.length; t++) all.addAll(List.of(MAGNET_RANGE[t], MAGNET_XP_TANK[t], MAGNET_BUFFER[t]));
+        all.addAll(List.of(MAGNET_UPKEEP, MAGNET_PER_ITEM, MAGNET_PER_XP, MAGNET_THROW_TICKS, MAGNET_INTERVAL, MAGNET_CLAIMS));
+        all.addAll(List.of(FIELD_RADIUS));
+        all.addAll(List.of(WARD_OXYGEN, WARD_OXYGEN_OP, WARD_FOOD, WARD_FOOD_OP, WARD_FOOD_BUFFER));
+        for (ModConfigSpec.ConfigValue<?> v : all) SYNCED.put(String.join(".", v.getPath()), v);
+    }
+
+    /** The server's values on a client playing on another server (TuningSync); empty = use our own. */
+    private static volatile Map<ModConfigSpec.ConfigValue<?>, Object> server = Map.of();
+
+    /** This game's own values, read from its own file, as JSON by path (what TuningSync sends). */
+    public static JsonObject ownToJson() {
+        JsonObject o = new JsonObject();
+        for (var e : SYNCED.entrySet()) {
+            Object v = ConfigFiles.COMMON.isLoaded() ? e.getValue().get() : e.getValue().getDefault();
+            if (v instanceof Number n) o.addProperty(e.getKey(), n);
+            else if (v instanceof Boolean b) o.addProperty(e.getKey(), b);
+        }
+        return o;
+    }
+
+    /**
+     * TuningSync: the server's values ({@link #ownToJson} from the server), or null to go back to our own (on
+     * disconnect). A missing or unreadable key keeps our own value, so an older or newer server never breaks the client.
+     */
+    public static void useServer(@Nullable JsonObject o) {
+        if (o == null) {
+            server = Map.of();
+            return;
+        }
+        Map<ModConfigSpec.ConfigValue<?>, Object> m = new HashMap<>();
+        for (var e : SYNCED.entrySet()) {
+            if (!(o.get(e.getKey()) instanceof JsonPrimitive j)) continue;
+            Object d = e.getValue().getDefault();
+            try {
+                if (d instanceof Boolean && j.isBoolean()) m.put(e.getValue(), j.getAsBoolean());
+                else if (d instanceof Long && j.isNumber()) m.put(e.getValue(), j.getAsLong());
+                else if (d instanceof Integer && j.isNumber()) m.put(e.getValue(), j.getAsInt());
+            } catch (RuntimeException ignored) {
+                // keep our own value
+            }
+        }
+        server = Map.copyOf(m);
+    }
+
+
+    /**
+     * The value to use: the server's on a client playing on another server (#165), else this game's own. Config values
+     * throw before the file is loaded (item tooltips during start-up); fall back to the default then.
+     */
     public static long get(ModConfigSpec.LongValue v) {
+        if (server.get(v) instanceof Long l) return l;
         return ConfigFiles.COMMON.isLoaded() ? v.get() : v.getDefault();
     }
 
     public static int get(ModConfigSpec.IntValue v) {
+        if (server.get(v) instanceof Integer i) return i;
         return ConfigFiles.COMMON.isLoaded() ? v.get() : v.getDefault();
     }
 
     public static boolean get(ModConfigSpec.BooleanValue v) {
+        if (server.get(v) instanceof Boolean b) return b;
         return ConfigFiles.COMMON.isLoaded() ? v.get() : v.getDefault();
     }
 

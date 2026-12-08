@@ -79,5 +79,6 @@ public class RiftTerminalTile extends TileBCore implements IInteractTile {
     public void readExtraNBT(CompoundTag tag) {
         super.readExtraNBT(tag);
         tag.getCompound("rt_e").ifPresent(energy::deserializeNBT);
+        dev.restjack.draconicascension.EnergyStores.clampToCapacity(energy); // terminalStore lowered (#165)
     }
 }

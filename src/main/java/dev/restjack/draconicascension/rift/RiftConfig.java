@@ -90,8 +90,23 @@ public final class RiftConfig {
 
     private static volatile RiftLogic.Tuning tuning = RiftLogic.Tuning.DEFAULT;
 
+    /** On a client connected to another server: that server's numbers (TuningSync, #165), else this game's own config. */
     public static RiftLogic.Tuning get() {
+        var s = serverTuning;
+        return s != null ? s : tuning;
+    }
+
+    /** This game's own numbers, read from its own file (what TuningSync sends). */
+    public static RiftLogic.Tuning own() {
         return tuning;
+    }
+
+    // The server's numbers, set only on a client playing on another server (TuningSync); null = use our own.
+    private static volatile RiftLogic.Tuning serverTuning;
+
+    /** TuningSync: the server's Rift numbers, or null to go back to our own (on disconnect). */
+    public static void useServer(RiftLogic.Tuning t) {
+        serverTuning = t;
     }
 
     /** Most chunks one owner's crystals may load (0 = no limit). */

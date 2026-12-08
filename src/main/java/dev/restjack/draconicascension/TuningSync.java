@@ -4,9 +4,13 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.restjack.draconicascension.chaoscrop.CropConfig;
 import dev.restjack.draconicascension.chaoscrop.CropLogic;
+import dev.restjack.draconicascension.gadget.GadgetConfig;
 import dev.restjack.draconicascension.pedestal.PedestalConfig;
 import dev.restjack.draconicascension.pedestal.PedestalLogic;
+import dev.restjack.draconicascension.rift.RiftConfig;
+import dev.restjack.draconicascension.rift.RiftLogic;
 import dev.restjack.draconicascension.tablet.TabletLogic;
+import dev.restjack.draconicascension.ward.WardLogic;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,7 +29,8 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Sends the server's pedestal, tablet and chaos crop numbers to each player (job 17). Those configs are COMMON, which
+ * Sends the server's pedestal, tablet, chaos crop, Rift, Ward Crystal and gadget (GadgetConfig) numbers to each player
+ * (job 17; Rift, ward and gadgets since #165). Those configs are COMMON, which
  * NeoForge doesn't sync, so without this a client on a dedicated server would show its own file's numbers in tooltips
  * and Jade. The game itself always runs on the server's numbers; this is display only.
  * <p>
@@ -54,11 +59,14 @@ public final class TuningSync {
     }
 
     /** The server's own numbers. */
-    static JsonObject build() {
+    public static JsonObject build() {
         JsonObject o = new JsonObject();
         o.add("pedestal", PedestalLogic.tuningToJson(PedestalConfig.ownTuning()));
         o.add("tablet", PedestalLogic.tuningToJson(PedestalConfig.ownTablet()));
         if (crop()) o.add("crop", PedestalLogic.tuningToJson(CropConfig.ownTuning()));
+        o.add("rift", PedestalLogic.tuningToJson(RiftConfig.own()));
+        o.add("ward", PedestalLogic.tuningToJson(Config.ownWard()));
+        o.add("gadget", GadgetConfig.ownToJson());
         return o;
     }
 
@@ -80,20 +88,30 @@ public final class TuningSync {
     public static void receive(String json) {
         if (ServerLifecycleHooks.getCurrentServer() != null) return;
         try {
-            JsonObject o = JsonParser.parseString(json).getAsJsonObject();
-            PedestalConfig.useServer(
-                    PedestalLogic.tuningFromJson(o.getAsJsonObject("pedestal"), PedestalLogic.Tuning.class, PedestalConfig.ownTuning()),
-                    PedestalLogic.tuningFromJson(o.getAsJsonObject("tablet"), TabletLogic.Tuning.class, PedestalConfig.ownTablet()));
-            if (crop() && o.has("crop"))
-                CropConfig.useServer(PedestalLogic.tuningFromJson(o.getAsJsonObject("crop"), CropLogic.Tuning.class, CropConfig.ownTuning()));
+            use(JsonParser.parseString(json).getAsJsonObject());
         } catch (RuntimeException e) {
             DraconicAscension.LOG.warn("Bad tuning packet from the server, using this game's own config: {}", e.toString());
         }
+    }
+
+    /** Takes the server's numbers from {@link #build}'s JSON. A part the JSON lacks keeps this game's own numbers. */
+    public static void use(JsonObject o) {
+        PedestalConfig.useServer(
+                PedestalLogic.tuningFromJson(o.getAsJsonObject("pedestal"), PedestalLogic.Tuning.class, PedestalConfig.ownTuning()),
+                PedestalLogic.tuningFromJson(o.getAsJsonObject("tablet"), TabletLogic.Tuning.class, PedestalConfig.ownTablet()));
+        if (crop() && o.has("crop"))
+            CropConfig.useServer(PedestalLogic.tuningFromJson(o.getAsJsonObject("crop"), CropLogic.Tuning.class, CropConfig.ownTuning()));
+        if (o.has("rift")) RiftConfig.useServer(PedestalLogic.tuningFromJson(o.getAsJsonObject("rift"), RiftLogic.Tuning.class, RiftConfig.own()));
+        if (o.has("ward")) Config.useServerWard(PedestalLogic.tuningFromJson(o.getAsJsonObject("ward"), WardLogic.Tuning.class, Config.ownWard()));
+        if (o.has("gadget")) GadgetConfig.useServer(o.getAsJsonObject("gadget"));
     }
 
     /** Client: left the server, back to this game's own numbers. */
     public static void clear() {
         PedestalConfig.useServer(null, null);
         if (crop()) CropConfig.useServer(null);
+        RiftConfig.useServer(null);
+        Config.useServerWard(null);
+        GadgetConfig.useServer(null);
     }
 }

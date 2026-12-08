@@ -75,4 +75,4 @@ Charge it in a Rift Charger, any Draconic charger, or with a Link Card while you
 
 Each tier is made by fusion from the one below; the points, settings and charge are kept.
 
-Server owners: every number is in the `[tablet]` section of `config/draconicascension-common.toml`.
+Server owners: every number is in the `[portalTablet]` section of `config/draconicascension-common.toml`.

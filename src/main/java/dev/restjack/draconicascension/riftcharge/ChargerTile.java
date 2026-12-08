@@ -860,7 +860,8 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
 
     @Override
     public void readExtraNBT(CompoundTag tag) {
-        super.readExtraNBT(tag);
+        super.readExtraNBT(tag); // loads the saved OP ("energy" in bc_caps)
+        dev.restjack.draconicascension.EnergyStores.clampToCapacity(opStorage); // buffer lowered (#165)
         tag.getCompound("rc_settings").ifPresent(this::readSettings);
         tag.getList("rc_cards").ifPresent(this::readCards);
         // a save from before #108: the old charge / battery slots are sorted out on the first tick (server only)
