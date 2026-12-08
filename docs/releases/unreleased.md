@@ -60,6 +60,11 @@ following TEMPLATE.md, and delete this file.
 - **Ward Crystal low-power warning (#133):** goes to the owner; a new team switch beside it on the Rules page also
   sends it to the team. New crystals start with the team switch off. Crystals placed before this update keep warning
   their team.
+- **Creative tab and JEI order (#137):** the Draconic Ascension creative tab is grouped: power, machines, storage,
+  travel, gear, then decorative blocks, and each family goes Drake, Wyvern, Draconic, Chaotic (decorative blocks go
+  tier by tier). JEI's list follows the same order. Old names still find renamed blocks and items in JEI's search for
+  a while, for example "Crystal Catalyst", "Advanced Dislocator Pedestal", "Rift Tablet" or "Inverted Rift Lamp". A
+  few JEI information pages now say what the item does first, like the tooltips.
 
 ## Removed / changed
 

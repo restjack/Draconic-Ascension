@@ -1,0 +1,84 @@
+package dev.restjack.draconicascension;
+
+import dev.restjack.draconicascension.compat.JeiInfo;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * The order of the DA creative tab (#137): grouped (power, machines, storage, travel, gear, decorative), each family in
+ * tier order (Drake, Wyvern, Draconic, Chaotic, then Creative and Rainbow). Decorative blocks go tier by tier, so one
+ * tier's whole building set sits together. JEI's list follows the creative tab order by default, so it gets the same
+ * order. Plain Java (no Minecraft classes) so {@code TabOrderTest} can check that every item has a group.
+ */
+public final class TabOrder {
+    private TabOrder() {}
+
+    /** The groups, in tab order. */
+    public enum Group { POWER, MACHINES, STORAGE, TRAVEL, GEAR, DECORATIVE }
+
+    /** Tier prefixes in tab order; an item without one sorts before the tiered ones of its family. */
+    private static final List<String> TIERS = List.of("drake", "wyvern", "draconic", "chaotic", "creative", "rainbow");
+
+    /** Families (as {@link JeiInfo#family} names them) per group, in tab order. */
+    private static final List<List<String>> FAMILIES = List.of(
+            // power: wireless power, stores, makers, then the network tools and chargers
+            List.of("rift_crystal", "rift_dimensional_upgrade", "rift_meter", "compact_energy_core", "compact_generator",
+                    "solar_crystal", "field_crystal", "crystal_catalyst", "core_monitor", "rift_charger", "rift_link_card"),
+            // machines
+            List.of("fusion_conductor", "injector_kit", "mob_grinder", "celestial_manipulator", "sensor", "ward_crystal",
+                    "rift_magnet", "chaos_crux", "chaos_feeder", "chaos_summoning_crystal", "weave_relay", "weave_io",
+                    "weave_redstone_card"),
+            // storage: the Vault family
+            List.of("rift_vault", "rift_vault_kit", "rift_colour_key", "stack_card", "void_card", "compacting_card",
+                    "push_pull_card", "remote_range_card", "rift_tablet", "rift_terminal"),
+            // travel
+            List.of("dislocator_pedestal", "dislocator_tablet"),
+            // gear
+            List.of("drake_gear", "scythe", "looting", "soulbound"),
+            // decorative
+            List.of("deco_stone", "crystal_wall", "crystal_fence", "crystal_fence_gate", "rift_rune_stone", "energy_trim",
+                    "crystal_light", "rift_lamp", "crystal_lantern", "trophy_pedestal"));
+
+    private static String familyOf(String path) {
+        return path.equals("fusion_conductor") ? path : JeiInfo.family(path);
+    }
+
+    /** The group of item id path {@code path}, or null for an item no group lists yet (it goes last; the test fails). */
+    public static Group group(String path) {
+        String family = familyOf(path);
+        if (family == null) return null;
+        for (int g = 0; g < FAMILIES.size(); g++) if (FAMILIES.get(g).contains(family)) return Group.values()[g];
+        return null;
+    }
+
+    /** 0 Drake to 5 Rainbow as in {@link #TIERS}, -1 for an untiered item. */
+    public static int tier(String path) {
+        String p = path.startsWith("item_") ? path.substring(5) : path;
+        if (p.startsWith("polished_") || p.startsWith("chiseled_")) p = p.substring(9);
+        for (int t = 0; t < TIERS.size(); t++) if (p.startsWith(TIERS.get(t) + "_")) return t;
+        return -1;
+    }
+
+    private static int familyIndex(String path) {
+        Group g = group(path);
+        return g == null ? Integer.MAX_VALUE : FAMILIES.get(g.ordinal()).indexOf(familyOf(path));
+    }
+
+    /** Sorts by group, then family and tier (decorative: tier, then family). Equal keys keep their given order. */
+    public static final Comparator<String> ORDER = Comparator
+            .comparingInt((String p) -> { Group g = group(p); return g == null ? Integer.MAX_VALUE : g.ordinal(); })
+            .thenComparingInt(p -> group(p) == Group.DECORATIVE ? tier(p) : familyIndex(p))
+            .thenComparingInt(p -> group(p) == Group.DECORATIVE ? familyIndex(p) : tier(p));
+
+    /**
+     * Item id paths in tab order. {@code paths} come in registration order; items with the same group, family and tier
+     * (a building set's shapes, the Drake gear pieces) keep it. Hidden old ids are the caller's to leave out.
+     */
+    public static List<String> sort(List<String> paths) {
+        List<String> out = new ArrayList<>(paths);
+        out.sort(ORDER); // List.sort is stable
+        return out;
+    }
+}
