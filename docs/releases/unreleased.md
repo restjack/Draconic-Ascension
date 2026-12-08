@@ -10,7 +10,7 @@ following TEMPLATE.md, and delete this file.
   option's range, saved to the file and used at once; players get the new numbers. The reply names the old and new
   value, and says when an option waits for a restart.
 - **Smooth screen text (#79):** a new client option, **Smooth screen text** (Mods, Draconic Ascension, Config, or
-  `smoothText` in `[screens]` of `draconicascension-client.toml`; off by default), draws the text of every Draconic
+  `smoothText` in `[screens]` of `draconicascension-client.toml`; on by default, turn it off for the pixel font), draws the text of every Draconic
   Ascension screen with a smooth font (Roboto) instead of the pixel font. The Roboto font and its Apache 2.0 licence
   are in the jar.
 - **Screens look more alike (#65):** energy amounts and rates, percents and On / Off words use the shared number format

@@ -11,15 +11,15 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * compared in game. The change shows at once, also on placed blocks.
  * <p>
  * DA's screens (#79): "Smooth screen text" draws the text of DA's own screens with a smooth font (Roboto) instead of
- * Minecraft's pixel font ({@code ui.UiFont}). Off by default; a screen picks it up the next time it opens.
+ * Minecraft's pixel font ({@code ui.UiFont}). On by default (owner, 2026-12-08); false gives the pixel font; a screen picks it up the next time it opens.
  */
 public final class LookConfig {
     private LookConfig() {}
 
     private static final ModConfigSpec.Builder B = ConfigBuilders.CLIENT;
     private static final ModConfigSpec.EnumValue<CelestialLook.Look> CELESTIAL;
-    /** #79: the default of "Smooth screen text" (off: the pixel font, as before). */
-    public static final boolean SMOOTH_TEXT_DEFAULT = false;
+    /** #79: the default of "Smooth screen text" (on since the owner's in-game check, 2026-12-08). */
+    public static final boolean SMOOTH_TEXT_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue SMOOTH_TEXT;
 
     static {
@@ -29,7 +29,7 @@ public final class LookConfig {
                 .defineEnum("look", CelestialLook.DEFAULT);
         B.pop();
         B.comment("Draconic Ascension screens: your own choices for every DA screen on this computer.", ConfigFiles.LIVE).push("screens"); // same section as ScreenConfig (#130); keep the comments equal
-        SMOOTH_TEXT = B.comment("true: DA's own screens draw their text with a smooth font (Roboto) instead of Minecraft's pixel font.",
+        SMOOTH_TEXT = B.comment("true (default): DA's own screens draw their text with a smooth font (Roboto). false: Minecraft's pixel font.",
                         "Draconic Evolution's, vanilla's and Jade's text stay pixel. A screen picks it up the next time it opens.")
                 .define("smoothText", SMOOTH_TEXT_DEFAULT);
         B.pop();

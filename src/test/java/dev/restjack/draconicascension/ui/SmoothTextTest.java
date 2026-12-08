@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * #79, smooth screen text: every DA screen goes through the shared base classes (so the client option reaches it),
- * screen code measures text with the screen's font, the option is in the client file and off by default, and the
+ * screen code measures text with the screen's font, the option is in the client file and on by default, and the
  * Roboto font ships with its licence.
  */
 class SmoothTextTest {
@@ -54,7 +54,7 @@ class SmoothTextTest {
         String look = Files.readString(SRC.resolve("LookConfig.java"));
         assertTrue(look.contains(".push(\"screens\")"), "[screens] section");
         assertTrue(look.contains(".define(\"smoothText\", SMOOTH_TEXT_DEFAULT)"), "smoothText option");
-        assertTrue(look.contains("SMOOTH_TEXT_DEFAULT = false"), "off by default (the owner can flip it after the screen check)");
+        assertTrue(look.contains("SMOOTH_TEXT_DEFAULT = true"), "on by default (owner, after the in-game screen check)");
         String lang = Files.readString(Path.of("src/main/resources/assets/draconicascension/lang/en_us.json"));
         assertTrue(lang.contains("\"draconicascension.configuration.smoothText\": \"Smooth screen text\""));
     }
