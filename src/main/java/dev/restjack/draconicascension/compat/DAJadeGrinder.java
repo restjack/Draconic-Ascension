@@ -72,8 +72,7 @@ final class DAJadeGrinder {
             int z = t.getIntOr("zone", 1);
             tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.zone", z + "x" + z + "x" + z,
                     GrinderLogic.roman(t.getIntOr("loot", 0))).withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.xp", NumberFormat.shortNum(t.getIntOr("xp", 0)),
-                    NumberFormat.shortNum(t.getIntOr("tank", 0))).withStyle(ChatFormatting.GREEN));
+            tooltip.add(JadeLines.xp(t.getIntOr("xp", 0), t.getIntOr("tank", 0)).withStyle(ChatFormatting.GREEN));
             tooltip.add(Component.translatable("screen.draconicascension.mob_grinder.stat.kills", NumberFormat.shortNum(t.getLongOr("kills", 0))).withStyle(ChatFormatting.DARK_GRAY));
         }
 

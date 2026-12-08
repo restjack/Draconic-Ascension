@@ -15,7 +15,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import dev.restjack.draconicascension.compactcore.CompactCoreLogic;
 import dev.restjack.draconicascension.compactcore.CompactCoreTile;
-import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

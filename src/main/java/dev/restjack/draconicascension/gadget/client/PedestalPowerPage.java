@@ -12,8 +12,6 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.pedestal.PedestalHistory;
-import dev.restjack.draconicascension.pedestal.PedestalList;
-import dev.restjack.draconicascension.pedestal.PedestalLogic;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 

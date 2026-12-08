@@ -125,8 +125,8 @@ final class DAJadeGadgets {
                             : Component.translatable("screen.draconicascension.rift_magnet.sum." + state))
                     .withStyle(state.equals("running") ? ChatFormatting.GREEN : ChatFormatting.RED));
             tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("jade.draconicascension.rift_magnet.store", t.getIntOr("used", 0), MagnetTile.SLOTS,
-                    op(t.getIntOr("xp", 0)), op(t.getIntOr("xpmax", 0))).withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("jade.draconicascension.rift_magnet.store", t.getIntOr("used", 0), MagnetTile.SLOTS).withStyle(ChatFormatting.GRAY));
+            tooltip.add(JadeLines.xp(t.getIntOr("xp", 0), t.getIntOr("xpmax", 0)).withStyle(ChatFormatting.GREEN));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
             if (accessor.showDetails())

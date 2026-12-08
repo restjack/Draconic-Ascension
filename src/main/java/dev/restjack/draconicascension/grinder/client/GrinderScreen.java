@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.grinder.client;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.XpPanel;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
+import com.brandon3055.brandonscore.BCConfig;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -78,7 +79,12 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         return out;
     }
     private static final int W = 316, H = 236;
-    private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE;
+    /** Box text colours that read on both themes' {@code Palette.SubItem} box (#154, STYLE-GUIDE palette rule). */
+    private static int text() { return Palette.SubItem.text(); }
+    private static int dim() { return BCConfig.darkMode ? 0xFF909090 : 0xFF505050; }
+    private static int aqua() { return BCConfig.darkMode ? 0xFF7FE8DE : 0xFF0000AA; }
+    private static int gold() { return BCConfig.darkMode ? 0xFFFFAA00 : 0xFF8A5A00; }
+    private static int good(boolean on) { return on ? (BCConfig.darkMode ? 0xFF55E055 : 0xFF00AA00) : (BCConfig.darkMode ? 0xFFE05555 : 0xFFAA0000); }
     private static final String[] STATE_KEYS = {"idle", "running", "no_power", "off", "disabled"};
 
     private MobGrinderTile tile;
@@ -290,21 +296,21 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double x = xMin(), y = yMin(), w = xSize();
-            r.borderRect(x, y, w, ySize(), 1, BG, EDGE);
+            r.borderRect(x, y, w, ySize(), 1, Palette.SubItem.fill(), Palette.SubItem.accentDark());
             Font font = r.font();
             int tw = (int) w - 6;
             int st = GrinderLogic.clamp(tile.status.get(), 0, STATE_KEYS.length - 1);
             r.drawString(fit(font, TOOLKIT.translate("state." + STATE_KEYS[st]).getString(), tw), x + 3, y + 3,
-                    st == MobGrinderTile.ST_RUNNING ? 0xFF55E055 : st == MobGrinderTile.ST_IDLE ? DIM : 0xFFE05555, false);
+                    st == MobGrinderTile.ST_IDLE ? dim() : good(st == MobGrinderTile.ST_RUNNING), false);
             int zw = GrinderLogic.zoneWidth(tile.size.get());
-            r.drawString(fit(font, TOOLKIT.translate("stat.zone", zw + "x" + zw + "x" + zw).getString(), tw), x + 3, y + 12, TEXT, false);
+            r.drawString(fit(font, TOOLKIT.translate("stat.zone", zw + "x" + zw + "x" + zw).getString(), tw), x + 3, y + 12, text(), false);
             int weaponLoot = tile.weaponLooting();
             int loot = GrinderLogic.looting(tile.looting(), weaponLoot);
             r.drawString(fit(font, TOOLKIT.translate(weaponLoot > tile.looting() ? "stat.looting.weapon" : "stat.looting", GrinderLogic.roman(loot)).getString(), tw),
-                    x + 3, y + 21, AQUA, false);
+                    x + 3, y + 21, aqua(), false);
             r.drawString(fit(font, TOOLKIT.translate("stat.speed", GrinderLogic.rate(tile.killsPerSecond()), NumberFormat.full(tile.opPerHealth())).getString(), tw),
-                    x + 3, y + 30, GOLD, false);
-            r.drawString(fit(font, TOOLKIT.translate("stat.kills", NumberFormat.full(tile.kills.get())).getString(), tw), x + 3, y + 39, DIM, false);
+                    x + 3, y + 30, gold(), false);
+            r.drawString(fit(font, TOOLKIT.translate("stat.kills", NumberFormat.full(tile.kills.get())).getString(), tw), x + 3, y + 39, dim(), false);
         }
     }
 
@@ -406,10 +412,10 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double x = xMin(), y = yMin(), w = xSize(), h = ySize();
-            r.borderRect(x, y, w, h, 1, BG, EDGE);
+            r.borderRect(x, y, w, h, 1, Palette.SubItem.fill(), Palette.SubItem.accentDark());
             boolean live = flash != null && System.currentTimeMillis() < flashUntil;
             Component c = live ? flash.get() : TOOLKIT.translate("hint");
-            r.drawString(fit(r.font(), c.getString(), (int) w - 6), x + 3, y + 2, live ? TEXT : DIM, false);
+            r.drawString(fit(r.font(), c.getString(), (int) w - 6), x + 3, y + 2, live ? text() : dim(), false);
         }
     }
 

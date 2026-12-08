@@ -33,7 +33,6 @@ import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.catalyst.CatalystBlock;
 import dev.restjack.draconicascension.catalyst.CatalystLogic;
 import dev.restjack.draconicascension.catalyst.CatalystTile;
-import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
