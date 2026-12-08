@@ -55,7 +55,7 @@ public class WeaveBlock extends EntityBlockBCore {
         String k = "tooltip.draconicascension.weave.";
         tooltip.add(Component.translatable(k + (io ? "io" : "relay")).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(k + "links", u.links()[tier], u.range()[tier]).withStyle(ChatFormatting.LIGHT_PURPLE));
-        if (io) tooltip.add(Component.translatable(k + "cards", u.slots()[tier], u.colours()[tier], u.remotes()[tier]).withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (io) tooltip.add(Component.translatable(k + "cards", u.colours()[tier], u.remotes()[tier], u.remoteRange()[tier]).withStyle(ChatFormatting.LIGHT_PURPLE));
         tooltip.add(Component.translatable(k + "binder").withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, tooltip);
     }

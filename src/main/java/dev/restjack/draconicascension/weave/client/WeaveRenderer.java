@@ -28,8 +28,9 @@ import java.util.List;
 /**
  * Weave crystal look 1 (#80, mockup docs/mockups/redstone-crystal/hd-look1.html): the slab and steel emitter are the
  * baked model; this draws the red round-brilliant diamond (slow turn and bob, glowing with a faint beam down to the
- * emitter while any colour is on, dark red when idle), the I/O's 16 jewels (lit for a colour on the network that this
- * I/O has a card on, dim when idle, an empty socket past the tier's colours) and the beams to linked crystals (in the
+ * emitter while any colour is on, dark red when idle; shaded facets with light edges), the I/O's 16 jewels (lit for a
+ * colour on the network that this I/O uses, dim when idle, an empty socket past the tier's colours), a colour plate
+ * on each slab side that is In or Out, and the beams to linked crystals (in the
  * brightest colour that is on, dim when nothing is). Plain coloured geometry through vanilla render types.
  */
 public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRenderer.State> {
@@ -41,6 +42,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
     public static class State extends BlockEntityRenderState {
         boolean io, on;
         int lit, cards, colours, beamColour;
+        final int[] sideCol = new int[6];
         float time;
         final List<Vec3> beams = new ArrayList<>();
     }
@@ -57,6 +59,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         s.lit = tile.litMask();
         s.on = s.lit != 0;
         s.cards = tile.cardMask();
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) s.sideCol[d.ordinal()] = tile.sideColour(d);
         s.colours = WeaveConfig.tuning().colours()[tile.tier()];
         s.time = TimeKeeper.getClientTick() + partialTicks;
         s.beamColour = -1;
@@ -76,13 +79,16 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         float t = s.time;
         float bob = (float) Math.sin(t * 0.06) * 0.5F / 16F;
         float glow = s.on ? 0.85F + 0.15F * (float) Math.sin(t * 0.2) : 1F;
-        int gem = s.on ? LookGeo.argb(RUBY, glow) : LookGeo.argb(RUBY_DARK, 1F);
+        int gemRgb = s.on ? RUBY : RUBY_DARK;
+        float gemA = s.on ? glow : 1F;
         int light = s.on ? LookGeo.FULL_BRIGHT : 0x00A000A0;
 
         poseStack.pushPose();
         poseStack.translate(0.5F, GIRDLE_Y + bob, 0.5F);
         poseStack.mulPose(Axis.YP.rotationDegrees(t * 0.8F));
-        collector.submitCustomGeometry(poseStack, s.on ? LookGeo.GLOW : LookGeo.METAL, (p, vc) -> diamond(vc, p, gem, light));
+        collector.submitCustomGeometry(poseStack, s.on ? LookGeo.GLOW : LookGeo.METAL, (p, vc) -> diamond(vc, p, gemRgb, gemA, light));
+        int edge = LookGeo.argb(LookGeo.mix(gemRgb, 0xFFFFFF, s.on ? 0.55F : 0.3F), 0.9F);
+        collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> edges(vc, p, edge));
         poseStack.popPose();
 
         if (s.on) { // faint beam from the gem's point down to the emitter
@@ -91,7 +97,10 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
                     LookGeo.argb(RUBY, 0.35F), LookGeo.FULL_BRIGHT));
         }
 
-        if (s.io) collector.submitCustomGeometry(poseStack, LookGeo.GLOW, (p, vc) -> jewels(vc, p, s));
+        if (s.io) {
+            collector.submitCustomGeometry(poseStack, LookGeo.GLOW, (p, vc) -> jewels(vc, p, s));
+            collector.submitCustomGeometry(poseStack, LookGeo.GLOW, (p, vc) -> sideMarks(vc, p, s));
+        }
 
         if (!s.beams.isEmpty()) {
             int col = s.beamColour < 0 ? LookGeo.argb(RUBY_DARK, 0.6F) : LookGeo.argb(s.beamColour, 0.7F + 0.3F * (float) Math.sin(t * 0.3));
@@ -103,19 +112,61 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         }
     }
 
-    /** Round brilliant: octagonal table, crown down to the girdle, pavilion to a point. */
-    private static void diamond(VertexConsumer vc, PoseStack.Pose p, int argb, int light) {
+    /**
+     * Round brilliant: octagonal table, crown down to the girdle, pavilion to a point. Each facet gets its own shade
+     * (lit from one side of the gem, so the shades turn with it) so the facets read apart even when it glows.
+     */
+    private static void diamond(VertexConsumer vc, PoseStack.Pose p, int rgb, float alpha, int light) {
         float table = R * 0.55F;
+        int top = LookGeo.argb(LookGeo.mix(rgb, 0xFFFFFF, 0.2F), alpha);
         for (int i = 0; i < SEG; i++) {
             double a0 = Math.PI * 2 * i / SEG, a1 = Math.PI * 2 * (i + 1) / SEG;
             float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
             float cm = (float) Math.cos((a0 + a1) / 2), sm = (float) Math.sin((a0 + a1) / 2);
+            float facing = 0.5F + 0.5F * (float) Math.cos((a0 + a1) / 2 - 0.8), alt = (i & 1) == 0 ? 0.08F : -0.08F;
+            int crown = shade(rgb, alpha, 0.55F + 0.45F * facing + alt);
+            int pav = shade(rgb, alpha, 0.3F + 0.4F * facing - alt);
             // table (a fan of thin quads to the centre)
-            quad(vc, p, argb, light, 0, 1, 0, 0, CROWN, 0, 0, CROWN, 0, c1 * table, CROWN, s1 * table, c0 * table, CROWN, s0 * table);
+            quad(vc, p, top, light, 0, 1, 0, 0, CROWN, 0, 0, CROWN, 0, c1 * table, CROWN, s1 * table, c0 * table, CROWN, s0 * table);
             // crown facet
-            quad(vc, p, argb, light, cm * 0.7F, 0.7F, sm * 0.7F, c0 * table, CROWN, s0 * table, c1 * table, CROWN, s1 * table, c1 * R, 0, s1 * R, c0 * R, 0, s0 * R);
+            quad(vc, p, crown, light, cm * 0.7F, 0.7F, sm * 0.7F, c0 * table, CROWN, s0 * table, c1 * table, CROWN, s1 * table, c1 * R, 0, s1 * R, c0 * R, 0, s0 * R);
             // pavilion facet
-            quad(vc, p, argb, light, cm * 0.6F, -0.8F, sm * 0.6F, c0 * R, 0, s0 * R, c1 * R, 0, s1 * R, 0, -PAVILION, 0, 0, -PAVILION, 0);
+            quad(vc, p, pav, light, cm * 0.6F, -0.8F, sm * 0.6F, c0 * R, 0, s0 * R, c1 * R, 0, s1 * R, 0, -PAVILION, 0, 0, -PAVILION, 0);
+        }
+    }
+
+    /** Brightness f (1 = the colour, above 1 toward white, below toward black). */
+    private static int shade(int rgb, float alpha, float f) {
+        int c = f >= 1 ? LookGeo.mix(rgb, 0xFFFFFF, Math.min(1F, f - 1)) : LookGeo.mix(rgb, 0x000000, 1 - Math.max(0F, f));
+        return LookGeo.argb(c, alpha);
+    }
+
+    /** Thin light lines on the girdle, the table and every facet edge. */
+    private static void edges(VertexConsumer vc, PoseStack.Pose p, int argb) {
+        float table = R * 0.55F, w = 1.2F;
+        for (int i = 0; i < SEG; i++) {
+            double a0 = Math.PI * 2 * i / SEG, a1 = Math.PI * 2 * (i + 1) / SEG;
+            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+            LineGeo.line(vc, p, c0 * R, 0, s0 * R, c1 * R, 0, s1 * R, argb, w);                         // girdle
+            LineGeo.line(vc, p, c0 * table, CROWN, s0 * table, c1 * table, CROWN, s1 * table, argb, w); // table
+            LineGeo.line(vc, p, c0 * table, CROWN, s0 * table, c0 * R, 0, s0 * R, argb, w);             // crown
+            LineGeo.line(vc, p, c0 * R, 0, s0 * R, 0, -PAVILION, 0, argb, w);                           // pavilion
+        }
+    }
+
+    /** A small plate in the side's colour on each slab side that is In or Out (bright while that colour is on). */
+    private static void sideMarks(VertexConsumer vc, PoseStack.Pose p, State s) {
+        float a = 2F / 16F, y0 = 1.75F / 16F, y1 = 3.25F / 16F, out = 0.3F / 16F;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            int dye = s.sideCol[d.ordinal()];
+            if (dye < 0) continue;
+            int rgb = DyeColor.byId(dye).getTextureDiffuseColor() & 0xFFFFFF;
+            boolean on = (s.lit >> dye & 1) != 0;
+            int argb = LookGeo.argb(on ? rgb : LookGeo.mix(rgb, 0x101010, 0.55F), 1F);
+            int light = on ? LookGeo.FULL_BRIGHT : 0x00A000A0;
+            float x = 0.5F + d.getStepX() * 0.5F, z = 0.5F + d.getStepZ() * 0.5F;
+            if (d.getStepX() != 0) LookGeo.box(vc, p, Math.min(x, x + d.getStepX() * out), y0, 0.5F - a, Math.max(x, x + d.getStepX() * out), y1, 0.5F + a, argb, light);
+            else LookGeo.box(vc, p, 0.5F - a, y0, Math.min(z, z + d.getStepZ() * out), 0.5F + a, y1, Math.max(z, z + d.getStepZ() * out), argb, light);
         }
     }
 

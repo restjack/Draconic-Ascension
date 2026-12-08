@@ -80,7 +80,7 @@ unless the "Who" column says otherwise.
 | `VaultNetwork` | upgrade refused; upgrade done; items moved up (chat, "[<tier> Vault]"); re-keyed; lower tier still has items (chat "[Rift Vault]"); other notes | Bar; Chat | Fail; Done; Notice | `vault...msg.*` |
 | `RiftRemote` | Vault Tablet paired / refused / codes | Bar | Done; Fail; Row | `vault.draconicascension.tablet.*` |
 | `CelestialTile` | the Chat notice (see above) | Chat to everyone, only when on | Notice | `celestial.notice*` |
-| `Weave`, `WeaveTile` | Crystal Weave saved / cleared / refused | Bar | Done; Fail | `weave.*` (not moved yet: the Crystal Weave is being reworked) |
+| `Weave`, `WeaveTile`, `WeaveCard` | Crystal Weave saved / cleared / refused; wireless card target set, colour picked | Bar | Done; Row; Fail | `weave.*` |
 
 Not in this list: lines inside a screen (the status box at the bottom of DA screens), Jade lines ([JADE.md](JADE.md))
 and tooltips. Those are not chat.

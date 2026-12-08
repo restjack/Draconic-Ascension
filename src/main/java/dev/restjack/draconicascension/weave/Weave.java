@@ -110,9 +110,9 @@ public final class Weave {
     // ------------------------------------------------------------------ Crystal Binder
 
     /**
-     * Sneak-click a Weave crystal: save it on the binder. Then click another Weave crystal to link (or unlink) them, or
-     * any other block to make it (or stop it being) a remote target of the saved I/O. Sneak-clicking anything else
-     * gives the binder back to Draconic (its crystals, energy cores).
+     * Sneak-click a Weave crystal: save it on the binder. Then click another Weave crystal to link (or unlink) them
+     * (another block only says to use a Weave Card for wireless). Sneak-clicking anything else gives the binder back
+     * to Draconic (its crystals, energy cores).
      */
     static void binderClick(PlayerInteractEvent.RightClickBlock e) {
         ItemStack stack = e.getItemStack();
@@ -145,7 +145,7 @@ public final class Weave {
             return;
         }
         if (weave) src.toggleLink((WeaveTile) be, sp);
-        else src.toggleRemote(e.getPos(), sp);
+        else sp.sendOverlayMessage(Component.translatable("msg.draconicascension.weave.binder_block").withStyle(ChatFormatting.GOLD));
     }
 
     /** Sneak + right-click in the air clears the saved Weave crystal (Draconic clears its own the same way). */
