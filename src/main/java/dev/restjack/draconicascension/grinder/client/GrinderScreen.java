@@ -85,7 +85,6 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     private static int dim() { return BCConfig.darkMode ? 0xFF909090 : 0xFF505050; }
     private static int aqua() { return BCConfig.darkMode ? 0xFF7FE8DE : 0xFF0000AA; }
     private static int gold() { return BCConfig.darkMode ? 0xFFFFAA00 : 0xFF8A5A00; }
-    private static final String[] STATE_KEYS = {"idle", "running", "no_power", "off", "disabled"};
 
     private MobGrinderTile tile;
     private Supplier<Component> flash;
@@ -299,9 +298,9 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
             r.borderRect(x, y, w, ySize(), 1, Palette.SubItem.fill(), Palette.SubItem.accentDark());
             Font font = r.font();
             int tw = (int) w - 6;
-            int st = GrinderLogic.clamp(tile.status.get(), 0, STATE_KEYS.length - 1);
+            int st = tile.status.get();
             // #101: shared state colours (green working / amber waiting / red stopped), for the current theme
-            r.drawString(fit(font, TOOLKIT.translate("state." + STATE_KEYS[st]).getString(), tw), x + 3, y + 3,
+            r.drawString(fit(font, TOOLKIT.translate("state." + GrinderLogic.stateKey(st)).getString(), tw), x + 3, y + 3,
                     0xFF000000 | StatusBox.colour(GrinderLogic.statusState(st)), false);
             int zw = GrinderLogic.zoneWidth(tile.size.get());
             r.drawString(fit(font, TOOLKIT.translate("stat.zone", zw + "x" + zw + "x" + zw).getString(), tw), x + 3, y + 12, text(), false);

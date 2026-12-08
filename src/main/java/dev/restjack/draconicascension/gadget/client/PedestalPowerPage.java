@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.ChannelList;
+import dev.restjack.draconicascension.ui.ChannelPicker;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
@@ -43,7 +45,7 @@ final class PedestalPowerPage {
             int line = k;
             GadgetView.place(v.label(page, () -> line(line), Align.LEFT).setTooltip(v.tip(lines[line])), page, 20, 2 + k * 10, 286, 9);
         }
-        GuiButton ch = v.textButton(page, this::chanText, () -> cycleChannel(1), () -> cycleChannel(-1), this::chanTip);
+        GuiButton ch = v.textButton(page, this::chanText, this::pickChannel, () -> cycleChannel(-1), this::chanTip);
         GadgetView.place(ch, page, 20, 36, 150, 14);
         GadgetView.place(new CapSlot(page), page, 176, 34, 18, 18);
         GadgetView.place(v.label(page, this::capLine, Align.LEFT).setTooltip(this::capTip), page, 198, 35, 108, 9);
@@ -90,9 +92,16 @@ final class PedestalPowerPage {
 
     private List<Component> chanTip() {
         return GadgetView.withHints(List.of(v.tr("channel.title"), chanText().copy().withStyle(GadgetView.value()), v.tr("channel.info").withStyle(ChatFormatting.GRAY)),
-                KeyHints.cycle());
+                KeyHints.of().click(ChannelList.P_OPEN).rightClick(KeyHints.BACK));
     }
 
+    /** Click on the channel button: the shared channel list (#93, #156), with "No channel" first. */
+    private void pickChannel() {
+        if (!v.editable()) return;
+        ChannelPicker.open(v.tr("channel.title"), v.arr("chans"), v.str("ch"), row -> setChannel(js(row, "id"), js(row, "n")));
+    }
+
+    /** Right-click: one step back through no channel and the channels the owner may draw from. */
     private void cycleChannel(int d) {
         if (!v.editable()) return;
         List<String> ids = new ArrayList<>();
@@ -109,10 +118,14 @@ final class PedestalPowerPage {
             v.say("channel.no_channels");
             return;
         }
+        setChannel(ids.get(next), next == 0 ? "" : names.get(next));
+    }
+
+    private void setChannel(String id, String name) {
         JsonObject m = new JsonObject();
-        m.addProperty("v", ids.get(next));
+        m.addProperty("v", id);
         v.send("ch", m);
-        v.say("channel", names.get(next));
+        v.say("channel", id.isEmpty() ? v.tr("channel.none").getString() : name);
     }
 
     private JsonObject capItem() {

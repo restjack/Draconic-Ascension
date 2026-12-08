@@ -38,7 +38,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * whose key is missing is left out.
  * <p>
  * Used by the Rift Crystal's Link page and by {@link ChannelPicker} (Rift Charger, Compact Core storage, Rift Vault push
- * card). Client only, Brandon's Core screens. Needs about 120 px wide; rows are 12 px.
+ * card, Rift Magnet, Portal Pedestal). Client only, Brandon's Core screens. Needs about 120 px wide; rows are 12 px.
  */
 public final class ChannelList {
     static final String P = "ui.draconicascension.channel.";

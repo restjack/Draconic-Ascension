@@ -6,6 +6,9 @@ import dev.restjack.draconicascension.ui.XpPanel;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.ChannelList;
+import dev.restjack.draconicascension.ui.ChannelPicker;
+import dev.restjack.draconicascension.compat.JadeLines;
 import dev.restjack.draconicascension.ui.FilterEditor;
 import dev.restjack.draconicascension.ui.FilterList;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -125,10 +128,10 @@ final class MagnetView extends GadgetView {
 
         // tier / stats box
         GuiRectangle box = tk.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(() -> List.of(tk.translate("stats"),
-                tk.translate("stats.info", NumberFormat.full(l("pitem")), NumberFormat.full(l("pxp"))).withStyle(ChatFormatting.GRAY)));
+                JadeLines.xp(l("xp"), l("xpmax")).withStyle(GadgetView.value()), tk.translate("stats.info", NumberFormat.full(l("pitem")), NumberFormat.full(l("pxp"))).withStyle(ChatFormatting.GRAY)));
         place(box, root, W - 98, 16, 80, 47);
+        // #156: no XP line in the box; the XP panel shows the tank, the tooltip says it in the shared XP words
         List<java.util.function.Supplier<Component>> lines = List.of(
-                () -> tk.translate("xp", NumberFormat.shortNum(l("xp")), NumberFormat.shortNum(l("xpmax"))),
                 () -> tk.translate("slots", i("used"), i("slots")),
                 () -> tk.translate("upkeep", NumberFormat.shortNum(l("upkeep"))),
                 () -> tk.translate("reach", i("rmax")));
@@ -137,7 +140,7 @@ final class MagnetView extends GadgetView {
 
         // power source
         GuiButton src = tk.createFlat3DButton(root, this::sourceText).setTooltip(this::sourceTip)
-                .onPress(() -> cycleChannel(1), GuiButton.LEFT_CLICK).onPress(() -> cycleChannel(-1), GuiButton.RIGHT_CLICK);
+                .onPress(this::pickChannel, GuiButton.LEFT_CLICK).onPress(() -> cycleChannel(-1), GuiButton.RIGHT_CLICK);
         place(src, root, 24, 72, 142, 14);
         place(iconButton(root, "ward_crystal/copy", area::copy, area::copyTip), root, 170, 71, 16, 16);
         place(iconButton(root, "ward_crystal/paste", area::paste, area::pasteTip), root, 188, 71, 16, 16);
@@ -251,7 +254,7 @@ final class MagnetView extends GadgetView {
                     c.get("on").getAsInt()).withStyle(ChatFormatting.GOLD));
         if (channels().isEmpty()) t.add(tk.translate("source.none").withStyle(ChatFormatting.GRAY));
         t.add(tk.translate("source.cable.info").withStyle(ChatFormatting.GRAY));
-        if (!channels().isEmpty()) t.addAll(hints(KeyHints.of().click(lang + "source.info", channels().size()).rightClick(KeyHints.BACK)));
+        t.addAll(hints(KeyHints.of().click(ChannelList.P_OPEN).rightClick(KeyHints.BACK)));
         return t;
     }
 
@@ -434,7 +437,18 @@ final class MagnetView extends GadgetView {
         send("fmode", m);
     }
 
-    /** Cable only, then every channel the player may draw from, in the server's order. */
+    /** Click on the power source button: the shared channel list (#93, #156), "No channel" first = cable only. */
+    private void pickChannel() {
+        if (!editable()) return;
+        ChannelPicker.open(tk.translate("source"), s.getAsJsonArray("chans"), str("chan"), row -> {
+            String id = row.get("id").getAsString();
+            if (id.isEmpty()) say("source_cable");
+            else say("source_channel", row.has("n") ? row.get("n").getAsString() : "");
+            setChannel(id);
+        });
+    }
+
+    /** Right-click: cable only, then every channel the player may draw from, in the server's order (one step back). */
     private void cycleChannel(int step) {
         if (!editable()) return;
         List<JsonObject> chans = channels();

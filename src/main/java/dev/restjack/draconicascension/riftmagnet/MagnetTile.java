@@ -476,10 +476,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
     }
 
     static JsonObject channelJson(RiftApi.ChannelView v) {
-        JsonObject c = new JsonObject();
-        c.addProperty("id", v.id().toString());
-        c.addProperty("n", v.name());
-        c.addProperty("c", v.color());
+        JsonObject c = dev.restjack.draconicascension.ui.ChannelRows.row(v); // the shared channel list's rows (#93, #156)
         c.addProperty("st", v.stored());
         c.addProperty("cap", v.capacity());
         c.addProperty("in", v.flowIn());

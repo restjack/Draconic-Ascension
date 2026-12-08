@@ -58,7 +58,7 @@ type on every screen (section 2).
 | Rule | |
 |---|---|
 | Where | Bottom of the screen, `Palette.SubItem` box (`ui.StatusBox` on vanilla screens, `GadgetView.statusBox` and each screen's own box on Brandon's Core screens). A fixed line for now; the per-player pop-up or fixed line choice comes with the DA-wide screen switches (#130). |
-| Code | `ui.StatusState` (working / waiting / stopped, the colours below) and `ui.StatusLine` (state + lang key + arguments; a server that knows the reason sends it as "ss", "sk", "sa"). Screens colour the state line with `StatusBox.paint` / `StatusBox.colour`. Each block's state codes map to a state in its plain logic class (`RiftLogic.statusState`, `MagnetLogic.statusState`, `PedestalLogic.summary`, ...), with unit tests (#101). |
+| Code | `ui.StatusState` (working / waiting / stopped, the colours below) and `ui.StatusLine` (state + lang key + arguments; a server that knows the reason sends it as "ss", "sk", "sa"). Screens colour the state line with `StatusBox.paint` / `StatusBox.colour`. Each block's state codes map to a state in its plain logic class (`RiftLogic.statusState`, `MagnetLogic.statusState`, `PedestalLogic.summary`, `GrinderLogic.statusState` on its `ST_*` codes, `FusionStatus.state`, ...), with unit tests (#101). A Brandon's Core tile syncs its state id like the Rift Crystal's "ss" (Fusion Conductor, #156). On / off words (Fusion Conductor's Auto / Push / Power) use `StatusState.on` colours, never raw GREEN / RED. |
 | What | **State only.** No page name ("Links page"), nothing the screen already shows elsewhere, no repeat of the toggles. |
 | Wording | State first, reason in brackets: "Buffer empty (nothing feeds it)", "Needs 4 free Wyvern+ injectors, has 2". |
 | Clicks | Every click puts a short message on the top line for 2 s ("Locate on for 30 s", "Copied settings"). Before the first server data: `ScreenKit.loading()`. |
@@ -353,7 +353,7 @@ Every block on a Rift channel uses the same channel parts, built from the Rift C
   Personal / Team / Public icon, member count. The channel this block is on is marked; click a row to join or use it.
   Tooltip: name, "by ...", visibility, "Your role: ...", "4 members", then "This block is on it" or the click hint.
 - **Pick page**: blocks that use a channel but don't manage one (Rift Charger, Compact Core storage, Rift Vault push
-  card) keep their channel button: click opens the list ("No channel" first) over the block's screen, right-click
+  card, Rift Magnet power source, Portal Pedestal power page, #156) keep their channel button: click opens the list ("No channel" first) over the block's screen, right-click
   steps back one channel. Back or Esc changes nothing.
 - **Members and roles**: the owner first, then each listed player and role. Click for the next role (Manager, Member,
   Blocked, Remove), right-click back. Only managers change roles; the owner's row never changes.

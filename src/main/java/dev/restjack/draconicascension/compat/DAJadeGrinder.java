@@ -24,7 +24,6 @@ final class DAJadeGrinder {
     private DAJadeGrinder() {}
 
     static final Identifier UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "mob_grinder");
-    private static final String[] STATE_KEYS = {"idle", "running", "no_power", "off", "disabled"};
 
     static void register(IWailaCommonRegistration r) {
         r.registerBlockDataProvider(Data.INSTANCE, MobGrinderTile.class);
@@ -65,8 +64,8 @@ final class DAJadeGrinder {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_grinder");
             if (t.isEmpty()) return;
             tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
-            int st = GrinderLogic.clamp(t.getIntOr("st", 0), 0, STATE_KEYS.length - 1);
-            tooltip.add(Component.translatable("screen.draconicascension.mob_grinder.state." + STATE_KEYS[st]).withStyle(ChatFormatting.GRAY));
+            int st = t.getIntOr("st", GrinderLogic.ST_IDLE);
+            tooltip.add(Component.translatable("screen.draconicascension.mob_grinder.state." + GrinderLogic.stateKey(st)).withStyle(ChatFormatting.GRAY));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
             int z = t.getIntOr("zone", 1);
