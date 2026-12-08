@@ -35,7 +35,7 @@ A weapon for swarms and mob farms. When you hit a mob with a full-strength swing
 
 ## Who it leaves alone
 
-The mob you click is always hit, like any weapon. The sweep never hits you, your team, your own mount or armour stands, and by default it also leaves alone **other players, pets** (anyone's, and golems a player built), **villagers** and **mobs with a name tag**. Server owners can change each of those in `config/draconicascension-scythe.toml`, along with the arcs, reaches and damage.
+The mob you click is always hit, like any weapon. The sweep never hits you, your team, your own mount or armour stands, and by default it also leaves alone **other players, pets** (anyone's, and golems a player built), **villagers** and **mobs with a name tag**. Server owners can change each of those in `[scythe]` in `config/draconicascension-server.toml`, along with the arcs, reaches and damage.
 
 ## Looting modules
 

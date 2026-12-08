@@ -56,7 +56,7 @@ class ConfigLangTest {
         String config = Files.readString(SRC.resolve("Config.java"));
         assertTrue(config.contains("FEATURE_LANG = \"" + PRE + "features.\""), "Config.FEATURE_LANG changed: update this test");
         assertTrue(names > 200, "only " + names + " config names found: the pattern no longer matches the code");
-        assertTrue(files >= 15, "only " + files + " config files found: the pattern no longer matches the code");
+        assertTrue(files >= 4, "only " + files + " config files found: the pattern no longer matches the code"); // common, server, client, weave (#134)
         assertTrue(missing.isEmpty(), "missing from en_us.json:\n" + String.join("\n", missing));
     }
 }

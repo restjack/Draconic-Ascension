@@ -1,0 +1,8 @@
+#Master switch: when false, soulbound pieces drop like anything else.
+enabled = true
+#OP taken from the piece itself each time the module keeps it on death.
+# Default: 4000000
+# Range: 0 ~ 9223372036854775807
+opPerTrigger = 4000000
+#Keep the piece even when it holds less OP than opPerTrigger (it is then drained to 0). False: it drops.
+keepWithoutPower = false

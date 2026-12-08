@@ -1,0 +1,16 @@
+#Master switch: when false, Chaos Summoning Crystals do nothing.
+enabled = true
+#Real-world hours after an island's Chaos Crystal is broken before that island can be summoned again.
+# Default: 24
+# Range: 0 ~ 720
+cooldownHours = 24
+#Make repeat fights on the same island harder (more health and shield). Off: every fight is the same, like the vanilla Ender Dragon.
+scaleRepeatFights = false
+#With scaleRepeatFights: extra health and shield, in percent, for each repeat fight on an island.
+# Default: 25
+# Range: 0 ~ 1000
+scaleStepPercent = 25
+#With scaleRepeatFights: the most extra health and shield, in percent.
+# Default: 100
+# Range: 0 ~ 10000
+scaleCapPercent = 100

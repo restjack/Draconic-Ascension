@@ -160,4 +160,4 @@ The Drake vault is fused from Draconic's Draconium Chest; each tier above from t
 <Recipe id="draconicascension:rift_vault/chaotic_rift_tablet" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:rift_vault/rift_terminal" fallbackText="This recipe is switched off on this server." />
 
-Server owners: slots, card slots, the stack cards' sizes, the Push / Pull power, the Vault Tablet and Terminal numbers (`[riftVault.remote]`) and the data limits (1 MB a channel, 64 KB an item) are in `config/draconicascension-vault.toml`. Lowering them never deletes items.
+Server owners: slots, card slots, the stack cards' sizes, the Push / Pull power, the Vault Tablet and Terminal numbers (`[riftVault.remote]`) and the data limits (1 MB a channel, 64 KB an item) are in `config/draconicascension-server.toml`. Lowering them never deletes items.

@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -67,7 +66,6 @@ public final class SolarCrystals {
             () -> IMenuTypeExtension.create(SolarMenu::new));
 
     public static void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, SolarConfig.SPEC, MODID + "-solar.toml");
         dev.restjack.draconicascension.DraconicAscension.aliasRenamed(BLOCKS); // old ids from the rename table
         dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         BLOCKS.register(modBus);

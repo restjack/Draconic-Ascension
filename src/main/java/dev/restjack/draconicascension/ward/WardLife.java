@@ -9,7 +9,7 @@ package dev.restjack.draconicascension.ward;
 public final class WardLife {
     private WardLife() {}
 
-    /** Server config (draconicascension-gadgets.toml, section wardCrystal). */
+    /** Common config (draconicascension-common.toml, section wardCrystal). */
     public record Tuning(boolean oxygenAllowed, long oxygenOp, boolean foodAllowed, long foodOp, int foodPerTier) {
         /** Same numbers as the Field Crystal had: 2,000 OP/t per player short of air, 20,000 OP per food point. */
         public static final Tuning DEFAULT = new Tuning(true, 2_000L, true, 20_000L, 640);

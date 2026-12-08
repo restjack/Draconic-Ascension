@@ -1,0 +1,125 @@
+#Rift Chargers and Link Cards.
+[riftCharging]
+	#How charging fees work.
+	#RIFT: the same fee rule as Rift channels (draconicascension-rift.toml [rift.fee], times playerCharge under purposeMultiplier).
+	#  Power from the charger's own buffer pays one hop from the charger to the player, at the charger's tier;
+	#  a player in another dimension pays the cross-dimension hop instead. Power drawn live from a channel pays the
+	#  channel's own fee, plus the cross-dimension hop for a player in another dimension.
+	#FLAT: the old fixed fees below (chargeFeePercent, dimensionalFeePercent).
+	#Allowed Values: RIFT, FLAT
+	feeModel = "RIFT"
+	#FLAT fee model only. Charging fee, percent of what a player receives (block-to-block Rift transfer is about 2%).
+	#Applies to power from the charger's own buffer; power drawn live from a channel pays the channel's own fee instead
+	#(times playerCharge under [rift.fee.purposeMultiplier] in draconicascension-rift.toml), never both.
+	# Default: 10.0
+	# Range: 0.0 ~ 1000.0
+	chargeFeePercent = 10.0
+	#FLAT fee model only. Extra percent when a Chaotic charger charges a Link Card's player in another dimension.
+	# Default: 15.0
+	# Range: 0.0 ~ 1000.0
+	dimensionalFeePercent = 15.0
+	#Never charge batteries / capacitors in players' inventories, whatever their page says.
+	#Stops players using the charger to carry power across dimensions.
+	forceSkipBatteries = false
+	#Also tell the charger's owner when someone's charging fails over to or from their charger.
+	alertChargerOwner = true
+
+	[riftCharging.drake]
+		#OP the charger holds (fed by cables next to it, or its discharge slot).
+		# Default: 1000000
+		# Range: 1 ~ 2305843009213693951
+		buffer = 1000000
+		#Most OP per tick the charger sends to all players together.
+		# Default: 32000
+		# Range: 1 ~ 2305843009213693951
+		throughput = 32000
+		#Most OP per tick one player gets from this charger (the owner can set a lower limit per paired card).
+		# Default: 32000
+		# Range: 1 ~ 2305843009213693951
+		perPlayerRate = 32000
+		#OP per tick in or out of each of the four item slots (each set to charge or discharge).
+		# Default: 32000
+		# Range: 1 ~ 2305843009213693951
+		itemSlotRate = 32000
+
+	[riftCharging.wyvern]
+		#OP the charger holds (fed by cables next to it, or its discharge slot).
+		# Default: 4000000
+		# Range: 1 ~ 2305843009213693951
+		buffer = 4000000
+		#Most OP per tick the charger sends to all players together.
+		# Default: 128000
+		# Range: 1 ~ 2305843009213693951
+		throughput = 128000
+		#Most OP per tick one player gets from this charger (the owner can set a lower limit per paired card).
+		# Default: 64000
+		# Range: 1 ~ 2305843009213693951
+		perPlayerRate = 64000
+		#OP per tick in or out of each of the four item slots (each set to charge or discharge).
+		# Default: 64000
+		# Range: 1 ~ 2305843009213693951
+		itemSlotRate = 64000
+		#Largest distance in blocks the charging area may reach from the charger on each axis (radius + offset).
+		# Default: 8
+		# Range: 0 ~ 256
+		areaReach = 8
+
+	[riftCharging.draconic]
+		#OP the charger holds (fed by cables next to it, or its discharge slot).
+		# Default: 64000000
+		# Range: 1 ~ 2305843009213693951
+		buffer = 64000000
+		#Most OP per tick the charger sends to all players together.
+		# Default: 4000000
+		# Range: 1 ~ 2305843009213693951
+		throughput = 4000000
+		#Most OP per tick one player gets from this charger (the owner can set a lower limit per paired card).
+		# Default: 1000000
+		# Range: 1 ~ 2305843009213693951
+		perPlayerRate = 1000000
+		#OP per tick in or out of each of the four item slots (each set to charge or discharge).
+		# Default: 1000000
+		# Range: 1 ~ 2305843009213693951
+		itemSlotRate = 1000000
+		#Largest distance in blocks the charging area may reach from the charger on each axis (radius + offset).
+		# Default: 16
+		# Range: 0 ~ 256
+		areaReach = 16
+		#Most Link Cards one charger can pair.
+		# Default: 8
+		# Range: 0 ~ 1024
+		cardCap = 8
+		#OP per tick per paired Link Card, only while its owner is online.
+		# Default: 1000
+		# Range: 0 ~ 1000000000
+		cardUpkeep = 1000
+
+	[riftCharging.chaotic]
+		#OP the charger holds (fed by cables next to it, or its discharge slot).
+		# Default: 1000000000
+		# Range: 1 ~ 2305843009213693951
+		buffer = 1000000000
+		#Most OP per tick the charger sends to all players together.
+		# Default: 64000000
+		# Range: 1 ~ 2305843009213693951
+		throughput = 64000000
+		#Most OP per tick one player gets from this charger (the owner can set a lower limit per paired card).
+		# Default: 16000000
+		# Range: 1 ~ 2305843009213693951
+		perPlayerRate = 16000000
+		#OP per tick in or out of each of the four item slots (each set to charge or discharge).
+		# Default: 16000000
+		# Range: 1 ~ 2305843009213693951
+		itemSlotRate = 16000000
+		#Largest distance in blocks the charging area may reach from the charger on each axis (radius + offset).
+		# Default: 32
+		# Range: 0 ~ 256
+		areaReach = 32
+		#Most Link Cards one charger can pair.
+		# Default: 32
+		# Range: 0 ~ 1024
+		cardCap = 32
+		#OP per tick per paired Link Card, only while its owner is online.
+		# Default: 4000
+		# Range: 0 ~ 1000000000
+		cardUpkeep = 4000

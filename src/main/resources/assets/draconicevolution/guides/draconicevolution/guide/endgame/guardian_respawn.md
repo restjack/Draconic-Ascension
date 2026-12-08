@@ -35,4 +35,4 @@ The ritual only works on a real Chaos Island: there must be plenty of End Stone 
 
 Off by default: every fight is the same, like the vanilla Ender Dragon. A server can turn on `scaleRepeatFights`: each repeat fight on the same island then has **+25%** health and shield, up to **+100%**.
 
-Server owners: the on/off switch, the cooldown and the scaling numbers are in `config/draconicascension-guardian.toml`.
+Server owners: the on/off switch, the cooldown and the scaling numbers are in `[guardianRespawn]` in `config/draconicascension-server.toml`.

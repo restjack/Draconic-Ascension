@@ -1,0 +1,25 @@
+#Chaos crop (Mystical Agriculture): grows Chaos Essence on a Chaos Crux or in an AgriTech planter with a Chaos Planter Feeder.
+#729 Chaos Essence = 1 Chaos Shard. All times are real time while the chunk is loaded.
+[chaosCrop]
+	#Master switch: when false the crop is turned off (its recipes too, after a reload) and nothing grows.
+	enabled = true
+	#Real hours of growing per plant for one Chaos Shard (729 essence).
+	# Default: 6.0
+	# Range: 0.25 ~ 720.0
+	hoursPerShard = 6.0
+	#OP per tick each plant draws while it grows (crux or feeder). No power = no growth.
+	# Default: 256000
+	# Range: 0 ~ 100000000
+	opPerTick = 256000
+	#Chaos Crux energy buffer, OP.
+	# Default: 10000000
+	# Range: 1 ~ 2305843009213693951
+	cruxBufferOP = 10000000
+	#Chaos Planter Feeder energy buffer, OP.
+	# Default: 10000000
+	# Range: 1 ~ 2305843009213693951
+	feederBufferOP = 10000000
+	#Chaos Essence per harvest. A shard takes 729 / this many harvests, so the harvest interval follows.
+	# Default: 9
+	# Range: 1 ~ 729
+	essencePerHarvest = 9

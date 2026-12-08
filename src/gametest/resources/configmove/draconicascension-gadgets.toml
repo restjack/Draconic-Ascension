@@ -1,0 +1,163 @@
+#Compact Energy Core: one block, no stabilizers. Each tier holds less than the Draconic Energy Core one step up
+#(core tiers 1, 2, 3 and 5 hold about 45M, 273M, 1.6G and 59G). Fusion-upgrading keeps the stored energy.
+[compactEnergyCore]
+
+	[compactEnergyCore.drake]
+		#OP it stores.
+		# Default: 4000000
+		# Range: 1 ~ 2305843009213693951
+		capacity = 4000000
+		#Most OP per tick in and out (each, shared by all sides).
+		# Default: 64000
+		# Range: 1 ~ 2305843009213693951
+		ratePerTick = 64000
+
+	[compactEnergyCore.wyvern]
+		#OP it stores.
+		# Default: 64000000
+		# Range: 1 ~ 2305843009213693951
+		capacity = 64000000
+		#Most OP per tick in and out (each, shared by all sides).
+		# Default: 512000
+		# Range: 1 ~ 2305843009213693951
+		ratePerTick = 512000
+
+	[compactEnergyCore.draconic]
+		#OP it stores.
+		# Default: 1000000000
+		# Range: 1 ~ 2305843009213693951
+		capacity = 1000000000
+		#Most OP per tick in and out (each, shared by all sides).
+		# Default: 4000000
+		# Range: 1 ~ 2305843009213693951
+		ratePerTick = 4000000
+
+	[compactEnergyCore.chaotic]
+		#OP it stores.
+		# Default: 16000000000
+		# Range: 1 ~ 2305843009213693951
+		capacity = 16000000000
+		#Most OP per tick in and out (each, shared by all sides).
+		# Default: 32000000
+		# Range: 1 ~ 2305843009213693951
+		ratePerTick = 32000000
+
+#Rift Magnet: pulls item drops and XP orbs into its buffer, paid in OP from a Rift channel or a cable.
+[riftMagnet]
+	#OP per tick while switched on with the full box, times the tier (Drake 1/2, Wyvern 1, Draconic 2, Chaotic 3) and the reach / 8 (at least 1). A smaller box pays its share of the full cube's volume (at least 1 OP/t).
+	# Default: 256
+	# Range: 0 ~ 1000000000
+	upkeepPerTick = 256
+	#OP for every item pulled in (per item, not per stack).
+	# Default: 200
+	# Range: 0 ~ 1000000000
+	opPerItem = 200
+	#OP for every XP point pulled in.
+	# Default: 100
+	# Range: 0 ~ 1000000000
+	opPerXp = 100
+	#Ticks after a player throws an item before the magnet may take it (60 = 3 s).
+	# Default: 60
+	# Range: 0 ~ 1200
+	throwDelayTicks = 60
+	#Ticks between pulls (a lower number reacts faster but costs more server time).
+	# Default: 5
+	# Range: 1 ~ 100
+	pullIntervalTicks = 5
+	#Rift Magnets leave items and XP alone in another team's FTB Chunks claim or active Ward Crystal area, and an unowned magnet in any claimed or warded chunk. Always enforced when true; there is no per-magnet switch.
+	respectClaims = true
+
+	[riftMagnet.drake]
+		#Reach: no edge of the pull box may be more than this many blocks from the magnet. The default box is the full cube.
+		# Default: 4
+		# Range: 1 ~ 64
+		range = 4
+		#XP points it can hold.
+		# Default: 10000
+		# Range: 0 ~ 67108863
+		xpTank = 10000
+		#OP it can hold.
+		# Default: 250000
+		# Range: 1000 ~ 2305843009213693951
+		energyBuffer = 250000
+
+	[riftMagnet.wyvern]
+		#Reach: no edge of the pull box may be more than this many blocks from the magnet. The default box is the full cube.
+		# Default: 8
+		# Range: 1 ~ 64
+		range = 8
+		#XP points it can hold.
+		# Default: 50000
+		# Range: 0 ~ 67108863
+		xpTank = 50000
+		#OP it can hold.
+		# Default: 1000000
+		# Range: 1000 ~ 2305843009213693951
+		energyBuffer = 1000000
+
+	[riftMagnet.draconic]
+		#Reach: no edge of the pull box may be more than this many blocks from the magnet. The default box is the full cube.
+		# Default: 16
+		# Range: 1 ~ 64
+		range = 16
+		#XP points it can hold.
+		# Default: 250000
+		# Range: 0 ~ 67108863
+		xpTank = 250000
+		#OP it can hold.
+		# Default: 4000000
+		# Range: 1000 ~ 2305843009213693951
+		energyBuffer = 4000000
+
+	[riftMagnet.chaotic]
+		#Reach: no edge of the pull box may be more than this many blocks from the magnet. The default box is the full cube.
+		# Default: 32
+		# Range: 1 ~ 64
+		range = 32
+		#XP points it can hold.
+		# Default: 1500000
+		# Range: 0 ~ 67108863
+		xpTank = 1500000
+		#OP it can hold.
+		# Default: 16000000
+		# Range: 1000 ~ 2305843009213693951
+		energyBuffer = 16000000
+
+#Field Crystal: box size limits.
+[fieldCrystal]
+	#Largest box radius on each axis for the drake Field Crystal (box width = 2 x radius + 1).
+	# Default: 4
+	# Range: 1 ~ 64
+	drakeMaxRadius = 4
+	#Largest box radius on each axis for the wyvern Field Crystal (box width = 2 x radius + 1).
+	# Default: 6
+	# Range: 1 ~ 64
+	wyvernMaxRadius = 6
+	#Largest box radius on each axis for the draconic Field Crystal (box width = 2 x radius + 1).
+	# Default: 8
+	# Range: 1 ~ 64
+	draconicMaxRadius = 8
+	#Largest box radius on each axis for the chaotic Field Crystal (box width = 2 x radius + 1).
+	# Default: 12
+	# Range: 1 ~ 64
+	chaoticMaxRadius = 12
+
+#Ward Crystal: Oxygen keeps the air of players in warded chunks full, Food feeds hungry players there from food put
+#into the crystal. Both are paid per use from the ward's buffer (other ward settings: draconicascension-common.toml).
+[wardCrystal]
+	#Allow the Oxygen toggle.
+	allowOxygen = true
+	#OP per tick for each player in a warded chunk who is out of air (under water, in a space dimension).
+	# Default: 2000
+	# Range: 0 ~ 1000000000
+	oxygenOpPerPlayerTick = 2000
+	#Allow the Food toggle and the food store.
+	allowFood = true
+	#OP for every food point (half a drumstick) given to a player.
+	# Default: 20000
+	# Range: 0 ~ 1000000000
+	foodOpPerPoint = 20000
+	#Food points a crystal stores, times the tier (Drake 1 .. Chaotic 4). 20 = a full hunger bar.
+	# Default: 640
+	# Range: 20 ~ 1000000
+	foodBufferPerTier = 640

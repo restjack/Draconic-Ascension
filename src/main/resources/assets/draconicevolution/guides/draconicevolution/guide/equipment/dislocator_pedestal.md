@@ -72,7 +72,7 @@ Each point gets a **picture** of its far side: taken on your computer the first 
 - **Refresh** (Points page) takes a new one on your next visit; click again to cancel. A point that moved more than 2 blocks gets a new picture on its own.
 - An **old** badge marks a picture more than 14 days old, **moved** one whose point has moved.
 - **Show pictures** (Settings) hides them for this pedestal, for you only.
-- Pictures are taken in first person, standing still a moment after you arrive. Size, caps and the "old" age are in `config/draconicascension-pictures-client.toml`; the files are in `draconicascension/pictures` in your game folder.
+- Pictures are taken in first person, standing still a moment after you arrive. Size, caps and the "old" age are in `[pictures]` in `config/draconicascension-client.toml`; the files are in `draconicascension/pictures` in your game folder.
 
 ## Opening a portal
 
@@ -82,7 +82,7 @@ If any check fails, or the far side does not load within 10 s, the portal closes
 
 Everyone is checked again as they walk through. Someone the pedestal lets in travels with the **owner's** rights: a friend on the access list may walk into the owner's claimed base (the owner's team and FTB allies count). Someone it does not let in is refused. Walking back through a **return portal** also needs the access of the pedestal it leads back to, and that pedestal must be loaded.
 
-Each portal keeps the 3x3 chunks around its far side loaded while it loads, while it is open and for a moment after it closes. One player's portals (with a tablet's) may keep **90** chunks loaded at once, 10 portals (a full Chaotic pedestal), and the whole server **256**. One more is refused with a message: close a portal you are holding open first. A portal opened by a computer counts for the pedestal's owner. Server owners: `maxLoadedChunksPerPlayer` and `maxLoadedChunksServer` in `config/draconicascension-pedestal.toml` (0 = no cap).
+Each portal keeps the 3x3 chunks around its far side loaded while it loads, while it is open and for a moment after it closes. One player's portals (with a tablet's) may keep **90** chunks loaded at once, 10 portals (a full Chaotic pedestal), and the whole server **256**. One more is refused with a message: close a portal you are holding open first. A portal opened by a computer counts for the pedestal's owner. Server owners: `maxLoadedChunksPerPlayer` and `maxLoadedChunksServer` in `[pedestal]` in `config/draconicascension-common.toml` (0 = no cap).
 
 ## Power
 
@@ -107,4 +107,4 @@ It gives a redstone signal of 15 while a portal is loading or open. A comparator
 <Recipe id="draconicascension:pedestal/draconic_dislocator_pedestal" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:pedestal/chaotic_dislocator_pedestal" fallbackText="This recipe is switched off on this server." />
 
-Server owners: every number is in `config/draconicascension-pedestal.toml`.
+Server owners: every number is in `[pedestal]` in `config/draconicascension-common.toml`.

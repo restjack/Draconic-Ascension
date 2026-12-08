@@ -37,7 +37,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * {@code tablet_op} (charge) components, OP / FE capabilities (receive only), DE's Curios wrapper for the charm slot (a
  * no-op without Curios), the item screen packets ({@link TabletNet}) and the portal manager's ticks. Called right after
  * the pedestal's registration (Draconic Evolution loaded). The config is the {@code [tablet]} section of
- * {@code draconicascension-pedestal.toml}.
+ * {@code draconicascension-common.toml}.
  */
 public final class Tablets {
     private Tablets() {}

@@ -51,4 +51,4 @@ Each crystal has a **portal ring** floating about a block above it, tilted and s
 - Events are posted on the NeoForge bus (`RiftEvent$ChannelCreated`, `$ChannelRemoved`, `$Membership`, `$CrystalState`, `$Flow`, `$ChannelLow`, `$Signal`). In KubeJS:
   `NativeEvents.onEvent('dev.restjack.draconicascension.rift.api.RiftEvent$ChannelLow', e => ...)`.
 
-Every number is in `config/draconicascension-rift.toml`. The guide pages are in the Draconic guide under Energy Transport, and the "?" button on every Rift screen opens them.
+Every number is in `[rift]` in `config/draconicascension-common.toml`. The guide pages are in the Draconic guide under Energy Transport, and the "?" button on every Rift screen opens them.

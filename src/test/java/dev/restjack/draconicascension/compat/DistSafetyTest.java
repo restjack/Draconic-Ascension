@@ -34,14 +34,14 @@ class DistSafetyTest {
     private static final List<String> PACKAGES = List.of("generator", "grinder", "celestial", "drakegear", "respawn", "sensor");
     private static final List<String> JADE = List.of("DAJadeGenerator.java", "DAJadeGrinder.java", "DAJadeCelestial.java", "DAJadeSummoning.java");
     private static final Pattern CLIENT = Pattern.compile("net\\.minecraft\\.client\\.|draconicascension\\.\\w+\\.client\\.|Minecraft\\.getInstance");
-    /** Package -> the file that registers its config. */
+    /** Package -> the file that adds its options to the server config (#134: one server file, ConfigBuilders.SERVER). */
     private static final Map<String, String> CONFIG_OWNER = Map.of(
-            "generator", "generator/CompactGenerators.java",
-            "grinder", "grinder/MobGrinders.java",
-            "celestial", "celestial/Celestials.java",
-            "drakegear", "drakegear/DrakeGear.java",
+            "generator", "generator/GeneratorConfig.java",
+            "grinder", "grinder/GrinderConfig.java",
+            "celestial", "celestial/CelestialConfig.java",
+            "drakegear", "drakegear/DrakeConfig.java",
             "respawn", "respawn/GuardianRespawn.java",
-            "sensor", "sensor/Sensors.java");
+            "sensor", "sensor/SensorConfig.java");
     private static final List<String> JEI_FAMILIES = List.of("compact_generator", "mob_grinder", "celestial_manipulator",
             "chaos_summoning_crystal", "drake_gear");
 
@@ -89,20 +89,20 @@ class DistSafetyTest {
 
     @Test
     void numbersAreServerConfigs() throws IOException {
-        Pattern any = Pattern.compile("registerConfig\\(\\s*(?:net\\.neoforged\\.fml\\.config\\.)?ModConfig\\.Type\\.(\\w+)");
+        Pattern any = Pattern.compile("registerConfig\\(|ConfigBuilders\\.(\\w+)");
         for (String pkg : PACKAGES) {
             int server = 0;
             try (Stream<Path> files = Files.walk(SRC.resolve(pkg))) {
                 for (Path p : files.filter(f -> f.toString().endsWith(".java")).toList()) {
                     Matcher m = any.matcher(code(p));
                     while (m.find()) {
-                        assertEquals("SERVER", m.group(1), SRC.relativize(p) + " registers a " + m.group(1) + " config");
+                        assertEquals("SERVER", m.group(1), SRC.relativize(p) + " registers its own config or adds to a non-server one");
                         server++;
                     }
                 }
             }
-            assertEquals(1, server, pkg + ": one SERVER config expected");
-            assertTrue(code(SRC.resolve(CONFIG_OWNER.get(pkg))).contains("ModConfig.Type.SERVER"), pkg + " config owner");
+            assertEquals(1, server, pkg + ": one SERVER config section expected");
+            assertTrue(code(SRC.resolve(CONFIG_OWNER.get(pkg))).contains("ConfigBuilders.SERVER"), pkg + " config owner");
         }
     }
 

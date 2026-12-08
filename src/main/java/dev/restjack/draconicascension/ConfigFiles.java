@@ -1,0 +1,145 @@
+package dev.restjack.draconicascension;
+
+import com.electronwill.nightconfig.core.CommentedConfig;
+import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.fml.loading.FMLConfig;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * DA's config files (#134): one common, one server and one client file instead of one file per feature. Every
+ * feature keeps its own top-level section. Old per-feature files are moved in once ({@link ConfigMove}).
+ * <p>
+ * The Crystal Weave file stays on its own for now (the Weave is being reworked), and so does the start-up file
+ * ({@link Installer}, read before anything else).
+ * <p>
+ * Layout rules for every section: the section is named after the block or item (camelCase of its shown name); its
+ * comment says what the feature is, then {@link #LIVE}; an option that needs a restart says so in its own comment.
+ */
+public final class ConfigFiles {
+    private ConfigFiles() {}
+
+    /** The last line of every section comment. */
+    public static final String LIVE = "Changes apply when the file is saved, also while the game runs, unless an option says otherwise.";
+
+    /** Common file, in file order. Config first: its loose key (crusherOreRecipes) must come before any section. */
+    public static final ModConfigSpec COMMON = build(ConfigBuilders.COMMON, Config.class,
+            dev.restjack.draconicascension.gadget.GadgetConfig.class,
+            dev.restjack.draconicascension.rift.RiftConfig.class,
+            dev.restjack.draconicascension.solar.SolarConfig.class,
+            dev.restjack.draconicascension.pedestal.PedestalConfig.class,
+            dev.restjack.draconicascension.chaoscrop.CropConfig.class);
+
+    /** Server file, in file order. */
+    public static final ModConfigSpec SERVER = build(ConfigBuilders.SERVER,
+            dev.restjack.draconicascension.team.TeamConfig.class,
+            dev.restjack.draconicascension.riftcharge.ChargeConfig.class,
+            dev.restjack.draconicascension.vault.VaultConfig.class,
+            dev.restjack.draconicascension.generator.GeneratorConfig.class,
+            dev.restjack.draconicascension.grinder.GrinderConfig.class,
+            dev.restjack.draconicascension.celestial.CelestialConfig.class,
+            dev.restjack.draconicascension.sensor.SensorConfig.class,
+            dev.restjack.draconicascension.drakegear.DrakeConfig.class,
+            dev.restjack.draconicascension.scythe.ScytheConfig.class,
+            dev.restjack.draconicascension.soulbound.Soulbound.class,
+            dev.restjack.draconicascension.respawn.GuardianRespawn.class);
+
+    /** Client file, in file order. */
+    public static final ModConfigSpec CLIENT = build(ConfigBuilders.CLIENT,
+            dev.restjack.draconicascension.vault.VaultClientConfig.class,
+            dev.restjack.draconicascension.picture.PictureConfig.class);
+
+    /** Loads each class (its static code adds its section to the builder), then builds the file. */
+    private static ModConfigSpec build(ModConfigSpec.Builder builder, Class<?>... parts) {
+        for (Class<?> c : parts) {
+            try {
+                Class.forName(c.getName(), true, c.getClassLoader());
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return builder.build();
+    }
+
+    /** Moves old files in, then registers the three files. Called first thing in the mod's constructor. */
+    public static void register(ModContainer container, IEventBus modBus) {
+        Path configDir = FMLPaths.CONFIGDIR.get();
+        List<String> errors = new ArrayList<>();
+        log(ConfigMove.moveAll(configDir, FMLPaths.GAMEDIR.get().resolve(FMLConfig.defaultConfigPath()), errors), errors, configDir);
+        container.registerConfig(ModConfig.Type.COMMON, COMMON, "draconicascension-common.toml");
+        container.registerConfig(ModConfig.Type.SERVER, SERVER, "draconicascension-server.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, CLIENT, "draconicascension-client.toml");
+        // before the features' own listeners, so they read the moved values
+        modBus.addListener(EventPriority.HIGHEST, ModConfigEvent.Loading.class, ConfigFiles::onLoading);
+    }
+
+    private static void log(List<ConfigMove.Result> results, List<String> errors, Path configDir) {
+        for (ConfigMove.Result r : results)
+            if (r.moved())
+                DraconicAscension.LOG.info("Config: moved {} values from {} into {} (old files renamed to *{})", r.values().size(),
+                        String.join(", ", r.files()), configDir.relativize(r.file()), ConfigMove.MOVED);
+        for (String e : errors) DraconicAscension.LOG.error("Config: could not move the old config files into {}; they stay as they are", e);
+    }
+
+    /**
+     * A world's own server-config overrides ({@code <world>/serverconfig/}, NeoForge reads a file there instead of the
+     * one in config/): old DA files there move into a {@code draconicascension-server.toml} there, and this run uses
+     * their values straight away.
+     */
+    private static void onLoading(ModConfigEvent.Loading e) {
+        if (e.getConfig().getSpec() != SERVER) return;
+        var server = ServerLifecycleHooks.getCurrentServer();
+        var loaded = e.getConfig().getLoadedConfig();
+        if (server == null || loaded == null) return;
+        Path worldDir = server.getWorldPath(new LevelResource("serverconfig"));
+        try {
+            if (Files.isSameFile(worldDir, FMLPaths.CONFIGDIR.get())) return;
+        } catch (IOException ex) {
+            return; // no world folder: nothing to move
+        }
+        try {
+            ConfigMove.Result r = moveWorld(worldDir, loaded.config(), SERVER);
+            if (!r.moved()) return;
+            DraconicAscension.LOG.info("Config: moved {} world values from {} into {} (old files renamed to *{})", r.values().size(),
+                    String.join(", ", r.files()), r.file(), ConfigMove.MOVED);
+            SERVER.afterReload();
+        } catch (IOException | RuntimeException ex) {
+            DraconicAscension.LOG.error("Config: could not move the world's old config files in {}; they stay as they are", worldDir, ex);
+        }
+    }
+
+    /**
+     * Moves a world folder's old server files into its own new server file (started from {@code live}, the loaded
+     * config, when the world had none), and puts every value the spec accepts into {@code live}.
+     */
+    public static ConfigMove.Result moveWorld(Path worldDir, CommentedConfig live, ModConfigSpec spec) throws IOException {
+        ConfigMove.Result r = ConfigMove.move(worldDir, ConfigMove.Target.SERVER, live);
+        if (r.moved()) apply(r.values(), live, spec);
+        return r;
+    }
+
+    /** Puts each value the spec knows and accepts into {@code config}; returns how many. */
+    public static int apply(Map<List<String>, Object> values, CommentedConfig config, ModConfigSpec spec) {
+        int n = 0;
+        for (var v : values.entrySet()) {
+            if (spec.getSpec().get(v.getKey()) instanceof ModConfigSpec.ValueSpec vs && vs.test(v.getValue())) {
+                config.set(v.getKey(), v.getValue());
+                n++;
+            }
+        }
+        return n;
+    }
+}

@@ -1,0 +1,107 @@
+#Mob Grinder tiers (Wyvern, Draconic, Chaotic) above Draconic Evolution's Grinder.
+#Draconic Evolution's allowGrindingPlayers and grinderBlackList apply to these too.
+[mobGrinder]
+	#Master switch: when false, the tiered grinders kill nothing.
+	enabled = true
+
+	[mobGrinder.wyvern]
+		#Largest kill zone size: the zone is a cube (2 x size - 1) blocks wide in front of the grinder (DE's Grinder: 4 = 7x7x7).
+		# Default: 6
+		# Range: 1 ~ 32
+		maxZoneSize = 6
+		#Looting level used for every kill (the weapon's own Looting counts if it is higher; they do not add up).
+		# Default: 2
+		# Range: 0 ~ 10
+		looting = 2
+		#Ticks between strikes (DE's Grinder: 5).
+		# Default: 4
+		# Range: 1 ~ 200
+		strikeIntervalTicks = 4
+		#Mobs hit in each strike.
+		# Default: 1
+		# Range: 1 ~ 64
+		mobsPerStrike = 1
+		#OP per health point of the mob killed, at least 5 points (DE's Grinder: 80).
+		# Default: 100
+		# Range: 0 ~ 1000000
+		opPerHealthPoint = 100
+		#Energy buffer, OP.
+		# Default: 4000000
+		# Range: 1000 ~ 2305843009213693951
+		bufferOP = 4000000
+		#Most OP per tick it takes in.
+		# Default: 512000
+		# Range: 1 ~ 2305843009213693951
+		inputPerTick = 512000
+		#XP points the tank holds (liquid XP: 20 mB a point).
+		# Default: 50000
+		# Range: 0 ~ 67108863
+		xpTank = 50000
+
+	[mobGrinder.draconic]
+		#Largest kill zone size: the zone is a cube (2 x size - 1) blocks wide in front of the grinder (DE's Grinder: 4 = 7x7x7).
+		# Default: 8
+		# Range: 1 ~ 32
+		maxZoneSize = 8
+		#Looting level used for every kill (the weapon's own Looting counts if it is higher; they do not add up).
+		# Default: 3
+		# Range: 0 ~ 10
+		looting = 3
+		#Ticks between strikes (DE's Grinder: 5).
+		# Default: 3
+		# Range: 1 ~ 200
+		strikeIntervalTicks = 3
+		#Mobs hit in each strike.
+		# Default: 2
+		# Range: 1 ~ 64
+		mobsPerStrike = 2
+		#OP per health point of the mob killed, at least 5 points (DE's Grinder: 80).
+		# Default: 160
+		# Range: 0 ~ 1000000
+		opPerHealthPoint = 160
+		#Energy buffer, OP.
+		# Default: 16000000
+		# Range: 1000 ~ 2305843009213693951
+		bufferOP = 16000000
+		#Most OP per tick it takes in.
+		# Default: 2000000
+		# Range: 1 ~ 2305843009213693951
+		inputPerTick = 2000000
+		#XP points the tank holds (liquid XP: 20 mB a point).
+		# Default: 250000
+		# Range: 0 ~ 67108863
+		xpTank = 250000
+
+	[mobGrinder.chaotic]
+		#Largest kill zone size: the zone is a cube (2 x size - 1) blocks wide in front of the grinder (DE's Grinder: 4 = 7x7x7).
+		# Default: 11
+		# Range: 1 ~ 32
+		maxZoneSize = 11
+		#Looting level used for every kill (the weapon's own Looting counts if it is higher; they do not add up).
+		# Default: 5
+		# Range: 0 ~ 10
+		looting = 5
+		#Ticks between strikes (DE's Grinder: 5).
+		# Default: 2
+		# Range: 1 ~ 200
+		strikeIntervalTicks = 2
+		#Mobs hit in each strike.
+		# Default: 4
+		# Range: 1 ~ 64
+		mobsPerStrike = 4
+		#OP per health point of the mob killed, at least 5 points (DE's Grinder: 80).
+		# Default: 256
+		# Range: 0 ~ 1000000
+		opPerHealthPoint = 256
+		#Energy buffer, OP.
+		# Default: 64000000
+		# Range: 1000 ~ 2305843009213693951
+		bufferOP = 64000000
+		#Most OP per tick it takes in.
+		# Default: 8000000
+		# Range: 1 ~ 2305843009213693951
+		inputPerTick = 8000000
+		#XP points the tank holds (liquid XP: 20 mB a point).
+		# Default: 1500000
+		# Range: 0 ~ 67108863
+		xpTank = 1500000

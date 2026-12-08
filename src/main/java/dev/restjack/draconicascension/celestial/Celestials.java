@@ -24,7 +24,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -96,7 +95,6 @@ public final class Celestials {
 
     public static void register(IEventBus modBus, ModContainer container) {
         // SERVER: NeoForge syncs it to every client, so tooltips show the server's costs and rules.
-        container.registerConfig(ModConfig.Type.SERVER, CelestialConfig.SPEC, MODID + "-celestial.toml");
         modBus.addListener(ModConfigEvent.Loading.class, CelestialConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, CelestialConfig::onConfig);
         modBus.addListener(ModConfigEvent.Unloading.class, CelestialConfig::onUnload);

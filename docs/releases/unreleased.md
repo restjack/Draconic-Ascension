@@ -76,28 +76,39 @@ following TEMPLATE.md, and delete this file.
 
 ### For server owners
 
+- **Config files merged (#134):** Draconic Ascension now has three config files in `config/`:
+  `draconicascension-common.toml` (crafting switches, crystals, Rift, Portal Pedestal and Tablet, Solar, Chaos crop),
+  `draconicascension-server.toml` (machines, gear, teams; sent to players) and `draconicascension-client.toml` (Rift
+  Vault screen, point pictures). The Crystal Weave and start-up files stay as they are. Every feature keeps its own
+  section with the same keys; Drake gear, Scythe, Soulbound and Guardian respawn are now under `[drakeGear]`,
+  `[scythe]`, `[soulbound]` and `[guardianRespawn]`. On the first start the old files are read once, every value goes
+  into the new file, and each old file is renamed to `*.toml.moved` (kept for you to check, never read again). A pack's
+  old files in `defaultconfigs/` become a new default file there (the old ones stay); old files in a world's
+  `serverconfig/` move into that world's own `draconicascension-server.toml`. Packs that ship config files: ship the
+  three new files from now on.
+
 - **Rift Crystal wireless redstone removed (#90):** old crystals and items with Send / Give load as Off; nothing else
   in their saved data changes. No config or command changes.
 
 - **Sensor: Rift channel send and Energy level watch removed (#118):** old sensors and items load as described above;
   the removed keys (`pon`, `pfull`, `src`, `cdim`, `cpos`, `chan`) are no longer read or saved. Config:
-  `energyMinScanTicks` in `draconicascension-sensor.toml` is no longer read (an old line in the file is ignored).
+  `energyMinScanTicks` in `[sensor]` in `draconicascension-server.toml` is no longer read (an old line in the file is ignored).
   Recipes: the Chaotic Sensor's fusion recipe needs only the `sensor` switch. The CC: Tweaked peripheral keeps its
   name `draconic_sensor`; `getWatch` no longer returns "energy".
 - **Rift API (public API change, #118):** `RiftApi.channels().signal(UUID)` (`RiftChannels.signal`) and the `RiftEvent.Signal` event are removed
   (the channel signal is gone with the Sensor's send). Mods or scripts that call or listen to them need updating.
 
 - **Field Crystal Oxygen and Food moved to the Ward Crystal (#110):** the five oxygen / food entries in
-  `draconicascension-gadgets.toml` move from the `fieldCrystal` section to a new `wardCrystal` section with the same
+  `draconicascension-common.toml` move from the `fieldCrystal` section to a new `wardCrystal` section with the same
   names and defaults; old `fieldCrystal` lines are ignored. Old Field Crystals move their stored food once, on their
   first second after load.
 
 - **Drake Compact Energy Core (#116):** a new `drake` section in `[compactEnergyCore]` of
-  `draconicascension-gadgets.toml` (`capacity` 4,000,000, `ratePerTick` 64,000), added to old files on start. The
+  `draconicascension-common.toml` (`capacity` 4,000,000, `ratePerTick` 64,000), added to old files on start. The
   Wyvern core's Fusion recipe takes the Drake core as its catalyst (`gadgets` switch). The CC: Tweaked peripheral's
   `getTier` can now return "drake". No saved data changes: the tier is in the block id.
 
-- **Drake Rift Magnet (#121):** a new `drake` section in `[riftMagnet]` of `draconicascension-gadgets.toml` (`range` 4,
+- **Drake Rift Magnet (#121):** a new `drake` section in `[riftMagnet]` of `draconicascension-common.toml` (`range` 4,
   `xpTank` 10,000, `energyBuffer` 250,000), added to old files on start. Its upkeep is half of `upkeepPerTick`. The
   Wyvern magnet's Fusion recipe takes the Drake magnet as its catalyst (`gadgets` switch). No saved data changes: the
   tier is in the block id. Magnets on a Rift channel now draw as their own tier (they drew one tier low before), so
@@ -126,7 +137,7 @@ following TEMPLATE.md, and delete this file.
   No config or command changes.
 
 - **Channel log removed, server-log lines instead (#93):** Rift data saved before this release drops each channel's
-  `log` list on load (data version 2). Config: `logSize` in `draconicascension-rift.toml` is no longer read (an old line
+  `log` list on load (data version 2). Config: `logSize` in `[rift]` in `draconicascension-common.toml` is no longer read (an old line
   is ignored). New `[auditLog]` section in `draconicascension-common.toml`: `riftChannels` (off by default) writes
   joins, removals and channel changes to the server log; `celestial` (on by default) keeps the Celestial
   Manipulator's lines, which were always on before.
@@ -135,7 +146,7 @@ following TEMPLATE.md, and delete this file.
   - Saved data: a crystal's old `rc_slots` items drop on its first tick after load and are not saved again; its
     settings (block, item, clipboard) no longer read or save `res` / `emg`. Rift data saved before this release drops
     the players' alert `mutes` on load (data version 3).
-  - Config: `dischargeSlotDirect` in `draconicascension-rift.toml` is no longer read (an old line is ignored).
+  - Config: `dischargeSlotDirect` in `[rift]` in `draconicascension-common.toml` is no longer read (an old line is ignored).
   - Command: `/rift alerts` (and `on` / `off`) stays but only answers with one line pointing to the Rift Meter.
   - The Rift Crystal no longer offers an item capability (hoppers, pipes). The `rift_crystal_slots` menu is gone.
     `RiftEvent` events (source lost, ran dry, crystal on / off, membership) still fire as before.

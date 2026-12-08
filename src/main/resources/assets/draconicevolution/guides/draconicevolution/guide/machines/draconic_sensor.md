@@ -50,7 +50,7 @@ The player who places it owns it. The owner, their team or an op can change it; 
 - The sensor never loads a chunk: unloaded chunks of a ward are skipped.
 - Breaking it keeps its settings on the item; each tier is fused from the one below and keeps them too.
 - With CC: Tweaked it is a read-only peripheral `draconic_sensor`: `getSignal`, `getValue`, `getWatch`, `getStatus`, `getTier`, `getSeen`.
-- Server owners: the box radii and scan limits are in `config/draconicascension-sensor.toml`; players see the server's numbers.
+- Server owners: the box radii and scan limits are in `[sensor]` in `config/draconicascension-server.toml`; players see the server's numbers.
 - Older versions: the Chaotic Sensor sent its signal on a Rift channel and could watch an energy level. Both are gone; such a sensor loads on Rain with its other settings kept, and no longer sends.
 
 ## Recipes

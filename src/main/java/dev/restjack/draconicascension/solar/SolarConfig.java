@@ -1,16 +1,18 @@
 package dev.restjack.draconicascension.solar;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * config/draconicascension-solar.toml (DA 1.5.0): Solar Crystal numbers. Starting values from the owner's design
+ * config/draconicascension-common.toml (DA 1.5.0): Solar Crystal numbers. Starting values from the owner's design
  * (2026-11-29), sized against the pack's other solars (FTB IC EV and Energized Power VII top out near 16k FE/t).
  * Changes apply when the file is saved, also while the server runs.
  */
 public final class SolarConfig {
     private SolarConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.COMMON;
     public static final ModConfigSpec.LongValue[] PEAK = new ModConfigSpec.LongValue[4];
     public static final ModConfigSpec.DoubleValue[] NIGHT = new ModConfigSpec.DoubleValue[4], DARK = new ModConfigSpec.DoubleValue[4];
     public static final ModConfigSpec.DoubleValue RAIN, THUNDER;
@@ -19,7 +21,7 @@ public final class SolarConfig {
 
     static {
         SolarLogic.Tuning d = SolarLogic.Tuning.DEFAULT;
-        B.comment("Solar Crystal: makes OP from sunlight and sends it to linked crystals, then to blocks on its output faces.").push("solarCrystal");
+        B.comment("Solar Crystal: makes OP from sunlight and sends it to linked crystals, then to blocks on its output faces.", ConfigFiles.LIVE).push("solarCrystal");
         for (int t = 0; t < 4; t++) {
             B.push(SolarLogic.TIER_NAMES[t]);
             PEAK[t] = B.comment("OP per tick at noon, clear sky.").defineInRange("peakPerTick", d.peak()[t], 0L, 1_000_000_000L);
@@ -39,11 +41,10 @@ public final class SolarConfig {
         B.pop();
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     /** The current numbers (defaults until the file is loaded, e.g. item tooltips during start-up). */
     public static SolarLogic.Tuning tuning() {
-        if (!SPEC.isLoaded()) return SolarLogic.Tuning.DEFAULT;
+        if (!ConfigFiles.COMMON.isLoaded()) return SolarLogic.Tuning.DEFAULT;
         long[] peak = new long[4];
         double[] night = new double[4], dark = new double[4];
         for (int t = 0; t < 4; t++) {

@@ -5,7 +5,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
@@ -31,7 +30,7 @@ public final class DraconicAscension {
     public static final Logger LOG = LoggerFactory.getLogger("DraconicAscension");
 
     public DraconicAscension(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        ConfigFiles.register(container, modBus); // one common, server and client file; old files move in once (#134)
         Config.register(modBus);
         dev.restjack.draconicascension.advancement.DATriggers.register(modBus); // advancement triggers (issue #13)
         Installer.setup(container, FMLPaths.GAMEDIR.get(), FMLPaths.CONFIGDIR.get()); // audit L33: packInstaller

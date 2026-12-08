@@ -1,19 +1,22 @@
 package dev.restjack.draconicascension.scythe;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import static dev.restjack.draconicascension.scythe.ScytheMath.*;
 
 /**
- * Scythe numbers, server config ({@code serverconfig/draconicascension-scythe.toml}; NeoForge sends it to the
- * clients, so tooltips match). Every value is read when it is used, so a change applies without a restart.
+ * Scythe numbers: {@code [scythe]} in the server config ({@code config/draconicascension-server.toml}, #134;
+ * NeoForge sends it to the clients, so tooltips match). Every value is read when it is used, so a change applies without a restart.
  */
 public final class ScytheConfig {
     private ScytheConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
 
     static {
+        B.comment("Scythe: a sweeping weapon in every tier from Drake to Chaotic.", ConfigFiles.LIVE).push("scythe");
         B.comment("The sweep: every living thing in an arc in front of you, out to the radius, takes the hit too.").push("sweep");
     }
     public static final ModConfigSpec.DoubleValue[] ARC_DEG = new ModConfigSpec.DoubleValue[4];
@@ -56,26 +59,25 @@ public final class ScytheConfig {
             .defineInRange("drakeTransfer", DRAKE_TRANSFER, 0L, Long.MAX_VALUE);
 
     static {
-        B.pop();
+        B.pop(2);
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     /** The value, or its default before the config is loaded (registration time, or a client not yet on a server). */
     static double get(ModConfigSpec.DoubleValue v) {
-        return SPEC.isLoaded() ? v.get() : v.getDefault();
+        return ConfigFiles.SERVER.isLoaded() ? v.get() : v.getDefault();
     }
 
     static long get(ModConfigSpec.LongValue v) {
-        return SPEC.isLoaded() ? v.get() : v.getDefault();
+        return ConfigFiles.SERVER.isLoaded() ? v.get() : v.getDefault();
     }
 
     static int get(ModConfigSpec.IntValue v) {
-        return SPEC.isLoaded() ? v.get() : v.getDefault();
+        return ConfigFiles.SERVER.isLoaded() ? v.get() : v.getDefault();
     }
 
     static boolean get(ModConfigSpec.BooleanValue v) {
-        return SPEC.isLoaded() ? v.get() : v.getDefault();
+        return ConfigFiles.SERVER.isLoaded() ? v.get() : v.getDefault();
     }
 
     static double arc(int tier) {

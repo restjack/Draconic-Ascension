@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.pedestal;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import dev.restjack.draconicascension.DraconicAscension;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -8,11 +10,11 @@ import java.util.Arrays;
 
 import static dev.restjack.draconicascension.pedestal.PedestalLogic.TIER_NAMES;
 
-/** config/draconicascension-pedestal.toml. Changes apply when the file is saved (also while running). */
+/** config/draconicascension-common.toml. Changes apply when the file is saved (also while running). */
 public final class PedestalConfig {
     private PedestalConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.COMMON;
     public static final ModConfigSpec.BooleanValue ENABLED;
     private static final ModConfigSpec.IntValue[] SPOTS = new ModConfigSpec.IntValue[4], WIDTH = new ModConfigSpec.IntValue[4],
             OPEN_TICKS = new ModConfigSpec.IntValue[4];
@@ -38,7 +40,7 @@ public final class PedestalConfig {
 
     static {
         PedestalLogic.Tuning d = PedestalLogic.Tuning.DEFAULT;
-        B.comment("Portal Pedestal: opens walk-through portals to saved points, on a circle around it.").push("pedestal");
+        B.comment("Portal Pedestal: opens walk-through portals to saved points, on a circle around it.", ConfigFiles.LIVE).push("pedestal");
         ENABLED = B.comment("Master switch: when false, no pedestal opens portals.").define("enabled", true);
 
         B.comment("Spots and portals, per tier.").push("portals");
@@ -97,7 +99,7 @@ public final class PedestalConfig {
         B.pop();
 
         dev.restjack.draconicascension.tablet.TabletLogic.Tuning td = dev.restjack.draconicascension.tablet.TabletLogic.Tuning.DEFAULT;
-        B.comment("Portal Tablet: a handheld pedestal. Opens a portal in front of you; costs as the pedestal's [costs].").push("tablet");
+        B.comment("Portal Tablet: a handheld pedestal. Opens a portal in front of you; costs as the pedestal's [costs].", ConfigFiles.LIVE).push("tablet");
         T_ENABLED = B.comment("Master switch for tablet portals.").define("enabled", td.enabled());
         for (int t = 0; t < 4; t++) {
             B.push(TIER_NAMES[t]);
@@ -124,7 +126,6 @@ public final class PedestalConfig {
         B.pop();
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     private static volatile dev.restjack.draconicascension.tablet.TabletLogic.Tuning tabletTuning = dev.restjack.draconicascension.tablet.TabletLogic.Tuning.DEFAULT;
 
@@ -163,20 +164,20 @@ public final class PedestalConfig {
 
     /** Server-wide chunk cap for portal tickets (audit M7), 0 = none. Server side only, not synced. */
     public static int maxChunksServer() {
-        return SPEC.isLoaded() ? MAX_CHUNKS_SERVER.get() : PedestalLogic.MAX_CHUNKS_SERVER;
+        return ConfigFiles.COMMON.isLoaded() ? MAX_CHUNKS_SERVER.get() : PedestalLogic.MAX_CHUNKS_SERVER;
     }
 
     /** Per-player chunk cap for portal tickets (audit M7), 0 = none. */
     public static int maxChunksPerPlayer() {
-        return SPEC.isLoaded() ? MAX_CHUNKS_PLAYER.get() : PedestalLogic.MAX_CHUNKS_PER_PLAYER;
+        return ConfigFiles.COMMON.isLoaded() ? MAX_CHUNKS_PLAYER.get() : PedestalLogic.MAX_CHUNKS_PER_PLAYER;
     }
 
     public static boolean enabled() {
-        return !SPEC.isLoaded() || ENABLED.get();
+        return !ConfigFiles.COMMON.isLoaded() || ENABLED.get();
     }
 
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() != SPEC) return;
+        if (e.getConfig().getSpec() != ConfigFiles.COMMON) return;
         int[] spots = new int[4], width = new int[4], open = new int[4];
         boolean[] cross = new boolean[4];
         for (int t = 0; t < 4; t++) {

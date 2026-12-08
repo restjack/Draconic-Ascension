@@ -3,7 +3,7 @@
 (Same text as the Rift charging section of the main README.)
 
 Wireless charging for players, on top of the Rift channel system. Every number below is a starting value in the
-**server config** `world/serverconfig/draconicascension-rift-charging.toml`.
+**server config** `[riftCharging]` in `config/draconicascension-server.toml` (a copy in `<world>/serverconfig/` overrides it for that world).
 
 ### Rift Charger
 

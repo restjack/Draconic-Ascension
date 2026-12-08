@@ -1,12 +1,14 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code config/draconicascension-vault-client.toml}: each player's own Rift Vault screen settings. A CLIENT config, so
+ * {@code config/draconicascension-client.toml}: each player's own Rift Vault screen settings. A CLIENT config, so
  * it lives on the player's computer, a server never reads it, and it is the same for every vault and tier.
  * <p>
  * Run 2f: the "Screen" card of the settings page (crafting grid, slot memory, channel name in title, who's viewing,
@@ -17,17 +19,16 @@ import java.util.List;
 public final class VaultClientConfig {
     private VaultClientConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.CLIENT;
     private static final ModConfigSpec.BooleanValue CRAFT, MEMORY, NAME_IN_TITLE, VIEWERS, STATUS_LINE, POPUPS;
     private static final ModConfigSpec.ConfigValue<String> SORT;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RECENT;
     private static final ModConfigSpec.LongValue LOCKED;
-    public static final ModConfigSpec SPEC;
     /** How many searches are remembered. */
     public static final int RECENT_MAX = 5;
 
     static {
-        B.comment("Rift Vault screen settings for this computer.").translation("config.draconicascension.rift_vault").push("riftVault");
+        B.comment("Rift Vault: screen settings for this computer.", ConfigFiles.LIVE).translation("config.draconicascension.rift_vault").push("riftVault");
         CRAFT = B.comment("Show the crafting 3x3 under the grid, right of the inventory.")
                 .translation("config.draconicascension.rift_vault.craft").define("craftingGrid", false);
         MEMORY = B.comment("Slot memory mode: a click on a vault slot keeps it for its item (or forgets it) instead of moving items.")
@@ -47,12 +48,11 @@ public final class VaultClientConfig {
         LOCKED = B.comment("Locked player inventory slots (Alt-click in the vault screen), a bit per slot 0-35. Deposit, Fill and Ctrl+Shift-click skip them.")
                 .translation("config.draconicascension.rift_vault.locked").defineInRange("lockedSlots", 0L, 0L, (1L << 36) - 1);
         B.pop();
-        SPEC = B.build();
     }
 
     private static boolean get(ModConfigSpec.BooleanValue v, boolean dflt) {
         try {
-            return SPEC.isLoaded() ? v.get() : dflt;
+            return ConfigFiles.CLIENT.isLoaded() ? v.get() : dflt;
         } catch (RuntimeException e) {
             return dflt;
         }
@@ -60,7 +60,7 @@ public final class VaultClientConfig {
 
     private static <T> boolean set(ModConfigSpec.ConfigValue<T> v, T value) {
         try {
-            if (!SPEC.isLoaded()) return false;
+            if (!ConfigFiles.CLIENT.isLoaded()) return false;
             v.set(value);
             v.save();
             return true;
@@ -127,7 +127,7 @@ public final class VaultClientConfig {
 
     public static VaultSort.Order sort() {
         try {
-            return SPEC.isLoaded() ? VaultSort.Order.of(SORT.get()) : VaultSort.Order.NAME_AZ;
+            return ConfigFiles.CLIENT.isLoaded() ? VaultSort.Order.of(SORT.get()) : VaultSort.Order.NAME_AZ;
         } catch (RuntimeException e) {
             return VaultSort.Order.NAME_AZ;
         }
@@ -139,7 +139,7 @@ public final class VaultClientConfig {
 
     public static List<String> recent() {
         try {
-            if (!SPEC.isLoaded()) return List.of();
+            if (!ConfigFiles.CLIENT.isLoaded()) return List.of();
             List<String> out = new ArrayList<>();
             for (Object o : RECENT.get()) if (o instanceof String s && !s.isBlank()) out.add(s);
             return List.copyOf(out.subList(0, Math.min(RECENT_MAX, out.size())));
@@ -154,7 +154,7 @@ public final class VaultClientConfig {
 
     public static long locked() {
         try {
-            return SPEC.isLoaded() ? LOCKED.get() : 0L;
+            return ConfigFiles.CLIENT.isLoaded() ? LOCKED.get() : 0L;
         } catch (RuntimeException e) {
             return 0L;
         }

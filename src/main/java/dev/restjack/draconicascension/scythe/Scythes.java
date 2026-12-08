@@ -31,7 +31,6 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -102,7 +101,6 @@ public final class Scythes {
     }
 
     public static void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.SERVER, ScytheConfig.SPEC, MODID + "-scythe.toml");
         DraconicAPI.addModuleProvider(MODID);
         dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         ITEMS.register(modBus);

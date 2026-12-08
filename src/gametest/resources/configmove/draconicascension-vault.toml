@@ -1,0 +1,174 @@
+#Rift Vaults: tiered chests that share an inventory over a channel (scope + 3 colours + tier).
+#Lowering a number never deletes items: a channel keeps its slots, and counts over a lower capacity stay until taken out.
+[riftVault]
+	#Data limit per channel, KB of item data (names, enchantments, contents of shulker boxes...).
+	#Keeps the screen's packet well under the game's 2 MB limit. A new kind of item over it is refused.
+	# Default: 1024
+	# Range: 16 ~ 1536
+	channelDataKB = 1024
+	#Data limit per item, KB. A single item bigger than this is refused.
+	# Default: 64
+	# Range: 1 ~ 512
+	itemDataKB = 64
+	#Compacting card: ticks between rounds (each round turns 9 ingots or gems into a block where it can).
+	# Default: 40
+	# Range: 1 ~ 12000
+	compactingInterval = 40
+	#Void card: seconds a destroyed item stays in the Recently destroyed tray (never saved).
+	# Default: 300
+	# Range: 0 ~ 3600
+	voidTraySeconds = 300
+
+	[riftVault.drake]
+		#Slots of a channel of this tier (rounded up to whole rows of 15). A double vault has twice as many.
+		# Default: 60
+		# Range: 15 ~ 600
+		slots = 60
+		#Upgrade card slots of a channel of this tier. Without a stack card a slot holds one stack.
+		# Default: 1
+		# Range: 0 ~ 4
+		cardSlots = 1
+		#Stacks per slot with this tier's Stack card. Items that don't stack (tools) stay at 1 a slot.
+		# Default: 4
+		# Range: 1 ~ 65536
+		stackCard = 4
+
+	[riftVault.wyvern]
+		#Slots of a channel of this tier (rounded up to whole rows of 15). A double vault has twice as many.
+		# Default: 90
+		# Range: 15 ~ 600
+		slots = 90
+		#Upgrade card slots of a channel of this tier. Without a stack card a slot holds one stack.
+		# Default: 2
+		# Range: 0 ~ 4
+		cardSlots = 2
+		#Stacks per slot with this tier's Stack card. Items that don't stack (tools) stay at 1 a slot.
+		# Default: 16
+		# Range: 1 ~ 65536
+		stackCard = 16
+
+	[riftVault.draconic]
+		#Slots of a channel of this tier (rounded up to whole rows of 15). A double vault has twice as many.
+		# Default: 135
+		# Range: 15 ~ 600
+		slots = 135
+		#Upgrade card slots of a channel of this tier. Without a stack card a slot holds one stack.
+		# Default: 3
+		# Range: 0 ~ 4
+		cardSlots = 3
+		#Stacks per slot with this tier's Stack card. Items that don't stack (tools) stay at 1 a slot.
+		# Default: 64
+		# Range: 1 ~ 65536
+		stackCard = 64
+
+	[riftVault.chaotic]
+		#Slots of a channel of this tier (rounded up to whole rows of 15). A double vault has twice as many.
+		# Default: 180
+		# Range: 15 ~ 600
+		slots = 180
+		#Upgrade card slots of a channel of this tier. Without a stack card a slot holds one stack.
+		# Default: 4
+		# Range: 0 ~ 4
+		cardSlots = 4
+		#Stacks per slot with this tier's Stack card. Items that don't stack (tools) stay at 1 a slot.
+		# Default: 1024
+		# Range: 1 ~ 65536
+		stackCard = 1024
+
+	#Push / Pull card: Out sides push into the block next to them, In sides pull. Each working vault pays its own power.
+	[riftVault.pushPull]
+		#OP per tick for each vault while it moves items.
+		# Default: 256
+		# Range: 0 ~ 1000000
+		upkeep = 256
+		#OP per item moved.
+		# Default: 200
+		# Range: 0 ~ 1000000
+		perItem = 200
+		#Items per side each round.
+		# Default: 64
+		# Range: 1 ~ 4096
+		itemsPerSide = 64
+		#Ticks between rounds.
+		# Default: 10
+		# Range: 1 ~ 1200
+		interval = 10
+		#Each vault's own OP store (filled by a cable or from a Rift channel).
+		# Default: 1000000
+		# Range: 1000 ~ 1000000000
+		store = 1000000
+
+	#Rift Tablet (opens paired vaults from afar) and Vault Terminal (a wall block that lists your and your team's channels).
+	[riftVault.remote]
+		#OP per remote open from a tablet.
+		# Default: 20000
+		# Range: 0 ~ 1000000000
+		openCost = 20000
+		#Cost multiplier for opening a vault in another dimension.
+		# Default: 4
+		# Range: 1 ~ 1000
+		crossDimensionMultiplier = 4
+		#Vault Terminal: OP per tick for each screen it has open.
+		# Default: 100
+		# Range: 0 ~ 1000000
+		terminalUse = 100
+		#Vault Terminal: its own OP store (filled by a cable).
+		# Default: 1000000
+		# Range: 1000 ~ 1000000000
+		terminalStore = 1000000
+
+		[riftVault.remote.drakeTablet]
+			#Vault channels this tablet can pair.
+			# Default: 3
+			# Range: 1 ~ 1000
+			pairs = 3
+			#OP the tablet holds.
+			# Default: 2000000
+			# Range: 1 ~ 2305843009213693951
+			capacity = 2000000
+			#Blocks to the nearest vault of the channel. -1 = the whole dimension, -2 = any dimension.
+			# Default: 256
+			# Range: -2 ~ 1000000
+			reach = 256
+
+		[riftVault.remote.wyvernTablet]
+			#Vault channels this tablet can pair.
+			# Default: 6
+			# Range: 1 ~ 1000
+			pairs = 6
+			#OP the tablet holds.
+			# Default: 8000000
+			# Range: 1 ~ 2305843009213693951
+			capacity = 8000000
+			#Blocks to the nearest vault of the channel. -1 = the whole dimension, -2 = any dimension.
+			# Default: 1024
+			# Range: -2 ~ 1000000
+			reach = 1024
+
+		[riftVault.remote.draconicTablet]
+			#Vault channels this tablet can pair.
+			# Default: 12
+			# Range: 1 ~ 1000
+			pairs = 12
+			#OP the tablet holds.
+			# Default: 32000000
+			# Range: 1 ~ 2305843009213693951
+			capacity = 32000000
+			#Blocks to the nearest vault of the channel. -1 = the whole dimension, -2 = any dimension.
+			# Default: -1
+			# Range: -2 ~ 1000000
+			reach = -1
+
+		[riftVault.remote.chaoticTablet]
+			#Vault channels this tablet can pair.
+			# Default: 24
+			# Range: 1 ~ 1000
+			pairs = 24
+			#OP the tablet holds.
+			# Default: 128000000
+			# Range: 1 ~ 2305843009213693951
+			capacity = 128000000
+			#Blocks to the nearest vault of the channel. -1 = the whole dimension, -2 = any dimension.
+			# Default: -2
+			# Range: -2 ~ 1000000
+			reach = -2

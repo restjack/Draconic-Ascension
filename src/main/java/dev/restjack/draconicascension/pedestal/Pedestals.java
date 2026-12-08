@@ -23,7 +23,6 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -104,11 +103,9 @@ public final class Pedestals {
     }
 
     public static void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, PedestalConfig.SPEC, MODID + "-pedestal.toml");
         modBus.addListener(ModConfigEvent.Loading.class, PedestalConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, PedestalConfig::onConfig);
         // job 08: point pictures (the client's own settings, and the "arrived at a point" packet)
-        container.registerConfig(ModConfig.Type.CLIENT, dev.restjack.draconicascension.picture.PictureConfig.SPEC, MODID + "-pictures-client.toml");
         modBus.addListener(dev.restjack.draconicascension.picture.PictureNet::register);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);

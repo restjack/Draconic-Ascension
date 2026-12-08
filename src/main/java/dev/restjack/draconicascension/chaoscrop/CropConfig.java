@@ -1,14 +1,16 @@
 package dev.restjack.draconicascension.chaoscrop;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import dev.restjack.draconicascension.DraconicAscension;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** config/draconicascension-chaoscrop.toml (COMMON). Changes apply when the file is saved (also while running). */
+/** config/draconicascension-common.toml (COMMON). Changes apply when the file is saved (also while running). */
 public final class CropConfig {
     private CropConfig() {}
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.COMMON;
     public static final ModConfigSpec.BooleanValue ENABLED;
     private static final ModConfigSpec.DoubleValue HOURS;
     private static final ModConfigSpec.LongValue OP_PER_TICK, CRUX_BUFFER, FEEDER_BUFFER;
@@ -17,7 +19,7 @@ public final class CropConfig {
     static {
         CropLogic.Tuning d = CropLogic.Tuning.DEFAULT;
         B.comment("Chaos crop (Mystical Agriculture): grows Chaos Essence on a Chaos Crux or in an AgriTech planter with a Chaos Planter Feeder.",
-                "729 Chaos Essence = 1 Chaos Shard. All times are real time while the chunk is loaded.").push("chaosCrop");
+                "729 Chaos Essence = 1 Chaos Shard. All times are real time while the chunk is loaded.", ConfigFiles.LIVE).push("chaosCrop");
         ENABLED = B.comment("Master switch: when false the crop is turned off (its recipes too, after a reload) and nothing grows.")
                 .define("enabled", true);
         HOURS = B.comment("Real hours of growing per plant for one Chaos Shard (729 essence).")
@@ -31,7 +33,6 @@ public final class CropConfig {
         B.pop();
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     private static volatile CropLogic.Tuning tuning = CropLogic.Tuning.DEFAULT;
     private static volatile boolean enabled = true;
@@ -60,7 +61,7 @@ public final class CropConfig {
     }
 
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() != SPEC) return;
+        if (e.getConfig().getSpec() != ConfigFiles.COMMON) return;
         tuning = new CropLogic.Tuning(HOURS.get(), OP_PER_TICK.get(), CRUX_BUFFER.get(), FEEDER_BUFFER.get(), ESSENCE.get());
         enabled = ENABLED.get();
         ChaosCrop.applyEnabled(enabled);

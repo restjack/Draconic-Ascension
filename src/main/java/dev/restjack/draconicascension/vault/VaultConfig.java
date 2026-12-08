@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
 import dev.restjack.draconicascension.DraconicAscension;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -10,7 +12,7 @@ import static dev.restjack.draconicascension.vault.VaultLogic.TIERS;
 import static dev.restjack.draconicascension.vault.VaultLogic.TIER_NAMES;
 
 /**
- * {@code config/draconicascension-vault.toml} (NeoForge 26.1 keeps SERVER configs there, not in the world) (a SERVER config, so NeoForge sends the server's numbers to
+ * {@code config/draconicascension-server.toml} (NeoForge 26.1 keeps SERVER configs there, not in the world) (a SERVER config, so NeoForge sends the server's numbers to
  * each player). Slots and card slots per tier, the stack cards' multipliers, the Push / Pull card's power, the
  * Compacting card's pace, the Void card's tray, and the data limits. Lowering a number never deletes items: a channel
  * keeps the slots it has, and counts over a lower capacity stay until taken out.
@@ -49,7 +51,7 @@ public final class VaultConfig {
         public static final PushPull DEFAULT = new PushPull(256, 200, 64, 10, 1_000_000);
     }
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     private static final ModConfigSpec.IntValue[] SLOTS = new ModConfigSpec.IntValue[TIERS], CARDS = new ModConfigSpec.IntValue[TIERS],
             STACK = new ModConfigSpec.IntValue[TIERS];
     private static final ModConfigSpec.IntValue CHANNEL_KB, ITEM_KB, PP_PER_SIDE, PP_INTERVAL, COMPACT_TICKS, TRAY_SECONDS;
@@ -61,8 +63,8 @@ public final class VaultConfig {
     private static final ModConfigSpec.IntValue R_CROSS;
 
     static {
-        B.comment("Rift Vaults: tiered chests that share an inventory over a channel (scope + 3 colours + tier).",
-                "Lowering a number never deletes items: a channel keeps its slots, and counts over a lower capacity stay until taken out.").push("riftVault");
+        B.comment("Rift Vault: tiered chests that share an inventory over a channel (scope + 3 colours + tier).",
+                "Lowering a number never deletes items: a channel keeps its slots, and counts over a lower capacity stay until taken out.", ConfigFiles.LIVE).push("riftVault");
         for (int t = 0; t < TIERS; t++) {
             B.push(TIER_NAMES[t]);
             SLOTS[t] = B.comment("Slots of a channel of this tier (rounded up to whole rows of " + VaultLogic.COLUMNS + "). A double vault has twice as many.")
@@ -107,7 +109,6 @@ public final class VaultConfig {
         B.pop();
     }
 
-    public static final ModConfigSpec SPEC = B.build();
 
     private static volatile Tuning tuning = Tuning.DEFAULT;
 
@@ -123,13 +124,13 @@ public final class VaultConfig {
     }
 
     static void onUnload(ModConfigEvent e) {
-        if (e.getConfig().getSpec() != SPEC) return;
+        if (e.getConfig().getSpec() != ConfigFiles.SERVER) return;
         tuning = Tuning.DEFAULT;
         remote = RiftTabletLogic.Tuning.DEFAULT;
     }
 
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() != SPEC) return;
+        if (e.getConfig().getSpec() != ConfigFiles.SERVER) return;
         int[] slots = new int[TIERS], cards = new int[TIERS], stack = new int[TIERS];
         for (int t = 0; t < TIERS; t++) {
             slots[t] = VaultLogic.rows(SLOTS[t].get()) * VaultLogic.COLUMNS;

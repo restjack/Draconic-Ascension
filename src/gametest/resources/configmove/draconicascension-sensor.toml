@@ -1,0 +1,46 @@
+#Sensor: weather, time and entities to redstone. No power use; scans are limited here.
+[sensor]
+	#Chaotic ward scans: shortest time between two scans, in ticks.
+	# Default: 20
+	# Range: 1 ~ 200
+	wardMinScanTicks = 20
+	#Chaotic ward scans: at most this many loaded chunks of the ward are scanned.
+	# Default: 64
+	# Range: 1 ~ 1024
+	wardMaxChunks = 64
+
+	[sensor.drake]
+		#Shortest time between two entity scans, in ticks (20 = 1 s). Weather and time are read once a second.
+		# Default: 20
+		# Range: 1 ~ 200
+		minScanTicks = 20
+
+	[sensor.wyvern]
+		#Largest box radius in blocks for entity scans (a cube around the sensor).
+		# Default: 8
+		# Range: 1 ~ 128
+		maxRange = 8
+		#Shortest time between two entity scans, in ticks (20 = 1 s). Weather and time are read once a second.
+		# Default: 20
+		# Range: 1 ~ 200
+		minScanTicks = 20
+
+	[sensor.draconic]
+		#Largest box radius in blocks for entity scans (a cube around the sensor).
+		# Default: 32
+		# Range: 1 ~ 128
+		maxRange = 32
+		#Shortest time between two entity scans, in ticks (20 = 1 s). Weather and time are read once a second.
+		# Default: 10
+		# Range: 1 ~ 200
+		minScanTicks = 10
+
+	[sensor.chaotic]
+		#Largest box radius in blocks for entity scans (a cube around the sensor).
+		# Default: 64
+		# Range: 1 ~ 128
+		maxRange = 64
+		#Shortest time between two entity scans, in ticks (20 = 1 s). Weather and time are read once a second.
+		# Default: 5
+		# Range: 1 ~ 200
+		minScanTicks = 5

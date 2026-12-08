@@ -1,0 +1,191 @@
+#Draconium ore recipes for other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech).
+crusherOreRecipes = true
+
+#Ward Crystal: protects chosen chunks, paid from the Draconic crystal network. Changes apply when the file is saved, also while the game runs.
+[wardCrystal]
+	#OP per tick for every warded chunk (same on every tier).
+	# Default: 1000
+	# Range: 0 ~ 1000000000
+	opPerChunk = 1000
+	#OP per tick to keep the crystal's own chunk loaded (chunk loading on).
+	# Default: 2000
+	# Range: 0 ~ 1000000000
+	opOwnChunkLoaded = 2000
+	#OP per tick for each extra loaded chunk.
+	# Default: 20000
+	# Range: 0 ~ 1000000000
+	opPerExtraLoadedChunk = 20000
+	#One-time OP per warded chunk for 'clear hostiles when the ward starts'.
+	# Default: 250000
+	# Range: 0 ~ 1000000000000
+	opClearPerChunk = 250000
+	#Multiplies every OP cost above.
+	# Default: 1.0
+	# Range: 0.0 ~ 100.0
+	costMultiplier = 1.0
+	#Grace buffer: seconds of the current draw the crystal holds, so the ward survives a short power gap.
+	# Default: 30
+	# Range: 1 ~ 3600
+	graceSeconds = 30
+	#After the ward drops, it restarts once the buffer is this full (percent).
+	# Default: 25
+	# Range: 1 ~ 100
+	restartPercent = 25
+	#Allow wards to keep chunks loaded at all (each ward still has its own toggle, off by default).
+	allowChunkLoading = true
+	#Most chunks all wards together may keep loaded (own chunks included).
+	# Default: 64
+	# Range: 0 ~ 4096
+	maxLoadedChunksServer = 64
+	#Wards can't cover another FTB team's claimed chunks.
+	respectClaims = true
+	#Allow the 'Players: lock pearls and chorus fruit' option.
+	allowPlayerTeleportLock = true
+	#Let two Ward Crystals ward the same chunk (both pay, cost split). Off: painting a chunk another crystal
+	#already wards is refused. Overlaps that already exist in a world are left alone.
+	allowOverlap = false
+
+	[wardCrystal.drake]
+		#Reach in chunks around the crystal (1 = 3x3, 3 = 7x7, 7 = 15x15, 12 = 25x25).
+		# Default: 1
+		# Range: 0 ~ 32
+		range = 1
+		#Most chunks one crystal can ward (its own chunk included).
+		# Default: 9
+		# Range: 1 ~ 4225
+		maxChunks = 9
+		#Extra chunks it may keep loaded (besides its own), when chunk loading is on.
+		# Default: 0
+		# Range: 0 ~ 256
+		extraLoadedChunks = 0
+
+	[wardCrystal.wyvern]
+		#Reach in chunks around the crystal (1 = 3x3, 3 = 7x7, 7 = 15x15, 12 = 25x25).
+		# Default: 3
+		# Range: 0 ~ 32
+		range = 3
+		#Most chunks one crystal can ward (its own chunk included).
+		# Default: 25
+		# Range: 1 ~ 4225
+		maxChunks = 25
+		#Extra chunks it may keep loaded (besides its own), when chunk loading is on.
+		# Default: 2
+		# Range: 0 ~ 256
+		extraLoadedChunks = 2
+
+	[wardCrystal.draconic]
+		#Reach in chunks around the crystal (1 = 3x3, 3 = 7x7, 7 = 15x15, 12 = 25x25).
+		# Default: 7
+		# Range: 0 ~ 32
+		range = 7
+		#Most chunks one crystal can ward (its own chunk included).
+		# Default: 100
+		# Range: 1 ~ 4225
+		maxChunks = 100
+		#Extra chunks it may keep loaded (besides its own), when chunk loading is on.
+		# Default: 6
+		# Range: 0 ~ 256
+		extraLoadedChunks = 6
+
+	[wardCrystal.chaotic]
+		#Reach in chunks around the crystal (1 = 3x3, 3 = 7x7, 7 = 15x15, 12 = 25x25).
+		# Default: 12
+		# Range: 0 ~ 32
+		range = 12
+		#Most chunks one crystal can ward (its own chunk included).
+		# Default: 300
+		# Range: 1 ~ 4225
+		maxChunks = 300
+		#Extra chunks it may keep loaded (besides its own), when chunk loading is on.
+		# Default: 12
+		# Range: 0 ~ 256
+		extraLoadedChunks = 12
+
+	#Surcharges, percent of opPerChunk, added per warded chunk while the option is on.
+	[wardCrystal.surchargePercent]
+		#Block passive, water and ambient spawns.
+		# Default: 50
+		# Range: 0 ~ 10000
+		passive = 50
+		#Endermen and shulkers can't leave.
+		# Default: 50
+		# Range: 0 ~ 10000
+		teleportLeave = 50
+		#Endermen and shulkers can't come in.
+		# Default: 25
+		# Range: 0 ~ 10000
+		teleportEnter = 25
+		#Players: lock ender pearls and chorus fruit.
+		# Default: 25
+		# Range: 0 ~ 10000
+		teleportPlayers = 25
+		#No enderman block pickup (and other mob griefing).
+		# Default: 15
+		# Range: 0 ~ 10000
+		griefPickup = 15
+		#No creeper / ghast / wither block damage.
+		# Default: 15
+		# Range: 0 ~ 10000
+		griefBlast = 15
+
+#Server-log lines for who changed what. They go to the server log only; no screen shows them.
+[auditLog]
+	#Rift channels: made, joined, left, renamed, visibility, balancing, roles, owner, members switched on or off.
+	riftChannels = false
+	#Celestial Manipulator: who changed the time, weather, weather lock or time speed, and its settings.
+	#On by default: these changes reach the whole server.
+	celestial = true
+
+#Feature switches. Off: that feature's recipes don't load, so it can't be crafted and JEI doesn't show its recipes.
+#Items and placed blocks keep working, and ops can still /give them. Change a value, save, then run /reload
+#(a pack with disableConfigWatcher in fml.toml reads this file only at startup: use /da feature <key> on|off, then /reload).
+#What each switch covers and its default: docs/FEATURES.md in the mod's repository.
+#crusherOreRecipes is at the top of this file. features.wardCrystal only gates the Ward Crystal recipes;
+#the [wardCrystal] section holds its numbers.
+[features]
+	#Rift Crystals (Drake to Chaotic), Rift Meter, Dimensional Upgrade.
+	rift = true
+	#Rift Chargers (Drake to Chaotic), Rift Link Card.
+	riftCharging = true
+	#Compact Energy Cores and Rift Magnets (Drake to Chaotic).
+	gadgets = true
+	#Field Crystals (Drake to Chaotic).
+	fieldCrystal = true
+	#Ward Crystals (Drake to Chaotic). Only the recipes: the [wardCrystal] section holds its numbers.
+	wardCrystal = true
+	#Crystal Network Monitor, Fusion Conductor, Core Monitor.
+	machines = true
+	#Solar Crystals (Drake to Chaotic).
+	solarCrystal = true
+	#Injector Upgrade Kits (Wyvern to Chaotic).
+	injectorKits = true
+	#Wyvern Soulbound Module.
+	soulbound = true
+	#Looting Modules (Drake to Chaotic). Also needs scythe.
+	looting = true
+	#Compact Generators (Drake to Chaotic).
+	compactGenerator = true
+	#Chaos Seeds, Chaos Crux, Chaos Planter Feeder, chaos fragments from essence, the AgriTech planter recipe.
+	chaosCrop = true
+	#Chaos Summoning Crystal.
+	guardianRespawn = true
+	#Celestial Manipulators (Wyvern to Chaotic).
+	celestial = true
+	#Mob Grinders (Wyvern to Chaotic).
+	mobGrinder = true
+	#Sensors (Drake to Chaotic).
+	sensor = true
+	#Portal Pedestals (Drake to Chaotic).
+	pedestal = true
+	#Portal Tablets (Drake to Chaotic).
+	tablet = true
+	#Drake bow, chestpiece, pickaxe and sword, and their upgrades to Wyvern.
+	drakeGear = true
+	#Draconic Scythes (Drake to Chaotic).
+	scythe = true
+	#Vaults (Drake to Chaotic), Rift Colour Keys, Vault Upgrade Kits.
+	riftVault = true
+	#Decorative blocks (Drake to Chaotic): stone, bricks, tiles, stairs, slabs, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals.
+	decorative = true
+	#Weave Relays and Weave I/Os (Drake to Chaotic), Weave Redstone Card.
+	crystalWeave = false
