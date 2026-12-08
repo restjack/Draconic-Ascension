@@ -33,8 +33,9 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 /**
  * The shared channel list (#93), based on the Rift Crystal's Link page: one row per Rift channel with its sigil in its
  * colour, the name, the owner (or team), Personal / Team / Public and the member count. The channel this block is on
- * is marked; click a row to join it (the host says what "join" means for its block). Optionally a "No channel" row
- * first, for blocks that may run without one. Rows come from the server in the {@link ChannelRows} shape; a column
+ * has its own marker (#85): a green bar, a tick and a "Joined" badge, apart from the hover highlight. Click a row to
+ * join it; the tooltip says so with the name ("Click: join MyNetwork", {@link ChannelJoin}). Optionally a "No channel"
+ * row first, for blocks that may run without one ("Click: leave MyNetwork"). Rows come from the server in the {@link ChannelRows} shape; a column
  * whose key is missing is left out.
  * <p>
  * Used by the Rift Crystal's Link page and by {@link ChannelPicker} (Rift Charger, Compact Core storage, Rift Vault push
@@ -45,7 +46,9 @@ public final class ChannelList {
     /** Key hint for a block's channel button that opens {@link ChannelPicker}: "pick from the channel list". */
     public static final String P_OPEN = "ui.draconicascension.channel.open";
     private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, VALUE = 0xFF7FD8FF,
-            CURRENT = 0x40A850FF, HOVER = 0x30FFFFFF, NO_COLOUR = 0xC890FF;
+            HOVER = 0x30FFFFFF, NO_COLOUR = 0xC890FF;
+    /** #85: the joined marker's colours (bar and tick, badge fill, badge text): green like a working state. */
+    private static final int JOINED = 0xFF40C040, JOINED_BG = 0xFF1F4A1F, JOINED_TEXT = 0xFFB8F0B8;
     static final String[] VIS_ICON = {"vis_private", "vis_team", "vis_public"};
     /** Width the visibility icon and the member count take at the right of a row. */
     private static final int RIGHT = 35;
@@ -66,9 +69,9 @@ public final class ChannelList {
             return false;
         }
 
-        /** Lang key for what a click does, in the row's key hint (default "join"). */
-        default String clickKey() {
-            return P + "join";
+        /** The name of the channel this block is on, for "leave MyNetwork" ("" when unknown); default: from the rows. */
+        default String currentName() {
+            return ChannelJoin.nameOf(channels(), current());
         }
     }
 
@@ -190,6 +193,26 @@ public final class ChannelList {
         pose.popPose();
     }
 
+    /**
+     * #85: the "Joined" badge with its tick, right-aligned to {@code right} on the 12 px row at {@code y};
+     * returns its width. Drawn before the name, so the name and owner columns shrink by it on that row only.
+     */
+    private static int badge(GuiRender r, Font font, double right, double y) {
+        String text = tr("joined").getString();
+        int w = 3 + 5 + 2 + font.width(text) + 3;
+        double x = right - w;
+        r.rect(x, y + 1, w, 10, JOINED_BG);
+        // the tick: a 5 x 4 pixel check mark
+        double tx = x + 3, ty = y + 4;
+        r.rect(tx, ty + 2, 1, 1, JOINED);
+        r.rect(tx + 1, ty + 3, 1, 1, JOINED);
+        r.rect(tx + 2, ty + 2, 1, 1, JOINED);
+        r.rect(tx + 3, ty + 1, 1, 1, JOINED);
+        r.rect(tx + 4, ty, 1, 1, JOINED);
+        r.drawString(text, x + 10, y + 2, JOINED_TEXT, false);
+        return w;
+    }
+
     /** One line of dim text (the empty list's note). */
     static final class Note extends GuiElement<Note> implements BackgroundRender {
         private final Supplier<Component> text;
@@ -221,8 +244,8 @@ public final class ChannelList {
             return str(c, ChannelRows.ID).isEmpty();
         }
 
-        private boolean current(JsonObject c) {
-            return str(c, ChannelRows.ID).equals(host.current());
+        private ChannelJoin.Action action(JsonObject c) {
+            return ChannelJoin.of(str(c, ChannelRows.ID), str(c, ChannelRows.NAME), host.current(), host.currentName());
         }
 
         private List<Component> tip() {
@@ -239,8 +262,9 @@ public final class ChannelList {
                 if (c.has(ChannelRows.ROLE)) l.add(tr(ChatFormatting.GRAY, "your_role", tr("role." + ChannelRoles.key(num(c, ChannelRows.ROLE, 3)))));
                 if (c.has(ChannelRows.MEMBERS)) l.add(tr(ChatFormatting.GRAY, "members", num(c, ChannelRows.MEMBERS, 0)));
             }
-            if (current(c)) l.add(tr(ChatFormatting.YELLOW, none(c) ? "current.none" : "current"));
-            else l.addAll(ScreenKit.hints(KeyHints.of().click(host.clickKey())));
+            ChannelJoin.Action a = action(c);
+            if (a.joined()) l.add(tr(ChatFormatting.GREEN, none(c) ? "current.none" : "current"));
+            else l.addAll(ScreenKit.hints(KeyHints.of().click(P + a.key(), a.name())));
             return l;
         }
 
@@ -258,12 +282,14 @@ public final class ChannelList {
             JsonObject c = row(k);
             if (c == null) return;
             double x = xMin(), y = yMin(), w = xSize();
-            boolean cur = current(c);
-            if (cur) r.rect(x, y, w, ySize(), CURRENT);
+            boolean cur = action(c).joined();
             if (isMouseOver()) r.rect(x, y, w, ySize(), HOVER);
             Font font = r.font();
+            // #85: the joined row's own marker: a green bar at the left and a tick-and-"Joined" badge (see badge())
+            if (cur) r.rect(x, y, 1, ySize(), JOINED);
             if (none(c)) {
-                r.drawString(Texts.trim(font, tr("none").getString(), (int) w - 18), x + 15, y + 2, cur ? VALUE : DIM, false);
+                int bw = cur ? badge(r, font, x + w - 3, y) : 0;
+                r.drawString(Texts.trim(font, tr("none").getString(), (int) w - 18 - bw), x + 15, y + 2, cur ? VALUE : DIM, false);
                 return;
             }
             int colour = num(c, ChannelRows.COLOUR, NO_COLOUR);
@@ -274,6 +300,16 @@ public final class ChannelList {
             int names = (int) w - 15 - (right ? RIGHT : 3);
             int ow = ownerColumn(font, names);
             int nameW = ow > 0 ? names - ow - 6 : names;
+            if (cur) {
+                // #85: the badge takes its room from the owner column (names stay in line with the other rows); when
+                // that is too narrow the owner is left out on this row (it is in the tooltip) and the name gives way
+                int bw = badge(r, font, x + 15 + names, y) + 2;
+                if (ow > 0 && ow - bw >= 20) ow -= bw;
+                else {
+                    ow = 0;
+                    nameW = names - bw;
+                }
+            }
             r.drawString(Texts.trim(font, str(c, ChannelRows.NAME), nameW), x + 15, y + 2, cur ? VALUE : TEXT, false);
             if (ow > 0) r.drawString(Texts.trim(font, str(c, ChannelRows.OWNER), ow), x + 15 + nameW + 6, y + 2, DIM, false);
             if (c.has(ChannelRows.VIS))

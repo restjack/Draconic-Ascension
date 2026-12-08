@@ -27,7 +27,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 /**
  * The shared channel pick page (#93) for blocks that use a Rift channel but don't manage one (Rift Charger, Compact
  * Core storage, the Rift Vault's push card, the Rift Magnet and the Portal Pedestal's power page, #156): the {@link ChannelList} with "No channel" first, over the block's screen.
- * Click a channel to use it; the page closes and the block's screen comes back (Esc or Back: nothing changes). Making
+ * Click a channel to join it ("Click: join MyNetwork"; the joined one has the "Joined" marker, #85); the page closes
+ * and the block's screen comes back (Esc or Back: nothing changes). Making
  * channels, members and roles stay on a Rift Crystal's Channel page.
  * <p>
  * The block's screen stays open behind it (a container screen keeps its menu); the rows are the ones that screen last
@@ -120,11 +121,6 @@ public final class ChannelPicker extends ModularGuiScreen {
                 @Override
                 public boolean offerNone() {
                     return true;
-                }
-
-                @Override
-                public String clickKey() {
-                    return ChannelList.P + "use";
                 }
             });
             GuiButton back = TOOLKIT.createFlat3DButton(root, () -> ChannelList.tr("picker.back"))
