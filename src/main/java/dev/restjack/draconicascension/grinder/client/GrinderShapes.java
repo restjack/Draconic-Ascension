@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.restjack.draconicascension.export.ShapeWriter;
 import dev.restjack.draconicascension.grinder.GrinderLogic;
 import dev.restjack.draconicascension.rift.client.ShapeExport;
+import dev.restjack.draconicascension.ui.BoxPicker;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.Direction;
 
@@ -15,8 +16,9 @@ import java.util.List;
 /**
  * Shape export source (see {@link ShapeExport}): the Draconic Mob Grinder's two swords (DA's own, UVs 0..1 on
  * {@code sword_draconic.png}), facing north, the swords taking turns to strike one sample mob
- * 2 blocks out at the Draconic strike interval (default config). The kill zone at the tier's largest size goes in the
- * meta as {@code area} (block corners, the grinder at 0, 0, 0).
+ * 2 blocks out at the Draconic strike interval (default config). The kill zone goes in the meta as {@code area}
+ * (block corners, the grinder at 0, 0, 0): the shared zone box of a new grinder (#126 on #109's box, front of the face;
+ * {@link GrinderLogic#newBox}), with its {@code radius}, {@code offset} and {@code anchor} (#160).
  */
 public final class GrinderShapes {
     private GrinderShapes() {}
@@ -53,11 +55,20 @@ public final class GrinderShapes {
             target.add(TARGET.z);
             meta.add("target", target);
             int size = TU.maxSize()[TIER];
-            int[] z = GrinderLogic.zone(0, 0, 0, FACING.getStepX(), FACING.getStepZ(), size);
+            int[] z = GrinderLogic.newBox(size, BoxPicker.Face.of(FACING.getStepX(), FACING.getStepY(), FACING.getStepZ()));
             JsonArray area = new JsonArray();
             for (int k = 0; k < 6; k++) area.add(k < 3 ? z[k] : z[k] + 1);
             meta.add("area", area); // minX, minY, minZ, maxX, maxY, maxZ
-            meta.addProperty("size", size);
+            meta.add("radius", ints(GrinderLogic.radiusFromSize(size)));
+            meta.add("offset", ints(new int[3]));
+            meta.addProperty("anchor", "front");
+            meta.addProperty("size", size); // the tier's largest old zone size (before #126), kept for older readers
+        }
+
+        private static JsonArray ints(int[] v) {
+            JsonArray a = new JsonArray();
+            for (int i : v) a.add(i);
+            return a;
         }
 
         @Override

@@ -48,6 +48,9 @@ following TEMPLATE.md, and delete this file.
 - **Small fixes (#159):** click messages on the Rift Crystal and Crystal Network Monitor screens show for 2 s like
   every other screen. The Core Monitor header is just "Core Monitor"; its panel size is on the Info page. The Crystal
   Network Monitor says "1 warning", not "1 warnings".
+- **Small fixes (#160):** the Crystal Network Monitor and its Jade line also say "1 crystal" and "1 machine". Click
+  messages on the Rift Vault and Ward screens show for 2 s like every other screen (they stayed 5 s). A full Rift
+  Magnet buffer points to an Out side next to a chest.
 
 ## Removed / changed
 

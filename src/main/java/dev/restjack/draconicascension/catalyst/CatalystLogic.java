@@ -250,9 +250,12 @@ public final class CatalystLogic {
         return alerts(s).stream().filter(a -> a.severity() >= WARN).count();
     }
 
-    /** Lang key (after {@code crystal_catalyst.}) of the first status line: "1 warning", not "1 warnings" (#159). */
-    public static String headKey(long warnings) {
-        return warnings == 1 ? "sum.head_one" : "sum.head";
+    /**
+     * Lang key (after {@code crystal_catalyst.}) of one count in the first status line ({@code sum.head}):
+     * {@code noun} is crystals, machines or warnings; 1 picks the singular key ("1 crystal", "1 warning") (#159, #160).
+     */
+    public static String countKey(String noun, long n) {
+        return "sum." + noun + (n == 1 ? "_one" : "");
     }
 
     /** Links of the Monitor itself (0 = not linked to any crystal); a limited snapshot keeps it in {@code lk}. */

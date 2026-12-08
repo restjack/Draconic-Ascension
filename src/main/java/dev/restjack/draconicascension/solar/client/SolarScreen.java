@@ -335,7 +335,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
 
         void show(Component c) {
             text = c;
-            until = System.currentTimeMillis() + 2000;
+            until = System.currentTimeMillis() + dev.restjack.draconicascension.ui.StatusBox.FLASH_MS; // #160: the shared timer
         }
 
         Component get() {

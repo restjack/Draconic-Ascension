@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.vault.client;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusBox;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
@@ -138,7 +139,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         while (messages.size() > 4) messages.removeLast();
     }
 
-    /** The newest message still on screen (pop-ups last about 2 s, the status line keeps one for 5 s). */
+    /** The newest message still on screen (pop-ups and the status line both keep it about 2 s, #160). */
     @Nullable Message latest(long keepMs) {
         Message m = messages.peekFirst();
         return m != null && System.currentTimeMillis() - m.at() < keepMs ? m : null;
@@ -626,7 +627,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         }
 
         private Component current() {
-            Message m = latest(5000);
+            Message m = latest(StatusBox.FLASH_MS);
             if (m != null) return m.text();
             if (!settings && !parsed.isEmpty()) return tr("search.matches", matchCount(), query.trim());
             if (!settings && pinMode) return tr("pin.hint");
@@ -643,7 +644,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         @Override
         protected void draw(GuiRender r, double x, double y, double w, double h) {
             r.rect(x, y, w, h, 0x30000000);
-            r.drawString(fit(r.font(), current().getString(), (int) w - 6), x + 3, y + 2, latest(5000) != null ? VaultSkin.text() : VaultSkin.dim(), false);
+            r.drawString(fit(r.font(), current().getString(), (int) w - 6), x + 3, y + 2, latest(StatusBox.FLASH_MS) != null ? VaultSkin.text() : VaultSkin.dim(), false);
         }
     }
 

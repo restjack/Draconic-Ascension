@@ -73,7 +73,8 @@ final class DAJadeCatalyst {
                 return;
             }
             long warns = CatalystLogic.warnings(s);
-            tooltip.add(StatusBox.paint(Component.translatable(S + CatalystLogic.headKey(warns), num(s, "nn"), num(s, "nm"), warns), state));
+            tooltip.add(StatusBox.paint(Component.translatable(S + "sum.head", count("crystals", num(s, "nn")),
+                    count("machines", num(s, "nm")), count("warnings", warns)), state));
             CatalystLogic.Totals t = CatalystLogic.totals(s);
             tooltip.add(JadeLines.stored(t.stored(), t.capacity()).withStyle(ChatFormatting.GOLD));
             tooltip.add(JadeLines.flow(t.in(), t.out()).withStyle(ChatFormatting.AQUA));
@@ -84,6 +85,11 @@ final class DAJadeCatalyst {
 
         @Override
         public Identifier getUid() { return UID; }
+    }
+
+    /** "1 crystal" / "3 crystals", the same keys as the screen (#160). */
+    private static Component count(String noun, long n) {
+        return Component.translatable(S + CatalystLogic.countKey(noun, n), n);
     }
 
     private static long num(JsonObject o, String key) {

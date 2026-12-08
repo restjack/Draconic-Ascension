@@ -127,6 +127,22 @@ class GrinderLogicTest {
         assertArrayEquals(new int[]{0, 0, 0}, radiusFromSize(0));
     }
 
+    /** #160: a new grinder's box (the shape export's zone) is the box path, front of each face, largest radius. */
+    @Test
+    void newBoxIsTheLargestFrontBox() throws java.io.IOException {
+        int max = D.maxSize()[DRACONIC];
+        var north = dev.restjack.draconicascension.ui.BoxPicker.Face.of(0, 0, -1);
+        int r = max - 1;
+        assertArrayEquals(new int[]{-r, -r, -2 * r - 1, r, r, -1}, newBox(max, north), "touches the north face");
+        assertArrayEquals(new int[]{0, 0, -1, 0, 0, -1}, newBox(1, north), "size 1: the block in front");
+        var east = dev.restjack.draconicascension.ui.BoxPicker.Face.of(1, 0, 0);
+        assertArrayEquals(new int[]{1, -r, -r, 2 * r + 1, r, r}, newBox(max, east));
+        String shapes = java.nio.file.Files.readString(java.nio.file.Path.of(
+                "src/main/java/dev/restjack/draconicascension/grinder/client/GrinderShapes.java"));
+        assertTrue(shapes.contains("GrinderLogic.newBox("), "the shape export draws the grinder's own box");
+        assertFalse(shapes.contains("GrinderLogic.zone("), "not the old cube");
+    }
+
     /** #126: the tier's limits keep the largest old zone and allow moving it by up to the same radius. */
     @Test
     void zoneLimitsAreTheOldLargestCube() {
