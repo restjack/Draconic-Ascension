@@ -227,8 +227,8 @@ final class SensorView extends GadgetView {
         int y = 34 + row * 16;
         Supplier<Boolean> shown = () -> !picking && when.get();
         place(label(root, () -> tk.translate("row." + key), Align.LEFT).setEnabled(shown).setTooltip(() -> rowTip(key, 0, true)), root, 6, y + 3, 62, 9);
-        GuiButton minus = tk.createFlat3DButton(root, () -> Component.literal("-")).setTooltip(() -> rowTip(key, -1, false)).onPress(() -> adjust(key, -1));
-        GuiButton plus = tk.createFlat3DButton(root, () -> Component.literal("+")).setTooltip(() -> rowTip(key, 1, false)).onPress(() -> adjust(key, 1));
+        GuiButton minus = tk.createFlat3DButton(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel("-")).setTooltip(() -> rowTip(key, -1, false)).onPress(() -> adjust(key, -1));
+        GuiButton plus = tk.createFlat3DButton(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel("+")).setTooltip(() -> rowTip(key, 1, false)).onPress(() -> adjust(key, 1));
         minus.setEnabled(shown);
         plus.setEnabled(shown);
         place(minus, root, 70, y, 14, 14);

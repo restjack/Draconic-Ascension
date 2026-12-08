@@ -14,7 +14,7 @@ import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
+import dev.restjack.draconicascension.ui.DaScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
@@ -67,7 +67,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * click, tooltips everywhere). 312 x 236, fits 320 x 240. Pages: Link, Sides, Network, Channel, and Source / Void on a
  * Creative crystal (#172: the Rift Meter's Device page went with the Meter, #107). State comes from RiftNet as JSON; controls change the local copy at once and the server answers.
  */
-final class RiftScreen extends ModularGuiScreen {
+final class RiftScreen extends DaScreen {
     private final View view;
     private int poll;
 
@@ -1510,7 +1510,7 @@ final class RiftScreen extends ModularGuiScreen {
          * at the top). The tooltip has every part.
          */
         private Component summaryLine() {
-            Font font = Minecraft.getInstance().font;
+            Font font = dev.restjack.draconicascension.ui.UiFont.current();
             String line = "";
             for (String p : summaryParts()) {
                 String next = line.isEmpty() ? p : line + " · " + p;

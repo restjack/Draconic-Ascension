@@ -9,7 +9,7 @@ import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
+import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
@@ -131,7 +131,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         place(new LinksPage(root), root, CX, CY, CW, CH).setEnabled(() -> page == 1);
         for (int i = 0; i < 4; i++) {
             int idx = i;
-            GuiButton x = TOOLKIT.createFlat3DButton(root, () -> Component.literal("x").withStyle(ChatFormatting.RED))
+            GuiButton x = TOOLKIT.createFlat3DButton(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel("x").withStyle(ChatFormatting.RED))
                     .setTooltipSingle(TOOLKIT.translate("links.unbind"))
                     .onPress(() -> {
                         tile.sendPacketToServer(out -> out.writeInt(idx), 10); // DE's "break link by index"
@@ -187,7 +187,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         out.add(TOOLKIT.translate("info.owner").withStyle(ChatFormatting.GOLD).append(": ")
                 .append(Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get()).withStyle(ChatFormatting.GRAY)));
         out.add(TOOLKIT.translate("info.peak").withStyle(ChatFormatting.GOLD).append(": ")
-                .append(Component.literal(NumberFormat.shortNum(peak()) + " OP/t").withStyle(ChatFormatting.GRAY)));
+                .append(Component.literal(NumberFormat.opt(peak())).withStyle(ChatFormatting.GRAY)));
         out.add(TOOLKIT.translate("info.links").withStyle(ChatFormatting.GOLD).append(": ")
                 .append(Component.literal(tile.getLinks().size() + " / " + tile.maxLinks()).withStyle(ChatFormatting.GRAY)));
         out.add(TOOLKIT.translate("links.help1").withStyle(ChatFormatting.GRAY));
@@ -453,10 +453,10 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             String[][] rows = {
                     {TOOLKIT.translate("f.factor").getString(), TOOLKIT.translate("f.rate").getString(), "OP/t"},
                     {TOOLKIT.translate("f.peak", TOOLKIT.translate("tier." + SolarLogic.TIER_NAMES[tier]).getString()).getString(), "", NumberFormat.shortNum(pk)},
-                    {TOOLKIT.translate("f.sun").getString(), dark ? "" : d == SolarLogic.DIM_FIXED ? "100%" : Math.round(sun * 100) + "%", dark ? "-" : NumberFormat.shortNum(Math.round(pk * (d == SolarLogic.DIM_FIXED ? 1 : sun)))},
+                    {TOOLKIT.translate("f.sun").getString(), dark ? "" : d == SolarLogic.DIM_FIXED ? "100%" : NumberFormat.percent(sun * 100), dark ? "-" : NumberFormat.shortNum(Math.round(pk * (d == SolarLogic.DIM_FIXED ? 1 : sun)))},
                     {TOOLKIT.translate("f.weather", TOOLKIT.translate("weather." + weatherWord(wx)).getString()).getString(), "x" + trim(wm), ""},
                     {TOOLKIT.translate("f.sky").getString(), TOOLKIT.translate(sky ? "f.open" : "f.blocked").getString(), ""},
-                    {TOOLKIT.translate("f.floor").getString(), Math.round(floor * 100) + "%", st == SolarLogic.NIGHT ? NumberFormat.shortNum(Math.round(pk * floor * wm)) : TOOLKIT.translate("f.idle").getString()},
+                    {TOOLKIT.translate("f.floor").getString(), NumberFormat.percent(floor * 100), st == SolarLogic.NIGHT ? NumberFormat.shortNum(Math.round(pk * floor * wm)) : TOOLKIT.translate("f.idle").getString()},
                     {TOOLKIT.translate("f.dim").getString(), "", TOOLKIT.translate("dim." + d).getString()},
             };
             for (String[] rw : rows) {
@@ -474,10 +474,10 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             r.rect(x + 3, ty - 2, w - 6, 1, TEXT);
             // The Total row stays even though the status box also shows the output (#157): it is the result of the
             // factor rows above, and a breakdown without its result reads as unfinished.
-            String total = NumberFormat.shortNum(tile.output.get()) + " OP/t";
+            String total = NumberFormat.opt(tile.output.get());
             r.drawString(TOOLKIT.translate("f.total").getString(), x + 3, ty, 0xFFFFFFFF, false);
             r.drawString(total, rx - font.width(total), ty, AQUA, false);
-            String rest = "~" + NumberFormat.shortNum(rest()) + " OP";
+            String rest = "~" + NumberFormat.op(rest());
             String rl = TOOLKIT.translate(SolarLogic.isDay(t) ? "f.rest_day" : "f.rest_night").getString();
             r.drawString(rl, x + 3, ty + 10, DIM, false);
             r.drawString(rest, rx - font.width(rest), ty + 10, GOLD, false);
@@ -584,7 +584,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         }
     }
 
-    public static class Screen extends ModularGuiContainer<SolarMenu> {
+    public static class Screen extends DaContainerScreen<SolarMenu> {
         public Screen(SolarMenu menu, Inventory inv, Component title) {
             super(menu, inv, new SolarScreen());
             getModularGui().setGuiTitle(title);

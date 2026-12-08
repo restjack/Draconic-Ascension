@@ -8,7 +8,7 @@ import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
+import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiEntityRenderer;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
@@ -856,7 +856,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         return gui;
     }
 
-    public static class Screen extends ModularGuiContainer<VaultMenu> {
+    public static class Screen extends DaContainerScreen<VaultMenu> {
         private final VaultScreen vault;
 
         public Screen(VaultMenu menu, Inventory inv, Component title) {

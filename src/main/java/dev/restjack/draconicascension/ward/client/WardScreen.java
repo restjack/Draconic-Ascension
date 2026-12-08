@@ -6,12 +6,13 @@ import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
+import dev.restjack.draconicascension.ui.DaScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
@@ -83,7 +84,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * and only names from other mods can end in "..." (their row tooltip has the full name). State comes from WardNet as JSON;
  * every control changes the local copy at once.
  */
-final class WardScreen extends ModularGuiScreen {
+final class WardScreen extends DaScreen {
     private final View view;
     private int poll;
 
@@ -302,7 +303,7 @@ final class WardScreen extends ModularGuiScreen {
         }
 
         private static MutableComponent onOff(boolean on) {
-            return tr(on ? "on" : "off").withStyle(good(on));
+            return StatusBox.word(tr(on ? "on" : "off"), StatusState.on(on));
         }
 
         private void say(Component c) {
@@ -396,7 +397,7 @@ final class WardScreen extends ModularGuiScreen {
             // status + settings; a message too long for one line takes both lines while it shows
             place(new Wrap(status, () -> {
                 Component line = statusLine();
-                return Minecraft.getInstance().font.width(line) <= 277 ? List.of(line, settingsLine()) : List.of(line);
+                return dev.restjack.draconicascension.ui.UiFont.current().width(line) <= 277 ? List.of(line, settingsLine()) : List.of(line);
             }, () -> Palette.SubItem.text(), 10), status, 3, 3, 277, 19);
 
             // last: the Settings and Info windows lie over everything
@@ -1744,7 +1745,7 @@ final class WardScreen extends ModularGuiScreen {
             b.setTooltip(() -> List.of(tr("buffer"), tr(ChatFormatting.GRAY, "buffer.info1", NumberFormat.duration(tu.graceSeconds())), tr(ChatFormatting.GRAY, "buffer.info2"),
                     tr(ChatFormatting.GRAY, "buffer.info3", tu.restartPercent())));
             label(b, 3, 3, 124, () -> tr("buffer.s", NumberFormat.duration(secondsLeft()), NumberFormat.duration(tu.graceSeconds())), () -> Palette.Slot.text(), 0);
-            label(b, 3, 13, 124, () -> Component.literal(NumberFormat.shortNum(s.get("e").getAsLong()) + " / " + NumberFormat.shortNum(s.get("m").getAsLong()) + " OP"), () -> GREY, 0);
+            label(b, 3, 13, 124, () -> Component.literal(NumberFormat.shortNum(s.get("e").getAsLong()) + " / " + NumberFormat.op(s.get("m").getAsLong())), () -> GREY, 0);
             place(new BufferBar(b), b, 3, 25, 123, 7);
             label(b, 3, 37, 124, () -> tr("comparator", WardLogic.comparator(s.get("e").getAsLong(), s.get("m").getAsLong())), () -> GREY, 0);
 
@@ -1785,7 +1786,7 @@ final class WardScreen extends ModularGuiScreen {
                 r.rect(x + 4, y + ty - 1, 261, 1, 0xFF555555);
                 Font font = r.font();
                 drawFit(r, font, Component.literal(str("total")).withStyle(ChatFormatting.BOLD), x + 4, y + ty + 1, 150, 0xFFFFFFFF, 0, 1F);
-                drawFit(r, font, Component.literal(NumberFormat.shortNum(cost()) + " OP/t").withStyle(ChatFormatting.BOLD), x + 150, y + ty + 1, 115, VALUE, 2, 1F);
+                drawFit(r, font, Component.literal(NumberFormat.opt(cost())).withStyle(ChatFormatting.BOLD), x + 150, y + ty + 1, 115, VALUE, 2, 1F);
             }
         }
 
@@ -2069,7 +2070,7 @@ final class WardScreen extends ModularGuiScreen {
             String line = String.join(" · ", w);
             String share = str("share." + s.get("share").getAsInt()) + (s.get("lock").getAsBoolean() ? " " + str("w.locked") : "");
             String all = line.isEmpty() ? share : line + " · " + share;
-            return Component.literal(Minecraft.getInstance().font.width(all) <= 277 ? all : line);
+            return Component.literal(dev.restjack.draconicascension.ui.UiFont.current().width(all) <= 277 ? all : line);
         }
 
         // ============================================================================================ actions

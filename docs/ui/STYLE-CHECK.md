@@ -49,3 +49,45 @@ Shared fix for every screen: `ScreenKit` (new, `dev.restjack.draconicascension.S
 - **Text widths:** the agents checked these with Minecraft's font table, not in game. The screenshots show no cut or shrunk text at the sample values, but extreme values or long names need a look in game.
 - **Tablet screens (job 07):** not exported yet (the export can't run on the build server); `TabletShots` adds 8 shots (4 pages at Draconic, Points at Drake, the wheel at Wyvern, at Draconic with 2 pages and with no favourites). The disabled-looking "Retake picture" button still answers a click ("Pictures come with a later update") instead of being truly disabled, so every click has a message.
 - **Point pictures (job 08):** can't be checked here (no game on the build server). The disabled-looking "Retake picture" of job 07 is now a normal button. In the screen export (no world) every picture box shows the point's icon, as before.
+
+## Closing pass, #65 with #79 (2026-12-08)
+
+Every DA screen checked in code against [STYLE-GUIDE.md](STYLE-GUIDE.md) (panel colours, header, energy bar, buttons,
+chips, scrollbars, tooltip wording, number format, text that can run over). Not seen in game: the PC hub exports each
+screen in both text looks (pixel and **Smooth screen text**, #79) at GUI scale 2 and 3.
+
+For every screen: it now extends `ui.DaScreen` / `ui.DaContainerScreen` (the Light Shape picker takes `UiFont.current()`
+in its constructor), so the smooth font option reaches it, and it measures text with the screen's font
+(`SmoothTextTest`). Fixed-width texts that don't trim are checked in both fonts by `ScreenTextFitTest`. "BC scroll" below
+means Brandon's Core's text element scrolls a too-long text (not cut, not shrunk); allowed for now, a `Texts.trim` is
+better.
+
+| Screen | Checked | Fixed in this pass | Left (code) |
+|---|---|---|---|
+| Rift Crystal / Creative Rift Crystal | header, side column, status box, NumberFormat, icons, trims | font only (lane #173 owns its state lines) | `drawFit` shrinks text that has no trim (current-channel box, Mode, theme / beam rows); list and graph box `LIST_BG`; Void preset labels hand-written ("1k" ... "∞"); `▲▼` in channel chips; own On/Off colours |
+| Rift Charger | header, side column, status box, NumberFormat, card list, energy bars | card rate uses `NumberFormat.opt`; "Name" checked by `ScreenTextFitTest` | card list frame and P / B / revoke fills hard-coded; "P", "B", "x" letter buttons; fee percent by hand |
+| Charging page (key K) | status box, rows, scrollbar | max charge uses `NumberFormat.op` | theme toggle and "i" still in the header (no side column yet); list frame and P / B fills hard-coded; status word not trimmed |
+| Field Crystal | header, side column, status box, list, energy bar, scrollbar | On / Off and area / arcs words use `StatusBox.word`; per-machine cap uses `NumberFormat.opt` / `fullOpt`; list heads checked by `ScreenTextFitTest` | list frame `LIST_BG` and tick / cap box fills hard-coded; machine name in aqua in its tooltip; "✓" tick drawn as text (pixel in both looks) |
+| Ward Crystal | header, side column, status box, lists, map, energy bar | On / Off uses `StatusBox.word`; Ward stats use `NumberFormat.op` / `opt` | own "..." trim (keeps styles); hand-drawn buffer bar; list boxes `LIST_BG`; state words in own colours; several hints in grey description lines |
+| Solar Crystal | header, side column, status box, factor table, links | OP/t, OP and percent through `NumberFormat`; unbind "x" stays pixel | own box colours (also its status box); column x positions fixed (relay x+46, dist x+170); link and sky rows in own colours; `◆◇■` markers (pixel in both looks) |
+| Celestial Manipulator | header, side column, status box, stats box, buttons | On / Off and toggle tooltips use `StatusBox.word`; OP through `NumberFormat.op`; "-" / "+" stay pixel; Stop, lock and toggle labels checked by `ScreenTextFitTest` | own box colours (stats and status box); "Click to pick" hint in lang; `SidePanel.label` fixed 200 px width in a 170 px panel |
+| Compact Generator | header, side column, Sides popup, stats, energy bar | Info window text uses the theme colour (was unreadable on light); OP/t and OP through `NumberFormat` | status line shows the flash or a hint, not the state; own state colour with no icon; "%.1f" OP per burn tick; second buffer bar drawn by hand |
+| Mob Grinder | header, side column, XP panel, zone, status box | On / Off uses `StatusBox.word`; Info text uses the theme colour; `NumberFormat.fullOp`; Zone / Reset labels checked by `ScreenTextFitTest` | entity filter scrollbar is its own; "Name: On" on one line in two tooltips; "%.1f" kill rate |
+| Fusion Conductor | header, side column, status box, live view, batch steps | OP and percent through `NumberFormat`; "-" / "+" stay pixel; its `Minecraft.getInstance().font` uses gone | live view box `0xFF1A1A1A`; hand "..." loop in the status box; "→" between input and output (pixel in both looks) |
+| Crystal Network Monitor | header, side column, status box, lists, graph, energy bar | On / Off in toggle tooltips uses `StatusBox.word`; percent through `NumberFormat.percent` | list / graph frame `LIST_BG`; row columns at fixed x (`outX-40`, ...); own "..." trim; flow numbers without a unit |
+| Monitor (Core Monitor) | header, side column, status line, pages, steppers | On / Off uses `StatusBox.word`; one-letter button labels (- + < >) stay pixel; flow alarm uses `NumberFormat.opt`; its own font call uses `UiFont` | own hand-painted palette and header (bold, left, not `ui.Header`); "5m / 1h / 24h" range labels; several fixed-x labels before steppers |
+| Compact Energy Core | status box, side column, channel button | font only | stats box `Palette.Slot` (guide: `SubItem`); percent by hand; "Waiting" storage state in red; channel name not trimmed on the button |
+| Rift Magnet | status box, side column, filter, XP panel, energy bar | font only | filter frame `LIST_BG`; "×" row remove drawn as text (pixel in both looks); hint lines in lang |
+| Sensor | status box, side column, watch list, filter, Seen | "-" / "+" stay pixel | list frames `LIST_BG`; " ticks" suffix in code; output number in raw red / grey |
+| Crystal Weave | status box, side column, cards, channels | its own font call uses `UiFont` | "%2d" padding for channel numbers; raw state colours; channel names not trimmed |
+| Portal Pedestal (5 pages) | status box, side column, rows, ring, power page | OP through `NumberFormat.op` / `fullOp` | boxes `Palette.Slot`; hand-drawn list scrollbars; column heads not trimmed; "◀ ▶" page buttons (pixel in both looks) |
+| Pedestal wheel | segments, centre, status box | OP through `NumberFormat.op` | state colours by hand (`0xFFFF6060`, `0xFFFFD040`) |
+| Portal Tablet (4 pages) | status box, side column, rows, cards | charge line ends at the 4 px margin (was 12 px past the window); synced line and key lines end before the page edge / Controls button | own charge bar; boxes `Palette.Slot`; card greys hard-coded (dim on light theme); "◀ ▶" page buttons |
+| Tablet wheel | segments, centre, status box | OP through `NumberFormat.op` | state colours by hand |
+| Rift Vault | own skin (allowed), status line, settings cards | font only | "→" craft arrow and sort badges drawn as text; badge at half scale |
+| Vault Tablet / Terminal list | own skin, chips, rows, footer | its own font calls use `UiFont` | small (scaled) text in many places; hand-drawn scrollbar; "RMB" key words in the footer; `★ ✎ ✕` buttons as text |
+| Channel picker | list, footer | base class | list frame `LIST_BG`; member count via `drawFit` (shrinks) |
+| Crystal Light Shape picker | panel, header, status box | redstone mode word trimmed to its row | shape tooltip has no description or key hints |
+
+Shared parts checked: `SidePanel` and `SidesPopup` close buttons ("x") and `BoxArea` steppers ("-" / "+") stay pixel;
+`StatusBox`, `Panel`, `Header`, `NumberBox`, `XpPanel` had nothing to fix.

@@ -9,12 +9,18 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * <p>
  * The Celestial Manipulator's look: the spinning pendant (default) or the older ring-and-orb model, so both can be
  * compared in game. The change shows at once, also on placed blocks.
+ * <p>
+ * DA's screens (#79): "Smooth screen text" draws the text of DA's own screens with a smooth font (Roboto) instead of
+ * Minecraft's pixel font ({@code ui.UiFont}). Off by default; a screen picks it up the next time it opens.
  */
 public final class LookConfig {
     private LookConfig() {}
 
     private static final ModConfigSpec.Builder B = ConfigBuilders.CLIENT;
     private static final ModConfigSpec.EnumValue<CelestialLook.Look> CELESTIAL;
+    /** #79: the default of "Smooth screen text" (off: the pixel font, as before). */
+    public static final boolean SMOOTH_TEXT_DEFAULT = false;
+    private static final ModConfigSpec.BooleanValue SMOOTH_TEXT;
 
     static {
         B.comment("Celestial Manipulator: how it looks on this computer.", ConfigFiles.LIVE).push("celestialManipulator");
@@ -22,6 +28,20 @@ public final class LookConfig {
                         "CLASSIC: the older model, a ring on four posts around a tier orb.")
                 .defineEnum("look", CelestialLook.DEFAULT);
         B.pop();
+        B.comment("DA's screens: how their text looks on this computer (#79).", ConfigFiles.LIVE).push("screens");
+        SMOOTH_TEXT = B.comment("true: DA's own screens draw their text with a smooth font (Roboto) instead of Minecraft's pixel font.",
+                        "Draconic Evolution's, vanilla's and Jade's text stay pixel. A screen picks it up the next time it opens.")
+                .define("smoothText", SMOOTH_TEXT_DEFAULT);
+        B.pop();
+    }
+
+    /** "Smooth screen text" (#79); the default while the file is not loaded. */
+    public static boolean smoothText() {
+        try {
+            return ConfigFiles.CLIENT.isLoaded() ? SMOOTH_TEXT.get() : SMOOTH_TEXT_DEFAULT;
+        } catch (RuntimeException e) {
+            return SMOOTH_TEXT_DEFAULT;
+        }
     }
 
     /** The Celestial Manipulator's look; the default while the file is not loaded. */

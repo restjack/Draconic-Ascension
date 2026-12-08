@@ -1,0 +1,71 @@
+package dev.restjack.draconicascension.ui;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * #79, smooth screen text: every DA screen goes through the shared base classes (so the client option reaches it),
+ * screen code measures text with the screen's font, the option is in the client file and off by default, and the
+ * Roboto font ships with its licence.
+ */
+class SmoothTextTest {
+    private static final Path SRC = Path.of("src/main/java/dev/restjack/draconicascension");
+    private static final Path FONT = Path.of("src/main/resources/assets/draconicascension/font");
+
+    private static List<Path> javaFiles() throws IOException {
+        try (Stream<Path> s = Files.walk(SRC)) {
+            return s.filter(p -> p.toString().endsWith(".java")).sorted().toList();
+        }
+    }
+
+    @Test
+    void everyScreenExtendsADaBaseClass() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (Path p : javaFiles()) {
+            String t = Files.readString(p), name = SRC.relativize(p).toString().replace('\\', '/');
+            if (name.equals("ui/DaScreen.java") || name.equals("ui/DaContainerScreen.java")) continue;
+            if (t.matches("(?s).*\\bextends ModularGui(Screen|Container)\\b.*")) bad.add(name + " extends Brandon's Core's screen directly");
+            if (t.matches("(?s).*\\bextends Screen\\s*\\{.*") && !t.contains("UiFont.current()")) bad.add(name + " (vanilla screen) does not take UiFont.current()");
+        }
+        assertEquals(List.of(), bad);
+    }
+
+    @Test
+    void screensMeasureWithTheScreenFont() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (Path p : javaFiles()) {
+            String name = SRC.relativize(p).toString().replace('\\', '/');
+            if (name.equals("ui/UiFont.java") || name.startsWith("monitor/RenderTile")) continue; // the in-world monitor stays pixel
+            if (Files.readString(p).contains("getInstance().font")) bad.add(name);
+        }
+        assertEquals(List.of(), bad, "use UiFont.current() (or the element's font()) instead of Minecraft.getInstance().font");
+    }
+
+    @Test
+    void theOptionIsAClientSettingOffByDefault() throws IOException {
+        String look = Files.readString(SRC.resolve("LookConfig.java"));
+        assertTrue(look.contains(".push(\"screens\")"), "[screens] section");
+        assertTrue(look.contains(".define(\"smoothText\", SMOOTH_TEXT_DEFAULT)"), "smoothText option");
+        assertTrue(look.contains("SMOOTH_TEXT_DEFAULT = false"), "off by default (the owner can flip it after the screen check)");
+        String lang = Files.readString(Path.of("src/main/resources/assets/draconicascension/lang/en_us.json"));
+        assertTrue(lang.contains("\"draconicascension.configuration.smoothText\": \"Smooth screen text\""));
+    }
+
+    @Test
+    void robotoShipsWithItsLicence() throws IOException {
+        assertTrue(Files.size(FONT.resolve("roboto-regular.ttf")) > 100_000);
+        assertTrue(Files.readString(FONT.resolve("ROBOTO-LICENSE.txt")).contains("Apache License"));
+        assertTrue(Files.readString(FONT.resolve("ROBOTO-NOTICE.txt")).contains("Apache License, Version 2.0"));
+        String ui = Files.readString(FONT.resolve("ui.json"));
+        assertTrue(ui.contains("draconicascension:roboto-regular.ttf") && ui.contains("\"skip\"") && ui.contains("minecraft:default"), ui);
+        assertTrue(Files.readString(FONT.resolve("pixel.json")).contains("minecraft:default"));
+    }
+}

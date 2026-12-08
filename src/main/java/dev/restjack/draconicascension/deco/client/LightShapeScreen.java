@@ -50,7 +50,8 @@ public class LightShapeScreen extends Screen {
     private final StatusBox status = new StatusBox();
 
     public LightShapeScreen(ItemStack light, @Nullable InteractionHand hand, @Nullable BlockPos pos, int current, LightMode mode) {
-        super(Component.translatable("screen.draconicascension.light_shape"));
+        // #79: the vanilla screen takes DA's screen font (smooth or pixel) through its constructor.
+        super(net.minecraft.client.Minecraft.getInstance(), dev.restjack.draconicascension.ui.UiFont.current(), Component.translatable("screen.draconicascension.light_shape"));
         this.hand = hand;
         this.pos = pos;
         this.current = current;
@@ -111,7 +112,7 @@ public class LightShapeScreen extends Screen {
         if (modeHover) g.fill(mx0, my0, mx0 + MODE_W, my0 + MODE_H, 0x40FFFFFF);
         g.blit(Identifier.fromNamespaceAndPath(dev.restjack.draconicascension.DraconicAscension.MODID, "textures/gui/" + mode.control.sprite() + ".png"),
                 mx0 + 1, my0 + 1, mx0 + 17, my0 + 17, 0F, 1F, 0F, 1F);
-        g.text(font, mode.said(), mx0 + 21, my0 + (MODE_H - 8) / 2, Palette.SubItem.text(), false);
+        g.text(font, dev.restjack.draconicascension.ui.Texts.trim(font, mode.said(), MODE_W - 23), mx0 + 21, my0 + (MODE_H - 8) / 2, Palette.SubItem.text(), false);
         Component state = Component.translatable("screen.draconicascension.light_shape.current", shapeName(current));
         status.draw(g, font, x0, top + STATUS_TOP, WIDTH - 2 * Panel.MARGIN, state, null);
         if (modeHover)

@@ -21,7 +21,7 @@ import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
+import dev.restjack.draconicascension.ui.DaScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
@@ -77,7 +77,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * 312 x 236, so it fits the smallest scaled screen (320 x 240) at any GUI scale. Icons are our own sprites
  * (tools/make_field_icons.py -> textures/gui/field_crystal/), drawn from our BC GUI atlas (FieldCrystalClient.TEX).
  */
-final class FieldCrystalScreen extends ModularGuiScreen {
+final class FieldCrystalScreen extends DaScreen {
     private final View view;
     private int poll;
 
@@ -203,7 +203,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                     .setTooltip(() -> List.of(TOOLKIT.translate("tier"), TOOLKIT.translate("tier.info").withStyle(ChatFormatting.GRAY)));
             place(tierBox, root, W - 73, 16, 68, 36);
             List<Supplier<Component>> lines = List.of(
-                    () -> Component.literal(NumberFormat.shortNum(FieldLogic.perMachineMax(tier())) + " OP/t"),
+                    () -> Component.literal(NumberFormat.opt(FieldLogic.perMachineMax(tier()))),
                     () -> TOOLKIT.translate("at_once", FieldLogic.machineMax(tier())),
                     () -> TOOLKIT.translate("links", s.get("links").getAsInt(), FieldLogic.links(tier())));
             for (int i = 0; i < lines.size(); i++) {
@@ -327,14 +327,8 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             return s.has(key) && s.get(key).getAsBoolean();
         }
 
-        /** Green / red that stays readable on both themes' status box. */
-        private static ChatFormatting good(boolean on) {
-            return on ? (BCConfig.darkMode ? ChatFormatting.GREEN : ChatFormatting.DARK_GREEN)
-                    : (BCConfig.darkMode ? ChatFormatting.RED : ChatFormatting.DARK_RED);
-        }
-
         private static MutableComponent onOff(boolean on) {
-            return TOOLKIT.translate(on ? "toggle.on" : "toggle.off").withStyle(good(on));
+            return StatusBox.word(TOOLKIT.translate(on ? "toggle.on" : "toggle.off"), StatusState.on(on));
         }
 
         /**
@@ -381,8 +375,8 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         private Component settingsLine() {
             ChatFormatting value = BCConfig.darkMode ? ChatFormatting.AQUA : ChatFormatting.DARK_BLUE;
             return Component.empty()
-                    .append(TOOLKIT.translate("summary.area").withStyle(good(flag("area")))).append("  ")
-                    .append(TOOLKIT.translate("summary.arcs").withStyle(good(flag("arcs")))).append("  ")
+                    .append(StatusBox.word(TOOLKIT.translate("summary.area"), StatusState.on(flag("area")))).append("  ")
+                    .append(StatusBox.word(TOOLKIT.translate("summary.arcs"), StatusState.on(flag("arcs")))).append("  ")
                     .append(Component.translatable(RedstoneControl.LINE, RedstoneButton.word(redMode()).withStyle(value))).append("  ")
                     .append(TOOLKIT.translate("summary.list", FilterEditor.modeName(FilterList.Mode.of(s.get("mode").getAsInt())).withStyle(value)));
         }
@@ -787,7 +781,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                 return switch (zone(mx)) {
                     case 0 -> ScreenKit.hints(KeyHints.of().click(P + "tip.tick").shiftClick(P + "tip.tick.all"));
                     case 2 -> List.of(TOOLKIT.translate("head.max.full"), row.get("c").getAsInt() >= 0
-                                    ? Component.literal(NumberFormat.full(row.get("c").getAsInt()) + " OP/t").withStyle(ChatFormatting.GOLD)
+                                    ? Component.literal(NumberFormat.fullOpt(row.get("c").getAsInt())).withStyle(ChatFormatting.GOLD)
                                     : TOOLKIT.translate("default_is", NumberFormat.full(s.get("def").getAsInt())).withStyle(ChatFormatting.GRAY),
                             TOOLKIT.translate("tip.cap").withStyle(ChatFormatting.GRAY));
                     case 3 -> FieldLogic.full(st, sm)

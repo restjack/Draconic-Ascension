@@ -20,7 +20,7 @@ import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
 import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
 
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
+import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
@@ -130,7 +130,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private int flashCol;
     private long flashUntil;
 
-    public static class Screen extends ModularGuiContainer<CoreMonitorMenu> {
+    public static class Screen extends DaContainerScreen<CoreMonitorMenu> {
         public Screen(CoreMonitorMenu menu, Inventory inv, Component title) {
             super(menu, inv, new CoreMonitorGui());
         }
@@ -264,7 +264,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     private static Component onOff(boolean on) {
-        return tr(on ? "on" : "off").withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED);
+        return dev.restjack.draconicascension.ui.StatusBox.word(tr(on ? "on" : "off"), dev.restjack.draconicascension.ui.StatusState.on(on));
     }
 
     private String coords(BlockPos p) {
@@ -906,7 +906,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 say(GOOD, Component.translatable(on ? Alerts.MSG_ON : Alerts.MSG_OFF, tr("alerts.when." + k)));
             }).setTooltip(() -> tipState(tr("alerts.when." + k), onOff((flags(0, false) & bit) != 0), tr("alerts.when." + k + ".info")));
         }
-        flowBelow = stepper(14, 178, 134, T_ALERTS, FLOW, () -> tile.flowBelow.get(), v -> v <= 0 ? tr("off").getString() : NumberFormat.shortNum(v) + " OP/t",
+        flowBelow = stepper(14, 178, 134, T_ALERTS, FLOW, () -> tile.flowBelow.get(), v -> v <= 0 ? tr("off").getString() : NumberFormat.opt(v),
                 v -> sendAlarms(v, flags(0, false), tile.alarmRedstone.get(), tile.comparatorMode.get()), tr("flow_below"), tr("flow_below.info"));
     }
 
@@ -1257,7 +1257,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private static int subBg() { return darkMode ? 0xFF22222A : 0xFFD6D6D6; }
 
     private static Font font() {
-        return Minecraft.getInstance().font;
+        return dev.restjack.draconicascension.ui.UiFont.current();
     }
 
     private static void str(GuiRender r, String s, double x, double y, int colour) {
@@ -1320,6 +1320,11 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         r.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, darken(base));
         r.fill(x + w - 2, y + 2, x + w - 1, y + h - 2, darken(base));
         if (label.isEmpty()) return;
+        if (label.length() == 1) { // #79: a one-character icon label (- + < >) stays in the pixel font
+            var icon = dev.restjack.draconicascension.ui.UiFont.pixel(label);
+            r.drawString(icon, x + (w - font().width(icon)) / 2, y + (h - 8) / 2, disabled ? 0xFF7A7A7A : 0xFFFFFFFF, false);
+            return;
+        }
         String l = fit(label, w - 6);
         str(r, l, x + (w - font().width(l)) / 2, y + (h - 8) / 2, disabled ? 0xFF7A7A7A : 0xFFFFFFFF);
     }

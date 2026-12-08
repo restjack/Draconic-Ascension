@@ -40,7 +40,7 @@ final class TabletSettingsPage {
         GadgetView.place(v.label(page, this::linkLine, Align.LEFT).setTooltip(this::linkTip), page, 0, 1, 288, 9);
         GadgetView.place(v.textButton(page, () -> v.tr("sync"), this::sync, null, v.tip("sync")), page, 0, 13, 60, 14);
         GadgetView.place(v.textButton(page, () -> v.tr("unlink"), this::unlink, null, v.tip("unlink")), page, 64, 13, 40, 14);
-        GadgetView.place(v.label(page, this::syncedLine, Align.LEFT).setTooltip(this::linkTip), page, 108, 16, 198, 9);
+        GadgetView.place(v.label(page, this::syncedLine, Align.LEFT).setTooltip(this::linkTip), page, 108, 16, 288 - 108, 9); // #65: ends at the page edge (was 198 wide)
 
         toggle(page, 0, TOGGLE_Y, "autosync", "autosync");
         toggle(page, COL2, TOGGLE_Y, "confirm", "confirm");
@@ -59,7 +59,7 @@ final class TabletSettingsPage {
             int i = k;
             GadgetView.place(v.label(page, () -> v.tr(names[i], keys[i].getTranslatedKeyMessage()), Align.LEFT)
                     .setTooltip(() -> List.of(v.tr(names[i], keys[i].getTranslatedKeyMessage()), v.tr(names[i] + ".info").withStyle(ChatFormatting.GRAY))),
-                    page, 4, KEYS_Y + 3 + k * 10, 196, 9);
+                    page, 4, KEYS_Y + 3 + k * 10, 178, 9); // #65: stops before the Controls button at x 184 (was 196)
         }
         GadgetView.place(v.textButton(page, () -> v.tr("controls"), this::controls, null, v.tip("controls")), page, 184, KEYS_Y + 16, 100, 14);
 

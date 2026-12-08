@@ -61,6 +61,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Owner and team check | #14, #135 | `team.TeamAccess.who` and `team.TeamRules.Who` (plain Java; in `team`, not `ui`, since it is server logic) | owner / team / FTB ally / op worked out once; every block's rules in [TEAMS.md](TEAMS.md) |
 | Window panel for plain vanilla screens, 320x240 rule | #144 | `Panel` | Brandon's Core screens keep their own background |
 | Sounds | #140 | `UiSounds` | one click (Brandon's Core's), one alarm bell, a repeat gap for machines; every sound listed in [SOUNDS.md](SOUNDS.md) |
+| Screen font, base screens | #79 | `UiFont`, `DaScreen`, `DaContainerScreen` | the smooth / pixel font choice (client option "Smooth screen text"); every screen extends one base class |
 
 Built so far: `FilterList` and `FilterEditor` (#120), `Panel`, `Header` (vanilla screens), `StatusBox` (one or two lines, 2 s click message), `StatusState` and `StatusLine` (#101: green working /
 amber waiting / red stopped on every block screen's state line), `Texts` and `KeyHints` (#104), `SavedSettings` (#106), `RedstoneControl` and `RedstoneButton` (#98); `RedstoneOutput` and `RedstoneOutputPicker` (#123, Core Monitor; #148

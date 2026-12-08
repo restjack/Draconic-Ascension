@@ -25,7 +25,7 @@ import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
+import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiItemStack;
@@ -142,7 +142,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     }
 
     private static Component on(boolean v) {
-        return TOOLKIT.translate(v ? "on" : "off").withStyle(v ? ChatFormatting.GREEN : ChatFormatting.RED);
+        return StatusBox.word(TOOLKIT.translate(v ? "on" : "off"), StatusState.on(v));
     }
 
     private int[] rad() {
@@ -290,7 +290,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         }, TOOLKIT.translate("show_area"), () -> List.of(TOOLKIT.translate("show_area").append(": ").append(on(tile.showArea.get())),
                 TOOLKIT.translate("show_area.info").withStyle(ChatFormatting.GRAY)));
         GuiElement<?> ib = info.attach(TOOLKIT, root, 200, SidePanel.TITLE + 60, this::show);
-        SidePanel.text(ib, 0, 0, 192, 56, this::infoLines, () -> text());
+        SidePanel.text(ib, 0, 0, 192, 56, this::infoLines, Palette.BG::text);
     }
 
     /** Info window (#86): zone, looting, speed, cost per health, tank. */
@@ -300,7 +300,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
                 line("info.zone", Component.literal(w + "x" + w + "x" + w)),
                 line("info.looting", Component.literal(GrinderLogic.roman(tile.looting()))),
                 line("info.speed", TOOLKIT.translate("info.speed.value", NumberFormat.seconds(tile.tuning().interval()[tile.tier()]), tile.tuning().perStrike()[tile.tier()])),
-                line("info.cost", Component.literal(NumberFormat.full(tile.opPerHealth()) + " OP")),
+                line("info.cost", Component.literal(NumberFormat.fullOp(tile.opPerHealth()))),
                 line("info.tank", Component.literal(NumberFormat.full(tile.tankSize()))));
     }
 
@@ -600,7 +600,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         }
     }
 
-    public static class Screen extends ModularGuiContainer<GrinderMenu> {
+    public static class Screen extends DaContainerScreen<GrinderMenu> {
         public Screen(GrinderMenu menu, Inventory inv, Component title) {
             super(menu, inv, new GrinderScreen());
             getModularGui().setGuiTitle(title);

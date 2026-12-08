@@ -48,3 +48,9 @@ Copyright (c) 2026 restjack
 This licence text is the one Draconic Evolution uses (CoFH "Don't Be a Jerk"), applied to this add-on's own code and
 assets. Parts that come from or are derived from Draconic Evolution stay Copyright (c) brandon3055 under Draconic
 Evolution's licence. Other third-party assets keep their own licences.
+
+#### Third-party files
+
+The Roboto font (`assets/draconicascension/font/roboto-regular.ttf`, Copyright 2011 Google Inc.), used by the
+"Smooth screen text" option, is under the Apache License 2.0: the full text is in
+`assets/draconicascension/font/ROBOTO-LICENSE.txt` and its notice in `ROBOTO-NOTICE.txt` next to it.

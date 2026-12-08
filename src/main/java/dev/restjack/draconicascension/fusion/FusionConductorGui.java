@@ -22,7 +22,7 @@ import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
+import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.*;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -133,13 +133,13 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .setTooltip(() -> lockTooltip(tile))
                 .constrain(LEFT, relative(lock.get(RIGHT), 3)).constrain(TOP, match(lock.get(TOP)))
                 .constrain(WIDTH, literal(LOCK_LABEL_W)).constrain(HEIGHT, literal(9));
-        new GuiText(root, () -> Texts.trim(Minecraft.getInstance().font, lockValue(tile), LOCK_LABEL_W))
+        new GuiText(root, () -> Texts.trim(dev.restjack.draconicascension.ui.UiFont.current(), lockValue(tile), LOCK_LABEL_W))
                 .setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                 .setTooltip(() -> lockTooltip(tile))
                 .constrain(LEFT, relative(lock.get(RIGHT), 3)).constrain(TOP, relative(lock.get(TOP), 9))
                 .constrain(WIDTH, literal(LOCK_LABEL_W)).constrain(HEIGHT, literal(9));
 
-        GuiButton minus = TOOLKIT.createFlat3DButton(root, () -> Component.literal("-"))
+        GuiButton minus = TOOLKIT.createFlat3DButton(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel("-"))
                 .setTooltip(() -> batchTip("batch.minus", -1))
                 .onPress(() -> batch(tile, -1, flash))
                 .constrain(LEFT, relative(lock.get(RIGHT), 3 + LOCK_LABEL_W + 3)).constrain(TOP, relative(lock.get(TOP), 3))
@@ -149,7 +149,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         batchBox.container().setTooltip(() -> batchInfo(tile))
                 .constrain(LEFT, relative(minus.get(RIGHT), 1)).constrain(TOP, relative(minus.get(TOP), -0.5))
                 .constrain(WIDTH, literal(BATCH_BOX_W)).constrain(HEIGHT, literal(13));
-        GuiButton plus = TOOLKIT.createFlat3DButton(root, () -> Component.literal("+"))
+        GuiButton plus = TOOLKIT.createFlat3DButton(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel("+"))
                 .setTooltip(() -> batchTip("batch.plus", 1))
                 .onPress(() -> batch(tile, 1, flash))
                 .constrain(LEFT, relative(batchBox.container().get(RIGHT), 1)).constrain(TOP, match(minus.get(TOP)))
@@ -181,7 +181,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 int wordW = (c == 0 ? SWITCH_COL1_W : SWITCH_COL2_W) - 16 - 3;
                 sw.button().constrain(LEFT, relative(playInv.container().get(RIGHT), 5 + (c == 0 ? 0 : SWITCH_COL1_W)))
                         .constrain(TOP, relative(live.get(BOTTOM), 4 + r * 18));
-                new GuiText(root, () -> Texts.trim(Minecraft.getInstance().font, sw.word().get(), wordW))
+                new GuiText(root, () -> Texts.trim(dev.restjack.draconicascension.ui.UiFont.current(), sw.word().get(), wordW))
                         .setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                         .setTooltip(sw.tip())
                         .constrain(LEFT, relative(sw.button().get(RIGHT), 3)).constrain(TOP, relative(sw.button().get(TOP), 4))
@@ -219,8 +219,8 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         GuiElement<?> ib = info.attach(TOOLKIT, root, 200, SidePanel.TITLE + 48, flash::show);
         SidePanel.text(ib, 0, 0, 192, 44, () -> List.of(
                 stat("stats.crafts", String.valueOf(tile.crafts.get())),
-                stat("stats.energy", NumberFormat.shortNum(tile.energyUsed.get()) + " OP"),
-                stat("stats.average", tile.crafts.get() == 0 ? "-" : NumberFormat.shortNum(tile.energyUsed.get() / tile.crafts.get()) + " OP"),
+                stat("stats.energy", NumberFormat.op(tile.energyUsed.get())),
+                stat("stats.average", tile.crafts.get() == 0 ? "-" : NumberFormat.op(tile.energyUsed.get() / tile.crafts.get())),
                 stat("stats.owner", tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())), Palette.BG::text);
     }
 
@@ -465,7 +465,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         }
 
         private List<net.minecraft.util.FormattedCharSequence> lines(Component t) {
-            return Minecraft.getInstance().font.split(t, (int) Math.max(1, xSize() - 6));
+            return dev.restjack.draconicascension.ui.UiFont.current().split(t, (int) Math.max(1, xSize() - 6));
         }
 
         private boolean bar() {
@@ -663,7 +663,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                         net.minecraft.network.chat.MutableComponent line = Component.literal("  ").append(s.isEmpty() ? TOOLKIT.translate("live.empty").withStyle(ChatFormatting.GRAY)
                                 : s.getHoverName().copy().withStyle(tile.isLoaded(p) ? ChatFormatting.GREEN : ChatFormatting.RED));
                         if (i.inj().getEnergyRequirement() > 0)
-                            line.append(Component.literal("  " + Math.round(100D * Math.min(1, i.inj().getInjectorEnergy() / (double) i.inj().getEnergyRequirement())) + "%").withStyle(ChatFormatting.LIGHT_PURPLE));
+                            line.append(Component.literal("  " + NumberFormat.percent(100D * Math.min(1, i.inj().getInjectorEnergy() / (double) i.inj().getEnergyRequirement()))).withStyle(ChatFormatting.LIGHT_PURPLE));
                         list.add(line);
                     }
                     if (!s.isEmpty() && !tile.isLoaded(p)) list.add(Component.literal("  ").append(TOOLKIT.translate("live.foreign").withStyle(ChatFormatting.RED)));
@@ -691,7 +691,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         return out;
     }
 
-    public static class Screen extends ModularGuiContainer<FusionConductorMenu> {
+    public static class Screen extends DaContainerScreen<FusionConductorMenu> {
         public Screen(FusionConductorMenu menu, Inventory inv, Component title) {
             super(menu, inv, new FusionConductorGui());
             getModularGui().setGuiTitle(title);

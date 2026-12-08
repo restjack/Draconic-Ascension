@@ -1,13 +1,13 @@
 package dev.restjack.draconicascension.gadget.client;
 
-import com.brandon3055.brandonscore.client.gui.modular.ModularGuiScreen;
+import dev.restjack.draconicascension.ui.DaScreen;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import org.lwjgl.glfw.GLFW;
 
 /** Screen shell for a {@link GadgetView}: closes when the block is gone or out of reach, polls the server twice a second. */
-final class GadgetScreen extends ModularGuiScreen {
+final class GadgetScreen extends DaScreen {
     private final GadgetView view;
     private int poll;
 
