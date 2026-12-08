@@ -26,6 +26,8 @@ Pad and area need no card and no upkeep. Each paired Link Card costs upkeep whil
 
 The charger's screen lists every paired card with its owner, its state and a **Revoke** button; a revoked card must be paired again. Only the owner's team sees the cards; anyone else sees how many there are. The owner picks who it charges: **Personal** (only them), **Team** or **Public** (anyone).
 
+Each card is a **Primary** or a **Backup** with a failover priority (0 to 9): Primaries are tried before Backups, then **lower numbers first**.
+
 Press **K** for your charging page: which groups charge (armour, Curios, held items, inventory), pinned slots, the order, only below X%, skip batteries, pause, and the chargers your cards are paired with.
 
 <Recipe id="draconicascension:rift_charging/drake_rift_charger" fallbackText="This recipe is switched off on this server." />

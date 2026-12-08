@@ -197,6 +197,34 @@ public final class RiftLogic {
     public record Sink(int id, End end, long want, int priority, boolean overflow, double fill) {}
 
     /**
+     * Whether a crystal's priority changes anything right now (#89), for its screen. Priority only orders the channel's
+     * outputs (Output and Send + Receive crystals), higher number first, equal numbers in no set order. It is used for
+     * every output under Priority balancing, and always among Overflow outputs (they are served by priority whatever the
+     * balancing; see {@link #plan}). Under the other balancing modes a normal output ignores it.
+     */
+    public enum PriorityUse {
+        USED, USED_OVERFLOW, NO_CHANNEL, SENDS_ONLY, OTHER_BALANCING, UNKNOWN;
+
+        public boolean used() {
+            return this == USED || this == USED_OVERFLOW;
+        }
+
+        /** Lang key suffix, e.g. "prio.use.other_balancing". */
+        public String key() {
+            return "prio.use." + name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    /** @param balance the channel's balancing, or -1 when the viewer may not see it */
+    public static PriorityUse priorityUse(boolean onChannel, int mode, int balance, boolean overflow) {
+        if (!onChannel) return PriorityUse.NO_CHANNEL;
+        if (mode == MODE_IN) return PriorityUse.SENDS_ONLY;
+        if (balance == BAL_PRIORITY) return PriorityUse.USED;
+        if (overflow) return PriorityUse.USED_OVERFLOW;
+        return balance < 0 ? PriorityUse.UNKNOWN : PriorityUse.OTHER_BALANCING;
+    }
+
+    /**
      * One of the channel's stores this tick (#33, a Compact Energy Core with "Channel storage" on): where it is (its own
      * place and tier, so reach, the cross-dimension rule and fees apply to it like to a crystal), the power in it and the
      * room left. Audit M3: before 1.8.0 a store ignored reach and paid only the base fee.
@@ -337,6 +365,7 @@ public final class RiftLogic {
     private static List<Integer> order(List<Integer> idx, List<Sink> sinks, int balance, int rr) {
         List<Integer> o = new ArrayList<>(idx);
         switch (balance) {
+            // higher priority first (#89); a tie goes by the engine's list order, which the player can't set
             case BAL_PRIORITY -> o.sort(Comparator.comparingInt((Integer i) -> -sinks.get(i).priority).thenComparingInt(i -> sinks.get(i).id));
             case BAL_LOWEST -> o.sort(Comparator.comparingDouble((Integer i) -> sinks.get(i).fill).thenComparingInt(i -> sinks.get(i).id));
             case BAL_RR -> {
