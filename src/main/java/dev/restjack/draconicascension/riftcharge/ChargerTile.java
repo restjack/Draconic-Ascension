@@ -44,15 +44,18 @@ import java.util.UUID;
 /**
  * Rift Charger, 4 tiers, each keeping the lower ones' abilities: Drake charges a player standing on it, Wyvern also
  * everyone allowed in its box area, Draconic also players carrying a Link Card paired here (its dimension), Chaotic
- * those in any dimension. A charge and a discharge slot (#53), an OP buffer fed by cables, and optionally a Rift channel
- * it draws from live. It never picks players itself: {@link ChargeService} asks it for {@link #supply} once a tick per
+ * those in any dimension. Built on DE's Energy Transfuser (#108): four item slots, each set to charge or discharge, an OP
+ * buffer fed by cables, crystal links and discharge slots, and optionally a Rift channel it draws from live. It never picks players itself: {@link ChargeService} asks it for {@link #supply} once a tick per
  * player and makes the chosen ones {@link #pay}. Paired cards cost an upkeep while their owner is online; pad and area
  * charging only cost the power delivered plus the fee.
  */
 public class ChargerTile extends TileBCore implements MenuProvider, IInteractTile, com.brandon3055.draconicevolution.api.energy.ICrystalLink, dev.restjack.draconicascension.team.Owned {
     public final int tier;
-    public final int chargeSlot = 0, dischargeSlot = 1;
     public final ManagedItemHandler items;
+    /** Per item slot: {@link ChargeLogic#MODE_CHARGE} or {@link ChargeLogic#MODE_DISCHARGE} (#108, like the Transfuser). */
+    final int[] modes = ChargeLogic.defaultModes();
+    /** Loaded from a save made before #108 (old charge + battery slot): its items are moved on the first tick. */
+    private boolean oldSlots;
     public final OPStorage opStorage;
     private final dev.restjack.draconicascension.gadget.CrystalPort port;
 
@@ -94,9 +97,11 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     public ChargerTile(BlockPos pos, BlockState state) {
         super(RiftCharge.TILE.get(), pos, state);
         tier = state.getBlock() instanceof ChargerBlock b ? b.tier : 0;
-        items = new ManagedItemHandler(this, 2);
+        // four slots, as DE's Energy Transfuser (#108). The old two (charge 0, battery 1) are the first two: an old save's
+        // items load in place and are sorted out by migrateOldSlots
+        items = new ManagedItemHandler(this, ChargeLogic.SLOTS);
         items.setSlotLimit(1); // one item per slot, like the Rift Crystal's slots: a charged stack would multiply the power (audit L23)
-        items.setStackValidator((slot, stack) -> slot == chargeSlot ? EnergyUtils.canReceiveEnergy(stack) : EnergyUtils.canExtractEnergy(stack));
+        items.setStackValidator((slot, stack) -> EnergyUtils.isEnergyItem(stack)); // any slot takes any energy item, as the Transfuser
         items.setContentsChangeListener(slot -> setChanged());
         long buffer = ChargeConfig.get(ChargeConfig.BUFFER[tier]);
         opStorage = new OPStorage(this, buffer, buffer, 0);
@@ -104,11 +109,30 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         port = new dev.restjack.draconicascension.gadget.CrystalPort(this, opStorage, 0.25);
         // "slots", not the old "inventory": test-build chargers had card slots before these (their contents are dropped)
         capManager.setInternalManaged("slots", net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, items).saveTile();
+        // pipes and hoppers, as the Transfuser: any energy item goes in; a charge slot's item comes out once full, a
+        // discharge slot's once empty (one handler on every side)
+        capManager.set(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, items.view((slot, stack) -> true, this::canAutomateExtract),
+                net.minecraft.core.Direction.DOWN, net.minecraft.core.Direction.UP, net.minecraft.core.Direction.NORTH,
+                net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST, null);
         resetBox();
     }
 
     public static void register(RegisterCapabilitiesEvent event) {
         CapabilityOP.registerBlockEntity(event, RiftCharge.TILE.get());
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, RiftCharge.TILE.get(),
+                (tile, side) -> tile.capManager.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, side).orElse(null));
+    }
+
+    /** Automation may take an item out of a slot only when it is done: full in a charge slot, empty in a discharge slot. */
+    private boolean canAutomateExtract(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= modes.length || !EnergyUtils.isEnergyItem(stack)) return false;
+        return modes[slot] == ChargeLogic.MODE_DISCHARGE ? EnergyUtils.getEnergyStored(stack) <= 0
+                : EnergyUtils.getEnergyStored(stack) >= EnergyUtils.getMaxEnergyStored(stack);
+    }
+
+    /** Mode of item slot {@code slot} (screen). */
+    public int mode(int slot) {
+        return slot >= 0 && slot < modes.length ? modes[slot] : ChargeLogic.MODE_CHARGE;
     }
 
     @Override
@@ -251,8 +275,22 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         return new RiftApi.Access(owner == null ? new UUID(0, 0) : owner, level.dimension(), worldPosition, RiftApi.Purpose.PLAYER_CHARGE, tier, false);
     }
 
+    private double riftHop(boolean crossDim) {
+        return ChargeLogic.riftHopFee(dev.restjack.draconicascension.rift.RiftConfig.get(), tier, crossDim, RiftApi.Purpose.PLAYER_CHARGE.ordinal());
+    }
+
+    /** Fee (percent) on power from the own buffer (#108: one model with the Rift channels, see {@link ChargeLogic#FEE_RIFT}). */
     double fee(boolean crossDim) {
-        return ChargeLogic.feePercent(ChargeConfig.get(ChargeConfig.FEE), ChargeConfig.get(ChargeConfig.DIM_FEE), crossDim);
+        int model = ChargeConfig.feeModel();
+        return ChargeLogic.bufferFee(model, ChargeConfig.get(ChargeConfig.FEE), ChargeConfig.get(ChargeConfig.DIM_FEE),
+                model == ChargeLogic.FEE_RIFT ? riftHop(false) : 0, model == ChargeLogic.FEE_RIFT ? riftHop(true) : 0, crossDim);
+    }
+
+    /** Extra fee (percent) on power drawn live from the channel, on top of the channel's own fee: across dimensions only. */
+    double channelExtra(boolean crossDim) {
+        if (!crossDim) return 0;
+        int model = ChargeConfig.feeModel();
+        return ChargeLogic.channelExtra(model, ChargeConfig.get(ChargeConfig.DIM_FEE), model == ChargeLogic.FEE_RIFT ? riftHop(true) : 0, true);
     }
 
     long channelSupply(long amount) {
@@ -271,15 +309,14 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
                 ChargeConfig.get(ChargeConfig.THROUGHPUT[tier]) - sentThisTick);
         if (cap <= 0) return 0;
         long have = ChargeLogic.affordable(opStorage.getOPStored(), fee(crossDim));
-        if (have < cap) have += ChargeLogic.affordable(channelSupply(ChargeLogic.cost(cap - have, crossDim ? ChargeConfig.get(ChargeConfig.DIM_FEE) : 0)),
-                crossDim ? ChargeConfig.get(ChargeConfig.DIM_FEE) : 0);
+        if (have < cap) have += ChargeLogic.affordable(channelSupply(ChargeLogic.cost(cap - have, channelExtra(crossDim))), channelExtra(crossDim));
         return Math.min(cap, have);
     }
 
     /**
      * Pays for {@code amount} OP to a player and returns what was paid for (may be less). Buffer first with the charger
-     * fee, then live from the channel, where the Rift engine applies its own fee (plus the Dimensional surcharge across
-     * dimensions). Each OP pays exactly one fee. {@code player} null = the charge slot.
+     * fee, then live from the channel, where the Rift engine applies its own fee (plus the cross-dimension hop across
+     * dimensions). Each hop pays one fee. {@code player} null = a charge slot.
      */
     long pay(@Nullable UUID player, long amount, boolean crossDim) {
         long done = 0;
@@ -289,7 +326,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
             done += fromBuffer;
         }
         if (done < amount && channel != null) {
-            double dim = crossDim ? ChargeConfig.get(ChargeConfig.DIM_FEE) : 0;
+            double dim = channelExtra(crossDim);
             long got = Math.max(0, RiftApi.channels().draw(channel, ChargeLogic.cost(amount - done, dim), access(), false));
             long d = Math.min(amount - done, ChargeLogic.affordable(got, dim));
             long spare = got - ChargeLogic.cost(d, dim);
@@ -348,6 +385,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         } else {
             upkeepPaid = true;
         }
+        if (oldSlots) migrateOldSlots();
         itemSlots();
         if (++second >= 20) {
             second = 0;
@@ -358,30 +396,78 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         }
     }
 
-    /** Charge / discharge slots (#53): battery in = buffer fills; item in = it charges (charger fee, like a player). */
+    /**
+     * The four item slots (#108), as DE's Energy Transfuser: a discharge slot empties its item into the buffer (DE tools
+     * and armour too, which do not give power out otherwise), a charge slot charges its item from the buffer or the
+     * channel with the charger fee, like a player on the pad. Each slot moves up to the tier's item slot rate.
+     */
     private void itemSlots() {
         long r = ChargeConfig.get(ChargeConfig.SLOT_RATE[tier]);
-        ItemStack bat = items.getStackInSlot(dischargeSlot);
-        if (!bat.isEmpty()) {
-            long room = Math.min(r, opStorage.getMaxOPStored() - opStorage.getOPStored());
-            if (room > 0) {
-                long got = EnergyUtils.extractEnergy(bat, room, false);
+        for (int i = 0; i < ChargeLogic.SLOTS; i++) {
+            ItemStack it = items.getStackInSlot(i);
+            if (it.isEmpty() || it.getCount() != 1) continue; // a stack is never charged: each item would get the power
+            if (modes[i] == ChargeLogic.MODE_DISCHARGE) {
+                long room = Math.min(r, opStorage.getMaxOPStored() - opStorage.getOPStored());
+                if (room <= 0) continue;
+                long got = discharge(it, room);
                 if (got > 0) {
                     opStorage.modifyEnergyStored(got);
-                    items.setStackInSlot(dischargeSlot, bat); // components changed in place: mark the slot dirty
+                    items.setStackInSlot(i, it); // components changed in place: mark the slot dirty
                 }
-            }
-        }
-        ItemStack it = items.getStackInSlot(chargeSlot);
-        if (!it.isEmpty() && it.getCount() == 1) { // a stack (old save) is not charged: each item would get the power
-            long want = Math.min(r, EnergyUtils.insertEnergy(it, r, true));
-            if (want > 0) {
+            } else {
+                long want = Math.min(r, EnergyUtils.insertEnergy(it, r, true));
+                if (want <= 0) continue;
                 long paid = pay(null, want, false);
                 long put = EnergyUtils.insertEnergy(it, paid, false);
                 refund(paid - put);
-                if (put > 0) items.setStackInSlot(chargeSlot, it);
+                if (put > 0) items.setStackInSlot(i, it);
             }
         }
+    }
+
+    /** Up to {@code max} OP out of an item. Like the Transfuser's discharge mode, items that give no power out (DE tools) are drained too. */
+    private static long discharge(ItemStack stack, long max) {
+        var storage = EnergyUtils.getStorage(stack);
+        if (storage == null) return 0;
+        if (storage.canExtract()) return EnergyUtils.extractEnergy(stack, max, false);
+        long take = Math.min(Math.min(max, storage.maxExtract()), storage.getOPStored());
+        if (take <= 0) return 0;
+        storage.modifyEnergyStored(-take);
+        return take;
+    }
+
+    /**
+     * A save from before #108 had a charge slot (0) and a battery slot (1). Slot 0 keeps its item (a charge slot now); the
+     * battery moves to a discharge slot. Extra items of an old stack (slots once held more than one) go to a free slot of
+     * the same mode. What does not fit drops on the block: nothing is lost (#145).
+     */
+    private void migrateOldSlots() {
+        oldSlots = false;
+        java.util.Map<Integer, List<ItemStack>> byMode = new HashMap<>();
+        for (int old : new int[]{ChargeLogic.OLD_CHARGE_SLOT, ChargeLogic.OLD_BATTERY_SLOT}) {
+            ItemStack st = items.getStackInSlot(old);
+            if (st.isEmpty()) continue;
+            int mode = ChargeLogic.oldSlotMode(old);
+            List<ItemStack> moving = byMode.computeIfAbsent(mode, k -> new ArrayList<>());
+            if (modes[old] != mode) { // the whole item leaves this slot
+                items.setStackInSlot(old, ItemStack.EMPTY);
+                for (int n = 0; n < st.getCount(); n++) moving.add(st.copyWithCount(1));
+            } else if (st.getCount() > 1) { // keep one here, the rest moves
+                for (int n = 1; n < st.getCount(); n++) moving.add(st.copyWithCount(1));
+                items.setStackInSlot(old, st.copyWithCount(1));
+            }
+        }
+        if (byMode.isEmpty()) return;
+        for (var e : byMode.entrySet()) {
+            List<Integer> targets = ChargeLogic.slotsIn(modes, e.getKey());
+            dev.restjack.draconicascension.LoadMigrations.moveOrDrop(level, worldPosition, e.getValue(), st -> {
+                ItemStack rest = st;
+                for (int slot : targets) if (!rest.isEmpty()) rest = items.insertItem(slot, rest, false);
+                return rest;
+            });
+        }
+        dev.restjack.draconicascension.DraconicAscension.LOG.info("[migrations] Rift Charger at {}: old charge / battery slots moved to the four item slots (#108)", worldPosition);
+        setChanged();
     }
 
     public long lastSecondTotal() {
@@ -514,7 +600,8 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         o.addProperty("paid", upkeepPaid);
         o.addProperty("sec", lastSecondTotal);
         o.addProperty("fee", fee(false));
-        o.addProperty("dfee", ChargeConfig.get(ChargeConfig.DIM_FEE));
+        o.addProperty("dfee", fee(true)); // the whole fee for a player in another dimension (#108)
+        o.add("modes", ints(modes));
         o.addProperty("cap", ChargeConfig.get(ChargeConfig.PLAYER_RATE[tier]));
         o.addProperty("thr", ChargeConfig.get(ChargeConfig.THROUGHPUT[tier]));
         o.addProperty("ccap", cardCap());
@@ -590,6 +677,11 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
                 MagnetLogic.clampBox(radius, offset, areaReach());
             }
             case "boxreset" -> resetBox();
+            case "mode" -> { // an item slot to charge or discharge (#108)
+                int i = msg.get("i").getAsInt();
+                if (i < 0 || i >= ChargeLogic.SLOTS) return null;
+                modes[i] = msg.get("v").getAsInt() == ChargeLogic.MODE_DISCHARGE ? ChargeLogic.MODE_DISCHARGE : ChargeLogic.MODE_CHARGE;
+            }
             case "ch" -> {
                 String v = msg.get("v").getAsString();
                 if (v.isEmpty()) channel = null;
@@ -655,6 +747,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
 
     private boolean isDefault() {
         if (!name.isEmpty() || channel != null || accept != ChargeLogic.ACCEPT_TEAM || showLocation || showArea) return false;
+        if (!Arrays.equals(modes, ChargeLogic.DEFAULT_MODES)) return false;
         int r = defaultRadius();
         for (int i = 0; i < 3; i++) if (radius[i] != r || offset[i] != 0) return false;
         return true;
@@ -667,6 +760,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         t.putInt("accept", accept);
         t.putBoolean("show", showLocation);
         t.putBoolean("area", showArea);
+        t.putIntArray("modes", modes.clone()); // item slot modes (#108)
         if (tier >= ChargeLogic.WYVERN) { // a Drake has no area: upgrading it must give the Wyvern its full default area
             t.putIntArray("rad", radius.clone());
             t.putIntArray("off", offset.clone());
@@ -685,6 +779,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         accept = Math.floorMod(t.getIntOr("accept", accept), 3);
         showLocation = t.getBooleanOr("show", showLocation);
         showArea = t.getBooleanOr("area", showArea);
+        t.getIntArray("modes").ifPresent(m -> System.arraycopy(ChargeLogic.readModes(m), 0, modes, 0, ChargeLogic.SLOTS));
         var rad = t.getIntArray("rad").filter(v -> v.length == 3);
         if (rad.isPresent()) {
             System.arraycopy(rad.get(), 0, radius, 0, 3);
@@ -747,6 +842,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         super.writeExtraNBT(tag);
         tag.put("rc_settings", settingsTag());
         tag.put("rc_cards", cardsTag());
+        tag.putInt("rc_slots", ChargeLogic.SLOTS); // four Transfuser-style slots (#108); a save without it has the old two
         port.save(tag);
         if (owner != null) tag.putString("rc_owner", owner.toString());
         tag.putString("rc_owner_name", ownerName);
@@ -767,6 +863,8 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         super.readExtraNBT(tag);
         tag.getCompound("rc_settings").ifPresent(this::readSettings);
         tag.getList("rc_cards").ifPresent(this::readCards);
+        // a save from before #108: the old charge / battery slots are sorted out on the first tick (server only)
+        if ((level == null || !level.isClientSide()) && tag.getInt("rc_slots").isEmpty()) oldSlots = true;
         port.load(tag);
         String o = tag.getStringOr("rc_owner", "");
         try {

@@ -200,4 +200,79 @@ class ChargeLogicTest {
         assertEquals(ChargeLogic.ORDERS.length - 1, s.order());
         assertEquals(ChargeLogic.ALL_GROUPS, s.groups());
     }
+
+    // ------------------------------------------------------------------ #108: one fee model, Transfuser slots
+
+    private static final int PLAYER_CHARGE = 1; // RiftApi.Purpose.PLAYER_CHARGE.ordinal()
+
+    @Test
+    void riftFeeModelMatchesTheChannelRule() {
+        var t = dev.restjack.draconicascension.rift.RiftLogic.Tuning.DEFAULT;
+        // next door: base 2% x the tier's multiplier x playerCharge 1.5; higher tiers pay less
+        assertEquals(3.0, ChargeLogic.riftHopFee(t, ChargeLogic.DRAKE, false, PLAYER_CHARGE), 1e-9);
+        assertEquals(1.5, ChargeLogic.riftHopFee(t, ChargeLogic.DRACONIC, false, PLAYER_CHARGE), 1e-9);
+        assertEquals(0.75, ChargeLogic.riftHopFee(t, ChargeLogic.CHAOTIC, false, PLAYER_CHARGE), 1e-9);
+        // another dimension: the cross-dimension percent (8%) for a Chaotic charger, no upgrade factor
+        assertEquals(3.0, ChargeLogic.riftHopFee(t, ChargeLogic.CHAOTIC, true, PLAYER_CHARGE), 1e-9);
+        for (int tier = 0; tier < 4; tier++) {
+            double same = ChargeLogic.riftHopFee(t, tier, false, PLAYER_CHARGE);
+            assertEquals(dev.restjack.draconicascension.rift.RiftLogic.feePct(t,
+                    new dev.restjack.draconicascension.rift.RiftLogic.End("a", 0, 0, 0, tier, false),
+                    new dev.restjack.draconicascension.rift.RiftLogic.End("a", 0, 0, 0, tier, false), PLAYER_CHARGE, false), same, 1e-9,
+                    "the same number the Rift engine uses for a draw next door");
+        }
+    }
+
+    @Test
+    void feeModelsBufferAndChannel() {
+        // RIFT: buffer pays the hop (cross hop across dimensions); channel pays only the extra hop across dimensions
+        assertEquals(1.5, ChargeLogic.bufferFee(ChargeLogic.FEE_RIFT, 10, 15, 1.5, 3, false));
+        assertEquals(3, ChargeLogic.bufferFee(ChargeLogic.FEE_RIFT, 10, 15, 1.5, 3, true));
+        assertEquals(0, ChargeLogic.channelExtra(ChargeLogic.FEE_RIFT, 15, 3, false));
+        assertEquals(3, ChargeLogic.channelExtra(ChargeLogic.FEE_RIFT, 15, 3, true));
+        // FLAT: the old numbers stay available
+        assertEquals(10, ChargeLogic.bufferFee(ChargeLogic.FEE_FLAT, 10, 15, 1.5, 3, false));
+        assertEquals(25, ChargeLogic.bufferFee(ChargeLogic.FEE_FLAT, 10, 15, 1.5, 3, true));
+        assertEquals(0, ChargeLogic.channelExtra(ChargeLogic.FEE_FLAT, 15, 3, false));
+        assertEquals(15, ChargeLogic.channelExtra(ChargeLogic.FEE_FLAT, 15, 3, true));
+    }
+
+    @Test
+    void slotModes() {
+        assertArrayEquals(new int[]{0, 0, 1, 1}, ChargeLogic.defaultModes());
+        assertArrayEquals(ChargeLogic.defaultModes(), ChargeLogic.readModes(null), "no saved modes: the default");
+        assertArrayEquals(new int[]{1, 0, 0, 1}, ChargeLogic.readModes(new int[]{1, 0, 0, 1}));
+        assertArrayEquals(new int[]{0, 1, 1, 1}, ChargeLogic.readModes(new int[]{7, 1}), "broken value: Charge; short list: the rest default");
+        assertEquals(List.of(2, 3), ChargeLogic.slotsIn(ChargeLogic.defaultModes(), ChargeLogic.MODE_DISCHARGE));
+        assertEquals(List.of(0, 1), ChargeLogic.slotsIn(ChargeLogic.defaultModes(), ChargeLogic.MODE_CHARGE));
+        assertEquals(ChargeLogic.MODE_CHARGE, ChargeLogic.oldSlotMode(ChargeLogic.OLD_CHARGE_SLOT));
+        assertEquals(ChargeLogic.MODE_DISCHARGE, ChargeLogic.oldSlotMode(ChargeLogic.OLD_BATTERY_SLOT));
+    }
+
+    /** MigrationsTest style (#145): an old save's charge item stack and battery land in slots of their mode; kept + dropped = before. */
+    @Test
+    void oldSlotsMoveIntoTransfuserSlots() {
+        String[] slots = {"tool", "battery", "", ""}; // after load: the old two in place
+        int[] modes = ChargeLogic.defaultModes();
+        java.util.List<String> moving = new java.util.ArrayList<>();
+        // what ChargerTile.migrateOldSlots does: the battery leaves slot 1 (a charge slot now), 2 extra tools leave slot 0
+        moving.add(slots[ChargeLogic.OLD_BATTERY_SLOT]);
+        slots[ChargeLogic.OLD_BATTERY_SLOT] = "";
+        java.util.List<String> extraTools = List.of("tool", "tool");
+        java.util.List<String> dropped = new java.util.ArrayList<>();
+        dropped.addAll(dev.restjack.draconicascension.Migrations.rehome(moving, st -> put(slots, ChargeLogic.slotsIn(modes, ChargeLogic.MODE_DISCHARGE), st), String::isEmpty));
+        dropped.addAll(dev.restjack.draconicascension.Migrations.rehome(extraTools, st -> put(slots, ChargeLogic.slotsIn(modes, ChargeLogic.MODE_CHARGE), st), String::isEmpty));
+        assertArrayEquals(new String[]{"tool", "tool", "battery", ""}, slots, "battery to the first discharge slot, one extra tool to the free charge slot");
+        assertEquals(List.of("tool"), dropped, "the tool that did not fit drops; never into a slot of the other mode");
+        long before = 4, after = java.util.Arrays.stream(slots).filter(x -> !x.isEmpty()).count() + dropped.size();
+        assertEquals(before, after, "nothing lost");
+    }
+
+    private static String put(String[] slots, List<Integer> targets, String item) {
+        for (int i : targets) if (slots[i].isEmpty()) {
+            slots[i] = item;
+            return "";
+        }
+        return item;
+    }
 }
