@@ -72,8 +72,8 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
         state.ring = model.ring();
         state.ringMat = FieldCrystalModel.ringPose(time);
 
-        // the shared outline (#109): while the screen is open, or kept shown by "Show area"
-        state.box = BoxOutline.shown(pos, tile.showArea()) ? BoxOutline.local(FieldLogic.box(tile.radius(), tile.offset())) : null;
+        // the shared outline (#109): only while "Show area" is on (#166)
+        state.box = BoxOutline.shown(tile.showArea()) ? BoxOutline.local(FieldLogic.box(tile.radius(), tile.offset())) : null;
         state.look = tile.getTier();
         state.arcs = null;
         long[] targets = tile.targets();
@@ -139,7 +139,7 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
     public AABB getRenderBoundingBox(FieldCrystalTile tile) {
         BlockPos p = tile.getBlockPos();
         AABB own = new AABB(p).inflate(0.5);
-        if (!BoxOutline.shown(p, tile.showArea()) && !tile.showArcs()) return own;
+        if (!BoxOutline.shown(tile.showArea()) && !tile.showArcs()) return own;
         return own.minmax(BoxOutline.world(p, FieldLogic.box(tile.radius(), tile.offset())));
     }
 }

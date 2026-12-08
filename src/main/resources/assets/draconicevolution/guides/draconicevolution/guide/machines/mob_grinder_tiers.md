@@ -25,7 +25,7 @@ Kills a second is the most it can do: Wyvern strikes every 4 ticks and hits 1 mo
 
 ## Zone
 
-The **Zone** button swaps the filter for the zone page. The zone sits in front of the face: at offset 0 it touches the face. Set a radius and an offset on each axis (X, Y, Z), as on the Rift Magnet and Field Crystal; the largest zone is the tier's (11, 15 or 21 across), and the offset goes up to 5, 7 or 10 blocks either way. **Reset** goes back to the largest zone. The outline shows while the screen is open, and all the time with **Show area** on.
+The **Zone** button swaps the filter for the zone page. The zone sits in front of the face: at offset 0 it touches the face. Set a radius and an offset on each axis (X, Y, Z), as on the Rift Magnet and Field Crystal; the largest zone is the tier's (11, 15 or 21 across), and the offset goes up to 5, 7 or 10 blocks either way. **Reset** goes back to the largest zone. The outline shows only with **Show area** on.
 
 ## Drops
 

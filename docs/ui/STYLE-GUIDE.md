@@ -656,7 +656,7 @@ box-area block (the Mob Grinder zone, done in #126). The Ward Crystal's chunk ma
   block if it has to.", the Rift Charger and Rift Magnet). The server clamps with the same rule.
 - **Copy area / Paste area / Reset area** where the screen has room (Rift Charger, Rift Magnet): one copied area for
   every box-area block; a paste is cut down to fit this block.
-- **Outline in the world**: always while the block's screen is open; after it closes only while **Show area** is on.
+- **Outline in the world**: only while **Show area** is on (#166); opening the screen alone draws nothing.
   Solid lines 2.5 px wide in the block's tier colour (Drake blue, Wyvern purple, Draconic orange, Chaotic red).
 - **Anchors**: centred on the block, or **front of face** (the box sits in front of a face and touches it at offset 0;
   for the Mob Grinder, #126).

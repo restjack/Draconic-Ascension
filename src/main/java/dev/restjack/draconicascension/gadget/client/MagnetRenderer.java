@@ -17,8 +17,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Rift Magnet "Pulse Antenna" (mockup M3). The block, mast and crossbars are the baked model; this draws the tip glow
  * (bright and pulsing when on, a slow blink when off) and, while on, pulses that grow from the tip out to the edge of
- * the pull box. The exact box outline is the shared one (#109, {@link BoxOutline}): while the magnet's screen is open,
- * or kept shown by "Show area", in the tier colour. Lines through the vanilla line render types (Sodium / Iris safe).
+ * the pull box. The exact box outline is the shared one (#109, {@link BoxOutline}): only while "Show area" is on
+ * (#166), in the tier colour. Lines through the vanilla line render types (Sodium / Iris safe).
  */
 public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRenderer.State> {
     private static final float TIP_Y = 25.25F / 16F;
@@ -45,7 +45,7 @@ public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRen
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
         int[] b = tile.box();
         state.box = BoxOutline.local(b);
-        state.outline = BoxOutline.shown(tile.getBlockPos(), tile.showArea());
+        state.outline = BoxOutline.shown(tile.showArea());
         state.on = tile.enabled();
         state.pulses = tile.enabled() && tile.showArea(); // the "Show area" toggle hides the pulses too (owner 2026-11-28)
         state.tier = tile.tier();

@@ -21,7 +21,6 @@ import dev.restjack.draconicascension.ui.FilterEditor;
 import dev.restjack.draconicascension.ui.FilterList;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.BoxArea;
-import dev.restjack.draconicascension.ui.BoxOutline;
 import dev.restjack.draconicascension.ui.BoxPicker;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -116,9 +115,8 @@ final class MagnetView extends GadgetView {
         bar.bar().setEnergy(() -> l("e")).setCapacity(() -> Math.max(1L, l("m")));
         place(bar.container(), root, 5, 16, 14, 74);
 
-        // area: the shared box rows (#109); the outline shows while this screen is open
+        // area: the shared box rows (#109); the outline shows only with "Show area" on (#166)
         BoxArea area = BoxArea.build(tk, root, 24, 16, new AreaHost(), () -> tk.translate("box.step"));
-        BoxOutline.screenOpened(pos);
 
         // toggles
         place(toggle(root, () -> "power", () -> flip("on"), () -> b("on"), toggleTip("on", () -> b("on"))), root, 24, 53, 16, 16);

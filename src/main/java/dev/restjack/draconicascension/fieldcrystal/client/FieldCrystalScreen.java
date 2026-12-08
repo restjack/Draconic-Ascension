@@ -10,7 +10,6 @@ import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.BoxArea;
-import dev.restjack.draconicascension.ui.BoxOutline;
 import dev.restjack.draconicascension.ui.BoxPicker;
 import dev.restjack.draconicascension.ui.FilterEditor;
 import dev.restjack.draconicascension.ui.FilterList;
@@ -217,9 +216,8 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             bar.bar().setEnergy(() -> s.get("e").getAsLong()).setCapacity(() -> Math.max(1L, s.get("m").getAsLong()));
             place(bar.container(), root, 5, 16, 14, 84);
 
-            // Area: the shared box rows (#109): axis header, Rad row, Off row; the outline shows while this screen is open
+            // Area: the shared box rows (#109): axis header, Rad row, Off row; the outline shows only with "Show area" on (#166)
             BoxArea.build(TOOLKIT, root, 24, 16, new AreaHost(), null);
-            BoxOutline.screenOpened(pos);
 
             // Tier limits
             GuiRectangle tierBox = TOOLKIT.shadedBorder(root).fill(Palette.Slot::fill)

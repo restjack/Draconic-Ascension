@@ -33,7 +33,6 @@ import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.ChannelList;
 import dev.restjack.draconicascension.ui.ChannelPicker;
 import dev.restjack.draconicascension.ui.BoxArea;
-import dev.restjack.draconicascension.ui.BoxOutline;
 import dev.restjack.draconicascension.ui.BoxPicker;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
@@ -162,12 +161,11 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         // Area box grid (Wyvern up) or what a Drake pad does
         boolean area = tier() >= ChargeLogic.WYVERN;
         if (area) {
-            // the shared box rows (#109); the outline shows while this screen is open
+            // the shared box rows (#109); the outline shows only with "Show area" on (#166)
             BoxArea box = BoxArea.build(TOOLKIT, root, 24, 62, new AreaHost(), () -> TOOLKIT.translate("box.step"));
             place(button(TOOLKIT, root, () -> "ward_crystal/copy", box::copy, box::copy, box::copyTip), root, 216, 71, 16, 16);
             place(button(TOOLKIT, root, () -> "ward_crystal/paste", box::paste, box::paste, box::pasteTip), root, 234, 71, 16, 16);
             place(button(TOOLKIT, root, () -> "reset", box::reset, box::reset, box::resetTip), root, 252, 71, 16, 16);
-            BoxOutline.screenOpened(pos);
         } else {
             place(new GuiText(root, TOOLKIT.translate("drake.pad")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
                     .setTooltip(() -> List.of(TOOLKIT.translate("drake.pad"), TOOLKIT.translate("drake.pad.info").withStyle(ChatFormatting.GRAY))),
