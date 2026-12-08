@@ -9,9 +9,11 @@ import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.ui.SidesPopup;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
-import com.brandon3055.brandonscore.client.gui.InfoPanel;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -26,10 +28,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
-import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
-import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.generator.CompactGeneratorTile;
 import dev.restjack.draconicascension.generator.GeneratorMenu;
 import net.minecraft.ChatFormatting;
@@ -48,8 +47,8 @@ import static dev.restjack.draconicascension.generator.GeneratorLogic.*;
 /**
  * Compact Generator screen, 236 x 206 (style rule: fits 320 x 240, a tooltip on every control, a status message on
  * every click): energy bar on the left; the 4 fuel slots on every tier, and the tank beside them on Draconic and
- * Chaotic (#117); the Sides button (shared sides picker in a window, #87); five mode buttons (picked = green, others
- * grey with a red corner); a stats box; theme, info and redstone buttons in the corner; the player inventory; a status
+ * Chaotic (#117); five mode buttons (picked = green, others grey with a red corner); a stats box; the side column (#86:
+ * Sides, the shared sides picker in a window, #87; Redstone; Settings; Info); the player inventory; a status
  * line above it. The charge slot is gone (#117).
  */
 public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
@@ -104,24 +103,16 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
         int t = tile.tier();
 
-        InfoPanel info = InfoPanel.create(root);
-        info.labeledValue(TOOLKIT.translate("info.normal").withStyle(ChatFormatting.GOLD),
-                () -> Component.literal(NumberFormat.shortNum(modeOutput(tile.tuning(), t, NORMAL)) + " OP/t").withStyle(ChatFormatting.GRAY));
-        info.labeledValue(TOOLKIT.translate("info.fuel").withStyle(ChatFormatting.GOLD),
-                () -> Component.literal(tile.tuning().opPerBurnTick()[t] + " OP").withStyle(ChatFormatting.GRAY));
-        info.labeledValue(TOOLKIT.translate("info.kind").withStyle(ChatFormatting.GOLD),
-                () -> TOOLKIT.translate(burnsFluid(t) ? "info.kind.fluid" : "info.kind.solid").withStyle(ChatFormatting.GRAY));
-
-        ButtonRow corner = ButtonRow.topRightInside(root, Direction.LEFT, 3, 3).setSpacing(1);
-        corner.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::show));
-        corner.addButton(e -> ScreenKit.infoButton(TOOLKIT, e, info, this::show));
-        corner.addButton(e -> {
-            // Redstone control (#98): the shared button; Brandon's Core's RSMode index is the shared code
-            GuiButton b = RedstoneButton.create(TOOLKIT, e, this::rsMode, () -> cycleRs(1), () -> cycleRs(-1),
-                    () -> RedstoneButton.tooltip(rsMode(), TOOLKIT.translate("redstone.info")));
-            Constraints.size(b, 12, 12);
-            return b;
-        });
+        // #86 / #100: title only in the header; Sides, Redstone, Settings and Info in the side column
+        SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+        SidePanel.pair(settings, info);
+        SidesPopup sidesWin = SidesPopup.create();
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), faceCodes()), sidesWin::toggle);
+        side.button(() -> FieldCrystalClient.TEX.get(rsMode().sprite()), () -> RedstoneButton.tooltip(rsMode(), TOOLKIT.translate("redstone.info")),
+                () -> cycleRs(1), () -> cycleRs(-1));
+        side.settings(settings::isOpen, settings::toggle);
+        side.info(info::isOpen, info::toggle);
 
         // Player inventory and the status line above it.
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
@@ -163,8 +154,21 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         new StatsBox(root).constrain(LEFT, relative(root.get(LEFT), 132)).constrain(RIGHT, relative(root.get(RIGHT), -5))
                 .constrain(TOP, relative(root.get(TOP), 18)).constrain(HEIGHT, literal(80));
 
-        // Out sides (#117): the shared sides picker (#87) in a window; last, so the window lies over everything
-        SidesPopup.add(TOOLKIT, root, 110, 18, sides(), this::faceCodes, this::show);
+        // last: the windows lie over everything. Out sides (#117): the shared sides picker (#87).
+        sidesWin.attach(TOOLKIT, root, sides(), this::show);
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + SidePanel.ROW + 4, this::show);
+        SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::show);
+        GuiElement<?> ib = info.attach(TOOLKIT, root, 200, SidePanel.TITLE + 40, this::show);
+        SidePanel.text(ib, 0, 0, 192, 36, () -> List.of(
+                line("info.normal", Component.literal(NumberFormat.shortNum(modeOutput(tile.tuning(), t, NORMAL)) + " OP/t")),
+                line("info.fuel", Component.literal(tile.tuning().opPerBurnTick()[t] + " OP")),
+                line("info.kind", TOOLKIT.translate(burnsFluid(t) ? "info.kind.fluid" : "info.kind.solid"))), () -> TEXT);
+    }
+
+    /** "Label: value", gold and grey, for the Info window. */
+    private static Component line(String label, Component value) {
+        return TOOLKIT.translate(label).withStyle(ChatFormatting.GOLD).append(": ").append(value.copy().withStyle(ChatFormatting.GRAY));
     }
 
     // ------------------------------------------------------------------ sides

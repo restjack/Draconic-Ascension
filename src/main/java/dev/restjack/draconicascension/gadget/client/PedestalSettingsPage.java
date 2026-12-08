@@ -26,7 +26,7 @@ import java.util.function.Supplier;
  * buttons.
  */
 final class PedestalSettingsPage {
-    private static final int COL_B = 156, CELL_W = 150;
+    private static final int COL_B = 147, CELL_W = 141;
     private final PedestalView v;
     private String nameEdit = "";
     private boolean nameTouched;
@@ -49,7 +49,7 @@ final class PedestalSettingsPage {
         cell(page, COL_B, 30, v.toggle(page, () -> "capture", this::pictures, this::picturesOn, v.toggleTip("pictures", this::picturesOn)),
                 () -> state("toggle.pictures", picturesOn()), v.toggleTip("pictures", this::picturesOn));
         GadgetView.place(v.label(page, () -> v.tr("pname"), Align.LEFT).setTooltip(v.tip("pname")), page, 0, 53, 80, 9);
-        nameField = v.field(page, 84, 50, 222, PedestalTile.NAME_MAX, () -> nameEdit, t -> {
+        nameField = v.field(page, 84, 50, 204, PedestalTile.NAME_MAX, () -> nameEdit, t -> {
             nameEdit = t;
             nameTouched = true;
         }, "pname.hint", v.tip("pname"));
@@ -60,7 +60,7 @@ final class PedestalSettingsPage {
                 () -> v.tr("toggle.access").append(": ").append(v.tr("access." + accessKey()).withStyle(ChatFormatting.GOLD)), this::accessTip);
         cell(page, COL_B, 81, v.toggle(page, () -> "area", () -> edit("listed"), () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))),
                 () -> state("toggle.listed", v.b("listed")), v.toggleTip("listed", () -> v.b("listed")));
-        GadgetView.place(v.label(page, this::ownerLine, Align.LEFT).setTooltip(this::ownerTip), page, 0, 101, 306, 9);
+        GadgetView.place(v.label(page, this::ownerLine, Align.LEFT).setTooltip(this::ownerTip), page, 0, 101, 288, 9);
 
         heading(page, 116, "group.info");
         // #148: the shared redstone output words; the pedestal has nothing to set
@@ -69,13 +69,13 @@ final class PedestalSettingsPage {
                 () -> Component.translatable(RedstoneOutput.LABEL), redTip);
         cell(page, COL_B, 127, v.iconButton(page, "computer", () -> v.say("computer_click"), v.tip("computer")),
                 () -> v.tr("computer"), v.tip("computer"));
-        GadgetView.place(v.label(page, () -> v.tr("settings.hint").withStyle(ChatFormatting.GRAY), Align.LEFT).setTooltip(this::ownerTip), page, 0, 149, 306, 9);
+        GadgetView.place(v.label(page, () -> v.tr("settings.hint").withStyle(ChatFormatting.GRAY), Align.LEFT).setTooltip(this::ownerTip), page, 0, 149, 288, 9);
     }
 
     /** A group's heading (#124): its name in gold over a thin line, with what the group holds in the tooltip. */
     private void heading(GuiElement<?> page, int y, String key) {
-        GadgetView.place(v.label(page, () -> v.tr(key).withStyle(ChatFormatting.GOLD), Align.LEFT).setTooltip(v.tip(key)), page, 0, y, 306, 9);
-        GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle(page).fill(0x40FFFFFF), page, 0, y + 9, 306, 1);
+        GadgetView.place(v.label(page, () -> v.tr(key).withStyle(ChatFormatting.GOLD), Align.LEFT).setTooltip(v.tip(key)), page, 0, y, 288, 9);
+        GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle(page).fill(0x40FFFFFF), page, 0, y + 9, 288, 1);
     }
 
     /** One cell: a 16 px button and its label (both with the same tooltip). */

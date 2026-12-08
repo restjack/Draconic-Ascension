@@ -26,7 +26,7 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
  * you stand at, within 4 blocks).
  */
 final class TabletCapturePage {
-    private static final int RX = 150, RW = 156;
+    private static final int RX = 150, RW = 138;
     private final TabletView v;
     private String name = "", prefilledFor = "", prefilledName = "";
     private boolean useIcon, activeOn = true, makeHome, activeTouched;

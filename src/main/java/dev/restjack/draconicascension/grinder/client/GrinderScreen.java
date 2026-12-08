@@ -10,6 +10,8 @@ import dev.restjack.draconicascension.ui.ChannelPicker;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.ui.SidesPopup;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.SlotRole;
 import dev.restjack.draconicascension.ui.XpPanel;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
@@ -22,7 +24,6 @@ import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
-import com.brandon3055.brandonscore.client.gui.InfoPanel;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -37,10 +38,8 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modulargui.GuiEntityFilter;
-import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.brandon3055.brandonscore.lib.entityfilter.FilterBase;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -78,9 +77,9 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * every click, the filter's too through {@link FilterWatch}, toggles green when on and grey with a red corner when
  * off). Energy bar and Battery slot ({@link SlotRole#BATTERY}, #126) on the left; the entity filter (Brandon's Core's,
  * as on DE's grinder; a button makes it fill the window), or in its place the zone page (the shared box rows,
- * {@link BoxArea}, front-of-face anchor, #126); weapon slot, the Zone button, three toggles, the drop sides
- * ({@link SidesPopup}, #87) and the Rift channel ({@link ChannelPicker}, #93) under it; the XP tank and the tier's stats
- * bottom left; status line and player inventory bottom right.
+ * {@link BoxArea}, front-of-face anchor, #126); weapon slot, the Zone button, two toggles and the Rift channel
+ * ({@link ChannelPicker}, #93) under it; the XP tank and the tier's stats bottom left; status line and player inventory
+ * bottom right. Side column (#86): drop sides ({@link SidesPopup}, #87), Redstone, Settings (theme, Show area), Info.
  */
 public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.mob_grinder");
@@ -92,7 +91,9 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         out.addAll(ScreenKit.hints(hints));
         return out;
     }
-    private static final int W = 316, H = 236;
+    private static final int W = 298, H = 236;
+    /** Width of the left column (XP tank, stats). */
+    private static final int LW = 120;
     /** Box text colours that read on both themes' {@code Palette.SubItem} box (#154, STYLE-GUIDE palette rule). */
     private static int text() { return Palette.SubItem.text(); }
     private static int dim() { return BCConfig.darkMode ? 0xFF909090 : 0xFF505050; }
@@ -165,37 +166,23 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         GuiElement<?> root = gui.getRoot();
         TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
-        InfoPanel info = InfoPanel.create(root);
-        info.labeledValue(TOOLKIT.translate("info.zone").withStyle(ChatFormatting.GOLD), () -> {
-            int w = GrinderLogic.zoneWidth(tile.maxSize());
-            return Component.literal(w + "x" + w + "x" + w).withStyle(ChatFormatting.GRAY);
-        });
-        info.labeledValue(TOOLKIT.translate("info.looting").withStyle(ChatFormatting.GOLD),
-                () -> Component.literal(GrinderLogic.roman(tile.looting())).withStyle(ChatFormatting.GRAY));
-        info.labeledValue(TOOLKIT.translate("info.speed").withStyle(ChatFormatting.GOLD),
-                () -> TOOLKIT.translate("info.speed.value", NumberFormat.seconds(tile.tuning().interval()[tile.tier()]), tile.tuning().perStrike()[tile.tier()]).withStyle(ChatFormatting.GRAY));
-        info.labeledValue(TOOLKIT.translate("info.cost").withStyle(ChatFormatting.GOLD),
-                () -> Component.literal(NumberFormat.full(tile.opPerHealth()) + " OP").withStyle(ChatFormatting.GRAY));
-        info.labeledValue(TOOLKIT.translate("info.tank").withStyle(ChatFormatting.GOLD),
-                () -> Component.literal(NumberFormat.full(tile.tankSize())).withStyle(ChatFormatting.GRAY));
-
-        ButtonRow corner = ButtonRow.topRightInside(root, Direction.LEFT, 3, 3).setSpacing(1);
-        corner.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::show));
-        corner.addButton(e -> ScreenKit.infoButton(TOOLKIT, e, info, this::show));
-        corner.addButton(e -> {
-            // Redstone control (#98): the shared button; Brandon's Core's RSMode index is the shared code
-            GuiButton b = RedstoneButton.create(TOOLKIT, e, this::rsMode, () -> cycleRs(1), () -> cycleRs(-1),
-                    () -> RedstoneButton.tooltip(rsMode(), TOOLKIT.translate("redstone.info")));
-            Constraints.size(b, 12, 12);
-            return b;
-        });
+        // #86 / #100: title only in the header; Sides, Redstone, Settings and Info in the side column
+        SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+        SidePanel.pair(settings, info);
+        SidesPopup sidesWin = SidesPopup.create();
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), sideCodes()), sidesWin::toggle);
+        side.button(() -> FieldCrystalClient.TEX.get(rsMode().sprite()), () -> RedstoneButton.tooltip(rsMode(), TOOLKIT.translate("redstone.info")),
+                () -> cycleRs(1), () -> cycleRs(-1));
+        side.settings(settings::isOpen, settings::toggle);
+        side.info(info::isOpen, info::toggle);
 
         // Player inventory bottom right, the status line above it.
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
         playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
         Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_RIGHT, -5, -7);
         TOOLKIT.playerInvTitle(playInv.container());
-        new StatusLine(root).constrain(LEFT, relative(root.get(LEFT), 147)).constrain(RIGHT, relative(root.get(RIGHT), -5))
+        new StatusLine(root).constrain(LEFT, relative(root.get(LEFT), LW + 10)).constrain(RIGHT, relative(root.get(RIGHT), -5))
                 .constrain(BOTTOM, relative(playInv.container().get(TOP), -12)).constrain(HEIGHT, literal(12));
 
         // Energy bar down the left, the Battery slot under it (#126: the shared slot role, #112 / #124).
@@ -236,14 +223,12 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
                 .constrain(TOP, relative(root.get(TOP), 113))
                 .constrain(WIDTH, literal(36))
                 .constrain(HEIGHT, literal(16));
-        GuiButton area = toggle(root, Items.ENDER_EYE, tile.showArea::get, () -> tile.requestSetting(MobGrinderTile.SET_SHOW_AREA, 0), "show_area")
-                .constrain(LEFT, relative(zone.get(RIGHT), 2)).constrain(TOP, match(zone.get(TOP)));
+        // #86: Show area moved to Settings, the drop sides to the side column
         GuiButton pickItems = toggle(root, Items.HOPPER, tile.collectItems::get, () -> tile.requestSetting(MobGrinderTile.SET_ITEMS, 0), "items")
-                .constrain(LEFT, relative(area.get(RIGHT), 1)).constrain(TOP, match(zone.get(TOP)));
+                .constrain(LEFT, relative(zone.get(RIGHT), 2)).constrain(TOP, match(zone.get(TOP)));
         GuiButton pickXp = toggle(root, Items.EXPERIENCE_BOTTLE, tile.collectXp::get, () -> tile.requestSetting(MobGrinderTile.SET_XP, 0), "xp")
                 .constrain(LEFT, relative(pickItems.get(RIGHT), 1)).constrain(TOP, match(zone.get(TOP)));
-        // Rift channel (#126 on the shared channel pick page, #93, with its Joined marker, #85); the drop sides button
-        // (SidesPopup) goes to its right, added last so its window lies over everything.
+        // Rift channel (#126 on the shared channel pick page, #93, with its Joined marker, #85)
         GuiButton chan = TOOLKIT.createFlat3DButton(root, null).setTooltip(this::channelTip)
                 .onPress(this::pickChannel, GuiButton.LEFT_CLICK)
                 .onPress(() -> setChannel("", ""), GuiButton.RIGHT_CLICK)
@@ -252,14 +237,14 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         Constraints.bind(new GuiTexture(chan, () -> FieldCrystalClient.TEX.get(tile.channelShown.get().isEmpty() ? "rift_charge/no_channel" : "rift_charge/channel")), chan);
 
         // XP tank (the shared XP panel, #125), then the stats.
-        XpPanel.build(TOOLKIT, root, 5, 136, 137, new XpPanel.Host() {
+        XpPanel.build(TOOLKIT, root, 5, 136, LW, new XpPanel.Host() {
             @Override public long xp() { return tile.xp(); }
             @Override public long tank() { return tile.tankSize(); }
             @Override public void say(Component message) { show(message); }
             @Override public void send(int op, int levels) { tile.sendPacketToServer(out -> out.writeByte(op).writeInt(levels), MobGrinderTile.PKT_XP); }
             @Override public Component comparator() { return XpPanel.comparatorTank(); }
         });
-        new StatsBox(root).constrain(LEFT, relative(root.get(LEFT), 5)).constrain(WIDTH, literal(137))
+        new StatsBox(root).constrain(LEFT, relative(root.get(LEFT), 5)).constrain(WIDTH, literal(LW))
                 .constrain(TOP, relative(root.get(TOP), 171)).constrain(BOTTOM, relative(root.get(BOTTOM), -7));
 
         // Entity filter (made last so the large view covers everything; its button sits on top of it).
@@ -293,9 +278,36 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         new StatusLine(root).setEnabled(() -> largeView)
                 .constrain(LEFT, relative(root.get(LEFT), 4)).constrain(RIGHT, relative(root.get(RIGHT), -4))
                 .constrain(BOTTOM, relative(root.get(BOTTOM), -4)).constrain(HEIGHT, literal(12));
-        // Drop sides (#126 on the shared sides picker, #87), last so its window lies over everything.
-        SidesPopup.add(TOOLKIT, root, 156, 113, sides(), this::sideCodes, this::show).setEnabled(() -> !largeView);
         BoxOutline.screenOpened(tile.getBlockPos());
+
+        // last: the windows lie over everything. Drop sides (#126 on the shared sides picker, #87).
+        sidesWin.attach(TOOLKIT, root, sides(), this::show);
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + 2 * SidePanel.ROW + 4, this::show);
+        SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::show);
+        SidePanel.toggleRow(TOOLKIT, sb, 0, 30, () -> FieldCrystalClient.TEX.get("gadget/area"), tile.showArea::get, () -> {
+            tile.requestSetting(MobGrinderTile.SET_SHOW_AREA, 0);
+            show(() -> TOOLKIT.translate("show_area").append(": ").append(on(tile.showArea.get())));
+        }, TOOLKIT.translate("show_area"), () -> List.of(TOOLKIT.translate("show_area").append(": ").append(on(tile.showArea.get())),
+                TOOLKIT.translate("show_area.info").withStyle(ChatFormatting.GRAY)));
+        GuiElement<?> ib = info.attach(TOOLKIT, root, 200, SidePanel.TITLE + 60, this::show);
+        SidePanel.text(ib, 0, 0, 192, 56, this::infoLines, () -> text());
+    }
+
+    /** Info window (#86): zone, looting, speed, cost per health, tank. */
+    private List<Component> infoLines() {
+        int w = GrinderLogic.zoneWidth(tile.maxSize());
+        return List.of(
+                line("info.zone", Component.literal(w + "x" + w + "x" + w)),
+                line("info.looting", Component.literal(GrinderLogic.roman(tile.looting()))),
+                line("info.speed", TOOLKIT.translate("info.speed.value", NumberFormat.seconds(tile.tuning().interval()[tile.tier()]), tile.tuning().perStrike()[tile.tier()])),
+                line("info.cost", Component.literal(NumberFormat.full(tile.opPerHealth()) + " OP")),
+                line("info.tank", Component.literal(NumberFormat.full(tile.tankSize()))));
+    }
+
+    /** "Label: value", gold and grey. */
+    private static Component line(String label, Component value) {
+        return TOOLKIT.translate(label).withStyle(ChatFormatting.GOLD).append(": ").append(value.copy().withStyle(ChatFormatting.GRAY));
     }
 
     // ------------------------------------------------------------------ zone page (#126)
@@ -312,12 +324,12 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
                 .setTooltip(() -> List.of(TOOLKIT.translate("zone", zoneText()), TOOLKIT.translate("zone.front").withStyle(ChatFormatting.GOLD),
                         TOOLKIT.translate("zone.info").withStyle(ChatFormatting.GRAY)))
                 .constrain(LEFT, relative(page.get(LEFT), 5)).constrain(TOP, relative(page.get(TOP), 5))
-                .constrain(WIDTH, literal(275)).constrain(HEIGHT, literal(9));
+                .constrain(WIDTH, literal(W - 41)).constrain(HEIGHT, literal(9));
         new com.brandon3055.brandonscore.client.gui.modular.elements.GuiText(page, () -> TOOLKIT.translate("zone.front"))
                 .setTextColour(() -> dim()).setShadow(false).setAlignment(com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align.LEFT)
                 .setTooltip(() -> List.of(TOOLKIT.translate("zone.front"), TOOLKIT.translate("zone.info").withStyle(ChatFormatting.GRAY)))
                 .constrain(LEFT, relative(page.get(LEFT), 5)).constrain(TOP, relative(page.get(TOP), 15))
-                .constrain(WIDTH, literal(275)).constrain(HEIGHT, literal(9));
+                .constrain(WIDTH, literal(W - 41)).constrain(HEIGHT, literal(9));
         BoxArea area = BoxArea.build(TOOLKIT, page, 5, 30, new ZoneHost(), () -> TOOLKIT.translate("zone.note"));
         GuiButton reset = TOOLKIT.createFlat3DButton(page, () -> TOOLKIT.translate("zone.reset"))
                 .setTooltip(() -> List.of(TOOLKIT.translate("zone.reset"), TOOLKIT.translate("zone.reset.info", BoxPicker.size(GrinderLogic.radiusFromSize(tile.maxSize())))

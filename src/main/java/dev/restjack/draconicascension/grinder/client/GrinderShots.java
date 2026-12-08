@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.grinder.client;
 
+import dev.restjack.draconicascension.ui.SidePanel;
 import codechicken.lib.data.MCDataOutput;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.lib.entityfilter.EntityFilter;
@@ -45,7 +46,9 @@ public final class GrinderShots {
                 new Shot("mob_grinder_wyvern", () -> screen(GrinderLogic.WYVERN, false), s -> {}),
                 new Shot("mob_grinder_draconic", () -> screen(GrinderLogic.DRACONIC, false), s -> {}),
                 new Shot("mob_grinder_chaotic", () -> screen(GrinderLogic.CHAOTIC, false), s -> {}),
-                new Shot("mob_grinder_filter", () -> screen(GrinderLogic.DRACONIC, true), s -> {}));
+                new Shot("mob_grinder_filter", () -> screen(GrinderLogic.DRACONIC, true), s -> {}),
+                new Shot("mob_grinder_settings", SidePanel.exportOpen("settings", () -> screen(GrinderLogic.DRACONIC, false)), s -> {}),
+                new Shot("mob_grinder_info", SidePanel.exportOpen("info", () -> screen(GrinderLogic.DRACONIC, false)), s -> {}));
     }
 
     private static Screen screen(int t, boolean largeFilter) {

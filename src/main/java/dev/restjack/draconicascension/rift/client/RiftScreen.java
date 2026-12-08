@@ -1296,7 +1296,7 @@ final class RiftScreen extends ModularGuiScreen {
             GuiElement<?> page = page(root, INFO);
             // the title is the header already: this column says what it does, then the guide right under it
             label(page, 24, 36, 120, () -> tr("info.what"), () -> Palette.BG.text(), 0);
-            para(page, 24, 48, 120, 9, () -> tr("info.1").append(" ").append(tr("info.3")), () -> DIM)
+            para(page, 24, 48, 120, 9, () -> kind() == RiftLogic.KIND_METER ? tr("info.meter") : tr("info.1").append(" ").append(tr("info.3")), () -> DIM)
                     .setTooltip(this::infoTip);
             action(page, 24, 144, "help", this::openGuide, () -> List.of(tr("help"), tr(ChatFormatting.GRAY, "help.info")));
             small(page, 44, 148, 100, () -> tr("help"), () -> Palette.BG.text());
@@ -1595,7 +1595,9 @@ final class RiftScreen extends ModularGuiScreen {
         }
 
         private List<Component> infoTip() {
-            List<Component> out = new ArrayList<>(List.of(title(), tr(ChatFormatting.GRAY, "info.1"), tr(ChatFormatting.GRAY, "info.2"), tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4")));
+            List<Component> out = kind() == RiftLogic.KIND_METER // #86: a Meter moves no power, so not the crystal's lines
+                    ? new ArrayList<>(List.of(title(), tr(ChatFormatting.GRAY, "info.meter"), tr(ChatFormatting.GRAY, "info.4")))
+                    : new ArrayList<>(List.of(title(), tr(ChatFormatting.GRAY, "info.1"), tr(ChatFormatting.GRAY, "info.2"), tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4")));
             if (kind() == RiftLogic.KIND_CRYSTAL) out.add(tr(ChatFormatting.GRAY, "info.prio")); // #89
             return out;
         }

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fusion;
 
+import dev.restjack.draconicascension.ui.SidePanel;
 import codechicken.lib.data.MCDataOutput;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
@@ -54,7 +55,8 @@ public final class FusionShots {
     public static List<Shot> shots() {
         return List.of(
                 new Shot("fusion_conductor_main", () -> screen(true), s -> {}),
-                new Shot("fusion_conductor_no_core", () -> screen(false), s -> {}));
+                new Shot("fusion_conductor_no_core", () -> screen(false), s -> {}),
+                new Shot("fusion_conductor_info", SidePanel.exportOpen("info", () -> screen(true)), s -> {}));
     }
 
     private static Screen screen(boolean crafting) {

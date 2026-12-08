@@ -32,7 +32,7 @@ import static dev.restjack.draconicascension.gadget.client.PedestalBase.js;
  * favourite, icon, Remove (click twice), Open, Locate and Refresh (a new picture on the next visit).
  */
 final class PedestalPointsPage {
-    private static final int ROW_H = 13, ROWS = 10, DX = 125, DW = 181;
+    private static final int ROW_H = 13, ROWS = 10, DX = 125, DW = 163;
     private final PedestalView v;
     private String selId = "";
     private JsonObject sel;
@@ -69,16 +69,16 @@ final class PedestalPointsPage {
         }
         nameField = v.field(page, DX, 52, DW, PedestalTile.NAME_MAX, () -> nameEdit, t -> nameEdit = t, "rename_hint", v.tip("rename"));
         nameField.setEnterPressed(this::rename);
-        GadgetView.place(v.textButton(page, this::spotText, () -> spot(GadgetView.shift() ? 0 : 1), () -> spot(-1), this::spotTip), page, DX, 68, 62, 14);
+        GadgetView.place(v.textButton(page, this::spotText, () -> spot(GadgetView.shift() ? 0 : 1), () -> spot(-1), this::spotTip), page, DX, 68, 56, 14);
         GadgetView.place(v.toggle(page, () -> "fav", this::fav, () -> sel != null && jb(sel, "fav"),
-                () -> List.of(v.tr("fav"), GadgetView.onOff(sel != null && jb(sel, "fav")), v.tr("fav.info").withStyle(ChatFormatting.GRAY))), page, DX + 65, 67, 16, 16);
-        GadgetView.place(v.textButton(page, () -> v.tr("icon"), () -> icon(false), () -> icon(true), this::iconTip), page, DX + 84, 68, 46, 14);
+                () -> List.of(v.tr("fav"), GadgetView.onOff(sel != null && jb(sel, "fav")), v.tr("fav.info").withStyle(ChatFormatting.GRAY))), page, DX + 58, 67, 16, 16);
+        GadgetView.place(v.textButton(page, () -> v.tr("icon"), () -> icon(false), () -> icon(true), this::iconTip), page, DX + 76, 68, 40, 14);
         GadgetView.place(v.textButton(page, () -> v.tr(armed() ? "remove.sure" : "remove").withStyle(armed() ? ChatFormatting.RED : ChatFormatting.RESET),
-                this::remove, null, v.tip("remove")), page, DX + 133, 68, 48, 14);
-        GadgetView.place(v.textButton(page, () -> v.tr("open"), this::open, null, v.tip("open.point")), page, DX, 86, 62, 14);
-        GadgetView.place(v.textButton(page, () -> v.tr("locate"), () -> v.locate(sel), null, () -> v.locateTip(sel)), page, DX + 65, 86, 62, 14);
+                this::remove, null, v.tip("remove")), page, DX + 119, 68, 44, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("open"), this::open, null, v.tip("open.point")), page, DX, 86, 52, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("locate"), () -> v.locate(sel), null, () -> v.locateTip(sel)), page, DX + 55, 86, 52, 14);
         GadgetView.place(v.textButton(page, this::refreshText, () -> PictureBox.refresh(v, v.str("pid"), sel), null, this::refreshTip),
-                page, DX + 130, 86, 51, 14);
+                page, DX + 110, 86, 53, 14);
         for (int k = 0; k < 3; k++) {
             int line = k;
             GadgetView.place(v.label(page, () -> state(line), Align.LEFT).setTooltip(this::detailTip), page, DX, 106 + k * 11, DW, 9);

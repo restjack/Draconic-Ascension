@@ -3,6 +3,10 @@ package dev.restjack.draconicascension.monitor;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.LocateButton;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -71,13 +75,15 @@ import static com.brandon3055.brandonscore.BCConfig.darkMode;
  * an Info page ("Watch and control an Energy Core", quick start, owner, computers); Locate is the shared eye on the
  * Control page; levels and limits use the shared number steps ({@link NumberInput}); alerts use the shared model
  * ({@link Alerts}) with a TEST per way; the redstone output uses {@link RedstoneOutput}. The "Name and background" box
- * on the Display page moves to the Settings side button when #86 builds it.
+ * on the Display page moves to the Settings side button later (#86).
  * <p>
- * 316 x 236, so it fits the smallest scaled screen (320 x 240). Every control has a tooltip.
+ * Side column (#86): Redstone (the Redstone page, out of the tab row), Locate the core, Settings (theme), Info (the Info
+ * page). 298 x 236, so with the side tab it fits the smallest scaled screen (320 x 240). Every control has a tooltip.
  * Everything is painted here (no BC textures): {@link #paint} adds a drawn element, {@link #click} a clickable one.
  */
 public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
-    private static final int W = 316, H = 236, PYLON_ROWS = 6;
+    private static final int W = 298, H = 236, PYLON_ROWS = 6;
+    private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.core_monitor");
     private static final String K = "screen.draconicascension.core_monitor.";
     /** Tab ids (lang: {@code tab.<id>}, {@code tab.<id>.info}, {@code hint.<id>}). */
     private static final String[] TABS = {"display", "control", "pylons", "alerts", "redstone", "stats"};
@@ -135,12 +141,23 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
         // #159: the header is the title only (#100 rule); the panel size moved to the Info page.
         paint(8, 6, 220, 10, -1, (r, x, y, w, h, hov) -> r.drawString(tr("title").withStyle(s -> s.withBold(true)), x, y, head(), false));
-        click(W - 64, 4, 16, 14, -1, (r, x, y, w, h, hov) -> button(r, x, y, w, h, "i", info ? LocateButton.LIT_BG : btn(), hov, false), () -> {
+        // #86: Redstone, Locate, Settings and Info in the side column (the "i" and Done buttons went; Esc closes)
+        SidePanel settings = SidePanel.create("settings");
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        side.toggle(() -> FieldCrystalClient.TEX.get("gadget/redstone"), () -> shown(T_REDSTONE),
+                () -> tip(tr("tab.redstone"), tr("tab.redstone.info")), () -> {
+                    boolean back = shown(T_REDSTONE);
+                    tab = back ? T_DISPLAY : T_REDSTONE;
+                    info = false;
+                    good("msg.tab", tabName(tab));
+                });
+        side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), this::coreLit, () -> LocateButton.tooltip(coreLit(), tr("locate.info")), this::locateCore);
+        side.settings(settings::isOpen, settings::toggle);
+        side.info(() -> info, () -> {
             info = !info;
+            if (settings.isOpen()) settings.toggle();
             say(GOOD, Component.translatable(info ? "screen.draconicascension.info.open" : "screen.draconicascension.info.closed"));
-        }).setTooltip(() -> tip(tr("info"), tr("info.tip")));
-        click(W - 46, 4, 38, 14, -1, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr("done").getString(), btn(), hov, false), () -> gui.getScreen().onClose())
-                .setTooltip(() -> tip(tr("done"), tr("done.info")));
+        });
         paint(8, H - 30, W - 16, 24, -1, this::statusBox)
                 .setTooltip(() -> tip(tr("status"), tr("status.link1"), tr("status.link2"), tr("status.info")));
         buildTabs();
@@ -169,6 +186,20 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         });
         if (tab == T_PYLONS) requestPylons();
         if (tab == T_STATS) requestStats();
+        // last: the Settings window lies over everything
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + SidePanel.ROW + 4, c -> say(GOOD, c));
+        SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.themeRow(TOOLKIT, sb, 0, 12, c -> say(GOOD, c));
+    }
+
+    /** Locate the core: the shared eye (#91), 30 s, click again to stop, waypoint in chat. */
+    private void locateCore() {
+        if (!tile.isLinked()) {
+            bad("msg.no_link");
+            return;
+        }
+        Component core = tile.name.get().isEmpty() ? Component.translatable("block.draconicevolution.energy_core") : Component.literal(tile.name.get());
+        say(GOOD, LocateButton.click(tile.linkDim.get(), tile.getBlockPos(), tile.linkPos.get(), core));
     }
 
     // ### Status line (every click reports here)
@@ -249,6 +280,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private void buildTabs() {
         int x = 8;
         for (int i = 0; i < TABS.length; i++) {
+            if (i == T_REDSTONE) continue; // #86: the side column's Redstone button opens it
             int t = i, tw = tabWidth(i), tx = x;
             click(tx, 19, tw, 14, -1, (r, bx, by, w, h, hov) -> {
                 boolean on = shown(t);
@@ -273,6 +305,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         paint(8, 32, W - 16, 1, -1, (r, lx, ly, w, h, hov) -> {
             int cx = 8;
             for (int i = 0; i < TABS.length; i++) {
+                if (i == T_REDSTONE) continue;
                 int tw = tabWidth(i);
                 if (shown(i)) {
                     r.fill(lx, ly, root.xMin() + cx, ly + 1, outline());
@@ -311,31 +344,34 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         }
 
         // Unit: a player choice (owner, from #99): Mine / OP / RF / FE / J; new monitors start on OP
-        paint(160, 36, 148, 28, T_DISPLAY, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("unit").getString()));
-        radios(166, 48, T_DISPLAY, tr("unit").getString(), "unit.info", new String[]{tr("unit.mine").getString(), "OP", "RF", "FE", "J"}, () -> clamp(tile.unit.get(), 4), i -> sendLook(null, i, -1));
+        // two rows since the side column (#86) took the width
+        paint(160, 36, 130, 39, T_DISPLAY, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("unit").getString()));
+        String[] units = {tr("unit.mine").getString(), "OP", "RF", "FE", "J"};
+        radios(166, 48, T_DISPLAY, tr("unit").getString(), "unit.info", units, 0, 3, () -> clamp(tile.unit.get(), 4), i -> sendLook(null, i, -1));
+        radios(166, 60, T_DISPLAY, tr("unit").getString(), "unit.info", units, 3, 5, () -> clamp(tile.unit.get(), 4), i -> sendLook(null, i, -1));
 
-        paint(160, 68, 148, 28, T_DISPLAY, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("graph").getString()));
-        radios(166, 80, T_DISPLAY, tr("graph").getString(), "graph.info", new String[]{tr("graph.0").getString(), tr("graph.1").getString(), tr("graph.2").getString()},
+        paint(160, 79, 130, 28, T_DISPLAY, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("graph").getString()));
+        radios(166, 91, T_DISPLAY, tr("graph").getString(), "graph.info", new String[]{tr("graph.0").getString(), tr("graph.1").getString(), tr("graph.2").getString()},
                 () -> clamp(tile.screenRange.get(), 2), i -> tile.sendPacketToServer(o -> o.writeByte(i), TileCoreMonitor.MSG_SCREEN_RANGE));
 
-        paint(160, 100, 148, 28, T_DISPLAY, (r, x, y, w, h, hov) -> {
+        paint(160, 111, 130, 28, T_DISPLAY, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("target").getString());
             str(r, fit(target.value() == 0 ? tr("target.none").getString() : "%", w - 92), x + 92, y + 13, muted());
         });
-        target = stepper(166, 112, 52, T_DISPLAY, PERCENT, () -> tile.target.get(), v -> Long.toString(v), v -> sendLook(null, -1, -1),
+        target = stepper(166, 123, 52, T_DISPLAY, PERCENT, () -> tile.target.get(), v -> Long.toString(v), v -> sendLook(null, -1, -1),
                 tr("target"), tr("target.info1"), tr("target.info2"));
 
         // Name and background: looks-only settings, grouped for the Settings side button (#86)
-        paint(160, 132, 148, 60, T_DISPLAY, (r, x, y, w, h, hov) -> {
+        paint(160, 143, 130, 60, T_DISPLAY, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("look").getString());
             str(r, tr("bg").getString(), x + 6, y + 30, muted());
         });
-        nameField = input(166, 145, 96, T_DISPLAY, 0xFFE8E6F0, tile.name.get(), 32, () -> tip(tr("name"), tr("name.info")));
-        click(266, 144, 36, 14, T_DISPLAY, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr("save").getString(), btn(), hov, false), () -> {
+        nameField = input(166, 156, 78, T_DISPLAY, 0xFFE8E6F0, tile.name.get(), 32, () -> tip(tr("name"), tr("name.info")));
+        click(248, 155, 36, 14, T_DISPLAY, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr("save").getString(), btn(), hov, false), () -> {
             sendLook(nameField.getValue().trim(), -1, -1);
             good("msg.saved_look");
         }).setTooltip(() -> tip(tr("save_look"), tr("save_look.info")));
-        radios(166, 176, T_DISPLAY, tr("bg").getString(), "bg.info", new String[]{tr("bg.0").getString(), "75%", "50%"},
+        radios(166, 187, T_DISPLAY, tr("bg").getString(), "bg.info", new String[]{tr("bg.0").getString(), "75%", "50%"},
                 () -> clamp(tile.bgAlpha.get(), 2), i -> sendLook(null, -1, i));
     }
 
@@ -354,18 +390,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     private void buildControl() {
         paint(8, 36, 120, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("power").getString(), x, y, head()));
-        // Locate the core: the shared eye (#91), 30 s, click again to stop, waypoint in chat
-        click(132, 31, 16, 16, T_CONTROL, (r, x, y, w, h, hov) -> {
-            button(r, x, y, w, h, "", coreLit() ? LocateButton.LIT_BG : btn(), hov, !tile.isLinked());
-            r.texRect(dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.TEX.get(LocateButton.ICON), x, y, 16, 16);
-        }, () -> {
-            if (!tile.isLinked()) {
-                bad("msg.no_link");
-                return;
-            }
-            Component core = tile.name.get().isEmpty() ? Component.translatable("block.draconicevolution.energy_core") : Component.literal(tile.name.get());
-            say(GOOD, LocateButton.click(tile.linkDim.get(), tile.getBlockPos(), tile.linkPos.get(), core));
-        }).setTooltip(() -> LocateButton.tooltip(coreLit(), tr("locate.info")));
+        // #86: Locate the core is in the side column
         paint(8, 48, 140, 40, T_CONTROL, (r, x, y, w, h, hov) -> {
             boolean on = tile.coreActive.get(), live = tile.loaded.get();
             r.fill(x, y, x + w, y + h, !tile.isLinked() || !live ? 0xFF6A6A78 : on ? 0xFF8800FF : 0xFFFF5555);
@@ -395,30 +420,30 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 tr("toggle.info1"), tr("toggle.info2"), tr("toggle.info3")));
 
         // next tier preview
-        paint(156, 36, 100, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("preview").getString(), x, y, head()));
-        click(260, 33, 13, 13, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, "<", btn(), hov, preview() <= 1), () -> {
+        paint(156, 36, 84, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, fit(tr("preview").getString(), w), x, y, head()));
+        click(242, 33, 13, 13, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, "<", btn(), hov, preview() <= 1), () -> {
             if (preview() <= 1) amber("msg.no_lower");
             else {
                 previewTier = Math.max(1, preview() - 1);
                 good("msg.preview", previewTier);
             }
         }).setTooltip(() -> tip(tr("prev")));
-        paint(273, 36, 22, 10, T_CONTROL, (r, x, y, w, h, hov) -> { String s = "T" + preview(); str(r, s, x + (w - font().width(s)) / 2, y, text()); });
-        click(295, 33, 13, 13, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, ">", btn(), hov, preview() >= TileEnergyCore.MAX_TIER), () -> {
+        paint(255, 36, 22, 10, T_CONTROL, (r, x, y, w, h, hov) -> { String s = "T" + preview(); str(r, s, x + (w - font().width(s)) / 2, y, text()); });
+        click(277, 33, 13, 13, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, ">", btn(), hov, preview() >= TileEnergyCore.MAX_TIER), () -> {
             if (preview() >= TileEnergyCore.MAX_TIER) amber("msg.no_higher");
             else {
                 previewTier = Math.min(TileEnergyCore.MAX_TIER, preview() + 1);
                 good("msg.preview", previewTier);
             }
         }).setTooltip(() -> tip(tr("next")));
-        paint(156, 50, 74, 36, T_CONTROL, (r, x, y, w, h, hov) -> {
+        paint(156, 50, 65, 36, T_CONTROL, (r, x, y, w, h, hov) -> {
             int cur = Math.max(1, tile.tier.get());
             card(r, x, y, w, h, 0xFF8800FF);
             str(r, tr("tier_now", cur).getString(), x + 4, y + 4, 0xFFAAAAAA);
             str(r, fit(capText(cur), w - 8), x + 4, y + 15, 0xFFFFAA00);
             str(r, fit(tr("blocks", total(blockCounts(cur))).getString(), w - 8), x + 4, y + 26, 0xFFAAAAAA);
         });
-        paint(234, 50, 74, 36, T_CONTROL, (r, x, y, w, h, hov) -> {
+        paint(225, 50, 65, 36, T_CONTROL, (r, x, y, w, h, hov) -> {
             int t = preview(), cur = Math.max(1, tile.tier.get());
             card(r, x, y, w, h, t == cur ? 0xFF8800FF : 0xFF55FF55);
             str(r, tr("tier_n", t).getString(), x + 4, y + 4, 0xFFAAAAAA);
@@ -428,7 +453,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                     ? tr("ratio.times", String.format(Locale.ROOT, "%.1f", cap / (double) now)) : tr("ratio.percent", String.format(Locale.ROOT, "%.0f", cap * 100D / now))).getString();
             str(r, fit(ratio, w - 8), x + 4, y + 26, 0xFFAAAAAA);
         });
-        paint(156, 90, 152, 48, T_CONTROL, (r, x, y, w, h, hov) -> {
+        paint(156, 90, 134, 48, T_CONTROL, (r, x, y, w, h, hov) -> {
             r.fill(x, y, x + w, y + h, fieldCol());
             r.fill(x + 1, y + 1, x + w - 1, y + h - 1, subBg());
             int t = preview();
@@ -444,10 +469,10 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             }
             str(r, stabilizers(t), x + 5, y + 15 + row * 10, text());
         }).setTooltip(this::needsTip);
-        paint(156, 142, 152, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("all_tiers").getString(), x, y, head()));
+        paint(156, 142, 134, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("all_tiers").getString(), x, y, head()));
         for (int i = 0; i < TileEnergyCore.MAX_TIER; i++) {
             int t = i + 1;
-            click(156 + (i % 2) * 77, 152 + (i / 2) * 12, 75, 11, T_CONTROL, (r, x, y, w, h, hov) -> {
+            click(156 + (i % 2) * 68, 152 + (i / 2) * 12, 66, 11, T_CONTROL, (r, x, y, w, h, hov) -> {
                 int cur = Math.max(1, tile.tier.get());
                 int bg = t == cur ? 0xFF8800FF : t == preview() ? 0xFF2F6B2F : hov ? lighten(subBg()) : subBg();
                 r.fill(x, y, x + w, y + h, bg);
@@ -598,14 +623,14 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         paint(8, 167, W - 16, 35, T_PYLONS, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("lim").getString());
             str(r, tr("lim.in").getString(), x + 6, y + 15, text());
-            str(r, tr("lim.out").getString(), x + 94, y + 15, text());
-            str(r, tr("lim.reserve").getString(), x + 192, y + 15, text());
+            str(r, tr("lim.out").getString(), x + 88, y + 15, text());
+            str(r, tr("lim.reserve").getString(), x + 178, y + 15, text());
         }).setTooltip(() -> tip(tr("lim"), tr("lim.info1"), tr("lim.info2")));
-        limIn = stepper(34, 181, 62, T_PYLONS, RATE, () -> tile.limIn.get(), this::rateText, v -> sendLimits(),
+        limIn = stepper(34, 181, 58, T_PYLONS, RATE, () -> tile.limIn.get(), this::rateText, v -> sendLimits(),
                 tr("lim.in.tip"), tr("lim.info1"), tr("lim.info2"));
-        limOut = stepper(132, 181, 62, T_PYLONS, RATE, () -> tile.limOut.get(), this::rateText, v -> sendLimits(),
+        limOut = stepper(124, 181, 58, T_PYLONS, RATE, () -> tile.limOut.get(), this::rateText, v -> sendLimits(),
                 tr("lim.out.tip"), tr("lim.info1"), tr("lim.info2"));
-        reserve = stepper(256, 181, 48, T_PYLONS, PERCENT, () -> tile.limReserve.get(), v -> Long.toString(v), v -> sendLimits(),
+        reserve = stepper(238, 181, 48, T_PYLONS, PERCENT, () -> tile.limReserve.get(), v -> Long.toString(v), v -> sendLimits(),
                 tr("lim.reserve.tip"), tr("lim.reserve.info"));
     }
 
@@ -664,7 +689,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             }
         });
 
-        paint(160, 36, 148, 70, T_ALERTS, (r, x, y, w, h, hov) -> {
+        paint(160, 36, 130, 70, T_ALERTS, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("levels").getString());
             str(r, fit(tr("warn.line").getString(), w - 12), x + 6, y + 12, text());
             str(r, fit(tr("alarm.line").getString(), w - 12), x + 6, y + 40, text());
@@ -679,7 +704,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             sendLook(null, -1, -1);
             good("msg.alarm", v);
         }, tr("alarm"), tr("alarm.info"));
-        paint(160, 110, 148, 92, T_ALERTS, (r, x, y, w, h, hov) -> r.drawWordWrap(tr("levels.info"), x + 2, y + 2, (int) w - 4, muted()));
+        paint(160, 110, 130, 92, T_ALERTS, (r, x, y, w, h, hov) -> r.drawWordWrap(tr("levels.info"), x + 2, y + 2, (int) w - 4, muted()));
     }
 
     // ### Redstone (#123: the shared redstone output, RedstoneOutput.MONITOR)
@@ -696,7 +721,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 say(GOOD, RedstoneOutputPicker.said(o));
             }).setTooltip(() -> RedstoneOutputPicker.rowTooltip(o, out.load(tile.redstoneMode.get()) == code, tr("redstone.panels")));
         }
-        paint(160, 36, 148, 84, T_REDSTONE, (r, x, y, w, h, hov) -> {
+        paint(160, 36, 130, 84, T_REDSTONE, (r, x, y, w, h, hov) -> {
             RedstoneOutput.Option now = out.option(tile.redstoneMode.get());
             fieldset(r, x, y, w, h, RedstoneOutputPicker.word(now).getString());
             r.drawWordWrap(Component.translatable(now.info()), x + 6, y + 12, (int) w - 12, text());
@@ -862,8 +887,13 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     /** One row of radio buttons; each reports "Group: choice" and has a tooltip with the group's info line. */
     private void radios(int x, int y, int onTab, String group, String infoKey, String[] labels, IntSupplier selected, IntConsumer onPick) {
+        radios(x, y, onTab, group, infoKey, labels, 0, labels.length, selected, onPick);
+    }
+
+    /** Radios {@code from} (incl.) to {@code to} (excl.) of {@code labels} on one row: a long group spans two rows. */
+    private void radios(int x, int y, int onTab, String group, String infoKey, String[] labels, int from, int to, IntSupplier selected, IntConsumer onPick) {
         int cx = x;
-        for (int i = 0; i < labels.length; i++) {
+        for (int i = from; i < to; i++) {
             int idx = i, w = font().width(labels[i]) + 12;
             click(cx, y, w, 10, onTab, (r, bx, by, bw, bh, hov) -> check(r, bx, by, bw, bh, labels[idx], selected.getAsInt() == idx, hov, true), () -> {
                 onPick.accept(idx);

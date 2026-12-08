@@ -26,7 +26,7 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
  * now with a button to Controls, where the tablet is (worn / held), and the tier's limits.
  */
 final class TabletSettingsPage {
-    private static final int TOGGLE_Y = 34, COL2 = 153, KEYS_Y = 80;
+    private static final int TOGGLE_Y = 34, COL2 = 144, KEYS_Y = 80;
     private final TabletView v;
 
     TabletSettingsPage(TabletView v) {
@@ -34,7 +34,7 @@ final class TabletSettingsPage {
     }
 
     void build(GuiElement<?> page) {
-        GadgetView.place(v.label(page, this::linkLine, Align.LEFT).setTooltip(this::linkTip), page, 0, 1, 306, 9);
+        GadgetView.place(v.label(page, this::linkLine, Align.LEFT).setTooltip(this::linkTip), page, 0, 1, 288, 9);
         GadgetView.place(v.textButton(page, () -> v.tr("sync"), this::sync, null, v.tip("sync")), page, 0, 13, 60, 14);
         GadgetView.place(v.textButton(page, () -> v.tr("unlink"), this::unlink, null, v.tip("unlink")), page, 64, 13, 40, 14);
         GadgetView.place(v.label(page, this::syncedLine, Align.LEFT).setTooltip(this::linkTip), page, 108, 16, 198, 9);
@@ -45,9 +45,9 @@ final class TabletSettingsPage {
         GadgetView.place(v.toggle(page, () -> "capture", this::pictures, this::picturesOn, v.toggleTip("pictures", this::picturesOn)),
                 page, COL2, TOGGLE_Y + 22, 16, 16);
         GadgetView.place(v.label(page, () -> v.tr("toggle.pictures"), Align.LEFT).setTooltip(v.toggleTip("pictures", this::picturesOn)),
-                page, COL2 + 20, TOGGLE_Y + 26, 128, 9);
+                page, COL2 + 20, TOGGLE_Y + 26, 124, 9);
 
-        v.box(page, 0, KEYS_Y, 306, 46).setTooltip(v.tip("keys"));
+        v.box(page, 0, KEYS_Y, 288, 46).setTooltip(v.tip("keys"));
         KeyMapping[] keys = {TabletClient.WHEEL, TabletClient.OPEN, TabletClient.BACK, TabletClient.HOME};
         String[] names = {"key.wheel", "key.open", "key.back", "key.home"};
         for (int k = 0; k < 4; k++) {
@@ -56,11 +56,11 @@ final class TabletSettingsPage {
                     .setTooltip(() -> List.of(v.tr(names[i], keys[i].getTranslatedKeyMessage()), v.tr(names[i] + ".info").withStyle(ChatFormatting.GRAY))),
                     page, 4, KEYS_Y + 3 + k * 10, 196, 9);
         }
-        GadgetView.place(v.textButton(page, () -> v.tr("controls"), this::controls, null, v.tip("controls")), page, 202, KEYS_Y + 16, 100, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("controls"), this::controls, null, v.tip("controls")), page, 184, KEYS_Y + 16, 100, 14);
 
-        GadgetView.place(v.label(page, this::wornLine, Align.LEFT).setTooltip(this::wornTip), page, 0, 132, 306, 9);
-        GadgetView.place(v.label(page, this::tierLine, Align.LEFT).setTooltip(this::tierTip), page, 0, 144, 306, 9);
-        GadgetView.place(v.label(page, this::tierLine2, Align.LEFT).setTooltip(this::tierTip), page, 0, 155, 306, 9);
+        GadgetView.place(v.label(page, this::wornLine, Align.LEFT).setTooltip(this::wornTip), page, 0, 132, 288, 9);
+        GadgetView.place(v.label(page, this::tierLine, Align.LEFT).setTooltip(this::tierTip), page, 0, 144, 288, 9);
+        GadgetView.place(v.label(page, this::tierLine2, Align.LEFT).setTooltip(this::tierTip), page, 0, 155, 288, 9);
     }
 
     private void toggle(GuiElement<?> page, int x, int y, String key, String action) {

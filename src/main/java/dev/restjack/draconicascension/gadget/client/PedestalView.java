@@ -27,7 +27,7 @@ import java.util.function.Supplier;
  * {@link PedestalPowerPage} and {@link PedestalSettingsPage}.
  */
 public final class PedestalView extends PedestalBase {
-    static final int W = 316, H = 236, PAGE_X = 5, PAGE_Y = 36, PAGE_W = 306, PAGE_H = 168;
+    static final int W = 298, H = 236, PAGE_X = 5, PAGE_Y = 36, PAGE_W = 288, PAGE_H = 168;
     static final int PORTALS = 0, POINTS = 1, ADD = 2, POWER = 3, SETTINGS = 4;
     static final String[] TAB_KEYS = {"portals", "points", "add", "power", "settings"};
     private static final String[] TAB_ICONS = {"portals", "points", "add", "power", "settings"};

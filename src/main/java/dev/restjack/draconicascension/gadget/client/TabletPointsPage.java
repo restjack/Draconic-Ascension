@@ -33,7 +33,7 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
  * right-click a row ticks or unticks it.
  */
 final class TabletPointsPage {
-    private static final int LIST_W = 170, BOX_Y = 14, HEAD = 10, ROW_H = 13, ROWS = 10, DX = 174, DW = 132;
+    private static final int LIST_W = 152, BOX_Y = 14, HEAD = 10, ROW_H = 13, ROWS = 10, DX = 156, DW = 132;
     private final TabletView v;
     String nameEdit = "";
     private GuiTextField nameField;
@@ -45,19 +45,19 @@ final class TabletPointsPage {
     }
 
     void build(GuiElement<?> page) {
-        v.field(page, 0, 0, 104, 32, () -> v.libQ, q -> {
+        v.field(page, 0, 0, 86, 32, () -> v.libQ, q -> {
             v.libQ = q;
             v.libPg = 0;
             scroll = 0;
             v.send("get");
         }, "search", v.tip("search"));
         GadgetView.place(v.textButton(page, () -> v.tr("sort." + PedestalList.SORT_KEYS[v.libSort]), () -> sort(1), () -> sort(-1), this::sortTip),
-                page, 106, 0, 64, 13);
+                page, 88, 0, 64, 13);
         v.box(page, 0, BOX_Y, LIST_W, HEAD + ROWS * ROW_H + 1);
         GadgetView.place(new Rows(page), page, 0, BOX_Y, LIST_W, HEAD + ROWS * ROW_H + 1);
         GadgetView.place(v.textButton(page, () -> Component.literal("◀"), () -> turn(-1), null, v.tip("page.prev")), page, 0, 156, 16, 12);
-        GadgetView.place(v.label(page, this::pageText, Align.CENTER).setTooltip(this::pageTip), page, 18, 158, 134, 9);
-        GadgetView.place(v.textButton(page, () -> Component.literal("▶"), () -> turn(1), null, v.tip("page.next")), page, 154, 156, 16, 12);
+        GadgetView.place(v.label(page, this::pageText, Align.CENTER).setTooltip(this::pageTip), page, 18, 158, 116, 9);
+        GadgetView.place(v.textButton(page, () -> Component.literal("▶"), () -> turn(1), null, v.tip("page.next")), page, 136, 156, 16, 12);
 
         // details
         v.box(page, DX, 0, 72, 48);
@@ -425,8 +425,8 @@ final class TabletPointsPage {
             double x = xMin(), y = yMin();
             int text = Palette.Slot.text(), dim = GadgetView.dim();
             r.drawString(v.tr("col.name").getString(), x + 32, y + 2, dim, false);
-            r.drawString(v.tr("col.far").getString(), x + 110, y + 2, dim, false);
-            r.drawString(v.tr("col.used").getString(), x + 142, y + 2, dim, false);
+            r.drawString(v.tr("col.far").getString(), x + 92, y + 2, dim, false);
+            r.drawString(v.tr("col.used").getString(), x + 124, y + 2, dim, false);
             r.rect(x + 1, y + HEAD, xSize() - 2, 1, 0x40FFFFFF);
             double top = y + 1 + HEAD;
             List<JsonObject> lib = lib();
@@ -447,9 +447,9 @@ final class TabletPointsPage {
                 if (jb(p, "home")) r.drawString("⌂", x + 19, ry + 3, 0xFF60E0FF, false);
                 if (jb(p, "act")) r.drawString("✔", x + 25, ry + 3, 0xFF60E060, false);
                 int colour = js(p, "why").isEmpty() || js(p, "why").equals("cooldown") ? text : dim;
-                PointText.drawTrim(r, js(p, "n"), x + 32, ry + 3, 76, colour);
-                PointText.drawTrim(r, js(p, "far"), x + 110, ry + 3, 30, dim);
-                PointText.drawTrim(r, PedestalList.ago(jl(p, "u")), x + 142, ry + 3, 29, dim); // "59 min" fits (#146)
+                PointText.drawTrim(r, js(p, "n"), x + 32, ry + 3, 58, colour);
+                PointText.drawTrim(r, js(p, "far"), x + 92, ry + 3, 30, dim);
+                PointText.drawTrim(r, PedestalList.ago(jl(p, "u")), x + 124, ry + 3, 29, dim); // "59 min" fits (#146)
             }
             if (lib.size() > ROWS) {
                 double track = ROWS * ROW_H, bar = Math.max(8, track * ROWS / lib.size());

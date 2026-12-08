@@ -2,7 +2,6 @@ package dev.restjack.draconicascension.fusion;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.restjack.draconicascension.ui.RedstoneControl;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -88,12 +87,9 @@ class FusionConductorScreenTest {
     void switchWordsFitTheirColumns() {
         int col1 = FusionConductorGui.SWITCH_COL1_W - 16 - 3, col2 = FusionConductorGui.SWITCH_COL2_W - 16 - 3;
         for (String w : new String[]{"auto_craft", "power_injectors"}) assertTrue(width(tr(K + "word." + w)) <= col1, w);
-        for (RedstoneControl.Mode mode : RedstoneControl.CONDUCTOR.modes())
-            assertTrue(width(tr(mode.key())) <= col1, mode.key());
         for (String w : new String[]{"push_output", "inj.single", "inj.stack"}) assertTrue(width(tr(K + "word." + w)) <= col2, w);
-        assertTrue(width(tr("ui.draconicascension.locate")) <= col2, "Locate");
         // the two columns sit right of the player inventory (5 + 162 + 5) and end at the right margin
-        assertEquals(320 - 5 - (5 + 162 + 5), FusionConductorGui.SWITCH_COL1_W + FusionConductorGui.SWITCH_COL2_W);
+        assertEquals(FusionConductorGui.GUI_WIDTH - 5 - (5 + 162 + 5), FusionConductorGui.SWITCH_COL1_W + FusionConductorGui.SWITCH_COL2_W);
     }
 
     @Test
@@ -106,6 +102,6 @@ class FusionConductorScreenTest {
         assertTrue(width(tr(K + "batch.off")) <= FusionConductorGui.BATCH_TEXT_W);
         // lock (18) + label + batch - text + (12 + 1 + text + 1 + 12) end left of the live view (75 px square at the right)
         int end = 28 + 18 + 3 + FusionConductorGui.LOCK_LABEL_W + 3 + 12 + 1 + FusionConductorGui.BATCH_TEXT_W + 1 + 12;
-        assertTrue(end <= 320 - 5 - 75 - 2, "batch row ends at " + end);
+        assertTrue(end <= FusionConductorGui.GUI_WIDTH - 5 - 75 - 2, "batch row ends at " + end);
     }
 }

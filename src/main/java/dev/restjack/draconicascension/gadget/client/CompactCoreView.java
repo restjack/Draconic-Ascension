@@ -27,16 +27,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import dev.restjack.draconicascension.ui.SideButtons;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Compact Energy Core screen, 316 x 142: energy bar, numbers, the shared sides picker (#87: the core drawn small, one
- * arrow per side), "every side" buttons, redstone mode, Channel storage (on / off + which Rift channel), status box.
+ * Compact Energy Core screen, 298 x 142: energy bar, numbers, the shared sides picker (#87: the core drawn small, one
+ * arrow per side), "every side" buttons, Channel storage (on / off + which Rift channel), status box; Redstone in the side column (#86).
  */
 final class CompactCoreView extends GadgetView {
-    private static final int W = 316, H = 142, NET_X = 176, BTN_X = NET_X + SidesIso.SMALL.size + 8;
+    private static final int W = 298, H = 142, NET_X = 176, BTN_X = NET_X + SidesIso.SMALL.size + 8;
 
     CompactCoreView(BlockPos pos) {
         super(pos, "compact_core");
@@ -96,7 +98,7 @@ final class CompactCoreView extends GadgetView {
             place(iconButton(root, all[v], () -> setAll(mode), () -> List.of(tk.translate("all." + mode),
                     tk.translate("all.info").withStyle(ChatFormatting.GRAY))), root, BTN_X + (v % 2) * 18, 16 + (v / 2) * 18, 16, 16);
         }
-        place(cycleButton(root, () -> redMode().sprite(), () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, BTN_X + 18, 34, 16, 16);
+        // #86: redstone in the side column
 
         // Channel storage: this core becomes a Rift channel's battery (it replaced the Rift Cell)
         place(toggle(root, () -> "power", this::flipStore, () -> b("store"), this::storeTip), root, 24, 92, 16, 16);
@@ -106,6 +108,11 @@ final class CompactCoreView extends GadgetView {
         place(label(root, this::storeState, Align.LEFT).setTooltip(this::storeTip), root, 176, 96, W - 181, 9);
 
         statusBox(root, 24, 112, W - 29, this::summary, this::settingsLine);
+    }
+
+    @Override
+    void sideButtons(SideButtons side) {
+        side.button(icon(() -> redMode().sprite()), this::redTip, () -> cycleRed(1), () -> cycleRed(-1));
     }
 
     // ------------------------------------------------------------------ text

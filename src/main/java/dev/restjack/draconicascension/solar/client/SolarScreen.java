@@ -7,7 +7,6 @@ import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
-import com.brandon3055.brandonscore.client.gui.InfoPanel;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -21,15 +20,15 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
-import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.brandon3055.draconicevolution.client.gui.DEToggles;
 import com.brandon3055.draconicevolution.init.DEContent;
-import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.compat.JadeLines;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.LocateButton;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.ui.SlotRole;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.SidesIso;
@@ -58,9 +57,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * left with the Upgrade slot under it ({@link SlotRole}, #112); the tab row (Power, Links, Sides pages only, #112); the
  * page; the player inventory with the status box beside it (state and output only, #101 / #112).
  * <p>
- * #112, until the side buttons (#86) and the header (#100) are built: Locate, Redstone and Beams sit in the top-right
- * corner with the theme and info buttons; the help text (bind, order) is in the info panel. Beams and the theme move to
- * Settings and the help to Info with #86. The comparator level is in the energy bar tooltip and in Jade only.
+ * Side column (#86): Sides (opens the Sides page), Redstone, Locate, Settings (theme, Beams), Info (numbers and the help
+ * text: bind, order). The comparator level is in the energy bar tooltip and in Jade only.
  * <ul>
  * <li>Power: sky dial (sun arc, crystal tilt, dawn-noon-dusk bar, "Sunset in 6:02" of the 10:00 day) and the factor table
  * (noon output, sunlight, weather, sky, night output, dimension, total, still to come today).</li>
@@ -71,7 +69,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  */
 public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.solar_crystal");
-    private static final int W = 316, H = 236, CX = 24, CY = 37, CW = W - CX - 5, CH = 101;
+    private static final int W = 298, H = 236, CX = 24, CY = 37, CW = W - CX - 5, CH = 101;
     static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
             GOOD = 0xFF55E055, BAD = 0xFFE05555, PURPLE = 0xFFC48CFF, SKY_DAY = 0xFF1D3557, SKY_LOW = 0xFF2A2A4A, SKY_NIGHT = 0xFF0E1222;
     private static final String[] CORNERS = {"nw", "ne", "se", "sw"};
@@ -103,38 +101,26 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         GuiElement<?> root = gui.getRoot();
         GuiText heading = TOOLKIT.createHeading(root, gui.getGuiTitle(), true); // title only (#100): the output moved to the status box
 
-        // Info panel: numbers and the help text (#112: the bind line and the order panel moved here from the pages; Info side button, #86).
-        InfoPanel info = InfoPanel.create(root);
-        info.labeledValue(TOOLKIT.translate("info.owner").withStyle(ChatFormatting.GOLD), () -> Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get()).withStyle(ChatFormatting.GRAY));
-        info.labeledValue(TOOLKIT.translate("info.peak").withStyle(ChatFormatting.GOLD), () -> Component.literal(NumberFormat.shortNum(peak()) + " OP/t").withStyle(ChatFormatting.GRAY));
-        info.labeledValue(TOOLKIT.translate("info.links").withStyle(ChatFormatting.GOLD), () -> Component.literal(tile.getLinks().size() + " / " + tile.maxLinks()).withStyle(ChatFormatting.GRAY));
-        info.label(TOOLKIT.translate("links.help1").withStyle(ChatFormatting.GRAY));
-        info.label(TOOLKIT.translate("links.help2").withStyle(ChatFormatting.GRAY));
-        info.label(TOOLKIT.translate("sides.order").withStyle(ChatFormatting.GOLD));
-        for (String k : new String[]{"sides.order1", "sides.order2", "sides.order3"}) info.label(TOOLKIT.translate(k).withStyle(ChatFormatting.GRAY));
-
-        // Top-right corner, right to left: theme, info, Beams (looks only), Redstone, Locate. Not in the tab row (#112).
-        // Theme, info and Beams move to the side buttons with #86 (Beams into Settings); Redstone and Locate stay block controls.
-        ButtonRow corner = ButtonRow.topRightInside(root, Direction.LEFT, 3, 3).setSpacing(1);
-        corner.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, flash::show));
-        corner.addButton(e -> ScreenKit.infoButton(TOOLKIT, e, info, flash::show));
-        corner.addButton(e -> {
-            GuiButton b = DEToggles.toggle(e, new ItemStack(Items.GLOWSTONE_DUST), () -> {
-                tile.sendPacketToServer(out -> {}, SolarCrystalTile.PKT_BEAMS);
-                flash.show(DEToggles.onOff(key("beams"), !tile.beams.get()));
-            }, tile.beams::get, key("beams"));
-            Constraints.size(b, 12, 12);
-            return b;
-        });
-        corner.addButton(this::redstoneButton);
-        corner.addButton(this::locateButton);
+        // #86 / #100: title only in the header; Sides, Redstone, Locate, Settings and Info in the side column
+        SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+        SidePanel.pair(settings, info);
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), () -> page == 2,
+                () -> List.of(TOOLKIT.translate("page.sides"), TOOLKIT.translate("page.sides.info").withStyle(ChatFormatting.GRAY)),
+                () -> page = page == 2 ? 0 : 2);
+        side.button(() -> FieldCrystalClient.TEX.get(rsMode().sprite()), () -> RedstoneButton.tooltip(rsMode()), () -> cycleRs(1), () -> cycleRs(-1));
+        BlockPos self = tile.getBlockPos();
+        side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(self),
+                () -> LocateButton.tooltip(LocateButton.isOn(self), TOOLKIT.translate("locate.links", tile.getLinks().size()).withStyle(ChatFormatting.LIGHT_PURPLE)),
+                this::locate);
+        side.settings(settings::isOpen, settings::toggle);
+        side.info(info::isOpen, info::toggle);
 
         // Tab row: pages only (#112).
         GuiButton[] tabs = {
                 pageButton(root, new ItemStack(Items.SUNFLOWER), 0, "power"),
                 pageButton(root, new ItemStack(DEContent.CRYSTAL_BINDER.get()), 1, "links"),
-                pageButton(root, new ItemStack(Items.HOPPER), 2, "sides"),
-        };
+        }; // Sides: the side column (#86)
         for (int i = 0; i < tabs.length; i++)
             tabs[i].constrain(LEFT, relative(root.get(LEFT), CX + i * 18)).constrain(TOP, relative(heading.get(BOTTOM), 3));
 
@@ -180,6 +166,33 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                 .constrain(WIDTH, literal(14));
         energyBar.container().setTooltip(this::barTip);
         energyBar.bar().setTooltip(this::barTip);
+
+        // last: the Settings and Info windows lie over everything
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + 2 * SidePanel.ROW + 4, flash::show);
+        SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.themeRow(TOOLKIT, sb, 0, 12, flash::show);
+        SidePanel.toggleRow(TOOLKIT, sb, 0, 30, () -> FieldCrystalClient.TEX.get("rift/meter_flow"), tile.beams::get, () -> {
+            tile.sendPacketToServer(out -> {}, SolarCrystalTile.PKT_BEAMS);
+            flash.show(DEToggles.onOff(key("beams"), !tile.beams.get()));
+        }, TOOLKIT.translate("beams"), () -> List.of(TOOLKIT.translate("beams"), TOOLKIT.translate("beams.info").withStyle(ChatFormatting.GRAY)));
+        GuiElement<?> ib = info.attach(TOOLKIT, root, 240, SidePanel.TITLE + 140, flash::show);
+        SidePanel.text(ib, 0, 0, 232, 136, this::infoLines, () -> Palette.BG.text());
+    }
+
+    /** Info window (#86): owner, noon output, links, then the help (bind, the order power goes out in). */
+    private List<Component> infoLines() {
+        List<Component> out = new java.util.ArrayList<>();
+        out.add(TOOLKIT.translate("info.owner").withStyle(ChatFormatting.GOLD).append(": ")
+                .append(Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get()).withStyle(ChatFormatting.GRAY)));
+        out.add(TOOLKIT.translate("info.peak").withStyle(ChatFormatting.GOLD).append(": ")
+                .append(Component.literal(NumberFormat.shortNum(peak()) + " OP/t").withStyle(ChatFormatting.GRAY)));
+        out.add(TOOLKIT.translate("info.links").withStyle(ChatFormatting.GOLD).append(": ")
+                .append(Component.literal(tile.getLinks().size() + " / " + tile.maxLinks()).withStyle(ChatFormatting.GRAY)));
+        out.add(TOOLKIT.translate("links.help1").withStyle(ChatFormatting.GRAY));
+        out.add(TOOLKIT.translate("links.help2").withStyle(ChatFormatting.GRAY));
+        out.add(TOOLKIT.translate("sides.order").withStyle(ChatFormatting.GOLD));
+        for (String k : new String[]{"sides.order1", "sides.order2", "sides.order3"}) out.add(TOOLKIT.translate(k).withStyle(ChatFormatting.GRAY));
+        return out;
     }
 
     /** "Upgrade: bigger buffer", the multiplier now, the capacitor table, what Upgrade means (#112, STYLE-GUIDE "Slots"). */
@@ -277,13 +290,6 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         return DEToggles.toggle(root, icon, () -> page = p, () -> page == p, key("page." + name));
     }
 
-    /** Redstone control (#98): the shared button, modes and words; 12 px in the corner row (#112). */
-    private GuiButton redstoneButton(GuiElement<?> parent) {
-        GuiButton b = RedstoneButton.create(TOOLKIT, parent, this::rsMode, () -> cycleRs(1), () -> cycleRs(-1), () -> RedstoneButton.tooltip(rsMode()));
-        Constraints.size(b, 12, 12);
-        return b;
-    }
-
     private RedstoneControl.Mode rsMode() {
         return RedstoneControl.STANDARD.mode(tile.redstone.get());
     }
@@ -292,15 +298,6 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         int next = RedstoneControl.STANDARD.step(tile.redstone.get(), step);
         tile.sendPacketToServer(out -> out.writeByte(next), SolarCrystalTile.PKT_REDSTONE);
         flash.show(RedstoneButton.said(RedstoneControl.STANDARD.mode(next)));
-    }
-
-    /** The shared Locate button (#91), 12 px in the corner row (#112). */
-    private GuiButton locateButton(GuiElement<?> parent) {
-        BlockPos self = tile.getBlockPos();
-        GuiButton b = LocateButton.create(TOOLKIT, parent, () -> LocateButton.isOn(self), this::locate,
-                () -> LocateButton.tooltip(LocateButton.isOn(self), TOOLKIT.translate("locate.links", tile.getLinks().size()).withStyle(ChatFormatting.LIGHT_PURPLE)));
-        Constraints.size(b, 12, 12);
-        return b;
     }
 
     /** Shared Locate (#91): the crystal (30 s, waypoint in chat) and, with the same look, every bound relay. */
@@ -363,7 +360,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
 
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            double x = xMin(), y = yMin(), dw = 138, h = ySize();
+            double x = xMin(), y = yMin(), dw = 122, h = ySize(); // dial narrower since the side column (#86): the table keeps its room
             dial(r, x, y, dw, h);
             table(r, x + dw + 4, y, xSize() - dw - 4, h);
         }

@@ -30,7 +30,7 @@ import static dev.restjack.draconicascension.gadget.client.PedestalBase.js;
  * no point at all (#84) the list shows an Advanced Dislocator and "Right-click me with a Dislocator to add its points".
  */
 final class PedestalPortalsPage {
-    private static final int LIST_X = 89, LIST_Y = 16, LIST_W = 217, ROW_Y = 12, ROW_H = 13, ROWS = 9;
+    private static final int LIST_X = 89, LIST_Y = 16, LIST_W = 199, ROW_Y = 12, ROW_H = 13, ROWS = 9;
     private static final double RING_SCALE = 0.42;
     private final PedestalView v;
     private RadialWheel ring;

@@ -26,7 +26,6 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
-import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -34,6 +33,8 @@ import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.LocateButton;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
 import org.lwjgl.glfw.GLFW;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ward.WardCrystalTile;
@@ -356,10 +357,13 @@ final class WardScreen extends ModularGuiScreen {
             GuiElement<?> root = gui.getRoot();
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
-            ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-            buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::say));
-            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
-                    .onPress(() -> say("good", "msg.info")));
+            // #86 / #100: title only in the header; Redstone, Settings and Info in the side column
+            SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+            SidePanel.pair(settings, info);
+            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+            side.button(() -> FieldCrystalClient.TEX.get(redMode().sprite()), this::redTip, () -> cycleRed(1), () -> cycleRed(-1));
+            side.settings(settings::isOpen, settings::toggle);
+            side.info(info::isOpen, info::toggle);
 
             var bar = TOOLKIT.createEnergyBar(root, null);
             bar.bar().setEnergy(() -> s.get("e").getAsLong()).setCapacity(() -> Math.max(1L, s.get("m").getAsLong()));
@@ -384,15 +388,12 @@ final class WardScreen extends ModularGuiScreen {
                         () -> List.of(tr("preset", str("preset." + PRESETS[p])), tr(ChatFormatting.GRAY, "preset." + PRESETS[p] + ".info"),
                                 tr(ChatFormatting.GRAY, "preset.click")));
             }
-            place(RedstoneButton.create(TOOLKIT, root, this::redMode, () -> cycleRed(1), () -> cycleRed(-1), this::redTip), root, 206, 16, 16, 16);
-            cycle(root, 224, 16, () -> "share_" + s.get("share").getAsInt(), () -> cycleShare(1), () -> cycleShare(-1), this::shareTip);
-            toggle(root, 242, 16, () -> "lock", () -> s.get("lock").getAsBoolean(), this::toggleLock,
-                    () -> List.of(tr("lock"), onOff(s.get("lock").getAsBoolean()), tr(ChatFormatting.GRAY, "lock.info1"), tr(ChatFormatting.GRAY, "lock.info2")));
+            // #86: redstone moved to the side column, sharing and the owner lock to Settings (Permissions)
             // draw: number over its unit (one line of "−195.4k OP/t" is wider than the gap)
             Supplier<List<Component>> drawTip = () -> List.of(tr("draw"), tr(ChatFormatting.GRAY, "draw.info", NumberFormat.shortNum(cost())), tr(ChatFormatting.GRAY, "draw.more"));
             IntSupplier drawColour = () -> running() ? Palette.BG.text() : th("dim");
-            label(root, 260, 16, 34, () -> Component.literal("−" + NumberFormat.shortNum(cost())), drawColour, 2).setTooltip(drawTip);
-            label(root, 260, 25, 34, () -> Component.literal("OP/t"), drawColour, 2).setTooltip(drawTip);
+            label(root, 260, 16, 47, () -> Component.literal("−" + NumberFormat.shortNum(cost())), drawColour, 2).setTooltip(drawTip);
+            label(root, 260, 25, 47, () -> Component.literal("OP/t"), drawColour, 2).setTooltip(drawTip);
 
             buildMap(root);
             buildSpawns(root);
@@ -410,6 +411,31 @@ final class WardScreen extends ModularGuiScreen {
                 Component line = statusLine();
                 return Minecraft.getInstance().font.width(line) <= 277 ? List.of(line, settingsLine()) : List.of(line);
             }, () -> Palette.SubItem.text(), 10), status, 3, 3, 277, 19);
+
+            // last: the Settings and Info windows lie over everything
+            GuiElement<?> sb = settings.attach(TOOLKIT, root, 230, SidePanel.TITLE + 140 + 4, this::say);
+            // copy / paste (#86: from the Wards page): settings and the ward pattern between your crystals
+            SidePanel.heading(sb, 0, 0, 220, Component.translatable("ui.draconicascension.side.clipboard"));
+            action(sb, 0, 12, "copy", this::copy, () -> List.of(tr("copy"), tr(ChatFormatting.GRAY, "copy.info1"), tr(ChatFormatting.GRAY, "copy.info2")));
+            action(sb, 18, 12, "paste", this::paste, () -> List.of(tr("paste"), tr(ChatFormatting.GRAY, "paste.info1"),
+                    tr(ChatFormatting.YELLOW, pastePattern ? "paste.with" : "paste.without"), tr(ChatFormatting.GRAY, "paste.info2")));
+            toggle(sb, 36, 12, () -> "pattern", () -> pastePattern, () -> {
+                pastePattern = !pastePattern;
+                say(pastePattern ? "good" : "amber", "msg.pattern", str(pastePattern ? "on_lower" : "off_lower"));
+            }, () -> List.of(tr("pattern"), onOff(pastePattern), tr(ChatFormatting.GRAY, "pattern.info1"), tr(ChatFormatting.GRAY, "pattern.info2")));
+            action(sb, 54, 12, "reset_all", this::resetAll, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.info1"), tr(ChatFormatting.GRAY, "reset.info2")));
+            twoLine(sb, 0, 32, 222, this::clipLine, () -> s.has("clip") ? Palette.BG.text() : th("dim"))
+                    .setTooltip(() -> List.of(tr("clip"), tr(ChatFormatting.GRAY, "clip.info")));
+            SidePanel.heading(sb, 0, 58, 220, Component.translatable("ui.draconicascension.side.look"));
+            SidePanel.themeRow(TOOLKIT, sb, 0, 70, this::say);
+            SidePanel.heading(sb, 0, 94, 220, Component.translatable("ui.draconicascension.side.permissions"));
+            cycle(sb, 0, 106, () -> "share_" + s.get("share").getAsInt(), () -> cycleShare(1), () -> cycleShare(-1), this::shareTip);
+            label(sb, 20, 110, 200, () -> tr("share." + s.get("share").getAsInt()), () -> Palette.BG.text(), 0);
+            toggle(sb, 0, 124, () -> "lock", () -> s.get("lock").getAsBoolean(), this::toggleLock,
+                    () -> List.of(tr("lock"), onOff(s.get("lock").getAsBoolean()), tr(ChatFormatting.GRAY, "lock.info1"), tr(ChatFormatting.GRAY, "lock.info2")));
+            label(sb, 20, 128, 200, () -> tr("lock"), () -> Palette.BG.text(), 0);
+            GuiElement<?> ib = info.attach(TOOLKIT, root, 240, SidePanel.TITLE + 136, this::say);
+            SidePanel.text(ib, 0, 0, 232, 132, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text());
 
             gui.onTick(this::tick);
             send("map");
@@ -1789,32 +1815,23 @@ final class WardScreen extends ModularGuiScreen {
 
         private void buildWards(GuiElement<?> root) {
             GuiElement<?> page = page(root, () -> tab == 5);
-            action(page, 24, 36, "copy", this::copy, () -> List.of(tr("copy"), tr(ChatFormatting.GRAY, "copy.info1"), tr(ChatFormatting.GRAY, "copy.info2")));
-            action(page, 42, 36, "paste", this::paste, () -> List.of(tr("paste"), tr(ChatFormatting.GRAY, "paste.info1"),
-                    tr(ChatFormatting.YELLOW, pastePattern ? "paste.with" : "paste.without"), tr(ChatFormatting.GRAY, "paste.info2")));
-            toggle(page, 60, 36, () -> "pattern", () -> pastePattern, () -> {
-                pastePattern = !pastePattern;
-                say(pastePattern ? "good" : "amber", "msg.pattern", str(pastePattern ? "on_lower" : "off_lower"));
-            }, () -> List.of(tr("pattern"), onOff(pastePattern), tr(ChatFormatting.GRAY, "pattern.info1"), tr(ChatFormatting.GRAY, "pattern.info2")));
-            action(page, 78, 36, "reset_all", this::resetAll, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.info1"), tr(ChatFormatting.GRAY, "reset.info2")));
-            twoLine(page, 100, 36, 193, this::clipLine, () -> s.has("clip") ? Palette.BG.text() : th("dim"))
-                    .setTooltip(() -> List.of(tr("clip"), tr(ChatFormatting.GRAY, "clip.info")));
+            // #86: copy / paste / pattern / reset moved to the Settings window; the list starts at the top
 
             // columns match WardRow (row x = frame x + 1 = 25)
             String[] cols = {"wcol.pos", "wcol.tier", "wcol.chunks", "wcol.draw", "wcol.state"};
             double[] cx = {40, 99, 141, 189, 230}, cw = {56, 44, 44, 35, 49};
             for (int i = 0; i < cols.length; i++) {
                 int c = i;
-                label(page, cx[i], 57, cw[i], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
+                label(page, cx[i], 36, cw[i], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
             }
             GuiRectangle frame = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
-            place(frame, page, 24, 67, 259, 112);
+            place(frame, page, 24, 46, 259, 133);
             frame.setTooltip(() -> List.of(tr("wlist"), tr(ChatFormatting.GRAY, "wlist.info1"), tr(ChatFormatting.GRAY, "wlist.info2")));
             wardRows = new GuiList<Integer>(frame).setDisplayBuilder((parent, i) -> new WardRow(parent, i)).setItemSpacing(0);
             Constraints.bind(wardRows, frame, 1);
             label(frame, 4, 6, 250, () -> tr(wl == null ? "loading" : "wlist.none"), () -> DIM, 0).setEnabled(() -> wardRows.getList().isEmpty());
             var scroll = TOOLKIT.vanillaScrollBar(page, Axis.Y);
-            place(scroll.container(), page, 284, 67, 9, 112);
+            place(scroll.container(), page, 284, 46, 9, 133);
             scroll.slider().setSliderState(wardRows.scrollState()).setScrollableElement(wardRows);
 
             label(page, 24, 182, 200, this::totalsLine, () -> Palette.BG.text(), 0)

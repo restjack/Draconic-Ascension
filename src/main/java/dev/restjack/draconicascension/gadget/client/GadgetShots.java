@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.SidePanel;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
@@ -26,7 +27,9 @@ public final class GadgetShots {
     public static List<ScreenExport.Shot> shots() {
         return List.of(
                 new ScreenExport.Shot("compact_core_main", GadgetShots::core, s -> ((GadgetScreen) s).receive(coreState())),
-                new ScreenExport.Shot("rift_magnet_main", GadgetShots::magnet, s -> ((GadgetScreen) s).receive(magnetState())));
+                new ScreenExport.Shot("rift_magnet_main", GadgetShots::magnet, s -> ((GadgetScreen) s).receive(magnetState())),
+                new ScreenExport.Shot("rift_magnet_settings", SidePanel.exportOpen("settings", GadgetShots::magnet), s -> ((GadgetScreen) s).receive(magnetState())),
+                new ScreenExport.Shot("compact_core_info", SidePanel.exportOpen("info", GadgetShots::core), s -> ((GadgetScreen) s).receive(coreState())));
     }
 
     /** The title normally comes from the block in the world; there is none here, so set it before init builds the heading. */

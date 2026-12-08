@@ -5,6 +5,8 @@ import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.BoxArea;
@@ -34,10 +36,8 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
-import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -122,7 +122,8 @@ final class FieldCrystalScreen extends ModularGuiScreen {
         /** The lang prefix of {@link #TOOLKIT}, with the dot. */
         private static final String P = "screen.draconicascension.field_crystal.";
         private static final String K = "screen.draconicascension.field_crystal.";
-        private static final int W = 312, H = 236, ROW = 11;
+        /** #86: 298 wide (was 312) so the side tab still fits 320. */
+        private static final int W = 298, H = 236, ROW = 11;
         /**
          * Row columns (row is W - 23 = 289 wide). From the left: tick box 0..12, locate eye 13..23, name from NAME_X.
          * From the right edge (left edge of each column): storage STO_X (STO_W wide), max box MAX_X (MAX_W wide),
@@ -203,10 +204,13 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             GuiElement<?> root = gui.getRoot();
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
-            ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-            buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::say));
-            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
-                    .onPress(() -> say("info")));
+            // #86 / #100: title only in the header; Redstone, Settings and Info in the side column
+            SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+            SidePanel.pair(settings, info);
+            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+            side.button(() -> FieldCrystalClient.TEX.get(redMode().sprite()), this::redTip, () -> cycleRedstone(1), () -> cycleRedstone(-1));
+            side.settings(settings::isOpen, settings::toggle);
+            side.info(info::isOpen, info::toggle);
 
             // Energy bar down the left of the controls (DE's animated bar + its standard OP tooltip)
             var bar = TOOLKIT.createEnergyBar(root, null);
@@ -220,7 +224,7 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             // Tier limits
             GuiRectangle tierBox = TOOLKIT.shadedBorder(root).fill(Palette.Slot::fill)
                     .setTooltip(() -> List.of(TOOLKIT.translate("tier"), TOOLKIT.translate("tier.info").withStyle(ChatFormatting.GRAY)));
-            place(tierBox, root, W - 86, 16, 68, 36);
+            place(tierBox, root, W - 73, 16, 68, 36);
             List<Supplier<Component>> lines = List.of(
                     () -> Component.literal(NumberFormat.shortNum(FieldLogic.perMachineMax(tier())) + " OP/t"),
                     () -> TOOLKIT.translate("at_once", FieldLogic.machineMax(tier())),
@@ -230,30 +234,27 @@ final class FieldCrystalScreen extends ModularGuiScreen {
                         tierBox, 3, 3 + i * 11, 62, 9);
             }
 
-            // Toggle row: area, arcs, redstone | All, Allow, Deny | sort (#110: Oxygen and Food moved to the Ward Crystal)
-            place(toggle(root, "area", () -> toggle("area"), () -> flag("area"), "area"), root, 24, 56, 16, 16);
-            place(toggle(root, "arcs", () -> toggle("arcs"), () -> flag("arcs"), "arcs"), root, 42, 56, 16, 16);
-            place(RedstoneButton.create(TOOLKIT, root, this::redMode, () -> cycleRedstone(1), () -> cycleRedstone(-1), this::redTip), root, 60, 56, 16, 16);
+            // Toggle row: All, Allow, Deny | sort (#86: area and arcs moved to Settings, redstone to the side column)
             for (int i = 0; i < 3; i++) {
                 int mode = i;
                 GuiButton b = toggle(root, "mode_" + MODE_KEYS[mode], () -> setMode(mode), () -> s.get("mode").getAsInt() == mode, null);
-                place(b.setTooltip(() -> modeTip(mode)), root, 82 + i * 18, 56, 16, 16);
+                place(b.setTooltip(() -> modeTip(mode)), root, 24 + i * 18, 56, 16, 16);
             }
-            place(cycleButton(root, () -> "sort_" + SORT_KEYS[sort], this::cycleSort, this::cycleSort, this::sortTip), root, 140, 56, 16, 16);
+            place(cycleButton(root, () -> "sort_" + SORT_KEYS[sort], this::cycleSort, this::cycleSort, this::sortTip), root, 82, 56, 16, 16);
 
             // Max per machine (the default every machine without its own max gets)
             Supplier<List<Component>> defTip = () -> List.of(TOOLKIT.translate("default_max"),
                     TOOLKIT.translate("default_max.info", NumberFormat.shortNum(FieldLogic.perMachineMax(tier()))).withStyle(ChatFormatting.GRAY));
             place(new GuiText(root, TOOLKIT.translate("default_max.tiny")).setTextColour(Palette.BG::text).setShadow(false)
-                    .setAlignment(Align.RIGHT).setTrim(true).setTooltip(defTip), root, 196, 60, 31, 9);
+                    .setAlignment(Align.RIGHT).setTrim(true).setTooltip(defTip), root, 182, 60, 31, 9);
             var def = TOOLKIT.createTextField(root);
-            place(def.container(), root, 230, 58, 46, 12);
+            place(def.container(), root, 216, 58, 46, 12);
             def.container().setTooltip(defTip);
             defField = def.field().setMaxLength(7).setFilter(v -> v.matches("\\d*")).setOnEditComplete(this::applyDefault);
             defField.setTextState(TextState.create(() -> defText, v -> defText = v));
             defField.setEnterPressed(() -> defField.setFocus(false));
             place(new GuiText(root, TOOLKIT.translate("unit")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT),
-                    root, 279, 60, 24, 9);
+                    root, 265, 60, 24, 9);
 
             // Status box (the Conductor's): flash or summary, then the settings words
             GuiRectangle status = new GuiRectangle(root)
@@ -285,6 +286,17 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             scroll.container().constrain(TOP, match(frame.get(TOP))).constrain(BOTTOM, match(frame.get(BOTTOM)))
                     .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(10));
             scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
+
+            // last: the Settings and Info windows lie over everything
+            GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + 3 * SidePanel.ROW + 4, this::say);
+            SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+            SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::say);
+            SidePanel.toggleRow(TOOLKIT, sb, 0, 12 + SidePanel.ROW, icon(() -> "arcs"), () -> flag("arcs"), () -> toggle("arcs"),
+                    TOOLKIT.translate("toggle.arcs"), () -> List.of(TOOLKIT.translate("toggle.arcs"), onOff(flag("arcs")), TOOLKIT.translate("toggle.arcs.info").withStyle(ChatFormatting.GRAY)));
+            SidePanel.toggleRow(TOOLKIT, sb, 0, 12 + 2 * SidePanel.ROW, icon(() -> "area"), () -> flag("area"), () -> toggle("area"),
+                    TOOLKIT.translate("toggle.area"), () -> List.of(TOOLKIT.translate("toggle.area"), onOff(flag("area")), TOOLKIT.translate("toggle.area.info").withStyle(ChatFormatting.GRAY)));
+            GuiElement<?> ib = info.attach(TOOLKIT, root, 240, 170, this::say);
+            SidePanel.text(ib, 0, 0, 232, 152, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text());
 
             gui.onTick(this::tick);
             send("get");

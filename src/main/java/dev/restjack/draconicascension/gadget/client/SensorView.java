@@ -51,13 +51,13 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Const
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
 
 /**
- * Sensor screen (job 09, #118), 316 x 230 (fits 320 x 240). Left: the watch (a list of every watch; ones a higher tier
+ * Sensor screen (job 09, #118), 298 x 230 (with the side column fits 320 x 240). Left: the watch (a list of every watch; ones a higher tier
  * opens are greyed with "opens at ..."), Invert, up to four number rows that follow the watch (#88: -/+ steps and a
  * box to type the value), the entity categories and a stats box. Right (Draconic+): the shared filter editor (#120) and
  * the "Seen" list. Status box across the bottom.
  */
 final class SensorView extends GadgetView {
-    private static final int W = 316, H = 230, ROW = 11, RX = 176;
+    private static final int W = 298, H = 230, ROW = 11, RX = 176;
     private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A;
     private static final String[] CAT_ICON = {"players", "hostile", "passive", "ground_items"};
     private static final FilterList.Syntax SYNTAX = FilterList.WORLD.withMax(SensorLogic.FILTER_MAX);
@@ -182,7 +182,7 @@ final class SensorView extends GadgetView {
                 .setTooltip(() -> List.of(tk.translate("filter"), tk.translate("filter.info").withStyle(ChatFormatting.GRAY),
                         tk.translate("filter.info2").withStyle(ChatFormatting.GRAY))), root, RX, 16, W - RX - 6, 9);
         var tf = tk.createTextField(root);
-        place(tf.container(), root, RX, 27, 80, 14);
+        place(tf.container(), root, RX, 27, 62, 14);
         tf.container().setEnabled(drac);
         tf.container().setTooltip(() -> FilterEditor.typeTip(SYNTAX));
         field = tf.field().setMaxLength(SensorLogic.ENTRY_MAX).setEnterPressed(this::addTyped);
@@ -191,13 +191,13 @@ final class SensorView extends GadgetView {
         GuiButton hand = cycleButton(root, () -> "hand", this::addHand, this::nextHeld, () -> held.tooltip(hand()));
         GuiButton clear = iconButton(root, "clear", this::clearFilter, FilterEditor::clearTip);
         for (GuiButton b : List.of(add, hand, clear)) b.setEnabled(drac);
-        place(add, root, RX + 82, 26, 16, 16);
-        place(hand, root, RX + 100, 26, 16, 16);
-        place(clear, root, RX + 118, 26, 16, 16);
+        place(add, root, RX + 64, 26, 16, 16);
+        place(hand, root, RX + 82, 26, 16, 16);
+        place(clear, root, RX + 100, 26, 16, 16);
 
         GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
         frame.setEnabled(drac);
-        place(frame, root, RX, 45, 123, 68);
+        place(frame, root, RX, 45, 105, 68);
         list = new GuiList<Integer>(frame).setDisplayBuilder((parent, idx) -> new EntryRow(parent, idx)).setItemSpacing(0);
         Constraints.bind(list, frame, 1);
         new GuiText(frame, () -> tk.translate(seesAll() ? "filter.empty" : "filter.hidden")).setTextColour(DIM).setShadow(false).setWrap(true)
@@ -206,7 +206,7 @@ final class SensorView extends GadgetView {
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(40));
         var scroll = tk.vanillaScrollBar(root, Axis.Y);
         scroll.container().setEnabled(drac);
-        place(scroll.container(), root, RX + 124, 45, 10, 68);
+        place(scroll.container(), root, RX + 106, 45, 10, 68);
         scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
         scroll.container().setTooltip(() -> List.of(tk.translate("filter.scroll"), tk.translate("filter.scroll.info").withStyle(ChatFormatting.GRAY)));
 

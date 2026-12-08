@@ -8,6 +8,7 @@ import dev.restjack.draconicascension.solar.SolarCrystalTile;
 import dev.restjack.draconicascension.solar.SolarCrystals;
 import dev.restjack.draconicascension.solar.SolarLogic;
 import dev.restjack.draconicascension.solar.SolarMenu;
+import dev.restjack.draconicascension.ui.SidePanel;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
@@ -30,7 +31,9 @@ public final class SolarShots {
         return List.of(
                 new Shot("solar_crystal_power", () -> screen(0), s -> {}),
                 new Shot("solar_crystal_links", () -> screen(1), s -> {}),
-                new Shot("solar_crystal_sides", () -> screen(2), s -> {}));
+                new Shot("solar_crystal_sides", () -> screen(2), s -> {}),
+                new Shot("solar_crystal_settings", SidePanel.exportOpen("settings", () -> screen(0)), s -> {}),
+                new Shot("solar_crystal_info", SidePanel.exportOpen("info", () -> screen(0)), s -> {}));
     }
 
     private static Screen screen(int page) {

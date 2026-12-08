@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.monitor.client.ScreenExport.Shot;
+import dev.restjack.draconicascension.ui.SidePanel;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -43,6 +44,8 @@ public final class FieldShots {
         };
         return List.of(
                 new Shot("field_crystal_all", make, s -> page(s, FieldLogic.MODE_ALL, 0, null)),
+                new Shot("field_crystal_settings", SidePanel.exportOpen("settings", make), s -> page(s, FieldLogic.MODE_ALL, 0, null)),
+                new Shot("field_crystal_info", SidePanel.exportOpen("info", make), s -> page(s, FieldLogic.MODE_ALL, 0, null)),
                 new Shot("field_crystal_allow", make, s -> page(s, FieldLogic.MODE_ALLOW, 0, "msg.mode_1")),
                 new Shot("field_crystal_deny", make, s -> page(s, FieldLogic.MODE_DENY, 0, "msg.mode_2")),
                 new Shot("field_crystal_sort_empty", make, s -> page(s, FieldLogic.MODE_ALL, 1, "msg.sort_1")),

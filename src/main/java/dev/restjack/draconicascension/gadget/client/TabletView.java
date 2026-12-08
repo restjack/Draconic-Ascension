@@ -30,7 +30,7 @@ import java.util.function.Supplier;
  * and {@link TabletSettingsPage}.
  */
 public final class TabletView extends TabletBase {
-    static final int W = 316, H = 236, PAGE_X = 5, PAGE_Y = 36, PAGE_W = 306, PAGE_H = 168;
+    static final int W = 298, H = 236, PAGE_X = 5, PAGE_Y = 36, PAGE_W = 288, PAGE_H = 168;
     static final int POINTS = 0, CAPTURE = 1, PORTAL = 2, SETTINGS = 3;
     static final String[] TAB_KEYS = {"points", "capture", "portal", "settings"};
     private static final String[] TAB_ICONS = {"points", "capture", "portals", "settings"};
