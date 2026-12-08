@@ -223,20 +223,9 @@ public final class RiftListScreen implements GuiProvider {
         return tr("count." + RiftListLogic.plural(n, what), NumberFormat.full(n)).getString();
     }
 
-    static void small(GuiRender r, String s, double x, double y, int colour) {
-        r.pose().pushPose();
-        r.pose().translate((float) x, (float) y, 0);
-        r.pose().scale(SMALL, SMALL, 1F);
-        r.drawString(s, 0, 0, colour, false);
-        r.pose().popPose();
-    }
-
-    static int smallWidth(Font f, String s) {
-        return RiftListLayout.small(f.width(s));
-    }
-
-    static String fitSmall(Font f, String s, int w) {
-        return VaultPanel.fit(f, s, unsmall(w));
+    /** A text at full size (#177: the list had 3/4-size second lines and hints; text is trimmed now, never scaled). */
+    static void text(GuiRender r, String s, double x, double y, int colour) {
+        r.drawString(s, x, y, colour, false);
     }
 
     static int lerp(int a, int b, float t) {
@@ -343,8 +332,8 @@ public final class RiftListScreen implements GuiProvider {
                     : Component.translatable("item.draconicascension." + VaultLogic.TIER_NAMES[(int) l(state, "tier")] + "_rift_tablet");
             // the terminal says what it lists (#119): its own dimension, plus lost channels
             String right = terminal() ? tr("this_dim").getString() : tr("paired", l(state, "paired"), l(state, "max")).getString();
-            int rw = smallWidth(font, right);
-            small(r, right, cx + CW - rw, y + TITLE_Y + 2, DIM);
+            int rw = font.width(right);
+            text(r, right, cx + CW - rw, y + TITLE_Y, DIM);
             r.drawString(VaultPanel.fit(font, title.getString(), CW - rw - 8), cx, y + TITLE_Y, TXT, false);
             hit(cx, y + TITLE_Y - 1, CW, 10, () -> terminal()
                     ? List.of(title, tr("this_dim.info").withStyle(ChatFormatting.GRAY), tr("free").withStyle(ChatFormatting.GRAY),
@@ -354,18 +343,18 @@ public final class RiftListScreen implements GuiProvider {
             // line 2: the charge or power bar, its numbers to the right; line 3, on its own: the open cost or the drain
             long op = l(state, "op"), cap = Math.max(1, l(state, "cap"));
             String nums = tr("op", NumberFormat.shortNum(op), NumberFormat.shortNum(cap)).getString();
-            int nw = smallWidth(font, nums);
+            int nw = font.width(nums);
             double bw = CW - nw - BAR_GAP, f = Math.min(1, op / (double) cap);
             r.rect(cx, y + BAR_Y, bw, BAR_H, 0xB0000000);
             r.rect(cx, y + BAR_Y, bw * f, BAR_H, OP);
             r.rect(cx, y + BAR_Y, bw * f, 1, 0x60FFFFFF);
-            small(r, nums, cx + CW - nw, y + BAR_Y - 1, TXT);
+            text(r, nums, cx + CW - nw, y + BAR_Y - 1, TXT);
             // the terminal's line 3 is its status line (#119, #101): the power draw, no power, or the 8-block limit
             StatusLine status = terminal() ? terminalStatus() : null;
             String line2 = status != null ? Component.translatable(status.key(), status.argArray()).getString()
                     : tr("open_cost", NumberFormat.shortNum(l(state, "cost")), l(state, "costx")).getString();
             // #102: the status line starts with the state's icon (this list is always on its dark skin)
-            small(r, fitSmall(font, status != null ? StatusBox.prefixed(line2, status.state()) : line2, CW), cx, y + LINE2_Y,
+            text(r, VaultPanel.fit(font, status != null ? StatusBox.prefixed(line2, status.state()) : line2, CW), cx, y + LINE2_Y,
                     status != null ? 0xFF000000 | status.state().colour(true) : DIM);
             hit(cx, y + BAR_Y - 2, CW, LINE2_Y - BAR_Y + 9, () -> {
                 if (status == null) return List.of(tr("charge", NumberFormat.full(op), NumberFormat.full(cap)),
@@ -385,8 +374,8 @@ public final class RiftListScreen implements GuiProvider {
             });
             double sx = x + so.x();
             box(r, sx, ty, SORT_W, TOOLS_H, sortOpen || hover(sx, ty, SORT_W, TOOLS_H));
-            small(r, fitSmall(font, tr("sort", tr("sort." + sort)).getString(), SORT_W - 14), sx + 4, ty + 4, TXT);
-            small(r, "▾", sx + SORT_W - 8, ty + 4, acc2());
+            text(r, VaultPanel.fit(font, tr("sort", tr("sort." + sort)).getString(), SORT_W - 14), sx + 4, ty + 3, TXT);
+            text(r, "▾", sx + SORT_W - 8, ty + 3, acc2());
             hit(sx, ty, SORT_W, TOOLS_H, () -> List.of(tr("sort.info")), b -> {
                 sortOpen = !sortOpen;
                 say(tr(sortOpen ? "msg.sort_open" : "msg.sort_closed"));
@@ -412,7 +401,7 @@ public final class RiftListScreen implements GuiProvider {
                 r.rect(fx, fy, cw, CHIP_H, on ? acc() : hv ? 0x40FFFFFF : 0x50000000);
                 int tc = on ? 0xFF111111 : off ? 0x60FFFFFF : DIM;
                 r.drawString(lab, fx + 3, fy + 2, tc, false);
-                small(r, num, fx + 4 + font.width(lab), fy + 1, tc);
+                text(r, num, fx + 6 + font.width(lab), fy + 2, tc);
                 hit(fx, fy, cw, CHIP_H, () -> List.of(off ? tr("filter.none") : fk.equals("all") ? tr("filter.all.info")
                         : tr("filter.one.info", scopeName(fk))), b -> {
                     if (off) {
@@ -434,16 +423,16 @@ public final class RiftListScreen implements GuiProvider {
             r.rect(cx, fy2, CW, 1, 0x18FFFFFF);
             JsonObject last = last();
             String rmb = tr("key.rmb").getString(), sneak = tr("key.sneak").getString();
-            double kx = kbd(r, font, rmb, cx, fy2 + 3);
+            double kx = kbd(r, font, rmb, cx, fy2 + 1);
             String re = " " + tr("foot.reopens", last == null ? tr("foot.last").getString() : label(last)).getString();
-            small(r, fitSmall(font, re, (int) (CW / 2 - (kx - cx))), kx, fy2 + 4, DIM);
+            text(r, VaultPanel.fit(font, re, (int) (CW / 2 - (kx - cx))), kx, fy2 + 2, DIM);
             String tail = " " + tr("foot.list").getString();
-            double ex = cx + CW - smallWidth(font, tail);
-            small(r, tail, ex, fy2 + 4, DIM);
+            double ex = cx + CW - font.width(tail);
+            text(r, tail, ex, fy2 + 2, DIM);
             double kw2 = kbdWidth(font, rmb), kw1 = kbdWidth(font, sneak);
-            kbd(r, font, rmb, ex - kw2, fy2 + 3);
-            small(r, "+", ex - kw2 - 5, fy2 + 4, DIM);
-            kbd(r, font, sneak, ex - kw2 - 6 - kw1, fy2 + 3);
+            kbd(r, font, rmb, ex - kw2, fy2 + 1);
+            text(r, "+", ex - kw2 - KEY_GAP + 1, fy2 + 2, DIM);
+            kbd(r, font, sneak, ex - kw2 - KEY_GAP - kw1, fy2 + 1);
             hit(cx, fy2 + 1, CW, FOOT_H, () -> {
                 List<Component> t = new ArrayList<>(List.of(tr(terminal() ? "foot.info.terminal" : "foot.info.tablet")));
                 t.addAll(ScreenKit.hints(KeyHints.of().rightClick(R + (terminal() ? "foot.use.terminal" : "foot.use.tablet"))
@@ -460,8 +449,8 @@ public final class RiftListScreen implements GuiProvider {
                     String k = sorts[i];
                     double iy = my0 + i * 11;
                     r.rect(sx, iy, SORT_W, 11, hover(sx, iy, SORT_W, 11) ? 0xFF3A3E4C : 0xFF16171C);
-                    small(r, tr("sort." + k).getString(), sx + 4, iy + 3, k.equals(sort) ? acc2() : TXT);
-                    if (k.equals(sort)) small(r, reverse ? "↑" : "↓", sx + SORT_W - 8, iy + 3, acc2());
+                    text(r, tr("sort." + k).getString(), sx + 4, iy + 2, k.equals(sort) ? acc2() : TXT);
+                    if (k.equals(sort)) text(r, reverse ? "↑" : "↓", sx + SORT_W - 8, iy + 2, acc2());
                     hit(sx, iy, SORT_W, 11, () -> List.of(tr("sort.by", tr("sort." + k))), b -> {
                         reverse = RiftListLogic.reverseAfterPick(sort, reverse, k);
                         sort = k;
@@ -534,8 +523,8 @@ public final class RiftListScreen implements GuiProvider {
             boolean lost = sect == RiftListLogic.Section.LOST;
             int col = lost ? LOST : acc2();
             String t = tr("sect." + sect.id).getString().toUpperCase(java.util.Locale.ROOT);
-            small(r, t, x + 1, y + 3, col);
-            double tw = smallWidth(dev.restjack.draconicascension.ui.UiFont.current(), t);
+            text(r, t, x + 1, y + 1, col);
+            double tw = dev.restjack.draconicascension.ui.UiFont.current().width(t);
             r.rect(x + tw + 4, y + 5, w - tw - 5, 1, (col & 0xFFFFFF) | 0x50000000);
             if (lost) hit(x, y, w, SECT, () -> List.of(tr("sect.lost"), tr("lost.info").withStyle(ChatFormatting.GRAY)), null);
         }
@@ -562,8 +551,8 @@ public final class RiftListScreen implements GuiProvider {
             double kx = rx + KEYS_X;
             if (row.has("c1")) for (int i = 0; i < 3; i++) {
                 int col = (int) l(row, "c" + (i + 1));
-                r.rect(kx + i * 4, ry + 5, 3, 9, 0xAA000000);
-                r.rect(kx + i * 4 + 0.5, ry + 5.5, 2, 8, 0xFF000000 | VaultScreen.dyeRgb(col));
+                r.rect(kx + i * 4, ry + 6, 3, 9, 0xAA000000);
+                r.rect(kx + i * 4 + 0.5, ry + 6.5, 2, 8, 0xFF000000 | VaultScreen.dyeRgb(col));
             }
             // name, then tier (in its colour) and owner
             double nx = rx + c.nameX(), nameW = c.nameW();
@@ -576,8 +565,8 @@ public final class RiftListScreen implements GuiProvider {
                 r.rect(nx - 1, ry + 10, nameW + 2, 1, acc2());
             } else r.drawString(VaultPanel.fit(font, label(row), (int) nameW), nx, ry + 2, ok ? TXT : DIM, false);
             String tn = tierName(row);
-            small(r, tn, nx, ry + 12, TC2[t]);
-            small(r, fitSmall(font, who(row), (int) (nameW - smallWidth(font, tn) - 3)), nx + smallWidth(font, tn) + 3, ry + 12, DIM);
+            text(r, tn, nx, ry + 11, TC2[t]);
+            text(r, VaultPanel.fit(font, who(row), (int) (nameW - font.width(tn) - 3)), nx + font.width(tn) + 3, ry + 11, DIM);
             // fill bar and slots
             double fx = rx + c.fillX();
             long used = l(row, "used"), slots = Math.max(1, l(row, "slots"));
@@ -585,14 +574,14 @@ public final class RiftListScreen implements GuiProvider {
             double fw = (FILL_W - 2) * Math.min(1, used / (double) slots);
             if (used > 0) fw = Math.max(1.5, fw);
             r.rect(fx + 1, ry + 5, fw, 2, used >= slots ? TC2[t] : TC[t]);
-            String sl = fitSmall(font, tr("slots", NumberFormat.full(used), NumberFormat.full(slots)).getString(), FILL_W);
-            small(r, sl, fx + FILL_W - smallWidth(font, sl), ry + 11, DIM);
+            String sl = VaultPanel.fit(font, tr("slots", NumberFormat.full(used), NumberFormat.full(slots)).getString(), FILL_W);
+            text(r, sl, fx + FILL_W - font.width(sl), ry + 11, DIM);
             // where it is, or why it won't open
             String where = !ok ? tr("why." + s(row, "why")).getString() : lost ? tr("no_vault").getString()
                     : row.has("dist") ? tr("dist", NumberFormat.full(l(row, "dist"))).getString() : RiftListLogic.dimName(s(row, "dim"));
-            where = fitSmall(font, where, WHERE_W);
+            where = VaultPanel.fit(font, where, WHERE_W);
             double wx = rx + c.whereX();
-            small(r, where, wx + WHERE_W - smallWidth(font, where), ry + 7, ok ? DIM : BAD);
+            text(r, where, wx + WHERE_W - font.width(where), ry + 6, ok ? DIM : BAD);
             // hover actions: rename, unpair
             double ax = rx + c.actsX();
             boolean acts = hv || isArmed;
@@ -734,15 +723,15 @@ public final class RiftListScreen implements GuiProvider {
         }
 
         private double kbdWidth(Font font, String k) {
-            return smallWidth(font, k) + 4;
+            return keyW(font.width(k));
         }
 
         /** A key cap; returns its right edge. */
         private double kbd(GuiRender r, Font font, String k, double x, double y) {
             double w = kbdWidth(font, k);
-            r.rect(x, y, w, 8, 0x30FFFFFF);
-            r.rect(x + 0.5, y + 0.5, w - 1, 7, 0xC0000000);
-            small(r, k, x + 2, y + 1.5, TXT);
+            r.rect(x, y, w, 10, 0x30FFFFFF);
+            r.rect(x + 0.5, y + 0.5, w - 1, 9, 0xC0000000);
+            text(r, k, x + 2, y + 1, TXT);
             return x + w;
         }
 

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.solar.client;
 
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.RedstoneControl;
@@ -72,7 +73,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.solar_crystal");
     private static final int W = 298, H = 236, CX = 24, CY = 37, CW = W - CX - 5, CH = 101;
-    static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
+    /** Accents (dark-theme values; text on the boxes goes through {@code ListColours.on}); box colours: {@code ListColours} (#177). */
+    static final int GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
             GOOD = 0xFF55E055, BAD = 0xFFE05555, PURPLE = 0xFFC48CFF, SKY_DAY = 0xFF1D3557, SKY_LOW = 0xFF2A2A4A, SKY_NIGHT = 0xFF0E1222;
     private static final String[] CORNERS = {"nw", "ne", "se", "sw"};
     /** The sides picker's width on the Sides page (drawing 92, list 96). */
@@ -362,7 +364,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         }
 
         void box(GuiRender r, double x, double y, double w, double h) {
-            r.borderRect(x, y, w, h, 1, BG, EDGE);
+            r.borderRect(x, y, w, h, 1, ListColours.bg(), ListColours.edge());
         }
     }
 
@@ -383,16 +385,17 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             long t = clock();
             boolean day = SolarLogic.isDay(t);
             double sun = SolarLogic.sun(t), ph = SolarLogic.phase(t);
-            r.borderRect(x, y, w, h, 1, day ? (sun > 0.2 ? SKY_DAY : SKY_LOW) : SKY_NIGHT, EDGE);
+            // the sky picture stays dark in both themes, so its text keeps the dark-theme colours (#177)
+            r.borderRect(x, y, w, h, 1, day ? (sun > 0.2 ? SKY_DAY : SKY_LOW) : SKY_NIGHT, ListColours.DARK_EDGE);
             Font font = r.font();
-            r.drawString(SolarLogic.clock(t) + "  " + TOOLKIT.translate("weather." + weatherWord(tile.weather.get())).getString(), x + 3, y + 3, TEXT, false);
+            r.drawString(SolarLogic.clock(t) + "  " + TOOLKIT.translate("weather." + weatherWord(tile.weather.get())).getString(), x + 3, y + 3, ListColours.DARK_TEXT, false);
             String sp = day ? TOOLKIT.translate("dial.sun", Math.round(sun * 100)).getString() : TOOLKIT.translate("dial.night").getString();
             r.drawString(sp, x + w - 3 - font.width(sp), y + 3, AQUA, false);
             String left = TOOLKIT.translate(day ? "dial.sunset" : "dial.sunrise", NumberFormat.durationTicks(SolarLogic.ticksLeft(t))).getString();
             r.drawString(left, x + 3, y + 13, day ? GOLD : PURPLE, false);
             String len = TOOLKIT.translate(day ? "dial.of_day" : "dial.of_night", NumberFormat.durationTicks(SolarLogic.DAY)).getString();
             // The day length only when it fits next to the countdown (#146: "9 min 59 s" is longer than "9:59").
-            if (font.width(left) + font.width(len) + 10 <= w) r.drawString(len, x + w - 3 - font.width(len), y + 13, DIM, false);
+            if (font.width(left) + font.width(len) + 10 <= w) r.drawString(len, x + w - 3 - font.width(len), y + 13, ListColours.DARK_DIM, false);
 
             // Arc: horizon at hy, the sun (or moon) rides a half ellipse; the part already travelled is coloured.
             double cx = x + w / 2, hy = y + h - 26, rx = w / 2 - 10, ry = hy - (y + 26);
@@ -430,9 +433,9 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             String[] labels = day ? new String[]{"dawn", "noon", "dusk"} : new String[]{"dusk", "midnight", "dawn"};
             String l0 = TOOLKIT.translate("dial." + labels[0]).getString(), l1 = TOOLKIT.translate("dial." + labels[1]).getString(),
                     l2 = TOOLKIT.translate("dial." + labels[2]).getString();
-            r.drawString(l0, x + 4, by + 9, DIM, false);
-            r.drawString(l1, cx - font.width(l1) / 2D, by + 9, DIM, false);
-            r.drawString(l2, x + w - 4 - font.width(l2), by + 9, DIM, false);
+            r.drawString(l0, x + 4, by + 9, ListColours.DARK_DIM, false);
+            r.drawString(l1, cx - font.width(l1) / 2D, by + 9, ListColours.DARK_DIM, false);
+            r.drawString(l2, x + w - 4 - font.width(l2), by + 9, ListColours.DARK_DIM, false);
         }
 
         private void table(GuiRender r, double x, double y, double w, double h) {
@@ -461,8 +464,8 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             };
             for (String[] rw : rows) {
                 boolean header = row == 0;
-                int colour = header ? DIM : (row == 5 && st != SolarLogic.NIGHT) ? DIM : TEXT;
-                if (row == 4) colour = sky || tier == 3 ? TEXT : BAD;
+                int colour = header ? ListColours.dim() : (row == 5 && st != SolarLogic.NIGHT) ? ListColours.dim() : ListColours.text();
+                if (row == 4) colour = sky || tier == 3 ? ListColours.text() : ListColours.on(BAD);
                 double ty = y + 3 + row * 9.5;
                 double labelRoom = (rw[1].isEmpty() ? rx - font.width(rw[2]) : rateRight - font.width(rw[1])) - x - 6;
                 r.drawString(fit(font, rw[0], (int) labelRoom), x + 3, ty, colour, false);
@@ -471,16 +474,16 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                 row++;
             }
             double ty = y + 3 + row * 9.5 + 2;
-            r.rect(x + 3, ty - 2, w - 6, 1, TEXT);
+            r.rect(x + 3, ty - 2, w - 6, 1, ListColours.text());
             // The Total row stays even though the status box also shows the output (#157): it is the result of the
             // factor rows above, and a breakdown without its result reads as unfinished.
             String total = NumberFormat.opt(tile.output.get());
-            r.drawString(TOOLKIT.translate("f.total").getString(), x + 3, ty, 0xFFFFFFFF, false);
-            r.drawString(total, rx - font.width(total), ty, AQUA, false);
+            r.drawString(TOOLKIT.translate("f.total").getString(), x + 3, ty, ListColours.on(0xFFFFFFFF), false);
+            r.drawString(total, rx - font.width(total), ty, ListColours.on(AQUA), false);
             String rest = "~" + NumberFormat.op(rest());
             String rl = TOOLKIT.translate(SolarLogic.isDay(t) ? "f.rest_day" : "f.rest_night").getString();
-            r.drawString(rl, x + 3, ty + 10, DIM, false);
-            r.drawString(rest, rx - font.width(rest), ty + 10, GOLD, false);
+            r.drawString(rl, x + 3, ty + 10, ListColours.dim(), false);
+            r.drawString(rest, rx - font.width(rest), ty + 10, ListColours.on(GOLD), false);
         }
 
         private String trim(double v) {
@@ -499,11 +502,11 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             double x = xMin(), y = yMin(), w = xSize();
             Font font = r.font();
             box(r, x, y, w, 64);
-            r.drawString(TOOLKIT.translate("links.corner").getString(), x + 3, y + 3, DIM, false);
-            r.drawString(TOOLKIT.translate("links.relay").getString(), x + 46, y + 3, DIM, false);
-            r.drawString(TOOLKIT.translate("links.dist").getString(), x + 170, y + 3, DIM, false);
+            r.drawString(TOOLKIT.translate("links.corner").getString(), x + 3, y + 3, ListColours.dim(), false);
+            r.drawString(TOOLKIT.translate("links.relay").getString(), x + 46, y + 3, ListColours.dim(), false);
+            r.drawString(TOOLKIT.translate("links.dist").getString(), x + 170, y + 3, ListColours.dim(), false);
             String op = "OP/t";
-            r.drawString(op, x + w - 20 - font.width(op), y + 3, DIM, false);
+            r.drawString(op, x + w - 20 - font.width(op), y + 3, ListColours.dim(), false);
             List<BlockPos> links = tile.getLinks();
             int n = links.size(), max = tile.maxLinks();
             long each = n == 0 ? 0 : tile.toLinks.get() / n;
@@ -513,17 +516,17 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                     BlockPos p = links.get(i);
                     Level l = tile.getLevel();
                     String name = l == null ? TOOLKIT.translate("links.relay").getString() : l.getBlockState(p).getBlock().getName().getString();
-                    r.drawString("◆ " + corner(i).getString(), x + 3, ty, PURPLE, false);
-                    r.drawString(fit(font, name, 119), x + 46, ty, GOOD, false);
-                    r.drawString(Math.round(Math.sqrt(p.distSqr(tile.getBlockPos()))) + " m", x + 170, ty, TEXT, false);
+                    r.drawString("◆ " + corner(i).getString(), x + 3, ty, ListColours.on(PURPLE), false);
+                    r.drawString(fit(font, name, 119), x + 46, ty, ListColours.on(GOOD), false);
+                    r.drawString(Math.round(Math.sqrt(p.distSqr(tile.getBlockPos()))) + " m", x + 170, ty, ListColours.text(), false);
                     String s = NumberFormat.shortNum(each);
-                    r.drawString(s, x + w - 20 - font.width(s), ty, AQUA, false);
+                    r.drawString(s, x + w - 20 - font.width(s), ty, ListColours.on(AQUA), false);
                 } else if (i < max) {
-                    r.drawString("◇ " + corner(i).getString(), x + 3, ty, DIM, false);
-                    r.drawString(TOOLKIT.translate("links.unbound_row").getString(), x + 46, ty, GOLD, false);
+                    r.drawString("◇ " + corner(i).getString(), x + 3, ty, ListColours.dim(), false);
+                    r.drawString(TOOLKIT.translate("links.unbound_row").getString(), x + 46, ty, ListColours.on(GOLD), false);
                 } else {
-                    r.drawString("■ " + corner(i).getString(), x + 3, ty, DIM, false);
-                    r.drawString(TOOLKIT.translate("links.sealed", TOOLKIT.translate("tier." + SolarLogic.TIER_NAMES[i]).getString()).getString(), x + 46, ty, DIM, false);
+                    r.drawString("■ " + corner(i).getString(), x + 3, ty, ListColours.dim(), false);
+                    r.drawString(TOOLKIT.translate("links.sealed", TOOLKIT.translate("tier." + SolarLogic.TIER_NAMES[i]).getString()).getString(), x + 46, ty, ListColours.dim(), false);
                 }
             }
             // #112: the bind help moved to the info panel (Info, #86)
@@ -571,7 +574,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             int line = 0;
             if (f != null) {
                 List<net.minecraft.util.FormattedCharSequence> lines = font.split(f, (int) w - 6);
-                for (; line < lines.size() && line < 2; line++) r.drawString(lines.get(line), x + 3, y + 3 + line * 9, TEXT, false);
+                for (; line < lines.size() && line < 2; line++) r.drawString(lines.get(line), x + 3, y + 3 + line * 9, ListColours.text(), false);
             } else {
                 // #102: the state's icon starts the line, so it does not rest on the colour alone
                 for (var l : font.split(dev.restjack.draconicascension.ui.StatusBox.paint(TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]), state), (int) w - 6)) {
@@ -580,7 +583,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                 }
             }
             r.drawString(fit(font, TOOLKIT.translate("output", NumberFormat.shortNum(tile.output.get())).getString(), (int) w - 6),
-                    x + 3, y + 5 + line * 9, AQUA, false);
+                    x + 3, y + 5 + line * 9, ListColours.on(AQUA), false);
         }
     }
 

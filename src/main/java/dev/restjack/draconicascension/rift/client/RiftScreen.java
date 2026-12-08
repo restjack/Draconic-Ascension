@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift.client;
 
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.ChannelList;
@@ -111,8 +112,8 @@ final class RiftScreen extends DaScreen {
         private static final int W = 293, H = 236;
         /** Pages keep their old x numbers (content from 24); they are drawn this much further left. */
         private static final int SHIFT = 19;
-        private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, VALUE = 0xFF7FD8FF,
-                IN_C = 0xFFC890FF, OUT_C = 0xFF4FF0E0;
+        /** Flow colours (in / out) of the graph and the Network rows; box and text colours come from {@code ListColours} (#177). */
+        private static final int IN_C = 0xFFC890FF, OUT_C = 0xFF4FF0E0;
         private static final String[] MODE_ICON = {"mode_in", "mode_out", "mode_both"};
         private static final String[] VIS_ICON = {UiIcons.SCOPE_PERSONAL.sprite(), UiIcons.SCOPE_TEAM.sprite(), UiIcons.SCOPE_PUBLIC.sprite()};
         private static final String[] BAL_ICON = {"bal_priority", "bal_rr", "bal_even", "bal_lowest"};
@@ -470,7 +471,7 @@ final class RiftScreen extends DaScreen {
         }
 
         private GuiRectangle box(GuiElement<?> page, double x, double y, double w, double h) {
-            GuiRectangle r = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
+            GuiRectangle r = new GuiRectangle(page).rectangle(ListColours::bg, ListColours::edge);
             place(r, page, x, y, w, h);
             return r;
         }
@@ -506,7 +507,7 @@ final class RiftScreen extends DaScreen {
             GuiRectangle frame = box(page, x, y, w, h);
             GuiList<T> l = new GuiList<T>(frame).setDisplayBuilder(rows).setItemSpacing(0);
             Constraints.bind(l, frame, 1);
-            label(frame, 4, 6, w - 8, empty, () -> DIM, 0).setEnabled(() -> l.getList().isEmpty());
+            label(frame, 4, 6, w - 8, empty, ListColours::dim, 0).setEnabled(() -> l.getList().isEmpty());
             var scroll = TOOLKIT.vanillaScrollBar(page, Axis.Y);
             place(scroll.container(), page, x + w + 1, y, 9, h);
             scroll.slider().setSliderState(l.scrollState()).setScrollableElement(l);
@@ -549,11 +550,11 @@ final class RiftScreen extends DaScreen {
                     ? List.of(tr("current"), Component.literal(t("chn")).withColor(i("chc")), tr(ChatFormatting.GRAY, "by", t("team").isEmpty() ? t("cho") : t("team")),
                     tr(ChatFormatting.GRAY, "current.info"))
                     : List.of(tr("current"), tr(ChatFormatting.GRAY, "current.info")));
-            label(cur, 4, 3, 87, () -> hasChannel() ? Component.literal(t("chn")).withColor(i("chc")) : tr("no_channel"), () -> hasChannel() ? 0xFFFFFFFF : DIM, 0).trim();
-            small(cur, 4, 13, 87, () -> hasChannel() ? tr("by", t("team").isEmpty() ? t("cho") : t("team")) : tr("pick_left"), () -> DIM).trim();
-            small(cur, 4, 23, 87, () -> hasChannel() ? tr("role_is", str("role." + ROLE_KEYS[role().ordinal()])) : tr("pick_left2"), () -> DIM);
-            small(cur, 4, 33, 87, () -> hasChannel() ? tr("crystals_n", i("online"), i("members")) : Component.empty(), () -> DIM);
-            small(cur, 4, 43, 87, () -> hasChannel() ? tr("vis." + i("vis")) : Component.empty(), () -> DIM);
+            label(cur, 4, 3, 87, () -> hasChannel() ? Component.literal(t("chn")).withColor(i("chc")) : tr("no_channel"), () -> hasChannel() ? 0xFFFFFFFF : ListColours.dim(), 0).trim();
+            small(cur, 4, 13, 87, () -> hasChannel() ? tr("by", t("team").isEmpty() ? t("cho") : t("team")) : tr("pick_left"), ListColours::dim).trim();
+            small(cur, 4, 23, 87, () -> hasChannel() ? tr("role_is", str("role." + ROLE_KEYS[role().ordinal()])) : tr("pick_left2"), ListColours::dim);
+            small(cur, 4, 33, 87, () -> hasChannel() ? tr("crystals_n", i("online"), i("members")) : Component.empty(), ListColours::dim);
+            small(cur, 4, 43, 87, () -> hasChannel() ? tr("vis." + i("vis")) : Component.empty(), ListColours::dim);
 
             // mode (crystals): in / out / both, then leave and rename right beside them
             for (int m = 0; m < 3; m++) {
@@ -572,7 +573,7 @@ final class RiftScreen extends DaScreen {
             field(page, 212, 126, 95, () -> nameText, v -> nameText = v, "new_name", () -> List.of(tr("new_name.tip"), tr(ChatFormatting.GRAY, "new_name.info")));
             action(page, 212, 142, UiIcons.NEW.sprite(), () -> create(false), () -> List.of(tr("create"), tr(ChatFormatting.GRAY, "create.info", tu().has("perP") ? tu().get("perP").getAsInt() : 0)));
             action(page, 230, 142, UiIcons.SCOPE_TEAM.sprite(), () -> create(true), () -> List.of(tr("create_team"), tr(ChatFormatting.GRAY, "create_team.info", tu().has("perT") ? tu().get("perT").getAsInt() : 0)));
-            para(page, 212, 163, 95, 4, () -> tr("link.foot"), () -> DIM);
+            para(page, 212, 163, 95, 4, () -> tr("link.foot"), ListColours::dim);
         }
 
         /** The Link page's rename button: the Channel page, with its name field focused and filled with the current name. */
@@ -654,7 +655,7 @@ final class RiftScreen extends DaScreen {
                     () -> withHints(List.of(tr("rate.tip"), tr(ChatFormatting.GRAY, "rate.type")), NumberInput.typeHints()));
 
             // #89: the label says which way wins; it greys out and the tooltip says why when priority has no effect
-            label(page, x, 72, 120, () -> tr("prio", i("prio")), () -> prioUse().used() ? Palette.BG.text() : DIM, 0)
+            label(page, x, 72, 120, () -> tr("prio", i("prio")), () -> prioUse().used() ? Palette.BG.text() : ListColours.dim(), 0)
                     .setTooltip(() -> List.of(tr("prio.tip"), prioUseLine(), tr(ChatFormatting.GRAY, "prio.info1"),
                             tr(ChatFormatting.GRAY, "prio.info.tie"), tr(ChatFormatting.GRAY, "prio.info.when"), tr(ChatFormatting.GRAY, "prio.info2")));
             action(page, x, 84, UiIcons.MINUS.sprite(), () -> prio(-1), () -> withHints(List.of(tr("prio.down")), PRIO.hints(-1)));
@@ -663,17 +664,17 @@ final class RiftScreen extends DaScreen {
                     () -> List.of(tr("overflow"), onOff(b("over")), tr(ChatFormatting.GRAY, "overflow.info1"), tr(ChatFormatting.GRAY, "overflow.info2")));
             numberBox(page, x + 56, 85.5, () -> PRIO, () -> i("prio"), Long::toString, t -> prioSet(t.value(), t),
                     () -> withHints(List.of(tr("prio.tip"), tr(ChatFormatting.GRAY, "prio.info2")), NumberInput.typeHints()));
-            para(page, x, 110, 120, 4, () -> tr("sides.foot"), () -> DIM);
+            para(page, x, 110, 120, 4, () -> tr("sides.foot"), ListColours::dim);
 
             label(page, 150, 36, 157, () -> tr("flow"), () -> Palette.BG.text(), 0);
             GuiRectangle info = box(page, 150, 48, 157, 66);
             info.setTooltip(() -> List.of(tr("flow"), tr(ChatFormatting.GRAY, "flow.info"), tr(ChatFormatting.GRAY, "flow.info2")));
-            label(info, 4, 3, 149, () -> tr("flow.channel", NumberFormat.shortNum(l("sent")), NumberFormat.shortNum(l("got"))), () -> LIST_TEXT, 0);
-            label(info, 4, 13, 149, () -> tr("flow.faces", NumberFormat.shortNum(l("sfin")), NumberFormat.shortNum(l("sfout"))), () -> LIST_TEXT, 0);
-            label(info, 4, 23, 149, () -> tr("flow.links", i("links"), i("maxLinks")), () -> LIST_TEXT, 0);
-            label(info, 4, 33, 149, () -> b("forb") ? tr("flow.forbidden") : tr("flow.allowed"), () -> b("forb") ? th("bad") : DIM, 0);
-            label(info, 4, 43, 149, () -> tr("flow.fee", feeLine()), () -> DIM, 0);
-            label(info, 4, 53, 149, () -> b("up") ? tr("flow.upgrade") : tr("flow.no_upgrade"), () -> DIM, 0);
+            label(info, 4, 3, 149, () -> tr("flow.channel", NumberFormat.shortNum(l("sent")), NumberFormat.shortNum(l("got"))), ListColours::text, 0);
+            label(info, 4, 13, 149, () -> tr("flow.faces", NumberFormat.shortNum(l("sfin")), NumberFormat.shortNum(l("sfout"))), ListColours::text, 0);
+            label(info, 4, 23, 149, () -> tr("flow.links", i("links"), i("maxLinks")), ListColours::text, 0);
+            label(info, 4, 33, 149, () -> b("forb") ? tr("flow.forbidden") : tr("flow.allowed"), () -> b("forb") ? th("bad") : ListColours.dim(), 0);
+            label(info, 4, 43, 149, () -> tr("flow.fee", feeLine()), ListColours::dim, 0);
+            label(info, 4, 53, 149, () -> b("up") ? tr("flow.upgrade") : tr("flow.no_upgrade"), ListColours::dim, 0);
         }
 
         /** #89: does this crystal's priority do anything now (needs a channel, an output, Priority balancing or Overflow)? */
@@ -850,7 +851,7 @@ final class RiftScreen extends DaScreen {
                 label(page, cx[k], 56, cw[k], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
             }
             netRows = list(page, 24, 66, 273, 90, (parent, k) -> new NetRow(parent, k), () -> tr(loaded ? (hasChannel() ? "net.none" : "no_channel") : "loading"));
-            para(page, 24, 158, 283, 1, () -> tr("net.foot"), () -> DIM);
+            para(page, 24, 158, 283, 1, () -> tr("net.foot"), ListColours::dim);
             GuiElement<?> graph = new Graph(page);
             place(graph, page, 24, 168, 283, 36);
             graph.setTooltip(this::graphTip);
@@ -974,18 +975,18 @@ final class RiftScreen extends DaScreen {
                 if (m == null) return;
                 double x = xMin(), y = yMin();
                 boolean lit = sameDim(m) && LocateButton.isOn(posOf(m));
-                if (isMouseOver()) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+                if (isMouseOver()) r.rect(x, y, xSize(), ySize(), ListColours.hover());
                 LocateButton.drawEye(r, x + 2, y + 1, lit, isMouseOver(), sameDim(m));
                 Font font = r.font();
-                int text = m.get("mine").getAsBoolean() ? VALUE : LIST_TEXT;
+                int text = m.get("mine").getAsBoolean() ? ListColours.value() : ListColours.text();
                 // only a 5-digit x and z together overflow the place column; then it is trimmed (the tooltip has it all)
                 drawTrim(r, font, whereShort(m), x + 15, y + 2, 88, text, 0);
                 drawFit(r, font, whatShort(m), x + 106, y + 2, 48, text, 0);
-                drawFit(r, font, m.has("in") ? NumberFormat.shortNum(m.get("in").getAsLong()) : "—", x + 156, y + 2, 30, IN_C, 2);
-                drawFit(r, font, m.has("out") ? NumberFormat.shortNum(m.get("out").getAsLong()) : "—", x + 188, y + 2, 30, OUT_C, 2);
+                drawFit(r, font, m.has("in") ? NumberFormat.shortNum(m.get("in").getAsLong()) : "—", x + 156, y + 2, 30, ListColours.on(IN_C), 2);
+                drawFit(r, font, m.has("out") ? NumberFormat.shortNum(m.get("out").getAsLong()) : "—", x + 188, y + 2, 30, ListColours.on(OUT_C), 2);
                 boolean ld = m.get("ld").getAsBoolean(), on = m.get("on").getAsBoolean(), en = m.get("en").getAsBoolean();
                 String st = !en ? str("state.off") : !ld ? str("state.unloaded") : on ? str("state.online") : str("state.offline");
-                drawFit(r, font, st, x + 222, y + 2, 48, !en ? 0xFFFFC040 : on ? 0xFF55E055 : 0xFFFF6060, 0);
+                drawFit(r, font, st, x + 222, y + 2, 48, !en ? th("amber") : on ? th("good") : th("bad"), 0);
             }
         }
 
@@ -1018,7 +1019,7 @@ final class RiftScreen extends DaScreen {
             @Override
             public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
                 double x = xMin(), y = yMin(), w = xSize(), h = ySize();
-                r.borderRect(x, y, w, h, 1, LIST_BG, LIST_EDGE);
+                r.borderRect(x, y, w, h, 1, ListColours.bg(), ListColours.edge());
                 long[] in = hist("hin"), out = hist("hout");
                 long max = 1;
                 for (int k = 0; k < 60; k++) max = Math.max(max, Math.max(in[k], out[k]));
@@ -1031,8 +1032,8 @@ final class RiftScreen extends DaScreen {
                 }
                 boolean any = false;
                 for (int k = 0; k < 60; k++) any |= in[k] > 0 || out[k] > 0;
-                drawFit(r, r.font(), !hasChannel() ? str("no_channel") : any ? str("graph.scale", NumberFormat.shortNum(max)) : str("graph.none"), x + 3, y + 2, w - 40, DIM, 0, 1F);
-                drawFit(r, r.font(), str("graph.span"), x + 3, y + 2, w - 6, DIM, 2, 1F);
+                drawFit(r, r.font(), !hasChannel() ? str("no_channel") : any ? str("graph.scale", NumberFormat.shortNum(max)) : str("graph.none"), x + 3, y + 2, w - 40, ListColours.dim(), 0, 1F);
+                drawFit(r, r.font(), str("graph.span"), x + 3, y + 2, w - 6, ListColours.dim(), 2, 1F);
             }
         }
 
@@ -1232,7 +1233,7 @@ final class RiftScreen extends DaScreen {
                         .setEnabled(() -> !isVoid());
                 action(page, 60, 48, UiIcons.RESET.sprite(), this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.info1"), tr(ChatFormatting.GRAY, "reset.info2")))
                         .setEnabled(() -> !isVoid());
-                small(page, 82, 52, 200, () -> s.has("clip") ? tr("clip.has", str("tier." + s.getAsJsonObject("clip").get("t").getAsInt())) : tr("clip.empty"), () -> DIM)
+                small(page, 82, 52, 200, () -> s.has("clip") ? tr("clip.has", str("tier." + s.getAsJsonObject("clip").get("t").getAsInt())) : tr("clip.empty"), ListColours::dim)
                         .setEnabled(() -> !isVoid());
             }
 
@@ -1269,7 +1270,7 @@ final class RiftScreen extends DaScreen {
             GuiElement<?> page = page(root, INFO);
             // the title is the header already: this column says what it does, then the guide right under it
             label(page, 24, 36, 120, () -> tr("info.what"), () -> Palette.BG.text(), 0);
-            para(page, 24, 48, 120, 9, () -> tr("info.1").append(" ").append(tr("info.3")), () -> DIM)
+            para(page, 24, 48, 120, 9, () -> tr("info.1").append(" ").append(tr("info.3")), ListColours::dim)
                     .setTooltip(this::infoTip);
             action(page, 24, 144, UiIcons.GUIDE.sprite(), this::openGuide, () -> List.of(tr("help"), tr(ChatFormatting.GRAY, "help.info")));
             small(page, 44, 148, 100, () -> tr("help"), () -> Palette.BG.text());
@@ -1292,7 +1293,7 @@ final class RiftScreen extends DaScreen {
             for (int k = 0; k < 8; k++) {
                 int line = k;
                 // only the owner's name (last line) can be too long: trimmed, full in the tooltip
-                label(info, 4, 3 + k * 10.5, 149, () -> aboutLine(line), () -> line == 0 ? LIST_TEXT : DIM, 0).trim();
+                label(info, 4, 3 + k * 10.5, 149, () -> aboutLine(line), () -> line == 0 ? ListColours.text() : ListColours.dim(), 0).trim();
             }
         }
 
@@ -1399,7 +1400,7 @@ final class RiftScreen extends DaScreen {
             Constraints.bind(source, page);
             for (int k = 1; k <= 3; k++) {
                 int line = k;
-                label(source, 24, 62 + (k - 1) * 11, 283, () -> tr("creative.source.foot" + line), () -> DIM, 0);
+                label(source, 24, 62 + (k - 1) * 11, 283, () -> tr("creative.source.foot" + line), ListColours::dim, 0);
             }
 
             // Void mode: intake limit, live numbers, resets
@@ -1423,16 +1424,16 @@ final class RiftScreen extends DaScreen {
 
             GuiRectangle box = box(v, 24, 94, 245, 62);
             box.setTooltip(() -> List.of(tr("void.stats"), tr(ChatFormatting.GRAY, "void.stats.info")));
-            label(box, 4, 4, 237, () -> tr("void.now", NumberFormat.shortNum(l("vlast"))), () -> VALUE, 0);
-            label(box, 4, 15.5, 237, () -> tr("void.avg", NumberFormat.shortNum(l("vavg"))), () -> LIST_TEXT, 0);
-            label(box, 4, 27, 237, () -> tr("void.peak", NumberFormat.shortNum(l("vpeak"))), () -> LIST_TEXT, 0);
-            label(box, 4, 38.5, 237, () -> tr("void.total", NumberFormat.shortNum(l("vtotal"))), () -> LIST_TEXT, 0);
-            label(box, 4, 50, 237, () -> tr("void.cmp", i("cmpOut")), () -> DIM, 0);
+            label(box, 4, 4, 237, () -> tr("void.now", NumberFormat.shortNum(l("vlast"))), ListColours::value, 0);
+            label(box, 4, 15.5, 237, () -> tr("void.avg", NumberFormat.shortNum(l("vavg"))), ListColours::text, 0);
+            label(box, 4, 27, 237, () -> tr("void.peak", NumberFormat.shortNum(l("vpeak"))), ListColours::text, 0);
+            label(box, 4, 38.5, 237, () -> tr("void.total", NumberFormat.shortNum(l("vtotal"))), ListColours::text, 0);
+            label(box, 4, 50, 237, () -> tr("void.cmp", i("cmpOut")), ListColours::dim, 0);
             action(v, 273, 117, "void_rpeak", () -> resetVoid("vpeak"), () -> List.of(tr("void.rpeak"), tr(ChatFormatting.GRAY, "void.rpeak.info")));
             action(v, 273, 140, "void_rtotal", () -> resetVoid("vtotal"), () -> List.of(tr("void.rtotal"), tr(ChatFormatting.GRAY, "void.rtotal.info")));
             for (int k = 1; k <= 4; k++) {
                 int line = k;
-                label(v, 24, 160 + (k - 1) * 11, 283, () -> tr("void.foot" + line), () -> DIM, 0);
+                label(v, 24, 160 + (k - 1) * 11, 283, () -> tr("void.foot" + line), ListColours::dim, 0);
             }
         }
 
@@ -1619,7 +1620,7 @@ final class RiftScreen extends DaScreen {
             say(good ? "good" : "bad", "msg." + key, args);
         }
 
-        // ============================================================================================ scaled text (same as the Ward screen)
+        // ============================================================================================ text at full size (#177: trimmed, never scaled)
 
         static void drawFit(GuiRender r, Font font, String text, double x, double y, double w, int colour, int align) {
             drawFit(r, font, Component.literal(text), x, y, w, colour, align, 1F);
@@ -1631,23 +1632,33 @@ final class RiftScreen extends DaScreen {
 
         /** Names only (channel, player): full size, cut with "..." when too long; every caller has the full name in a tooltip. */
         static void drawTrim(GuiRender r, Font font, String text, double x, double y, double w, int colour, int align) {
-            text = Texts.trim(font, text, w);
             drawFit(r, font, text, x, y, w, colour, align);
         }
 
+        /**
+         * Text at {@code base} size (1, or bigger), never scaled down (#177): too long is trimmed with "..." ({@link Texts#trim});
+         * the place that draws it has the full text in its tooltip ({@link Label} adds it itself). Align 0 left, 1 centre, 2 right.
+         */
         static void drawFit(GuiRender r, Font font, Component text, double x, double y, double w, int colour, int align, float base) {
-            int tw = font.width(text);
-            if (tw == 0) return;
-            float scale = (float) Math.min(base, w / tw);
-            double dw = tw * scale;
+            if (font.width(text) == 0) return;
+            if (font.width(text) * base > w) text = Texts.trim(font, text, (int) (w / base));
+            double dw = font.width(text) * base;
             double dx = align == 2 ? x + w - dw : align == 1 ? x + (w - dw) / 2 : x;
-            double dy = y + (9 - 9 * scale) / 2 * (base < 1 ? 0 : 1);
+            if (base == 1F) {
+                r.drawString(text, dx, y, colour, false);
+                return;
+            }
             var pose = r.pose();
             pose.pushPose();
-            pose.translate(dx, dy, 0);
-            pose.scale(scale, scale, 1);
+            pose.translate(dx, y, 0);
+            pose.scale(base, base, 1);
             r.drawString(text, 0, 0, colour, false);
             pose.popPose();
+        }
+
+        /** True when {@link #drawFit} would trim the text. */
+        static boolean cut(Font font, Component text, double w, float base) {
+            return font.width(text) * base > w;
         }
 
         private static final class Para extends GuiElement<Para> implements BackgroundRender {
@@ -1682,6 +1693,14 @@ final class RiftScreen extends DaScreen {
                 this.colour = colour;
                 this.align = align;
                 this.base = base;
+                // #177: a line cut with "..." shows in full on hover, above the box's own tooltip (an uncut line adds nothing)
+                setTooltip(() -> {
+                    Component c = text.get();
+                    if (trim || !cut(font(), c, xSize(), base)) return List.of();
+                    List<Component> tip = new ArrayList<>(List.of(c));
+                    if (getParent() instanceof GuiElement<?> p && p.getTooltip() != null) tip.addAll(p.getTooltip().get());
+                    return tip;
+                });
             }
 
             /** For a line holding a name: cut with "..." instead of shrunk (the element's tooltip must have the full text). */

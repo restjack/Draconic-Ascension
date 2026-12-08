@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -193,12 +194,12 @@ final class ChargePageScreen extends DaScreen {
             place(new GuiText(root, this::head).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
                     .setTooltip(() -> List.of(TOOLKIT.translate("list"), TOOLKIT.translate("list.info").withStyle(ChatFormatting.GRAY))),
                     root, 6, 143, W - 30, 9);
-            GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
+            GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
             frame.constrain(LEFT, relative(root.get(LEFT), 5)).constrain(RIGHT, relative(root.get(RIGHT), -16))
                     .constrain(TOP, relative(root.get(TOP), 153)).constrain(BOTTOM, relative(root.get(BOTTOM), -5));
             list = new GuiList<String>(frame).setDisplayBuilder(ChargerRow::new).setItemSpacing(0);
             Constraints.bind(list, frame, 1);
-            new GuiText(frame, TOOLKIT.translate("empty")).setTextColour(DIM).setShadow(false).setEnabled(() -> loaded && rows.isEmpty())
+            new GuiText(frame, TOOLKIT.translate("empty")).setTextColour(ListColours::dim).setShadow(false).setEnabled(() -> loaded && rows.isEmpty())
                     .constrain(LEFT, match(frame.get(LEFT))).constrain(RIGHT, match(frame.get(RIGHT)))
                     .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(9));
             var scroll = TOOLKIT.vanillaScrollBar(root, Axis.Y);
@@ -607,7 +608,7 @@ final class ChargePageScreen extends DaScreen {
                     if (mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18) render.rect(x + 1, y + 1, 16, 16, 0x40FFFFFF);
                 }
                 if (!bool(s, "curios")) render.drawString(RiftUi.fit(font, TOOLKIT.translate("grid.no_curios").getString(), 90),
-                        xMin() + 213, yMin() + 6, DIM, false);
+                        xMin() + 213, yMin() + 6, ListColours.dim(), false);
             }
         }
 
@@ -661,13 +662,13 @@ final class ChargePageScreen extends DaScreen {
             }
 
             private int statusColour(String st) {
-                return switch (st) {
+                return ListColours.on(switch (st) {
                     case "ACTIVE" -> GOOD;
                     case "STANDBY" -> VALUE;
                     case "NO_POWER", "OUT_OF_RANGE" -> WARN;
-                    case "OFFLINE" -> DIM;
+                    case "OFFLINE" -> ListColours.dim();
                     default -> BAD;
-                };
+                });
             }
 
             private KeyHints locateHint(JsonObject r) {
@@ -707,7 +708,7 @@ final class ChargePageScreen extends DaScreen {
                 boolean hover = isMouseOver(), lit = lit(r);
                 int zone = zone(mouseX);
                 String st = r.get("st").getAsString();
-                if (hover) render.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+                if (hover) render.rect(x, y, xSize(), ySize(), ListColours.hover());
                 if (st.equals("ACTIVE")) render.rect(x, y, 2, ySize(), GOOD);
                 // eye
                 LocateButton.drawEye(render, x + 2, y + 1, lit, hover && zone == 0, r.has("x"));
@@ -718,7 +719,7 @@ final class ChargePageScreen extends DaScreen {
                 String where = "  " + (r.has("x") ? at(r) : TOOLKIT.translate("hidden_short").getString());
                 double tx = x + 14 + 50;
                 String names = nameAndOwner(font, name(r), r.get("owner").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(where));
-                render.drawString(names + where, tx, y + 2, lit ? VALUE : LIST_TEXT, false);
+                render.drawString(names + where, tx, y + 2, lit ? ListColours.on(VALUE) : ListColours.text(), false);
                 // P/B and priority
                 double pb = right - PB_X;
                 boolean pri = bool(r, "pri");

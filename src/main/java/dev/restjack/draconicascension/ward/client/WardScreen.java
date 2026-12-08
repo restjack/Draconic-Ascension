@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.ward.client;
 
 import dev.restjack.draconicascension.ScreenPlaceholders;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.RedstoneButton;
@@ -129,7 +130,8 @@ final class WardScreen extends DaScreen {
         private static final int W = 312, H = 236;
         private static final int MAP_X = 24, MAP_Y = 36, MAP_S = 166, BX = 194;
         // Mockup colours
-        private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GREY = 0xFFA8A8A8,
+        /** List colours come from {@code ListColours} (#177); these are the screen's own accents. */
+        private static final int GREY = 0xFFA8A8A8,
                 VALUE = 0xFF7FD8FF, ROSE = 0xFFFF6FB0, LOADC = 0xFFFFB020, TEAM = 0xFF3FBF5A, OTHER = 0xFF4A8CFF, HEAT = 0xFFFF3A2A, AMBER_D = 0xFFFFC040;
         private static final String[] TABS = {"map", "spawns", "rules", "stats", "power", "wards", "players"};
         /** Shared tab types (#94) for Map, Rules, Stats and Power; Spawns, Wards and Players are this screen's own pages. */
@@ -544,7 +546,7 @@ final class WardScreen extends DaScreen {
                 place(new GuiRectangle(page).rectangle(c, 0xFF000000), page, BX, 120 + i * 10, 7, 7);
                 plain(page, BX + 10, 119 + i * 10, 89, lg[i]);
             }
-            GuiRectangle hb = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
+            GuiRectangle hb = new GuiRectangle(page).rectangle(ListColours::bg, ListColours::edge);
             place(hb, page, BX, 171, 99, 33);
             // the hovered chunk's first lines, wrapped; the map tooltip has all of them
             place(new Wrap(hb, this::hoverLines, () -> 0xFFCFCFCF, 9.5), hb, 3, 2, 92, 28);
@@ -1354,11 +1356,11 @@ final class WardScreen extends DaScreen {
             plain(page, 150, 75, 50, "col.type");
             label(page, 220, 75, 62, () -> tr("col.blocked"), () -> Palette.BG.text(), 2);
 
-            GuiRectangle frame = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
+            GuiRectangle frame = new GuiRectangle(page).rectangle(ListColours::bg, ListColours::edge);
             place(frame, page, 24, 85, 259, 119);
             mobList = new GuiList<String>(frame).setDisplayBuilder((parent, id) -> new MobRow(parent, id)).setItemSpacing(0);
             Constraints.bind(mobList, frame, 1);
-            place(new Wrap(frame, () -> List.of(tr("no_match", searchText)), () -> DIM, 9), frame, 4, 6, 250, 18).setEnabled(() -> mobList.getList().isEmpty());
+            place(new Wrap(frame, () -> List.of(tr("no_match", searchText)), ListColours::dim, 9), frame, 4, 6, 250, 18).setEnabled(() -> mobList.getList().isEmpty());
             var scroll = TOOLKIT.vanillaScrollBar(page, Axis.Y);
             place(scroll.container(), page, 284, 85, 9, 119);
             scroll.slider().setSliderState(mobList.scrollState()).setScrollableElement(mobList);
@@ -1492,7 +1494,7 @@ final class WardScreen extends DaScreen {
             @Override
             public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
                 double x = xMin(), y = yMin(), right = xMax();
-                if (isMouseOver()) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+                if (isMouseOver()) r.rect(x, y, xSize(), ySize(), ListColours.hover());
                 boolean ticked = inList(id);
                 int mode = listMode();
                 r.borderRect(x + 3, y + 1, 9, 9, 1, ticked ? (mode == WardLogic.LIST_ALLOW ? 0xFF40C040 : 0xFFC04040) : 0xFF2A2A2A,
@@ -1502,10 +1504,10 @@ final class WardScreen extends DaScreen {
                 EntityType<?> t = type(id);
                 if (t != null) SpawnEggItem.byId(t).ifPresent(h -> r.renderItem(new ItemStack(h.value()), x + 15, y + 1, 8));
                 Font font = r.font();
-                drawFit(r, font, typeName(id), x + 26, y + 2, 98, LIST_TEXT, 0);
-                drawFit(r, font, groupName(id), x + 126, y + 2, 62, DIM, 0);
+                drawFit(r, font, typeName(id), x + 26, y + 2, 98, ListColours.text(), 0);
+                drawFit(r, font, groupName(id), x + 126, y + 2, 62, ListColours.dim(), 0);
                 double rate = running() && blockedHere(id) ? mobRate(id) : 0;
-                drawFit(r, font, rate > 0 ? String.format(Locale.ROOT, "%.1f", rate) : "—", x + 190, y + 2, right - x - 194, rate > 0 ? VALUE : 0xFF6A6A6A, 2);
+                drawFit(r, font, rate > 0 ? String.format(Locale.ROOT, "%.1f", rate) : "—", x + 190, y + 2, right - x - 194, rate > 0 ? ListColours.value() : ListColours.dim(), 2);
             }
         }
 
@@ -1597,17 +1599,17 @@ final class WardScreen extends DaScreen {
             place(new Label(big, () -> Component.literal(Long.toString(blockedNow())), () -> VALUE, 0, 1.75F), big, 3, 12, 84, 16);
             label(big, 3, 30, 84, () -> tr("since", NumberFormat.shortNum(s.get("total").getAsLong())), () -> GREY, 0);
 
-            GuiRectangle graph = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
+            GuiRectangle graph = new GuiRectangle(page).rectangle(ListColours::bg, ListColours::edge);
             place(graph, page, 118, 36, 175, 40);
             graph.setTooltip(() -> List.of(tr("graph"), tr(ChatFormatting.GRAY, "graph.info1"), tr(ChatFormatting.GRAY, "graph.info2")));
             Constraints.bind(new Spark(graph), graph);
 
             plain(page, 24, 80, 132, "by_mob");
             plain(page, 160, 80, 133, "by_chunk");
-            GuiRectangle fm = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE), fc = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
+            GuiRectangle fm = new GuiRectangle(page).rectangle(ListColours::bg, ListColours::edge), fc = new GuiRectangle(page).rectangle(ListColours::bg, ListColours::edge);
             place(fm, page, 24, 90, 132, 114);
             place(fc, page, 160, 90, 133, 114);
-            label(fm, 4, 6, 124, () -> tr(running() ? "nothing_yet" : "not_running"), () -> DIM, 0).setEnabled(() -> s.getAsJsonArray("mr").isEmpty() || !running());
+            label(fm, 4, 6, 124, () -> tr(running() ? "nothing_yet" : "not_running"), ListColours::dim, 0).setEnabled(() -> s.getAsJsonArray("mr").isEmpty() || !running());
             for (int i = 0; i < 10; i++) {
                 place(new StatRow(fm, i, true), fm, 0, 2 + i * 11, 132, 11);
                 place(new StatRow(fc, i, false), fc, 0, 2 + i * 11, 133, 11);
@@ -1634,7 +1636,7 @@ final class WardScreen extends DaScreen {
                     SPARK.upload();
                 }
                 SPARK.draw(r, (int) x0, (int) y0, tw, th);
-                drawFit(r, r.font(), str("graph.30"), x0 + w - 40, y0 + 2, 36, DIM, 2, 1F);
+                drawFit(r, r.font(), str("graph.30"), x0 + w - 40, y0 + 2, 36, ListColours.dim(), 2, 1F);
             }
 
             private void graph(Layer r, JsonArray sp, double x0, double y0, double w, double h) {
@@ -1650,7 +1652,7 @@ final class WardScreen extends DaScreen {
                     double py = y0 + h - 4 - v / top * (h - 12);
                     r.rect(x0 + 2 + px, py, 1, y0 + h - 3 - py, 0x2E7FD8FF);
                     double a = px == 0 ? py : prevY;
-                    r.rect(x0 + 2 + px, Math.min(a, py), 1, Math.abs(a - py) + 1, VALUE);
+                    r.rect(x0 + 2 + px, Math.min(a, py), 1, Math.abs(a - py) + 1, ListColours.value());
                     prevY = py;
                 }
                 double ly = y0 + h - 4 - sp.get(n - 1).getAsInt() / top * (h - 12);
@@ -1705,13 +1707,13 @@ final class WardScreen extends DaScreen {
                 Font font = r.font();
                 if (mob) {
                     int v = a.get(1).getAsInt(), top = s.getAsJsonArray("mr").get(0).getAsJsonArray().get(1).getAsInt();
-                    drawFit(r, font, typeName(a.get(0).getAsString()), x + 3, y + 1, 60, LIST_TEXT, 0);
-                    r.rect(x + 64, y + 2, Math.max(1, v / (double) Math.max(1, top) * 40), 6, VALUE);
-                    drawFit(r, font, Integer.toString(v), x + 106, y + 1, 23, LIST_TEXT, 2);
+                    drawFit(r, font, typeName(a.get(0).getAsString()), x + 3, y + 1, 60, ListColours.text(), 0);
+                    r.rect(x + 64, y + 2, Math.max(1, v / (double) Math.max(1, top) * 40), 6, ListColours.value());
+                    drawFit(r, font, Integer.toString(v), x + 106, y + 1, 23, ListColours.text(), 2);
                 } else {
-                    if (isMouseOver()) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
-                    drawFit(r, font, (s.get("cx").getAsInt() + a.get(0).getAsInt()) + ", " + (s.get("cz").getAsInt() + a.get(1).getAsInt()), x + 3, y + 1, 78, LIST_TEXT, 0);
-                    drawFit(r, font, str("per_min", a.get(2).getAsInt()), x + 82, y + 1, 46, VALUE, 2);
+                    if (isMouseOver()) r.rect(x, y, xSize(), ySize(), ListColours.hover());
+                    drawFit(r, font, (s.get("cx").getAsInt() + a.get(0).getAsInt()) + ", " + (s.get("cz").getAsInt() + a.get(1).getAsInt()), x + 3, y + 1, 78, ListColours.text(), 0);
+                    drawFit(r, font, str("per_min", a.get(2).getAsInt()), x + 82, y + 1, 46, ListColours.value(), 2);
                 }
             }
         }
@@ -1734,18 +1736,18 @@ final class WardScreen extends DaScreen {
 
         private void buildPower(GuiElement<?> root) {
             GuiElement<?> page = page(root, () -> tab == 4);
-            GuiRectangle f = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
+            GuiRectangle f = new GuiRectangle(page).rectangle(ListColours::bg, ListColours::edge);
             place(f, page, 24, 36, 269, 112);
             f.setTooltip(() -> List.of(tr("ptable"), tr(ChatFormatting.GRAY, "ptable.info1"), tr(ChatFormatting.GRAY, "ptable.info2")));
-            label(f, 4, 3, 130, () -> tr("col.item"), () -> DIM, 0);
-            label(f, 136, 3, 69, () -> tr("col.rate"), () -> DIM, 2);
-            label(f, 208, 3, 57, () -> Component.literal("OP/t"), () -> DIM, 2);
+            label(f, 4, 3, 130, () -> tr("col.item"), ListColours::dim, 0);
+            label(f, 136, 3, 69, () -> tr("col.rate"), ListColours::dim, 2);
+            label(f, 208, 3, 57, () -> Component.literal("OP/t"), ListColours::dim, 2);
             for (int i = 0; i < 9; i++) {
                 int row = i;
                 Supplier<Boolean> has = () -> row < rows().size();
-                label(f, 4, 14 + i * 10, 130, () -> has.get() ? tr("row." + rows().get(row).key()) : Component.empty(), () -> LIST_TEXT, 0).setEnabled(has);
-                label(f, 136, 14 + i * 10, 69, () -> has.get() ? Component.literal(rateText(rows().get(row))) : Component.empty(), () -> GREY, 2).setEnabled(has);
-                label(f, 208, 14 + i * 10, 57, () -> has.get() ? Component.literal(NumberFormat.shortNum(rows().get(row).value())) : Component.empty(), () -> LIST_TEXT, 2).setEnabled(has);
+                label(f, 4, 14 + i * 10, 130, () -> has.get() ? tr("row." + rows().get(row).key()) : Component.empty(), ListColours::text, 0).setEnabled(has);
+                label(f, 136, 14 + i * 10, 69, () -> has.get() ? Component.literal(rateText(rows().get(row))) : Component.empty(), ListColours::dim, 2).setEnabled(has);
+                label(f, 208, 14 + i * 10, 57, () -> has.get() ? Component.literal(NumberFormat.shortNum(rows().get(row).value())) : Component.empty(), ListColours::text, 2).setEnabled(has);
             }
             place(new TotalLine(f), f, 0, 0, 269, 112);
 
@@ -1825,12 +1827,12 @@ final class WardScreen extends DaScreen {
                 int c = i;
                 label(page, cx[i], 36, cw[i], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
             }
-            GuiRectangle frame = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
+            GuiRectangle frame = new GuiRectangle(page).rectangle(ListColours::bg, ListColours::edge);
             place(frame, page, 24, 46, 259, 133);
             frame.setTooltip(() -> List.of(tr("wlist"), tr(ChatFormatting.GRAY, "wlist.info1"), tr(ChatFormatting.GRAY, "wlist.info2")));
             wardRows = new GuiList<Integer>(frame).setDisplayBuilder((parent, i) -> new WardRow(parent, i)).setItemSpacing(0);
             Constraints.bind(wardRows, frame, 1);
-            label(frame, 4, 6, 250, () -> tr(wl == null ? "loading" : "wlist.none"), () -> DIM, 0).setEnabled(() -> wardRows.getList().isEmpty());
+            label(frame, 4, 6, 250, () -> tr(wl == null ? "loading" : "wlist.none"), ListColours::dim, 0).setEnabled(() -> wardRows.getList().isEmpty());
             var scroll = TOOLKIT.vanillaScrollBar(page, Axis.Y);
             place(scroll.container(), page, 284, 46, 9, 133);
             scroll.slider().setSliderState(wardRows.scrollState()).setScrollableElement(wardRows);
@@ -1949,17 +1951,17 @@ final class WardScreen extends DaScreen {
                 if (o == null) return;
                 double x = xMin(), y = yMin();
                 boolean self = o.get("self").getAsBoolean(), lit = lit(o), hover = isMouseOver();
-                if (hover) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+                if (hover) r.rect(x, y, xSize(), ySize(), ListColours.hover());
                 LocateButton.drawEye(r, x + 2, y + 1, lit, hover, true);
                 Font font = r.font();
-                int text = self ? VALUE : LIST_TEXT, st = o.get("st").getAsInt();
+                int text = self ? ListColours.value() : ListColours.text(), st = o.get("st").getAsInt();
                 // x, z only (the full position with y is in the tooltip) so it fits without shrinking
                 drawFit(r, font, o.get("x").getAsInt() + ", " + o.get("z").getAsInt(), x + 15, y + 2, 56, text, 0);
                 drawFit(r, font, str("tier." + o.get("t").getAsInt()), x + 74, y + 2, 44, text, 0);
                 int n = o.get("n").getAsInt(), b = o.get("b").getAsInt();
-                drawFit(r, font, n + "/" + b, x + 116, y + 2, 44, n >= b ? AMBER_D : text, 2);
+                drawFit(r, font, n + "/" + b, x + 116, y + 2, 44, n >= b ? th("amber") : text, 2);
                 drawFit(r, font, NumberFormat.shortNum(o.get("d").getAsLong()), x + 164, y + 2, 35, text, 2);
-                drawFit(r, font, stateWord(st), x + 205, y + 2, 49, st == WardLogic.RUN ? 0xFF55E055 : st == WardLogic.LOW ? 0xFFFFC040 : 0xFFFF6060, 0);
+                drawFit(r, font, stateWord(st), x + 205, y + 2, 49, st == WardLogic.RUN ? th("good") : st == WardLogic.LOW ? th("amber") : th("bad"), 0);
             }
         }
 

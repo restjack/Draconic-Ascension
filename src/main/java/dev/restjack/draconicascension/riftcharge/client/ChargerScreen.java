@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -177,13 +178,13 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         }
 
         // Paired Link Cards (Draconic up)
-        GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE).setTooltip(this::listTip);
+        GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge).setTooltip(this::listTip);
         frame.constrain(LEFT, relative(root.get(LEFT), 24)).constrain(RIGHT, relative(root.get(RIGHT), -16))
                 .constrain(TOP, relative(root.get(TOP), 100)).constrain(HEIGHT, literal(40));
         list = new GuiList<String>(frame).setDisplayBuilder(CardRow::new).setItemSpacing(0);
         Constraints.bind(list, frame, 1);
         new GuiText(frame, () -> TOOLKIT.translate(ChargeLogic.canPair(tier()) ? "cards.empty" : "cards.none_" + ChargeLogic.TIER_NAMES[tier()]))
-                .setTextColour(DIM).setShadow(false).setEnabled(() -> loaded && rows.isEmpty())
+                .setTextColour(ListColours::dim).setShadow(false).setEnabled(() -> loaded && rows.isEmpty())
                 .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(9));
         var scroll = TOOLKIT.vanillaScrollBar(root, Axis.Y);
@@ -676,13 +677,13 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         }
 
         private int colour(String st) {
-            return switch (st) {
+            return ListColours.on(switch (st) {
                 case "charging" -> GOOD;
                 case "ready" -> VALUE;
                 case "away" -> WARN;
-                case "offline" -> DIM;
+                case "offline" -> ListColours.dim();
                 default -> BAD;
-            };
+            });
         }
 
         @Override
@@ -727,7 +728,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             boolean hover = isMouseOver();
             int zone = zone(mouseX);
             String st = state(r);
-            if (hover) render.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+            if (hover) render.rect(x, y, xSize(), ySize(), ListColours.hover());
             if (st.equals("charging")) render.rect(x, y, 2, ySize(), GOOD);
             String word = TOOLKIT.translate("card." + st + ".short").getString();
             render.drawString(fit(font, word, 48), x + 4, y + 2, colour(st), false);
@@ -735,7 +736,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             String tail = "  " + r.get("code").getAsString() + "  " + NumberFormat.opt(r.get("last").getAsLong() / 20);
             double tx = x + 56;
             String text = fit(font, r.get("who").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(tail)) + tail;
-            render.drawString(text, tx, y + 2, LIST_TEXT, false);
+            render.drawString(text, tx, y + 2, ListColours.text(), false);
             double pb = right - PB_X;
             boolean pri = bool(r, "pri");
             render.borderRect(pb, y + 1, 14, 9, 1, pri ? 0xFF1E5A2A : 0xFF5A3A0A, hover && zone == 1 ? 0xFFFFFFFF : pri ? GOOD : WARN);
