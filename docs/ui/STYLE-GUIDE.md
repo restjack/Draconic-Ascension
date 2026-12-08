@@ -525,7 +525,9 @@ Every block on a Rift channel uses the same channel parts, built from the Rift C
   walk (`CatalystWalk`) is the only one in DA, called only by the Monitor's tile (`NetworkMonitorFilesTest`).
 - Any other view of a network shows a Monitor's data instead of walking the network itself. The Draconic Tablet's
   **Network Map** (#10) lists your Monitors and shows their snapshot remotely (`CatalystNet` / `CatalystLogic`, the
-  same totals, counts and alerts; strangers get the limited view, audit L6). No network map code exists yet (2026-12-08).
+  same totals, counts and alerts; strangers get the limited view, audit L6). Server side since #10: `CatalystIndex`
+  (loaded Monitors), `CatalystTile.mapState()` (last snapshot, never walks), `NetworkMap` (summary, plain Java),
+  `NetworkMapService` (your and your team's Monitors). The Map page is the next slice (`docs/plans/network-map-and-guide.md`).
 - Screen, Jade (`DAJadeCatalyst`) and the redstone output share one status rule, `CatalystLogic.statusState`: not
   linked or a problem alert = stopped, warnings only = waiting, else working. Rates are OP/t only (owner, #113).
 - Alerts: the Alerts page lists live conditions (unpowered / capped machines, empty or low crystals, unloaded chunks,

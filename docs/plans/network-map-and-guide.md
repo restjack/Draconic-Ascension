@@ -33,7 +33,7 @@ network itself.
   out of range, so an out-of-range link can't exist in a network. The map adds no new rule.
 - **Remote, last known**: the map reads each Monitor's last snapshot. While the map page is open the Monitor keeps
   walking every 2 s (like a redstone output); the map never starts a walk itself. A Monitor in an unloaded chunk is
-  not listed (nothing runs there); the map says how many of your Monitors it can't reach.
+  not listed (nothing runs there).
 - Chunk coverage: per network, the distinct chunks its crystals stand in; Ward chunks from the Ward nodes later
   (needs `WardIndex.chunks`, slice 5).
 
@@ -83,11 +83,17 @@ network itself.
 |---|---|---|
 | Which item holds the map? | A **Map** page on the Portal Tablet (the old "Draconic Tablet"), every tier | A new item; Chaotic tablet only |
 | Which Monitors show? | Yours and your team's (owner or team, as in `TeamAccess`); no op-wide list; unowned ones not listed | Everyone's limited view; ops see all |
-| Unloaded Monitors | Not listed; a line says how many can't be reached | Keep a saved list with their last snapshot (needs saved data per player) |
+| Unloaded Monitors | Not listed | Keep a saved list with their last snapshot, and say how many can't be reached (needs saved data per player) |
 | Walk rate while a map is open | Every 2 s (the redstone rate) | Every 1 s (the screen rate) |
 | Rift channels on the map | Later, as a second list (slice 5); they are not crystal networks | Now; never |
 | Guide placement | In the Draconic Ascension section, start page plus one page per tier | One long page; under Draconic's Getting Started |
 | Map cap per player | 32 Monitors, 256 crystals each | No cap; a config value (config is lane B's area now, so later) |
+
+## Done so far
+
+- Slice 1: the guide pages and `docs/wiki/progression.md`.
+- Slice 2: `CatalystIndex`, `CatalystTile.mapState()`, `NetworkMap`, `NetworkMapService` (`NetworkMapTest`,
+  `NetworkMapGameTests`). Nothing calls the service in play yet: the packet and the Map page are slice 3.
 
 ## Open for later
 
