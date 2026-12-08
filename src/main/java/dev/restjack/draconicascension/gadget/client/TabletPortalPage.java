@@ -9,8 +9,6 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
-import dev.restjack.draconicascension.pedestal.PedestalLogic;
-import dev.restjack.draconicascension.tablet.TabletLogic;
 import dev.restjack.draconicascension.tablet.TabletPortals;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

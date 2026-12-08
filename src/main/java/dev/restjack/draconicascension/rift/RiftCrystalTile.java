@@ -653,8 +653,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         return RiftLogic.canSurge(surge, surgeCooldown);
     }
 
-    public int surgeLeft() { return surge / 20; }
-    public int surgeCooldown() { return surgeCooldown / 20; }
+    public int surgeLeft() { return RiftLogic.secondsLeft(surge); }
+    public int surgeCooldown() { return RiftLogic.secondsLeft(surgeCooldown); }
 
     // ------------------------------------------------------------------ lifecycle
 

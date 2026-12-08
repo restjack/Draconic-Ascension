@@ -93,6 +93,17 @@ final class RiftUi {
         return Texts.trim(font, text, width);
     }
 
+    /**
+     * "name  owner" in {@code width} pixels (#153): each part is trimmed on its own with {@link Texts#splitRight}, so a
+     * long name no longer hides the owner. The name keeps at least 40 px, the owner at least 30 px.
+     */
+    static String nameAndOwner(Font font, String name, String owner, int width) {
+        String gap = "  ";
+        int room = width - font.width(gap);
+        int ownerW = Texts.splitRight(font, room, List.of(name), List.of(owner), 40, 30);
+        return fit(font, name, room - ownerW) + gap + fit(font, owner, ownerW);
+    }
+
     /** "Status box" message: shown 2 s after a click, then the screen's own summary comes back. */
     static final class Flash {
         private Component text;

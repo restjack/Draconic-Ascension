@@ -466,8 +466,6 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         for (RiftApi.ChannelView v : RiftApi.channels().visibleTo(viewer))
             if (RiftApi.channels().canDraw(v.id(), viewer.getUUID())) list.add(channelJson(v));
         o.add("chans", list);
-        ItemStack hand = viewer.getMainHandItem();
-        o.addProperty("hand", hand.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(hand.getItem()).toString());
         return o;
     }
 

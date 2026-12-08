@@ -156,7 +156,6 @@ public final class GadgetShots {
         chans.add(channel(FARM, "Farm", 0x6CC24A, 18_000_000L, 64_000_000L, 2_000L, 1));
         chans.add(channel(NETHER, "Nether Hub", 0xE0603A, 0L, 0L, 0L, 0));
         o.add("chans", chans);
-        o.addProperty("hand", "");
         return o;
     }
 }

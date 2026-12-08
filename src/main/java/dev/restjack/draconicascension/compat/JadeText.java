@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.compat;
 
+import dev.restjack.draconicascension.ui.TextTrim;
+
 /**
  * Plain-text helpers that keep Jade lines short. Jade draws each line on one row; at GUI scale 2 on a 1440p screen a
  * line much over {@link #MAX_CHARS} characters spills under the debug text and minimaps. No Minecraft classes, so it
@@ -15,11 +17,13 @@ public final class JadeText {
     /** Side order shown to players: front, back, left, right, top, bottom (the vault's relative sides, run 2f). */
     private static final int[] SIDE_ORDER = {0, 1, 2, 3, 4, 5};
 
-    /** {@code text} cut to {@code max} characters, ending in "…" when it was cut. */
+    /**
+     * {@code text} cut to {@code max} characters, ending in "..." when it was cut: the shared trim of
+     * {@link TextTrim} (#103, #153), counted in characters because Jade's line budget
+     * is in characters.
+     */
     public static String fit(String text, int max) {
-        if (text == null) return "";
-        if (text.length() <= max) return text;
-        return max <= 1 ? "…" : text.substring(0, max - 1).stripTrailing() + "…";
+        return TextTrim.trim(String::length, text, max);
     }
 
     /**

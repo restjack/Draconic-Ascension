@@ -599,6 +599,11 @@ public final class RiftLogic {
         return active == 0 && cooldown == 0;
     }
 
+    /** Whole seconds left of a tick count, rounded up, so the last second of a surge or cooldown still reads 1 (#153). */
+    public static int secondsLeft(int ticks) {
+        return ticks <= 0 ? 0 : (ticks + 19) / 20;
+    }
+
     // ------------------------------------------------------------------ redstone, comparator
 
     /** M4: how often (in crystal seconds) a crystal re-checks claims and wards. */

@@ -7,7 +7,6 @@ import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.restjack.draconicascension.client.RadialWheel;
-import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import dev.restjack.draconicascension.tablet.TabletLogic;
 import dev.restjack.draconicascension.tablet.client.TabletClient;
 import net.minecraft.ChatFormatting;
