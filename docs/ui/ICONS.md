@@ -45,6 +45,9 @@ hand. The old per-block files stay (owner rule 4). Style rules: [STYLE-GUIDE.md]
 | Graph | `ui/graph` | none as a button yet (charts are drawn) |
 | Chat waypoint, take XP / levels | `ui/waypoint`, `ui/xp`, `ui/xp_level` | none yet (XP panel uses words, #125) |
 | Battery / Upgrade slot | `ui/slot_battery`, `ui/slot_upgrade` | Mob Grinder, Solar, Fusion Conductor (empty-slot icons) |
+| Weather: clear / rain / storm | `ui/weather_clear`, `_rain`, `_storm` | Celestial Manipulator (#174; were Draconic Evolution's icons) |
+| Time: sunrise / noon / sunset / moonrise / midnight / moonset | `ui/time_sunrise`, `_noon`, `_sunset`, `_moonrise`, `_midnight`, `_moonset` | Celestial Manipulator (#174) |
+| Skip days | `ui/skip_days` | Celestial Manipulator (#174) |
 
 ## Tab types (#94)
 
@@ -76,8 +79,7 @@ A page or button only one block has keeps its own sprite until a second block ge
   JourneyMap options (`ward_crystal/jm`); Field Crystal filter mode and sort; Network Monitor output mode
   (`catalyst/red_0..2`) and Problems; Rift charge page groups, order, skip batteries (`rift_charge/battery`), revoke;
   Rift Charger show location; Portal Tablet home, party, capture, keys; Sensor watch and hand; Vault fill, deposit,
-  restock, pin (lights in the tier colour, STYLE-GUIDE "Toggles"); Celestial Manipulator actions (Draconic
-  Evolution's own art, drawn from its jar).
+  restock, pin (lights in the tier colour, STYLE-GUIDE "Toggles").
 - Old art kept for a different action (`UiIconsTest.OWN_USE`): the Portal Pedestal's "One portal" switch
   (`gadget/push`), the Crystal Weave card's "Toggle" option (`field_crystal/red_1`).
 - Hand-drawn word tabs (Core Monitor) stay words.

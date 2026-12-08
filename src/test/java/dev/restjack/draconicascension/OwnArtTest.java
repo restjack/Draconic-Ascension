@@ -18,7 +18,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Issue #70: DA blocks, items and renderers draw with DA's own art. Fails when an asset json under
  * {@code assets/draconicascension} names a {@code draconicevolution:} texture or model, or when renderer code points at
- * a Draconic Evolution texture, model or OBJ, or at DE's crystal / core shaders, outside the short exemption list below.
+ * a Draconic Evolution texture, model or OBJ, DE's GUI icons (#174), or at DE's crystal / core shaders, outside the
+ * short exemption list below.
  * The full table and the reasons are in docs/ui/ART-DE-LEFTOVERS.md.
  */
 class OwnArtTest {
@@ -32,7 +33,8 @@ class OwnArtTest {
             Pattern.compile("CrystalFXRenderer\\.HIGHLIGHT"),
             Pattern.compile("RenderTileEnergyCrystal\\.crystalType"),
             Pattern.compile("RenderItemEnergyCrystal\\.CRYSTAL"),
-            Pattern.compile("DEShaders\\."));
+            Pattern.compile("DEShaders\\."),
+            Pattern.compile("DEGuiTextures\\.")); // DE's GUI icons (#174: the Celestial Manipulator's moved to UiIcons)
 
     /**
      * Files that may still use DE art, and why. Keep it short; each entry must still match (a stale entry fails too).
@@ -93,7 +95,8 @@ class OwnArtTest {
                 "\"base\": \"draconicevolution:block/wyvern_relay_crystal\"",
                 "private static final RenderType CRYSTAL = RenderTileEnergyCrystal.crystalType;",
                 "return CrystalFXRenderer.HIGHLIGHT;",
-                "DEShaders.ENERGY_CRYSTAL.setColour(ICE[0], ICE[1], ICE[2]);"))
+                "DEShaders.ENERGY_CRYSTAL.setColour(ICE[0], ICE[1], ICE[2]);",
+                "TOOLKIT.createIconButton(root, 18, DEGuiTextures.getter(\"celestial_manipulator/\" + KEYS[action]));"))
             assertTrue(CODE.stream().anyMatch(p -> p.matcher(old).find()), "not caught: " + old);
     }
 
