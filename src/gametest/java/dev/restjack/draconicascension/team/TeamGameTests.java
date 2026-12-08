@@ -22,6 +22,15 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
+import dev.restjack.draconicascension.deco.TrophyPedestalTile;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -53,6 +62,9 @@ public final class TeamGameTests {
         list.add(new DAGameTests.Test("team_access_pedestal_use", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> pedestalUse(h, c))));
         list.add(new DAGameTests.Test("team_access_celestial_lock", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> celestialLock(h, c))));
         list.add(new DAGameTests.Test("team_access_grinder_refuses_stranger", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> grinderRefuses(h, c))));
+        list.add(new DAGameTests.Test("team_access_trophy_stranger_break", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> trophyStrangerBreak(h, c))));
+        list.add(new DAGameTests.Test("team_access_trophy_team_break", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> trophyTeamBreak(h, c))));
+        list.add(new DAGameTests.Test("team_access_trophy_explosion", DAGameTests.AIR_9x5x9, 60, h -> withCast(h, c -> trophyExplosion(h, c))));
         list.add(new DAGameTests.Test("team_access_unowned_is_claimed", DAGameTests.AIR_5x4x5, 40, h -> withCast(h, c -> unownedClaimed(h, c))));
         return list;
     }
@@ -167,5 +179,107 @@ public final class TeamGameTests {
         h.assertTrue(t.mayEdit(c.stranger()), "nobody owns it: the first editor may change it");
         h.assertValueEqual(t.accessOwner(), c.stranger().getUUID(), "the first editor claimed it");
         h.assertFalse(t.mayEdit(c.owner()), "now the claimer's: the earlier owner's party is not its team");
+    }
+
+    // ------------------------------------------------------------------ #151 trophy pedestal breaking
+
+    /** The owner places a Drake Trophy Pedestal at {@code at} and puts a diamond sword on it. */
+    static TrophyPedestalTile trophy(GameTestHelper h, Cast c, BlockPos at) {
+        TrophyPedestalTile t = (TrophyPedestalTile) place(h, c.owner(), "drake_trophy_pedestal", at);
+        h.assertTrue(t.mayEdit(c.owner()), "the owner may put an item on");
+        t.setItem(new ItemStack(Items.DIAMOND_SWORD));
+        return t;
+    }
+
+    static List<ItemEntity> itemsNear(GameTestHelper h, BlockPos at, Item item) {
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(at)).inflate(2), e -> e.getItem().is(item));
+    }
+
+    /** A real survival break by {@code p} (break event, block hooks and drops as in play). */
+    static void breakAs(GameTestHelper h, ServerPlayer p, BlockPos at) {
+        h.assertTrue(p.gameMode.destroyBlock(h.absolutePos(at)), "the break went through");
+        h.assertBlockPresent(Blocks.AIR, at);
+    }
+
+    /** The one dropped pedestal item that must carry the sword, with no loose sword next to it. */
+    static ItemStack carriedPedestal(GameTestHelper h, BlockPos at, Item pedestal, String what) {
+        h.assertTrue(itemsNear(h, at, Items.DIAMOND_SWORD).isEmpty(), what + ": the sword must not drop loose");
+        List<ItemEntity> drops = itemsNear(h, at, pedestal);
+        h.assertValueEqual(drops.size(), 1, what + ": one pedestal item drops");
+        ItemStack stack = drops.getFirst().getItem();
+        h.assertTrue(TrophyPedestalTile.carriedItem(stack, h.getLevel().registryAccess()).is(Items.DIAMOND_SWORD), what + ": the pedestal item carries the sword");
+        return drops.getFirst().getItem().copy();
+    }
+
+    /**
+     * A stranger breaks an owned pedestal: the sword stays on the pedestal item, never in their hands. They place it:
+     * the sword is back, the owner is still the owner, and the stranger can't take it. The carried pedestal item, if
+     * burnt, drops the sword instead of losing it. A pedestal nobody owns still drops the sword loose.
+     */
+    static void trophyStrangerBreak(GameTestHelper h, Cast c) {
+        BlockPos at = new BlockPos(4, 1, 4);
+        TrophyPedestalTile t = trophy(h, c, at);
+        Item pedestal = t.getBlockState().getBlock().asItem();
+        breakAs(h, c.stranger(), at);
+        ItemStack carried = carriedPedestal(h, at, pedestal, "stranger break");
+        h.assertFalse(c.stranger().getInventory().contains(new ItemStack(Items.DIAMOND_SWORD)), "the stranger has no sword");
+        itemsNear(h, at, pedestal).forEach(e -> e.discard());
+
+        // the stranger places it back: the sword returns, still the owner's
+        BlockPos at2 = new BlockPos(2, 1, 2);
+        c.stranger().setItemInHand(InteractionHand.MAIN_HAND, carried);
+        h.placeAt(c.stranger(), carried, at2.below(), Direction.UP);
+        TrophyPedestalTile back = h.getBlockEntity(at2, TrophyPedestalTile.class);
+        h.assertTrue(back.item().is(Items.DIAMOND_SWORD), "placing it back puts the sword back on");
+        h.assertValueEqual(back.accessOwner(), c.owner().getUUID(), "the owner is kept, not the stranger who placed it");
+        c.stranger().setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        BlockPos abs2 = h.absolutePos(at2);
+        h.getLevel().getBlockState(abs2).useWithoutItem(h.getLevel(), c.stranger(), new BlockHitResult(Vec3.atCenterOf(abs2), Direction.UP, abs2, false));
+        h.assertTrue(back.item().is(Items.DIAMOND_SWORD), "the stranger still can't take it out");
+        h.assertFalse(c.stranger().getInventory().contains(new ItemStack(Items.DIAMOND_SWORD)), "and has no sword");
+
+        // a carried pedestal item that gets destroyed (lava, fire) drops the sword, not loses it
+        breakAs(h, c.stranger(), at2);
+        ItemEntity drop = itemsNear(h, at2, pedestal).getFirst();
+        drop.getItem().getItem().onDestroyed(drop);
+        h.assertValueEqual(itemsNear(h, at2, Items.DIAMOND_SWORD).size(), 1, "a destroyed carried pedestal drops the sword");
+        itemsNear(h, at2, Items.DIAMOND_SWORD).forEach(e -> e.discard());
+        itemsNear(h, at2, pedestal).forEach(e -> e.discard());
+
+        // nobody owns it (old save, or set by a machine): unchanged, the sword drops loose
+        BlockPos at3 = new BlockPos(6, 1, 6);
+        h.setBlock(at3, t.getBlockState().getBlock());
+        TrophyPedestalTile unowned = h.getBlockEntity(at3, TrophyPedestalTile.class);
+        unowned.setItem(new ItemStack(Items.DIAMOND_SWORD));
+        breakAs(h, c.stranger(), at3);
+        h.assertValueEqual(itemsNear(h, at3, Items.DIAMOND_SWORD).size(), 1, "unowned: the sword drops loose as before");
+    }
+
+    /** The owner, their team or an op breaking it: the sword drops loose next to it, as before #151. */
+    static void trophyTeamBreak(GameTestHelper h, Cast c) {
+        BlockPos[] spots = {new BlockPos(2, 1, 2), new BlockPos(6, 1, 2), new BlockPos(2, 1, 6)};
+        ServerPlayer[] who = {c.owner(), c.mate(), c.op()};
+        for (int i = 0; i < spots.length; i++) {
+            TrophyPedestalTile t = trophy(h, c, spots[i]);
+            Item pedestal = t.getBlockState().getBlock().asItem();
+            breakAs(h, who[i], spots[i]);
+            String name = who[i].getGameProfile().name();
+            h.assertValueEqual(itemsNear(h, spots[i], Items.DIAMOND_SWORD).size(), 1, name + ": the sword drops loose");
+            List<ItemEntity> pedestals = itemsNear(h, spots[i], pedestal);
+            h.assertValueEqual(pedestals.size(), 1, name + ": the pedestal drops");
+            h.assertTrue(TrophyPedestalTile.carriedItem(pedestals.getFirst().getItem(), h.getLevel().registryAccess()).isEmpty(),
+                    name + ": a plain pedestal");
+        }
+    }
+
+    /** An explosion (nobody may take items out) keeps the sword on the pedestal item, which always drops. */
+    static void trophyExplosion(GameTestHelper h, Cast c) {
+        BlockPos at = new BlockPos(4, 1, 4);
+        TrophyPedestalTile t = trophy(h, c, at);
+        Item pedestal = t.getBlockState().getBlock().asItem();
+        Vec3 centre = Vec3.atCenterOf(h.absolutePos(at));
+        h.getLevel().explode(null, centre.x, centre.y, centre.z, 4F, Level.ExplosionInteraction.TNT);
+        h.assertBlockPresent(Blocks.AIR, at);
+        carriedPedestal(h, at, pedestal, "explosion");
     }
 }

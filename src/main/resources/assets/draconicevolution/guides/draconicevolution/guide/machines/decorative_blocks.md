@@ -134,6 +134,12 @@ Shows one item floating over its top. It comes in four colour versions (Drake, W
 - **Sneak + right-click** with an empty hand to turn spinning on or off. When off, the item stands still.
 - **Owner:** the player who places it. Only the owner, their team or an operator can put, take or turn spinning on or off; anyone can look. A pedestal placed before owners came in belongs to the first player who puts or takes an item.
 
-Breaking the pedestal drops the item. A comparator reads 15 while it holds something.
+Only you and your team can take the item out, even by breaking it:
+
+- **You, your team or an operator** break it: the item drops next to it.
+- **Anyone else** breaks it, or an explosion does: the item stays on the pedestal item that drops (its tooltip says what it holds and whose it is). Placing that pedestal puts the item back on, still owned by you, so they can't take it out.
+- A pedestal nobody owns yet drops the item.
+
+A comparator reads 15 while it holds something.
 
 <Recipe id="draconicascension:deco/draconic_trophy_pedestal" fallbackText="This recipe is switched off on this server." />

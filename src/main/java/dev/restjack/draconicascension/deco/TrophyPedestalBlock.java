@@ -5,7 +5,13 @@ import dev.restjack.draconicascension.ui.KeyHints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import java.util.List;
+import java.util.function.BiConsumer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,6 +34,10 @@ import org.jetbrains.annotations.Nullable;
  * Trophy pedestal: shows one item floating over its top plate. Use it with an item to put one in (one at a time),
  * with an empty hand (or with anything while it holds one) to take it back; sneak + use with an empty hand turns
  * spinning on / off. Since #127 only the owner (the placer), their team or an op may do these; anyone can look.
+ * <p>
+ * #151: a stranger who breaks an owned pedestal, or an explosion, doesn't free the item: it stays saved on the
+ * pedestal item that drops ({@link TrophyPedestalTile#carryAway()}). Pistons can't move it (it has a block entity).
+ * Anything else that removes the block (commands, the Wither, other mods) drops the item loose as before, never lost.
  */
 public class TrophyPedestalBlock extends BaseEntityBlock {
     public static final MapCodec<TrophyPedestalBlock> CODEC = simpleCodec(TrophyPedestalBlock::new);
@@ -63,6 +73,30 @@ public class TrophyPedestalBlock extends BaseEntityBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack stack) {
         super.setPlacedBy(level, pos, state, by, stack);
         if (!level.isClientSide() && by instanceof Player p && level.getBlockEntity(pos) instanceof TrophyPedestalTile tile) tile.placedBy(p);
+    }
+
+    /** #151: a stranger's break keeps the item on the dropped pedestal item. Runs before the block is removed. */
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof TrophyPedestalTile tile && tile.keepsItemOnBreak(sp))
+            tile.carryAway();
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /** #151: an explosion (whoever lit it) keeps the item on the dropped pedestal item; that one always drops. */
+    @Override
+    protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> onHit) {
+        if (explosion.getBlockInteraction() != Explosion.BlockInteraction.TRIGGER_BLOCK && level.getBlockEntity(pos) instanceof TrophyPedestalTile tile
+                && tile.keepsItemOnBreak(null))
+            tile.carryAway();
+        super.onExplosionHit(state, level, pos, explosion, onHit);
+    }
+
+    /** #151: the pedestal already dropped as the item that carries the shown item: no second pedestal. */
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        if (params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof TrophyPedestalTile tile && tile.carried()) return List.of();
+        return super.getDrops(state, params);
     }
 
     @Override

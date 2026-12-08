@@ -8,7 +8,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -150,8 +152,24 @@ public final class Deco {
                         Component.literal(LightShapes.label(shape) + ": ").append(Component.translatable(LightShapes.nameKey(shape)))).withStyle(ChatFormatting.AQUA));
                 out.accept(Component.translatable("tooltip.draconicascension.deco.shape_hint").withStyle(ChatFormatting.DARK_GRAY));
             }
+            if (getBlock() instanceof TrophyPedestalBlock) { // #151: a pedestal that carries its item says what and whose
+                ItemStack held = TrophyPedestalTile.carriedItem(stack, context.registries());
+                if (!held.isEmpty()) out.accept(Component.translatable("tooltip.draconicascension.trophy_pedestal.holds", held.getHoverName()).withStyle(ChatFormatting.AQUA));
+                String ownerName = TrophyPedestalTile.carriedOwnerName(stack);
+                if (!held.isEmpty() && !ownerName.isEmpty())
+                    out.accept(Component.translatable("tooltip.draconicascension.trophy_pedestal.owner", ownerName).withStyle(ChatFormatting.GRAY));
+            }
             if (getBlock() instanceof TrophyPedestalBlock) // #127: key hints last
                 TrophyPedestalBlock.USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(out);
+        }
+
+        /** #151: a pedestal item that carries an item and is destroyed (lava, fire, cactus) drops that item, not loses it. */
+        @Override
+        public void onDestroyed(ItemEntity entity) {
+            super.onDestroyed(entity);
+            if (!(getBlock() instanceof TrophyPedestalBlock)) return;
+            ItemStack held = TrophyPedestalTile.carriedItem(entity.getItem(), entity.level().registryAccess());
+            if (!held.isEmpty()) ItemUtils.onContainerDestroyed(entity, java.util.stream.Stream.of(held));
         }
 
         /** Crystal lights: sneak + use (in the air or on a block) opens the shape picker instead of placing. */

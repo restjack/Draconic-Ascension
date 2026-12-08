@@ -48,4 +48,13 @@ class TrophyPedestalRulesTest {
         assertTrue(TeamRules.mayEdit(true, OWNER, STRANGER, false), "an op");
         assertFalse(TeamRules.mayEdit(false, OWNER, STRANGER, false), "not a stranger");
     }
+
+    /** #151: only an owned pedestal with an item, broken by someone who may not take it out, keeps the item on itself. */
+    @Test
+    void strangerBreakKeepsItemOnPedestal() {
+        assertTrue(TrophyPedestalRules.keepsItemOnPedestal(true, true, false), "stranger or explosion: the item stays on the pedestal item");
+        assertFalse(TrophyPedestalRules.keepsItemOnPedestal(true, true, true), "owner, team or op: the item drops as before");
+        assertFalse(TrophyPedestalRules.keepsItemOnPedestal(false, true, false), "unowned (old save): drops as before");
+        assertFalse(TrophyPedestalRules.keepsItemOnPedestal(true, false, false), "nothing shown: a plain pedestal drops");
+    }
 }
