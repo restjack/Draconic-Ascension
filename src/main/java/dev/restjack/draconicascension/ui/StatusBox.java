@@ -26,6 +26,18 @@ import org.jetbrains.annotations.Nullable;
 public final class StatusBox {
     /** How long a click's message stays on the top line. */
     public static final long FLASH_MS = 2000;
+    /**
+     * A pop-up with a click's message (the Rift Vault's toasts) fades out over the last this many ms of {@link #FLASH_MS},
+     * so it goes when the status line's message goes (#167; they had their own 2.2 s).
+     */
+    public static final long FADE_MS = 400;
+
+    /** Alpha (0-255) of a pop-up message {@code ageMs} old: full, then fading out over the last {@link #FADE_MS} of {@link #FLASH_MS}. */
+    public static int fadeAlpha(long ageMs) {
+        if (ageMs < 0 || ageMs <= FLASH_MS - FADE_MS) return 255;
+        if (ageMs >= FLASH_MS) return 0;
+        return (int) (255 - (ageMs - (FLASH_MS - FADE_MS)) * 255 / FADE_MS);
+    }
     /** Box height with one or two lines of text. */
     public static final int ONE_LINE = 14, TWO_LINES = 24;
 

@@ -186,6 +186,10 @@ class WardLogicTest {
         assertFalse(warnTo(false, false, DEFAULT_OPTS | WARN_TEAM), "not to strangers");
         assertFalse(warnTo(true, false, DEFAULT_OPTS & ~WARN), "warning off: nobody");
         assertFalse(warnTo(false, true, (DEFAULT_OPTS | WARN_TEAM) & ~WARN));
+        // #167: the same rule as the shared alerts' ways
+        assertEquals(dev.restjack.draconicascension.ui.Alerts.DEFAULT, alertBits(DEFAULT_OPTS));
+        assertEquals(dev.restjack.draconicascension.ui.Alerts.DEFAULT | dev.restjack.draconicascension.ui.Alerts.Channel.TEAM.bit, alertBits(DEFAULT_OPTS | WARN_TEAM));
+        assertEquals(0, alertBits((DEFAULT_OPTS | WARN_TEAM) & ~WARN), "warning off: no alert");
     }
 
     @Test

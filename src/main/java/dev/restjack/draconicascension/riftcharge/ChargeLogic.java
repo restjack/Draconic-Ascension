@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.riftcharge;
 
+import dev.restjack.draconicascension.ui.Alerts;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -131,6 +133,12 @@ public final class ChargeLogic {
     public static long lead(List<Allocation> allocations) {
         return allocations.isEmpty() ? NONE : allocations.get(0).id();
     }
+
+    /**
+     * #167: failover alerts go through the shared alerts ({@code ui.AlertSender}): chat and toast to the player whose
+     * charging switched ({@link Alerts#DEFAULT}), chat only to a charger's owner (config {@code alertChargerOwner}).
+     */
+    public static final int FAILOVER_ALERTS = Alerts.DEFAULT, OWNER_ALERTS = Alerts.Channel.CHAT.bit;
 
     /** Failover alert (#45) to send when the lead charger changes. */
     public enum Switch { NONE, TO_BACKUP, TO_PRIMARY, LOST }

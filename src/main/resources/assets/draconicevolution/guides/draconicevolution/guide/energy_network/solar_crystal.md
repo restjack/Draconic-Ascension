@@ -23,4 +23,6 @@ Rain halves the output and thunder quarters it, on every tier. A Draconic or Cha
 
 The buffer holds 60 seconds of peak. A Wyvern, Draconic or Chaotic **Capacitor** in the **Upgrade** slot under the energy bar makes it 4, 16 or 64 times bigger (it is not used up), enough to carry a load through the night. Right-click the crystal with a capacitor to put it in.
 
+**Status glow**: the crystal keeps its tier colour; a glow in its core is steady while it makes power and gone when it makes none. It uses no power, so it never pulses amber.
+
 The screen's sky dial shows the sun, the time left until sunset or sunrise, and the energy still to come today. Upgraded by Fusion; see JEI.

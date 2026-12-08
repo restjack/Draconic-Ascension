@@ -57,6 +57,7 @@ Page 1 the sides, the next pages the wireless cards; under them the picked row's
 - Nothing runs while nothing changes: a crystal works its network out again only when a neighbour, a wireless card's block, a card or a link changes.
 - No chunk loading: an end in an unloaded chunk reads 0 (and a chain through an unloaded Relay is cut there) until it loads again.
 - The diamond glows and the I/O's jewels light while a colour it uses is on; beams take the colour that is on.
+- Status glow: the crystal keeps its colour; a glow in its core is steady while any colour is on and gone when all are off. It uses no power, so it never pulses amber.
 - The owner, their team or an op can change it; Jade shows strangers values, not names.
 - With CC: Tweaked it is a read-only peripheral `weave_crystal`: `getChannels`, `getChannel`, `getNames`, `getNetworkName`, `getTier`.
 - Server owners: the tier numbers and the clock guard are in `config/draconicascension-weave.toml`.

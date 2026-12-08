@@ -38,8 +38,8 @@ shared parts below) or sends lines and is missing from this list.
 |---|---|---|---|---|
 | "[Celestial Manipulator] Alex: Day" (time, weather, lock or speed changed) | `CelestialTile` | everyone on the server | **off** | the block's Chat notice; new blocks follow `noticeByDefault` (false) |
 | Alerts, Team way | `AlertSender` (Core Monitor) | the owner's team, online | **off** | Alerts page, "Also to my team" |
-| Ward Crystal low power | `WardCrystalTile` | the owner within 64 blocks; the team only with the switch | owner on, **team off** (new crystals) | Rules page, "Low-power warning" and the team switch beside it |
-| "[Rift charging] Alex's charging switched to your charger (...)" | `ChargeService` | the charger's owner | **off** (changed in #133) | config `alertChargerOwner` |
+| Ward Crystal low power | `WardCrystalTile` via `AlertSender` (#167) | the owner, online; the team only with the switch | owner on, **team off** (new crystals) | Rules page, "Low-power warning" and the team switch beside it |
+| "[Rift charging] Your charger: Alex's charging switched to your charger (...)" | `ChargeService` via `AlertSender` (#167) | the charger's owner (chat) | **off** (changed in #133) | config `alertChargerOwner` |
 | Party invite / joined | `RiftCommands` | the invited player / the leader | n/a | the command itself names them |
 | "[Chaos Guardian] The summoning crystals wake..." and the end lines | `GuardianRespawn` | everyone within 128 blocks of the ritual | on | none: a world event, like a boss; they hear it and see it anyway |
 
@@ -68,8 +68,9 @@ unless the "Who" column says otherwise.
 | `RiftCommands` | party invite / joined, to the other player | Chat | Notice | `command.draconicascension.rift.party_invite`, `.party_added` |
 | `ChargerTile` | Link Card paired / refused / full; placed again; someone else's charger | Bar; Chat (restored) | Done; Fail | `rift_charger.*`, `rift_card.not_yours` |
 | `LinkCard` | card bound (code) / re-bound; card info; not yours | Chat "[Link Card]"; Bar | Done / Notice; Info; Fail | `rift_card.*` |
-| `ChargeService` | your charging failed over / came back / stopped; the charger owner's copy | Chat "[Rift charging]" | Done / Notice / Fail; Notice | `rift_page.switch.*` |
-| `WardCrystalTile` | placed on a warded chunk; placed again (settings restored); food added / full; Reset; low power | Chat; Chat; Bar; Bar; Bar | Notice; Done / Notice; Done / Notice; Done; Notice | `ward_crystal.placed_overlap*`, `.restored`, `.food_*`, `.reset`, `.low` |
+| `ChargeService` via `AlertSender` (#167) | your charging failed over / came back / stopped; the charger owner's copy | Alert: chat + toast to you; chat to the owner | what happened Done / Notice / Fail; Notice | `rift_page.switch.*` |
+| `WardCrystalTile` | placed on a warded chunk; placed again (settings restored); food added / full; Reset | Chat; Chat; Bar; Bar | Notice; Done / Notice; Done / Notice; Done | `ward_crystal.placed_overlap*`, `.restored`, `.food_*`, `.reset` |
+| `WardCrystalTile` via `AlertSender` (#167) | low power (once, when the ward turns low) | Alert: chat + toast; Team way with "Also to my team" | what happened gold | `ward_crystal.alert_at`, `.alert_low` |
 | `Soulbound` | after respawn: pieces kept; pieces dropped for lack of power | Chat "[Soulbound]" | Done; Fail | `soulbound.kept`, `soulbound.no_power` |
 | `GuardianRespawn` | crystal placed (count, refusals); ritual started, stopped, done | Bar; Chat "[Chaos Guardian]" to everyone within 128 blocks | Info / Fail; Info / Notice | `guardian_respawn.*` |
 | `PedestalTile` | portal opened / refused; points added; battery in; placed again; tablet sync | Bar; Chat (restored) | Done; Fail | `dislocator_pedestal.*`, `dislocator_tablet.sync_no_edit` |

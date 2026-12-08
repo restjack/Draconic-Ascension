@@ -5,7 +5,8 @@ import com.brandon3055.brandonscore.api.power.OPStorage;
 /**
  * #165: a store whose capacity was lowered in the config keeps no OP above the new capacity. The capacity is read when
  * the block loads (those options wait for a world restart, #77), so the Rift Charger, Rift Magnet, Rift Vault and Vault
- * Terminal clamp right after loading their saved OP. Above the capacity, Brandon's Core's receive would go negative.
+ * Terminal clamp right after loading their saved OP; the Rift Crystal clamps in its resize, which runs at the end of its
+ * load (#167). Above the capacity, Brandon's Core's receive would go negative.
  */
 public final class EnergyStores {
     private EnergyStores() {}

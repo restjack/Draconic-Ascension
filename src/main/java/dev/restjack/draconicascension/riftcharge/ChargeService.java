@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge;
 
+import dev.restjack.draconicascension.ui.AlertSender;
 import dev.restjack.draconicascension.ui.Feedback;
 import com.brandon3055.brandonscore.BrandonsCore;
 import com.brandon3055.brandonscore.api.power.IOPStorage;
@@ -287,12 +288,16 @@ public final class ChargeService {
         if (sw == ChargeLogic.Switch.NONE || quiet) return;
         String k = "msg.draconicascension.rift_page.switch." + sw.name().toLowerCase(java.util.Locale.ROOT);
         Feedback.Kind c = sw == ChargeLogic.Switch.TO_PRIMARY ? Feedback.Kind.DONE : sw == ChargeLogic.Switch.LOST ? Feedback.Kind.FAIL : Feedback.Kind.NOTICE;
-        Feedback.chat(p, Feedback.from("rift_charging"), c, k, name);
+        // #167: the shared alerts (#123): chat and toast to the player, "[Rift charging] Your charging: Switched to backup (...)"
+        var server = p.level().getServer();
+        AlertSender.send(server, p.getUUID(), ChargeLogic.FAILOVER_ALERTS, Feedback.from("rift_charging"),
+                Component.translatable("msg.draconicascension.rift_page.switch.watched"), Component.translatable(k, name), c.colour);
         if (sw == ChargeLogic.Switch.LOST || !ChargeConfig.get(ChargeConfig.ALERT_OWNER)) return;
         for (ChargerTile t : chargersOf(p.getUUID())) {
             if (id(t) != now || t.owner == null || t.owner.equals(p.getUUID())) continue;
-            ServerPlayer o = p.level().getServer().getPlayerList().getPlayer(t.owner);
-            if (o != null) Feedback.chat(o, Feedback.from("rift_charging"), Feedback.Kind.NOTICE, k + ".owner", p.getGameProfile().name(), name);
+            AlertSender.send(server, t.owner, ChargeLogic.OWNER_ALERTS, Feedback.from("rift_charging"),
+                    Component.translatable("msg.draconicascension.rift_page.switch.watched_owner"),
+                    Component.translatable(k + ".owner", p.getGameProfile().name(), name), Feedback.Kind.NOTICE.colour);
         }
     }
 

@@ -486,10 +486,10 @@ public final class RiftListScreen implements GuiProvider {
         private void drawToast(GuiRender r, Font font, double cx, double ty) {
             if (message == null) return;
             long age = System.currentTimeMillis() - messageAt;
-            if (age > 2200) return;
+            if (age > StatusBox.FLASH_MS) return; // #167: the shared time
             String s = VaultPanel.fit(font, message.getString(), CW - 16);
             int tw = font.width(s) + 12;
-            int a = age > 1800 ? (int) Math.max(0, 255 - (age - 1800) * 255 / 400) : 255;
+            int a = StatusBox.fadeAlpha(age);
             double tx = cx + (CW - tw) / 2.0;
             r.rect(tx - 1, ty - 1, tw + 2, TOAST_H + 2, (a * 0xB0 / 255) << 24 | acc() & 0xFFFFFF);
             r.rect(tx, ty, tw, TOAST_H, (a * 0xF0 / 255) << 24 | 0x111216);

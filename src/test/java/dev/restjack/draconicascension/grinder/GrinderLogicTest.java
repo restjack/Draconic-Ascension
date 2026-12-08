@@ -66,6 +66,17 @@ class GrinderLogicTest {
         assertEquals("40", rate(40.0));
     }
 
+    /** The guide's full-speed figure (#167): zombies (20 health) at the most kills a second, in OP per tick. */
+    @Test
+    void fullSpeedZombieDrawMatchesTheGuide() {
+        double[] opt = new double[TIERS];
+        for (int t = 0; t < TIERS; t++)
+            opt[t] = GrinderLogic.killsPerSecond(D.interval()[t], D.perStrike()[t]) * killCost(20F, D.opPerHealth()[t]) / 20.0;
+        assertEquals(500, opt[WYVERN], 1e-6);
+        assertEquals(2_133, opt[DRACONIC], 1);
+        assertEquals(10_240, opt[CHAOTIC], 1e-6); // not ~200k OP/t: that is OP a second
+    }
+
     @Test
     void lootingIsTheHigherNotTheSum() {
         assertEquals(3, looting(3, 0));

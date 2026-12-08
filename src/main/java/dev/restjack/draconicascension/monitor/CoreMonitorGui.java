@@ -74,11 +74,10 @@ import static com.brandon3055.brandonscore.BCConfig.darkMode;
  * #123 (consistency pass, base of the Monitor family): one tab row (Display, Control, Pylons, Alerts, Redstone, Stats);
  * an Info page ("Watch and control an Energy Core", quick start, owner, computers); Locate is the shared eye on the
  * Control page; levels and limits use the shared number steps ({@link NumberInput}); alerts use the shared model
- * ({@link Alerts}) with a TEST per way; the redstone output uses {@link RedstoneOutput}. The "Name and background" box
- * on the Display page moves to the Settings side button later (#86).
+ * ({@link Alerts}) with a TEST per way; the redstone output uses {@link RedstoneOutput}.
  * <p>
- * Side column (#86): Redstone (the Redstone page, out of the tab row), Locate the core, Settings (theme), Info (the Info
- * page). 298 x 236, so with the side tab it fits the smallest scaled screen (320 x 240). Every control has a tooltip.
+ * Side column (#86): Redstone (the Redstone page, out of the tab row), Locate the core, Settings (theme, and since #167
+ * the "Name and background" box that was on the Display page), Info (the Info page). 298 x 236, so with the side tab it fits the smallest scaled screen (320 x 240). Every control has a tooltip.
  * Everything is painted here (no BC textures): {@link #paint} adds a drawn element, {@link #click} a clickable one.
  */
 public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
@@ -88,6 +87,10 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     /** Tab ids (lang: {@code tab.<id>}, {@code tab.<id>.info}, {@code hint.<id>}). */
     private static final String[] TABS = {"display", "control", "pylons", "alerts", "redstone", "stats"};
     private static final int T_DISPLAY = 0, T_CONTROL = 1, T_PYLONS = 2, T_ALERTS = 3, T_REDSTONE = 4, T_STATS = 5;
+    /** Not a tab: an element with this "tab" shows while the Settings window is open (#167). */
+    private static final int T_SETTINGS = 100;
+    /** The Settings window (#167: theme, then name and background): width and body height. */
+    private static final int SET_W = 190, SET_BODY = 86;
     private static final String[] RANGE_SHORT = {"5m", "1h", "24h"};
     /** Levels in percent (warn, alarm, ETA target, reserve): steps 1 / 10 / 100 / 1000, clamped to 0-100. */
     private static final NumberInput PERCENT = NumberInput.numbers(0, 100);
@@ -99,6 +102,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private static int statRange = 0;
 
     private TileCoreMonitor tile;
+    private SidePanel settings;
     private ModularGui gui;
     private GuiElement<?> root;
     private int previewTier = -1, ticks;
@@ -142,7 +146,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         // #159: the header is the title only (#100 rule); the panel size moved to the Info page.
         paint(8, 6, 220, 10, -1, (r, x, y, w, h, hov) -> r.drawString(tr("title").withStyle(s -> s.withBold(true)), x, y, head(), false));
         // #86: Redstone, Locate, Settings and Info in the side column (the "i" and Done buttons went; Esc closes)
-        SidePanel settings = SidePanel.create("settings");
+        settings = SidePanel.create("settings");
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
         side.toggle(() -> FieldCrystalClient.TEX.get("gadget/redstone"), () -> shown(T_REDSTONE),
                 () -> tip(tr("tab.redstone"), tr("tab.redstone.info")), () -> {
@@ -184,12 +188,20 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             if (shown(T_PYLONS)) requestPylons();
             if (shown(T_STATS)) requestStats();
         });
+        gui.onTick(() -> {
+            if (!settings.isOpen() && nameField != null && nameField.isFocused()) nameField.setFocus(false); // the window closed
+        });
         if (tab == T_PYLONS) requestPylons();
         if (tab == T_STATS) requestStats();
         // last: the Settings window lies over everything
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + SidePanel.ROW + 4, c -> say(GOOD, c));
-        SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        int setH = SidePanel.TITLE + SET_BODY + 4;
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, SET_W, setH, c -> say(GOOD, c));
+        SidePanel.heading(sb, 0, 0, SET_W - 10, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.themeRow(TOOLKIT, sb, 0, 12, c -> say(GOOD, c));
+        // #167: name and background, built after the window so they lie on it (same place as SidePanel's centred window)
+        SidePanel.heading(sb, 0, 34, SET_W - 10, tr("look"));
+        SidePanel.label(sb, 0, 64, tr("bg"));
+        buildLook((W - SET_W) / 2 + 4, (H - setH) / 2 + SidePanel.TITLE);
     }
 
     /** Locate the core: the shared eye (#91), 30 s, click again to stop, waypoint in chat. */
@@ -270,8 +282,9 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         return tr(info ? "hint.info" : "hint." + TABS[tab]).getString();
     }
 
-    /** True while the page {@code t} is the one on screen (its tab picked and the Info page closed). */
-    private static boolean shown(int t) {
+    /** True while the page {@code t} is the one on screen (its tab picked and the Info page closed); T_SETTINGS: the Settings window is open. */
+    private boolean shown(int t) {
+        if (t == T_SETTINGS) return settings != null && settings.isOpen();
         return tab == t && !info;
     }
 
@@ -361,17 +374,19 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         target = stepper(166, 123, 52, T_DISPLAY, PERCENT, () -> tile.target.get(), v -> Long.toString(v), v -> sendLook(null, -1, -1),
                 tr("target"), tr("target.info1"), tr("target.info2"));
 
-        // Name and background: looks-only settings, grouped for the Settings side button (#86)
-        paint(160, 143, 130, 60, T_DISPLAY, (r, x, y, w, h, hov) -> {
-            fieldset(r, x, y, w, h, tr("look").getString());
-            str(r, tr("bg").getString(), x + 6, y + 30, muted());
-        });
-        nameField = input(166, 156, 78, T_DISPLAY, 0xFFE8E6F0, tile.name.get(), 32, () -> tip(tr("name"), tr("name.info")));
-        click(248, 155, 36, 14, T_DISPLAY, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr("save").getString(), btn(), hov, false), () -> {
+    }
+
+    /**
+     * The Settings window's name field, Save and background radios (#167; was on the Display page), drawn the monitor's
+     * way: body top-left at (x, y) in the window. Their heading and label are the window's own (SidePanel).
+     */
+    private void buildLook(int x, int y) {
+        nameField = input(x, y + 47, 130, T_SETTINGS, 0xFFE8E6F0, tile.name.get(), 32, () -> tip(tr("name"), tr("name.info")));
+        click(x + 136, y + 46, 40, 14, T_SETTINGS, (r, bx, by, w, h, hov) -> button(r, bx, by, w, h, tr("save").getString(), btn(), hov, false), () -> {
             sendLook(nameField.getValue().trim(), -1, -1);
             good("msg.saved_look");
         }).setTooltip(() -> tip(tr("save_look"), tr("save_look.info")));
-        radios(166, 187, T_DISPLAY, tr("bg").getString(), "bg.info", new String[]{tr("bg.0").getString(), "75%", "50%"},
+        radios(x, y + 75, T_SETTINGS, tr("bg").getString(), "bg.info", new String[]{tr("bg.0").getString(), "75%", "50%"},
                 () -> clamp(tile.bgAlpha.get(), 2), i -> sendLook(null, -1, i));
     }
 
@@ -745,9 +760,13 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                     tr("info.size", size[0], size[1]), // #159: was in the header
                     tile.owner.isNull() ? tr("info.no_owner") : tr("info.owner", tile.ownerName.get()),
                     tr("info.cc")};
-            for (Component line : lines) {
-                r.drawWordWrap(line, x + 6, ly, (int) w - 12, text());
-                ly += font().wordWrapHeight(line, (int) w - 12) + 4;
+            // #167: the gaps shrink so the text stays inside the box (it reached the bottom edge)
+            int[] heights = new int[lines.length];
+            for (int i = 0; i < lines.length; i++) heights[i] = font().wordWrapHeight(lines[i], (int) w - 12);
+            int gap = CoreMonitorLogic.infoGap(heights, (int) (y + h) - 4 - ly, 4);
+            for (int i = 0; i < lines.length; i++) {
+                r.drawWordWrap(lines[i], x + 6, ly, (int) w - 12, text());
+                ly += heights[i] + gap;
             }
         });
     }

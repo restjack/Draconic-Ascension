@@ -670,12 +670,12 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         @Override
         protected void draw(GuiRender r, double x, double y, double w, double h) {
             if (!VaultClientConfig.popups()) return;
-            Message m = latest(2200);
+            Message m = latest(StatusBox.FLASH_MS); // #167: the shared time, so it goes with the status line's message
             if (m == null) return;
             String s = fit(r.font(), m.text().getString(), (int) w - 16);
             int tw = r.font().width(s) + 14;
             long age = System.currentTimeMillis() - m.at();
-            int a = age > 1800 ? (int) Math.max(0, 255 - (age - 1800) * 255 / 400) : 255;
+            int a = StatusBox.fadeAlpha(age);
             double tx = x + (w - tw) / 2;
             r.dynamicTex(VaultSkin.tex("toast"), (int) tx, (int) y, tw, (int) h, 4, 4, 4, 4, VaultSkin.alpha(VaultSkin.accent(tier()), a));
             if (a > 20) r.drawString(s, tx + 7, y + 3, VaultSkin.alpha(0xFFFFFF, a), false);

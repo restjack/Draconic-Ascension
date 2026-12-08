@@ -135,7 +135,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         boolean v = isVoid();
         long cap = v ? RiftLogic.voidBuffer(voidCap) : tu().buffer(tier());
         opStorage.setCapacity(cap).setMaxTransfer(v ? cap : rate());
-        if (opStorage.getOPStored() > cap) opStorage.modifyEnergyStored(cap - opStorage.getOPStored());
+        // also runs at the end of readExtraNBT: a buffer saved above a lowered bufferTicks is clamped on load (#165, #167)
+        dev.restjack.draconicascension.EnergyStores.clampToCapacity(opStorage);
         if (v) opStorage.setIOMode(false, true);
         else opStorage.setIOMode(mode != RiftLogic.MODE_IN, mode != RiftLogic.MODE_OUT);
     }

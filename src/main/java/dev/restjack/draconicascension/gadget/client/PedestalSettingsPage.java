@@ -4,6 +4,7 @@ import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.RedstoneOutput;
 import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
+import dev.restjack.draconicascension.ui.SidePanel;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -20,7 +21,8 @@ import java.util.function.Supplier;
 
 /**
  * Settings page in three groups (#124), two columns each. <b>Settings</b>: One portal, Hold open, Pets and leashed mobs,
- * "Show pictures" (job 08, this player's own choice, kept on their computer) and the pedestal's name (Enter saves).
+ * "Show pictures" (job 08, this player's own choice, kept on their computer), the light / dark theme (#167: the side
+ * Settings button opens this page, so there is one Settings) and the pedestal's name (Enter saves).
  * <b>Permissions</b>: Who can use it, Listed for my team, the owner line. <b>Redstone and computers</b>: info buttons
  * (what the pedestal does, no setting). The Settings and Permissions groups are the split #86 moves behind the side
  * buttons.
@@ -44,32 +46,34 @@ final class PedestalSettingsPage {
                 () -> state("toggle.one", v.b("one")), v.toggleTip("one", () -> v.b("one")));
         cell(page, COL_B, 11, v.toggle(page, () -> "power", () -> edit("hold"), () -> v.b("hold"), this::holdTip),
                 () -> state("toggle.hold", v.b("hold")), this::holdTip);
-        cell(page, 0, 30, v.toggle(page, () -> "pets", () -> edit("pets"), () -> v.b("pets"), this::petsTip),
+        cell(page, 0, 29, v.toggle(page, () -> "pets", () -> edit("pets"), () -> v.b("pets"), this::petsTip),
                 () -> state("toggle.pets", v.b("pets")), this::petsTip);
-        cell(page, COL_B, 30, v.toggle(page, () -> "capture", this::pictures, this::picturesOn, v.toggleTip("pictures", this::picturesOn)),
+        cell(page, COL_B, 29, v.toggle(page, () -> "capture", this::pictures, this::picturesOn, v.toggleTip("pictures", this::picturesOn)),
                 () -> state("toggle.pictures", picturesOn()), v.toggleTip("pictures", this::picturesOn));
-        GadgetView.place(v.label(page, () -> v.tr("pname"), Align.LEFT).setTooltip(v.tip("pname")), page, 0, 53, 80, 9);
-        nameField = v.field(page, 84, 50, 204, PedestalTile.NAME_MAX, () -> nameEdit, t -> {
+        // #167: the light / dark row, the same one every Settings window has
+        SidePanel.themeRow(v.tk, page, 0, 47, v::say);
+        GadgetView.place(v.label(page, () -> v.tr("pname"), Align.LEFT).setTooltip(v.tip("pname")), page, 0, 68, 80, 9);
+        nameField = v.field(page, 84, 65, 204, PedestalTile.NAME_MAX, () -> nameEdit, t -> {
             nameEdit = t;
             nameTouched = true;
         }, "pname.hint", v.tip("pname"));
         nameField.setEnterPressed(this::saveName);
 
-        heading(page, 70, "group.permissions");
-        cell(page, 0, 81, v.cycleButton(page, () -> "claims", () -> access(1), () -> access(-1), this::accessTip),
+        heading(page, 83, "group.permissions");
+        cell(page, 0, 94, v.cycleButton(page, () -> "claims", () -> access(1), () -> access(-1), this::accessTip),
                 () -> v.tr("toggle.access").append(": ").append(v.tr("access." + accessKey()).withStyle(ChatFormatting.GOLD)), this::accessTip);
-        cell(page, COL_B, 81, v.toggle(page, () -> "area", () -> edit("listed"), () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))),
+        cell(page, COL_B, 94, v.toggle(page, () -> "area", () -> edit("listed"), () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))),
                 () -> state("toggle.listed", v.b("listed")), v.toggleTip("listed", () -> v.b("listed")));
-        GadgetView.place(v.label(page, this::ownerLine, Align.LEFT).setTooltip(this::ownerTip), page, 0, 101, 288, 9);
+        GadgetView.place(v.label(page, this::ownerLine, Align.LEFT).setTooltip(this::ownerTip), page, 0, 114, 288, 9);
 
-        heading(page, 116, "group.info");
+        heading(page, 128, "group.info");
         // #148: the shared redstone output words; the pedestal has nothing to set
         Supplier<List<Component>> redTip = () -> RedstoneOutputPicker.fixed(PedestalLogic.OUTPUT_NOW, v.tr("redstone.cmp"));
-        cell(page, 0, 127, v.iconButton(page, "redstone", () -> v.say("redstone_click"), redTip),
+        cell(page, 0, 139, v.iconButton(page, "redstone", () -> v.say("redstone_click"), redTip),
                 () -> Component.translatable(RedstoneOutput.LABEL), redTip);
-        cell(page, COL_B, 127, v.iconButton(page, "computer", () -> v.say("computer_click"), v.tip("computer")),
+        cell(page, COL_B, 139, v.iconButton(page, "computer", () -> v.say("computer_click"), v.tip("computer")),
                 () -> v.tr("computer"), v.tip("computer"));
-        GadgetView.place(v.label(page, () -> v.tr("settings.hint").withStyle(ChatFormatting.GRAY), Align.LEFT).setTooltip(this::ownerTip), page, 0, 149, 288, 9);
+        GadgetView.place(v.label(page, () -> v.tr("settings.hint").withStyle(ChatFormatting.GRAY), Align.LEFT).setTooltip(this::ownerTip), page, 0, 158, 288, 9);
     }
 
     /** A group's heading (#124): its name in gold over a thin line, with what the group holds in the tooltip. */

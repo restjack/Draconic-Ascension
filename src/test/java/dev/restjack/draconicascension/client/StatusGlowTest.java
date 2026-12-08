@@ -59,6 +59,13 @@ class StatusGlowTest {
     }
 
     @Test
+    void pedestalFillingSteadyLowAmberNotLinkedDark() { // #167
+        assertEquals(Glow.STEADY, StatusGlow.pedestal(dev.restjack.draconicascension.pedestal.PedestalLogic.FILLING));
+        assertEquals(Glow.LOW, StatusGlow.pedestal(dev.restjack.draconicascension.pedestal.PedestalLogic.LOW));
+        assertEquals(Glow.NONE, StatusGlow.pedestal(dev.restjack.draconicascension.pedestal.PedestalLogic.NOT_LINKED));
+    }
+
+    @Test
     void noneDrawsNothingSteadyHoldsLowPulses() {
         for (float t = 0; t < 5; t += 0.05F) {
             assertEquals(0, StatusGlow.argb(Glow.NONE, 0xFF0000, t));

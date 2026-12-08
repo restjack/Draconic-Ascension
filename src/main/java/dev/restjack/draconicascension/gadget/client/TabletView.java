@@ -106,6 +106,22 @@ public final class TabletView extends TabletBase {
         return page;
     }
 
+    /** #167: the side Settings button opens the Settings tab; a second click goes back to the tab you came from. */
+    private int backTab = POINTS;
+
+    @Override boolean settingsIsTab() { return true; }
+    @Override boolean onSettingsTab() { return tab == SETTINGS; }
+
+    @Override
+    void settingsTab() {
+        if (tab == SETTINGS) {
+            pick(backTab == SETTINGS ? POINTS : backTab);
+        } else {
+            backTab = tab;
+            pick(SETTINGS);
+        }
+    }
+
     private void pick(int t) {
         for (GuiTextField f : fields) f.setFocus(false);
         tab = t;

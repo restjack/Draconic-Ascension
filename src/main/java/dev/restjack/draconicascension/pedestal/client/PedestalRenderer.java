@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.client.StatusGlow;
+import dev.restjack.draconicascension.client.StatusGlowRenderer;
 import dev.restjack.draconicascension.gadget.client.LookGeo;
 import dev.restjack.draconicascension.pedestal.PedestalLogic;
 import dev.restjack.draconicascension.pedestal.PedestalTile;
@@ -34,9 +36,10 @@ import java.util.List;
  * fills the core's front window; a pink ring circles the orb while a Rift channel is set. On the floor: the radius-3
  * ring with rune dashes and one threshold strip per spot, turned with that spot's pane.
  * <p>
- * Power states ({@link PedestalLogic#powerState}): filling (tier colour, pulsing), low (flickers towards red, beams
- * drop out, the gauge blinks red, the ring dims) and not linked (grey and dim, no beams: no cable, crystal link, Rift
- * channel or Battery feeds it; cables count since #124).
+ * Power states ({@link PedestalLogic#powerState}): the orb keeps its tier colour in every state; a status glow in its
+ * core shows the state (#97, #167, {@link StatusGlow#pedestal}): steady while filling, amber pulse when low, none when
+ * not linked (no cable, crystal link, Rift channel or Battery feeds it; cables count since #124). Low also blinks the
+ * gauge red and dims the floor ring; not linked turns the claw beams off and greys the floor ring.
  */
 public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, PedestalRenderer.State> {
     static final float PX = 1F / 16F;
@@ -63,6 +66,8 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         boolean far;
         /** Stored OP as 0-1 of the buffer. */
         float stored, time, turn;
+        /** The core's status glow ({@link StatusGlow#argb}; 0 = none). */
+        int glow;
         List<PedestalLogic.Spot> spots = List.of();
         final ItemStackRenderState item = new ItemStackRenderState();
     }
@@ -88,6 +93,7 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         s.rift = tile.riftLinked();
         s.time = (tile.getLevel() == null ? 0 : tile.getLevel().getGameTime() % 24000) + partialTicks;
         s.turn = 180 - tile.facing().toYRot();
+        s.glow = StatusGlow.argb(StatusGlow.pedestal(s.power), LookGeo.LITE[s.tier], s.time / 20F);
         s.spots = tile.clientSpots();
         s.radius = tile.clientRadius();
         s.one = tile.clientOne();
@@ -110,13 +116,13 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
             s.item.submit(pose, collector, LookGeo.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
             pose.popPose();
         }
-        // the orb's halo (DA's soft glow, tinted by the orb colour), facing the camera
+        // the orb's halo (DA's soft glow, in the orb's tier colour), facing the camera
         pose.popPose();
         pose.pushPose();
         pose.translate(0.5F, ORB_Y, 0.5F);
         pose.mulPose(camera.orientation);
         float r = 0.2F;
-        int halo = LookGeo.argb(orbColour(s), s.power == PedestalLogic.NOT_LINKED ? 0.2F : 0.55F);
+        int halo = LookGeo.argb(LookGeo.C[s.tier], 0.55F);
         collector.submitCustomGeometry(pose, HALO_TYPE, (p, vc) -> {
             // both windings: the eyes pipeline culls back faces
             vertex(vc, p, -r, -r, 0, halo, 0, 1);
@@ -129,19 +135,13 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
             vertex(vc, p, r, -r, 0, halo, 1, 1);
         });
         pose.popPose();
+        // the status glow in the orb's core (#167), in front of the shell
+        StatusGlowRenderer.submit(pose, collector, camera, 0.5F, ORB_Y, 0.5F, 0.09F, 0.1F, s.glow);
     }
 
     @Override
     public int getViewDistance() {
         return VIEW_DISTANCE;
-    }
-
-    private static int orbColour(State s) {
-        return switch (s.power) {
-            case PedestalLogic.NOT_LINKED -> LookGeo.SILVER;
-            case PedestalLogic.LOW -> LookGeo.mix(LookGeo.C[s.tier], RED, 0.6F);
-            default -> LookGeo.C[s.tier];
-        };
     }
 
     /** A steady random 0-1 per tick (for flicker), the same in every frame of that tick. */
@@ -157,9 +157,9 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         float pulse = 0.5F + 0.5F * (float) Math.sin(t * Math.PI * 2 * 1.2 / 20);
         boolean grey = s.power == PedestalLogic.NOT_LINKED, low = s.power == PedestalLogic.LOW;
         float flicker = low ? 0.15F + 0.85F * noise(t, 1) : 1F;
-        int shellC = orbColour(s), coreC = grey ? LookGeo.SILVER : low ? LookGeo.mix(lite, RED, 0.4F) : lite;
-        float shellA = grey ? 0.3F : 0.55F * (low ? flicker : 0.8F + 0.2F * pulse);
-        float tipA = grey ? 0.35F : low ? 0.3F + 0.6F * flicker : 0.7F + 0.3F * pulse;
+        // the orb (core, shell, gyro rings, claw tips) keeps its tier colour in every state: the core glow shows it (#167)
+        float shellA = 0.55F * (0.8F + 0.2F * pulse);
+        float tipA = 0.7F + 0.3F * pulse;
 
         pose.pushPose();
         pose.translate(0.5F, 0, 0.5F);
@@ -167,7 +167,7 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
 
         // claw tips, each beaming up into the orb
         float[][] claws = {{-CLAW, -CLAW}, {CLAW, -CLAW}, {-CLAW, CLAW}, {CLAW, CLAW}};
-        int tip = LookGeo.argb(grey ? LookGeo.SILVER : low ? LookGeo.mix(c, RED, 0.5F) : c, tipA);
+        int tip = LookGeo.argb(c, tipA);
         for (int i = 0; i < 4; i++) {
             float[] k = claws[i];
             pose.pushPose();
@@ -175,14 +175,14 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
             pose.mulPose(Axis.YP.rotationDegrees(t * speed));
             out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.box(vc, p, -0.03F, -0.05F, -0.03F, 0.03F, 0.05F, 0.03F, tip, LookGeo.FULL_BRIGHT));
             pose.popPose();
-            if (grey || low && noise(t, 10 + i) < 0.5F) continue;
+            if (grey) continue; // nothing feeds it: no beams
             float dx = -k[0], dy = ORB_Y - CRYSTAL_Y, dz = -k[1];
             float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
             pose.pushPose();
             pose.translate(k[0], CRYSTAL_Y, k[1]);
             pose.mulPose(Axis.YP.rotation((float) Math.atan2(-dz, dx)));
             pose.mulPose(Axis.ZP.rotation((float) Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
-            int beam = LookGeo.argb(lite, (s.active ? 0.8F : 0.5F) * (low ? 0.6F : 1F));
+            int beam = LookGeo.argb(lite, s.active ? 0.8F : 0.5F);
             out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.box(vc, p, 0, -0.006F, -0.006F, len, 0.006F, 0.006F, beam, LookGeo.FULL_BRIGHT));
             pose.popPose();
         }
@@ -190,15 +190,15 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         // the orb: core, faceted shell, two gyro rings
         pose.pushPose();
         pose.translate(0, ORB_Y, 0);
-        int core = LookGeo.argb(coreC, grey ? 0.45F : 0.95F);
+        int core = LookGeo.argb(lite, 0.95F);
         out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.sphere(vc, p, 0.055F, core, LookGeo.FULL_BRIGHT));
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(t * speed * 1.5F));
         pose.mulPose(Axis.XP.rotationDegrees(20));
-        int shell = LookGeo.argb(shellC, shellA);
+        int shell = LookGeo.argb(c, shellA);
         out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> icosahedron(vc, p, 0.095F, shell));
         pose.popPose();
-        int ring = LookGeo.argb(grey ? LookGeo.SILVER : lite, grey ? 0.35F : low ? 0.5F * flicker : 0.9F);
+        int ring = LookGeo.argb(lite, 0.9F);
         pose.pushPose();
         pose.mulPose(Axis.XP.rotationDegrees(t * speed * 2F));
         pose.mulPose(Axis.ZP.rotationDegrees(30));
