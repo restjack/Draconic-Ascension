@@ -41,6 +41,28 @@ class FusionStatusTest {
         assertEquals(StatusState.STOPPED, FusionStatus.state("fusion_status.draconicevolution.charging", false));
     }
 
+    /** #114: a status key saved before the move out of DE's namespace counts as today's key, with the same state. */
+    @Test
+    void oldKeysMoveToTheNewNamespace() {
+        assertEquals(FusionStatus.PREFIX + "waiting", FusionStatus.newKey("fusion_conductor.draconicevolution.waiting"));
+        assertEquals("fusion_status.draconicevolution.charging", FusionStatus.newKey("fusion_status.draconicevolution.charging"));
+        assertNull(FusionStatus.newKey(null));
+        assertEquals(StatusState.WAITING, FusionStatus.state(FusionStatus.OLD_PREFIX + "output_full", false));
+        assertEquals(StatusState.STOPPED, FusionStatus.state(FusionStatus.OLD_PREFIX + "no_core", false));
+        assertTrue(FusionStatus.PREFIX.contains("draconicascension"), FusionStatus.PREFIX);
+    }
+
+    /** #157: "output_full" waits, "return_full" is stopped, and their words say different things. */
+    @Test
+    void outputFullAndReturnFullAreWordedApart() throws IOException {
+        assertEquals(StatusState.WAITING, of("output_full"));
+        assertEquals(StatusState.STOPPED, of("return_full"));
+        var lang = com.google.gson.JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/draconicascension/lang/en_us.json"))).getAsJsonObject();
+        String wait = lang.get(FusionStatus.PREFIX + "output_full").getAsString(), stuck = lang.get(FusionStatus.PREFIX + "return_full").getAsString();
+        assertNotEquals(wait.split("[ :(]")[0], stuck.split("[ :(]")[0], "first words differ: " + wait + " / " + stuck);
+        assertTrue(wait.toLowerCase().contains("waiting"), wait);
+    }
+
     /** Every status word the tile sets has its state listed above (a new one must be placed on purpose). */
     @Test
     void everyStatusTheTileSetsIsKnown() throws IOException {
@@ -56,7 +78,7 @@ class FusionStatusTest {
         assertTrue(n >= 15, "status keys found: " + n);
     }
 
-    /** The tile sends the state ("ss") and no own colours; the screen's Auto / Push / Power words use the theme colours. */
+    /** The tile sends the state ("ss") and no own colours; the screen's On / Off words use the theme colours. */
     @Test
     void serverPicksTheStateAndScreenUsesThemeColours() throws IOException {
         String tile = Files.readString(SRC.resolve("TileFusionConductor.java"));
@@ -66,6 +88,7 @@ class FusionStatusTest {
             if (line.contains(FusionStatus.PREFIX)) assertFalse(line.contains("withStyle(ChatFormatting."), "status with its own colour: " + line.strip());
         String gui = Files.readString(SRC.resolve("FusionConductorGui.java"));
         assertFalse(gui.contains("on ? ChatFormatting.GREEN : ChatFormatting.RED"), "toggle words use raw GREEN / RED");
+        assertTrue(gui.contains("StatusBox.colour(StatusState.on(on))"), "On / Off words use the status colours");
         assertTrue(gui.contains("tile.statusState.get()"), "screen reads the server's state");
     }
 }

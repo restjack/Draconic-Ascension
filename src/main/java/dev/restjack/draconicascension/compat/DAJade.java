@@ -99,7 +99,7 @@ public class DAJade implements IWailaPlugin {
             tooltip.add(JadeLines.stored(f.getLongOr("stored", 0), f.getLongOr("max", 0)).withStyle(ChatFormatting.GOLD));
             int tier = f.getIntOr("tier", 0);
             // the screen's speed line (capacitor tooltip)
-            tooltip.add(Component.translatable("gui.draconicevolution.fusion_conductor.speed", TileFusionConductor.speed(tier),
+            tooltip.add(Component.translatable("screen.draconicascension.fusion_conductor.speed", TileFusionConductor.speed(tier),
                     TileFusionConductor.trim(TileFusionConductor.energyFactor(tier))).withStyle(ChatFormatting.DARK_PURPLE));
             if (!f.getBooleanOr("power", true))
                 tooltip.add(Component.translatable("jade.draconicascension.fusion_conductor.injectors_off").withStyle(ChatFormatting.DARK_PURPLE));
