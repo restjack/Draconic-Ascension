@@ -24,6 +24,21 @@ public final class TrophyPedestalRules {
         return owner == null;
     }
 
+    /**
+     * Issue #151: when the pedestal goes, does the shown item stay saved on the pedestal item that drops (instead of
+     * dropping loose)? Yes when the pedestal has an owner, shows an item, and whoever breaks it may not take items out
+     * (a stranger, or an explosion, which has no player). The owner, their team and ops get the loose item as before;
+     * an unowned pedestal (old save, not claimed yet) drops it loose as before. Placing the pedestal item back puts the
+     * item back on, with the old owner, so the stranger still can't take it out.
+     *
+     * @param owned          the pedestal has an owner
+     * @param holdsItem      it shows an item
+     * @param breakerMayEdit the breaker is the owner, on their team or an op (false for an explosion)
+     */
+    public static boolean keepsItemOnPedestal(boolean owned, boolean holdsItem, boolean breakerMayEdit) {
+        return owned && holdsItem && !breakerMayEdit;
+    }
+
     public enum Action {
         /** Put the held item (one of it) on the empty pedestal. */
         PUT,

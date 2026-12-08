@@ -4,6 +4,12 @@ import dev.restjack.draconicascension.MachineOwner;
 import dev.restjack.draconicascension.team.Owned;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.world.item.component.TypedEntityData;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import dev.restjack.draconicascension.team.TeamAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,11 +29,17 @@ import java.util.UUID;
  * breaks. Since #127 it also saves its owner (the placer; only the owner, their team or an op may put, take or toggle
  * spinning) and whether the item spins. Old saves have neither: they load unowned (claimed by the first player who
  * puts or takes an item) and spinning.
+ * <p>
+ * Issue #151: when a stranger (or an explosion) breaks an owned pedestal that shows an item, the item does not drop
+ * loose: the pedestal drops as an item that carries it (with the owner and the spin setting). Placing that item puts
+ * it all back, so only the owner, their team or an op can take the item out. See {@link #carryAway()}.
  */
 public class TrophyPedestalTile extends BlockEntity implements Owned {
     private ItemStack item = ItemStack.EMPTY;
     private boolean spin = TrophyPedestalRules.SPIN_DEFAULT;
     public final MachineOwner owner = new MachineOwner();
+    /** #151: the pedestal already dropped as an item that carries the shown item (not saved: the block is going). */
+    private boolean carried;
 
     public TrophyPedestalTile(BlockPos pos, BlockState state) {
         super(Deco.PEDESTAL_TILE.get(), pos, state);
@@ -53,10 +65,49 @@ public class TrophyPedestalTile extends BlockEntity implements Owned {
         changed();
     }
 
-    /** The placer owns it (#127). */
+    /**
+     * The placer owns it (#127). A pedestal item that carries an item (#151) already gave its owner back: that owner
+     * stays, so a stranger who places it can't then take the item out.
+     */
     public void placedBy(@Nullable net.minecraft.world.entity.player.Player player) {
-        owner.placed(player);
+        if (owner.get() == null) owner.placed(player);
         changed();
+    }
+
+    /** #151: should breaking it now keep the shown item on the pedestal item? {@code breaker} null: an explosion. */
+    public boolean keepsItemOnBreak(@Nullable ServerPlayer breaker) {
+        return TrophyPedestalRules.keepsItemOnPedestal(owner.get() != null, !item.isEmpty(), breaker != null && TeamAccess.mayEdit(owner.get(), breaker));
+    }
+
+    /**
+     * #151: drops the pedestal as an item that carries the shown item, its owner and spin setting, and empties the
+     * block so nothing else drops (the block's normal drop is skipped too, see {@link #carried()}). Spawned straight
+     * into the world (not through block drops), so it also happens in creative or with block drops turned off.
+     */
+    public void carryAway() {
+        if (level == null || level.isClientSide() || item.isEmpty()) return;
+        ItemStack stack = new ItemStack(getBlockState().getBlock());
+        stack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(getType(), saveCustomOnly(level.registryAccess())));
+        Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, stack);
+        item = ItemStack.EMPTY;
+        carried = true;
+    }
+
+    public boolean carried() {
+        return carried;
+    }
+
+    /** #151: the item a dropped pedestal item carries, or empty. */
+    public static ItemStack carriedItem(ItemStack pedestal, @Nullable HolderLookup.Provider registries) {
+        TypedEntityData<BlockEntityType<?>> data = pedestal.get(DataComponents.BLOCK_ENTITY_DATA);
+        if (data == null || registries == null) return ItemStack.EMPTY;
+        return data.copyTagWithoutId().read("item", ItemStack.CODEC, RegistryOps.create(NbtOps.INSTANCE, registries)).orElse(ItemStack.EMPTY);
+    }
+
+    /** #151: the owner's name saved on a dropped pedestal item, or "". */
+    public static String carriedOwnerName(ItemStack pedestal) {
+        TypedEntityData<BlockEntityType<?>> data = pedestal.get(DataComponents.BLOCK_ENTITY_DATA);
+        return data == null ? "" : data.copyTagWithoutId().getStringOr("owner_name", "");
     }
 
     /** May this player put, take or toggle spinning? Claims an unowned pedestal; a refusal is said on the action bar. */
