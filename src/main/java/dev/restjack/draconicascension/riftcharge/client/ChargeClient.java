@@ -39,14 +39,11 @@ public final class ChargeClient {
                 e.registerBlockEntityRenderer(RiftCharge.TILE.get(), ChargerRenderer::new));
         modBus.addListener((RegisterMenuScreensEvent e) -> {
             e.register(RiftCharge.MENU.get(), ChargerScreen.Screen::new);
-            e.register(RiftCharge.SLOTS_MENU.get(), RiftSlotsScreen.Screen::new);
         });
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(ChargeNet.Down.TYPE, (payload, context) -> {
             JsonObject msg = JsonParser.parseString(payload.json()).getAsJsonObject();
             var screen = Minecraft.getInstance().screen;
-            if (msg.get("s").getAsString().equals("rslots")) {
-                if (screen instanceof RiftSlotsScreen.Screen r) r.receive(msg);
-            } else if (msg.get("s").getAsString().equals("page")) {
+            if (msg.get("s").getAsString().equals("page")) {
                 if (screen instanceof ChargePageScreen p) p.receive(msg);
             } else if (screen instanceof ChargerScreen.Screen c) {
                 c.receive(msg);
@@ -65,17 +62,6 @@ public final class ChargeClient {
 
     static void openPage() {
         Minecraft.getInstance().setScreen(new ChargePageScreen());
-    }
-
-    /** The Rift Crystal screen's Extras page opens the #53 slot screen through this. */
-    public static void openRiftSlots(net.minecraft.core.BlockPos pos) {
-        JsonObject m = new JsonObject();
-        m.addProperty("s", "rslots");
-        m.addProperty("a", "open");
-        m.addProperty("x", pos.getX());
-        m.addProperty("y", pos.getY());
-        m.addProperty("z", pos.getZ());
-        send(m);
     }
 
     static boolean connected() {

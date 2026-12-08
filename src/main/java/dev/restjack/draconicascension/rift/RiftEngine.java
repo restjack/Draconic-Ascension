@@ -1,13 +1,10 @@
 package dev.restjack.draconicascension.rift;
 
-import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.AuditLog;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.rift.api.RiftApi;
 import dev.restjack.draconicascension.rift.api.RiftEvent;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,8 +43,6 @@ public final class RiftEngine implements RiftApi.RiftChannels {
     private final Map<RiftNode, UUID> nodeChannel = new IdentityHashMap<>();
     private int start;
     private long ticks;
-    /** Alert cool-downs: channel + type -> game tick it may fire again. */
-    private final Map<String, Long> alertAt = new HashMap<>();
 
     public static void register(IEventBus bus) {
         bus.addListener((ServerStartedEvent e) -> INSTANCE.server = e.getServer());
@@ -62,7 +57,6 @@ public final class RiftEngine implements RiftApi.RiftChannels {
     private void clear() {
         nodes.clear();
         nodeChannel.clear();
-        alertAt.clear();
         server = null;
     }
 
@@ -346,46 +340,17 @@ public final class RiftEngine implements RiftApi.RiftChannels {
             if (c.isSink() && !c.isSource() && c.drySeconds() >= 5) starving = true;
         }
         if (ch.hadSource && !source) {
-            alert(ch, RiftLogic.AL_SOURCE, Component.translatable("msg.draconicascension.rift.alert.source", ch.name));
             NeoForge.EVENT_BUS.post(new RiftEvent.ChannelLow(ch.id, ch.name, "source"));
         }
-        if (starving && !ch.hadPower) { /* already reported */ } else if (starving) {
-            alert(ch, RiftLogic.AL_DRY, Component.translatable("msg.draconicascension.rift.alert.dry", ch.name));
+        if (starving && ch.hadPower) { // once per dry spell (chat alerts left the crystal in #95; the event stays)
             NeoForge.EVENT_BUS.post(new RiftEvent.ChannelLow(ch.id, ch.name, "dry"));
         }
         ch.hadSource = source;
         ch.hadPower = !starving;
     }
 
-    /** Hover text of the [mute] link: what it is, then the click hint (#104). */
-    private static final Component MUTE_HOVER = Component.translatable("msg.draconicascension.rift.alert.mute.info").append("\n")
-            .append(KeyHints.of().click("msg.draconicascension.rift.alert.mute.click")
-                    .lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).getFirst());
-
-    /** Chat alert (#36) to the channel's owner, managers and (team channel) team who turned it on (off by default); 30 s cool-down per type. */
-    public void alert(RiftChannel ch, int type, Component text) {
-        if (server == null) return;
-        String k = ch.id + "|" + type;
-        long now = server.overworld().getGameTime();
-        if (alertAt.getOrDefault(k, 0L) > now) return;
-        alertAt.put(k, now + 600);
-        RiftData d = data();
-        Component line = Component.translatable("msg.draconicascension.rift.alert", text).withStyle(ChatFormatting.LIGHT_PURPLE)
-                .append(" ").append(Component.translatable("msg.draconicascension.rift.alert.mute").withStyle(st -> st.withColor(ChatFormatting.DARK_GRAY)
-                        .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/rift alerts off"))
-                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(MUTE_HOVER))));
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if ((d.mutes(p.getUUID()) & type) != 0) continue;
-            RiftLogic.Role r = role(ch, p.getUUID());
-            if (r == RiftLogic.Role.OWNER || r == RiftLogic.Role.MANAGER || (ch.team != null && r != RiftLogic.Role.NONE))
-                p.sendSystemMessage(line);
-        }
-    }
-
-    /** A member went offline (unloaded, switched off, lost access): alert + event. */
+    /** A member went offline (unloaded, switched off, lost access): an event (the chat alert went in #95). */
     public void wentOffline(RiftChannel ch, ServerLevel level, BlockPos pos) {
-        alert(ch, RiftLogic.AL_OFFLINE, Component.translatable("msg.draconicascension.rift.alert.offline", ch.name,
-                level.dimension().identifier().getPath(), pos.getX(), pos.getY(), pos.getZ()));
         NeoForge.EVENT_BUS.post(new RiftEvent.CrystalState(ch.id, ch.name, level.dimension(), pos, false));
     }
 

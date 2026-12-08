@@ -11,8 +11,6 @@ import com.brandon3055.draconicevolution.blocks.energynet.EnergyCrystal;
 import com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalBase;
 import com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalDirectIO;
 import com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalWirelessIO;
-import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
-import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyPylon;
 import com.brandon3055.draconicevolution.client.render.effect.CrystalFXBase;
 import com.brandon3055.draconicevolution.lib.LoadedLookup;
 import dev.restjack.draconicascension.ward.WardFtb;
@@ -43,8 +41,9 @@ import java.util.UUID;
 
 /**
  * Rift Crystal (#7; Drake is the former Rift Gate, #34): a channel member with a small buffer. It links into a Draconic crystal network
- * like a relay (#16, Crystal Binder), works its six faces (push / pull / off, #11) and an adjacent Energy Core (#55), and
- * the {@link RiftEngine} moves its buffer to and from the channel once a tick. Settings travel with the item (#20).
+ * like a relay (#16, Crystal Binder), works its six faces (push / pull / off, #11), and the {@link RiftEngine} moves its
+ * buffer to and from the channel once a tick. Settings travel with the item (#20). #95 removed its item slots (the Rift
+ * Charger does that), its chat alerts and its Energy Core limits: a core next to it is just another block on a side.
  */
 public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.restjack.draconicascension.team.Owned {
     // settings (saved, travel with the item)
@@ -56,7 +55,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     private boolean overflow;
     private int redstone = RiftLogic.RS_IGNORE, cmpMode = RiftLogic.CMP_BUFFER;
     private boolean loadChunk, upgrade, beam = true;
-    private int reservePct, emergencyPct = 100;
     private UUID owner;
     private String ownerName = "";
 
@@ -71,14 +69,10 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     /** M4: seconds since load (not saved, so the first second after a load always checks claims and wards). */
     private int claimCheck;
     /**
-     * #53 charge / discharge slots: 0 = charge (an item filled from the channel), 1 = discharge (a battery feeding the
-     * channel). Saved and dropped with the block. Power moves in {@link #itemSlots()} (riftcharge/RiftItemSlots); the
-     * Extras page shows them and opens the slot screen; hoppers / pipes use them through RiftSlotContainer's face rules.
+     * #95: the item slots (#53: charge, battery) are gone; Rift Chargers do that. Items an old save had in them, kept
+     * as saved until the first server tick, then dropped on the block ({@link #retireOldSlots}). Never written again.
      */
-    private final dev.restjack.draconicascension.riftcharge.RiftSlotContainer slots = new dev.restjack.draconicascension.riftcharge.RiftSlotContainer(this::setChanged);
-    /** OP moved through the charge / discharge slots: this second so far, and the last full second. */
-    private long slotIn, slotOut, lastSlotIn, lastSlotOut;
-    private int slotTimer;
+    private net.minecraft.nbt.ListTag oldSlots;
     // client copy (synced)
     private int colour = RiftLogic.COLOURS[0], icon, flowLevel;
     private final List<BlockPos> peers = new ArrayList<>();
@@ -369,8 +363,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
             if (ended) resize();
         }
         if (tier() == RiftLogic.CREATIVE && mode != RiftLogic.MODE_OUT) opStorage.modifyEnergyStored(cap() - stored());
+        if (oldSlots != null) retireOldSlots();
         if (online || voidLocal()) faces(sl);
-        if (online) itemSlots();
         if (++timer >= 20) {
             timer = 0;
             second(sl);
@@ -411,7 +405,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         setChanged();
     }
 
-    /** Push / pull on each face (#11), within the rate; an Energy Core next door follows reserve / emergency (#55). */
+    /** Push / pull on each face (#11), within the rate. An Energy Core next door is filled and drawn freely (#95). */
     private void faces(ServerLevel sl) {
         long budgetIn = rate(), budgetOut = rate();
         for (Direction d : Direction.values()) {
@@ -421,9 +415,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
             if (!sl.isLoaded(np)) continue;
             BlockEntity be = sl.getBlockEntity(np);
             if (be == null || be instanceof RiftCrystalTile || be instanceof TileCrystalBase) continue;
-            long[] core = coreOf(be);
             if (f == RiftLogic.FACE_PULL && (mode != RiftLogic.MODE_OUT || isVoid()) && budgetIn > 0) {
-                if (core != null && !RiftLogic.coreMayGive(reservePct, core[0], core[1])) continue;
                 long room = mode == RiftLogic.MODE_BOTH ? cap() - stored() : cap() - stored();
                 long want = Math.min(budgetIn, room);
                 if (want <= 0) continue;
@@ -434,7 +426,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
                     secFaceIn += got;
                 }
             } else if (f == RiftLogic.FACE_PUSH && mode != RiftLogic.MODE_IN && !isVoid() && budgetOut > 0) {
-                if (core != null && !RiftLogic.coreMayTake(emergencyPct, core[0], core[1])) continue;
                 long give = Math.min(budgetOut, stored());
                 if (give <= 0) continue;
                 long sent = EnergyUtils.insertEnergy(be, give, d.getOpposite(), false);
@@ -448,80 +439,26 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     }
 
     /**
-     * #53: slot 0 charges an item from the channel (not on an Input-only crystal), slot 1 feeds a battery into it (not on
-     * an Output-only crystal), each up to this crystal's rate per tick. Called every tick while online.
+     * #95: items from the old charge / battery slots drop on the block (Migrations, #145): the crystal has no slots
+     * left to move them into. Runs on the first server tick, when the level's registries can read the stacks.
      */
-    void itemSlots() {
-        if (++slotTimer >= 20) {
-            slotTimer = 0;
-            lastSlotIn = slotIn;
-            lastSlotOut = slotOut;
-            slotIn = slotOut = 0;
-        }
-        if (channel == null || level == null) return;
-        var access = new dev.restjack.draconicascension.rift.api.RiftApi.Access(owner == null ? new UUID(0, 0) : owner, level.dimension(),
-                worldPosition, dev.restjack.draconicascension.rift.api.RiftApi.Purpose.BLOCK, tier(), upgrade());
-        long got = mode == RiftLogic.MODE_IN ? 0
-                : dev.restjack.draconicascension.riftcharge.RiftItemSlots.charge(slots.getItem(0), channel, access, rate());
-        long fed;
-        if (mode == RiftLogic.MODE_OUT) fed = 0;
-        else if (RiftConfig.slotDirect()) fed = dev.restjack.draconicascension.riftcharge.RiftItemSlots.discharge(slots.getItem(1), channel, access, rate());
-        else // audit #9: into this crystal's own buffer, so the engine sends it like the Input (tier reach, fees)
-            fed = riftInsert(dev.restjack.draconicascension.riftcharge.RiftItemSlots.dischargeLocal(slots.getItem(1), Math.min(rate(), cap() - stored())));
-        slotOut += got;
-        slotIn += fed;
-        if (got > 0 || fed > 0) slots.setChanged(); // components changed in place: save + resync
-    }
-
-    /** Screen state of the #53 slots: items, last second's flow, and why a slot is idle. */
-    public com.google.gson.JsonObject slotState() {
-        var o = new com.google.gson.JsonObject();
-        o.add("items", slots.json());
-        o.addProperty("in", lastSlotIn);
-        o.addProperty("out", lastSlotOut);
-        o.addProperty("mode", mode);
-        o.addProperty("ch", channel != null);
-        o.addProperty("on", online);
-        o.addProperty("rate", rate());
-        return o;
-    }
-
-    /** Slot items read before the level (and its registries) were there; parsed in onLoad. */
-    private net.minecraft.nbt.ListTag pendingSlots;
-
-    private void loadSlots() {
-        var items = pendingSlots;
-        pendingSlots = null;
-        if (items == null || level == null) return;
+    public void retireOldSlots() {
+        var items = oldSlots;
+        if (items == null || !(level instanceof ServerLevel)) return;
+        oldSlots = null;
         var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
-        for (int i = 0; i < 2 && i < items.size(); i++) {
+        List<net.minecraft.world.item.ItemStack> stacks = new ArrayList<>();
+        for (int i = 0; i < items.size(); i++) {
             var e = items.getCompoundOrEmpty(i).get("s");
-            slots.setItem(i, e == null ? net.minecraft.world.item.ItemStack.EMPTY
-                    : net.minecraft.world.item.ItemStack.CODEC.parse(ops, e).result().orElse(net.minecraft.world.item.ItemStack.EMPTY));
+            if (e != null) net.minecraft.world.item.ItemStack.CODEC.parse(ops, e).result().ifPresent(stacks::add);
         }
+        dev.restjack.draconicascension.LoadMigrations.moveOrDrop(level, worldPosition, stacks, st -> st);
+        setChanged();
     }
 
-    public dev.restjack.draconicascension.riftcharge.RiftSlotContainer slots() {
-        return slots;
-    }
-
-    /** {stored, max} of the Draconic Energy Core behind this block (the core or one of its pylons), or null. */
-    static long[] coreOf(BlockEntity be) {
-        TileEnergyCore core = be instanceof TileEnergyCore c ? c : be instanceof TileEnergyPylon p && p.coreOffset.notNull() ? p.getCore() : null;
-        if (core == null) return null;
-        return new long[]{core.energy.getOPStored(), core.energy.getMaxOPStored()};
-    }
-
-    /** The core next to this crystal, for the screen: {stored, max} or null. */
-    public long[] nearCore() {
-        if (level == null) return null;
-        for (Direction d : Direction.values()) {
-            BlockPos np = worldPosition.relative(d);
-            if (!level.isLoaded(np)) continue;
-            long[] c = coreOf(level.getBlockEntity(np));
-            if (c != null) return c;
-        }
-        return null;
+    /** True while an old save's slot items wait to drop (tests). */
+    public boolean hasOldSlots() {
+        return oldSlots != null;
     }
 
     private void second(ServerLevel sl) {
@@ -674,7 +611,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     @Override
     public void onLoad() {
         super.onLoad();
-        loadSlots();
         resize();
         if (level instanceof ServerLevel && channel != null) RiftEngine.INSTANCE.index(this, channel);
     }
@@ -715,7 +651,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     void onBroken() {
         if (!(level instanceof ServerLevel sl)) return;
         broken = true;
-        net.minecraft.world.Containers.dropContents(sl, worldPosition, slots);
+        retireOldSlots(); // broken before its first tick: the old slot items still drop
         RiftMembers.leave(this, sl, null);
         RiftTickets.set(sl, worldPosition, false);
     }
@@ -754,8 +690,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     public boolean loadChunkOn() { return loadChunk; }
     public boolean upgrade() { return upgrade; }
     public boolean beam() { return beam; }
-    public int reservePct() { return reservePct; }
-    public int emergencyPct() { return emergencyPct; }
     public long lastSent() { return lastSent; }
     public long lastGot() { return lastGot; }
     public long faceIn() { return faceIn; }
@@ -778,8 +712,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     public void setCmpMode(int v) { cmpMode = Math.floorMod(v, 2); changed(); }
     public void setLoadChunk(boolean v) { loadChunk = v; changed(); }
     public void setBeam(boolean v) { beam = v; changed(); }
-    public void setReserve(int v) { reservePct = RiftLogic.clamp(v, 0, 100); changed(); }
-    public void setEmergency(int v) { emergencyPct = RiftLogic.clamp(v, 0, 100); changed(); }
     public void setUpgrade(boolean v) { upgrade = v; changed(); }
     public int priorityValue() { return priority; }
     public boolean overflowOn() { return overflow; }
@@ -804,8 +736,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         t.putBoolean("load", loadChunk);
         t.putBoolean("up", upgrade);
         t.putBoolean("beam", beam);
-        t.putInt("res", reservePct);
-        t.putInt("emg", emergencyPct);
         t.putInt("tier", tier());
         if (tier() == RiftLogic.CREATIVE) t.putBoolean(RiftLogic.VOID_KEY, voidMode);
         if (voidCap > 0) t.putLong("vcap", voidCap);
@@ -814,7 +744,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
 
     private boolean isDefault() {
         return channel == null && mode == RiftLogic.MODE_IN && java.util.Arrays.stream(faces).allMatch(f -> f == 0) && rateLimit == 0 && priority == 0
-                && !overflow && redstone == 0 && cmpMode == 0 && !loadChunk && !upgrade && beam && reservePct == 0 && emergencyPct == 100 && !voidMode && voidCap == 0;
+                && !overflow && redstone == 0 && cmpMode == 0 && !loadChunk && !upgrade && beam && !voidMode && voidCap == 0;
     }
 
     /** Apply saved settings; the channel (and the installed upgrade) only when {@code withChannel}. */
@@ -829,8 +759,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         cmpMode = RiftLogic.clamp(t.getIntOr("cmp", 0), 0, 1);
         loadChunk = t.getBooleanOr("load", false);
         beam = t.getBooleanOr("beam", true);
-        reservePct = RiftLogic.clamp(t.getIntOr("res", 0), 0, 100);
-        emergencyPct = RiftLogic.clamp(t.getIntOr("emg", 100), 0, 100);
+        // #95: an old item or clipboard may still carry Reserve / Emergency ("res", "emg"): not read, not saved again
         if (withChannel) upgrade = t.getBooleanOr("up", false);
         voidCap = Math.max(0, t.getLongOr("vcap", 0));
         // Source / Void (#128) travels with the settings; an item or clipboard from before #128 has no switch: keep the mode
@@ -850,8 +779,6 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         cmpMode = 0;
         loadChunk = false;
         beam = true;
-        reservePct = 0;
-        emergencyPct = 100;
         voidCap = 0;
         if (isVoid()) {
             mode = RiftLogic.MODE_OUT;
@@ -945,16 +872,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
             tag.putLong("rv_peak", voidPeak);
             tag.putLong("rv_last", voidLast);
         }
-        net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
-        var ops = level == null ? null : level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
-        for (int i = 0; i < 2 && ops != null; i++) {
-            var st = slots.getItem(i);
-            CompoundTag e = new CompoundTag();
-            if (!st.isEmpty()) net.minecraft.world.item.ItemStack.CODEC.encodeStart(ops, st).result().ifPresent(t -> e.put("s", t));
-            items.add(e);
-        }
-        if (pendingSlots != null) tag.put("rc_slots", pendingSlots);
-        else if (ops != null) tag.put("rc_slots", items);
+        if (oldSlots != null) tag.put(OLD_SLOTS_KEY, oldSlots.copy()); // saved again until they drop: nothing lost
         tag.putInt("rc_col", colour);
         tag.putInt("rc_icon", icon);
         tag.putInt("rc_flow", flowLevel);
@@ -991,10 +909,8 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         voidTotal = tag.getLongOr(RiftLogic.OLD_VOID_TOTAL, voidTotal);
         voidPeak = tag.getLongOr("rv_peak", voidPeak);
         voidLast = tag.getLongOr("rv_last", voidLast);
-        if (tag.contains("rc_slots")) {
-            pendingSlots = tag.getListOrEmpty("rc_slots");
-            if (level != null) loadSlots();
-        }
+        // #95: an old save's slot items wait for the first server tick, then drop (empty slots saved as {}: skipped)
+        if (tag.contains(OLD_SLOTS_KEY) && hasItems(tag.getListOrEmpty(OLD_SLOTS_KEY))) oldSlots = tag.getListOrEmpty(OLD_SLOTS_KEY).copy();
         colour = tag.getIntOr("rc_col", colour);
         icon = tag.getIntOr("rc_icon", icon);
         flowLevel = tag.getIntOr("rc_flow", flowLevel);
@@ -1002,6 +918,14 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         for (long l : tag.getLongArray("rc_peers").orElse(new long[0])) peers.add(BlockPos.of(l));
         resize();
         if (level instanceof ServerLevel && !isRemoved() && channel != null && !channel.equals(oldChannel)) RiftEngine.INSTANCE.index(this, channel);
+    }
+
+    /** Where the item slots (#53, removed in #95) were saved: a list of {"s": stack} per slot. Read only. */
+    public static final String OLD_SLOTS_KEY = "rc_slots";
+
+    private static boolean hasItems(net.minecraft.nbt.ListTag l) {
+        for (int i = 0; i < l.size(); i++) if (l.getCompoundOrEmpty(i).contains("s")) return true;
+        return false;
     }
 
     /** {@code voidTotals}: the save has the void's totals, which only a Creative Rift Void Crystal wrote before #128. */
@@ -1017,8 +941,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         loadChunk = t.getBooleanOr("load", false);
         upgrade = t.getBooleanOr("up", false);
         beam = t.getBooleanOr("beam", true);
-        reservePct = RiftLogic.clamp(t.getIntOr("res", 0), 0, 100);
-        emergencyPct = RiftLogic.clamp(t.getIntOr("emg", 100), 0, 100);
+        // #95: the Energy Core section is gone; old "res" / "emg" keys are not read and not written again
         voidCap = Math.max(0, t.getLongOr("vcap", 0));
         // #128: an old Creative Rift Void Crystal loads (its block id is now an alias) as a Creative Rift Crystal in Void mode
         voidMode = tier() == RiftLogic.CREATIVE && RiftLogic.loadsAsVoid(t.contains(RiftLogic.VOID_KEY), t.getBooleanOr(RiftLogic.VOID_KEY, false), voidTotals);

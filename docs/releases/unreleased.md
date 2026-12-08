@@ -36,6 +36,9 @@ following TEMPLATE.md, and delete this file.
 | Field Crystal Oxygen and Food (#110) | They move to the **Ward Crystal**. An old Field Crystal hands its stored food to the same owner's Ward Crystal that wards its chunk, or drops it on the block as cooked beef and dried kelp worth the same points; nothing is lost. Its Oxygen / Food switches turn on in that ward. The Field Crystal keeps powering machines as before. | The Ward Crystal's new **Players** page: Oxygen and Food for every player in its warded chunks, paid from its buffer. Feed it food by right-click, hopper or pipe. |
 | Channel log on the Rift Crystal's Channel page (#93) | Gone from every screen; old log lines in your world are dropped on load. Nothing else about your channels changes. | Server owners can write who joined, left or changed what to the server log (see below). |
 | Compact Generator charge slot (#117), and the Draconic / Chaotic bucket in / out slots | Items in the charge slot move to the fuel slots if they are fuel and fit, else drop on the generator; nothing is lost. Buckets already in the old bucket slots stay where they are: a full one is poured into the tank, an empty one can be taken out by hand, hopper or pipe. | A Rift Charger or Draconic's Energy Transfuser to charge items; any fuel slot for buckets. |
+| Rift Crystal item slots (charge an item from the channel, battery feeds the channel; Extras page) (#95) | Items still in an old crystal's slots drop on the crystal the first time it ticks after load (or when it is broken before that); nothing is lost. Hoppers and pipes no longer put items into Rift Crystals. | A Rift Charger: four Transfuser-style slots that charge or discharge, and it can run on a Rift channel. |
+| Rift chat alerts (lost its source, output ran dry, member offline, someone joined) and their switches on the Rift Crystal and Rift Meter screens (#95) | No more chat lines. Your on / off choices are dropped on load. `/rift alerts` only says where the alerts went. | A Rift Meter on the channel rings and gives a redstone signal when a member goes offline, the source is lost or the store runs low. Chat from the Meter comes later (#96). |
+| Rift Crystal Energy Core section on the Extras page (Reserve / Emergency limits) (#95) | A Draconic Energy Core or pylon next to a crystal is now filled and drawn freely, like any other block on an In or Out side. Old Reserve / Emergency values load without errors and are dropped; every other setting is kept. | Limit what moves with the crystal's rate limit, priority or redstone control. |
 | Rift Charger failover priority (charger screen and the K page) tried lower numbers first (#149) | It now tries **higher numbers first**, like the Rift Crystal. Saved numbers (0 to 9) are kept as they are, so if you set several chargers' priorities, the order they are tried in flips. Primaries still come before Backups, and pads / areas before card Backups. | Check your chargers on the K page and swap the numbers if you want the old order. |
 
 ### For server owners
@@ -83,6 +86,15 @@ following TEMPLATE.md, and delete this file.
   is ignored). New `[auditLog]` section in `draconicascension-common.toml`: `riftChannels` (off by default) writes
   joins, removals and channel changes to the server log; `celestial` (on by default) keeps the Celestial
   Manipulator's lines, which were always on before.
+
+- **Rift Crystal clean-up (#95):** item slots, chat alerts and the Energy Core section are removed.
+  - Saved data: a crystal's old `rc_slots` items drop on its first tick after load and are not saved again; its
+    settings (block, item, clipboard) no longer read or save `res` / `emg`. Rift data saved before this release drops
+    the players' alert `mutes` on load (data version 3).
+  - Config: `dischargeSlotDirect` in `draconicascension-rift.toml` is no longer read (an old line is ignored).
+  - Command: `/rift alerts` (and `on` / `off`) stays but only answers with one line pointing to the Rift Meter.
+  - The Rift Crystal no longer offers an item capability (hoppers, pipes). The `rift_crystal_slots` menu is gone.
+    `RiftEvent` events (source lost, ran dry, crystal on / off, membership) still fire as before.
 
 - **GuideME is now recommended:** without GuideME a pack has no in-game Draconic Ascension guide. Nothing else
   changes: no blocks, items, saved data or config keys.

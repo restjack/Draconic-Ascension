@@ -465,14 +465,13 @@ class RiftLogicTest {
         assertEquals(0, comparator(0, 100));
         assertEquals(1, comparator(1, 100));
         assertEquals(15, comparator(100, 100));
-        assertTrue(coreMayGive(50, 60, 100) && !coreMayGive(50, 50, 100));
-        assertTrue(coreMayTake(30, 20, 100) && !coreMayTake(30, 40, 100) && coreMayTake(100, 100, 100));
     }
 
     @Test
     void savedDataVersions() {
-        assertArrayEquals(new int[]{1, 2}, migrationSteps(0), "unversioned data runs every step");
-        assertArrayEquals(new int[]{2}, migrationSteps(1), "#93: saves from before the log removal run step 2");
+        assertArrayEquals(new int[]{1, 2, 3}, migrationSteps(0), "unversioned data runs every step");
+        assertArrayEquals(new int[]{2, 3}, migrationSteps(1), "#93: saves from before the log removal run step 2");
+        assertArrayEquals(new int[]{3}, migrationSteps(2), "#95: saves from before the chat alert removal run step 3");
         assertArrayEquals(new int[0], migrationSteps(DATA_VERSION));
         assertArrayEquals(new int[0], migrationSteps(DATA_VERSION + 5), "newer save: read as-is");
     }

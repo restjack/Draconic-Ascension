@@ -72,9 +72,7 @@ public final class RiftShots {
         JsonObject o = common(CRYSTAL, 0, 2);
         put(o, "st", "running", "on", true, "e", 9_600_000L, "m", 16_000_000L, "rate", 2_450_000L, "lim", 0, "prio", 5, "over", true, "mode", 0,
                 "faces", arr(2, 0, 2, 0, 0, 1), "red", 0, "sig", false, "cmp", 1, "load", true, "lc", true, "up", false,
-                "beam", true, "res", 20, "emg", 100, "core", arr(1_850_000_000L, 2_500_000_000L),
-                "slots", obj("items", arr(obj("id", "draconicevolution:wyvern_capacitor", "n", "Wyvern Capacitor", "e", 41_500_000L, "m", 64_000_000L), obj()),
-                        "in", 0, "out", 8_000_000L, "mode", 0, "ch", true, "on", true, "rate", 2_450_000L),
+                "beam", true,
                 "surge", 0, "cd", 0, "sent", 2_450_000L, "got", 0, "sfin", 2_450_000L, "sfout", 0, "forb", false, "links", 2, "maxLinks", 4,
                 "own", "Player", "cmpOut", 9);
         mainChannel(o);
@@ -93,7 +91,7 @@ public final class RiftShots {
         JsonObject o = common(VOID, 0, 4);
         put(o, "st", "void", "on", true, "e", 0, "m", Long.MAX_VALUE / 4, "rate", 0, "lim", 0, "prio", 0, "over", false, "mode", 1,
                 "faces", arr(0, 0, 0, 0, 0, 2), "red", 0, "sig", false, "cmp", 0, "load", false, "lc", false, "up", false,
-                "beam", true, "res", 0, "emg", 100, "slots", obj("items", arr(obj(), obj()), "in", 0, "out", 0, "mode", 1, "ch", true, "on", true, "rate", 0),
+                "beam", true,
                 "surge", 0, "cd", 0, "sent", 0, "got", 6_820_000L, "sfin", 410_000L, "sfout", 0, "forb", false, "links", 0, "maxLinks", 8,
                 "own", "Player", "cmpOut", 11,
                 "void", true, "vcap", 10_000_000L, "vlast", 6_820_000L, "vavg", 6_410_000L, "vpeak", 9_870_000L, "vtotal", 48_300_000_000L);
@@ -109,7 +107,7 @@ public final class RiftShots {
         return o;
     }
 
-    /** Block position, kind, tier, tuning, the channel list, mutes ("Source lost" muted) and the clipboard. */
+    /** Block position, kind, tier, tuning, the channel list and the clipboard. */
     private static JsonObject common(BlockPos pos, int kind, int tier) {
         JsonObject o = obj("x", pos.getX(), "y", pos.getY(), "z", pos.getZ(), "kind", kind, "tier", tier, "edit", true, "tu", tuning());
         put(o, "list", arr(
@@ -117,7 +115,7 @@ public final class RiftShots {
                         chan(id("Nether Outpost"), "Nether Outpost", 0xFFB020, 3, "Builder", 0, 1, 3),
                         chan(id("Public Grid"), "Public Grid", 0x4FF0E0, 5, "Miner", 2, 2, 9),
                         chan(BENCH, "Test Bench", 0xFF4040, 6, "Player", 0, 0, 3)),
-                "mutes", 4, "clip", obj("t", 2, "m", 1, "k", 0));
+                "clip", obj("t", 2, "m", 1, "k", 0));
         return o;
     }
 

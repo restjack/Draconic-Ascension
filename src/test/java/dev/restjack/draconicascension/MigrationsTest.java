@@ -127,4 +127,11 @@ class MigrationsTest {
         assertEquals(List.of(), Migrations.dropped("no_such_data"), "nothing dropped elsewhere");
         assertThrows(UnsupportedOperationException.class, () -> Migrations.dropped("rift_channel").add("x"), "read-only");
     }
+
+    @Test
+    void riftAlertMutesAreDroppedOnLoad() {
+        // #95: the Rift Crystal's chat alerts are gone; the players' mutes in the Rift data drop (RiftData step 3)
+        assertEquals(List.of("mutes"), Migrations.dropped("rift_data"));
+        assertEquals(List.of("log"), Migrations.dropped("rift_channel"), "the channel's own list is separate");
+    }
 }

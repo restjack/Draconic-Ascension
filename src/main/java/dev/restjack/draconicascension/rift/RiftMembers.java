@@ -1,12 +1,11 @@
 package dev.restjack.draconicascension.rift;
 
 import dev.restjack.draconicascension.rift.api.RiftEvent;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** Joining and leaving a channel: the member list (#19), server-log lines (#93, was the channel log #30), join alerts (#36) and events (#57). */
+/** Joining and leaving a channel: the member list (#19), server-log lines (#93, was the channel log #30), and events (#57); join chat alerts went in #95. */
 public final class RiftMembers {
     private RiftMembers() {}
 
@@ -40,8 +39,6 @@ public final class RiftMembers {
         if (isNew) {
             String who = actor != null ? actor.getGameProfile().name() : "?";
             eng.audit(ch, who, "joined a " + RiftLogic.KIND_NAMES[m.kind] + " at " + level.dimension().identifier() + " " + t.getBlockPos().toShortString());
-            if (actor != null && !actor.getUUID().equals(ch.owner))
-                eng.alert(ch, RiftLogic.AL_JOIN, Component.translatable("msg.draconicascension.rift.alert.join", who, ch.name));
             NeoForge.EVENT_BUS.post(new RiftEvent.Membership(ch.id, ch.name, actor == null ? n.riftOwner() : actor.getUUID(), level.dimension(), t.getBlockPos(), true));
         }
         eng.data().changed();

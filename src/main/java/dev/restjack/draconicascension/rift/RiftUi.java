@@ -102,7 +102,6 @@ public final class RiftUi {
             if (list.size() >= 200) break;
         }
         o.add("list", list);
-        o.addProperty("mutes", d.mutes(viewer.getUUID()));
         CompoundTag clip = clipboard(viewer);
         if (clip != null) {
             JsonObject c = new JsonObject();
@@ -137,16 +136,6 @@ public final class RiftUi {
         o.addProperty("lc", c.chunkLoaded());
         o.addProperty("up", c.upgrade());
         o.addProperty("beam", c.beam());
-        o.addProperty("res", c.reservePct());
-        o.addProperty("emg", c.emergencyPct());
-        long[] core = c.nearCore();
-        if (core != null) {
-            JsonArray a = new JsonArray();
-            a.add(core[0]);
-            a.add(core[1]);
-            o.add("core", a);
-        }
-        o.add("slots", c.slotState()); // #53 charge / discharge slots (rift/charging)
         o.addProperty("surge", c.surgeLeft());
         o.addProperty("cd", c.surgeCooldown());
         o.addProperty("sent", c.lastSent());
@@ -341,15 +330,6 @@ public final class RiftUi {
             case "help" -> {
                 return RiftHelp.open(p, msg.has("page") ? msg.get("page").getAsString() : "rift") ? null : new Reply("help_none");
             }
-            case "mute" -> {
-                int bit = msg.get("v").getAsInt();
-                if (Integer.bitCount(bit) != 1 || bit > RiftLogic.AL_JOIN) return null;
-                RiftData d = eng().data();
-                int m = d.mutes(p.getUUID()) ^ bit;
-                d.mutes.put(p.getUUID(), m);
-                d.changed();
-                return new Reply((m & bit) != 0 ? "muted" : "unmuted", "alert." + RiftLogic.AL_NAMES[Integer.numberOfTrailingZeros(bit)]);
-            }
             case "create" -> {
                 if (!move(n, p)) return new Reply("no_move");
                 String[] why = new String[1];
@@ -396,7 +376,7 @@ public final class RiftUi {
 
     /** Settings of a crystal. Returns true when the action was one of these (and allowed). */
     private static boolean crystalAction(ServerPlayer p, RiftCrystalTile c, String a, JsonObject m) {
-        if (!List.of("mode", "face", "rate", "prio", "over", "red", "cmp", "load", "beam", "res", "emg", "surge", "copy", "paste", "reset", "vcap", "vpeak", "vtotal", "void").contains(a)) return false;
+        if (!List.of("mode", "face", "rate", "prio", "over", "red", "cmp", "load", "beam", "surge", "copy", "paste", "reset", "vcap", "vpeak", "vtotal", "void").contains(a)) return false;
         if (!a.equals("copy") && !edit(c, p)) return true;
         switch (a) {
             case "mode" -> {
@@ -414,8 +394,6 @@ public final class RiftUi {
                 if (RiftConfig.get().chunkLoading() && (c.loadChunkOn() || c.canChunkLoad())) c.setLoadChunk(!c.loadChunkOn());
             }
             case "beam" -> c.setBeam(!c.beam());
-            case "res" -> c.setReserve(num(m, "v"));
-            case "emg" -> c.setEmergency(num(m, "v"));
             case "surge" -> {
                 if (c.canSurge() && c.channel() != null) c.surge(p);
             }

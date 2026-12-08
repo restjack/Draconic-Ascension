@@ -6,15 +6,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.monitor.client.ScreenExport.Shot;
-import dev.restjack.draconicascension.rift.RiftContent;
-import dev.restjack.draconicascension.rift.RiftCrystalTile;
-import dev.restjack.draconicascension.rift.RiftLogic;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic.Group;
 import dev.restjack.draconicascension.riftcharge.ChargerMenu;
 import dev.restjack.draconicascension.riftcharge.ChargerTile;
 import dev.restjack.draconicascension.riftcharge.RiftCharge;
-import dev.restjack.draconicascension.riftcharge.RiftSlotsMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -26,8 +22,9 @@ import java.util.function.Consumer;
 
 /**
  * Screen export shots (dev only, see {@link ScreenExport}) for Rift charging: the Rift Charger screen per tier (Drake
- * pad, Wyvern area grid, Draconic with 3 paired Link Cards), the Rift Crystal slot screen and the charging page (K),
- * each fed the same JSON the server sends (ChargerTile.screenState, RiftCrystalTile.slotState, ChargeService.pageState).
+ * pad, Wyvern area grid, Draconic with 3 paired Link Cards) and the charging page (K),
+ * each fed the same JSON the server sends (ChargerTile.screenState, ChargeService.pageState). The Rift Crystal slot
+ * screen went with the slots (#95).
  */
 public final class ChargeShots {
     private ChargeShots() {}
@@ -39,8 +36,6 @@ public final class ChargeShots {
                 charger("drake", ChargeLogic.DRAKE),
                 charger("wyvern", ChargeLogic.WYVERN),
                 charger("draconic", ChargeLogic.DRACONIC),
-                slots("active", true),
-                slots("empty", false),
                 new Shot("charging_page_main", ChargePageScreen::new, s -> ((ChargePageScreen) s).receive(page(false))),
                 new Shot("charging_page_paused", ChargePageScreen::new, s -> ((ChargePageScreen) s).receive(page(true))));
     }
@@ -140,51 +135,6 @@ public final class ChargeShots {
         inv.setItem(8, new ItemStack(Items.COOKED_BEEF, 23));
         inv.setItem(9, new ItemStack(Items.REDSTONE, 64));
         return inv;
-    }
-
-    // ### Rift Crystal slots
-
-    private static Shot slots(String name, boolean active) {
-        RiftCrystalTile[] made = new RiftCrystalTile[1];
-        return new Shot("rift_slots_" + name, () -> {
-            RiftCrystalTile tile = new RiftCrystalTile(POS, RiftContent.CRYSTALS.get(RiftLogic.DRACONIC).get().defaultBlockState()) {
-                @Override
-                public void sendPacketToServer(Consumer<MCDataOutput> writer, int id) {}
-            };
-            ItemStack chg = new ItemStack(DEContent.CAPACITOR_WYVERN.get()), dis = new ItemStack(DEContent.CAPACITOR_DRACONIC.get());
-            if (active) {
-                tile.slots().setItem(0, chg);
-                tile.slots().setItem(1, dis);
-            }
-            made[0] = tile;
-            Inventory inv = sampleInventory();
-            return new RiftSlotsScreen.Screen(new RiftSlotsMenu(0, inv, tile), inv, tile.getBlockState().getBlock().getName());
-        }, s -> {
-            RiftCrystalTile tile = made[0];
-            JsonObject o = pos(new JsonObject());
-            o.addProperty("s", "rslots");
-            JsonArray items = new JsonArray();
-            items.add(active ? item(tile.slots().getItem(0), 37_400_000, 80_000_000) : new JsonObject());
-            items.add(active ? item(tile.slots().getItem(1), 412_000_000, 640_000_000) : new JsonObject());
-            o.add("items", items);
-            o.addProperty("in", active ? 4_800_000 : 0);
-            o.addProperty("out", active ? 3_200_000 : 0);
-            o.addProperty("mode", RiftLogic.MODE_BOTH);
-            o.addProperty("ch", true);
-            o.addProperty("on", true);
-            o.addProperty("rate", tile.rate());
-            o.addProperty("edit", true);
-            ((RiftSlotsScreen.Screen) s).receive(o);
-        });
-    }
-
-    private static JsonObject item(ItemStack stack, long e, long m) {
-        JsonObject o = new JsonObject();
-        o.addProperty("id", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-        o.addProperty("n", stack.getHoverName().getString());
-        o.addProperty("e", e);
-        o.addProperty("m", m);
-        return o;
     }
 
     // ### Charging page (K)

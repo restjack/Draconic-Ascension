@@ -73,9 +73,6 @@ public final class RiftCharge {
             () -> new BlockEntityType<>(ChargerTile::new, BLOCK_LIST.stream().map(DeferredHolder::get).toArray(Block[]::new)));
     public static final DeferredHolder<MenuType<?>, MenuType<ChargerMenu>> MENU = MENUS.register("rift_charger",
             () -> IMenuTypeExtension.create(ChargerMenu::new));
-    /** The Rift Crystal's charge / discharge slots (#53). */
-    public static final DeferredHolder<MenuType<?>, MenuType<RiftSlotsMenu>> SLOTS_MENU = MENUS.register("rift_crystal_slots",
-            () -> IMenuTypeExtension.create(RiftSlotsMenu::new));
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LinkCard.Data>> CARD = DATA.register("rift_card",
             () -> DataComponentType.<LinkCard.Data>builder().persistent(LinkCard.Data.CODEC).networkSynchronized(LinkCard.Data.STREAM_CODEC).build());
