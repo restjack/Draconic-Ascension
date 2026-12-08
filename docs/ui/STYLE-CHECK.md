@@ -21,7 +21,7 @@ Shared fix for every screen: `ScreenKit` (new, `dev.restjack.draconicascension.S
 | Rift slots screen | 180x190 → **220x190** | yes | partly → **yes** (slot lines, status box) | partly → **yes** (instant local message on slot change) | n/a | cut lines → **fixed** (169 px lines, shorter text); long item names trimmed, full in tooltip |
 | Charging page (key K) | 316x236 | yes | partly → **yes** (status box, "%" label) | partly → **yes** (loading, info icon) | yes | rows: dimension moved to the row tooltip; only a long charger or owner name is trimmed, full in the row tooltip |
 | Field Crystal | 312x236 | yes | yes | partly → **yes** (theme, info, storage/last-s zones) | yes | settings line, header and storage column → **fixed**; long machine names trimmed, full in name tooltip |
-| Ward Crystal | 312x236 | yes | yes | partly → **yes**, **except** a click on the map margin outside any chunk | yes | shrinking (about 15 places) → **fixed**; text is trimmed, not scaled. Wards list columns re-spaced. Coordinates of ±10,000 or more and stats of 10,000+/min are trimmed, full in the tooltip |
+| Ward Crystal | 312x236 | yes | yes | partly → **yes** (a click on the map margin outside any chunk says so since #111) | yes | shrinking (about 15 places) → **fixed**; text is trimmed, not scaled. Wards list columns re-spaced. Coordinates of ±10,000 or more and stats of 10,000+/min are trimmed, full in the tooltip |
 | Crystal Network Monitor (was Crystal Catalyst) | 312x236 | yes | yes | partly → **yes** (theme, info, empty graph click, loading) | yes | names cut at 80 px → **fixed** (wider columns, colour square for "fed by", kind tags on the graph); alerts **wrap to 2 lines**; very long modded names are trimmed, full in the row/node tooltip |
 | Fusion Conductor | 226x276 → 320x216 → **320x196** (#114) | no → **yes** | yes (+ batch -/+ wording) | partly → **yes** (lock set/clear, batch -/+, no-core cases, theme, info, Locate) | yes (green / grey + red corner, labelled switches since #114) | legend moved into the live view's tooltip (#114); status box sized to its text, up to 3 lines (full text on hover); widths checked by `FusionConductorScreenTest` |
 | Portal Pedestal (job 06, new; renamed in #124) | **316x236**, 5 pages | yes | **every control** (rows, ring segments, slots, column headers by hover position) | **every click** (status box; server errors and "added N" come back in it) | tabs and toggles green / grey + red corner (`GadgetView.toggle`); tick boxes green / grey + red corner | names trimmed with "..." (full in the row tooltip); extreme coordinates trimmed in the Points details, full in the tooltip |
@@ -40,7 +40,6 @@ Shared fix for every screen: `ScreenKit` (new, `dev.restjack.draconicascension.S
 - **Rift Vault (run 2f):** the scroll wheel's one-item moves give no message (it would flood); the screen export and every text width are untested in game (layout SVGs only).
 
 - **Rift Magnet:** dragging the filter scrollbar gives no status message (Brandon's Core's slider has no click hook).
-- **Ward Crystal:** a click on the map's margin, outside any chunk, gives no message.
 - **Trimmed with full text in the tooltip** (allowed by the rule only for long names):
   - extreme coordinates (±10,000 and up) in the Rift Network list and the Ward lists
   - Ward stats of 10,000+/min

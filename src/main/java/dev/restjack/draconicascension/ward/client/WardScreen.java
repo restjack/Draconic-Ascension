@@ -623,9 +623,7 @@ final class WardScreen extends DaScreen {
         /** Chunk under the mouse; zoom / pan undone first, so painting, erasing and hover all hit the cell drawn there. */
         private long cellAt(double mx, double my, double x0, double y0) {
             double lx = (mx - x0 + panX) / zoom, ly = (my - y0 + panY) / zoom;
-            int c = cell(), i = (int) Math.floor((lx - ox()) / c), j = (int) Math.floor((ly - ox()) / c);
-            if (i < 0 || j < 0 || i >= n() || j >= n()) return Long.MIN_VALUE;
-            return WardLogic.key(i - vr, j - vr);
+            return WardLogic.cellAt(lx, ly, cell(), ox(), vr);
         }
 
         // ---------------------------------------------------------------- zoom + pan
@@ -943,8 +941,14 @@ final class WardScreen extends DaScreen {
                 setTooltip(() -> {
                     if (hover == Long.MIN_VALUE) return List.of();
                     List<Component> l = new ArrayList<>(chunkLines(hover));
+                    // #111: what each mouse key does here, with the selected tool's name
+                    KeyHints h = switch (tool) {
+                        case 1 -> KeyHints.of().click(P + "hint.tool.load");
+                        case 2 -> KeyHints.of().click(P + "hint.tool.erase");
+                        default -> KeyHints.of().click(P + "hint.tool.ward");
+                    };
+                    l.addAll(ScreenKit.hints(h.rightClick(P + "hover.3").scroll(P + "zoom.hint").drag(P + "hover.2")));
                     if (zoom > 1) l.add(tr(ChatFormatting.DARK_GRAY, "zoom.hint_pan"));
-                    l.addAll(ScreenKit.hints(KeyHints.of().scroll(P + "zoom.hint")));
                     return l;
                 });
                 setTooltipDelay(2);
@@ -969,9 +973,14 @@ final class WardScreen extends DaScreen {
                     }
                     return true;
                 }
+                if (button != 0 && button != 1) return false;
                 long k = cellAt(mx, my, xMin(), yMin());
-                if (k == Long.MIN_VALUE || (button != 0 && button != 1)) return false;
                 click();
+                if (k == WardLogic.NO_CELL) {
+                    // #111: the map's margin, outside any chunk, says so instead of doing nothing
+                    say("amber", "msg.map_margin");
+                    return true;
+                }
                 paintStart(k, button);
                 return true;
             }
