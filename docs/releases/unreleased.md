@@ -35,6 +35,10 @@ following TEMPLATE.md, and delete this file.
   player who places a monitor owns it; the owner, their team and ops may change it, and a teammate who relinks it no
   longer becomes the owner. New monitors show OP (Mine / RF / FE / J are still there); placed ones keep their unit.
   All the text on the in-world screen ("Full in", "Last seen", "CHARGING", ...) can now be translated.
+- **Drake Compact Energy Core (#116):** a new first tier, 4M OP and 64k OP/t, made on a crafting table from
+  Draconic's Energy Core block, two Draconium Cores, Draconium Ingots and Redstone Blocks. As a channel's storage it
+  counts as a Drake crystal (500 blocks, same dimension). The Wyvern Compact Energy Core is now a Fusion upgrade of the
+  Drake one (energy and settings carry up), like every other tier ladder.
 
 ## Removed / changed
 
@@ -54,6 +58,7 @@ following TEMPLATE.md, and delete this file.
 | Rift chat alerts (lost its source, output ran dry, member offline, someone joined) and their switches on the Rift Crystal and Rift Meter screens (#95) | No more chat lines. Your on / off choices are dropped on load. `/rift alerts` only says where the alerts went. | A Rift Meter on the channel rings and gives a redstone signal when a member goes offline, the source is lost or the store runs low. Chat from the Meter comes later (#96). |
 | Rift Crystal Energy Core section on the Extras page (Reserve / Emergency limits) (#95) | A Draconic Energy Core or pylon next to a crystal is now filled and drawn freely, like any other block on an In or Out side. Old Reserve / Emergency values load without errors and are dropped; every other setting is kept. | Limit what moves with the crystal's rate limit, priority or redstone control. |
 | Celestial Manipulator comparator reading 15 while a skip runs (#122) | The comparator now has one meaning: how full the buffer is (0 when empty, 15 when full). A running skip shows on the screen, in the status box and in Jade instead. Saved redstone modes keep their meaning; a broken saved mode loads as Off. | Watch the status box or Jade; there is no redstone signal for a running skip yet. |
+| Wyvern Compact Energy Core recipe: Draconic's Energy Core block as the Fusion catalyst (#116) | Placed Wyvern, Draconic and Chaotic cores and their items keep their tier, energy and settings. | Make a Drake Compact Energy Core (crafting table, with the Energy Core block in the middle) and put it in as the Wyvern Fusion catalyst. |
 | Rift Charger failover priority (charger screen and the K page) tried lower numbers first (#149) | It now tries **higher numbers first**, like the Rift Crystal. Saved numbers (0 to 9) are kept as they are, so if you set several chargers' priorities, the order they are tried in flips. Primaries still come before Backups, and pads / areas before card Backups. | Check your chargers on the K page and swap the numbers if you want the old order. |
 
 ### For server owners
@@ -73,6 +78,11 @@ following TEMPLATE.md, and delete this file.
   `draconicascension-gadgets.toml` move from the `fieldCrystal` section to a new `wardCrystal` section with the same
   names and defaults; old `fieldCrystal` lines are ignored. Old Field Crystals move their stored food once, on their
   first second after load.
+
+- **Drake Compact Energy Core (#116):** a new `drake` section in `[compactEnergyCore]` of
+  `draconicascension-gadgets.toml` (`capacity` 4,000,000, `ratePerTick` 64,000), added to old files on start. The
+  Wyvern core's Fusion recipe takes the Drake core as its catalyst (`gadgets` switch). The CC: Tweaked peripheral's
+  `getTier` can now return "drake". No saved data changes: the tier is in the block id.
 
 - **Rift Charger failover now tries higher numbers first (#149):** same direction as the Rift Crystal's priority. Saved
   priorities (0 to 9) are not changed, so players with several chargers may find them tried in the opposite order.

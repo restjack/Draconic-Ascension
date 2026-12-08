@@ -27,6 +27,7 @@ setblock ~0 ~ ~24 draconicascension:drake_solar_crystal
 setblock ~4 ~ ~24 draconicascension:wyvern_solar_crystal
 setblock ~8 ~ ~24 draconicascension:draconic_solar_crystal
 setblock ~12 ~ ~24 draconicascension:chaotic_solar_crystal
+setblock ~0 ~ ~27 draconicascension:drake_compact_energy_core
 setblock ~4 ~ ~27 draconicascension:wyvern_compact_energy_core
 setblock ~8 ~ ~27 draconicascension:draconic_compact_energy_core
 setblock ~12 ~ ~27 draconicascension:chaotic_compact_energy_core

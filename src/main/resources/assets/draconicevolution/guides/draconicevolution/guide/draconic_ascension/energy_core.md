@@ -2,7 +2,7 @@
 navigation:
   title: "Energy Core: what DA adds"
   parent: draconic_ascension/index.md
-  icon: draconicascension:wyvern_compact_energy_core
+  icon: draconicascension:drake_compact_energy_core
   position: 2
 ---
 
@@ -14,7 +14,7 @@ What Draconic Ascension adds to Draconic's **Energy Core** section, and what it 
 
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
-| [Compact Energy Core](../energy_core/compact_energy_core.md) | Wyvern, Draconic, Chaotic | A one-block energy store, no stabilizers; can be a Rift channel's store | `gadgets` (on) |
+| [Compact Energy Core](../energy_core/compact_energy_core.md) | Drake to Chaotic | A one-block energy store, no stabilizers; can be a Rift channel's store | `gadgets` (on) |
 | [Core Monitor](../energy_core/core_monitor.md) | - | A wall screen, 1x1 to 4x4, with a core's numbers from anywhere | `machines` (on) |
 
 The [Core Monitor](../energy_core/core_monitor.md) gives redstone by a core's fill level. (The Chaotic Sensor's energy watch is gone: a Sensor watches the world.)

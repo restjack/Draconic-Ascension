@@ -1,10 +1,72 @@
 package dev.restjack.draconicascension.compactcore;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.restjack.draconicascension.rift.RiftLogic;
+import dev.restjack.draconicascension.ui.BreakTimes;
 import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class CompactCoreLogicTest {
+    private static final Path RECIPES = Path.of("src/main/resources/data/draconicascension/recipe");
+
+    /** #116: the core counts on the DA tier scale, the same numbers as the break table and the Rift tiers. */
+    @Test
+    void tiersUseTheDaScale() {
+        assertEquals(List.of("drake", "wyvern", "draconic", "chaotic"), CompactCoreLogic.TIER_NAMES);
+        assertEquals(BreakTimes.TIER_NAMES.subList(0, 4), CompactCoreLogic.TIER_NAMES);
+        assertEquals(List.of(RiftLogic.TIER_NAMES).subList(0, 4), CompactCoreLogic.TIER_NAMES, "core tier = Rift tier for channel storage");
+        assertEquals(BreakTimes.DRAKE, CompactCoreLogic.DRAKE);
+        assertEquals(BreakTimes.CHAOTIC, CompactCoreLogic.CHAOTIC);
+    }
+
+    /** #116: the tier is the block id, never a saved int, so the old ids keep their tier (MIGRATIONS.md, way 2). */
+    @Test
+    void oldIdsKeepTheirTier() {
+        assertEquals(CompactCoreLogic.WYVERN, CompactCoreLogic.tierOfId("wyvern_compact_energy_core"));
+        assertEquals(CompactCoreLogic.DRACONIC, CompactCoreLogic.tierOfId("draconic_compact_energy_core"));
+        assertEquals(CompactCoreLogic.CHAOTIC, CompactCoreLogic.tierOfId("chaotic_compact_energy_core"));
+        assertEquals(CompactCoreLogic.DRAKE, CompactCoreLogic.tierOfId("drake_compact_energy_core"), "Drake is a new id");
+        assertEquals(-1, CompactCoreLogic.tierOfId("rift_cell"), "the old Rift Cell is a rename, not a tier");
+        assertEquals(-1, CompactCoreLogic.tierOfId("creative_compact_energy_core"));
+        assertEquals(BreakTimes.FAMILIES.stream().filter(f -> f.suffix().equals("compact_energy_core")).findFirst().orElseThrow().ids(),
+                CompactCoreLogic.TIER_NAMES.stream().map(t -> t + "_compact_energy_core").toList(), "break table has all four");
+    }
+
+    @Test
+    void upgradeAndRingsByTier() {
+        assertTrue(CompactCoreLogic.canUpgrade(CompactCoreLogic.DRAKE));
+        assertTrue(CompactCoreLogic.canUpgrade(CompactCoreLogic.DRACONIC));
+        assertFalse(CompactCoreLogic.canUpgrade(CompactCoreLogic.CHAOTIC));
+        assertEquals(0, CompactCoreLogic.rings(CompactCoreLogic.DRAKE));
+        assertEquals(1, CompactCoreLogic.rings(CompactCoreLogic.WYVERN), "Wyvern keeps its one ring");
+        assertEquals(3, CompactCoreLogic.rings(CompactCoreLogic.CHAOTIC), "Chaotic keeps its three rings");
+    }
+
+    private static JsonObject recipe(String path) throws IOException {
+        return JsonParser.parseString(Files.readString(RECIPES.resolve(path))).getAsJsonObject();
+    }
+
+    /** #116: Drake on a crafting table in the Drake Compact Generator's pattern, DE's Energy Core in the middle; Wyvern fuses from Drake. */
+    @Test
+    void drakeRecipeAndWyvernCatalyst() throws IOException {
+        JsonObject drake = recipe("gadgets/drake_compact_energy_core.json"), gen = recipe("generator/drake_compact_generator.json");
+        assertEquals("minecraft:crafting_shaped", drake.get("type").getAsString());
+        assertEquals(gen.get("pattern").toString(), drake.get("pattern").toString().replace('E', 'G'), "same pattern as the Drake Compact Generator");
+        String middle = drake.getAsJsonArray("pattern").get(1).getAsString().substring(1, 2);
+        assertEquals("draconicevolution:energy_core", drake.getAsJsonObject("key").get(middle).getAsString(), "DE's Energy Core in the middle");
+        for (String k : List.of("I", "R", "C")) assertEquals(gen.getAsJsonObject("key").get(k), drake.getAsJsonObject("key").get(k), "key " + k);
+        assertEquals("draconicascension:drake_compact_energy_core", drake.getAsJsonObject("result").get("id").getAsString());
+        assertTrue(drake.toString().contains("\"key\":\"gadgets\""), "behind the gadgets switch");
+        assertEquals("draconicascension:drake_compact_energy_core", recipe("gadgets/wyvern_compact_energy_core.json").get("catalyst").getAsString(),
+                "Wyvern fuses from the Drake core");
+    }
     @Test
     void sidesCycleBothWays() {
         assertEquals(CompactCoreLogic.SIDE_OUT, CompactCoreLogic.nextSide(CompactCoreLogic.SIDE_IN, 1));

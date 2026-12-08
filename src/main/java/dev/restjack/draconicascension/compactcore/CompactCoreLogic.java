@@ -1,8 +1,33 @@
 package dev.restjack.draconicascension.compactcore;
 
-/** Compact Energy Core rules with no Minecraft types, so the unit test can load them. Tier 0 Wyvern, 1 Draconic, 2 Chaotic. */
+/** Compact Energy Core rules with no Minecraft types, so the unit test can load them. */
 public final class CompactCoreLogic {
     private CompactCoreLogic() {}
+
+    /**
+     * Tiers on the DA scale (#116), the same numbers as the Rift tiers. Never saved: a core's tier is its block id
+     * ({@code <tier>_compact_energy_core}), so Drake came in below Wyvern without moving saved data (MIGRATIONS.md,
+     * "New lower tier", way 2). Before #116 the code counted 0 Wyvern, 1 Draconic, 2 Chaotic.
+     */
+    public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
+    /** Tier names as they start the block ids, by tier. */
+    public static final java.util.List<String> TIER_NAMES = java.util.List.of("drake", "wyvern", "draconic", "chaotic");
+
+    /** The tier of a core block id path ({@code wyvern_compact_energy_core}), or -1 when it is not a core id. */
+    public static int tierOfId(String path) {
+        for (int t = 0; t < TIER_NAMES.size(); t++) if (path.equals(TIER_NAMES.get(t) + "_compact_energy_core")) return t;
+        return -1;
+    }
+
+    /** A core below Chaotic can be fusion-upgraded to the next tier. */
+    public static boolean canUpgrade(int tier) {
+        return tier < CHAOTIC;
+    }
+
+    /** Rings around the orb: none for Drake, one more per tier up to three for Chaotic. */
+    public static int rings(int tier) {
+        return clamp(tier, DRAKE, CHAOTIC);
+    }
 
     /** Per side: takes power in (default), pushes power out, or does nothing. */
     public static final int SIDE_IN = 0, SIDE_OUT = 1, SIDE_OFF = 2;

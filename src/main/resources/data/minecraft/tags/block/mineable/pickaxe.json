@@ -101,6 +101,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:drake_compact_energy_core",
+      "required": false
+    },
+    {
       "id": "draconicascension:wyvern_compact_energy_core",
       "required": false
     },

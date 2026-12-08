@@ -65,6 +65,11 @@ Two ways to add Drake below a Wyvern-based ladder:
 Either way the block's test must show that a placed and an item Wyvern / Draconic / Chaotic block from before keeps
 its tier (`MigrationsTest.newLowerTierKeepsSavedInts` is the model). #116 and #121 pick the way.
 
+- **Compact Energy Core (#116): way 2.** The code counts 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic
+  (`CompactCoreLogic.DRAKE` .. `CHAOTIC`), like the other ladders and the Rift tiers, so `riftTier()` is the tier itself.
+  Config sections stay by name (a new `drake` section). `CompactCoreLogicTest` and the GameTest `CompactCoreGameTests`
+  check that the old ids, placed or as items with saved data, keep their tier and settings.
+
 ## Release notes
 
 Removals ship together in one release (e.g. 1.10) with a "Removed / changed" section:

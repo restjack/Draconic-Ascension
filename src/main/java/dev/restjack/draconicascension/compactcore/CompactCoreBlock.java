@@ -19,8 +19,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 
-/** Energy store ("Orbit Core": slab + floating orb); one block entity type for all three tiers. */
+/** Energy store ("Orbit Core": slab + floating orb); one block entity type for all four tiers (Drake to Chaotic, #116). */
 public class CompactCoreBlock extends EntityBlockBCore {
+    /** DA scale: 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic ({@link CompactCoreLogic}); comes from the block id. */
     public final int tier;
 
     public CompactCoreBlock(Properties properties, int tier) {
@@ -59,7 +60,7 @@ public class CompactCoreBlock extends EntityBlockBCore {
                     NumberFormat.shortNum(CompactCoreTile.capacity(tier))).withStyle(ChatFormatting.AQUA));
             tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         }
-        if (tier < 2) tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        if (CompactCoreLogic.canUpgrade(tier)) tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.upgrade").withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, tooltip);
     }
 }

@@ -11,13 +11,18 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class GadgetConfig {
     private GadgetConfig() {}
 
-    /** Gadget tiers: 0 Wyvern, 1 Draconic, 2 Chaotic (no Drake, design #68). */
+    /** Rift Magnet tiers: 0 Wyvern, 1 Draconic, 2 Chaotic (no Drake yet, #121). */
     public static final String[] TIERS = {"wyvern", "draconic", "chaotic"};
+    /**
+     * Compact Energy Core tiers on the DA scale (#116): 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic. The tier is never
+     * saved as a number (it is in the block id), so adding Drake below Wyvern moved no saved data (MIGRATIONS.md).
+     */
+    public static final String[] CORE_TIERS = dev.restjack.draconicascension.compactcore.CompactCoreLogic.TIER_NAMES.toArray(String[]::new);
 
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
     // ------------------------------------------------------------------ Compact Energy Core (#65)
-    public static final ModConfigSpec.LongValue[] CORE_CAPACITY = new ModConfigSpec.LongValue[3], CORE_RATE = new ModConfigSpec.LongValue[3];
+    public static final ModConfigSpec.LongValue[] CORE_CAPACITY = new ModConfigSpec.LongValue[4], CORE_RATE = new ModConfigSpec.LongValue[4];
 
     // ------------------------------------------------------------------ Rift Magnet (#54)
     public static final ModConfigSpec.IntValue[] MAGNET_RANGE = new ModConfigSpec.IntValue[3], MAGNET_XP_TANK = new ModConfigSpec.IntValue[3];
@@ -35,11 +40,12 @@ public final class GadgetConfig {
     public static final ModConfigSpec.BooleanValue WARD_OXYGEN, WARD_FOOD;
 
     static {
-        long[] cap = {64_000_000L, 1_000_000_000L, 16_000_000_000L}, rate = {512_000L, 4_000_000L, 32_000_000L};
+        // Drake (#116): x16 capacity and x8 rate per tier up the ladder
+        long[] cap = {4_000_000L, 64_000_000L, 1_000_000_000L, 16_000_000_000L}, rate = {64_000L, 512_000L, 4_000_000L, 32_000_000L};
         B.comment("Compact Energy Core: one block, no stabilizers. Each tier holds less than the Draconic Energy Core one step up",
-                "(core tiers 2, 3 and 5 hold about 273M, 1.6G and 59G). Fusion-upgrading keeps the stored energy.").push("compactEnergyCore");
-        for (int t = 0; t < 3; t++) {
-            B.push(TIERS[t]);
+                "(core tiers 1, 2, 3 and 5 hold about 45M, 273M, 1.6G and 59G). Fusion-upgrading keeps the stored energy.").push("compactEnergyCore");
+        for (int t = 0; t < CORE_TIERS.length; t++) {
+            B.push(CORE_TIERS[t]);
             CORE_CAPACITY[t] = B.comment("OP it stores.").defineInRange("capacity", cap[t], 1L, Long.MAX_VALUE / 4);
             CORE_RATE[t] = B.comment("Most OP per tick in and out (each, shared by all sides).").defineInRange("ratePerTick", rate[t], 1L, Long.MAX_VALUE / 4);
             B.pop();
