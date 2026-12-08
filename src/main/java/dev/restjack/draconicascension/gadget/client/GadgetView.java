@@ -14,13 +14,13 @@ import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
-import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.StatusBox;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -39,7 +39,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 
 /**
  * Shared layout pieces for the gadget screens, matching the Field Crystal / Fusion Conductor look: Brandon's Core theme
- * background, theme + info buttons top right, 16 px icon toggles (green = on, dimmed with a red corner = off), a status box
+ * background, the side column (#86: the view's buttons, Settings with the theme, Info with {@link #infoTip}), 16 px icon toggles (green = on, dimmed with a red corner = off), a status box
  * whose top line flashes what the last click did for 2 s. State is a JSON copy from GadgetNet; a click changes the local
  * copy at once, the server's reply replaces it.
  */
@@ -154,13 +154,47 @@ abstract class GadgetView implements GuiProvider {
             return;
         }
         tk.createHeading(root, gui.getGuiTitle(), true);
-        ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-        buttons.addButton(e -> ScreenKit.themeButton(tk, e, this::say));
-        buttons.addButton(e -> tk.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
-                .onPress(() -> say(Component.translatable("screen.draconicascension.gadget.info_click"))));
+        // #86 / #100: title only in the header; the view's own buttons, then Settings and Info, in the side column
+        SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+        SidePanel.pair(settings, info);
+        SideButtons side = SideButtons.of(tk, root, width(), 16);
+        sideButtons(side);
+        side.settings(settings::isOpen, settings::toggle);
+        side.info(info::isOpen, info::toggle);
         build(root);
+        // last: the windows lie over everything
+        windows(root);
+        GuiElement<?> sb = settings.attach(tk, root, SETTINGS_W, SidePanel.TITLE + settingsHeight() + 4, this::say);
+        settings(sb);
+        GuiElement<?> ib = info.attach(tk, root, 240, SidePanel.TITLE + INFO_H + 4, this::say);
+        SidePanel.text(ib, 0, 0, 232, INFO_H, () -> {
+            List<Component> tip = infoTip();
+            return tip.isEmpty() ? tip : tip.subList(1, tip.size());
+        }, Palette.BG::text);
         gui.onTick(this::tick);
         send("get");
+    }
+
+    // ------------------------------------------------------------------ side column (#86)
+
+    /** Settings window width; its body is 8 less. */
+    static final int SETTINGS_W = 180, INFO_H = 124;
+
+    /** The view's side buttons above Settings and Info, in the house order: Sides, Redstone, Locate, block actions. */
+    void sideButtons(SideButtons side) {}
+
+    /** Windows of the view's own (a {@link dev.restjack.draconicascension.ui.SidesPopup}), attached before Settings and Info. */
+    void windows(GuiElement<?> root) {}
+
+    /** Height of {@link #settings}'s rows: by default "Look" and the theme row. */
+    int settingsHeight() {
+        return 12 + SidePanel.ROW;
+    }
+
+    /** The Settings window: "Look" and the light / dark row; a view adds its rows under them (y = 30 on) and grows {@link #settingsHeight}. */
+    void settings(GuiElement<?> body) {
+        SidePanel.heading(body, 0, 0, SETTINGS_W - 10, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.themeRow(tk, body, 0, 12, this::say);
     }
 
     // ------------------------------------------------------------------ building blocks

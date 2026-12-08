@@ -10,6 +10,8 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.weave.WeaveCard;
 import dev.restjack.draconicascension.weave.WeaveLogic;
 import dev.restjack.draconicascension.weave.WeaveTile;
@@ -24,14 +26,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Weave Relay / Weave I/O screen (#80), 316 x 206. Top: the name field (network, or the colour picked in the channel
+ * Weave Relay / Weave I/O screen (#80), 298 x 206 (side column #86: comparator colour, Settings with the owner lock, Info). Top: the name field (network, or the colour picked in the channel
  * table), the comparator colour, the owner lock and the links list. Left (I/O): page 1 the six sides (what each
  * touches, Off / In / Out, colour, value, options), later pages the wireless cards; under them the picked row's
  * Invert, threshold, toggle, pulse and delay. Right: the network's colours with their strength and name, and who sends
  * and takes each one. Status box at the bottom.
  */
 final class WeaveView extends GadgetView {
-    private static final int W = 316, H = 206, ROWS = 6, RX = 214, ROW_Y = 46;
+    private static final int W = 298, H = 206, ROWS = 6, RX = 214, ROW_Y = 46;
     private int page, sel, naming = -1; // naming: -1 = the network, else a dye id
     private String text = "";
     private boolean touched;
@@ -85,14 +87,8 @@ final class WeaveView extends GadgetView {
         place(iconButton(root, "add", this::sendName, () -> List.of(tk.translate("name.set"), tk.translate("name.set.info").withStyle(ChatFormatting.GRAY))),
                 root, 190, 13, 16, 16);
 
-        // I/O only: comparator colour and the owner lock (top right, left of the theme / info buttons)
-        GuiButton cmp = cycleButton(root, () -> "gadget/redstone", () -> act("cmp", 1), () -> act("cmp", -1), this::cmpTip);
-        place(cmp, root, 214, 13, 16, 16);
-        cmp.setEnabled(() -> b("io"));
-        GuiRectangle cmpDot = new GuiRectangle(cmp).fill(() -> 0xFF000000 | dyeRgb(i("cmp")));
-        place(cmpDot, cmp, 11, 11, 4, 4);
-        place(toggle(root, () -> "ward_crystal/lock", this::flipLock, () -> b("lock"), this::lockTip), root, 232, 13, 16, 16);
-        place(iconButton(root, "sync", () -> say("links.count", s.getAsJsonArray("lk").size()), this::linksTip), root, 250, 13, 16, 16);
+        // #86: the comparator colour is in the side column, the owner lock in Settings
+        place(iconButton(root, "sync", () -> say("links.count", s.getAsJsonArray("lk").size()), this::linksTip), root, 214, 13, 16, 16);
 
         // cards
         place(label(root, this::cardsHead, Align.LEFT).setEnabled(() -> b("io")), root, 6, 34, 140, 9);
@@ -133,6 +129,28 @@ final class WeaveView extends GadgetView {
         for (int slot = 0; slot < WeaveLogic.COLOURS; slot++) channelRow(root, slot, 45 + slot * 8);
 
         statusBox(root, 6, H - 28, W - 12, this::summary, this::second);
+    }
+
+    // ------------------------------------------------------------------ side column (#86)
+
+    @Override
+    void sideButtons(SideButtons side) {
+        // I/O only: the comparator colour (Redstone output)
+        side.button(icon(() -> "gadget/redstone"), this::cmpTip, () -> act("cmp", 1), () -> act("cmp", -1)).setEnabled(() -> b("io"));
+    }
+
+    @Override
+    int settingsHeight() {
+        return super.settingsHeight() + 4 + 12 + SidePanel.ROW;
+    }
+
+    @Override
+    void settings(GuiElement<?> body) {
+        super.settings(body);
+        SidePanel.heading(body, 0, 34, SETTINGS_W - 10, Component.translatable("ui.draconicascension.side.permissions"));
+        GuiButton lock = toggle(body, () -> "ward_crystal/lock", this::flipLock, () -> b("lock"), this::lockTip);
+        place(lock, body, 0, 46, 16, 16);
+        place(label(body, () -> lockTip().get(0), Align.LEFT), body, 20, 50, SETTINGS_W - 30, 9);
     }
 
     private void row(GuiElement<?> root, int r, int y) {

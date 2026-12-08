@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.ward.client;
 
+import dev.restjack.draconicascension.ui.SidePanel;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
@@ -44,6 +46,7 @@ public final class WardShots {
             int tab = t;
             list.add(new Shot("ward_crystal_" + TABS[t], make, s -> page(s, tab)));
         }
+        for (String w : new String[]{"settings", "info"}) list.add(new Shot("ward_crystal_" + w, SidePanel.exportOpen(w, make), s -> page(s, 5)));
         return list;
     }
 

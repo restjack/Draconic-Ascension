@@ -10,6 +10,8 @@ import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.LocateButton;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.SlotRole;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
@@ -26,9 +28,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
-import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.api.crafting.IFusionRecipe;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingCore;
@@ -54,14 +54,14 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 /**
  * Fusion Conductor screen: energy bar + Upgrade slot (left), input 6x3, output 3x3, recipe lock with its label and the
  * batch row under them; live view of the injectors top right (its key in its tooltip); player inventory bottom left;
- * right of it the labelled machine switches (auto-craft, push output, power injectors, what the injectors hold, redstone,
- * Locate) and the status box, sized to its text. Theme + info top right.
+ * right of it the labelled machine switches (auto-craft, push output, power injectors, what the injectors hold) and the
+ * status box, sized to its text. Side column (#86): Redstone, Locate, Settings (theme), Info (stats).
  * Layout v4 (#114): 320x196, fits a 320x240 screen; every click prints a status line.
  */
 public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.fusion_conductor");
     private static final String LANG = "screen.draconicascension.fusion_conductor.";
-    public static final int GUI_WIDTH = 320;
+    public static final int GUI_WIDTH = 298;
     public static final int GUI_HEIGHT = 196;
 
     @Override
@@ -80,17 +80,18 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         GuiElement<?> root = gui.getRoot();
         GuiText heading = TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
-        // Info panel: stats
-        com.brandon3055.brandonscore.client.gui.InfoPanel info = com.brandon3055.brandonscore.client.gui.InfoPanel.create(root);
-        info.labeledValue(TOOLKIT.translate("stats.crafts").withStyle(ChatFormatting.GOLD), () -> Component.literal(String.valueOf(tile.crafts.get())).withStyle(ChatFormatting.GRAY));
-        info.labeledValue(TOOLKIT.translate("stats.energy").withStyle(ChatFormatting.GOLD), () -> Component.literal(NumberFormat.shortNum(tile.energyUsed.get()) + " OP").withStyle(ChatFormatting.GRAY));
-        info.labeledValue(TOOLKIT.translate("stats.average").withStyle(ChatFormatting.GOLD), () -> Component.literal(tile.crafts.get() == 0 ? "-" : NumberFormat.shortNum(tile.energyUsed.get() / tile.crafts.get()) + " OP").withStyle(ChatFormatting.GRAY));
-        info.labeledValue(TOOLKIT.translate("stats.owner").withStyle(ChatFormatting.GOLD), () -> Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get()).withStyle(ChatFormatting.GRAY));
-
         Flash flash = new Flash();
-        ButtonRow buttons = ButtonRow.topRightInside(root, Direction.LEFT, 3, 3).setSpacing(1);
-        buttons.addButton(e -> dev.restjack.draconicascension.ScreenKit.themeButton(TOOLKIT, e, flash::show));
-        buttons.addButton(e -> dev.restjack.draconicascension.ScreenKit.infoButton(TOOLKIT, e, info, flash::show));
+        // #86 / #100: title only in the header; Redstone, Locate, Settings and Info in the side column
+        SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+        SidePanel.pair(settings, info);
+        SideButtons side = SideButtons.of(TOOLKIT, root, GUI_WIDTH, 16);
+        side.button(() -> FieldCrystalClient.TEX.get(tile.rsMode().sprite()), () -> RedstoneButton.tooltip(tile.rsMode()),
+                () -> cycleRs(tile, flash, 1), () -> cycleRs(tile, flash, -1));
+        Supplier<Boolean> located = () -> tile.getCore() != null && LocateButton.isOn(tile.getCore().getBlockPos());
+        side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), located,
+                () -> LocateButton.tooltip(located.get(), TOOLKIT.translate("locate.what").withStyle(ChatFormatting.GOLD)), () -> locate(tile, flash));
+        side.settings(settings::isOpen, settings::toggle);
+        side.info(info::isOpen, info::toggle);
 
         // Player inventory
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
@@ -161,14 +162,13 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .constrain(WIDTH, dynamic(() -> live.ySize()));
 
         // Machine switches (#114): a labelled list right of the player inventory, icon + short word, so each one reads
-        // without hovering. Two columns: the left one is wider for the redstone mode's word.
+        // without hovering. Two columns.
         Switch[][] grid = {
                 {toggle(root, "ui/auto", tile.autoCraft::get, () -> flash.set(tile, TileFusionConductor.SET_AUTO, !tile.autoCraft.get(), "auto_craft"), "auto_craft"),
                         toggle(root, "gadget/push", tile.pushOutput::get, () -> flash.set(tile, TileFusionConductor.SET_PUSH, !tile.pushOutput.get(), "push_output"), "push_output")},
                 {toggle(root, "ui/power", tile.powerInjectors::get, () -> flash.set(tile, TileFusionConductor.SET_POWER, !tile.powerInjectors.get(), "power_injectors"), "power_injectors"),
                         injectorButton(root, tile, flash)},
-                {redstoneButton(root, tile, flash), locateButton(root, tile, flash)},
-        };
+        }; // #86: Redstone and Locate moved to the side column
         for (int r = 0; r < grid.length; r++) {
             for (int c = 0; c < 2; c++) {
                 Switch sw = grid[r][c];
@@ -205,10 +205,26 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .constrain(LEFT, relative(root.get(LEFT), 5))
                 .constrain(BOTTOM, relative(cap.get(TOP), -2))
                 .constrain(WIDTH, literal(18));
+
+        // last: the Settings and Info windows lie over everything
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + SidePanel.ROW + 4, flash::show);
+        SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.themeRow(TOOLKIT, sb, 0, 12, flash::show);
+        GuiElement<?> ib = info.attach(TOOLKIT, root, 200, SidePanel.TITLE + 48, flash::show);
+        SidePanel.text(ib, 0, 0, 192, 44, () -> List.of(
+                stat("stats.crafts", String.valueOf(tile.crafts.get())),
+                stat("stats.energy", NumberFormat.shortNum(tile.energyUsed.get()) + " OP"),
+                stat("stats.average", tile.crafts.get() == 0 ? "-" : NumberFormat.shortNum(tile.energyUsed.get() / tile.crafts.get()) + " OP"),
+                stat("stats.owner", tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())), Palette.BG::text);
     }
 
-    /** Layout (#114): lock label and batch text widths; the two switch columns right of the player inventory (143 px). */
-    static final int LOCK_LABEL_W = 64, BATCH_TEXT_W = 88, SWITCH_COL1_W = 87, SWITCH_COL2_W = 56;
+    /** "Label: value", gold and grey, for the Info window. */
+    private static Component stat(String label, String value) {
+        return TOOLKIT.translate(label).withStyle(ChatFormatting.GOLD).append(": ").append(Component.literal(value).withStyle(ChatFormatting.GRAY));
+    }
+
+    /** Layout (#114): lock label and batch text widths; the two switch columns right of the player inventory (121 px). */
+    static final int LOCK_LABEL_W = 50, BATCH_TEXT_W = 88, SWITCH_COL1_W = 74, SWITCH_COL2_W = 47;
 
     private static void set(TileFusionConductor tile, int which, boolean on) {
         set(tile, which, on ? 1 : 0);
@@ -360,14 +376,6 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         return new Switch(b, tip, () -> TOOLKIT.translate("word." + key));
     }
 
-    /** Redstone control (#98): the shared button, modes and words; Pulse = one craft per pulse. */
-    private static Switch redstoneButton(GuiElement<?> parent, TileFusionConductor tile, Flash flash) {
-        Supplier<List<Component>> tip = () -> RedstoneButton.tooltip(tile.rsMode());
-        GuiButton b = RedstoneButton.create(TOOLKIT, parent, tile::rsMode, () -> cycleRs(tile, flash, 1), () -> cycleRs(tile, flash, -1), tip);
-        Constraints.size(b, 16, 16);
-        return new Switch(b, tip, () -> RedstoneButton.word(tile.rsMode()));
-    }
-
     private static void cycleRs(TileFusionConductor tile, Flash flash, int step) {
         int next = RedstoneControl.CONDUCTOR.step(tile.redstoneMode.get(), step);
         set(tile, TileFusionConductor.SET_RS, next);
@@ -405,22 +413,16 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
      * Locate (#91): the shared eye. Shows the core and every injector of it for 30 s (the core also goes in chat as a
      * waypoint); click again to stop.
      */
-    private static Switch locateButton(GuiElement<?> parent, TileFusionConductor tile, Flash flash) {
-        Supplier<Boolean> lit = () -> tile.getCore() != null && LocateButton.isOn(tile.getCore().getBlockPos());
-        Supplier<List<Component>> tip = () -> LocateButton.tooltip(lit.get(), TOOLKIT.translate("locate.what").withStyle(ChatFormatting.GOLD));
-        GuiButton b = LocateButton.create(TOOLKIT, parent, lit, () -> {
-            TileFusionCraftingCore core = tile.getCore();
-            if (core == null) {
-                flash.show(TOOLKIT.translate("status.no_core"));
-                return;
-            }
-            Component said = LocateButton.click(tile.getBlockPos(), core.getBlockPos(), core.getBlockState().getBlock().getName());
-            boolean on = LocateButton.isOn(core.getBlockPos());
-            for (BlockPos p : core.getInjectorPositions()) LocateButton.also(tile.getBlockPos(), p, on);
-            flash.show(said);
-        }, tip);
-        Constraints.size(b, 16, 16);
-        return new Switch(b, tip, () -> Component.translatable("ui.draconicascension.locate"));
+    private static void locate(TileFusionConductor tile, Flash flash) {
+        TileFusionCraftingCore core = tile.getCore();
+        if (core == null) {
+            flash.show(TOOLKIT.translate("status.no_core"));
+            return;
+        }
+        Component said = LocateButton.click(tile.getBlockPos(), core.getBlockPos(), core.getBlockState().getBlock().getName());
+        boolean on = LocateButton.isOn(core.getBlockPos());
+        for (BlockPos p : core.getInjectorPositions()) LocateButton.also(tile.getBlockPos(), p, on);
+        flash.show(said);
     }
 
     /**

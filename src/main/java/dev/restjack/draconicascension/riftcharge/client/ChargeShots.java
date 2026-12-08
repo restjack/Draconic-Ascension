@@ -11,6 +11,8 @@ import dev.restjack.draconicascension.riftcharge.ChargeLogic.Group;
 import dev.restjack.draconicascension.riftcharge.ChargerMenu;
 import dev.restjack.draconicascension.riftcharge.ChargerTile;
 import dev.restjack.draconicascension.riftcharge.RiftCharge;
+import dev.restjack.draconicascension.ui.SidePanel;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -19,6 +21,7 @@ import net.minecraft.world.item.Items;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Screen export shots (dev only, see {@link ScreenExport}) for Rift charging: the Rift Charger screen per tier (Drake
@@ -36,6 +39,8 @@ public final class ChargeShots {
                 charger("drake", ChargeLogic.DRAKE),
                 charger("wyvern", ChargeLogic.WYVERN),
                 charger("draconic", ChargeLogic.DRACONIC),
+                charger("settings", ChargeLogic.DRACONIC),
+                charger("info", ChargeLogic.DRACONIC),
                 new Shot("charging_page_main", ChargePageScreen::new, s -> ((ChargePageScreen) s).receive(page(false))),
                 new Shot("charging_page_paused", ChargePageScreen::new, s -> ((ChargePageScreen) s).receive(page(true))));
     }
@@ -44,7 +49,7 @@ public final class ChargeShots {
 
     private static Shot charger(String name, int tier) {
         ChargerTile[] made = new ChargerTile[1];
-        return new Shot("rift_charger_" + name, () -> {
+        Supplier<Screen> make = () -> {
             ChargerTile tile = new ChargerTile(POS, RiftCharge.BLOCK_LIST.get(tier).get().defaultBlockState()) {
                 @Override
                 public void sendPacketToServer(Consumer<MCDataOutput> writer, int id) {}
@@ -55,7 +60,10 @@ public final class ChargeShots {
             made[0] = tile;
             Inventory inv = sampleInventory();
             return new ChargerScreen.Screen(new ChargerMenu(0, inv, tile), inv, tile.getBlockState().getBlock().getName());
-        }, s -> ((ChargerScreen.Screen) s).receive(chargerState(made[0])));
+        };
+        // "settings" / "info": the Draconic charger with that side window open (#86)
+        if (name.equals("settings") || name.equals("info")) make = SidePanel.exportOpen(name, make);
+        return new Shot("rift_charger_" + name, make, s -> ((ChargerScreen.Screen) s).receive(chargerState(made[0])));
     }
 
     /** Same keys as ChargerTile.screenState, values from the config defaults for the tier. */

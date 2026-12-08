@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.generator.client;
 
+import dev.restjack.draconicascension.ui.SidePanel;
 import codechicken.lib.data.MCDataOutput;
 import dev.restjack.draconicascension.generator.CompactGeneratorTile;
 import dev.restjack.draconicascension.generator.CompactGenerators;
@@ -39,6 +40,8 @@ public final class GeneratorShots {
             int tier = t;
             list.add(new Shot("compact_generator_" + TIER_NAMES[t], () -> screen(tier), s -> {}));
         }
+        for (String w : new String[]{"settings", "info"})
+            list.add(new Shot("compact_generator_" + w, SidePanel.exportOpen(w, () -> screen(CHAOTIC)), s -> {}));
         return list;
     }
 

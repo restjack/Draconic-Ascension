@@ -1,0 +1,230 @@
+package dev.restjack.draconicascension.ui;
+
+import com.brandon3055.brandonscore.BCConfig;
+import com.brandon3055.brandonscore.client.BCGuiTextures;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
+import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
+import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
+
+/**
+ * The Settings or Info window (#86) of a screen without pages: opened by the {@link SideButtons} gear or "i", it lies
+ * over the screen (a dim cover closes it on a click, like {@link SidesPopup}). Settings and Info of one screen are
+ * {@link #pair paired}: opening one closes the other. Build: {@link #create} early (the side buttons need it), then
+ * {@link #attach} last in the build and add the content to the body it returns. Parts every Settings window shares:
+ * {@link #themeRow}, {@link #toggleRow}; Info text: {@link #text}. Client only, Brandon's Core screens.
+ */
+public final class SidePanel {
+    private static final String P = "ui.draconicascension.side.";
+    /** Height of one row (a 16 px button and its name), and the title band. */
+    public static final int ROW = 18, TITLE = 18;
+
+    /** Dev screen export only: the window ("settings" / "info") the next built screen opens with. */
+    private static String exportOpen;
+
+    /** Dev screen export only: {@code make}, but the screen it builds opens its {@code window} ("settings" / "info"). */
+    public static <T> Supplier<T> exportOpen(String window, Supplier<T> make) {
+        return () -> {
+            exportOpen = window;
+            return make.get();
+        };
+    }
+
+    private final String nameKey;
+    private boolean open;
+    private SidePanel other;
+    private Consumer<Component> say = c -> {};
+
+    private SidePanel(String nameKey) {
+        this.nameKey = nameKey;
+    }
+
+    /** A window called {@code ui.draconicascension.side.<name>} ("settings" or "info"). */
+    public static SidePanel create(String name) {
+        return new SidePanel(P + name);
+    }
+
+    /** Settings and Info of one screen: opening one closes the other. */
+    public static void pair(SidePanel a, SidePanel b) {
+        a.other = b;
+        b.other = a;
+    }
+
+    public boolean isOpen() {
+        return open;
+    }
+
+    /** Opens or closes the window and says so on the screen's status line. */
+    public void toggle() {
+        open = !open;
+        if (open && other != null) other.open = false;
+        say.accept(Component.translatable(P + (open ? "opened" : "closed"), Component.translatable(nameKey)));
+    }
+
+    private void close() {
+        open = false;
+        say.accept(Component.translatable(P + "closed", Component.translatable(nameKey)));
+    }
+
+    /**
+     * Adds the cover and a {@code w} x {@code h} window (title band included) centred on {@code root}; returns its
+     * body (4 px inside, under the title) for the content. Call last in the build, so the window lies over everything.
+     */
+    public GuiElement<?> attach(GuiToolkit tk, GuiElement<?> root, int w, int h, Consumer<Component> say) {
+        this.say = say;
+        if (exportOpen != null && nameKey.equals(P + exportOpen)) {
+            open = true;
+            exportOpen = null;
+        }
+        Shade shade = new Shade(root, this::close);
+        shade.setOpaque(true).setEnabled(() -> open);
+        Constraints.bind(shade, root);
+
+        GuiRectangle win = new GuiRectangle(root).setOpaque(true)
+                .shadedRect(Palette.BG::accentLight, Palette.BG::accentDark, Palette.BG::fill);
+        win.setEnabled(() -> open);
+        win.constrain(LEFT, dynamic(() -> root.xMin() + Math.round((root.xSize() - w) / 2)))
+                .constrain(TOP, dynamic(() -> root.yMin() + Math.round((root.ySize() - h) / 2)))
+                .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
+        new GuiText(win, () -> Component.translatable(nameKey)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
+                .constrain(LEFT, relative(win.get(LEFT), 5)).constrain(TOP, relative(win.get(TOP), 4))
+                .constrain(WIDTH, literal(w - 24)).constrain(HEIGHT, literal(9));
+        GuiButton x = tk.createFlat3DButton(win, () -> Component.literal("x"))
+                .setTooltip(() -> List.of(Component.translatable(P + "close"))).onPress(this::close);
+        x.constrain(RIGHT, relative(win.get(RIGHT), -3)).constrain(TOP, relative(win.get(TOP), 3))
+                .constrain(WIDTH, literal(10)).constrain(HEIGHT, literal(10));
+
+        GuiElement<?> body = new GuiRectangle(win);
+        body.constrain(LEFT, relative(win.get(LEFT), 4)).constrain(TOP, relative(win.get(TOP), TITLE))
+                .constrain(RIGHT, relative(win.get(RIGHT), -4)).constrain(BOTTOM, relative(win.get(BOTTOM), -4));
+        return body;
+    }
+
+    // ------------------------------------------------------------------------------------------ shared parts
+
+    /** A small heading ("Look", "Permissions") at (x, y). */
+    public static void heading(GuiElement<?> body, double x, double y, double w, Component text) {
+        place(new GuiText(body, () -> text).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT), body, x, y, w, 9);
+    }
+
+    /** The light / dark theme row every Settings window has: one theme for every screen (Brandon's Core's). */
+    public static void themeRow(GuiToolkit tk, GuiElement<?> body, double x, double y, Consumer<Component> say) {
+        Supplier<Component> next = () -> Component.translatable(BCConfig.darkMode ? "screen.draconicascension.theme.light" : "screen.draconicascension.theme.dark");
+        GuiButton b = tk.createFlat3DButton(body, null)
+                .setTooltip(() -> List.of(Component.translatable(P + "theme"), next.get().copy().withStyle(ChatFormatting.GRAY)))
+                .onPress(() -> {
+                    say.accept(next.get());
+                    BCConfig.modifyClientProperty("darkMode", e -> e.setBoolean(!BCConfig.darkMode));
+                });
+        place(b, body, x, y, 16, 16);
+        Constraints.bind(new GuiTexture(b, BCGuiTextures.themedGetter("theme")), b, 2);
+        label(body, x + 20, y + 4, Component.translatable(P + "theme"));
+    }
+
+    /**
+     * A switch row: the house toggle (green with the icon when on, dimmed with a red corner when off) and its name.
+     * {@code tip}: the switch's tooltip.
+     */
+    public static GuiButton toggleRow(GuiToolkit tk, GuiElement<?> body, double x, double y, Supplier<Material> icon, Supplier<Boolean> on,
+                                      Runnable click, Component name, Supplier<List<Component>> tip) {
+        GuiButton b = tk.createFlat3DButton(body, null).onPress(click).setToggleMode(on).setTooltip(tip);
+        place(b, body, x, y, 16, 16);
+        inset(new GuiRectangle(b).fill(0xB040C040).setEnabled(on), b);
+        Constraints.bind(new GuiTexture(b, icon), b);
+        inset(new GuiRectangle(b).fill(0x90202020).setEnabled(() -> !on.get()), b);
+        new GuiRectangle(b).fill(0xFFD03030).setEnabled(() -> !on.get())
+                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1))
+                .constrain(WIDTH, literal(4)).constrain(HEIGHT, literal(4));
+        label(body, x + 20, y + 4, name);
+        return b;
+    }
+
+    /** Wrapped lines at full size (never shrunk), each in its own colour; {@code h} is the room it may take. */
+    public static void text(GuiElement<?> body, double x, double y, double w, double h, Supplier<List<Component>> lines, IntSupplier colour) {
+        place(new Lines(body, lines, colour), body, x, y, w, h);
+    }
+
+    /** A row's name, left of nothing, 9 px high (put it 4 px under a 16 px button's top). */
+    public static void label(GuiElement<?> body, double x, double y, Component text) {
+        place(new GuiText(body, () -> text).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true), body, x, y, 200, 9);
+    }
+
+    private static <E extends GuiElement<?>> E place(E e, GuiElement<?> parent, double x, double y, double w, double h) {
+        e.constrain(LEFT, relative(parent.get(LEFT), x)).constrain(TOP, relative(parent.get(TOP), y))
+                .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
+        return e;
+    }
+
+    private static void inset(GuiRectangle r, GuiButton b) {
+        r.constrain(LEFT, relative(b.get(LEFT), 1)).constrain(TOP, relative(b.get(TOP), 1))
+                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1));
+    }
+
+    /** Wrapped text lines; a line's own colour (a styled Component) wins over {@code colour}. */
+    private static final class Lines extends GuiElement<Lines> implements BackgroundRender {
+        private final Supplier<List<Component>> lines;
+        private final IntSupplier colour;
+
+        Lines(@NotNull GuiParent<?> parent, Supplier<List<Component>> lines, IntSupplier colour) {
+            super(parent);
+            this.lines = lines;
+            this.colour = colour;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            double y = yMin();
+            for (Component c : lines.get()) {
+                for (FormattedCharSequence part : r.font().split(c, (int) xSize())) {
+                    if (y + 9 > yMax()) return;
+                    r.drawString(part, xMin(), y, colour.getAsInt(), false);
+                    y += 10;
+                }
+                y += 3;
+            }
+        }
+    }
+
+    /** The dim cover: eats clicks and hovers under the window, closes it on a click. */
+    private static final class Shade extends GuiElement<Shade> implements BackgroundRender {
+        private final Runnable onClick;
+
+        Shade(@NotNull GuiParent<?> parent, Runnable onClick) {
+            super(parent);
+            this.onClick = onClick;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            r.rect(xMin(), yMin(), xSize(), ySize(), 0x90000000);
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            if (!isMouseOver()) return false;
+            onClick.run();
+            return true;
+        }
+    }
+}

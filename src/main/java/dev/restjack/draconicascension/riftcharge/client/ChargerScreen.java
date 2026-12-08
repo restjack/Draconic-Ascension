@@ -24,9 +24,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGu
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
-import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -38,6 +36,9 @@ import dev.restjack.draconicascension.ui.BoxArea;
 import dev.restjack.draconicascension.ui.BoxOutline;
 import dev.restjack.draconicascension.ui.BoxPicker;
 import dev.restjack.draconicascension.ui.LocateButton;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargerMenu;
 import dev.restjack.draconicascension.riftcharge.ChargerTile;
@@ -77,7 +78,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift_charger");
     private static final String P = "screen.draconicascension.rift_charger.";
     private static final String K = "screen.draconicascension.rift_charger.";
-    private static final int W = 316, H = 236, ROW = 11;
+    private static final int W = 298, H = 236, ROW = 11;
 
     private ChargerTile tile;
     private BlockPos pos;
@@ -113,15 +114,20 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         GuiElement<?> root = gui.getRoot();
         TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
-        ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-        buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, flash::show));
-        buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
-                .onPress(() -> flash.show(Component.translatable("screen.draconicascension.info.tooltip"))));
+        // #86: title only in the header; Locate, the charging page, Settings and Info in the side column
+        SidePanel settings = SidePanel.create("settings"), infoWin = SidePanel.create("info");
+        SidePanel.pair(settings, infoWin);
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(pos),
+                () -> LocateButton.tooltip(LocateButton.isOn(pos)), this::locate);
+        side.button(icon(() -> "page"), this::pageTip, this::openPage, this::openPage);
+        side.settings(settings::isOpen, settings::toggle);
+        side.info(infoWin::isOpen, infoWin::toggle);
 
         // Player inventory
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
         playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
-        Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_CENTER, 0, -7);
+        Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_CENTER, 9, -7); // right of the item columns
         TOOLKIT.playerInvTitle(playInv.container());
 
         // The charger's energy bar down the left side
@@ -134,31 +140,20 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         // Info box: owner · channel, then the status line (last click's message, or the summary)
         GuiRectangle info = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill)
                 .setTooltip(this::boxTip);
-        place(info, root, 24, 16, W - 24 - 19, 24);
+        place(info, root, 24, 16, W - 29, 24);
         place(new GuiText(info, () -> TOOLKIT.translate("box.head", str("owner"), channelText())).setTextColour(Palette.SubItem::text)
-                .setShadow(false).setAlignment(Align.LEFT).setTrim(true), info, 3, 3, W - 24 - 25, 9);
+                .setShadow(false).setAlignment(Align.LEFT).setTrim(true), info, 3, 3, W - 35, 9);
         place(new GuiText(info, this::statusLine).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                info, 3, 13, W - 24 - 25, 9);
+                info, 3, 13, W - 35, 9);
 
-        // Toggle row: channel, accept, show location, Locate, show area, charging page, reset | name
+        // Channel | name (#86: who may charge, show location / area and reset moved to Settings; Locate and the page to the side)
         int y = 43;
         place(button(TOOLKIT, root, () -> str("ch").isEmpty() ? "no_channel" : "channel", this::pickChannel, () -> cycleChannel(-1),
                 this::channelTip), root, 24, y, 16, 16);
-        place(button(TOOLKIT, root, () -> "accept_" + Math.floorMod(integer("accept"), 3), () -> cycleAccept(1), () -> cycleAccept(2),
-                this::acceptTip), root, 42, y, 16, 16);
-        place(toggle(TOOLKIT, root, () -> "show_loc", () -> flip("show"), () -> bool(s, "show"),
-                () -> tip("toggle.show", bool(s, "show"))), root, 60, y, 16, 16);
-        place(LocateButton.create(TOOLKIT, root, () -> LocateButton.isOn(pos), this::locate,
-                () -> LocateButton.tooltip(LocateButton.isOn(pos))), root, 78, y, 16, 16);
-        place(toggle(TOOLKIT, root, () -> "gadget/area", () -> flip("area"), () -> bool(s, "area"),
-                () -> tip("toggle.area", bool(s, "area"))), root, 96, y, 16, 16);
-        place(button(TOOLKIT, root, () -> "page", this::openPage, this::openPage, this::pageTip), root, 114, y, 16, 16);
-        place(button(TOOLKIT, root, () -> "reset", this::reset, this::reset,
-                () -> List.of(TOOLKIT.translate("reset"), TOOLKIT.translate("reset.info").withStyle(ChatFormatting.GRAY))), root, 132, y, 16, 16);
         place(new GuiText(root, TOOLKIT.translate("name")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
-                .setTooltip(this::nameTip), root, 154, y + 4, 28, 9);
+                .setTooltip(this::nameTip), root, 46, y + 4, 28, 9);
         var name = TOOLKIT.createTextField(root);
-        place(name.container(), root, 182, y + 2, W - 187, 12);
+        place(name.container(), root, 74, y + 2, W - 79, 12);
         name.container().setTooltip(this::nameTip);
         nameField = name.field().setMaxLength(32).setOnEditComplete(this::applyName);
         nameField.setTextState(TextState.create(() -> nameText, v -> nameText = v));
@@ -196,6 +191,25 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         scroll.container().constrain(TOP, match(frame.get(TOP))).constrain(BOTTOM, match(frame.get(BOTTOM)))
                 .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(10));
         scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
+
+        // last: the Settings and Info windows lie over everything
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 200, SidePanel.TITLE + 122 + 4, flash::show);
+        place(button(TOOLKIT, sb, () -> "reset", this::reset, this::reset,
+                () -> List.of(TOOLKIT.translate("reset"), TOOLKIT.translate("reset.info").withStyle(ChatFormatting.GRAY))), sb, 0, 0, 16, 16);
+        SidePanel.label(sb, 20, 4, TOOLKIT.translate("reset"));
+        SidePanel.heading(sb, 0, 22, 190, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.themeRow(TOOLKIT, sb, 0, 34, flash::show);
+        SidePanel.toggleRow(TOOLKIT, sb, 0, 52, icon(() -> "gadget/area"), () -> bool(s, "area"), () -> flip("area"),
+                TOOLKIT.translate("toggle.area"), () -> tip("toggle.area", bool(s, "area")));
+        SidePanel.heading(sb, 0, 74, 190, Component.translatable("ui.draconicascension.side.permissions"));
+        place(button(TOOLKIT, sb, () -> "accept_" + Math.floorMod(integer("accept"), 3), () -> cycleAccept(1), () -> cycleAccept(2),
+                this::acceptTip), sb, 0, 86, 16, 16);
+        place(new GuiText(sb, () -> TOOLKIT.translate("accept." + Math.floorMod(integer("accept"), 3))).setTextColour(Palette.BG::text)
+                .setShadow(false).setAlignment(Align.LEFT).setTrim(true), sb, 20, 90, 170, 9);
+        SidePanel.toggleRow(TOOLKIT, sb, 0, 104, icon(() -> "show_loc"), () -> bool(s, "show"), () -> flip("show"),
+                TOOLKIT.translate("toggle.show"), () -> tip("toggle.show", bool(s, "show")));
+        GuiElement<?> ib = infoWin.attach(TOOLKIT, root, 240, SidePanel.TITLE + 110, flash::show);
+        SidePanel.text(ib, 0, 0, 232, 106, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text());
 
         gui.onTick(() -> {
             if (++poll >= 10) {
