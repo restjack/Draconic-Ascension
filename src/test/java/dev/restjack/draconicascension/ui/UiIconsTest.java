@@ -123,6 +123,22 @@ class UiIconsTest {
         assertEquals(UiIcons.SCOPE_PUBLIC, UiIcons.scope(-1));
     }
 
+    /** #174: one Celestial Manipulator icon per action, in CelestialLogic.KEYS order. */
+    @Test
+    void celestialIconsFollowTheActions() {
+        String[] keys = dev.restjack.draconicascension.celestial.CelestialLogic.KEYS;
+        assertEquals(keys.length, UiIcons.celestialCount());
+        Set<UiIcons> seen = new HashSet<>();
+        for (int a = 0; a < keys.length; a++) {
+            UiIcons i = UiIcons.celestial(a);
+            assertTrue(seen.add(i), "used twice: " + i);
+            String want = keys[a].equals("skip24") ? "ui/skip_days" : keys[a];
+            assertTrue(i.sprite().endsWith(want), keys[a] + " -> " + i);
+        }
+        assertEquals(UiIcons.WEATHER_CLEAR, UiIcons.celestial(0));
+        assertEquals(UiIcons.SKIP_DAYS, UiIcons.celestial(keys.length - 1));
+    }
+
     @Test
     void screensUseTheSharedIcons() throws IOException {
         Map<String, UiIcons> old = new HashMap<>();

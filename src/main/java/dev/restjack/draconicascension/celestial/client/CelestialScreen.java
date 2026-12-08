@@ -20,7 +20,6 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
-import com.brandon3055.draconicevolution.client.DEGuiTextures;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberBox;
@@ -53,7 +52,7 @@ import static dev.restjack.draconicascension.celestial.CelestialLogic.*;
  * every control, a status message on every click, picked = green, others grey with a red corner, no cut text).
  * Rows: weather + skips (in Strength mode the signal for each under it, #122); days, redstone, toggles; weather lock
  * (Draconic+); time speed (Chaotic). Energy bar on the left, a stats box on the right, the status box at the bottom.
- * Action icons are Draconic Evolution's own (its GUI atlas). The Team lock and Chat toggles stay in the Options group
+ * Action icons are DA's own, from the shared sheet ({@code UiIcons.celestial}, #174; were Draconic Evolution's). The Team lock and Chat toggles stay in the Options group
  * until the side buttons (#86) take them: Team lock to Permissions, Chat to Settings.
  */
 public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
@@ -164,7 +163,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
 
         // #86: the redstone mode is in the side column; the action a pulse does stays here
         label(root, "rs.action", 92, ROW2, 90);
-        GuiButton rsAct = TOOLKIT.createIconButton(root, 16, () -> DEGuiTextures.get("celestial_manipulator/" + KEYS[tile.rsActionIndex()]));
+        GuiButton rsAct = TOOLKIT.createIconButton(root, 16, () -> UiIcons.Client.material(UiIcons.celestial(tile.rsActionIndex())));
         rsAct.setTooltip(() -> withNext(tile.rsModeIndex() == RS_PULSE
                         ? List.of(tr("rs.action"), CelestialTile.label(tile.rsActionIndex()).copy().withStyle(ChatFormatting.GOLD))
                         : List.of(tr("rs.action"), CelestialTile.label(tile.rsActionIndex()).copy().withStyle(ChatFormatting.GOLD),
@@ -339,9 +338,9 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         UiIcons.Client.wordLook(b, on);
     }
 
-    /** 18 px action icon (DE's): blue while it runs, red corner when it can't run now (tooltip says why). */
+    /** 18 px action icon (DA's sheet, #174): blue while it runs, red corner when it can't run now (tooltip says why). */
     private void actionButton(GuiElement<?> root, int action, int x, int y) {
-        GuiButton b = TOOLKIT.createIconButton(root, 18, DEGuiTextures.getter("celestial_manipulator/" + KEYS[action]));
+        GuiButton b = TOOLKIT.createIconButton(root, 18, UiIcons.Client.getter(UiIcons.celestial(action)));
         b.setTooltip(() -> tooltip(action)).setTooltipDelay(0)
                 .onPress(() -> {
                     tile.sendPacketToServer(out -> out.writeByte(action), CelestialTile.PKT_ACTION);
