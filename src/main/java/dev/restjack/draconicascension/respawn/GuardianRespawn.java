@@ -83,10 +83,11 @@ public final class GuardianRespawn {
             .comment("Master switch: when false, Chaos Summoning Crystals do nothing.")
             .define("enabled", true);
     public static final ModConfigSpec.IntValue COOLDOWN_HOURS = B
-            .comment("Real-world hours after an island's Chaos Crystal is broken before that island can be summoned again.")
+            .comment("Real-world hours after an island's Chaos Crystal is broken before that island can be summoned again (also for islands already waiting).")
             .defineInRange("cooldownHours", 24, 0, 720);
     public static final ModConfigSpec.BooleanValue SCALE = B
-            .comment("Make repeat fights on the same island harder (more health and shield). Off: every fight is the same, like the vanilla Ender Dragon.")
+            .comment("Make repeat fights on the same island harder (more health and shield). Off: every fight is the same, like the vanilla Ender Dragon.",
+                    "The scaling numbers apply from the next Chaos Guardian summoned.")
             .define("scaleRepeatFights", false);
     public static final ModConfigSpec.IntValue SCALE_STEP = B
             .comment("With scaleRepeatFights: extra health and shield, in percent, for each repeat fight on an island.")

@@ -18,7 +18,8 @@ public final class WeaveConfig {
 
     static {
         WeaveLogic.Tuning d = WeaveLogic.DEFAULT;
-        B.comment("Crystal Weave: Weave Relays and Weave I/Os carry redstone channels between crystals.").push("weave");
+        B.comment("Crystal Weave: Weave Relays and Weave I/Os carry redstone channels between crystals.", dev.restjack.draconicascension.ConfigFiles.LIVE,
+                "The tier limits are checked when a link is made, a card is put in or a colour is picked: what is already set up stays.").push("weave");
         for (int t = 0; t < 4; t++) {
             B.push(WeaveLogic.TIER_NAMES[t]);
             COLOURS[t] = B.comment("Channel colours this tier can use (in the fixed colour order: red, blue, green, yellow, ...).")

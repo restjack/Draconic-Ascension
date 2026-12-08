@@ -10,7 +10,7 @@ import java.util.Arrays;
 
 import static dev.restjack.draconicascension.pedestal.PedestalLogic.TIER_NAMES;
 
-/** config/draconicascension-common.toml. Changes apply when the file is saved (also while running). */
+/** config/draconicascension-common.toml. Changes apply when the file is saved (also while running), except ticketRadius (#77). */
 public final class PedestalConfig {
     private PedestalConfig() {}
 
@@ -58,8 +58,8 @@ public final class PedestalConfig {
 
         B.comment("Costs, OP.").push("costs");
         HOLD_OPEN = B.comment("Holding a portal open, OP per tick per portal.").defineInRange("holdOpenPerTick", d.holdOpenPerTick(), 0L, 1_000_000_000L);
-        OPENING = B.comment("Opening a portal: base cost.").defineInRange("openingCost", d.openingCost(), 0L, 1_000_000_000_000L);
-        PER_BLOCK = B.comment("Opening a portal: extra per block of distance.").defineInRange("perBlock", d.perBlock(), 0L, 1_000_000L);
+        OPENING = B.comment("Opening a portal: base cost, OP.").defineInRange("openingCost", d.openingCost(), 0L, 1_000_000_000_000L);
+        PER_BLOCK = B.comment("Opening a portal: extra OP per block of distance.").defineInRange("perBlock", d.perBlock(), 0L, 1_000_000L);
         CROSS_DIM_MULT = B.comment("Opening cost multiplier to another dimension.").defineInRange("crossDimensionMultiplier", d.crossDimMultiplier(), 1.0, 1000.0);
         B.pop();
 
@@ -73,7 +73,8 @@ public final class PedestalConfig {
         LOAD_TIMEOUT = B.comment("Give up (and refund) when the far side is not loaded after this many ticks.").defineInRange("loadTimeout", d.loadTimeout(), 20, 6_000);
         LANDING_RADIUS = B.comment("How far from a point to look for a safe place to land, blocks.").defineInRange("landingSearchRadius", d.landingSearchRadius(), 0, 16);
         MAX_FALL = B.comment("Highest drop allowed onto the landing, blocks.").defineInRange("maxSafeFall", d.maxSafeFall(), 0, 16);
-        TICKET_RADIUS = B.comment("Chunks loaded around the destination while a portal loads or is open (1 = 3x3).").defineInRange("ticketRadius", d.ticketRadius(), 0, 2);
+        TICKET_RADIUS = B.comment("Chunks loaded around the destination while a portal loads or is open (1 = 3x3).", ConfigFiles.WORLD_RESTART)
+                .worldRestart().defineInRange("ticketRadius", d.ticketRadius(), 0, 2);
         TICKET_LINGER = B.comment("Ticks the destination stays loaded after the portal closes.").defineInRange("ticketLinger", d.ticketLinger(), 0, 1_200);
         MAX_CHUNKS_SERVER = B.comment("Most chunks all pedestal and tablet portals may keep loaded at once, server-wide, counting the linger after a portal closes. 0 = no cap.")
                 .defineInRange("maxLoadedChunksServer", PedestalLogic.MAX_CHUNKS_SERVER, 0, 100_000);
@@ -92,7 +93,7 @@ public final class PedestalConfig {
         B.comment("Rules.").push("rules");
         RESPECT_WARDS = B.comment("No portal into a ward with the player teleport lock whose owner is not on the opener's team.").define("respectWards", d.respectWards());
         RESPECT_CLAIMS = B.comment("No portal into a chunk claimed (FTB Chunks) by another team.").define("respectFtbClaims", d.respectFtbClaims());
-        DEFAULT_ACCESS = B.comment("Who may use a new pedestal: PRIVATE, TEAM or PUBLIC.").defineEnum("defaultAccess", Access.TEAM);
+        DEFAULT_ACCESS = B.comment("Who may use a new pedestal: PRIVATE, TEAM or PUBLIC. Placed pedestals keep their own.").defineEnum("defaultAccess", Access.TEAM);
         MAX_POINTS = B.comment("Most points per pedestal, 0 = unlimited.").defineInRange("maxPoints", d.maxPoints(), 0, 100_000);
         B.pop();
 
@@ -120,7 +121,7 @@ public final class PedestalConfig {
         T_PARTY_WIDTH = B.comment("Party portal width, blocks.").defineInRange("partyWidth", td.partyWidth(), 1, 3);
         T_PARTY_HEIGHT = B.comment("Party portal height, blocks.").defineInRange("partyHeight", td.partyHeight(), 2, 4);
         T_DISTANCE = B.comment("Blocks in front of you for the first place tried.").defineInRange("portalDistance", td.portalDistance(), 1, 4);
-        T_RECEIVE_DIV = B.comment("Charging rate: capacity / this, per tick.").defineInRange("receivePerTickDivisor", td.receivePerTickDivisor(), 1, 72_000);
+        T_RECEIVE_DIV = B.comment("Charging rate: capacity / this, OP per tick at most (so at least this many ticks from empty to full).").defineInRange("receivePerTickDivisor", td.receivePerTickDivisor(), 1, 72_000);
         T_MAX_POINTS = B.comment("Most points per tablet, 0 = unlimited.").defineInRange("maxPoints", td.maxPoints(), 0, 100_000);
         T_AUTOSYNC = B.comment("Shortest gap between automatic syncs of one tablet, ticks.").defineInRange("autoSyncMinTicks", td.autoSyncMinTicks(), 0, 72_000);
         B.pop();

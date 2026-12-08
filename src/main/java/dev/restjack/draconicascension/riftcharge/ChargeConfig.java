@@ -7,8 +7,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /**
  * A SERVER config (config/draconicascension-server.toml), so a server can tune or force these per
  * world and clients get the values the server uses. Every number is a starting value (design: "all numbers live in
- * the server config"). Own file, so the shared Config.java stays untouched. Per-tier arrays hold null for a tier the
- * setting doesn't apply to (area: Wyvern up; cards: Draconic up).
+ * the server config"). Per-tier arrays hold null for a tier the setting doesn't apply to (area: Wyvern up; cards:
+ * Draconic up). The buffer waits for a world restart (#77): a charger sizes its store when it loads.
  */
 public final class ChargeConfig {
     private ChargeConfig() {}
@@ -34,7 +34,8 @@ public final class ChargeConfig {
         int[] reach = {0, 8, 16, 32}, cap = {0, 0, 8, 32};
         for (int i = 0; i < N; i++) {
             B.push(T[i]);
-            BUFFER[i] = B.comment("OP the charger holds (fed by cables next to it, or its discharge slot).").defineInRange("buffer", buffer[i], 1L, Long.MAX_VALUE / 4);
+            BUFFER[i] = B.comment("OP the charger holds (fed by cables next to it, or its discharge slot).", ConfigFiles.WORLD_RESTART)
+                    .worldRestart().defineInRange("buffer", buffer[i], 1L, Long.MAX_VALUE / 4);
             THROUGHPUT[i] = B.comment("Most OP per tick the charger sends to all players together.").defineInRange("throughput", through[i], 1L, Long.MAX_VALUE / 4);
             PLAYER_RATE[i] = B.comment("Most OP per tick one player gets from this charger (the owner can set a lower limit per paired card).")
                     .defineInRange("perPlayerRate", player[i], 1L, Long.MAX_VALUE / 4);
@@ -61,7 +62,7 @@ public final class ChargeConfig {
         FORCE_SKIP_BATTERIES = B.comment("Never charge batteries / capacitors in players' inventories, whatever their page says.",
                 "Stops players using the charger to carry power across dimensions.").define("forceSkipBatteries", false);
         ALERT_OWNER = B.comment("Also tell the charger's owner when someone's charging fails over to or from their charger.",
-                "Off by default (#133): nothing reaches other players unless switched on.").define("alertChargerOwner", false);
+                "Off: nothing reaches other players.").define("alertChargerOwner", false);
         B.pop();
     }
 

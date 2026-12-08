@@ -42,8 +42,9 @@ final class Installer {
     private static final net.neoforged.neoforge.common.ModConfigSpec.Builder B = new net.neoforged.neoforge.common.ModConfigSpec.Builder();
     private static final net.neoforged.neoforge.common.ModConfigSpec.BooleanValue PACK_INSTALLER = B
             .comment("Draconic Ascension pack only: install our quest chapter, set Draconic's chaosIslandSeparation to 2000",
-                    "and retire our old KubeJS scripts at every start. Leave false when using the mod on its own.")
-            .define("packInstaller", false);
+                    "and retire our old KubeJS scripts at every start. Leave false when using the mod on its own.",
+                    "Read when the game starts: a change needs a game restart.")
+            .gameRestart().define("packInstaller", false);
     private static final net.neoforged.neoforge.common.ModConfigSpec SPEC = B.build();
     private static boolean enabled;
 

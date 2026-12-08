@@ -27,13 +27,21 @@ import java.util.Map;
  * ({@link Installer}, read before anything else).
  * <p>
  * Layout rules for every section: the section is named after the block or item (camelCase of its shown name); its
- * comment says what the feature is, then {@link #LIVE}; an option that needs a restart says so in its own comment.
+ * comment says what the feature is, then {@link #LIVE}; an option that needs a restart is marked {@code .worldRestart()}
+ * and ends its comment with {@link #WORLD_RESTART} (#77).
  */
 public final class ConfigFiles {
     private ConfigFiles() {}
 
     /** The last line of every section comment. */
     public static final String LIVE = "Changes apply when the file is saved, also while the game runs, unless an option says otherwise.";
+
+    /**
+     * Comment line of an option marked {@code .worldRestart()} (#77): placed blocks read it once (an energy buffer made
+     * when the block loads, chunks already held), so the new value waits for the next world or server start. NeoForge
+     * keeps such a value as it was until then, and the Config screen asks to restart after a change.
+     */
+    public static final String WORLD_RESTART = "Needs a world or server restart: placed blocks keep the old value until then.";
 
     /** Common file, in file order. Config first: its loose key (crusherOreRecipes) must come before any section. */
     public static final ModConfigSpec COMMON = build(ConfigBuilders.COMMON, Config.class,
