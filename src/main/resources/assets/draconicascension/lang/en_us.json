@@ -4190,7 +4190,6 @@
   "msg.draconicascension.trophy_pedestal.spin_off": "Spinning off: the item stands still",
   "jade.draconicascension.trophy_pedestal.item": "Shows: %s",
   "jade.draconicascension.trophy_pedestal.empty": "Empty",
-  "jade.draconicascension.trophy_pedestal.owner": "Owner: %s",
   "config.jade.plugin_draconicascension.trophy_pedestal": "Trophy Pedestal",
   "jei.draconicascension.info.deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs and slabs from it in the crafting grid or the stonecutter.",
   "jei.draconicascension.info.crystal_wall": "A decorative wall with a glowing crystal on each post. Gives light 7.",
