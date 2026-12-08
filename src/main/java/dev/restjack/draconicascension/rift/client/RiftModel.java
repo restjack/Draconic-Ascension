@@ -8,7 +8,6 @@ import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
-import com.brandon3055.draconicevolution.DraconicEvolution;
 import com.brandon3055.draconicevolution.client.DEShaders;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.brandon3055.draconicevolution.client.render.tile.RenderTileEnergyCrystal;
@@ -43,8 +42,11 @@ public final class RiftModel {
     private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
     private static final RenderType STEEL = RenderTypes.entitySolid(Identifier.withDefaultNamespace("textures/block/iron_block.png"));
     private static final int FULL_BRIGHT = 0xF000F0;
-    /** Portal rim: Draconium block texture. Portal tint: an emissive translucent layer over the End-portal starfield. */
-    private static final RenderType DRACONIUM = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "textures/block/draconium_block.png"));
+    /**
+     * Portal rim: DA's own violet rim panel (#70, tools/make_de_leftover_art.py; was DE's Draconium block texture).
+     * Portal tint: an emissive translucent layer over the End-portal starfield.
+     */
+    private static final RenderType RIM = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(MODID, "textures/block/rift_rim.png"));
     private static final RenderType TINT = RenderTypes.entityTranslucentEmissive(Identifier.withDefaultNamespace("textures/block/white_concrete.png"));
     private final CCModel crystal;
     /** Block renderer path (job 21 R1): crystal, rings, rim and tint built once per tier / colour, placed through the pose. */
@@ -181,7 +183,7 @@ public final class RiftModel {
         f.ringB = cachedRing(STEEL, 0.24F * s, 0.018F * s, 0.009F);
         f.ringBMat = ringBMat(online, time, cy);
         float pr = portalR(tier);
-        f.rim = cachedRing(DRACONIUM, pr, 0.055F * pr / 0.375F, 0.03F);
+        f.rim = cachedRing(RIM, pr, 0.055F * pr / 0.375F, 0.03F);
         f.portalMat = portalMatrix(tier, time);
         int fl = online ? flow : 0;
         boolean active = fl > 0;
@@ -222,7 +224,7 @@ public final class RiftModel {
     private static void portal(MultiBufferSource buffers, int tier, int rgb, int flow, float time) {
         float r = portalR(tier);
         Matrix4f m = portalMatrix(tier, time);
-        ring(buffers.getBuffer(DRACONIUM), new Matrix4f(m), r, 0.055F * r / 0.375F, 0.03F);
+        ring(buffers.getBuffer(RIM), new Matrix4f(m), r, 0.055F * r / 0.375F, 0.03F);
         boolean active = flow > 0;
         int col = active ? rgb & 0xFFFFFF : 0x0A0614;
         int base = active ? 0x40 + flow * 0x12 : 0x88;

@@ -1,7 +1,6 @@
 package dev.restjack.draconicascension.fusion;
 
-import com.brandon3055.draconicevolution.client.render.tile.*; // was in this fork package before the split
-
+import codechicken.lib.colour.Colour;
 import codechicken.lib.math.MathHelper;
 import codechicken.lib.render.CCModel;
 import codechicken.lib.render.CCRenderState;
@@ -10,9 +9,7 @@ import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.brandon3055.draconicevolution.DEConfig;
-import com.brandon3055.draconicevolution.DraconicEvolution;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingCore;
-import com.brandon3055.draconicevolution.client.DEShaders;
 import com.brandon3055.draconicevolution.client.handler.ClientEventHandler;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -40,24 +37,25 @@ import org.joml.Matrix4f;
 import java.util.Map;
 
 /**
- * Fusion Conductor, "Storm Arc" look (restjack 2026-11-26): ice-white energy crystal with a dark rune ring that spins faster while
+ * Fusion Conductor, "Storm Arc" look (restjack 2026-11-26): ice-white crystal with a dark rune ring that spins faster while
  * working, lightning arcs from the crystal tip to the core frame's top corners (now and then when idle, constantly while
  * crafting), and thin cyan beams to each injector it powers. Ring and beam are DA textures (Runes look); beam
- * vertices are white, so the colour comes from the texture. The item icon draws the same crystal and ring
+ * vertices are white, so the colour comes from the texture. The crystal is DA's own too (#70 leftovers): DA's hex
+ * crystal.obj with an ice-white facet texture ({@code fusion_conductor_crystal.png}, tools/make_de_leftover_art.py)
+ * that pulses slowly, in place of DE's energy-crystal shader. The item icon draws the same crystal and ring
  * ({@link #body}).
  * <p>
  * Job 21 (R1): the block's crystal is built once and turned through the pose, the ring is written straight into the
  * buffer at submit time, and the arcs and injector beams are left out past {@link RenderLod#ANIMATED} blocks.
  */
 public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusionConductor, RenderTileFusionConductor.State> {
-    private static final RenderType CRYSTAL = RenderTileEnergyCrystal.crystalType;
+    /** DA's crystal facet texture, emissive and see-through (#70; was DE's energy-crystal shader). */
+    static final RenderType CRYSTAL = RenderTypes.entityTranslucentEmissive(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/fusion_conductor_crystal.png"));
     /** DA's own ring band and beam (Runes look, picked 2026-12; tools/make_fusion_conductor_mockups.py set 6). */
     private static final RenderType RING = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/fusion_conductor_ring.png"));
     private static final RenderType BEAM = RenderTypes.entityTranslucentEmissive(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/fusion_conductor_beam.png"));
     private static final int LIGHT = 0xF000F0;
     private static final float CX = 0.5F, CY = 0.5F, CZ = 0.5F;
-    /** Shader colour of the Conductor crystal: pale ice white, distinct from every tier colour. */
-    public static final float[] ICE = {0.55F, 0.62F, 0.52F};
     /** Top corners of the core frame below, relative to the Conductor's block. */
     private static final float[][] CORNERS = {{0.06F, 0.06F}, {0.94F, 0.06F}, {0.06F, 0.94F}, {0.94F, 0.94F}};
 
@@ -99,7 +97,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         BlockPos pos = tile.getBlockPos();
 
         // crystal + ring, as body() draws them for the item
-        state.crystal = cache.shader(0F, ICE[0], ICE[1], ICE[2]);
+        state.crystal = cache.plain(CRYSTAL, crystalTint(time));
         state.crystalMat = crystalMat(time, CY + bob).toMatrix4f();
         state.ringDeg = tile.ringAngle(partialTicks);
         state.y = CY + bob;
@@ -125,6 +123,12 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         if (state.effects != null) state.effects.submit(poseStack, collector);
     }
 
+    /** The crystal's vertex colour this frame (CCL RRGGBBAA), from {@link ConductorPulse}. */
+    static int crystalTint(float time) {
+        float f = ConductorPulse.of(time);
+        return Colour.packRGBA(f, f, f, 1F);
+    }
+
     /** Crystal placement: centred at height y, upside down, turning slowly. */
     private static Matrix4 crystalMat(float time, float y) {
         Matrix4 mat = new Matrix4();
@@ -142,8 +146,6 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         ccrs.brightness = 240;
         ccrs.overlay = OverlayTexture.NO_OVERLAY;
         ccrs.baseColour = baseColour;
-        DEShaders.ENERGY_CRYSTAL.setMipmap(0F);
-        DEShaders.ENERGY_CRYSTAL.setColour(ICE[0], ICE[1], ICE[2]);
         Matrix4 mat = crystalMat(time, y);
         ccrs.bind(crystalType, buffers);
         DEModelEmission.render(crystal, ccrs, mat);
