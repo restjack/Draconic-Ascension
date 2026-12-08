@@ -23,11 +23,12 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * "Where is that machine?": a pulsing teal box around a block, drawn through walls, plus a line from the Field Crystal
- * to it, for 10 s or until toggled off. Same approach as Draconic's Core Monitor highlight (MonitorHighlight, eli.8),
+ * to it, for 30 s (the Locate time everywhere, #110) or until toggled off. Same approach as Draconic's Core Monitor
+ * highlight (MonitorHighlight, eli.8),
  * copied rather than called so we do not depend on a class only our DE fork has. Client only.
  */
 public final class FieldHighlight {
-    private static final int DURATION = 20 * 10;
+    private static final int DURATION = 20 * 30;
     private static final int RGB = 0x40F0E0;
 
     private static final RenderPipeline FILL_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
@@ -67,7 +68,7 @@ public final class FieldHighlight {
         return MARKS.stream().anyMatch(m -> m.pos.equals(pos) && m.dim.equals(d) && m.until > t);
     }
 
-    /** Turns the highlight on (10 s) or off. Returns true if it is now on. */
+    /** Turns the highlight on (30 s) or off. Returns true if it is now on. */
     static boolean toggle(BlockPos crystal, BlockPos pos) {
         return toggle(crystal, pos, DURATION, RGB);
     }

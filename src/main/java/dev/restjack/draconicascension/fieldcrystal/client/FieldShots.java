@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 
 /**
  * Dev screen export (see {@link ScreenExport}): the Field Crystal screen on a sample Draconic crystal, one shot per list
- * mode, the emptiest-first sort, a located machine and the Oxygen / Food toggles. State goes in through receive() in the
+ * mode, the emptiest-first sort and a located machine (#110: Oxygen / Food moved to the Ward Crystal's Players page). State goes in through receive() in the
  * server's FieldCrystalTile.screenState format; the 2 s status line is set by reflection where a shot shows a click.
  */
 public final class FieldShots {
@@ -42,13 +42,12 @@ public final class FieldShots {
             return s;
         };
         return List.of(
-                new Shot("field_crystal_all", make, s -> page(s, FieldLogic.MODE_ALL, 0, false, null)),
-                new Shot("field_crystal_allow", make, s -> page(s, FieldLogic.MODE_ALLOW, 0, false, "msg.mode_1")),
-                new Shot("field_crystal_deny", make, s -> page(s, FieldLogic.MODE_DENY, 0, false, "msg.mode_2")),
-                new Shot("field_crystal_sort_empty", make, s -> page(s, FieldLogic.MODE_ALL, 1, false, "msg.sort_1")),
-                new Shot("field_crystal_oxygen_food", make, s -> page(s, FieldLogic.MODE_ALL, 0, true, "msg.food_on")),
+                new Shot("field_crystal_all", make, s -> page(s, FieldLogic.MODE_ALL, 0, null)),
+                new Shot("field_crystal_allow", make, s -> page(s, FieldLogic.MODE_ALLOW, 0, "msg.mode_1")),
+                new Shot("field_crystal_deny", make, s -> page(s, FieldLogic.MODE_DENY, 0, "msg.mode_2")),
+                new Shot("field_crystal_sort_empty", make, s -> page(s, FieldLogic.MODE_ALL, 1, "msg.sort_1")),
                 new Shot("field_crystal_locate", make, s -> {
-                    page(s, FieldLogic.MODE_ALL, 0, false, null);
+                    page(s, FieldLogic.MODE_ALL, 0, null);
                     M m = MACHINES.get(2);
                     BlockPos at = new BlockPos(m.x, m.y, m.z);
                     if (!FieldHighlight.isOn(at)) FieldHighlight.toggle(POS, at); // no world: game time 0, so it stays lit
@@ -56,9 +55,9 @@ public final class FieldShots {
                 }));
     }
 
-    private static void page(Screen screen, int mode, int sort, boolean life, String msg) {
+    private static void page(Screen screen, int mode, int sort, String msg) {
         ScreenExport.setField(null, VIEW, "sort", sort);
-        ((FieldCrystalScreen) screen).receive(state(mode, life));
+        ((FieldCrystalScreen) screen).receive(state(mode));
         Object view = ScreenExport.getField(screen, FieldCrystalScreen.class, "view");
         ScreenExport.setField(view, VIEW, "flash", msg == null ? null : Component.translatable(K + msg));
         ScreenExport.setField(view, VIEW, "flashUntil", msg == null ? 0L : System.currentTimeMillis() + 60_000);
@@ -71,7 +70,7 @@ public final class FieldShots {
     }
 
     /** Same keys as FieldCrystalTile.screenState(viewer). */
-    private static JsonObject state(int mode, boolean life) {
+    private static JsonObject state(int mode) {
         int tier = 2;
         JsonObject o = new JsonObject();
         o.addProperty("edit", true);
@@ -90,16 +89,8 @@ public final class FieldShots {
         o.addProperty("sig", false);
         o.addProperty("area", true);
         o.addProperty("arcs", true);
-        o.addProperty("oxy", life);
-        o.addProperty("food", life);
-        o.addProperty("oxyok", true);
-        o.addProperty("foodok", true);
-        o.addProperty("foodp", 1_180);
-        o.addProperty("foodmax", FieldLogic.foodCapacity(tier, 640));
-        o.addProperty("oxyop", 2_000L);
-        o.addProperty("foodop", 20_000L);
-        o.addProperty("aired", life ? 1 : 0);
-        o.addProperty("fed", life ? 6 : 0);
+        o.addProperty("tkn", (int) MACHINES.stream().filter(M::tk).count());
+        o.addProperty("tkmax", 1024);
         o.addProperty("links", 1);
         o.addProperty("found", MACHINES.size());
         JsonArray list = new JsonArray();

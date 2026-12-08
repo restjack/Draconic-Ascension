@@ -20,7 +20,11 @@ public final class WardLogic {
     // ---------------------------------------------------------------------------------------------- options (bit flags)
     public static final int HOSTILE = 1, PASSIVE = 1 << 1, SPAWNERS = 1 << 2, TP_LEAVE = 1 << 3, TP_ENTER = 1 << 4, TP_PLAYER = 1 << 5,
             GRIEF_PICK = 1 << 6, GRIEF_BLAST = 1 << 7, JOURNEYMAP = 1 << 8, CLEAR = 1 << 9, WARN = 1 << 10, LOADING = 1 << 11,
-            OV_CLAIMS = 1 << 12, OV_HEAT = 1 << 13;
+            OV_CLAIMS = 1 << 12, OV_HEAT = 1 << 13,
+            /** #110: Oxygen and Food for players in warded chunks (moved from the Field Crystal); off on a new crystal. */
+            OXYGEN = 1 << 14, FOOD = 1 << 15;
+    /** The highest option flag; saved options are masked to the flags up to it. */
+    public static final int LAST_OPT = FOOD;
     /** New crystal: the Base preset, map overlays on, JourneyMap + low-power warning on, chunk loading OFF (owner, 2026-11-27). */
     public static final int DEFAULT_OPTS = HOSTILE | GRIEF_PICK | GRIEF_BLAST | JOURNEYMAP | WARN | OV_CLAIMS | OV_HEAT;
     /** Options a preset sets; the rest (overlays, JourneyMap, warning, clear, loading) a preset leaves alone. */
@@ -174,7 +178,7 @@ public final class WardLogic {
 
     /** A single option flag the screen may toggle: one bit, positive, not above the highest flag (audit L8: MIN_VALUE has one bit). */
     public static boolean validOpt(int f) {
-        return f > 0 && Integer.bitCount(f) == 1 && f <= OV_HEAT;
+        return f > 0 && Integer.bitCount(f) == 1 && f <= LAST_OPT;
     }
 
     // ---------------------------------------------------------------------------------------------- power

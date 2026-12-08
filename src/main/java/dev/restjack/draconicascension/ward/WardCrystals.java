@@ -92,6 +92,8 @@ public final class WardCrystals {
         TILES.register(modBus);
         DATA.register(modBus);
         modBus.addListener(WardNet::register);
+        modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> e.registerBlockEntity( // food input (#110, was the Field Crystal's)
+                net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, TILE.get(), (t, side) -> t.foodInput));
         modBus.addListener(WardTickets::register);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) ITEM_LIST.forEach(item -> e.accept(item.get()));

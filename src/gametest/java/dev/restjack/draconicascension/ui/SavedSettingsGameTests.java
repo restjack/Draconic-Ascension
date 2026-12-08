@@ -91,7 +91,6 @@ public final class SavedSettingsGameTests {
         set.putInt("red", 1);
         set.putBoolean("area", true);
         set.putBoolean("arcs", false);
-        set.putBoolean("oxy", true);
         roundTrip(h, FieldCrystals.BLOCK_LIST.get(2).get(), FieldCrystalTile.class, FieldCrystals.SETTINGS.get(), set,
                 FieldCrystalTile::itemSettings, FieldCrystalTile::readItemSettings);
         h.succeed();

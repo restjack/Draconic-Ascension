@@ -271,16 +271,19 @@ Pulls dropped items and XP orbs from a cube around it into an 18-slot buffer and
 - Only the owner's team (or an operator) can change it. Breaking it keeps settings, XP and energy on the item; the buffer
   drops. The fusion upgrade keeps everything.
 
-### Field Crystal: Oxygen and Food
+### Ward Crystal: Oxygen and Food
 
-Two more toggles on the Field Crystal screen. Both help players standing inside the crystal's area and are paid from its
-buffer.
+Two toggles on the Ward Crystal's **Players** page (moved from the Field Crystal in #110). Both help players standing in
+the crystal's warded chunks while the ward runs, and are paid from its buffer, never from the ward's own next second.
 
 - **Oxygen:** keeps every player's air full (under water, or in a dimension that uses the air bar). 2,000 OP per tick for
   each player who is short of air.
 - **Food:** feeds hungry players once a second from food stored in the crystal. Fill it by right-clicking the crystal with
   food or by piping / hoppering food into it (food that leaves a bowl or bottle is refused). 20,000 OP per food point.
-  The store holds 640 points per tier (Drake 640 .. Chaotic 2,560).
+  The store holds 640 points per tier (Drake 640 .. Chaotic 2,560). Breaking the crystal drops the stored food.
+
+An older Field Crystal with food stored hands it to the Ward Crystal that wards its chunk when the world loads (or drops
+it on the block as food), and its Oxygen / Food switches turn on in that ward when the same player owns both.
 
 ### ComputerCraft
 
@@ -296,7 +299,7 @@ With CC: Tweaked installed:
 ### Config
 
 All numbers above live in `config/draconicascension-gadgets.toml` (capacities and rates, magnet ranges, tanks, upkeep and
-per-item / per-XP costs, throw delay, pull interval, whether magnets respect claims and wards, Oxygen and Food costs and buffer,
+per-item / per-XP costs, throw delay, pull interval, whether magnets respect claims and wards, the Ward Crystal's Oxygen and Food costs and food store,
 switches to turn Oxygen or Food off, and the Field Crystal's largest box radius per tier: `fieldCrystal.drakeMaxRadius` ...
 `chaoticMaxRadius`, default 4 / 6 / 8 / 12).
 
