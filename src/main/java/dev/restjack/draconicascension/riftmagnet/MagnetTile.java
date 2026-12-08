@@ -517,8 +517,10 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         switch (a) {
             case "rad", "off" -> {
                 int axis = MagnetLogic.clamp(msg.get("i").getAsInt(), 0, 2);
-                (a.equals("rad") ? radius : offset)[axis] += MagnetLogic.clamp(msg.get("d").getAsInt(), -64, 64);
-                MagnetLogic.clampBox(radius, offset, maxRange(tier));
+                // a step or a typed value (#88); the box is then kept in reach
+                int reach = maxRange(tier);
+                (a.equals("rad") ? radius : offset)[axis] += MagnetLogic.clamp(msg.get("d").getAsInt(), -2 * reach, 2 * reach);
+                MagnetLogic.clampBox(radius, offset, reach);
             }
             case "box" -> { // paste
                 JsonArray r = msg.getAsJsonArray("rad"), f = msg.getAsJsonArray("off");

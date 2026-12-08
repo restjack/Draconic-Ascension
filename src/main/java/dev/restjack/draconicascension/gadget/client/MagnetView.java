@@ -4,6 +4,8 @@ import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.NumberBox;
+import dev.restjack.draconicascension.ui.NumberInput;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -331,17 +333,17 @@ final class MagnetView extends GadgetView {
         return true;
     }
 
-    /** One row of the area grid: label, then "-" [value] "+" per axis. Shift-click steps by 10. */
+    /** One row of the area grid: label, then "-" [value] "+" per axis; steps and typed values from NumberInput (#88). */
     private void areaRow(GuiElement<?> root, String which, int y) {
         Supplier<List<Component>> tip = () -> withHints(List.of(tk.translate("box." + which), tk.translate("box." + which + ".info", i("rmax")).withStyle(ChatFormatting.GRAY),
-                tk.translate("box.step").withStyle(ChatFormatting.GRAY)), KeyHints.of().click(KeyHints.STEPS, 1).shiftClick(KeyHints.STEPS, 10));
+                tk.translate("box.step").withStyle(ChatFormatting.GRAY)), areaSpec(which).hints(0));
         place(label(root, () -> tk.translate("box." + which + ".short"), Align.LEFT).setTooltip(tip), root, 24, y + 2, 20, 9);
         for (int a = 0; a < 3; a++) {
             int axis = a, x = 46 + a * 56;
             place(tk.createFlat3DButton(root, () -> Component.literal("-")).setTooltip(tip).onPress(() -> areaStep(which, axis, -1)), root, x, y, 12, 12);
-            GuiRectangle box = tk.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(tip);
-            place(box, root, x + 13, y, 26, 12);
-            place(new GuiText(box, () -> Component.literal(Integer.toString(arr(which)[axis]))).setTextColour(Palette.Slot::text).setShadow(false), box, 0, 2, 26, 9);
+            var box = NumberBox.create(tk, root, () -> areaSpec(which), () -> arr(which)[axis], Long::toString, t -> areaTyped(which, axis, t));
+            place(box.container(), root, x + 13, y, 26, 12);
+            box.container().setTooltip(() -> withHints(List.of(tk.translate("box." + which), tk.translate("box." + which + ".info", i("rmax")).withStyle(ChatFormatting.GRAY)), NumberInput.typeHints()));
             place(tk.createFlat3DButton(root, () -> Component.literal("+")).setTooltip(tip).onPress(() -> areaStep(which, axis, 1)), root, x + 40, y, 12, 12);
         }
     }
@@ -365,26 +367,51 @@ final class MagnetView extends GadgetView {
         s.add("off", jo);
     }
 
+    /** The area's limits: radius 0 to the reach, offset within the reach (the radius then narrows it, MagnetLogic.clampBox). */
+    private NumberInput areaSpec(String which) {
+        int reach = i("rmax");
+        return NumberInput.numbers(which.equals("rad") ? 0 : -reach, reach);
+    }
+
     private void areaStep(String which, int axis, int sign) {
         if (!editable()) return;
-        int step = sign * (shift() ? 10 : 1), reach = i("rmax");
+        int before = arr(which)[axis];
+        areaSet(which, axis, sign, areaSpec(which).next(before, sign, NumberBox.shift(), NumberBox.ctrl()), null);
+    }
+
+    private void areaTyped(String which, int axis, NumberInput.Typed t) {
+        if (!editable()) return;
+        if (!t.ok()) {
+            say(NumberBox.message(t, Long::toString));
+            return;
+        }
+        int before = arr(which)[axis];
+        areaSet(which, axis, Long.compare(t.value(), before), (int) t.value(), t);
+    }
+
+    /** Moves one axis to {@code target}, keeps the box in reach, sends the change; {@code typed} is the typed value, if any. */
+    private void areaSet(String which, int axis, int sign, int target, NumberInput.Typed typed) {
+        int reach = i("rmax");
         int[] r = rad(), o = arr("off");
         int before = (which.equals("rad") ? r : o)[axis];
-        (which.equals("rad") ? r : o)[axis] += step;
+        (which.equals("rad") ? r : o)[axis] = target;
         int[] oldOff = o.clone();
         MagnetLogic.clampBox(r, o, reach);
         int after = (which.equals("rad") ? r : o)[axis];
+        boolean snapped = typed != null && after != typed.asked();
         if (after == before) {
-            say(which.equals("rad") ? (sign > 0 ? "radius_limit" : "radius_min") : "offset_limit", AXES[axis], reach);
+            if (snapped) say(NumberBox.message(new NumberInput.Typed(NumberInput.Result.SNAPPED, after, typed.asked(), typed.text()), Long::toString));
+            else say(which.equals("rad") ? (sign > 0 ? "radius_limit" : "radius_min") : "offset_limit", AXES[axis], reach);
             return;
         }
         putBox(r, o);
-        if (which.equals("off")) say("offset_set", AXES[axis], after);
+        if (snapped) say(NumberBox.message(new NumberInput.Typed(NumberInput.Result.SNAPPED, after, typed.asked(), typed.text()), Long::toString));
+        else if (which.equals("off")) say("offset_set", AXES[axis], after);
         else if (o[axis] != oldOff[axis]) say("radius_shifted", AXES[axis], after, 2 * after + 1, o[axis]);
         else say("radius_set", AXES[axis], after, 2 * after + 1);
         JsonObject m = new JsonObject();
         m.addProperty("i", axis);
-        m.addProperty("d", step);
+        m.addProperty("d", after - before);
         send(which, m);
     }
 

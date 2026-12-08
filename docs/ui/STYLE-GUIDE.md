@@ -373,15 +373,23 @@ Same on every block:
 | Click | 1 | 1 |
 | Shift-click | 10 | 16 |
 | Ctrl-click | 100 | 64 |
-| Ctrl+Shift-click | 1000 | not set (*Open*, #88) |
+| Ctrl+Shift-click | 1000 | jump to the max (on +) / the min (on -) (owner, 2026-12-07) |
 
-- Left-click on + / - steps up / down. The tooltip on - / + lists the steps (format in section 3).
-- Click the number to **type** an exact value; min / max checked, out-of-range snaps to the limit with a status message.
-- Typed values follow the Creative Rift Void Crystal's input (#128): "2.5M", "10k", case-insensitive suffixes, presets
-  where they help, **Unlimited** where the value has no cap.
-- A unit-aware step (e.g. steps in k OP/t for rate caps) is #88's call.
-
----
+- Left-click on + / - steps up / down. The tooltip on - / + lists the steps (format in section 3): "Click: steps of 1",
+  ..., "Ctrl+Shift-click: steps of 1000" (item counts: "Ctrl+Shift-click: to the max" / "to the min").
+- Every step stops at the setting's min / max. The server still checks every value it receives.
+- Click the number to **type** an exact value; min / max checked, out-of-range snaps to the limit with a status message
+  ("1000 is out of range: set to 32"). A text that can't be read changes nothing ("Can't read ...").
+- Typed values follow the Creative Rift Void Crystal's input (#128): "2.5M", "10k", "1,000", "64", "-5", case-insensitive
+  suffixes k M G T P E; "max" and "min"; **Unlimited** (also "inf", "∞") where the value has no cap.
+- Unit-aware steps (#88): an OP/t setting steps in **1k OP/t** (Click 1k, Shift 10k, Ctrl 100k, Ctrl+Shift 1M OP/t):
+  the Rift Crystal's rate limit and the Rift Meter's flow alarm. Big values are typed.
+- Code: `ui.NumberInput` (plain Java: steps, clamp, typed values, key hints; `NumberInputTest`) and `ui.NumberBox`
+  (the typed-value box for Brandon's Core screens, the held keys, the shared status lines). `RiftLogic.parseOp` reads
+  with `NumberInput.parse`.
+- Built in #88 on: Field Crystal, Rift Magnet and Rift Charger area (steps and a type box per axis), Rift Crystal
+  rate limit and priority (steps and a type box), Rift Crystal core reserve / emergency, Rift Meter store-low and flow
+  alarms (steps), Fusion Conductor batch (item steps), Celestial Manipulator days (steps).
 
 ## 5. Break time and blast resistance (#142)
 

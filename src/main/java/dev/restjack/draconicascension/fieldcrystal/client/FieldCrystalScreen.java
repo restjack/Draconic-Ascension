@@ -4,6 +4,8 @@ import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.NumberBox;
+import dev.restjack.draconicascension.ui.NumberInput;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -305,19 +307,20 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             return e;
         }
 
+        /** One row of the area grid: label, then "-" [value] "+" per axis; steps and typed values from NumberInput (#88). */
         private void areaRow(GuiElement<?> root, String which, int y) {
             place(new GuiText(root, TOOLKIT.translate(which)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT),
                     root, 24, y + 2, 20, 9);
-            Supplier<List<Component>> tip = () -> withHints(List.of(TOOLKIT.translate("tip.area_" + which)),
-                    KeyHints.of().click(KeyHints.STEPS, 1).shiftClick(KeyHints.STEPS, 10));
+            Supplier<List<Component>> tip = () -> withHints(List.of(TOOLKIT.translate("tip.area_" + which)), areaSpec(which).hints(0));
+            Supplier<List<Component>> boxTip = () -> withHints(List.of(TOOLKIT.translate("tip.area_" + which)), NumberInput.typeHints());
             for (int i = 0; i < 3; i++) {
                 int axis = i, x = 46 + i * 56;
                 place(TOOLKIT.createFlat3DButton(root, () -> Component.literal("-")).setTooltip(tip)
                         .onPress(() -> areaStep(which, axis, -1)), root, x, y, 12, 12);
-                GuiRectangle box = TOOLKIT.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(tip);
-                place(box, root, x + 13, y, 26, 12);
-                place(new GuiText(box, () -> Component.literal(Integer.toString(s.getAsJsonArray(which).get(axis).getAsInt())))
-                        .setTextColour(Palette.Slot::text).setShadow(false), box, 0, 2, 26, 9);
+                var box = NumberBox.create(TOOLKIT, root, () -> areaSpec(which), () -> areaValue(which, axis), Long::toString,
+                        t -> areaTyped(which, axis, t));
+                place(box.container(), root, x + 13, y, 26, 12);
+                box.container().setTooltip(boxTip);
                 place(TOOLKIT.createFlat3DButton(root, () -> Component.literal("+")).setTooltip(tip)
                         .onPress(() -> areaStep(which, axis, 1)), root, x + 40, y, 12, 12);
             }
@@ -566,21 +569,45 @@ final class FieldCrystalScreen extends ModularGuiScreen {
             return Minecraft.getInstance().hasShiftDown();
         }
 
+        /** The area's limits for this tier: radius 0 to max, offset -max to max. */
+        private NumberInput areaSpec(String which) {
+            boolean rad = which.equals("rad");
+            int t = loaded ? tier() : 0;
+            int lim = rad ? FieldLogic.radiusMax(t) : FieldLogic.offsetMax(t);
+            return NumberInput.numbers(rad ? 0 : -lim, lim);
+        }
+
+        private long areaValue(String which, int axis) {
+            return loaded ? s.getAsJsonArray(which).get(axis).getAsInt() : 0;
+        }
+
         private void areaStep(String which, int axis, int sign) {
             if (!loaded) { say(ScreenKit.loading()); return; }
-            int step = sign * (shift() ? 10 : 1);
+            int before = (int) areaValue(which, axis);
+            areaSet(which, axis, areaSpec(which).next(before, sign, NumberBox.shift(), NumberBox.ctrl()), null);
+        }
+
+        private void areaTyped(String which, int axis, NumberInput.Typed t) {
+            if (!loaded) { say(ScreenKit.loading()); return; }
+            if (!t.ok()) { say(NumberBox.message(t, Long::toString)); return; }
+            areaSet(which, axis, (int) t.value(), t.result() == NumberInput.Result.SNAPPED ? t : null);
+        }
+
+        /** Sets one axis (already clamped) and sends the change; {@code snapped} says a typed value was out of range. */
+        private void areaSet(String which, int axis, int after, NumberInput.Typed snapped) {
             boolean rad = which.equals("rad");
             int lim = rad ? FieldLogic.radiusMax(tier()) : FieldLogic.offsetMax(tier());
             JsonArray arr = s.getAsJsonArray(which);
             int before = arr.get(axis).getAsInt();
-            int after = FieldLogic.clamp(before + step, rad ? 0 : -lim, lim);
             arr.set(axis, new JsonPrimitive(after));
-            if (after == before) say(rad ? "radius_limit" : "offset_limit", AXES[axis], lim);
+            if (snapped != null) say(NumberBox.message(snapped, Long::toString));
+            else if (after == before) say(rad ? "radius_limit" : "offset_limit", AXES[axis], lim);
             else if (rad) say("radius_set", AXES[axis], after, 2 * after + 1);
             else say("offset_set", AXES[axis], after);
+            if (after == before) return;
             JsonObject m = new JsonObject();
             m.addProperty("i", axis);
-            m.addProperty("d", step);
+            m.addProperty("d", after - before);
             send(which, m);
         }
 
