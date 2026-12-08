@@ -9,6 +9,7 @@ import dev.restjack.draconicascension.rift.RiftChannel;
 import dev.restjack.draconicascension.rift.RiftContent;
 import dev.restjack.draconicascension.rift.RiftDeviceTile;
 import dev.restjack.draconicascension.rift.RiftEngine;
+import dev.restjack.draconicascension.rift.RiftUi;
 import dev.restjack.draconicascension.ui.RedstoneOutput;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,7 +38,8 @@ public final class MonitorMergeGameTests {
         return List.of(
                 new DAGameTests.Test("monitor_merge_placed_meter", DAGameTests.AIR_5x4x5, 100, MonitorMergeGameTests::placedMeter),
                 new DAGameTests.Test("monitor_merge_meter_item", DAGameTests.AIR_5x4x5, 100, MonitorMergeGameTests::meterItem),
-                new DAGameTests.Test("monitor_merge_meter_click", DAGameTests.AIR_5x4x5, 100, MonitorMergeGameTests::meterClick));
+                new DAGameTests.Test("monitor_merge_meter_click", DAGameTests.AIR_5x4x5, 100, MonitorMergeGameTests::meterClick),
+                new DAGameTests.Test("monitor_merge_meter_no_screen", DAGameTests.AIR_5x4x5, 100, MonitorMergeGameTests::meterNoScreen));
     }
 
     private static FakePlayer fake(GameTestHelper h) {
@@ -59,6 +61,19 @@ public final class MonitorMergeGameTests {
         meter.onBlockUse(h.getBlockState(at), p, InteractionHand.MAIN_HAND, null);
         h.assertTrue(h.getBlockState(at).is(DAContent.CORE_MONITOR.get()), "the clicked Meter did not become a Monitor");
         same(h, h.getBlockEntity(at, TileCoreMonitor.class).owner.get(), p.getUUID(), "owner");
+        h.succeed();
+    }
+
+    /** #173: the Rift screen's server side takes no state request or action for an old Meter; a crystal still gets one. */
+    static void meterNoScreen(GameTestHelper h) {
+        FakePlayer p = fake(h);
+        BlockPos meter = new BlockPos(1, 1, 2), crystal = new BlockPos(3, 1, 2);
+        h.setBlock(meter, RiftContent.METER.get());
+        h.setBlock(crystal, RiftContent.CRYSTALS.get(0).get());
+        p.setPos(h.absolutePos(new BlockPos(2, 1, 2)).getCenter());
+        h.assertTrue(h.getBlockEntity(meter, RiftDeviceTile.class) != null, "the Meter swapped before the check");
+        h.assertTrue(RiftUi.nodeAt(p, h.absolutePos(meter)) == null, "an old Meter still reaches the Rift screen's server side");
+        h.assertTrue(RiftUi.nodeAt(p, h.absolutePos(crystal)) != null, "a Rift Crystal no longer reaches its screen's server side");
         h.succeed();
     }
 

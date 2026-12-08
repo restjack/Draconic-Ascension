@@ -160,6 +160,15 @@ public final class ScreenPlaceholders {
         return o;
     }
 
+    /**
+     * #173: Rift Crystal screen. Empty on purpose: every read in {@code RiftScreen} goes
+     * through a helper that checks the key first ({@code l}, {@code i}, {@code b}, {@code t}, {@code a}, {@code tu}),
+     * and its kind and tier come from the block until the first reply.
+     */
+    public static JsonObject rift() {
+        return new JsonObject();
+    }
+
     private static JsonArray zeros(int n) {
         JsonArray a = new JsonArray();
         for (int i = 0; i < n; i++) a.add(0);

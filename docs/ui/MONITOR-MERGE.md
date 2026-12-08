@@ -30,6 +30,8 @@ alerts. Old Rift Meters load as Monitors set to Rift. Chat alerts for channels (
    so items in chests and inventories load as Monitors; one with saved settings carries them and starts on Rift when
    placed. GameTests for both. #172: the Meter's own screen code (the Rift screen's Device page) is gone; clicking an
    old Meter before its swap swaps it at once (GameTest), so nothing opens that screen any more.
+   #173: its server side is gone too (no Meter state or actions in `RiftUi`; a Meter is not a Rift screen target,
+   GameTest) and the Meter-only screen words left the lang file.
 7. **Art**: the Rift Meter's textures, models and blockstate stay in the repo.
 8. **Text**: lang, one guide page (Monitor, the Rift Meter page goes), quests (the Meter quest now asks for a Monitor,
    same id so progress stays), Jade (#138 order), JEI search aliases "Rift Meter" and "Core Monitor" (`OldNames`),
