@@ -47,7 +47,7 @@ class WhatDaAddsGuideTest {
     void guideMeLinksResolve() throws IOException {
         Pattern link = Pattern.compile("\\]\\(([^)]+\\.md)\\)");
         try (var files = Files.list(MD)) {
-            for (Path f : files.toList()) {
+            for (Path f : files.filter(p -> p.toString().endsWith(".md")).toList()) { // next_steps/ (#10) has its own test
                 Matcher m = link.matcher(Files.readString(f));
                 while (m.find()) assertTrue(Files.exists(f.getParent().resolve(m.group(1)).normalize()), f.getFileName() + ": no page " + m.group(1));
             }
