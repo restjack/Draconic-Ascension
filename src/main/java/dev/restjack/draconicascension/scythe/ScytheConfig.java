@@ -51,7 +51,7 @@ public final class ScytheConfig {
     }
     public static final ModConfigSpec.DoubleValue DAMAGE_MULT = B.comment("Damage multiplier (Drake 9, Wyvern 10, Draconic 14, Chaotic 20 with Draconic's default tier values).")
             .defineInRange("damageMultiplier", DAMAGE_MULTIPLIER, 0.0, 1000.0);
-    public static final ModConfigSpec.DoubleValue SWING_MULT = B.comment("Attack speed multiplier (Drake 1.13, Wyvern 1.25, Draconic 1.5, Chaotic 2.0).")
+    public static final ModConfigSpec.DoubleValue SWING_MULT = B.comment("Attack speed multiplier (Drake 1.13, Wyvern 1.25, Draconic 1.5, Chaotic 2.0). A held scythe picks it up when next equipped.")
             .defineInRange("swingMultiplier", SWING_MULTIPLIER, 0.01, 100.0);
     public static final ModConfigSpec.LongValue DRAKE_CAPACITY = B.comment("OP the Drake scythe holds with no energy module (Wyvern and up: energy modules only).")
             .defineInRange("drakeCapacity", DRAKE_ENERGY, 0L, Long.MAX_VALUE);

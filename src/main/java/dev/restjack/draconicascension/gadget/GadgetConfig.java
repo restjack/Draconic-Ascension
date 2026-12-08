@@ -6,9 +6,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * config/draconicascension-common.toml (DA 1.4.0): Compact Energy Core, Rift Magnet, the Field Crystal's box limits and
- * the Ward Crystal's Oxygen and Food toggles (#110). Its own file so the Rift channel settings
- * (draconicascension-common.toml) stay readable. Every number is a
- * starting value owner may tune; changes apply when the file is saved, also while the server runs.
+ * the Ward Crystal's Oxygen and Food toggles (#110). Every number is a starting value the owner may tune; changes
+ * apply when the file is saved, also while the server runs, except the Rift Magnet's energyBuffer (world restart, #77).
  */
 public final class GadgetConfig {
     private GadgetConfig() {}
@@ -63,9 +62,10 @@ public final class GadgetConfig {
         B.comment("Rift Magnet: pulls item drops and XP orbs into its buffer, paid in OP from a Rift channel or a cable.", ConfigFiles.LIVE).push("riftMagnet");
         for (int t = 0; t < MAGNET_TIERS.length; t++) {
             B.push(MAGNET_TIERS[t]);
-            MAGNET_RANGE[t] = B.comment("Reach: no edge of the pull box may be more than this many blocks from the magnet. The default box is the full cube.").defineInRange("range", range[t], 1, 64);
+            MAGNET_RANGE[t] = B.comment("Reach: no edge of the pull box may be more than this many blocks from the magnet. The default box is the full cube.",
+                    "A placed magnet's box is fitted to a new reach when its box is edited or its chunk loads.").defineInRange("range", range[t], 1, 64);
             MAGNET_XP_TANK[t] = B.comment("XP points it can hold.").defineInRange("xpTank", tank[t], 0, Integer.MAX_VALUE / 32);
-            MAGNET_BUFFER[t] = B.comment("OP it can hold.").defineInRange("energyBuffer", buffer[t], 1000L, Long.MAX_VALUE / 4);
+            MAGNET_BUFFER[t] = B.comment("OP it can hold.", ConfigFiles.WORLD_RESTART).worldRestart().defineInRange("energyBuffer", buffer[t], 1000L, Long.MAX_VALUE / 4);
             B.pop();
         }
         MAGNET_UPKEEP = B.comment("OP per tick while switched on with the full box, times the tier (Drake 1/2, Wyvern 1, Draconic 2, Chaotic 3) and the reach / 8 (at least 1). A smaller box pays its share of the full cube's volume (at least 1 OP/t).")
@@ -80,7 +80,8 @@ public final class GadgetConfig {
         B.comment("Field Crystal: box size limits.", ConfigFiles.LIVE).push("fieldCrystal");
         String[] fieldTiers = {"drake", "wyvern", "draconic", "chaotic"};
         for (int t = 0; t < 4; t++)
-            FIELD_RADIUS[t] = B.comment("Largest box radius on each axis for the " + fieldTiers[t] + " Field Crystal (box width = 2 x radius + 1).")
+            FIELD_RADIUS[t] = B.comment("Largest box radius in blocks on each axis for the " + fieldTiers[t] + " Field Crystal (box width = 2 x radius + 1).",
+                            "A placed crystal's box is fitted to a new limit when its box is edited or its chunk loads.")
                     .defineInRange(fieldTiers[t] + "MaxRadius", dev.restjack.draconicascension.fieldcrystal.FieldLogic.RADIUS_MAX[t], 1, 64);
         B.pop();
 
