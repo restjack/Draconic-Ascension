@@ -321,7 +321,7 @@ public final class TabletWheelView extends TabletBase {
                     line = NumberFormat.shortNum(jl(p, "c")) + " OP";
                     if (cross) colour = 0xFFFF6060; // x4 to another dimension
                 } else {
-                    line = why.equals("cooldown") ? TabletLogic.seconds(cooldown()) + " s" : whyText(why).getString();
+                    line = why.equals("cooldown") ? NumberFormat.durationTicks(cooldown()) : whyText(why).getString();
                     colour = 0xFFFFD040;
                 }
             } else if (hover.ring() == dev.restjack.draconicascension.pedestal.WheelGeo.CENTRE) line = tr("wheel.cancel").getString();

@@ -73,12 +73,46 @@ public final class NumberFormat {
         return Math.round(p) + "%";
     }
 
-    /** Time with a space before the unit: "30 s", "5 min", "2 h", "3 h 5 min". */
+    /**
+     * Time, up to two units, a space before each unit: "30 s", "1 min 30 s", "5 min", "3 h 5 min", "2 h", "2 d 4 h".
+     * The second unit is left out when it is 0. Below 0 shows "0 s". STYLE-GUIDE section 3 (#99, #146).
+     */
     public static String duration(long seconds) {
         long s = Math.max(0, seconds);
         if (s < 60) return s + " s";
-        long min = s / 60;
-        if (min < 60) return min + " min";
-        return min % 60 == 0 ? min / 60 + " h" : min / 60 + " h " + min % 60 + " min";
+        if (s < 3600) return two(s / 60, "min", s % 60, "s");
+        if (s < 86_400) return two(s / 3600, "h", s / 60 % 60, "min");
+        return two(s / 86_400, "d", s / 3600 % 24, "h");
+    }
+
+    /** One unit only, rounded down, for tight spots (list columns, small boxes): "30 s", "5 min", "3 h", "2 d" (#146). */
+    public static String durationShort(long seconds) {
+        long s = Math.max(0, seconds);
+        if (s < 60) return s + " s";
+        if (s < 3600) return s / 60 + " min";
+        if (s < 86_400) return s / 3600 + " h";
+        return s / 86_400 + " d";
+    }
+
+    /**
+     * {@link #duration} for a tick count (20 ticks = 1 s), rounded up to whole seconds, so a countdown never shows
+     * "0 s" while it is still running (#146).
+     */
+    public static String durationTicks(long ticks) {
+        return duration(ticks <= 0 ? 0 : (ticks + 19) / 20);
+    }
+
+    /**
+     * A short setting time in ticks, to the tick: "0.05 s", "0.25 s", "1 s", "2.5 s"; a minute or more as
+     * {@link #duration}. For intervals and delays a player sets in ticks (#146).
+     */
+    public static String seconds(long ticks) {
+        long t = Math.max(0, ticks);
+        if (t >= 1200) return duration(t / 20);
+        return BigDecimal.valueOf(t, 0).divide(BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString() + " s";
+    }
+
+    private static String two(long big, String bigUnit, long small, String smallUnit) {
+        return small == 0 ? big + " " + bigUnit : big + " " + bigUnit + " " + small + " " + smallUnit;
     }
 }

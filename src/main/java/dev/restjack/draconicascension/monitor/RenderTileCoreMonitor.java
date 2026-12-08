@@ -4,7 +4,6 @@ import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.client.render.tile.*; // was in this fork package before the split
 
 import com.brandon3055.draconicevolution.DEConfig;
-import com.brandon3055.draconicevolution.client.gui.EnergyCoreGui;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -348,15 +347,15 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             title = t.name.get().isEmpty() ? "TIER " + t.tier.get() + (m >= 3 ? " ENERGY CORE" : " CORE") : t.name.get().toUpperCase(Locale.ROOT);
             if (!live) {
                 long ago = Math.max(0, (level.getGameTime() - t.lastSeen.get()) / 20);
-                eta = t.lastSeen.get() == 0 ? "Core not loaded" : "Last seen " + EnergyCoreGui.formatDuration(ago) + " ago";
+                eta = t.lastSeen.get() == 0 ? "Core not loaded" : "Last seen " + NumberFormat.duration(ago) + " ago";
             } else if (net > 0 && pct >= 0 && pct < 100) {
-                eta = "Full in " + EnergyCoreGui.formatDuration((cap - stored) / (double) net / 20D);
+                eta = "Full in " + NumberFormat.duration((long) Math.ceil((cap - stored) / (double) net / 20D));
             } else if (net < 0 && stored > 0) {
-                eta = "Empty in " + EnergyCoreGui.formatDuration(stored / (double) -net / 20D);
+                eta = "Empty in " + NumberFormat.duration((long) Math.ceil(stored / (double) -net / 20D));
             }
             int tg = t.target.get();
             if (live && tg > 0 && pct >= 0 && ((net > 0 && pct < tg) || (net < 0 && pct > tg))) {
-                targetEta = tg + "% in " + EnergyCoreGui.formatDuration(Math.abs(cap * (tg / 100D) - stored) / Math.abs(net) / 20D);
+                targetEta = tg + "% in " + NumberFormat.duration((long) Math.ceil(Math.abs(cap * (tg / 100D) - stored) / Math.abs(net) / 20D));
             }
         }
 

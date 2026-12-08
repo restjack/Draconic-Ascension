@@ -126,12 +126,6 @@ public final class SensorLogic {
         return clamp(setting, min, Math.max(min, MAX_INTERVAL));
     }
 
-    /** "1.0 s", "0.25 s". */
-    public static String seconds(int ticks) {
-        double s = ticks / 20.0;
-        return (s == Math.floor(s) || ticks % 2 == 0 ? String.format(Locale.ROOT, "%.1f", s) : String.format(Locale.ROOT, "%.2f", s)) + " s";
-    }
-
     // ------------------------------------------------------------------ signal
 
     /** Limits of the "On at" / "Full at" numbers: counts 1..64, energy 0..100 %. */

@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.catalyst;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.ui.NumberFormat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -185,7 +186,7 @@ public final class CatalystLogic {
             if (k.equals(WARD)) {
                 // the Ward Crystal sizes its own buffer (grace seconds); its run state is the alert, not the fill
                 int st = (int) num(n, "st");
-                if (st == 1) out.add(new Alert(WARN, i, "ward_low", num(n, "sec")));
+                if (st == 1) out.add(new Alert(WARN, i, "ward_low", NumberFormat.duration(num(n, "sec"))));
                 else if (st == 2) out.add(new Alert(BAD, i, "ward_down"));
                 continue;
             }

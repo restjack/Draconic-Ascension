@@ -98,7 +98,7 @@ final class DAJadeCrop {
                 case CropLogic.READY -> tooltip.add(Component.translatable("jade.draconicascension.chaos_crop.ready").withStyle(ChatFormatting.GREEN));
                 default -> {
                     tooltip.add(Component.translatable("jade.draconicascension.chaos_crop.progress", t.getIntOr("pct", 0),
-                            NumberFormat.duration(t.getLongOr("left", 0) / 20)).withStyle(ChatFormatting.LIGHT_PURPLE));
+                            NumberFormat.durationTicks(t.getLongOr("left", 0))).withStyle(ChatFormatting.LIGHT_PURPLE));
                     if (t.getIntOr("st", 0) == CropLogic.STARVED) starved(tooltip);
                 }
             }
@@ -189,7 +189,7 @@ final class DAJadeCrop {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty(PLANTER_KEY);
             if (t.isEmpty() || !t.contains("pct")) return;
             tooltip.add(Component.translatable("jade.draconicascension.chaos_crop.progress", t.getIntOr("pct", 0),
-                    NumberFormat.duration(t.getLongOr("left", 0) / 20)).withStyle(ChatFormatting.LIGHT_PURPLE));
+                    NumberFormat.durationTicks(t.getLongOr("left", 0))).withStyle(ChatFormatting.LIGHT_PURPLE));
             int side = t.getIntOr("side", -1);
             if (side < 0) tooltip.add(Component.translatable("jade.draconicascension.chaos_planter.no_feeder").withStyle(ChatFormatting.RED));
             else {

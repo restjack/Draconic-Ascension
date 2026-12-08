@@ -70,17 +70,11 @@ public final class PedestalList {
         return Math.max(0, Math.min(pg, pages(n, size) - 1));
     }
 
-    /** "now", "5m", "3h", "2d", "8w"; "-" for never (0 or less). */
+    /** "now", "5 min", "3 h", "2 d" (NumberFormat.durationShort, #146); "-" for never (below 0). */
     public static String ago(long ms) {
         if (ms < 0) return "-";
-        long min = ms / 60_000;
-        if (min < 1) return "now";
-        if (min < 60) return min + "m";
-        long h = min / 60;
-        if (h < 24) return h + "h";
-        long d = h / 24;
-        if (d < 14) return d + "d";
-        return (d / 7) + "w";
+        if (ms < 60_000) return "now";
+        return NumberFormat.durationShort(ms / 1000);
     }
 
     /** Milliseconds since {@code lastUsed}, or -1 when never used. */

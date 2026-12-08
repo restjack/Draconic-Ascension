@@ -1321,8 +1321,8 @@ final class RiftScreen extends ModularGuiScreen {
             label(page, 24, 70, 126, () -> tr("power"), () -> Palette.BG.text(), 0);
             toggle(page, 24, 82, () -> "surge", () -> i("surge") > 0, this::surge,
                     () -> List.of(tr("surge"), tr(ChatFormatting.GRAY, "surge.info1", tu().has("sMult") ? RiftLogic.pct(tu().get("sMult").getAsDouble()) : "2",
-                            tu().has("sSec") ? tu().get("sSec").getAsInt() : 0), tr(ChatFormatting.GRAY, "surge.info2", tu().has("sFee") ? RiftLogic.pct(tu().get("sFee").getAsDouble()) : "0",
-                            tu().has("sCd") ? tu().get("sCd").getAsInt() : 0), surgeNow()));
+                            NumberFormat.duration(tu().has("sSec") ? tu().get("sSec").getAsInt() : 0)), tr(ChatFormatting.GRAY, "surge.info2", tu().has("sFee") ? RiftLogic.pct(tu().get("sFee").getAsDouble()) : "0",
+                            NumberFormat.duration(tu().has("sCd") ? tu().get("sCd").getAsInt() : 0)), surgeNow()));
             toggle(page, 42, 82, () -> "chunk_load", () -> b("load"), this::toggleLoad,
                     () -> List.of(tr("load"), onOff(b("load")), tr(ChatFormatting.GRAY, "load.info1", NumberFormat.shortNum(tu().has("loadCost") ? tu().get("loadCost").getAsLong() : 0)),
                             tr(ChatFormatting.GRAY, "load.info2"), tu().has("loadOk") && !tu().get("loadOk").getAsBoolean() ? tr(ChatFormatting.RED, "cfg_off") : b("lc") ? tr(ChatFormatting.GREEN, "load.now") : Component.empty()));
@@ -1477,8 +1477,8 @@ final class RiftScreen extends ModularGuiScreen {
         }
 
         private Component surgeNow() {
-            if (i("surge") > 0) return tr(ChatFormatting.GREEN, "surge.on", i("surge"));
-            if (i("cd") > 0) return tr(ChatFormatting.GOLD, "surge.cd", i("cd"));
+            if (i("surge") > 0) return tr(ChatFormatting.GREEN, "surge.on", NumberFormat.duration(i("surge")));
+            if (i("cd") > 0) return tr(ChatFormatting.GOLD, "surge.cd", NumberFormat.duration(i("cd")));
             return tr(ChatFormatting.GRAY, "surge.ready");
         }
 
@@ -1489,7 +1489,7 @@ final class RiftScreen extends ModularGuiScreen {
                 return;
             }
             if (i("surge") > 0 || i("cd") > 0) {
-                say("amber", i("surge") > 0 ? "msg.surging" : "msg.surge_wait", Math.max(i("surge"), i("cd")));
+                say("amber", i("surge") > 0 ? "msg.surging" : "msg.surge_wait", NumberFormat.duration(Math.max(i("surge"), i("cd"))));
                 return;
             }
             say("good", "msg.surge_start");
@@ -1781,7 +1781,7 @@ final class RiftScreen extends ModularGuiScreen {
         private final class Chip extends GuiElement<Chip> implements BackgroundRender {
             Chip(@NotNull GuiParent<?> parent) {
                 super(parent);
-                setTooltip(() -> hasChannel() ? List.of(Component.literal(t("chn")).withColor(i("chc")), tr(ChatFormatting.GRAY, "chip.flow", NumberFormat.shortNum(l("fin")), NumberFormat.shortNum(l("fout"))),
+                setTooltip(() -> hasChannel() ? List.of(Component.literal(t("chn")).withColor(i("chc")), Component.translatable("ui.draconicascension.flow", NumberFormat.shortNum(l("fin")), NumberFormat.shortNum(l("fout"))).withStyle(ChatFormatting.GRAY),
                         tr(ChatFormatting.GRAY, "chip.info")) : List.of(tr("no_channel"), tr(ChatFormatting.GRAY, "pick")));
             }
 

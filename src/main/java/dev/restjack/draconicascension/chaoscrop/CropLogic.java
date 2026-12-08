@@ -1,6 +1,6 @@
 package dev.restjack.draconicascension.chaoscrop;
 
-import java.util.Locale;
+import dev.restjack.draconicascension.ui.NumberFormat;
 
 /**
  * Chaos crop maths, no Minecraft types (unit tested). One shard = 729 Chaos Essence = 81 Small (DE "medium") Chaos
@@ -136,9 +136,8 @@ public final class CropLogic {
         return (int) Math.min(15, 1 + 14 * stored / cap);
     }
 
-    /** Hours with up to two decimals, no trailing zeros ("6", "0.25"). */
-    public static String hours(double h) {
-        String s = String.format(Locale.ROOT, "%.2f", h);
-        return s.contains(".") ? s.replaceAll("0+$", "").replaceAll("\\.$", "") : s;
+    /** Growing time of one shard as shown text: "6 h", "15 min", "1 h 30 min" (NumberFormat.duration, #146). */
+    public static String shardTime(double hours) {
+        return NumberFormat.duration(Math.round(hours * 3600));
     }
 }

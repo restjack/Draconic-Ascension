@@ -310,7 +310,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     /** Why an action can't start now (client view; the server checks again), or null. */
     private @Nullable Component why(int action) {
         if (tile.active.get()) return tr("why.busy");
-        if (tile.cooldown.get() > 0) return tr("why.cooldown", tile.cooldown.get());
+        if (tile.cooldown.get() > 0) return tr("why.cooldown", NumberFormat.duration(tile.cooldown.get()));
         String already = already(action, tile.raining.get(), tile.thundering.get());
         if (already != null) return tr("why." + already);
         if (isWeather(action) && hasLock(tile.tier()) && tile.lockIndex() != LOCK_OFF) return tr("why.lock");
@@ -324,7 +324,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         list.add(CelestialTile.label(action));
         if (action == SKIP_DAYS) list.add(tr("skip_days", tile.pickedDays()).withStyle(ChatFormatting.GRAY));
         list.add(tr("cost", NumberFormat.shortNum(tile.costOf(action))).withStyle(ChatFormatting.GOLD));
-        if (!isWeather(action)) list.add(tr("takes", skipSeconds(tile.tuning(), tile.tier(), tile.skipLength(action))).withStyle(ChatFormatting.GRAY));
+        if (!isWeather(action)) list.add(tr("takes", NumberFormat.duration(skipSeconds(tile.tuning(), tile.tier(), tile.skipLength(action)))).withStyle(ChatFormatting.GRAY));
         Component no = why(action);
         if (no != null) list.add(no.copy().withStyle(ChatFormatting.RED));
         return list;
@@ -388,7 +388,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                     : tr("stat.world_speed", RATE_LABELS[rateIndex(tile.worldRate.get())] + "x").getString();
             r.drawString(fit(font, sp, tw), x + 3, y + 33, hasSpeed(t) ? stateColour(ss) : DIM, false);
             int cd = tile.cooldown.get();
-            r.drawString(fit(font, cd > 0 ? tr("stat.cooldown", cd).getString() : tr("stat.ready").getString(), tw), x + 3, y + 43, cd > 0 ? GOLD : GREEN, false);
+            r.drawString(fit(font, cd > 0 ? tr("stat.cooldown", NumberFormat.duration(cd)).getString() : tr("stat.ready").getString(), tw), x + 3, y + 43, cd > 0 ? GOLD : GREEN, false);
             r.drawString(fit(font, tr("stat.comparator", tile.comparator()).getString(), tw), x + 3, y + 53, DIM, false);
         }
 

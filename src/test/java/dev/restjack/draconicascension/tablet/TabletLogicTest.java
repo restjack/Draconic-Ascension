@@ -173,8 +173,5 @@ class TabletLogicTest {
         assertEquals(-1L, TabletLogic.afterSpend(10, 11), "never below 0: refused");
         assertEquals(0L, TabletLogic.afterSpend(10, 10));
         assertEquals(10L, TabletLogic.afterSpend(10, 0));
-        assertEquals(15L, TabletLogic.seconds(300));
-        assertEquals(1L, TabletLogic.seconds(1));
-        assertEquals(0L, TabletLogic.seconds(0));
     }
 }

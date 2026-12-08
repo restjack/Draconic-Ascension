@@ -249,8 +249,8 @@ final class PedestalPortalsPage {
             int text = Palette.Slot.text(), dim = GadgetView.dim();
             r.drawString(v.tr("col.n").getString(), x + 3, y + 2, dim, false);
             r.drawString(v.tr("col.name").getString(), x + 25, y + 2, dim, false);
-            r.drawString(v.tr("col.far").getString(), x + 101, y + 2, dim, false);
-            r.drawString(v.tr("col.used").getString(), x + 134, y + 2, dim, false);
+            r.drawString(v.tr("col.far").getString(), x + 99, y + 2, dim, false);
+            r.drawString(v.tr("col.used").getString(), x + 132, y + 2, dim, false);
             r.drawString(v.tr("col.state").getString(), x + 162, y + 2, dim, false);
             r.rect(x + 2, y + ROW_Y - 1, xSize() - 4, 1, 0x40FFFFFF);
             List<Integer> rows = rows();
@@ -274,9 +274,9 @@ final class PedestalPortalsPage {
                 }
                 r.renderItem(v.icon(p), x + 13, ry + 1.5, 10);
                 String name = (jb(p, "fav") ? "★" : "") + js(p, "n") + (jb(p, "ped") ? "↔" : "");
-                PedestalBase.drawTrim(r, name, x + 25, ry + 3, 75, text);
-                PedestalBase.drawTrim(r, js(p, "far"), x + 101, ry + 3, 31, text);
-                PedestalBase.drawTrim(r, PedestalList.ago(jl(p, "u")), x + 134, ry + 3, 27, text);
+                PedestalBase.drawTrim(r, name, x + 25, ry + 3, 73, text);
+                PedestalBase.drawTrim(r, js(p, "far"), x + 99, ry + 3, 31, text);
+                PedestalBase.drawTrim(r, PedestalList.ago(jl(p, "u")), x + 132, ry + 3, 29, text); // "59 min" fits (#146)
                 boolean located = js(p, "d").equals(v.str("dim"))
                         && dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight.isOn(new net.minecraft.core.BlockPos(PedestalBase.ji(p, "px"), PedestalBase.ji(p, "py"), PedestalBase.ji(p, "pz")));
                 PedestalBase.drawTrim(r, v.slotStateText(slot), x + 162, ry + 3, 53, text);

@@ -86,7 +86,5 @@ class GeneratorLogicTest {
         assertEquals(0, comparator(0, 100));
         assertEquals(1, comparator(1, 1_000_000));
         assertEquals(15, comparator(100, 100));
-        assertEquals("45 s", duration(45));
-        assertEquals("3 h 5 min", duration(3 * 3600 + 5 * 60));
     }
 }

@@ -113,12 +113,4 @@ public final class GeneratorLogic {
         if (stored <= 0 || capacity <= 0) return 0;
         return (int) Math.max(1, Math.min(15, Math.round(15.0 * stored / capacity)));
     }
-
-    /** "45 s", "12 min", "3 h 5 min". */
-    public static String duration(long seconds) {
-        if (seconds < 60) return seconds + " s";
-        long min = seconds / 60;
-        if (min < 60) return min + " min";
-        return min / 60 + " h " + min % 60 + " min";
-    }
 }

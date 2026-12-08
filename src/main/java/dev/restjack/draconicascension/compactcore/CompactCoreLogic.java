@@ -51,14 +51,4 @@ public final class CompactCoreLogic {
         if (netPerTick < 0) return (stored + (-netPerTick) - 1) / -netPerTick;
         return -1;
     }
-
-    /** "1h 04m", "3m 20s", "12s" for a tick count; "-" for -1. */
-    public static String duration(long ticks) {
-        if (ticks < 0) return "-";
-        long s = ticks / 20, h = s / 3600, m = (s % 3600) / 60;
-        if (h > 99) return ">99h";
-        if (h > 0) return h + "h " + String.format(java.util.Locale.ROOT, "%02dm", m);
-        if (m > 0) return m + "m " + String.format(java.util.Locale.ROOT, "%02ds", s % 60);
-        return s + "s";
-    }
 }

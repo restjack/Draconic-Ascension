@@ -205,9 +205,4 @@ public final class TabletLogic {
         if (op <= 0) return Math.max(0, stored);
         return stored < op ? -1 : stored - op;
     }
-
-    /** Seconds (rounded up) of a cooldown of {@code ticks}. */
-    public static long seconds(long ticks) {
-        return ticks <= 0 ? 0 : (ticks + 19) / 20;
-    }
 }

@@ -60,9 +60,6 @@ class SensorLogicTest {
         assertEquals(200, interval(T, CHAOTIC, W_BOX, 16, 5000));
         assertEquals(20, interval(T, CHAOTIC, W_WARD, 16, 5));
         assertEquals(10, interval(T, CHAOTIC, W_ENERGY, 16, 5));
-        assertEquals("1.0 s", seconds(20));
-        assertEquals("0.25 s", seconds(5));
-        assertEquals("0.5 s", seconds(10));
         assertEquals(5, step("interval", false));
         assertEquals(6, step("hour", true));
     }

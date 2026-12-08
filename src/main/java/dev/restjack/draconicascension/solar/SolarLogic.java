@@ -120,19 +120,6 @@ public final class SolarLogic {
         return String.format("%02d:%02d", h, m);
     }
 
-    /** Real time for a number of ticks: "6:02". */
-    public static String mmss(long ticks) {
-        long s = Math.max(0, ticks) / 20;
-        return s / 60 + ":" + String.format("%02d", s % 60);
-    }
-
-    /** Short time for a number of seconds: "24s", "64m", "5.3h". */
-    public static String duration(long seconds) {
-        if (seconds < 120) return seconds + "s";
-        if (seconds < 7200) return seconds / 60 + "m";
-        return String.format("%.1fh", seconds / 3600.0);
-    }
-
     public static int clamp(int v, int lo, int hi) {
         return Math.max(lo, Math.min(hi, v));
     }

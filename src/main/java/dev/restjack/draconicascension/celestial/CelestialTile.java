@@ -363,7 +363,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         boolean op = player != null && isOp(player);
         int cd = cooldownLeft();
         if (cd > 0 && !op) {
-            if (!quiet) setStatus(Component.translatable("msg.draconicascension.celestial.cooldown", cd).withStyle(ChatFormatting.GOLD));
+            if (!quiet) setStatus(Component.translatable("msg.draconicascension.celestial.cooldown", NumberFormat.duration(cd)).withStyle(ChatFormatting.GOLD));
             return;
         }
         String already = already(action, sl.getWeatherData().isRaining(), sl.getWeatherData().isThundering());

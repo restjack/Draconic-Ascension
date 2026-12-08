@@ -462,8 +462,8 @@ public final class RiftUi {
             case "load" -> !RiftConfig.get().chunkLoading() ? new Reply("load_off_cfg")
                     : !c.loadChunkOn() && !c.canChunkLoad() ? new Reply("load_no_buffer", NumberFormat.shortNum(c.chunkLoadSecond()), NumberFormat.shortNum(c.bufferOP()))
                     : null;
-            case "surge" -> c.surgeLeft() > 0 && c.channel() != null ? new Reply("surging", String.valueOf(c.surgeLeft()))
-                    : c.channel() == null ? new Reply("no_channel") : new Reply("surge_wait", String.valueOf(c.surgeCooldown()));
+            case "surge" -> c.surgeLeft() > 0 && c.channel() != null ? new Reply("surging", NumberFormat.duration(c.surgeLeft()))
+                    : c.channel() == null ? new Reply("no_channel") : new Reply("surge_wait", NumberFormat.duration(c.surgeCooldown()));
             case "copy" -> new Reply("copied");
             case "paste" -> {
                 CompoundTag clip = clipboard(p);

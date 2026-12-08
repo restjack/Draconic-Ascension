@@ -45,10 +45,6 @@ class CompactCoreLogicTest {
         assertEquals(10, CompactCoreLogic.ticksTo(0, 100, 10));
         assertEquals(5, CompactCoreLogic.ticksTo(50, 100, -10));
         assertEquals(-1, CompactCoreLogic.ticksTo(50, 100, 0));
-        assertEquals("12s", CompactCoreLogic.duration(240));
-        assertEquals("3m 20s", CompactCoreLogic.duration(4000));
-        assertEquals("1h 04m", CompactCoreLogic.duration(20 * 3840));
-        assertEquals("-", CompactCoreLogic.duration(-1));
     }
 
     @Test

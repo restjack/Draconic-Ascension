@@ -153,7 +153,7 @@ final class CompactCoreView extends GadgetView {
         long net = l("in") - l("out");
         long t = CompactCoreLogic.ticksTo(l("e"), l("m"), net);
         if (t < 0) return tk.translate("time.steady");
-        return tk.translate(net > 0 ? "time.full" : "time.empty", CompactCoreLogic.duration(t));
+        return tk.translate(net > 0 ? "time.full" : "time.empty", NumberFormat.durationTicks(t));
     }
 
     @Override

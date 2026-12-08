@@ -20,10 +20,6 @@ class SolarLogicTest {
         assertEquals(6000, ticksLeft(18000));
         assertEquals("06:00", clock(0));
         assertEquals("12:00", clock(6000));
-        assertEquals("5:00", mmss(6000));
-        assertEquals("24s", duration(24));
-        assertEquals("64m", duration(3840));
-        assertEquals("5.3h", duration(19200));
     }
 
     @Test

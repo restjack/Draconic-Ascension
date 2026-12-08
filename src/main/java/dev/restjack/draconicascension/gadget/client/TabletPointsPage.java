@@ -423,8 +423,8 @@ final class TabletPointsPage {
             double x = xMin(), y = yMin();
             int text = Palette.Slot.text(), dim = GadgetView.dim();
             r.drawString(v.tr("col.name").getString(), x + 32, y + 2, dim, false);
-            r.drawString(v.tr("col.far").getString(), x + 118, y + 2, dim, false);
-            r.drawString(v.tr("col.used").getString(), x + 148, y + 2, dim, false);
+            r.drawString(v.tr("col.far").getString(), x + 110, y + 2, dim, false);
+            r.drawString(v.tr("col.used").getString(), x + 142, y + 2, dim, false);
             r.rect(x + 1, y + HEAD, xSize() - 2, 1, 0x40FFFFFF);
             double top = y + 1 + HEAD;
             List<JsonObject> lib = lib();
@@ -445,9 +445,9 @@ final class TabletPointsPage {
                 if (jb(p, "home")) r.drawString("⌂", x + 19, ry + 3, 0xFF60E0FF, false);
                 if (jb(p, "act")) r.drawString("✔", x + 25, ry + 3, 0xFF60E060, false);
                 int colour = js(p, "why").isEmpty() || js(p, "why").equals("cooldown") ? text : dim;
-                PointText.drawTrim(r, js(p, "n"), x + 32, ry + 3, 84, colour);
-                PointText.drawTrim(r, js(p, "far"), x + 118, ry + 3, 30, dim);
-                PointText.drawTrim(r, PedestalList.ago(jl(p, "u")), x + 148, ry + 3, 21, dim);
+                PointText.drawTrim(r, js(p, "n"), x + 32, ry + 3, 76, colour);
+                PointText.drawTrim(r, js(p, "far"), x + 110, ry + 3, 30, dim);
+                PointText.drawTrim(r, PedestalList.ago(jl(p, "u")), x + 142, ry + 3, 29, dim); // "59 min" fits (#146)
             }
             if (lib.size() > ROWS) {
                 double track = ROWS * ROW_H, bar = Math.max(8, track * ROWS / lib.size());

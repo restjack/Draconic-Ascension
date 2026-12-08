@@ -20,6 +20,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.sensor.SensorLogic;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.sensor.SensorTile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
@@ -109,7 +110,7 @@ final class SensorView extends GadgetView {
         stepper(root, 0, "from", () -> watch() == SensorLogic.W_TIME, () -> hour(i("from")));
         stepper(root, 1, "to", () -> watch() == SensorLogic.W_TIME, () -> hour(i("to")));
         stepper(root, 0, "range", () -> watch() == SensorLogic.W_BOX, () -> String.valueOf(i("r")));
-        stepper(root, 1, "iv", () -> !SensorLogic.isOnOff(watch()), () -> SensorLogic.seconds(i("iv")));
+        stepper(root, 1, "iv", () -> !SensorLogic.isOnOff(watch()), () -> NumberFormat.seconds(i("iv")));
         stepper(root, 2, "on", () -> !SensorLogic.isOnOff(watch()), () -> level(i(onKey())));
         stepper(root, 3, "full", () -> !SensorLogic.isOnOff(watch()), () -> level(i(fullKey())));
         // ward: row 0 says which ward; energy: row 0 is the source
@@ -260,7 +261,7 @@ final class SensorView extends GadgetView {
         return switch (key) {
             case "from", "to" -> "00:00";
             case "range" -> "1";
-            case "iv" -> SensorLogic.seconds(i("ivmin"));
+            case "iv" -> NumberFormat.seconds(i("ivmin"));
             default -> level(SensorLogic.onMin(watch()));
         };
     }
@@ -269,7 +270,7 @@ final class SensorView extends GadgetView {
         return switch (key) {
             case "from", "to" -> "23:00";
             case "range" -> String.valueOf(i("rmax"));
-            case "iv" -> SensorLogic.seconds(SensorLogic.MAX_INTERVAL);
+            case "iv" -> NumberFormat.seconds(SensorLogic.MAX_INTERVAL);
             default -> level(SensorLogic.levelMax(watch()));
         };
     }
@@ -355,7 +356,7 @@ final class SensorView extends GadgetView {
 
     private Component nextLine() {
         if (SensorLogic.isOnOff(watch())) return tk.translate("next.second");
-        return tk.translate("next", SensorLogic.seconds(i("iv")), SensorLogic.seconds(i("next")));
+        return tk.translate("next", NumberFormat.seconds(i("iv")), NumberFormat.seconds(i("next")));
     }
 
     private Component riftLine() {
@@ -370,7 +371,7 @@ final class SensorView extends GadgetView {
         if (row >= a.size()) return Component.empty();
         JsonObject e = a.get(row).getAsJsonObject();
         return Component.empty().append(SensorTile.seenName(e.get("n").getAsString(), e.get("lit").getAsBoolean()))
-                .append(Component.literal("  ")).append(tk.translate("seen.ago", e.get("ago").getAsLong()).withStyle(ChatFormatting.GRAY));
+                .append(Component.literal("  ")).append(tk.translate("seen.ago", NumberFormat.durationShort(e.get("ago").getAsLong())).withStyle(ChatFormatting.GRAY));
     }
 
     private List<Component> seenTip(int row) {
@@ -378,7 +379,7 @@ final class SensorView extends GadgetView {
         if (row >= a.size()) return List.of();
         JsonObject e = a.get(row).getAsJsonObject();
         return List.of(SensorTile.seenName(e.get("n").getAsString(), e.get("lit").getAsBoolean()).copy().withStyle(ChatFormatting.AQUA),
-                tk.translate("seen.ago.long", e.get("ago").getAsLong()).withStyle(ChatFormatting.GRAY));
+                tk.translate("seen.ago.long", NumberFormat.duration(e.get("ago").getAsLong())).withStyle(ChatFormatting.GRAY));
     }
 
     @Override
@@ -504,7 +505,7 @@ final class SensorView extends GadgetView {
             case "iv" -> {
                 int v = SensorLogic.clamp(i("iv") + dir * SensorLogic.step("interval", big), i("ivmin"), SensorLogic.MAX_INTERVAL);
                 s.addProperty("iv", v);
-                shown = SensorLogic.seconds(v);
+                shown = NumberFormat.seconds(v);
             }
             default -> {
                 int step = dir * SensorLogic.step(w == SensorLogic.W_ENERGY ? "pct" : "count", big);

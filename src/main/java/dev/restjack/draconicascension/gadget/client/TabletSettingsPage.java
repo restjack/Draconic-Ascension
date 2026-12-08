@@ -4,6 +4,7 @@ import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.pedestal.PedestalList;
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.tablet.TabletLogic;
 import dev.restjack.draconicascension.tablet.client.TabletClient;
 import net.minecraft.ChatFormatting;
@@ -180,7 +181,7 @@ final class TabletSettingsPage {
 
     private Component tierLine() {
         int max = v.i("actMax");
-        return v.tr("tier.line", v.tierName(), max == 0 ? "∞" : String.valueOf(max), v.i("max"), TabletBase.trimNum(v.i("cdmax") / 20.0));
+        return v.tr("tier.line", v.tierName(), max == 0 ? "∞" : String.valueOf(max), v.i("max"), NumberFormat.seconds(v.i("cdmax")));
     }
 
     private Component tierLine2() {

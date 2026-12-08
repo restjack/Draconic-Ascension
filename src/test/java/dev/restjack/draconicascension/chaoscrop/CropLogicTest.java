@@ -149,8 +149,8 @@ class CropLogicTest {
 
     @Test
     void text() {
-        assertEquals("6", hours(6.0));
-        assertEquals("0.25", hours(0.25));
-        assertEquals("1.5", hours(1.5));
+        assertEquals("6 h", shardTime(6.0));
+        assertEquals("15 min", shardTime(0.25));
+        assertEquals("1 h 30 min", shardTime(1.5));
     }
 }
