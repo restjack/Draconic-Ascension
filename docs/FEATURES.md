@@ -206,9 +206,9 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
 - **Screens (run 4a):** screen reads are limited per player: a screen refresh at most every 5 ticks per block, the Ward
   Crystal map every 40 ticks (2 s). A map asked for sooner is answered as a plain refresh, so reopening the map within 2 s
   shows it on the next 10-second map refresh.
-- **Rift API `feed` (run 4a):** power fed into a channel through the API (the Rift Crystal and Charger battery slots
-  with `slotDirect`, other mods) reaches only members and Compact Cores in range of the feeder, and each pair pays its
-  fee, like a crystal sending it.
+- **Rift API `feed` (run 4a):** power fed into a channel through the API (by other mods; no DA block calls it since
+  the crystal's item slots went in #95 and the Charger's slots fill its own buffer, #108) reaches only members and
+  Compact Cores in range of the feeder, and each pair pays its fee, like a crystal sending it.
 - **Compact Generator and Mob Grinder owner (run 4b):** the player who places one owns it (saved with the block, not
   on its item). Only the owner, their team or an op may change the generator's mode, the grinder's zone, area, item and
   XP toggles and its mob filter, either one's redstone switch, or take or store grinder XP. Anyone else gets "Only

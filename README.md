@@ -272,7 +272,9 @@ Pulls dropped items and XP orbs from a cube around it into an 18-slot buffer and
 - **Output:** set a side to *Out* (Sides button) and the buffer goes into the chest or pipe there; hoppers and pipes may
   also take from it. *Take the buffer* moves it into your inventory.
 - Leaves alone items a player threw in the last 3 seconds, so you can drop things next to it.
-- **Respect claims and wards** (on by default): skips other teams' FTB Chunks claims and active Ward Crystals.
+- **Claims and wards:** the server key `respectClaims` (on by default) decides for every magnet: it skips other teams'
+  FTB Chunks claims and active Ward Crystals. A magnet with no owner skips every claimed or warded chunk. The status box
+  shows the rule.
 - Redstone mode, comparator output (buffer fill), and a "buffer full" warning in the status box and in Jade.
 - Only the owner's team (or an operator) can change it. Breaking it keeps settings, XP and energy on the item; the buffer
   drops. The fusion upgrade keeps everything.
