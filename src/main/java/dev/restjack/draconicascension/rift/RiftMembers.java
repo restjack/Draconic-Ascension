@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** Joining and leaving a channel: the member list (#19), the log (#30), join alerts (#36) and events (#57). */
+/** Joining and leaving a channel: the member list (#19), server-log lines (#93, was the channel log #30), join alerts (#36) and events (#57). */
 public final class RiftMembers {
     private RiftMembers() {}
 
@@ -39,7 +39,7 @@ public final class RiftMembers {
         eng.index(n, ch.id);
         if (isNew) {
             String who = actor != null ? actor.getGameProfile().name() : "?";
-            eng.log(ch, who, "joined|" + RiftLogic.KIND_NAMES[m.kind] + "|" + level.dimension().identifier().getPath() + " " + t.getBlockPos().toShortString());
+            eng.audit(ch, who, "joined a " + RiftLogic.KIND_NAMES[m.kind] + " at " + level.dimension().identifier() + " " + t.getBlockPos().toShortString());
             if (actor != null && !actor.getUUID().equals(ch.owner))
                 eng.alert(ch, RiftLogic.AL_JOIN, Component.translatable("msg.draconicascension.rift.alert.join", who, ch.name));
             NeoForge.EVENT_BUS.post(new RiftEvent.Membership(ch.id, ch.name, actor == null ? n.riftOwner() : actor.getUUID(), level.dimension(), t.getBlockPos(), true));
@@ -55,7 +55,7 @@ public final class RiftMembers {
         var t = n.riftTile();
         if (ch.members.remove(RiftChannel.key(level.dimension().identifier().toString(), t.getBlockPos().asLong())) == null) return;
         String who = actor != null ? actor.getGameProfile().name() : "-";
-        eng.log(ch, who, "left|" + RiftLogic.KIND_NAMES[n.riftKind()] + "|" + level.dimension().identifier().getPath() + " " + t.getBlockPos().toShortString());
+        eng.audit(ch, who, "removed a " + RiftLogic.KIND_NAMES[n.riftKind()] + " at " + level.dimension().identifier() + " " + t.getBlockPos().toShortString());
         NeoForge.EVENT_BUS.post(new RiftEvent.Membership(ch.id, ch.name, actor == null ? n.riftOwner() : actor.getUUID(), level.dimension(), t.getBlockPos(), false));
         eng.data().changed();
     }

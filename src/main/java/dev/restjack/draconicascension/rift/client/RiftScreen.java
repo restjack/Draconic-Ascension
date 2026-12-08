@@ -1,6 +1,8 @@
 package dev.restjack.draconicascension.rift.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.ChannelList;
+import dev.restjack.draconicascension.ui.ChannelMembers;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -115,7 +117,10 @@ final class RiftScreen extends ModularGuiScreen {
         private Component flash;
         private long flashUntil;
         private String nameText = "", playerText = "";
-        private GuiList<Integer> chanRows, netRows, roleRows, logRows;
+        private GuiList<Integer> netRows;
+        /** Shared channel parts (#93): the Link page's channel list and the Channel page's members and roles. */
+        private ChannelList chanRows;
+        private ChannelMembers roleRows;
         private boolean deleteArmed;
 
         View(BlockPos pos) {
@@ -492,7 +497,22 @@ final class RiftScreen extends ModularGuiScreen {
             GuiElement<?> page = page(root, LINK);
             label(page, 24, 36, 180, () -> tr("channels", a("list").size()), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("channels.tip"), tr(ChatFormatting.GRAY, "channels.info1"), tr(ChatFormatting.GRAY, "channels.info2")));
-            chanRows = list(page, 24, 47, 176, 157, (parent, k) -> new ChanRow(parent, k), () -> tr(loaded ? "channels.none" : "loading"));
+            chanRows = ChannelList.build(TOOLKIT, page, 24, 47, 176, 157, () -> tr(loaded ? "channels.none" : "loading"), new ChannelList.Host() {
+                @Override
+                public JsonArray channels() {
+                    return a("list");
+                }
+
+                @Override
+                public String current() {
+                    return t("ch");
+                }
+
+                @Override
+                public void pick(JsonObject c) {
+                    join(c);
+                }
+            });
 
             GuiRectangle cur = box(page, 212, 36, 95, 54);
             // a long channel / owner name is trimmed here; the tooltip has it in full
@@ -571,93 +591,18 @@ final class RiftScreen extends ModularGuiScreen {
             nameText = "";
         }
 
-        private JsonObject chan(int k) {
-            JsonArray l = a("list");
-            return k < l.size() ? l.get(k).getAsJsonObject() : null;
-        }
-
-        /** Channel rows: room for the name and owner columns together (a 6 px gap taken off), and the owner column. */
-        private static final int CHAN_NAMES = 124;
-        private JsonArray ownerFor;
-        private int ownerW;
-
-        /** The owner column's width for the current list (#103): the longest owner, but the name keeps at least 60 px. */
-        private int ownerColumn(Font font) {
-            JsonArray l = a("list");
-            if (l != ownerFor) {
-                List<String> names = new ArrayList<>(), owners = new ArrayList<>();
-                for (var e : l) {
-                    names.add(e.getAsJsonObject().get("n").getAsString());
-                    owners.add(e.getAsJsonObject().get("o").getAsString());
-                }
-                ownerW = Texts.splitRight(font, CHAN_NAMES, names, owners, 60, 30);
-                ownerFor = l;
+        /** A row of the shared channel list was clicked: join that channel (#93: {@link ChannelList}). */
+        private void join(JsonObject c) {
+            String name = c.get("n").getAsString();
+            if (c.get("id").getAsString().equals(t("ch"))) {
+                say("amber", "msg.already", name);
+                return;
             }
-            return ownerW;
-        }
-
-        /** A channel: sigil in its colour, name, owner, visibility, members. Click = join. */
-        private final class ChanRow extends GuiElement<ChanRow> implements BackgroundRender {
-            private final int k;
-
-            ChanRow(@NotNull GuiParent<?> parent, int k) {
-                super(parent);
-                this.k = k;
-                constrain(HEIGHT, literal(12));
-                setTooltip(this::tip);
-                setTooltipDelay(5);
-            }
-
-            private List<Component> tip() {
-                JsonObject c = chan(k);
-                if (c == null) return List.of();
-                List<Component> l = new ArrayList<>();
-                l.add(Component.literal(c.get("n").getAsString()).withColor(c.get("c").getAsInt()));
-                l.add(tr(ChatFormatting.GRAY, "by", c.get("o").getAsString()));
-                l.add(tr(ChatFormatting.GRAY, "vis." + c.get("v").getAsInt()));
-                l.add(tr(ChatFormatting.GRAY, "role_is", str("role." + ROLE_KEYS[c.get("r").getAsInt()])));
-                l.add(tr(ChatFormatting.GRAY, "members", c.get("m").getAsInt()));
-                boolean cur = c.get("id").getAsString().equals(t("ch"));
-                if (cur) l.add(tr(ChatFormatting.YELLOW, "row.current"));
-                else l.addAll(ScreenKit.hints(KeyHints.of().click(P + "row.join")));
-                return l;
-            }
-
-            @Override
-            public boolean mouseClicked(double mx, double my, int button) {
-                JsonObject c = chan(k);
-                if (c == null || !isMouseOver() || button != 0) return false;
-                click();
-                if (c.get("id").getAsString().equals(t("ch"))) {
-                    say("amber", "msg.already", c.get("n").getAsString());
-                    return true;
-                }
-                if (!editable()) return true;
-                say("good", "msg.joining", c.get("n").getAsString());
-                JsonObject o = new JsonObject();
-                o.addProperty("id", c.get("id").getAsString());
-                send("join", o);
-                return true;
-            }
-
-            @Override
-            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-                JsonObject c = chan(k);
-                if (c == null) return;
-                double x = xMin(), y = yMin();
-                boolean cur = c.get("id").getAsString().equals(t("ch"));
-                if (cur) r.rect(x, y, xSize(), ySize(), 0x40A850FF);
-                if (isMouseOver()) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
-                r.texRect(FieldCrystalClient.TEX.get("rift/sigil_" + c.get("i").getAsInt()), x + 1, y, 12, 12, 0xFF000000 | c.get("c").getAsInt());
-                Font font = r.font();
-                // #103: name and owner share 124 px, sized to the longest of each in the list; a name still too long is
-                // trimmed with "...", and the row's tooltip has both in full
-                int ow = ownerColumn(font);
-                drawTrim(r, font, c.get("n").getAsString(), x + 15, y + 2, CHAN_NAMES - ow, cur ? VALUE : LIST_TEXT, 0);
-                drawTrim(r, font, c.get("o").getAsString(), x + 15 + CHAN_NAMES - ow + 6, y + 2, ow, DIM, 0);
-                r.texRect(FieldCrystalClient.TEX.get("rift/" + VIS_ICON[c.get("v").getAsInt()]), x + 147, y + 1, 10, 10, 0xFFFFFFFF);
-                drawFit(r, font, String.valueOf(c.get("m").getAsInt()), x + 158, y + 2, 14, DIM, 2);
-            }
+            if (!editable()) return;
+            say("good", "msg.joining", name);
+            JsonObject o = new JsonObject();
+            o.addProperty("id", c.get("id").getAsString());
+            send("join", o);
         }
 
         // ============================================================================================ Sides page (#11, #12, #28, #40, #58, #60)
@@ -1074,9 +1019,35 @@ final class RiftScreen extends ModularGuiScreen {
 
             label(page, 24, 74, 140, () -> tr("roles"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("roles"), tr(ChatFormatting.GRAY, "roles.info1"), tr(ChatFormatting.GRAY, "roles.info2"), tr(ChatFormatting.GRAY, "roles.info3")));
-            roleRows = list(page, 24, 84, 130, 120, (parent, k) -> new RoleRow(parent, k), () -> tr(loaded ? (hasChannel() ? "roles.none" : "no_channel") : "loading"));
-            label(page, 166, 74, 141, () -> tr("log"), () -> Palette.BG.text(), 0).setTooltip(() -> List.of(tr("log"), tr(ChatFormatting.GRAY, "log.info")));
-            logRows = list(page, 166, 84, 131, 120, (parent, k) -> new LogRow(parent, k), () -> tr(loaded ? (hasChannel() ? "log.none" : "no_channel") : "loading"));
+            // #93: the members list takes the whole width (the channel log is gone). These controls are the channel's
+            // permissions; they move to the Permissions side button with #86.
+            roleRows = ChannelMembers.build(TOOLKIT, page, 24, 84, 273, 120, () -> tr(loaded ? (hasChannel() ? "roles.none" : "no_channel") : "loading"),
+                    new ChannelMembers.Host() {
+                        @Override
+                        public JsonArray members() {
+                            return a("roles");
+                        }
+
+                        @Override
+                        public boolean mayManage() {
+                            return manager();
+                        }
+
+                        @Override
+                        public void say(Component message) {
+                            View.this.say(message);
+                        }
+
+                        @Override
+                        public void setRole(JsonObject o, int nr) {
+                            JsonObject m = new JsonObject();
+                            m.addProperty("u", o.get("u").getAsString());
+                            m.addProperty("name", "");
+                            m.addProperty("r", nr);
+                            View.this.say("good", "msg.role_sending", o.get("n").getAsString(), str(nr == 0 ? "role.remove" : "role." + ROLE_KEYS[nr]));
+                            send("role", m);
+                        }
+                    });
         }
 
         /** Channel buttons are grey without a channel or for non-managers, and their tooltip says why. */
@@ -1199,122 +1170,6 @@ final class RiftScreen extends ModularGuiScreen {
             o.addProperty("r", r == RiftLogic.Role.NONE ? 0 : r.ordinal());
             say("good", "msg.role_sending", playerText.trim(), str("role." + ROLE_KEYS[r.ordinal()]));
             send("role", o);
-        }
-
-        private JsonObject roleAt(int k) {
-            JsonArray l = a("roles");
-            return k < l.size() ? l.get(k).getAsJsonObject() : null;
-        }
-
-        /** A listed player and role; click = next role, right-click = back. Manager, Member, Blocked, then Remove (row goes). */
-        private final class RoleRow extends GuiElement<RoleRow> implements BackgroundRender {
-            private final int k;
-
-            RoleRow(@NotNull GuiParent<?> parent, int k) {
-                super(parent);
-                this.k = k;
-                constrain(HEIGHT, literal(11));
-                setTooltip(() -> {
-                    JsonObject o = roleAt(k);
-                    if (o == null) return List.of();
-                    int rr = o.get("r").getAsInt();
-                    return withHints(List.of(Component.literal(o.get("n").getAsString()), tr(ChatFormatting.YELLOW, "role." + ROLE_KEYS[rr]), tr(ChatFormatting.GRAY, "role." + ROLE_KEYS[rr] + ".info")),
-                            KeyHints.of().click(P + "role.cycle").rightClick(KeyHints.BACK));
-                });
-            }
-
-            @Override
-            public boolean mouseClicked(double mx, double my, int button) {
-                JsonObject o = roleAt(k);
-                if (o == null || !isMouseOver()) return false;
-                click();
-                if (!manager()) return true;
-                if (o.get("r").getAsInt() == 0) {
-                    say("bad", "msg.role_owner");
-                    return true;
-                }
-                int[] cyc = {1, 2, 3, 0}; // 0 = remove from the list
-                int cur = o.get("r").getAsInt(), idx = 0;
-                for (int j = 0; j < cyc.length; j++) if (cyc[j] == cur) idx = j;
-                int nr = cyc[Math.floorMod(idx + (button == 1 ? -1 : 1), cyc.length)];
-                o.addProperty("r", nr);
-                JsonObject m = new JsonObject();
-                m.addProperty("u", o.get("u").getAsString());
-                m.addProperty("name", "");
-                m.addProperty("r", nr);
-                say("good", "msg.role_sending", o.get("n").getAsString(), str(nr == 0 ? "role.remove" : "role." + ROLE_KEYS[nr]));
-                send("role", m);
-                return true;
-            }
-
-            @Override
-            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-                JsonObject o = roleAt(k);
-                if (o == null) return;
-                double x = xMin(), y = yMin();
-                if (isMouseOver()) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
-                drawTrim(r, r.font(), o.get("n").getAsString(), x + 3, y + 2, 70, LIST_TEXT, 0); // full name in the tooltip
-                int rr = RiftLogic.clamp(o.get("r").getAsInt(), 0, ROLE_KEYS.length - 1);
-                drawFit(r, r.font(), str(o.get("r").getAsInt() == 0 && k > 0 ? "role.remove" : "role." + ROLE_KEYS[rr]), x + 75, y + 2, 52, rr == 3 ? 0xFFFF6060 : VALUE, 2);
-            }
-        }
-
-        private String logAt(int k) {
-            JsonArray l = a("log");
-            int idx = l.size() - 1 - k; // newest first
-            return idx >= 0 && idx < l.size() ? l.get(idx).getAsString() : null;
-        }
-
-        /** "time|actor|what|args": shown as "actor: what". */
-        private String logText(String raw) {
-            String[] p = raw.split("\\|");
-            if (p.length < 3) return raw;
-            Object[] args = new Object[Math.max(0, p.length - 3)];
-            System.arraycopy(p, 3, args, 0, args.length);
-            return p[1] + ": " + str("logk." + p[2], args);
-        }
-
-        private final class LogRow extends GuiElement<LogRow> implements BackgroundRender {
-            private final int k;
-
-            LogRow(@NotNull GuiParent<?> parent, int k) {
-                super(parent);
-                this.k = k;
-                // as tall as its wrapped text: a log line is never cut off
-                constrain(HEIGHT, dynamic(() -> 10.0 * lines().size()));
-                setTooltip(() -> {
-                    String raw = logAt(k);
-                    if (raw == null) return List.of();
-                    String[] p = raw.split("\\|");
-                    long when = p.length > 0 ? parse(p[0]) : 0;
-                    return List.of(Component.literal(logText(raw)), tr(ChatFormatting.GRAY, "log.when",
-                            java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").format(java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(when), java.time.ZoneId.systemDefault()))));
-                });
-            }
-
-            private static long parse(String s) {
-                try {
-                    return Long.parseLong(s);
-                } catch (NumberFormatException e) {
-                    return 0;
-                }
-            }
-
-            private List<net.minecraft.util.FormattedCharSequence> lines() {
-                String raw = logAt(k);
-                if (raw == null) return List.of(net.minecraft.util.FormattedCharSequence.EMPTY);
-                var l = Minecraft.getInstance().font.split(Component.literal(logText(raw)), Math.max(20, (int) xSize() - 6));
-                return l.isEmpty() ? List.of(net.minecraft.util.FormattedCharSequence.EMPTY) : l;
-            }
-
-            @Override
-            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-                String raw = logAt(k);
-                if (raw == null) return;
-                if (isMouseOver()) r.rect(xMin(), yMin(), xSize(), ySize(), 0x30FFFFFF);
-                var l = lines();
-                for (int j = 0; j < l.size(); j++) r.drawString(l.get(j), xMin() + 3, yMin() + 1 + j * 10, LIST_TEXT, false);
-            }
         }
 
         // ============================================================================================ Extras page (#20, #35, #36, #55, #56, #61)
@@ -1872,18 +1727,14 @@ final class RiftScreen extends ModularGuiScreen {
             }
             if (!msg.has("x") || msg.get("x").getAsInt() != pos.getX() || msg.get("y").getAsInt() != pos.getY() || msg.get("z").getAsInt() != pos.getZ()) return;
             // keep lists a page did not ask for
-            for (String k : new String[]{"net", "hin", "hout", "roles", "log"}) if (!msg.has(k) && s.has(k)) msg.add(k, s.get(k));
-            JsonArray oldLog = a("log");
+            for (String k : new String[]{"net", "hin", "hout", "roles"}) if (!msg.has(k) && s.has(k)) msg.add(k, s.get(k));
             s = msg;
-            // log rows are as tall as their wrapped text: rebuild when the entries change, not only their count
-            if (logRows != null && !oldLog.equals(a("log"))) logRows.markDirty();
             loaded = true;
             if (renameField != null && !renameField.isFocused() && !t("chn").equals(renameField.getValue())) renameField.setValue(t("chn"));
             if (!tabs().contains(tab)) tab = tabs().get(0);
-            fill(chanRows, a("list").size());
+            if (chanRows != null) chanRows.refresh();
             fill(netRows, a("net").size());
-            fill(roleRows, a("roles").size());
-            fill(logRows, a("log").size());
+            if (roleRows != null) roleRows.refresh();
             if (msg.has("say")) reply(msg.getAsJsonObject("say"));
         }
 

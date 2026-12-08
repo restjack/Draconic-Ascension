@@ -71,6 +71,18 @@ public final class Config {
         B.pop();
     }
 
+    // ------------------------------------------------------------------ Server-log lines (#93, #122): AuditLog
+    public static final ModConfigSpec.BooleanValue AUDIT_RIFT, AUDIT_CELESTIAL;
+
+    static {
+        B.comment("Server-log lines for who changed what. They go to the server log only; no screen shows them.").push(AuditLog.SECTION);
+        AUDIT_RIFT = B.comment("Rift channels: made, joined, left, renamed, visibility, balancing, roles, owner, members switched on or off.")
+                .define("riftChannels", AuditLog.Area.RIFT_CHANNELS.defaultOn);
+        AUDIT_CELESTIAL = B.comment("Celestial Manipulator: who changed the time, weather, weather lock or time speed, and its settings.",
+                "On by default: these changes reach the whole server.").define("celestial", AuditLog.Area.CELESTIAL.defaultOn);
+        B.pop();
+    }
+
     // ------------------------------------------------------------------ Feature switches (job 15), built from Features.
     /** The [features] values by key (crusherOreRecipes is not here: it stays at the top level). */
     private static final Map<String, ModConfigSpec.BooleanValue> FEATURE_VALUES = new LinkedHashMap<>();
@@ -108,6 +120,8 @@ public final class Config {
 
     private static void onConfig(ModConfigEvent e) {
         if (e.getConfig().getSpec() != SPEC) return;
+        AuditLog.set(AuditLog.Area.RIFT_CHANNELS, AUDIT_RIFT.get());
+        AuditLog.set(AuditLog.Area.CELESTIAL, AUDIT_CELESTIAL.get());
         int[] r = new int[4], b = new int[4], l = new int[4];
         for (int i = 0; i < 4; i++) {
             r[i] = WARD_RANGE[i].get();

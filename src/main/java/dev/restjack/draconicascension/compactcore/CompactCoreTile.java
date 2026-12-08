@@ -273,11 +273,7 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
         JsonArray list = new JsonArray();
         for (RiftApi.ChannelView v : RiftApi.channels().visibleTo(viewer)) {
             if (!RiftApi.channels().canFeed(v.id(), viewer.getUUID())) continue;
-            JsonObject c = new JsonObject();
-            c.addProperty("id", v.id().toString());
-            c.addProperty("n", v.name());
-            c.addProperty("c", v.color());
-            list.add(c);
+            list.add(dev.restjack.draconicascension.ui.ChannelRows.row(v)); // the shared channel list's rows (#93)
         }
         o.add("chans", list);
         return o;

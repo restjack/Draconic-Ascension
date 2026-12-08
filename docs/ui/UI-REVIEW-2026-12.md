@@ -50,7 +50,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | Filter editor | #120 | `FilterEditor`, `FilterList` (plain Java) | base: Rift Vault filter; used by the Rift Vault and Rift Magnet, Sensor syntax shared (its screen moves with #118); STYLE-GUIDE section 3, "Filters" |
 | XP panel | #125 | `XpPanel`, `XpMath` (plain Java), `XpTanks` (server) | tank bar, levels and points, Take / Store (Click 1 level, Shift 10, Ctrl all), liquid XP and comparator lines; Mob Grinder and Rift Magnet; STYLE-GUIDE section 3, "XP tanks" |
 | Break-time table | #142 | `BreakTimes` (plain Java) | crystals 3 / 5 / 8 / 12, machines 5 / 8 / 12 / 20 |
-| Channel screen | #93, #85 | | Rift channels only; joined marker; channel logs off screens, server log behind a switch (off by default, on for Celestial) |
+| Channel screen | #93, #85 | `ChannelList`, `ChannelMembers`, `ChannelPicker`, `ChannelRows`, `ChannelRoles` (plain Java), `AuditLog` (server log) | Rift channels only; joined marker; channel logs off screens, server log behind a switch (off by default, on for Celestial) |
 | Tooltips, cut-off names, colour-only status | #104, #103, #102 | `KeyHints` (key hint lines, #104), `Texts` and `TextTrim` (trim with "...", full text on hover, #103) | |
 | Jade wording | #105 | `compat.JadeLines` (stored, flow, owner lines) | same words as the screens; screen lang keys reused; `JadeWordsTest`; STYLE-GUIDE section 3, "Jade" |
 | Settings on broken blocks | #106 | `SavedSettings` (plain Java) | all blocks keep settings on the item; one "Saved settings: ..." tooltip line; list in STYLE-GUIDE section 3 |
@@ -59,7 +59,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 
 Built so far: `FilterList` and `FilterEditor` (#120), `Panel`, `Header` (vanilla screens), `StatusBox` (one or two lines, 2 s click message; no state colours
 yet, those are #101), `Texts` and `KeyHints` (#104), `SavedSettings` (#106), `RedstoneControl` and `RedstoneButton` (#98; the output
-picker `RedstoneOutput` is still a stub). `BoxPicker`, `BoxArea` and `BoxOutline` (#109; Field Crystal, Rift Charger, Rift Magnet). `XpPanel`, `XpMath` and `XpTanks` (#125; Mob Grinder, Rift Magnet). Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
+picker `RedstoneOutput` is still a stub). `BoxPicker`, `BoxArea` and `BoxOutline` (#109; Field Crystal, Rift Charger, Rift Magnet). `XpPanel`, `XpMath` and `XpTanks` (#125; Mob Grinder, Rift Magnet). `ChannelList`, `ChannelMembers`, `ChannelPicker`, `ChannelRows` and `ChannelRoles` (#93; Rift Crystal Link and Channel pages, pick page for the Rift Charger, Compact Core storage and Rift Vault push card); `AuditLog` (#93, #122; `[auditLog]` in the common config). Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
 moves them.
 
 ## Block decisions

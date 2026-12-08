@@ -22,4 +22,5 @@ Moving a block to another channel (join, create or leave) needs the block's owne
 
 The transfer fee is lower for higher tiers: a transfer pays the average of both crystals' tier rates.
 
-The **log** shows who joined, left or changed what. Ownership can be handed over.
+Ownership can be handed over. There is no channel log on screen; a server can write who joined, left or changed what
+to its server log (`[auditLog] riftChannels` in `draconicascension-common.toml`, off by default).

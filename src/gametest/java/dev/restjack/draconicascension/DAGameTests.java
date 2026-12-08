@@ -70,6 +70,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.ui.NumberInputGameTests.tests()); // issue #88
             list.addAll(dev.restjack.draconicascension.ui.XpPanelGameTests.tests()); // issue #125
             list.addAll(dev.restjack.draconicascension.fieldcrystal.FieldCrystalGameTests.tests()); // issue #110
+            list.addAll(dev.restjack.draconicascension.rift.RiftChannelLogGameTests.tests()); // issue #93
             all = List.copyOf(list);
         }
         return all;

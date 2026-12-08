@@ -111,7 +111,7 @@ public final class RiftUi {
             o.add("clip", c);
         }
         if (ch != null && "net".equals(page)) network(o, ch, viewer);
-        if (ch != null && "chan".equals(page) && eng().roleFor(ch, viewer).view) channelDetail(o, ch, viewer); // roles + log: audit #7
+        if (ch != null && "chan".equals(page) && eng().roleFor(ch, viewer).view) channelDetail(o, ch, viewer); // roles: audit #7
         return o;
     }
 
@@ -267,10 +267,6 @@ public final class RiftUi {
             roles.add(e);
         });
         o.add("roles", roles);
-        JsonArray log = new JsonArray();
-        List<String> l = new ArrayList<>(ch.log);
-        for (int i = Math.max(0, l.size() - 40); i < l.size(); i++) log.add(l.get(i));
-        o.add("log", log);
     }
 
     private static JsonObject tuning() {
@@ -509,7 +505,7 @@ public final class RiftUi {
         switch (a) {
             case "toggle" -> {
                 mem.enabled = !mem.enabled;
-                eng().log(ch, p.getGameProfile().name(), (mem.enabled ? "enabled|" : "disabled|") + BlockPos.of(pos).toShortString());
+                eng().audit(ch, p.getGameProfile().name(), (mem.enabled ? "switched on " : "switched off ") + dim + " " + BlockPos.of(pos).toShortString());
                 return new Reply(mem.enabled ? "member_on" : "member_off", BlockPos.of(pos).toShortString());
             }
             case "rcopy" -> {
@@ -542,7 +538,7 @@ public final class RiftUi {
         switch (a) {
             case "rename" -> {
                 ch.rename(str(m, "name"));
-                eng().log(ch, who, "renamed|" + ch.name);
+                eng().audit(ch, who, "renamed it to " + ch.name);
                 d.changed();
                 return new Reply("renamed", ch.name);
             }
@@ -559,13 +555,13 @@ public final class RiftUi {
             case "vis" -> {
                 int v = Math.floorMod(num(m, "v"), 3);
                 ch.visibility = v;
-                eng().log(ch, who, "vis|" + v);
+                eng().audit(ch, who, "set visibility " + RiftLogic.VIS_NAMES[ch.visibility]);
                 d.changed();
                 return null;
             }
             case "bal" -> {
                 ch.balance = Math.floorMod(num(m, "v"), 4);
-                eng().log(ch, who, "bal|" + ch.balance);
+                eng().audit(ch, who, "set balancing " + RiftLogic.BAL_NAMES[ch.balance]);
                 d.changed();
                 return null;
             }
@@ -582,12 +578,12 @@ public final class RiftUi {
                 if (next == null) {
                     ch.roles.remove(u);
                     if (target != null) ch.names.put(u, target.getGameProfile().name());
-                    eng().log(ch, who, "removed|" + ch.names.getOrDefault(u, "?"));
+                    eng().audit(ch, who, "removed " + ch.names.getOrDefault(u, "?") + " from the list");
                 } else {
                     RiftLogic.Role nr = next;
                     ch.roles.put(u, nr);
                     if (target != null) ch.names.put(u, target.getGameProfile().name());
-                    eng().log(ch, who, "role|" + ch.names.getOrDefault(u, "?") + "|" + nr.key());
+                    eng().audit(ch, who, "gave " + ch.names.getOrDefault(u, "?") + " the role " + nr.key());
                 }
                 d.changed();
                 return new Reply("role_set", ch.names.getOrDefault(u, "?"));
@@ -605,7 +601,7 @@ public final class RiftUi {
                     ch.roles.put(old, RiftLogic.Role.MANAGER);
                     ch.names.put(old, oldName);
                 }
-                eng().log(ch, who, "owner|" + ch.ownerName);
+                eng().audit(ch, who, "handed ownership to " + ch.ownerName);
                 d.changed();
                 return new Reply("owner_set", ch.ownerName);
             }

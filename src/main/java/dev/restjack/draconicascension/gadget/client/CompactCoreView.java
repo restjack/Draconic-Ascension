@@ -3,6 +3,8 @@ package dev.restjack.draconicascension.gadget.client;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.ChannelList;
+import dev.restjack.draconicascension.ui.ChannelPicker;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -103,7 +105,7 @@ final class CompactCoreView extends GadgetView {
         // Channel storage: this core becomes a Rift channel's battery (it replaced the Rift Cell)
         place(toggle(root, () -> "power", this::flipStore, () -> b("store"), this::storeTip), root, 24, 92, 16, 16);
         GuiButton src = tk.createFlat3DButton(root, this::chanText).setTooltip(this::chanTip)
-                .onPress(() -> cycleChannel(1), GuiButton.LEFT_CLICK).onPress(() -> cycleChannel(-1), GuiButton.RIGHT_CLICK);
+                .onPress(this::pickChannel, GuiButton.LEFT_CLICK).onPress(() -> cycleChannel(-1), GuiButton.RIGHT_CLICK);
         place(src, root, 42, 93, 128, 14);
         place(label(root, this::storeState, Align.LEFT).setTooltip(this::storeTip), root, 176, 96, W - 181, 9);
 
@@ -214,7 +216,7 @@ final class CompactCoreView extends GadgetView {
     private List<Component> chanTip() {
         return withHints(List.of(tk.translate("store.pick"), chanText().copy().withStyle(ChatFormatting.GOLD),
                 tk.translate(channels().isEmpty() ? "store.pick.none" : "store.pick.info", channels().size()).withStyle(ChatFormatting.GRAY),
-                tk.translate("store.pick.cycle").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
+                tk.translate("store.pick.cycle").withStyle(ChatFormatting.GRAY)), KeyHints.of().click(ChannelList.P_OPEN).rightClick(KeyHints.BACK));
     }
 
     private List<Component> storeTip() {
@@ -249,11 +251,22 @@ final class CompactCoreView extends GadgetView {
         int at = -1;
         for (int k = 0; k < chans.size(); k++) if (chans.get(k).get("id").getAsString().equals(str("chan"))) at = k;
         int next = Math.floorMod(at + 1 + step, chans.size() + 1) - 1; // -1 = no channel
-        String id = next < 0 ? "" : chans.get(next).get("id").getAsString();
+        setChannel(next < 0 ? "" : chans.get(next).get("id").getAsString(), next < 0 ? "" : chans.get(next).get("n").getAsString());
+    }
+
+    /** Click on the storage channel button: the shared channel list (#93), with "No channel" first. */
+    private void pickChannel() {
+        if (!editable()) return;
+        JsonArray rows = s.has("chans") ? s.getAsJsonArray("chans") : new JsonArray();
+        ChannelPicker.open(tk.translate("store.pick"), rows, str("chan"),
+                row -> setChannel(row.get("id").getAsString(), row.has("n") ? row.get("n").getAsString() : ""));
+    }
+
+    private void setChannel(String id, String name) {
         s.addProperty("chan", id);
         s.remove("chn");
-        if (next >= 0) s.addProperty("chn", chans.get(next).get("n").getAsString());
-        say(next < 0 ? "store_channel_none" : "store_channel", next < 0 ? "" : chans.get(next).get("n").getAsString());
+        if (!id.isEmpty()) s.addProperty("chn", name);
+        say(id.isEmpty() ? "store_channel_none" : "store_channel", name);
         JsonObject m = new JsonObject();
         m.addProperty("v", id);
         send("chan", m);

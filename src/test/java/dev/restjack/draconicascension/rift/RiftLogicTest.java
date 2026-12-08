@@ -382,7 +382,7 @@ class RiftLogicTest {
         return new Tuning(d.rate(), d.range(), d.crossDim(), d.bufferTicks(), FEE_FLAT, d.feeBasePct(), d.feePerKPct(), d.feeMaxSamePct(), d.feeCrossPct(),
                 d.upgradeFeeMult(), d.flatSame(), d.flatCross(), d.tierFeeMult(), d.purposeMult(), d.surgeMult(), d.surgeSeconds(),
                 d.surgeCooldown(), d.surgeFeePct(), d.chunkLoading(), d.chunkLoadCost(), d.perPlayer(), d.perTeam(), d.workLimit(), d.idleTicks(),
-                d.logSize(), d.alarmDefaultPct());
+                d.alarmDefaultPct());
     }
 
     private static void assertConserved(List<Source> src, Plan p, long store) {
@@ -471,7 +471,8 @@ class RiftLogicTest {
 
     @Test
     void savedDataVersions() {
-        assertArrayEquals(new int[]{1}, migrationSteps(0), "unversioned data runs every step");
+        assertArrayEquals(new int[]{1, 2}, migrationSteps(0), "unversioned data runs every step");
+        assertArrayEquals(new int[]{2}, migrationSteps(1), "#93: saves from before the log removal run step 2");
         assertArrayEquals(new int[0], migrationSteps(DATA_VERSION));
         assertArrayEquals(new int[0], migrationSteps(DATA_VERSION + 5), "newer save: read as-is");
     }

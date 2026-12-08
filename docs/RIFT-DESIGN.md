@@ -79,7 +79,7 @@ All numbers (rates, ranges, fees, costs) are **starting values** and live in the
 
 28. **Load balancing on outputs.** Channel mode: Priority, Round-robin, Fill evenly, or Lowest % first. An **Overflow** output gets only what's left over. Inputs can drain several sources evenly.
 29. **Roles on a channel.** Owner, Manager, Send only, Receive only, Viewer.
-30. **Channel log.** Who joined, left, changed or removed what. Hand ownership to someone else.
+30. **Channel log.** Who joined, left, changed or removed what. Hand ownership to someone else. *(2026-12, owner, #93: the log is off every screen; old saved lines are dropped on load. A server can write the same events to its server log with `[auditLog] riftChannels`, off by default.)*
 31. **Keystone and Key.** A physical Key for a channel: whoever holds it can join. Keys can be revoked (each carries a hidden code).
 32. **Rift Relay.** A relay on the way lowers the fee for long distances and other dimensions, so building infrastructure pays off. (Separate from Draconic's relay crystal.)
 33. **Channel storage blocks.** Add-on blocks that give a channel its own energy store. Makes backup power real.
