@@ -45,16 +45,16 @@ final class PedestalAddPage {
         GadgetView.place(new DisSlot(page), page, 0, 1, 18, 18);
         GadgetView.place(v.label(page, this::line1, Align.LEFT).setTooltip(this::slotTip), page, 22, 1, 220, 9);
         GadgetView.place(v.label(page, this::line2, Align.LEFT).setTooltip(this::slotTip), page, 22, 11, 220, 9);
-        GadgetView.place(v.textButton(page, () -> v.tr("import"), this::importPicked, null, v.tip("import")), page, 246, 3, 60, 14);
-        v.box(page, 0, LIST_Y, 306, HEAD + ROWS * ROW_H + 1);
-        GadgetView.place(new Ticks(page), page, 0, LIST_Y, 306, HEAD + ROWS * ROW_H + 1);
+        GadgetView.place(v.textButton(page, () -> v.tr("import"), this::importPicked, null, v.tip("import")), page, 228, 3, 60, 14);
+        v.box(page, 0, LIST_Y, 288, HEAD + ROWS * ROW_H + 1);
+        GadgetView.place(new Ticks(page), page, 0, LIST_Y, 288, HEAD + ROWS * ROW_H + 1);
         GadgetView.place(v.toggle(page, () -> "area", this::listed, () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))), page, 0, 152, 16, 16);
         GadgetView.place(v.label(page, () -> v.tr("toggle.listed").append(": ").append(GadgetView.onOff(v.b("listed"))), Align.LEFT)
                 .setTooltip(v.toggleTip("listed", () -> v.b("listed"))), page, 20, 156, 136, 9);
-        GadgetView.place(v.textButton(page, () -> v.tr("addteam"), this::addTeam, null, v.tip("addteam")), page, 160, 153, 120, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("addteam"), this::addTeam, null, v.tip("addteam")), page, 142, 153, 120, 14);
         // job 07: Tablet sync (the tablet you carry: both ways, and this becomes its home pedestal)
         var sync = v.tk.createFlat3DButton(page, null).setTooltip(this::syncTip).onPress(this::sync);
-        GadgetView.place(sync, page, 284, 152, 22, 14);
+        GadgetView.place(sync, page, 266, 152, 22, 14);
         GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture(sync, GadgetView.icon(() -> "sync")), sync, 5, 1, 12, 12);
     }
 
@@ -300,7 +300,7 @@ final class PedestalAddPage {
             box(r, x + 3, y + 1, !l.isEmpty() && picks.size() == l.size());
             r.drawString(v.tr("col.name").getString(), x + 16, y + 1, dim, false);
             r.drawString(v.tr("col.place").getString(), x + 168, y + 1, dim, false);
-            r.drawString(v.tr("col.cost").getString(), x + 260, y + 1, dim, false);
+            r.drawString(v.tr("col.cost").getString(), x + 242, y + 1, dim, false);
             r.rect(x + 2, y + HEAD - 1, xSize() - 4, 1, 0x40FFFFFF);
             if (l.isEmpty()) {
                 String key = v.disInv < 0 ? "ticks.pick_first" : v.s.has("dl") ? "dis.empty_list" : "rows.loading";
@@ -319,7 +319,7 @@ final class PedestalAddPage {
                 PedestalBase.drawTrim(r, js(p, "n"), x + 16, ry + 3, 150, c);
                 String place = (js(p, "d").equals(v.str("dim")) ? "" : PedestalList.dimLetter(js(p, "d")) + " ") + ji(p, "px") + " " + ji(p, "py") + " " + ji(p, "pz");
                 PedestalBase.drawTrim(r, place, x + 168, ry + 3, 89, c);
-                PedestalBase.drawTrim(r, NumberFormat.shortNum(jl(p, "c")), x + 260, ry + 3, 43, c);
+                PedestalBase.drawTrim(r, NumberFormat.shortNum(jl(p, "c")), x + 242, ry + 3, 43, c);
             }
             if (l.size() > ROWS) {
                 double track = ROWS * ROW_H, bar = Math.max(8, track * ROWS / l.size());

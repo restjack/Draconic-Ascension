@@ -3,6 +3,8 @@ package dev.restjack.draconicascension.catalyst.client;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.LocateButton;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
 import dev.restjack.draconicascension.ui.StatusBox;
@@ -26,10 +28,8 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.GuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
-import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -63,11 +63,11 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 
 /**
  * Crystal Network Monitor screen (the Crystal Catalyst before #113), Brandon's Core modular GUI like the Field Crystal
- * and Fusion Conductor: theme + info top right, DE energy bar (whole network), four view buttons (Graph, Crystals,
- * Machines, Alerts), a button column (Show flows in the world, Locate the selected crystal, only problems, redstone
- * output), a totals box and a status box that shows the selected crystal. Crystal and machine rows have the Locate eye
+ * and Fusion Conductor: DE energy bar (whole network), four view buttons (Graph, Crystals,
+ * Machines, Alerts) and the only-problems filter; side column (#86): redstone output, Locate the selected crystal,
+ * Settings (theme, Show flows in the world), Info; a totals box and a status box that shows the selected crystal. Crystal and machine rows have the Locate eye
  * (#91). Rates are OP/t only (owner, #113: the per-second toggle is gone). State is the snapshot JSON from CatalystNet, asked
- * for once a second while open. 312 x 236 like the Field Crystal.
+ * for once a second while open. 298 x 236 (with the side column fits 320 x 240).
  */
 final class CatalystScreen extends ModularGuiScreen {
     private final View view;
@@ -106,7 +106,7 @@ final class CatalystScreen extends ModularGuiScreen {
 
     private static final class View implements GuiProvider {
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.crystal_catalyst");
-        private static final int W = 312, H = 236, ROW = 11;
+        private static final int W = 298, H = 236, ROW = 11;
         private static final String[] TABS = {"graph", "nodes", "machines", "alerts"};
         private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A,
                 GOOD = 0xFF5FD38A, LOW = 0xFFE3B341, BAD = 0xFFE0585A, GREY = 0xFF777777, LINK = 0xFF2F9E4F, DASH = 0xFFC8FFD2;
@@ -161,10 +161,14 @@ final class CatalystScreen extends ModularGuiScreen {
             GuiElement<?> root = gui.getRoot();
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
-            ButtonRow buttons = ButtonRow.topRightInside(root, Direction.DOWN, 3, 3).setSpacing(1);
-            buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::say));
-            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
-                    .onPress(() -> say("info")));
+            // #86 / #100: title only in the header; Redstone output, Locate, Settings and Info in the side column
+            SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+            SidePanel.pair(settings, info);
+            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+            side.button(icon(() -> "red_" + red()), this::redTip, () -> cycleRedstone(1), () -> cycleRedstone(-1));
+            side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(selectedPos()), this::locateTip, this::locateSelected);
+            side.settings(settings::isOpen, settings::toggle);
+            side.info(info::isOpen, info::toggle);
 
             // Energy bar: the whole network (core + every crystal buffer)
             var bar = TOOLKIT.createEnergyBar(root, null);
@@ -178,24 +182,15 @@ final class CatalystScreen extends ModularGuiScreen {
                 b.setTooltip(() -> List.of(TOOLKIT.translate("tab." + TABS[t]), TOOLKIT.translate("tab." + TABS[t] + ".info").withStyle(ChatFormatting.GRAY)));
                 place(b, root, 24 + i * 18, 16, 16, 16);
             }
-            place(new GuiText(root, this::tabLine).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                    root, 98, 20, 190, 9);
-
-            // Button column: Show flows in the world (#113), Locate the selected crystal (#91), only problems, redstone output
-            int tx = W - 21;
-            place(toggle(root, "overlay", this::toggleOverlay, () -> CatalystClient.overlayOn(pos))
-                    .setTooltip(this::overlayTip), root, tx, 36, 16, 16);
-            place(LocateButton.create(TOOLKIT, root, () -> LocateButton.isOn(selectedPos()), this::locateSelected, this::locateTip), root, tx, 54, 16, 16);
+            // only problems: a view filter, beside the view buttons (#86: Show flows to Settings, Locate and redstone to the side)
             place(toggle(root, "problems", this::toggleProblems, () -> problemsOnly)
-                    .setTooltip(() -> tip("problems", problemsOnly)), root, tx, 72, 16, 16);
-            GuiButton red = TOOLKIT.createFlat3DButton(root, null).setTooltip(this::redTip)
-                    .onPress(() -> cycleRedstone(1), GuiButton.LEFT_CLICK).onPress(() -> cycleRedstone(-1), GuiButton.RIGHT_CLICK);
-            Constraints.bind(new GuiTexture(red, icon(() -> "red_" + red())), red);
-            place(red, root, tx, 90, 16, 16);
+                    .setTooltip(() -> tip("problems", problemsOnly)), root, 24 + TABS.length * 18 + 4, 16, 16, 16);
+            place(new GuiText(root, this::tabLine).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
+                    root, 120, 20, W - 125, 9);
 
             // Main panel: graph or list
             GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
-            place(frame, root, 24, 36, W - 24 - 24 - 13, 124);
+            place(frame, root, 24, 36, W - 24 - 5 - 11, 124);
             Graph graph = new Graph(frame);
             Constraints.bind(graph, frame, 1);
             graph.setEnabled(() -> tab == 0);
@@ -221,6 +216,18 @@ final class CatalystScreen extends ModularGuiScreen {
             GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
             place(status, root, 5, 189, W - 10, 42);
             place(new Lines(status, this::statusLines, Palette.SubItem::text, 4, 10), status, 3, 2, W - 16, 40);
+
+            // last: the Settings and Info windows lie over everything
+            GuiElement<?> sb = settings.attach(TOOLKIT, root, 200, SidePanel.TITLE + 12 + 2 * SidePanel.ROW + 4, this::say);
+            SidePanel.heading(sb, 0, 0, 190, Component.translatable("ui.draconicascension.side.look"));
+            SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::say);
+            SidePanel.toggleRow(TOOLKIT, sb, 0, 30, icon(() -> "overlay"), () -> CatalystClient.overlayOn(pos), this::toggleOverlay,
+                    TOOLKIT.translate("toggle.overlay"), this::overlayTip);
+            GuiElement<?> ib = info.attach(TOOLKIT, root, 240, SidePanel.TITLE + 124, this::say);
+            SidePanel.text(ib, 0, 0, 232, 120, () -> {
+                List<Component> tip = infoTip();
+                return tip.subList(1, tip.size());
+            }, Palette.BG::text);
 
             CatalystClient.send(pos, "get");
             refreshList();

@@ -44,21 +44,21 @@ final class PedestalPowerPage {
         String[] lines = {"pw.buffer", "pw.crystal", "pw.rift"};
         for (int k = 0; k < 3; k++) {
             int line = k;
-            GadgetView.place(v.label(page, () -> line(line), Align.LEFT).setTooltip(v.tip(lines[line])), page, 20, 2 + k * 10, 286, 9);
+            GadgetView.place(v.label(page, () -> line(line), Align.LEFT).setTooltip(v.tip(lines[line])), page, 20, 2 + k * 10, 268, 9);
         }
         GuiButton ch = v.textButton(page, this::chanText, this::pickChannel, () -> cycleChannel(-1), this::chanTip);
         GadgetView.place(ch, page, 20, 36, 150, 14);
         GadgetView.place(new CapSlot(page), page, 176, 34, 18, 18);
-        GadgetView.place(v.label(page, this::capLine, Align.LEFT).setTooltip(this::capTip), page, 198, 35, 108, 9);
+        GadgetView.place(v.label(page, this::capLine, Align.LEFT).setTooltip(this::capTip), page, 198, 35, 90, 9);
         GadgetView.place(v.label(page, () -> v.tr(v.b("cap") ? "cap.click_out" : "cap.click_in").withStyle(ChatFormatting.GRAY), Align.LEFT)
                 .setTooltip(this::capTip), page, 198, 45, 108, 9);
-        v.box(page, 20, 56, 286, 44).setTooltip(v.tip("costs"));
+        v.box(page, 20, 56, 268, 44).setTooltip(v.tip("costs"));
         for (int k = 0; k < 4; k++) {
             int line = k;
             GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiText(page, () -> cost(line)).setTextColour(Palette.Slot::text)
-                    .setShadow(false).setAlignment(Align.LEFT).setTrim(true).setTooltip(v.tip("costs")), page, 24, 59 + k * 10, 278, 9);
+                    .setShadow(false).setAlignment(Align.LEFT).setTrim(true).setTooltip(v.tip("costs")), page, 24, 59 + k * 10, 260, 9);
         }
-        GadgetView.place(new Graph(page), page, 20, 104, 286, 62);
+        GadgetView.place(new Graph(page), page, 20, 104, 268, 62);
     }
 
     // ------------------------------------------------------------------ text

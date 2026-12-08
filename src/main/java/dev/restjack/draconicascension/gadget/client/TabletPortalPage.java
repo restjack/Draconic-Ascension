@@ -28,7 +28,7 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
  * in front of you, facing you.
  */
 final class TabletPortalPage {
-    private static final int OPEN = 0, BACK = 1, HOME = 2, PARTY = 3, CW = 150, CH = 40, WELL_Y = 88, ROW_H = 14;
+    private static final int OPEN = 0, BACK = 1, HOME = 2, PARTY = 3, CW = 141, CH = 40, WELL_Y = 88, ROW_H = 14;
     private static final String[] ICONS = {"portals", "back", "home", "party"};
     private final TabletView v;
     private long crossArmed;
@@ -43,12 +43,12 @@ final class TabletPortalPage {
             v.box(page, x, y, CW, CH);
             GadgetView.place(new Card(page, k), page, x, y, CW, CH);
         }
-        v.box(page, 0, WELL_Y, 306, 3 * ROW_H + 4);
-        GadgetView.place(new Well(page), page, 0, WELL_Y, 306, 3 * ROW_H + 4);
+        v.box(page, 0, WELL_Y, 288, 3 * ROW_H + 4);
+        GadgetView.place(new Well(page), page, 0, WELL_Y, 288, 3 * ROW_H + 4);
         GadgetView.place(v.label(page, this::cooldownLine, Align.LEFT).setTooltip(() -> List.of(v.tr("cd"),
                 v.tr("cd.info", NumberFormat.seconds(v.i("cdmax"))).withStyle(ChatFormatting.GRAY))), page, 0, 146, 220, 9);
-        GadgetView.place(v.textButton(page, () -> v.tr("closeall"), v::closeAll, null, v.tip("closeall")), page, 226, 142, 80, 14);
-        GadgetView.place(v.label(page, this::rulesLine, Align.LEFT).setTooltip(v.tip("rules")), page, 0, 158, 306, 9);
+        GadgetView.place(v.textButton(page, () -> v.tr("closeall"), v::closeAll, null, v.tip("closeall")), page, 224, 142, 64, 14);
+        GadgetView.place(v.label(page, this::rulesLine, Align.LEFT).setTooltip(v.tip("rules")), page, 0, 158, 288, 9);
     }
 
     // ------------------------------------------------------------------ data
@@ -283,9 +283,9 @@ final class TabletPortalPage {
                 double ry = y + 2 + k * ROW_H;
                 if (o == hover) r.rect(x + 1, ry, xSize() - 2, ROW_H, 0x25FFFFFF);
                 if (PointText.jb(o, "party")) r.texRect(FieldCrystalClient.TEX.get("gadget/party"), x + 3, ry + 1, 12, 12);
-                PointText.drawTrim(r, js(o, "n"), x + 18, ry + 3, 180, Palette.Slot.text());
-                PointText.drawTrim(r, state(o), x + 204, ry + 3, 80, 0xFFFFFFFF);
-                r.drawString("✕", x + 292, ry + 3, o == hover ? 0xFFFF6060 : 0xFFB04040, false);
+                PointText.drawTrim(r, js(o, "n"), x + 18, ry + 3, 162, Palette.Slot.text());
+                PointText.drawTrim(r, state(o), x + 186, ry + 3, 80, 0xFFFFFFFF);
+                r.drawString("✕", x + 274, ry + 3, o == hover ? 0xFFFF6060 : 0xFFB04040, false);
             }
         }
     }

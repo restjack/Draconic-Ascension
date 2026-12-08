@@ -5,7 +5,6 @@ import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
-import com.brandon3055.brandonscore.client.gui.InfoPanel;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGuiContainer;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -18,15 +17,17 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
-import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.brandon3055.draconicevolution.client.DEGuiTextures;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberInput;
 import dev.restjack.draconicascension.ui.RedstoneButton;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.celestial.CelestialMenu;
 import dev.restjack.draconicascension.celestial.CelestialTile;
 import net.minecraft.ChatFormatting;
@@ -55,7 +56,7 @@ import static dev.restjack.draconicascension.celestial.CelestialLogic.*;
  */
 public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.celestial");
-    private static final int W = 300, H = 206;
+    private static final int W = 298, H = 206;
     /** Top of row 2 (days, redstone, options) and row 3 (weather lock, stats box); row 1's Strength table sits above. */
     private static final int ROW2 = 61, ROW3 = 93;
     private static final int BG = 0xFF1A1A1A, EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
@@ -110,19 +111,17 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
         int t = tile.tier();
 
-        InfoPanel info = InfoPanel.create(root);
-        info.labeledValue(tr("info.owner").withStyle(ChatFormatting.GOLD),
-                () -> Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get()).withStyle(ChatFormatting.GRAY));
-        info.labeledValue(tr("info.rule").withStyle(ChatFormatting.GOLD),
-                () -> tr("rule." + RULE_NAMES[tile.rule()].toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GRAY));
-        info.labeledValue(tr("info.weather").withStyle(ChatFormatting.GOLD),
-                () -> Component.literal(NumberFormat.shortNum(tile.tuning().weatherCost()[t]) + " / " + NumberFormat.shortNum(tile.tuning().stormCost()[t]) + " OP").withStyle(ChatFormatting.GRAY));
-        info.labeledValue(tr("info.skip").withStyle(ChatFormatting.GOLD),
-                () -> tr("info.skip.value", tile.tuning().opPerSkippedTick()[t], tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY));
-
-        ButtonRow corner = ButtonRow.topRightInside(root, Direction.LEFT, 3, 3).setSpacing(1);
-        corner.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, this::show));
-        corner.addButton(e -> ScreenKit.infoButton(TOOLKIT, e, info, this::show));
+        // #86 / #100: title only in the header; Redstone, Settings and Info in the side column
+        SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+        SidePanel.pair(settings, info);
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        side.button(() -> {
+                    String sp = RS.choice(tile.rsModeIndex()).sprite();
+                    return FieldCrystalClient.TEX.get(sp == null ? "gadget/redstone" : sp);
+                }, () -> tile.rsModeIndex() == RS_PULSE ? RedstoneButton.tooltip(RS.choice(RS_PULSE), tr("rs.pulse.info"))
+                        : RedstoneButton.tooltip(RS.choice(tile.rsModeIndex())), () -> rsStep(1), () -> rsStep(-1));
+        side.settings(settings::isOpen, settings::toggle);
+        side.info(info::isOpen, info::toggle);
 
         // Energy bar down the left.
         var energyBar = TOOLKIT.createEnergyBar(root, tile.opStorage);
@@ -161,13 +160,8 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         GuiButton more = smallButton(root, "+", () -> daysTip("days.more", 1, t), () -> stepDays(1, t));
         place(more, root, 72, ROW2 + 10, 14, 16);
 
-        label(root, "row.redstone", 92, ROW2, 120);
-        // the shared redstone control with this block's own modes (#98, #122): click = next, right-click = back
-        GuiButton rsMode = RedstoneButton.createWorded(TOOLKIT, root, () -> RS.choice(tile.rsModeIndex()),
-                () -> rsStep(1), () -> rsStep(-1),
-                () -> tile.rsModeIndex() == RS_PULSE ? RedstoneButton.tooltip(RS.choice(RS_PULSE), tr("rs.pulse.info"))
-                        : RedstoneButton.tooltip(RS.choice(tile.rsModeIndex())));
-        place(rsMode, root, 92, ROW2 + 10, 58, 16);
+        // #86: the redstone mode is in the side column; the action a pulse does stays here
+        label(root, "rs.action", 92, ROW2, 90);
         GuiButton rsAct = TOOLKIT.createIconButton(root, 16, () -> DEGuiTextures.get("celestial_manipulator/" + KEYS[tile.rsActionIndex()]));
         rsAct.setTooltip(() -> withNext(tile.rsModeIndex() == RS_PULSE
                         ? List.of(tr("rs.action"), CelestialTile.label(tile.rsActionIndex()).copy().withStyle(ChatFormatting.GOLD))
@@ -177,18 +171,12 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                     int next = (tile.rsActionIndex() + 1) % ACTIONS;
                     setting(CelestialTile.SET_RS_ACTION, next, tr("rs.action").append(": ").append(CelestialTile.label(next).copy().withStyle(ChatFormatting.GOLD)));
                 });
-        place(rsAct, root, 152, ROW2 + 10, 16, 16);
+        place(rsAct, root, 92, ROW2 + 10, 16, 16);
         new GuiRectangle(rsAct).fill(0x90202020).setEnabled(() -> tile.rsModeIndex() != RS_PULSE)
                 .constrain(LEFT, relative(rsAct.get(LEFT), 1)).constrain(TOP, relative(rsAct.get(TOP), 1))
                 .constrain(RIGHT, relative(rsAct.get(RIGHT), -1)).constrain(BOTTOM, relative(rsAct.get(BOTTOM), -1));
 
-        label(root, "row.options", 176, ROW2, 60);
-        GuiButton lockT = toggle(root, "owner_only", tile.ownerOnly::get, () -> setting(CelestialTile.SET_OWNER_ONLY, tile.ownerOnly.get() ? 0 : 1,
-                onOff("owner_only", !tile.ownerOnly.get())));
-        place(lockT, root, 176, ROW2 + 10, 28, 16);
-        GuiButton noticeT = toggle(root, "notice", tile.notice::get, () -> setting(CelestialTile.SET_NOTICE, tile.notice.get() ? 0 : 1,
-                onOff("notice", !tile.notice.get())));
-        place(noticeT, root, 206, ROW2 + 10, 28, 16);
+        // #86: Team lock and Chat notice moved to Settings
 
         // Row 3: weather lock (Draconic+).
         label(root, hasLock(t) ? "row.lock" : "row.lock.locked", 24, ROW3, 164);
@@ -223,10 +211,34 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         // Stats box (right) and status box (bottom).
         StatsBox stats = new StatsBox(root);
         stats.setTooltip(() -> List.of(tr("stats"), tr("stats.info").withStyle(ChatFormatting.GRAY), tr("stats.comparator").withStyle(ChatFormatting.GRAY)));
-        place(stats, root, 191, ROW3, 104, 66);
+        place(stats, root, 191, ROW3, 102, 66);
         StatusBox status = new StatusBox(root);
         status.setTooltip(() -> List.of(tr("status"), tr("status.info").withStyle(ChatFormatting.GRAY)));
-        place(status, root, 5, 163, 290, 38);
+        place(status, root, 5, 163, 288, 38);
+
+        // last: the Settings and Info windows lie over everything
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 170, SidePanel.TITLE + 12 + SidePanel.ROW + 4 + 12 + SidePanel.ROW + 4 + 12 + SidePanel.ROW + 4, this::show);
+        SidePanel.heading(sb, 0, 0, 160, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::show);
+        SidePanel.heading(sb, 0, 34, 160, tr("row.options"));
+        place(toggle(sb, "notice", tile.notice::get, () -> setting(CelestialTile.SET_NOTICE, tile.notice.get() ? 0 : 1,
+                onOff("notice", !tile.notice.get()))), sb, 0, 46, 28, 16);
+        SidePanel.label(sb, 32, 50, tr("notice"));
+        SidePanel.heading(sb, 0, 68, 160, Component.translatable("ui.draconicascension.side.permissions"));
+        place(toggle(sb, "owner_only", tile.ownerOnly::get, () -> setting(CelestialTile.SET_OWNER_ONLY, tile.ownerOnly.get() ? 0 : 1,
+                onOff("owner_only", !tile.ownerOnly.get()))), sb, 0, 80, 28, 16);
+        SidePanel.label(sb, 32, 84, tr("owner_only"));
+        GuiElement<?> ib = info.attach(TOOLKIT, root, 220, SidePanel.TITLE + 48, this::show);
+        SidePanel.text(ib, 0, 0, 212, 44, () -> List.of(
+                line("info.owner", Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())),
+                line("info.rule", tr("rule." + RULE_NAMES[tile.rule()].toLowerCase(java.util.Locale.ROOT))),
+                line("info.weather", Component.literal(NumberFormat.shortNum(tile.tuning().weatherCost()[t]) + " / " + NumberFormat.shortNum(tile.tuning().stormCost()[t]) + " OP")),
+                line("info.skip", tr("info.skip.value", tile.tuning().opPerSkippedTick()[t], tile.tuning().maxDays()[t]))), () -> Palette.BG.text());
+    }
+
+    /** "Label: value", gold and grey, for the Info window. */
+    private static Component line(String label, Component value) {
+        return tr(label).withStyle(ChatFormatting.GOLD).append(": ").append(value.copy().withStyle(ChatFormatting.GRAY));
     }
 
     // ------------------------------------------------------------------ controls
