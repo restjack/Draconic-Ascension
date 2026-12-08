@@ -343,15 +343,19 @@ public final class ScreenExport {
 
     // ### Core Monitor settings
 
-    private static final String[] MONITOR_TABS = {"display", "control", "pylons", "options", "stats"};
+    private static final String[] MONITOR_TABS = {"display", "control", "pylons", "alerts", "redstone", "stats"}; // #123: one tab row
 
     private static List<Shot> coreMonitorShots() {
         Supplier<Screen> make = ScreenExport::coreMonitor;
         List<Shot> list = new ArrayList<>();
         for (int t = 0; t < MONITOR_TABS.length; t++) {
             int tab = t;
-            list.add(new Shot("core_monitor_settings_" + MONITOR_TABS[t], make, s -> setField(null, CoreMonitorGui.class, "tab", tab)));
+            list.add(new Shot("core_monitor_settings_" + MONITOR_TABS[t], make, s -> {
+                setField(null, CoreMonitorGui.class, "tab", tab);
+                setField(null, CoreMonitorGui.class, "info", false);
+            }));
         }
+        list.add(new Shot("core_monitor_settings_info", make, s -> setField(null, CoreMonitorGui.class, "info", true))); // #123 Info page
         return list;
     }
 

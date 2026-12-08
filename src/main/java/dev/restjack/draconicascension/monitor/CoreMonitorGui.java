@@ -6,6 +6,11 @@ import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
+import dev.restjack.draconicascension.ui.Alerts;
+import dev.restjack.draconicascension.ui.NumberBox;
+import dev.restjack.draconicascension.ui.NumberInput;
+import dev.restjack.draconicascension.ui.RedstoneOutput;
+import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
 import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
 
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -48,6 +53,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
+import java.util.function.LongConsumer;
+import java.util.function.LongFunction;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.BCConfig.darkMode;
@@ -57,7 +65,13 @@ import static com.brandon3055.brandonscore.BCConfig.darkMode;
  * Controls, Pylons): grey panel with title and Done, tab chips, boxed sections with titles, toggles, radio buttons and
  * sliders, and a status box at the bottom (link state + a line that reports every click, like the other DA screens).
  * Stats is drawn like Logistic Networks' I/O Monitor. Follows Brandon's Core's light/dark theme. Every change goes to
- * the server, which checks the player is the owner or an operator.
+ * the server, which checks the player is the owner, their team or an operator.
+ * <p>
+ * #123 (consistency pass, base of the Monitor family): one tab row (Display, Control, Pylons, Alerts, Redstone, Stats);
+ * an Info page ("Watch and control an Energy Core", quick start, owner, computers); Locate is the shared eye on the
+ * Control page; levels and limits use the shared number steps ({@link NumberInput}); alerts use the shared model
+ * ({@link Alerts}) with a TEST per way; the redstone output uses {@link RedstoneOutput}. The "Name and background" box
+ * on the Display page moves to the Settings side button when #86 builds it.
  * <p>
  * 316 x 236, so it fits the smallest scaled screen (320 x 240). Every control has a tooltip.
  * Everything is painted here (no BC textures): {@link #paint} adds a drawn element, {@link #click} a clickable one.
@@ -65,18 +79,26 @@ import static com.brandon3055.brandonscore.BCConfig.darkMode;
 public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private static final int W = 316, H = 236, PYLON_ROWS = 6;
     private static final String K = "screen.draconicascension.core_monitor.";
-    private static final String[] TABS = {"Display", "Control", "Pylons", "Options", "Stats"};
+    /** Tab ids (lang: {@code tab.<id>}, {@code tab.<id>.info}, {@code hint.<id>}). */
+    private static final String[] TABS = {"display", "control", "pylons", "alerts", "redstone", "stats"};
+    private static final int T_DISPLAY = 0, T_CONTROL = 1, T_PYLONS = 2, T_ALERTS = 3, T_REDSTONE = 4, T_STATS = 5;
     private static final String[] RANGE_SHORT = {"5m", "1h", "24h"};
+    /** Levels in percent (warn, alarm, ETA target, reserve): steps 1 / 10 / 100 / 1000, clamped to 0-100. */
+    private static final NumberInput PERCENT = NumberInput.numbers(0, 100);
+    /** Core rate limits: steps of 1k OP/t; 0 (or "Unlimited") is no limit. */
+    private static final NumberInput RATE = NumberInput.numbers(0, Long.MAX_VALUE).unit(1000).suffix(" OP/t").unlimited(0);
     private static final int GOOD = 0xFF55FF55, BAD = 0xFFFF5555, AMBER = 0xFFFFAA00;
     private static int tab = 0; // remembered while the game runs
+    private static boolean info; // the Info page is open (over the tabs)
     private static int statRange = 0;
 
     private TileCoreMonitor tile;
     private ModularGui gui;
     private GuiElement<?> root;
     private int previewTier = -1, ticks;
-    private Slider warnSlider, alarmSlider;
-    private GuiTextField nameField, targetField;
+    private GuiTextField nameField;
+    private final List<Pending> pendings = new ArrayList<>();
+    private Pending warn, alarm, target, limIn, limOut, reserve;
     private final List<GuiTextField> fields = new ArrayList<>();
     private GuiTextField focused;
     private String flash;
@@ -107,41 +129,46 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         tile = access.getMenu().tile;
         this.gui = gui;
         gui.initStandardGui(W, H);
-        gui.setGuiTitle(Component.literal("Core Monitor"));
+        gui.setGuiTitle(Component.translatable("block.draconicascension.core_monitor"));
         gui.renderScreenBackground(true);
         root = gui.getRoot();
 
         int[] size = screenSize();
-        paint(8, 6, 220, 10, -1, (r, x, y, w, h, hov) -> r.drawString(Component.literal("Core Monitor (" + size[0] + "×" + size[1] + ")").withStyle(s -> s.withBold(true)), x, y, head(), false));
-        click(W - 46, 4, 38, 14, -1, (r, x, y, w, h, hov) -> button(r, x, y, w, h, "Done", btn(), hov, false), () -> gui.getScreen().onClose())
+        paint(8, 6, 220, 10, -1, (r, x, y, w, h, hov) -> r.drawString(tr("title", size[0], size[1]).withStyle(s -> s.withBold(true)), x, y, head(), false));
+        click(W - 64, 4, 16, 14, -1, (r, x, y, w, h, hov) -> button(r, x, y, w, h, "i", info ? LocateButton.LIT_BG : btn(), hov, false), () -> {
+            info = !info;
+            say(GOOD, Component.translatable(info ? "screen.draconicascension.info.open" : "screen.draconicascension.info.closed"));
+        }).setTooltip(() -> tip(tr("info"), tr("info.tip")));
+        click(W - 46, 4, 38, 14, -1, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr("done").getString(), btn(), hov, false), () -> gui.getScreen().onClose())
                 .setTooltip(() -> tip(tr("done"), tr("done.info")));
         paint(8, H - 30, W - 16, 24, -1, this::statusBox)
                 .setTooltip(() -> tip(tr("status"), tr("status.link1"), tr("status.link2"), tr("status.info")));
         buildTabs();
 
         if (!DEConfig.extra("coreMonitor")) {
-            paint(8, 40, W - 16, 30, -1, (r, x, y, w, h, hov) -> r.drawWordWrap(Component.literal("The Core Monitor is switched off in the server config (Extras > coreMonitor)."), x, y, (int) w, 0xFFFF5555));
+            paint(8, 40, W - 16, 30, -1, (r, x, y, w, h, hov) -> r.drawWordWrap(tr("disabled"), x, y, (int) w, 0xFFFF5555));
             return;
         }
         buildDisplay();
         buildControl();
         buildPylons();
-        buildOptions();
+        buildAlerts();
+        buildRedstone();
         buildStats();
+        buildInfo();
 
         gui.onTick(() -> {
-            if (warnSlider != null) warnSlider.settle();
-            if (alarmSlider != null) alarmSlider.settle();
+            for (Pending p : pendings) p.settle();
             GuiTextField now = null;
             for (GuiTextField f : fields) if (f.isFocused()) now = f;
-            if (now != null && now != focused) good(now == nameField || now == targetField ? "msg.type_look" : "msg.type_limits");
+            if (now != null && now != focused) good(now == nameField ? "msg.type_look" : "msg.type_number");
             focused = now;
             if (++ticks % 20 != 0) return;
-            if (tab == 2) requestPylons();
-            if (tab == 4) requestStats();
+            if (shown(T_PYLONS)) requestPylons();
+            if (shown(T_STATS)) requestStats();
         });
-        if (tab == 2) requestPylons();
-        if (tab == 4) requestStats();
+        if (tab == T_PYLONS) requestPylons();
+        if (tab == T_STATS) requestStats();
     }
 
     // ### Status line (every click reports here)
@@ -209,13 +236,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     private String footer() {
-        return switch (tab) {
-            case 0 -> tr("hint.display").getString();
-            case 1 -> "The tier upgrade itself is still done at the core.";
-            case 2 -> tr("hint.pylons").getString();
-            case 3 -> tr("hint.options").getString();
-            default -> tile.owner.isNull() ? "No owner: anyone can change settings" : "Owner: " + tile.ownerName.get() + " (and operators)";
-        };
+        return tr(info ? "hint.info" : "hint." + TABS[tab]).getString();
+    }
+
+    /** True while the page {@code t} is the one on screen (its tab picked and the Info page closed). */
+    private static boolean shown(int t) {
+        return tab == t && !info;
     }
 
     // ### Tabs
@@ -223,9 +249,9 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private void buildTabs() {
         int x = 8;
         for (int i = 0; i < TABS.length; i++) {
-            int t = i, tw = font().width(TABS[i]) + 14, tx = x;
+            int t = i, tw = tabWidth(i), tx = x;
             click(tx, 19, tw, 14, -1, (r, bx, by, w, h, hov) -> {
-                boolean on = tab == t;
+                boolean on = shown(t);
                 if (on) {
                     r.fill(bx, by, bx + w, by + h, outline());
                     r.fill(bx + 1, by + 1, bx + w - 1, by + h + 1, panelBg());
@@ -233,104 +259,130 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                     r.fill(bx, by + 1, bx + w, by + h, outline());
                     r.fill(bx + 1, by + 2, bx + w - 1, by + h - 1, hov ? lighten(btn()) : btn());
                 }
-                str(r, TABS[t], bx + 7, by + (on ? 3 : 4), on ? head() : 0xFFE8E8E8);
+                str(r, tabName(t), bx + 6, by + (on ? 3 : 4), on ? head() : 0xFFE8E8E8);
             }, () -> {
                 tab = t;
-                good("msg.tab", TABS[t]);
-                if (t == 2) requestPylons();
-                if (t == 4) requestStats();
-            }).setTooltip(() -> tip(Component.literal(TABS[t]), tr("tab." + t + ".info")));
+                info = false;
+                good("msg.tab", tabName(t));
+                if (t == T_PYLONS) requestPylons();
+                if (t == T_STATS) requestStats();
+            }).setTooltip(() -> tip(tr("tab." + TABS[t]), tr("tab." + TABS[t] + ".info")));
             x += tw + 2;
         }
         // the line under the tabs, broken under the active one
         paint(8, 32, W - 16, 1, -1, (r, lx, ly, w, h, hov) -> {
             int cx = 8;
             for (int i = 0; i < TABS.length; i++) {
-                int tw = font().width(TABS[i]) + 14;
-                if (i == tab) {
+                int tw = tabWidth(i);
+                if (shown(i)) {
                     r.fill(lx, ly, root.xMin() + cx, ly + 1, outline());
                     r.fill(root.xMin() + cx + tw, ly, lx + w, ly + 1, outline());
                     return;
                 }
                 cx += tw + 2;
             }
+            r.fill(lx, ly, lx + w, ly + 1, outline()); // Info page: an unbroken line
         });
+    }
+
+    private static String tabName(int t) {
+        return tr("tab." + TABS[t]).getString();
+    }
+
+    private static int tabWidth(int t) {
+        return font().width(tabName(t)) + 12;
     }
 
     // ### Display (mockup board "Settings")
 
     private void buildDisplay() {
-        paint(8, 36, 146, 150, 0, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, "Show on screen"));
-        String[] names = {"Tier header", "Status word", "Percent", "Fill bar", "Stored / capacity", "In and out", "Net per tick",
-                "Time to full / empty", "Graph (3×2 and up)", "Stat cards (3×3, 4×4)", "Core picture", "Frame"};
+        paint(8, 36, 146, 150, T_DISPLAY, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("show").getString()));
+        String[] ids = {"header", "status", "percent", "bar", "stored", "inout", "net", "eta", "graph", "stats", "render", "frame"};
         int[] flags = {TileCoreMonitor.SHOW_HEADER, TileCoreMonitor.SHOW_STATUS, TileCoreMonitor.SHOW_PERCENT, TileCoreMonitor.SHOW_BAR,
                 TileCoreMonitor.SHOW_STORED, TileCoreMonitor.SHOW_INOUT, TileCoreMonitor.SHOW_NET, TileCoreMonitor.SHOW_ETA,
                 TileCoreMonitor.SHOW_GRAPH, TileCoreMonitor.SHOW_STATS, TileCoreMonitor.SHOW_RENDER, TileCoreMonitor.SHOW_FRAME};
-        for (int i = 0; i < names.length; i++) {
+        for (int i = 0; i < ids.length; i++) {
             int flag = flags[i];
-            String name = names[i];
-            click(14, 48 + i * 11, 134, 10, 0, (r, x, y, w, h, hov) -> check(r, x, y, w, h, name, tile.isShown(flag), hov, false), () -> {
+            String name = tr("show." + ids[i]).getString();
+            click(14, 48 + i * 11, 134, 10, T_DISPLAY, (r, x, y, w, h, hov) -> check(r, x, y, w, h, name, tile.isShown(flag), hov, false), () -> {
                 good(tile.isShown(flag) ? "msg.hidden" : "msg.shown", name);
                 tile.sendPacketToServer(o -> o.writeInt(tile.show.get() ^ flag), TileCoreMonitor.MSG_SHOW);
             }).setTooltip(() -> tipState(Component.literal(name), onOff(tile.isShown(flag)), tr("show.info")));
         }
 
-        paint(160, 36, 148, 28, 0, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, "Unit"));
-        radios(166, 48, 0, "Unit", "unit.info", new String[]{"Mine", "OP", "RF", "FE", "J"}, () -> clamp(tile.unit.get(), 4), i -> sendLook(null, i, -1, -1, -1, -1));
+        // Unit: a player choice (owner, from #99): Mine / OP / RF / FE / J; new monitors start on OP
+        paint(160, 36, 148, 28, T_DISPLAY, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("unit").getString()));
+        radios(166, 48, T_DISPLAY, tr("unit").getString(), "unit.info", new String[]{tr("unit.mine").getString(), "OP", "RF", "FE", "J"}, () -> clamp(tile.unit.get(), 4), i -> sendLook(null, i, -1));
 
-        paint(160, 68, 148, 58, 0, (r, x, y, w, h, hov) -> {
-            fieldset(r, x, y, w, h, "Alert colours");
-            str(r, "Warn (yellow) below " + warnSlider.value() + "%", x + 6, y + 12, text());
-            str(r, "Alarm (red) below " + alarmSlider.value() + "%", x + 6, y + 34, text());
-        });
-        warnSlider = slider(166, 90, 136, 0, 0xFFFFAA00, () -> tile.warnAt.get(), v -> {
-            sendLook(null, -1, v, -1, -1, -1);
-            good("msg.warn", v);
-        });
-        warnSlider.setTooltip(() -> tip(tr("warn"), tr("warn.info"), tr("slider.info")));
-        alarmSlider = slider(166, 112, 136, 0, 0xFFFF5555, () -> tile.alarmAt.get(), v -> {
-            sendLook(null, -1, -1, v, -1, -1);
-            good("msg.alarm", v);
-        });
-        alarmSlider.setTooltip(() -> tip(tr("alarm"), tr("alarm.info"), tr("slider.info")));
+        paint(160, 68, 148, 28, T_DISPLAY, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("graph").getString()));
+        radios(166, 80, T_DISPLAY, tr("graph").getString(), "graph.info", new String[]{tr("graph.0").getString(), tr("graph.1").getString(), tr("graph.2").getString()},
+                () -> clamp(tile.screenRange.get(), 2), i -> tile.sendPacketToServer(o -> o.writeByte(i), TileCoreMonitor.MSG_SCREEN_RANGE));
 
-        paint(160, 130, 148, 28, 0, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, "Screen graph"));
-        radios(166, 142, 0, "Screen graph", "graph.info", new String[]{"5 min", "1 hour", "24 h"}, () -> clamp(tile.screenRange.get(), 2),
-                i -> tile.sendPacketToServer(o -> o.writeByte(i), TileCoreMonitor.MSG_SCREEN_RANGE));
+        paint(160, 100, 148, 28, T_DISPLAY, (r, x, y, w, h, hov) -> {
+            fieldset(r, x, y, w, h, tr("target").getString());
+            str(r, fit(target.value() == 0 ? tr("target.none").getString() : "%", w - 92), x + 92, y + 13, muted());
+        });
+        target = stepper(166, 112, 52, T_DISPLAY, PERCENT, () -> tile.target.get(), v -> Long.toString(v), v -> sendLook(null, -1, -1),
+                tr("target"), tr("target.info1"), tr("target.info2"));
 
-        paint(160, 162, 148, 28, 0, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, "Background"));
-        radios(166, 174, 0, "Background", "bg.info", new String[]{"Solid", "75%", "50%"}, () -> clamp(tile.bgAlpha.get(), 2), i -> sendLook(null, -1, -1, -1, -1, i));
+        // Name and background: looks-only settings, grouped for the Settings side button (#86)
+        paint(160, 132, 148, 60, T_DISPLAY, (r, x, y, w, h, hov) -> {
+            fieldset(r, x, y, w, h, tr("look").getString());
+            str(r, tr("bg").getString(), x + 6, y + 30, muted());
+        });
+        nameField = input(166, 145, 96, T_DISPLAY, 0xFFE8E6F0, tile.name.get(), 32, () -> tip(tr("name"), tr("name.info")));
+        click(266, 144, 36, 14, T_DISPLAY, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr("save").getString(), btn(), hov, false), () -> {
+            sendLook(nameField.getValue().trim(), -1, -1);
+            good("msg.saved_look");
+        }).setTooltip(() -> tip(tr("save_look"), tr("save_look.info")));
+        radios(166, 176, T_DISPLAY, tr("bg").getString(), "bg.info", new String[]{tr("bg.0").getString(), "75%", "50%"},
+                () -> clamp(tile.bgAlpha.get(), 2), i -> sendLook(null, -1, i));
     }
 
-    /** Sends the look settings; -1 / null = keep the saved value. */
-    private void sendLook(String name, int unit, int warn, int alarm, int target, int bg) {
+    /**
+     * Sends the look settings (name, unit, warn, alarm, ETA target, background); null / -1 = keep. Levels the player is
+     * stepping send their new value, not the synced one that has not caught up yet.
+     */
+    private void sendLook(String name, int unit, int bg) {
         String n = name != null ? name : tile.name.get();
-        int u = unit >= 0 ? unit : tile.unit.get(), w = warn >= 0 ? warn : tile.warnAt.get(), a = alarm >= 0 ? alarm : tile.alarmAt.get();
-        int t = target >= 0 ? target : tile.target.get(), b = bg >= 0 ? bg : tile.bgAlpha.get();
+        int u = unit >= 0 ? unit : tile.unit.get(), b = bg >= 0 ? bg : tile.bgAlpha.get();
+        int w = (int) warn.value(), a = (int) alarm.value(), t = (int) target.value();
         tile.sendPacketToServer(o -> { o.writeString(n); o.writeByte(u); o.writeByte(w); o.writeByte(a); o.writeByte(t); o.writeByte(b); }, TileCoreMonitor.MSG_LOOK);
     }
 
     // ### Control (mockup board "Controls")
 
     private void buildControl() {
-        paint(8, 36, 140, 10, 1, (r, x, y, w, h, hov) -> str(r, "Core power", x, y, head()));
-        paint(8, 48, 140, 40, 1, (r, x, y, w, h, hov) -> {
+        paint(8, 36, 120, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("power").getString(), x, y, head()));
+        // Locate the core: the shared eye (#91), 30 s, click again to stop, waypoint in chat
+        click(132, 31, 16, 16, T_CONTROL, (r, x, y, w, h, hov) -> {
+            button(r, x, y, w, h, "", coreLit() ? LocateButton.LIT_BG : btn(), hov, !tile.isLinked());
+            r.texRect(dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.TEX.get(LocateButton.ICON), x, y, 16, 16);
+        }, () -> {
+            if (!tile.isLinked()) {
+                bad("msg.no_link");
+                return;
+            }
+            Component core = tile.name.get().isEmpty() ? Component.translatable("block.draconicevolution.energy_core") : Component.literal(tile.name.get());
+            say(GOOD, LocateButton.click(tile.linkDim.get(), tile.getBlockPos(), tile.linkPos.get(), core));
+        }).setTooltip(() -> LocateButton.tooltip(coreLit(), tr("locate.info")));
+        paint(8, 48, 140, 40, T_CONTROL, (r, x, y, w, h, hov) -> {
             boolean on = tile.coreActive.get(), live = tile.loaded.get();
             r.fill(x, y, x + w, y + h, !tile.isLinked() || !live ? 0xFF6A6A78 : on ? 0xFF8800FF : 0xFFFF5555);
             r.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF0B0710);
-            String word = !tile.isLinked() ? "NOT LINKED" : !live ? "NOT LOADED" : on ? "ACTIVE" : "INACTIVE";
+            String word = tr(!tile.isLinked() ? "card.unlinked" : !live ? "card.unloaded" : on ? "card.active" : "card.inactive").getString();
             int ww = font().width(word);
             str(r, word, x + w - 5 - ww, y + 5, !tile.isLinked() || !on ? 0xFFFF5555 : !live ? 0xFFAAAAAA : 0xFF55FF55);
             str(r, fit(tr("card.tier", tile.tier.get()).getString(), w - ww - 14), x + 5, y + 5, 0xFF55FFFF);
             long net = tile.input.get() - tile.output.get();
-            String state = !tile.isLinked() ? "Link a core first" : !live ? "Last values shown" : on ? "Running" : "Stopped";
+            String state = tr(!tile.isLinked() ? "card.link_first" : !live ? "card.last_values" : on ? "card.running" : "card.stopped").getString();
             String amount = !tile.isLinked() ? "" : on
-                    ? "Net " + signed(net) + " " + tile.unitName() + "/t"
-                    : NumberFormat.shortNum(tile.toUnit(tile.stored.get())) + " " + tile.unitName() + " kept";
+                    ? tr("card.net", signed(net), tile.unitName()).getString()
+                    : tr("card.kept", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), tile.unitName()).getString();
             str(r, fit(state, w - 10), x + 5, y + 16, 0xFFAAAAAA);
             str(r, fit(amount, w - 10), x + 5, y + 27, 0xFFAAAAAA);
         }).setTooltip(() -> tip(tr("power"), tr("power.info")));
-        click(8, 92, 140, 18, 1, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tile.coreActive.get() ? "Deactivate core" : "Activate core",
+        click(8, 92, 140, 18, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr(tile.coreActive.get() ? "deactivate" : "activate").getString(),
                         tile.coreActive.get() ? 0xFF8B3A3A : 0xFF3A7A3A, hov, !tile.isLinked() || !tile.loaded.get()),
                 () -> {
                     if (!tile.isLinked()) bad("msg.no_link");
@@ -339,52 +391,48 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                         good(tile.coreActive.get() ? "msg.deactivating" : "msg.activating");
                         tile.sendPacketToServer(o -> {}, TileCoreMonitor.MSG_TOGGLE_CORE);
                     }
-                }).setTooltip(() -> tip(Component.literal(tile.coreActive.get() ? "Deactivate core" : "Activate core"),
+                }).setTooltip(() -> tip(tr(tile.coreActive.get() ? "deactivate" : "activate"),
                 tr("toggle.info1"), tr("toggle.info2"), tr("toggle.info3")));
-        paint(8, 116, 140, 10, 1, (r, x, y, w, h, hov) -> str(r, "Who can use this", x, y, head()));
-        paint(8, 128, 140, 40, 1, (r, x, y, w, h, hov) -> r.drawWordWrap(Component.literal(tile.owner.isNull()
-                ? "No owner yet: anyone can change it. Linking with the binder makes you the owner."
-                : "Only " + tile.ownerName.get() + " (who linked it) and server operators."), x, y, (int) w, text()));
 
         // next tier preview
-        paint(156, 36, 100, 10, 1, (r, x, y, w, h, hov) -> str(r, "Next tier preview", x, y, head()));
-        click(260, 33, 13, 13, 1, (r, x, y, w, h, hov) -> button(r, x, y, w, h, "<", btn(), hov, preview() <= 1), () -> {
+        paint(156, 36, 100, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("preview").getString(), x, y, head()));
+        click(260, 33, 13, 13, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, "<", btn(), hov, preview() <= 1), () -> {
             if (preview() <= 1) amber("msg.no_lower");
             else {
                 previewTier = Math.max(1, preview() - 1);
                 good("msg.preview", previewTier);
             }
         }).setTooltip(() -> tip(tr("prev")));
-        paint(273, 36, 22, 10, 1, (r, x, y, w, h, hov) -> { String s = "T" + preview(); str(r, s, x + (w - font().width(s)) / 2, y, text()); });
-        click(295, 33, 13, 13, 1, (r, x, y, w, h, hov) -> button(r, x, y, w, h, ">", btn(), hov, preview() >= TileEnergyCore.MAX_TIER), () -> {
+        paint(273, 36, 22, 10, T_CONTROL, (r, x, y, w, h, hov) -> { String s = "T" + preview(); str(r, s, x + (w - font().width(s)) / 2, y, text()); });
+        click(295, 33, 13, 13, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, ">", btn(), hov, preview() >= TileEnergyCore.MAX_TIER), () -> {
             if (preview() >= TileEnergyCore.MAX_TIER) amber("msg.no_higher");
             else {
                 previewTier = Math.min(TileEnergyCore.MAX_TIER, preview() + 1);
                 good("msg.preview", previewTier);
             }
         }).setTooltip(() -> tip(tr("next")));
-        paint(156, 50, 74, 36, 1, (r, x, y, w, h, hov) -> {
+        paint(156, 50, 74, 36, T_CONTROL, (r, x, y, w, h, hov) -> {
             int cur = Math.max(1, tile.tier.get());
             card(r, x, y, w, h, 0xFF8800FF);
-            str(r, "NOW · TIER " + cur, x + 4, y + 4, 0xFFAAAAAA);
+            str(r, tr("tier_now", cur).getString(), x + 4, y + 4, 0xFFAAAAAA);
             str(r, fit(capText(cur), w - 8), x + 4, y + 15, 0xFFFFAA00);
-            str(r, fit(total(blockCounts(cur)) + " blocks", w - 8), x + 4, y + 26, 0xFFAAAAAA);
+            str(r, fit(tr("blocks", total(blockCounts(cur))).getString(), w - 8), x + 4, y + 26, 0xFFAAAAAA);
         });
-        paint(234, 50, 74, 36, 1, (r, x, y, w, h, hov) -> {
+        paint(234, 50, 74, 36, T_CONTROL, (r, x, y, w, h, hov) -> {
             int t = preview(), cur = Math.max(1, tile.tier.get());
             card(r, x, y, w, h, t == cur ? 0xFF8800FF : 0xFF55FF55);
-            str(r, "TIER " + t, x + 4, y + 4, 0xFFAAAAAA);
+            str(r, tr("tier_n", t).getString(), x + 4, y + 4, 0xFFAAAAAA);
             str(r, fit(capText(t), w - 8), x + 4, y + 15, 0xFF55FF55);
             long cap = capacity(t), now = capacity(cur);
-            String ratio = cap < 0 ? "No real limit" : now <= 0 || t == cur ? "current tier" : cap >= now
-                    ? String.format(Locale.ROOT, "×%.1f of now", cap / (double) now) : String.format(Locale.ROOT, "%.0f%% of now", cap * 100D / now);
+            String ratio = (cap < 0 ? tr("ratio.unlimited") : now <= 0 || t == cur ? tr("ratio.current") : cap >= now
+                    ? tr("ratio.times", String.format(Locale.ROOT, "%.1f", cap / (double) now)) : tr("ratio.percent", String.format(Locale.ROOT, "%.0f", cap * 100D / now))).getString();
             str(r, fit(ratio, w - 8), x + 4, y + 26, 0xFFAAAAAA);
         });
-        paint(156, 90, 152, 48, 1, (r, x, y, w, h, hov) -> {
+        paint(156, 90, 152, 48, T_CONTROL, (r, x, y, w, h, hov) -> {
             r.fill(x, y, x + w, y + h, fieldCol());
             r.fill(x + 1, y + 1, x + w - 1, y + h - 1, subBg());
             int t = preview();
-            str(r, "What tier " + t + " needs", x + 5, y + 4, head());
+            str(r, tr("needs", t).getString(), x + 5, y + 4, head());
             int row = 0;
             for (var e : blockCounts(t).entrySet()) {
                 if (row == 2) break;
@@ -396,10 +444,10 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             }
             str(r, stabilizers(t), x + 5, y + 15 + row * 10, text());
         }).setTooltip(this::needsTip);
-        paint(156, 142, 152, 10, 1, (r, x, y, w, h, hov) -> str(r, "All tiers", x, y, head()));
+        paint(156, 142, 152, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("all_tiers").getString(), x, y, head()));
         for (int i = 0; i < TileEnergyCore.MAX_TIER; i++) {
             int t = i + 1;
-            click(156 + (i % 2) * 77, 152 + (i / 2) * 12, 75, 11, 1, (r, x, y, w, h, hov) -> {
+            click(156 + (i % 2) * 77, 152 + (i / 2) * 12, 75, 11, T_CONTROL, (r, x, y, w, h, hov) -> {
                 int cur = Math.max(1, tile.tier.get());
                 int bg = t == cur ? 0xFF8800FF : t == preview() ? 0xFF2F6B2F : hov ? lighten(subBg()) : subBg();
                 r.fill(x, y, x + w, y + h, bg);
@@ -407,19 +455,19 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             }, () -> {
                 previewTier = t;
                 good("msg.preview", t);
-            }).setTooltip(() -> tip(Component.literal("Tier " + t + ": " + capText(t)), tr("tier.info")));
+            }).setTooltip(() -> tip(tr("tier_cap", t, capText(t)), tr("tier.info")));
         }
     }
 
     private static String stabilizers(int tier) {
-        return tier >= TileEnergyCore.ADV_STABILIZER_TIER ? "4 advanced stabilizers" : "4 stabilizers";
+        return tr(tier >= TileEnergyCore.ADV_STABILIZER_TIER ? "stabilizers_adv" : "stabilizers").getString();
     }
 
     /** Every block the previewed tier needs, with the change from the current tier. */
     private List<Component> needsTip() {
         int t = preview(), cur = Math.max(1, tile.tier.get());
         List<Component> out = new ArrayList<>();
-        out.add(Component.literal("What tier " + t + " needs"));
+        out.add(tr("needs", t));
         Map<Block, Integer> have = blockCounts(cur);
         for (var e : blockCounts(t).entrySet()) {
             int diff = e.getValue() - have.getOrDefault(e.getKey(), 0);
@@ -442,12 +490,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     private String capText(int tier) {
         long c = capacity(tier);
-        return c < 0 ? "Unlimited" : NumberFormat.shortNum(tile.toUnit(c)) + " " + tile.unitName();
+        return c < 0 ? tr("unlimited").getString() : NumberFormat.shortNum(tile.toUnit(c)) + " " + tile.unitName();
     }
 
     private String shortCap(int tier) {
         long c = capacity(tier);
-        return c < 0 ? "Unlimited" : NumberFormat.shortNum(tile.toUnit(c));
+        return c < 0 ? tr("unlimited").getString() : NumberFormat.shortNum(tile.toUnit(c));
     }
 
     private static int total(Map<Block, Integer> m) {
@@ -486,18 +534,18 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     private void buildPylons() {
-        paint(8, 36, W - 16, 128, 2, (r, x, y, w, h, hov) -> {
-            fieldset(r, x, y, w, h, "Pylons on this core");
+        paint(8, 36, W - 16, 128, T_PYLONS, (r, x, y, w, h, hov) -> {
+            fieldset(r, x, y, w, h, tr("pylons").getString());
             if (tile.clientPylons.isEmpty()) {
-                str(r, tile.loaded.get() ? "No pylons linked to this core." : "Core not loaded.", x + 6, y + 14, muted());
+                str(r, tr(tile.loaded.get() ? "pylons.none" : "pylons.unloaded").getString(), x + 6, y + 14, muted());
             } else if (tile.clientPylons.size() > PYLON_ROWS) {
-                str(r, "...and " + (tile.clientPylons.size() - PYLON_ROWS) + " more", x + 6, y + h - 11, muted());
+                str(r, tr("pylons.more", tile.clientPylons.size() - PYLON_ROWS).getString(), x + 6, y + h - 11, muted());
             }
         });
         int rowW = W - 28;
         for (int i = 0; i < PYLON_ROWS; i++) {
             int row = i, ry = 48 + i * 17;
-            paint(14, ry, rowW, 16, 2, (r, x, y, w, h, hov) -> {
+            paint(14, ry, rowW, 16, T_PYLONS, (r, x, y, w, h, hov) -> {
                 var p = pylon(row);
                 if (p == null) return;
                 card(r, x, y, w, h, p.input() ? 0xFF3A7A3A : 0xFF8B3A3A);
@@ -507,9 +555,9 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 str(r, fit(coords(p.pos()), w - 76 - rw), x + 5, y + 4, 0xFFE8E6F0);
             }).setTooltip(() -> {
                 var p = pylon(row);
-                return p == null ? List.of() : tip(Component.literal("Pylon at " + coords(p.pos())), Component.literal(p.input() ? "INPUT" : "OUTPUT"));
+                return p == null ? List.of() : tip(tr("pylon_at", coords(p.pos())), tr(p.input() ? "pylon.input" : "pylon.output"));
             });
-            GuiButton pinBtn = click(14 + rowW - 62, ry + 1, 14, 14, 2, (r, x, y, w, h, hov) -> {
+            GuiButton pinBtn = click(14 + rowW - 62, ry + 1, 14, 14, T_PYLONS, (r, x, y, w, h, hov) -> {
                 var p = pylon(row);
                 if (p == null) return;
                 button(r, x, y, w, h, "", LocateButton.isOn(tile.linkDim.get(), p.pos()) ? LocateButton.LIT_BG : btn(), hov, false);
@@ -528,11 +576,11 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 var p = pylon(row);
                 return LocateButton.tooltip(p != null && LocateButton.isOn(tile.linkDim.get(), p.pos()));
             });
-            pinBtn.setEnabled(() -> tab == 2 && pylon(row) != null);
-            GuiButton flipBtn = click(14 + rowW - 46, ry + 1, 44, 14, 2, (r, x, y, w, h, hov) -> {
+            pinBtn.setEnabled(() -> shown(T_PYLONS) && pylon(row) != null);
+            GuiButton flipBtn = click(14 + rowW - 46, ry + 1, 44, 14, T_PYLONS, (r, x, y, w, h, hov) -> {
                 var p = pylon(row);
                 if (p == null) return;
-                button(r, x, y, w, h, p.input() ? "INPUT" : "OUTPUT", p.input() ? 0xFF3A7A3A : 0xFF8B3A3A, hov, false);
+                button(r, x, y, w, h, tr(p.input() ? "pylon.input" : "pylon.output").getString(), p.input() ? 0xFF3A7A3A : 0xFF8B3A3A, hov, false);
             }, () -> {
                 var p = pylon(row);
                 if (p == null) {
@@ -543,111 +591,142 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 tile.sendPacketToServer(o -> o.writePos(p.pos()), TileCoreMonitor.MSG_PYLON_FLIP);
             });
             flipBtn.setTooltip(() -> tip(tr("flip"), tr("flip.info")));
-            flipBtn.setEnabled(() -> tab == 2 && pylon(row) != null);
+            flipBtn.setEnabled(() -> shown(T_PYLONS) && pylon(row) != null);
         }
 
-        paint(8, 167, W - 16, 35, 2, (r, x, y, w, h, hov) -> {
-            fieldset(r, x, y, w, h, "Rate limits");
-            str(r, tr("lim.in").getString(), x + 6, y + 16, text());
-            str(r, tr("lim.out").getString(), x + 86, y + 16, text());
-            str(r, tr("lim.reserve").getString(), x + 174, y + 16, text());
+        // Rate limits: the shared number steps (#88), steps of 1k OP/t; each change goes to the core at once
+        paint(8, 167, W - 16, 35, T_PYLONS, (r, x, y, w, h, hov) -> {
+            fieldset(r, x, y, w, h, tr("lim").getString());
+            str(r, tr("lim.in").getString(), x + 6, y + 15, text());
+            str(r, tr("lim.out").getString(), x + 94, y + 15, text());
+            str(r, tr("lim.reserve").getString(), x + 192, y + 15, text());
         }).setTooltip(() -> tip(tr("lim"), tr("lim.info1"), tr("lim.info2")));
-        GuiTextField in = input(34, 181, 54, 2, 0xFF55FF55, tile.limIn.get() > 0 ? Long.toString(tile.limIn.get()) : "", 19,
-                () -> tip(tr("lim.in.tip"), tr("lim.info1"), tr("lim.info2")));
-        GuiTextField out = input(122, 181, 54, 2, 0xFFFF5555, tile.limOut.get() > 0 ? Long.toString(tile.limOut.get()) : "", 19,
-                () -> tip(tr("lim.out.tip"), tr("lim.info1"), tr("lim.info2")));
-        GuiTextField res = input(236, 181, 26, 2, 0xFFFFAA00, tile.limReserve.get() > 0 ? Integer.toString(tile.limReserve.get()) : "", 3,
-                () -> tip(tr("lim.reserve.tip"), tr("lim.reserve.info"), tr("lim.info2")));
-        click(268, 180, 34, 14, 2, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr("lim.save").getString(), btn(), hov, !tile.isLinked() || !tile.loaded.get()), () -> {
-            if (!tile.isLinked()) {
-                bad("msg.no_link");
-                return;
-            }
-            if (!tile.loaded.get()) {
-                bad("msg.not_loaded");
-                return;
-            }
-            long a = parse(in.getValue()), b = parse(out.getValue());
-            int c = (int) Math.min(100, parse(res.getValue()));
-            tile.sendPacketToServer(o -> { o.writeLong(a); o.writeLong(b); o.writeByte(c); }, TileCoreMonitor.MSG_LIMITS);
-            good("msg.limits");
-        }).setTooltip(() -> tip(tr("lim.save.tip"), tr("lim.save.info")));
+        limIn = stepper(34, 181, 62, T_PYLONS, RATE, () -> tile.limIn.get(), this::rateText, v -> sendLimits(),
+                tr("lim.in.tip"), tr("lim.info1"), tr("lim.info2"));
+        limOut = stepper(132, 181, 62, T_PYLONS, RATE, () -> tile.limOut.get(), this::rateText, v -> sendLimits(),
+                tr("lim.out.tip"), tr("lim.info1"), tr("lim.info2"));
+        reserve = stepper(256, 181, 48, T_PYLONS, PERCENT, () -> tile.limReserve.get(), v -> Long.toString(v), v -> sendLimits(),
+                tr("lim.reserve.tip"), tr("lim.reserve.info"));
     }
 
-    // ### Options (mockup board "Pylons", bottom row)
+    /** "Unlimited" for 0, else the short number ("12.5k"). */
+    private String rateText(long v) {
+        return v <= 0 ? tr("unlimited").getString() : NumberFormat.shortNum(v);
+    }
 
-    private void buildOptions() {
-        paint(8, 36, 146, 80, 3, (r, x, y, w, h, hov) -> {
-            fieldset(r, x, y, w, h, "Name and look");
-            str(r, "Monitor name", x + 6, y + 12, text());
-            str(r, "ETA target %", x + 6, y + 40, text());
-            str(r, "(empty = full/empty)", x + 6, y + 50, muted());
-        });
-        nameField = input(14, 58, 134, 3, 0xFFE8E6F0, tile.name.get(), 32, () -> tip(tr("name"), tr("name.info")));
-        targetField = input(108, 74, 40, 3, 0xFFFFFF55, tile.target.get() > 0 ? Integer.toString(tile.target.get()) : "", 3,
-                () -> tip(tr("target"), tr("target.info1"), tr("target.info2")));
-        click(14, 98, 134, 14, 3, (r, x, y, w, h, hov) -> button(r, x, y, w, h, "Save name and target", btn(), hov, false), () -> {
-            sendLook(nameField.getValue().trim(), -1, -1, -1, (int) Math.min(100, parse(targetField.getValue())), -1);
-            good("msg.saved_look");
-        }).setTooltip(() -> tip(Component.literal("Save name and target"), tr("save_look.info")));
-
-        paint(160, 36, 148, 80, 3, (r, x, y, w, h, hov) -> {
-            fieldset(r, x, y, w, h, "Alerts");
-            r.drawWordWrap(Component.literal("Switching one on sends a TEST."), x + 6, y + 58, (int) w - 12, muted());
-        });
-        String[] names = {"Chat message", "Toast", "Sound", "Also to my team"};
-        int[] flags = {TileCoreMonitor.ALERT_CHAT, TileCoreMonitor.ALERT_TOAST, TileCoreMonitor.ALERT_SOUND, TileCoreMonitor.ALERT_TEAM};
-        for (int i = 0; i < 4; i++) {
-            int flag = flags[i];
-            String name = names[i];
-            click(166, 48 + i * 11, 136, 10, 3, (r, x, y, w, h, hov) -> check(r, x, y, w, h, name, (tile.alerts.get() & flag) != 0, hov, false), () -> {
-                boolean turningOn = (tile.alerts.get() & flag) == 0;
-                tile.sendPacketToServer(o -> { o.writeInt(tile.alerts.get() ^ flag); o.writeByte(tile.redstoneMode.get()); }, TileCoreMonitor.MSG_ALERTS);
-                if (turningOn && flag != TileCoreMonitor.ALERT_TEAM) tile.sendPacketToServer(o -> o.writeByte(flag), TileCoreMonitor.MSG_ALERT_TEST);
-                good(!turningOn ? "msg.alert_off" : flag != TileCoreMonitor.ALERT_TEAM ? "msg.alert_test" : "msg.alert_on", name);
-            }).setTooltip(() -> tipState(Component.literal(name), onOff((tile.alerts.get() & flag) != 0),
-                    tr(flag == TileCoreMonitor.ALERT_TEAM ? "alert.team.info" : "alert.info")));
+    /** Sends the three limits (the ones being stepped at their new value); needs a linked, loaded core. */
+    private boolean sendLimits() {
+        if (!tile.isLinked()) {
+            bad("msg.no_link");
+            return false;
         }
+        if (!tile.loaded.get()) {
+            bad("msg.not_loaded");
+            return false;
+        }
+        long a = limIn.value(), b = limOut.value();
+        int c = (int) reserve.value();
+        tile.sendPacketToServer(o -> { o.writeLong(a); o.writeLong(b); o.writeByte(c); }, TileCoreMonitor.MSG_LIMITS);
+        return true;
+    }
 
-        paint(8, 120, 146, 36, 3, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, "Redstone output"));
-        click(14, 133, 134, 14, 3, (r, x, y, w, h, hov) -> {
-            button(r, x, y, w, h, "", btn(), hov, false);
-            str(r, fit(redstoneMode(tile.redstoneMode.get()), w - 18), x + 5, y + 3, 0xFFFFFFFF);
-            str(r, "▼", x + w - 11, y + 3, 0xFFFFFFFF);
-        }, () -> {
-            int next = (tile.redstoneMode.get() + 1) % TileCoreMonitor.REDSTONE_MODES.length;
-            tile.sendPacketToServer(o -> { o.writeInt(tile.alerts.get()); o.writeByte(next); }, TileCoreMonitor.MSG_ALERTS);
-            good("msg.redstone", redstoneMode(next));
-        }).setTooltip(() -> {
-            List<Component> t = tipState(Component.literal("Redstone output"),
-                    Component.literal(redstoneMode(tile.redstoneMode.get())).withStyle(ChatFormatting.GOLD));
-            t.addAll(ScreenKit.hints(KeyHints.of().click(KeyHints.NEXT)));
-            return t;
+    // ### Alerts (#123: the shared alert model, a TEST per way)
+
+    private void buildAlerts() {
+        paint(8, 36, 146, 64, T_ALERTS, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("alerts.by").getString()));
+        Alerts.Channel[] ways = Alerts.Channel.values();
+        for (int i = 0; i < ways.length; i++) {
+            Alerts.Channel c = ways[i];
+            int y = 48 + i * 12;
+            String name = Component.translatable(c.key()).getString();
+            click(14, y, 98, 10, T_ALERTS, (r, x, yy, w, h, hov) -> check(r, x, yy, w, h, name, Alerts.on(tile.alerts.get(), c), hov, false), () -> {
+                boolean turningOn = !Alerts.on(tile.alerts.get(), c);
+                int bits = Alerts.toggle(tile.alerts.get(), c);
+                tile.sendPacketToServer(o -> { o.writeInt(bits); o.writeByte(tile.redstoneMode.get()); }, TileCoreMonitor.MSG_ALERTS);
+                say(GOOD, Component.translatable(turningOn ? Alerts.MSG_ON : Alerts.MSG_OFF, name));
+            }).setTooltip(() -> tipState(Component.literal(name), onOff(Alerts.on(tile.alerts.get(), c)), Component.translatable(c.info())));
+            click(114, y - 1, 34, 12, T_ALERTS, (r, x, yy, w, h, hov) -> button(r, x, yy, w, h, Component.translatable(Alerts.TEST).getString(), btn(), hov, !tile.isLinked()), () -> {
+                if (!tile.isLinked()) {
+                    bad("msg.no_link");
+                    return;
+                }
+                tile.sendPacketToServer(o -> o.writeByte(c.bit), TileCoreMonitor.MSG_ALERT_TEST);
+                say(GOOD, Component.translatable(Alerts.MSG_TESTED, name));
+            }).setTooltip(() -> tip(Component.translatable(Alerts.TEST).append(" · " + name), Component.translatable(c == Alerts.Channel.TEAM ? Alerts.TEST_TEAM_INFO : Alerts.TEST_INFO)));
+        }
+        paint(8, 104, 146, 98, T_ALERTS, (r, x, y, w, h, hov) -> {
+            fieldset(r, x, y, w, h, tr("alerts.when").getString());
+            int ly = (int) y + 12;
+            for (String k : new String[]{"alerts.when.low", "alerts.when.stabilizer", "alerts.when.off", "alerts.who"}) {
+                Component line = tr(k, alarm.value());
+                r.drawWordWrap(line, x + 6, ly, (int) w - 12, k.equals("alerts.who") ? muted() : text());
+                ly += font().wordWrapHeight(line, (int) w - 12) + 3;
+            }
         });
 
-        paint(160, 120, 148, 82, 3, (r, x, y, w, h, hov) -> {
-            fieldset(r, x, y, w, h, "Computer and locate");
-            r.drawWordWrap(Component.literal("CC: Tweaked peripheral \"draconic_monitor\": getStored, getNet, getEta, setActive and more."), x + 6, y + 12, (int) w - 12, text());
+        paint(160, 36, 148, 70, T_ALERTS, (r, x, y, w, h, hov) -> {
+            fieldset(r, x, y, w, h, tr("levels").getString());
+            str(r, fit(tr("warn.line").getString(), w - 12), x + 6, y + 12, text());
+            str(r, fit(tr("alarm.line").getString(), w - 12), x + 6, y + 40, text());
+            str(r, "%", x + 82, y + 25, muted());
+            str(r, "%", x + 82, y + 53, muted());
         });
-        click(166, 184, 136, 14, 3, (r, x, y, w, h, hov) -> button(r, x, y, w, h,
-                        coreLit() ? "Locate off" : "Locate core", coreLit() ? LocateButton.LIT_BG : btn(), hov, !tile.isLinked()),
-                () -> {
-                    if (!tile.isLinked()) {
-                        bad("msg.no_link");
-                        return;
-                    }
-                    // shared Locate (#91): 30 s, click again to stop, waypoint in chat
-                    Component core = tile.name.get().isEmpty() ? Component.translatable("block.draconicevolution.energy_core") : Component.literal(tile.name.get());
-                    say(GOOD, LocateButton.click(tile.linkDim.get(), tile.getBlockPos(), tile.linkPos.get(), core));
-                }).setTooltip(() -> LocateButton.tooltip(coreLit()));
+        warn = stepper(166, 59, 52, T_ALERTS, PERCENT, () -> tile.warnAt.get(), v -> Long.toString(v), v -> {
+            sendLook(null, -1, -1);
+            good("msg.warn", v);
+        }, tr("warn"), tr("warn.info"));
+        alarm = stepper(166, 87, 52, T_ALERTS, PERCENT, () -> tile.alarmAt.get(), v -> Long.toString(v), v -> {
+            sendLook(null, -1, -1);
+            good("msg.alarm", v);
+        }, tr("alarm"), tr("alarm.info"));
+        paint(160, 110, 148, 92, T_ALERTS, (r, x, y, w, h, hov) -> r.drawWordWrap(tr("levels.info"), x + 2, y + 2, (int) w - 4, muted()));
+    }
+
+    // ### Redstone (#123: the shared redstone output, RedstoneOutput.MONITOR)
+
+    private void buildRedstone() {
+        RedstoneOutput out = RedstoneOutput.MONITOR;
+        paint(8, 36, 146, 14 + out.size() * 14, T_REDSTONE, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, Component.translatable(RedstoneOutput.LABEL).getString()));
+        for (int i = 0; i < out.size(); i++) {
+            RedstoneOutput.Option o = out.option(i);
+            int code = i;
+            String word = RedstoneOutputPicker.word(o).getString();
+            click(14, 48 + i * 14, 134, 12, T_REDSTONE, (r, x, y, w, h, hov) -> check(r, x, y, w, h, word, out.load(tile.redstoneMode.get()) == code, hov, true), () -> {
+                tile.sendPacketToServer(p -> { p.writeInt(tile.alerts.get()); p.writeByte(code); }, TileCoreMonitor.MSG_ALERTS);
+                say(GOOD, RedstoneOutputPicker.said(o));
+            }).setTooltip(() -> RedstoneOutputPicker.rowTooltip(o, out.load(tile.redstoneMode.get()) == code, tr("redstone.panels")));
+        }
+        paint(160, 36, 148, 84, T_REDSTONE, (r, x, y, w, h, hov) -> {
+            RedstoneOutput.Option now = out.option(tile.redstoneMode.get());
+            fieldset(r, x, y, w, h, RedstoneOutputPicker.word(now).getString());
+            r.drawWordWrap(Component.translatable(now.info()), x + 6, y + 12, (int) w - 12, text());
+            str(r, RedstoneOutputPicker.now(tile.signalFrom(tile)).getString(), x + 6, y + h - 24, 0xFFFF5555);
+            str(r, fit(tr("redstone.panels").getString(), w - 12), x + 6, y + h - 13, muted());
+        });
+    }
+
+    // ### Info page (#123; the Info side button of #86 takes it over)
+
+    private void buildInfo() {
+        paint(8, 36, W - 16, 166, -1, (r, x, y, w, h, hov) -> {
+            if (!info) return;
+            fieldset(r, x, y, w, h, tr("info").getString());
+            int ly = (int) y + 12;
+            Component[] lines = {
+                    tr("info.what").withStyle(s -> s.withBold(true)),
+                    tr("info.more"),
+                    tr("info.start"),
+                    tile.owner.isNull() ? tr("info.no_owner") : tr("info.owner", tile.ownerName.get()),
+                    tr("info.cc")};
+            for (Component line : lines) {
+                r.drawWordWrap(line, x + 6, ly, (int) w - 12, text());
+                ly += font().wordWrapHeight(line, (int) w - 12) + 4;
+            }
+        });
     }
 
     private boolean coreLit() {
         return tile.isLinked() && LocateButton.isOn(tile.linkDim.get(), tile.linkPos.get());
-    }
-
-    private static String redstoneMode(int mode) {
-        return TileCoreMonitor.REDSTONE_MODES[clamp(mode, TileCoreMonitor.REDSTONE_MODES.length - 1)];
     }
 
     // ### Stats (styled after Logistic Networks' I/O Monitor)
@@ -657,10 +736,10 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     private void buildStats() {
-        paint(8, 36, W - 16, 166, 4, this::statsPanel);
+        paint(8, 36, W - 16, 166, T_STATS, this::statsPanel);
         for (int i = 0; i < 3; i++) {
             int rg = i;
-            click(W - 20 - (3 - i) * 26, 56, 24, 12, 4, (r, x, y, w, h, hov) -> {
+            click(W - 20 - (3 - i) * 26, 56, 24, 12, T_STATS, (r, x, y, w, h, hov) -> {
                 boolean on = statRange == rg;
                 r.fill(x, y, x + w, y + h, on ? 0xFF3A3A48 : hov ? 0xFF2A2A34 : 0xFF1C1C22);
                 if (on) r.fill(x, y + h - 1, x + w, y + h, 0xFF8800FF);
@@ -679,15 +758,16 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         boolean live = tile.loaded.get();
         long net = tile.input.get() - tile.output.get();
         String unit = tile.unitName();
-        str(r, "Net flow", x + 8, y + 7, 0xFFFFFFFF);
-        str(r, " · Tier " + tile.tier.get() + " core", x + 8 + font().width("Net flow"), y + 7, 0xFF9A9AA8);
-        String badge = live ? "● LIVE" : "● OFFLINE";
+        String flow = tr("stats.flow").getString();
+        str(r, flow, x + 8, y + 7, 0xFFFFFFFF);
+        str(r, tr("stats.tier", tile.tier.get()).getString(), x + 8 + font().width(flow), y + 7, 0xFF9A9AA8);
+        String badge = "● " + tr(live ? "stats.live" : "stats.offline").getString();
         int bw = font().width(badge) + 8;
         r.fill(x + w - 8 - bw, y + 5, x + w - 8, y + 17, live ? 0xFF16331F : 0xFF33161A);
         str(r, badge, x + w - 4 - bw, y + 7, live ? 0xFF55FF77 : 0xFFFF5555);
         String big = signed(net) + " " + unit + "/t";
         str(r, big, x + 8, y + 22, net > 0 ? 0xFF55FF55 : net < 0 ? 0xFFFF5555 : 0xFFAAAAAA);
-        str(r, "Throughput / tick", x + 8 + font().width(big) + 8, y + 22, 0xFF6A6A78);
+        str(r, tr("stats.per_tick").getString(), x + 8 + font().width(big) + 8, y + 22, 0xFF6A6A78);
 
         // chart
         double cx = x + 46, cy = y + 38, cw = w - 54, ch = 78;
@@ -708,7 +788,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         }
         r.fill(cx, zero, cx + cw, zero + 1, 0xFF4A4A58);
         if (d.length == 0) {
-            String msg = statRange == 0 ? "Needs the core's rate history switch" : "Collecting... (first point after a minute)";
+            String msg = tr(statRange == 0 ? "stats.no_history" : "stats.collecting").getString();
             str(r, msg, cx + (cw - font().width(msg)) / 2, cy + ch / 2 - 12, 0xFF9A9AA8);
         } else {
             int slots = 60, n = Math.min(slots, d.length);
@@ -722,11 +802,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             }
         }
         str(r, "-" + RANGE_SHORT[statRange], cx, cy + ch + 3, 0xFF6A6A78);
-        str(r, "now", cx + cw - font().width("now"), cy + ch + 3, 0xFF6A6A78);
+        String nowWord = tr("stats.now").getString();
+        str(r, nowWord, cx + cw - font().width(nowWord), cy + ch + 3, 0xFF6A6A78);
 
         // cards
         boolean none = tile.statMinutes == 0;
-        String[] labels = {"Average 1 h", "Peak in", "Peak out", "Low 24 h"};
+        String[] labels = {tr("stats.avg").getString(), tr("stats.peak_in").getString(), tr("stats.peak_out").getString(), tr("stats.low").getString()};
         String[] values = {none ? "-" : signed(tile.statAvg) + "/t", none ? "-" : "+" + NumberFormat.shortNum(tile.toUnit(tile.statPeakIn)) + "/t",
                 none ? "-" : "-" + NumberFormat.shortNum(tile.toUnit(tile.statPeakOut)) + "/t",
                 tile.statLow < 0 ? "-" : String.format(Locale.ROOT, "%.1f%%", tile.statLow)};
@@ -755,7 +836,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 p.paint(r, xMin(), yMin(), xSize(), ySize(), isMouseOver());
             }
         };
-        if (onTab >= 0) e.setEnabled(() -> tab == onTab);
+        if (onTab >= 0) e.setEnabled(() -> shown(onTab));
         Constraints.size(e, w, h);
         Constraints.placeInside(e, root, Constraints.LayoutPos.TOP_LEFT, x, y);
         return e;
@@ -764,7 +845,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     /** A clickable drawn element. */
     private GuiButton click(int x, int y, int w, int h, int onTab, Painter p, Runnable onPress) {
         GuiButton b = new GuiButton(root).onPress(onPress);
-        if (onTab >= 0) b.setEnabled(() -> tab == onTab);
+        if (onTab >= 0) b.setEnabled(() -> shown(onTab));
         Constraints.size(b, w, h);
         Constraints.placeInside(b, root, Constraints.LayoutPos.TOP_LEFT, x, y);
         GuiRectangle look = new GuiRectangle(b) {
@@ -794,7 +875,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     private GuiTextField input(int x, int y, int w, int onTab, int colour, String value, int maxLength, Supplier<List<Component>> tooltip) {
         var f = GuiTextField.create(root, 0xFF0B0710, 0xFF1E1E1E, colour | 0xFF000000); // alpha byte required, or the text is invisible
-        f.container().setEnabled(() -> tab == onTab);
+        f.container().setEnabled(() -> shown(onTab));
         f.container().setTooltip(tooltip);
         f.field().setMaxLength(maxLength).setTextState(TextState.simpleState(value));
         Constraints.size(f.container(), w, 12);
@@ -803,75 +884,95 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         return f.field();
     }
 
-    private Slider slider(int x, int y, int w, int onTab, int accent, IntSupplier saved, IntConsumer onSet) {
-        Slider s = new Slider(root, saved, accent, onSet);
-        s.setEnabled(() -> tab == onTab);
-        Constraints.size(s, w, 10);
-        Constraints.placeInside(s, root, Constraints.LayoutPos.TOP_LEFT, x, y);
-        return s;
-    }
+    /** A value the player just changed: shown at once, until the synced value catches up (or 3 s pass). */
+    private static final class Pending {
+        final LongSupplier saved;
+        long local;
+        boolean set;
+        long until;
 
-    /** 0-100 slider; sends once on release and shows the dragged value until the server confirms it. */
-    private static class Slider extends GuiRectangle {
-        final IntSupplier saved;
-        final IntConsumer onSet;
-        final int accent;
-        int local = -1;
-        boolean drag;
-
-        Slider(GuiElement<?> parent, IntSupplier saved, int accent, IntConsumer onSet) {
-            super(parent);
+        Pending(LongSupplier saved) {
             this.saved = saved;
-            this.accent = accent;
-            this.onSet = onSet;
         }
 
-        int value() {
-            return local >= 0 ? local : saved.getAsInt();
+        long value() {
+            return set ? local : saved.getAsLong();
+        }
+
+        void put(long v) {
+            local = v;
+            set = true;
+            until = System.currentTimeMillis() + 3000;
         }
 
         void settle() {
-            if (!drag && local >= 0 && saved.getAsInt() == local) local = -1;
+            if (set && (saved.getAsLong() == local || System.currentTimeMillis() > until)) set = false;
         }
+    }
 
-        void set(double mx) {
-            local = (int) Math.round(Math.max(0, Math.min(1, (mx - xMin()) / xSize())) * 100);
+    /**
+     * The shared number input (#88) on this painted screen: "-" [value] "+". Click / Shift / Ctrl / Ctrl+Shift step
+     * 1 / 10 / 100 / 1000 (times the setting's unit); click the value to type one ("2.5M", "max", "Unlimited").
+     * {@code w} is the whole row's width. {@code set} sends the new value (read back through the returned
+     * {@link Pending}).
+     */
+    private Pending stepper(int x, int y, int w, int onTab, NumberInput spec, LongSupplier saved, LongFunction<String> shownText, LongConsumer set,
+                            Component name, Component... info) {
+        Pending p = new Pending(saved);
+        pendings.add(p);
+        LongConsumer apply = v -> {
+            p.put(v); // first, so set (sendLook / sendLimits) reads the new value
+            set.accept(v);
+        };
+        for (int dir : new int[]{-1, 1}) {
+            int bx = dir < 0 ? x : x + w - 12;
+            click(bx, y, 12, 12, onTab, (r, xx, yy, ww, hh, hov) -> button(r, xx, yy, ww, hh, dir < 0 ? "-" : "+", btn(), hov, false), () -> {
+                long now = p.value(), next = spec.next(now, dir, NumberBox.shift(), NumberBox.ctrl());
+                if (next == now) {
+                    amber("msg.at_limit", shownText.apply(now));
+                    return;
+                }
+                apply.accept(next);
+                good("msg.set_to", name.getString(), shownText.apply(next));
+            }).setTooltip(() -> {
+                List<Component> t = tip(name, info);
+                t.addAll(ScreenKit.hints(spec.hints(dir)));
+                return t;
+            });
         }
-
-        @Override
-        public void renderBackground(GuiRender r, double mx, double my, float pt) {
-            double x = xMin(), y = yMin(), w = xSize(), h = ySize(), mid = y + h / 2;
-            r.fill(x, mid - 1, x + w, mid + 1, darkMode ? 0xFF55555F : 0xFF8B8B8B);
-            double fx = x + w * value() / 100D;
-            r.fill(x, mid - 1, fx, mid + 1, accent);
-            r.fill(fx - 3, y, fx + 3, y + h, 0xFF1E1E1E);
-            r.fill(fx - 2, y + 1, fx + 2, y + h - 1, isMouseOver() || drag ? 0xFFFFFFFF : accent);
-        }
-
-        @Override
-        public boolean mouseClicked(double mx, double my, int button) {
-            if (button == 0 && isMouseOver()) {
-                drag = true;
-                set(mx);
-                return true;
-            }
-            return super.mouseClicked(mx, my, button);
-        }
-
-        @Override
-        public void mouseMoved(double mx, double my) {
-            if (drag) set(mx);
-            super.mouseMoved(mx, my);
-        }
-
-        @Override
-        public boolean mouseReleased(double mx, double my, int button, boolean consumed) {
-            if (drag) {
-                drag = false;
-                onSet.accept(local);
-            }
-            return super.mouseReleased(mx, my, button, consumed);
-        }
+        var f = GuiTextField.create(root, 0xFF0B0710, 0xFF1E1E1E, 0xFFFFFF55);
+        f.container().setEnabled(() -> shown(onTab));
+        f.container().setTooltip(() -> {
+            List<Component> t = tip(name, info);
+            t.add(Component.literal(NumberFormat.full(p.value())).withStyle(ChatFormatting.GOLD));
+            t.addAll(ScreenKit.hints(NumberInput.typeHints()));
+            return t;
+        });
+        GuiTextField field = f.field();
+        String[] typing = {""};
+        boolean[] was = {false};
+        field.setMaxLength(16);
+        field.setTextState(TextState.create(() -> {
+            boolean focus = field.isFocused();
+            if (focus && !was[0]) typing[0] = shownText.apply(p.value()); // start from the value
+            was[0] = focus;
+            return focus ? typing[0] : shownText.apply(p.value());
+        }, v -> typing[0] = v));
+        field.setOnEditComplete(() -> {
+            String typed = typing[0];
+            was[0] = false;
+            if (typed.isBlank() || typed.equals(shownText.apply(p.value()))) return;
+            NumberInput.Typed t = spec.typed(typed);
+            Component msg = NumberBox.message(t, shownText);
+            if (t.ok()) apply.accept(t.value());
+            if (msg != null) say(t.ok() ? AMBER : BAD, msg);
+            else good("msg.set_to", name.getString(), shownText.apply(t.value()));
+        });
+        field.setEnterPressed(() -> field.setFocus(false));
+        Constraints.size(f.container(), w - 28, 12);
+        Constraints.placeInside(f.container(), root, Constraints.LayoutPos.TOP_LEFT, x + 14, y);
+        fields.add(field);
+        return p;
     }
 
     // ### Drawing helpers (mockup colours; dark variants follow BC's theme)
@@ -983,16 +1084,6 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private static void card(GuiRender r, double x, double y, double w, double h, int border) {
         r.fill(x, y, x + w, y + h, border);
         r.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF0B0710);
-    }
-
-    /** Red teardrop map pin with a white dot, drawn in a 14x14 button. */
-    private static long parse(String s) {
-        try {
-            String d = s.replace(",", "").trim();
-            return d.isEmpty() ? 0 : Math.max(0, Long.parseLong(d));
-        } catch (NumberFormatException e) {
-            return Long.MAX_VALUE;
-        }
     }
 
     /** Width x height of the screen this panel draws (same scan as the renderer). */

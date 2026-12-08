@@ -238,6 +238,31 @@ Sensor and Monitor output words follow this pattern when #98 / #107 / #118 build
 already uses it (#113): **Off / On below 20% charge / On while there are warnings**, saved ints 0 / 1 / 2 unchanged; its
 screen message is "Redstone output: <mode>" like the Core Monitor's. The shared picker (`ui.RedstoneOutput`) is #148.
 
+Built in #123: `ui.RedstoneOutput` (plain Java: options with Off first, saved ints per block, `load` for broken saves,
+`level` / `on` for the strength; `own` makes a block's own option such as "On while there are warnings") and
+`ui.RedstoneOutputPicker` (the words, the tooltip "Redstone output", the option in gold, its info line, then the key
+hint; the status line "Redstone output: Fill level"; "Signal now: 12"; a worded cycle button for screens with no
+room, click = next, right-click = back). First user: the Core Monitor's **Redstone** page, one pick-one row per
+option and the picked option's info with "Signal now". The other blocks move onto it in #148.
+
+### Alerts (#123)
+
+Every block that sends alerts (Core Monitor today; the Monitor merge #107, the Rift Meter's chat #96 and the Crystal
+Network Monitor #113 next) uses the same model, `ui.Alerts` (plain Java) and `ui.AlertSender` (server):
+
+- **Ways**: **Chat message**, **Toast**, **Sound**, and **Also to my team**. Each is a toggle with a **Test** button
+  beside it. Test sends a sample marked [TEST] to the clicking player only; Team's Test lists who of the team is
+  online to get them. Switching a way on no longer sends a test by itself.
+- **Who**: the owner when online; with Team on, every online player of the owner's team (the same team rule as
+  settings: FTB Teams, scoreboard team or `/rift party`).
+- **When**: each watched condition alerts once when it turns bad, not again until it was fine in between, and never on
+  the first check after a load (`Alerts.Edge`).
+- **Lines**: chat "[Core Monitor] Main core: Below 10% (now 8.5%)" (block name, what it watches, what happened);
+  toast title = what it watches. Words: `ui.draconicascension.alerts.*`; each block's "what happened" is its own key.
+- Saved as one int of bits (chat 1, toast 2, sound 4, team 8: the Core Monitor's own bits, so saves keep them); new
+  blocks start with chat + toast.
+- Owner rule 13 (notifications that reach other players are off by default): Team starts off.
+
 ### Sides (#87)
 
 One picker on every block with side settings: the Rift Vault's drawing. An isometric box seen from the front-right,
@@ -312,7 +337,9 @@ item's name, never the slot's label.
   `durationTicks`, `seconds`, `percent`).
   No per-block number helpers.
 - The full value, with thousands commas, in the tooltip: "4,100 OP".
-- Energy: **OP** for amounts, **OP/t** for rates, everywhere. Never OP/s, RF, FE (in DA's own text).
+- Energy: **OP** for amounts, **OP/t** for rates, everywhere. Never OP/s, RF, FE (in DA's own text). One exception,
+  a player choice (owner, #99 / #123): the Core Monitor's unit picker **Mine / OP / RF / FE / J** (Mine = the viewer's
+  own Draconic Evolution setting); new monitors start on **OP**, placed ones keep their saved choice.
 - Time (#146): `NumberFormat.duration`, up to two units with a space before each: "30 s", "1 min 30 s", "5 min",
   "3 h 5 min", "2 h", "2 d 4 h". `durationShort` gives one unit for tight spots (list columns, "~" guesses): "5 min",
   "3 h". `durationTicks` takes ticks and rounds up, so a countdown never shows "0 s" while it runs. `seconds` is for
