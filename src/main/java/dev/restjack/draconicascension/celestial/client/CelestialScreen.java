@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -337,9 +338,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         }
 
         static String fit(Font font, String s, int w) {
-            if (font.width(s) <= w) return s;
-            while (s.length() > 1 && font.width(s + "...") > w) s = s.substring(0, s.length() - 1);
-            return s + "...";
+            return Texts.trim(font, s, w);
         }
     }
 

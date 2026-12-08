@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst.client;
 
+import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.BCConfig;
@@ -546,8 +547,7 @@ final class CatalystScreen extends ModularGuiScreen {
         }
 
         private static String fit(Font font, String text, int width) {
-            if (font.width(text) <= width) return text;
-            return font.plainSubstrByWidth(text, Math.max(0, width - font.width("..."))) + "...";
+            return Texts.trim(font, text, width);
         }
 
         /**

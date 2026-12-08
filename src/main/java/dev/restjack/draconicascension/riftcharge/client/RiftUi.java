@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.Texts;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -89,8 +90,7 @@ final class RiftUi {
     }
 
     static String fit(Font font, String text, int width) {
-        if (font.width(text) <= width) return text;
-        return font.plainSubstrByWidth(text, Math.max(0, width - font.width("..."))) + "...";
+        return Texts.trim(font, text, width);
     }
 
     /** "Status box" message: shown 2 s after a click, then the screen's own summary comes back. */

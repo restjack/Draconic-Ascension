@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ui.Texts;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -101,9 +102,7 @@ abstract class VaultPanel extends GuiElement<VaultPanel> implements BackgroundRe
     // ------------------------------------------------------------------ text helpers
 
     static String fit(Font font, String s, int w) {
-        if (font.width(s) <= w) return s;
-        while (s.length() > 1 && font.width(s + "...") > w) s = s.substring(0, s.length() - 1);
-        return s + "...";
+        return Texts.trim(font, s, w);
     }
 
     /** Wrapped text; returns the height used. Lines past {@code maxLines} are left out (tooltips carry the whole text). */

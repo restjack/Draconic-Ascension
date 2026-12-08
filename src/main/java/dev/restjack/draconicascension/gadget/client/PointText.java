@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.Texts;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -19,7 +20,7 @@ import java.util.Map;
 
 /**
  * Point helpers shared by the pedestal's views and the tablet's (job 07, moved out of {@link PedestalBase}): reading
- * the JSON rows, item icons, "x y z in Overworld", trimming names with "…". Texts use the pedestal's lang keys, so
+ * the JSON rows, item icons, "x y z in Overworld", trimming names with "..." (`Texts`). Texts use the pedestal's lang keys, so
  * both screens say the same thing.
  */
 final class PointText {
@@ -83,8 +84,7 @@ final class PointText {
     }
 
     static String trim(Font font, String text, double w) {
-        if (font.width(text) <= w) return text;
-        return font.plainSubstrByWidth(text, Math.max(0, (int) w - font.width("…"))) + "…";
+        return Texts.trim(font, text, w);
     }
 
     static void drawTrim(GuiRender r, String text, double x, double y, double w, int colour) {

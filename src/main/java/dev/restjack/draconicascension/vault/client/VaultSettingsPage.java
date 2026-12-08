@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.vault.client;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.Texts;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiScrolling;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -402,7 +403,10 @@ final class VaultSettingsPage {
             } else {
                 String names = VaultNetwork.colourName(v.c1()).getString() + " / " + VaultNetwork.colourName(v.c2()).getString() + " / "
                         + VaultNetwork.colourName(v.c3()).getString();
-                r.drawString(fit(r.font(), names, (int) (x + w - 7 - ax)), ax, top + 36, VaultSkin.dim(), false);
+                int nw = (int) (x + w - 7 - ax);
+                r.drawString(fit(r.font(), names, nw), ax, top + 36, VaultSkin.dim(), false);
+                // #103: a trimmed line shows in full on hover
+                if (Texts.trimmed(r.font(), names, nw)) hit(ax, top + 34, nw, 12, () -> Texts.fullIfTrimmed(r.font(), names, nw), b -> s.show(Component.literal(names)));
             }
             // the palette: 16 colours in two rows; shift-click sets all three inlays
             if (palette >= 0) {
@@ -437,7 +441,10 @@ final class VaultSettingsPage {
                 case TEAM -> tr("owner.team", v.keyOwner());
                 case PERSONAL -> tr("owner.player", v.keyOwner());
             };
-            r.drawString(fit(r.font(), owner.getString(), (int) (x + w - 7 - vx)), vx, top + 66, VaultSkin.dim(), false);
+            int ow = (int) (x + w - 7 - vx);
+            r.drawString(fit(r.font(), owner.getString(), ow), vx, top + 66, VaultSkin.dim(), false);
+            // #103: a trimmed owner or team name shows in full on hover
+            if (Texts.trimmed(r.font(), owner.getString(), ow)) hit(vx, top + 64, ow, 12, () -> List.of(owner), b -> s.show(owner));
             if (v.mayTakeOver()) {
                 double tw = r.font().width(tr("take_over")) + 10;
                 pill(x + w - 7 - tw, top + 64, tr("take_over"), true, false, () -> List.of(tr("take_over"), tr("take_over.info").withStyle(ChatFormatting.GRAY)), b -> {
@@ -652,6 +659,9 @@ final class VaultSettingsPage {
             r.borderRect(px, py, pw, ph, 1, VaultSkin.ROW, VaultSkin.CARD_EDGE);
             r.rect(px + 1, py + 1, 2, ph - 2, VaultSkin.accent(s.tier()));
             r.drawString(fit(r.font(), card.getHoverName().getString(), (int) pw - 120), px + 6, py + 4, VaultSkin.darker(VaultSkin.accent(s.tier()), 0.8F), false);
+            // #103: a trimmed card name shows in full on hover
+            if (Texts.trimmed(r.font(), card.getHoverName().getString(), (int) pw - 120))
+                hit(px + 6, py + 2, pw - 120, 12, () -> List.of(card.getHoverName()), b -> s.show(card.getHoverName()));
             double cw = r.font().width(tr("cards.close")) + 10;
             pill(px + pw - 4 - cw, py + 3, tr("cards.close"), true, false, () -> List.of(tr("cards.close")), b -> {
                 cardOpen = -1;
@@ -718,8 +728,15 @@ final class VaultSettingsPage {
                 else if (set.channel() != null) name = tr("push.channel.other").getString();
                 int cur = at;
                 r.texRect(VaultSkin.tex("icon_power_rift"), sx, y, 12, 12);
+                String shown = name;
                 pill(sx + 14, y, Component.literal(fit(r.font(), name, (int) (iw - 80))), true, false,
-                        () -> withHints(List.of(tr("push.channel"), tr("push.channel.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle()),
+                        () -> {
+                            // #103: the full channel name when the pill trims it
+                            List<Component> tip = new ArrayList<>(List.of(tr("push.channel")));
+                            tip.addAll(Texts.fullIfTrimmed(r.font(), shown, (int) (iw - 80)));
+                            tip.add(tr("push.channel.info").withStyle(ChatFormatting.GRAY));
+                            return withHints(tip, KeyHints.cycle());
+                        },
                         b -> {
                             List<VaultMenu.PowerChannel> l = c.power();
                             boolean back = b == 1 || Minecraft.getInstance().hasShiftDown();

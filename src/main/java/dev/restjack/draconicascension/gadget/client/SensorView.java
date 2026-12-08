@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.Texts;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -679,8 +680,7 @@ final class SensorView extends GadgetView {
     }
 
     private static String fit(Font font, String t, int width) {
-        if (font.width(t) <= width) return t;
-        return font.plainSubstrByWidth(t, Math.max(0, width - font.width("..."))) + "...";
+        return Texts.trim(font, t, width);
     }
 
     /** One filter row: what it is, and an "x" on the right that removes it. */

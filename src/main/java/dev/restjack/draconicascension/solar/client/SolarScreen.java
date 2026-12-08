@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.solar.client;
 
+import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -240,8 +241,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
     }
 
     private static String fit(Font font, String text, int width) {
-        if (font.width(text) <= width) return text;
-        return font.plainSubstrByWidth(text, Math.max(0, width - font.width("..."))) + "...";
+        return Texts.trim(font, text, width);
     }
 
     private static String weatherWord(int w) {

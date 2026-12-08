@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.monitor;
 
+import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
@@ -892,8 +893,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     /** Last-resort trim; the layout is sized so normal values never need it. */
     private static String fit(String s, double w) {
-        if (font().width(s) <= w) return s;
-        return font().plainSubstrByWidth(s, (int) Math.max(0, w - font().width("..."))) + "...";
+        return Texts.trim(font(), s, w);
     }
 
     private static int clamp(int v, int max) {

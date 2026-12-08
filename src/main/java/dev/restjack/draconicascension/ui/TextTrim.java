@@ -1,0 +1,58 @@
+package dev.restjack.draconicascension.ui;
+
+import java.util.function.ToIntFunction;
+
+/**
+ * Cut-off names (#103), the plain-Java core of {@link Texts}: trims a text to a pixel width with "..." and shares a
+ * list row between two name columns. The width function is the font's ({@code font::width} in game, a glyph table in
+ * tests). Text is never scaled down; the caller shows the full text in a tooltip when {@link #trimmed} is true.
+ * Plain Java (no client classes).
+ */
+public final class TextTrim {
+    private TextTrim() {}
+
+    /** The mark at the end of a trimmed text (STYLE-GUIDE section 1, "Text"). */
+    public static final String ELLIPSIS = "...";
+
+    /** True when the text is wider than {@code width} pixels, so {@link #trim} cuts it. */
+    public static boolean trimmed(ToIntFunction<String> widthOf, String text, int width) {
+        return text != null && widthOf.applyAsInt(text) > width;
+    }
+
+    /**
+     * The text if it fits in {@code width} pixels, else the longest start of it (whole characters, trailing spaces
+     * dropped) that fits with "..." after it. Never wider than {@code width}, except when even "..." alone does not
+     * fit: then "..." is returned, so the cut still shows.
+     */
+    public static String trim(ToIntFunction<String> widthOf, String text, int width) {
+        if (text == null || text.isEmpty()) return text == null ? "" : text;
+        if (widthOf.applyAsInt(text) <= width) return text;
+        int room = width - widthOf.applyAsInt(ELLIPSIS);
+        // binary search on whole code points: the longest start that fits in room
+        int lo = 0, hi = text.codePointCount(0, text.length());
+        while (lo < hi) {
+            int mid = (lo + hi + 1) >>> 1;
+            if (widthOf.applyAsInt(text.substring(0, text.offsetByCodePoints(0, mid))) <= room) lo = mid;
+            else hi = mid - 1;
+        }
+        return text.substring(0, text.offsetByCodePoints(0, lo)).stripTrailing() + ELLIPSIS;
+    }
+
+    /**
+     * Two name columns side by side in {@code total} pixels (a gap already taken off): how wide the right one is. Each
+     * column asks for the width of its longest text ({@code needLeft}, {@code needRight}, measured over the whole
+     * list so the column lines up on every row). If both fit, the right column gets what it needs and the left the
+     * rest; if not, the room is shared in proportion to the needs, but neither drops below its minimum.
+     */
+    public static int splitRight(int total, int needLeft, int needRight, int minLeft, int minRight) {
+        needLeft = Math.max(0, needLeft);
+        needRight = Math.max(0, needRight);
+        int right;
+        if (needLeft + needRight <= total) right = needRight;
+        else if (needLeft + needRight == 0) right = 0;
+        else right = (int) ((long) total * needRight / (needLeft + needRight));
+        right = Math.max(right, Math.min(minRight, needRight));
+        right = Math.min(right, total - Math.min(minLeft, needLeft));
+        return Math.max(0, right);
+    }
+}

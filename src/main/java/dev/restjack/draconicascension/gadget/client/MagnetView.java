@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -652,8 +653,7 @@ final class MagnetView extends GadgetView {
     }
 
     private static String fit(Font font, String t, int width) {
-        if (font.width(t) <= width) return t;
-        return font.plainSubstrByWidth(t, Math.max(0, width - font.width("..."))) + "...";
+        return Texts.trim(font, t, width);
     }
 
     /** "Cobblestone", "Mod: create", "Tag: c:ores". */

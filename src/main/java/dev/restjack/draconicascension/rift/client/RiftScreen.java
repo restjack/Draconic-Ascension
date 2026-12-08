@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift.client;
 
+import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -563,6 +564,26 @@ final class RiftScreen extends ModularGuiScreen {
             return k < l.size() ? l.get(k).getAsJsonObject() : null;
         }
 
+        /** Channel rows: room for the name and owner columns together (a 6 px gap taken off), and the owner column. */
+        private static final int CHAN_NAMES = 124;
+        private JsonArray ownerFor;
+        private int ownerW;
+
+        /** The owner column's width for the current list (#103): the longest owner, but the name keeps at least 60 px. */
+        private int ownerColumn(Font font) {
+            JsonArray l = a("list");
+            if (l != ownerFor) {
+                List<String> names = new ArrayList<>(), owners = new ArrayList<>();
+                for (var e : l) {
+                    names.add(e.getAsJsonObject().get("n").getAsString());
+                    owners.add(e.getAsJsonObject().get("o").getAsString());
+                }
+                ownerW = Texts.splitRight(font, CHAN_NAMES, names, owners, 60, 30);
+                ownerFor = l;
+            }
+            return ownerW;
+        }
+
         /** A channel: sigil in its colour, name, owner, visibility, members. Click = join. */
         private final class ChanRow extends GuiElement<ChanRow> implements BackgroundRender {
             private final int k;
@@ -617,9 +638,11 @@ final class RiftScreen extends ModularGuiScreen {
                 if (isMouseOver()) r.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
                 r.texRect(FieldCrystalClient.TEX.get("rift/sigil_" + c.get("i").getAsInt()), x + 1, y, 12, 12, 0xFF000000 | c.get("c").getAsInt());
                 Font font = r.font();
-                // names trimmed with "…"; the row's tooltip has both in full
-                drawTrim(r, font, c.get("n").getAsString(), x + 15, y + 2, 80, cur ? VALUE : LIST_TEXT, 0);
-                drawTrim(r, font, c.get("o").getAsString(), x + 101, y + 2, 44, DIM, 0);
+                // #103: name and owner share 124 px, sized to the longest of each in the list; a name still too long is
+                // trimmed with "...", and the row's tooltip has both in full
+                int ow = ownerColumn(font);
+                drawTrim(r, font, c.get("n").getAsString(), x + 15, y + 2, CHAN_NAMES - ow, cur ? VALUE : LIST_TEXT, 0);
+                drawTrim(r, font, c.get("o").getAsString(), x + 15 + CHAN_NAMES - ow + 6, y + 2, ow, DIM, 0);
                 r.texRect(FieldCrystalClient.TEX.get("rift/" + VIS_ICON[c.get("v").getAsInt()]), x + 147, y + 1, 10, 10, 0xFFFFFFFF);
                 drawFit(r, font, String.valueOf(c.get("m").getAsInt()), x + 158, y + 2, 14, DIM, 2);
             }
@@ -1837,9 +1860,9 @@ final class RiftScreen extends ModularGuiScreen {
             drawFit(r, font, Component.literal(text), x, y, w, colour, align, base);
         }
 
-        /** Names only (channel, player): full size, cut with "…" when too long; every caller has the full name in a tooltip. */
+        /** Names only (channel, player): full size, cut with "..." when too long; every caller has the full name in a tooltip. */
         static void drawTrim(GuiRender r, Font font, String text, double x, double y, double w, int colour, int align) {
-            if (font.width(text) > w) text = font.plainSubstrByWidth(text, Math.max(0, (int) w - font.width("…"))) + "…";
+            text = Texts.trim(font, text, w);
             drawFit(r, font, text, x, y, w, colour, align);
         }
 
@@ -1892,7 +1915,7 @@ final class RiftScreen extends ModularGuiScreen {
                 this.base = base;
             }
 
-            /** For a line holding a name: cut with "…" instead of shrunk (the element's tooltip must have the full text). */
+            /** For a line holding a name: cut with "..." instead of shrunk (the element's tooltip must have the full text). */
             Label trim() {
                 trim = true;
                 return this;
@@ -1902,8 +1925,7 @@ final class RiftScreen extends ModularGuiScreen {
             public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
                 Component c = text.get();
                 Font font = r.font();
-                if (trim && font.width(c) > xSize())
-                    c = Component.literal(font.plainSubstrByWidth(c.getString(), Math.max(0, (int) xSize() - font.width("…"))) + "…").withStyle(c.getStyle());
+                if (trim) c = Texts.trim(font, c, (int) xSize());
                 drawFit(r, font, c, xMin(), yMin(), xSize(), colour.getAsInt(), align, base);
             }
         }
