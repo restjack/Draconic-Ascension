@@ -140,7 +140,7 @@ All numbers (rates, ranges, fees, costs) are **starting values** and live in the
 57. **Public API and KubeJS events**, so other mods and pack makers can read channels and react to them.
 58. **Comparator output** for buffer and flow on every Rift block.
 59. **ComputerCraft support** (optional dependency).
-60. **Wireless redstone channel.** Sends a redstone signal over a channel — a signal, not a resource, so it doesn't break rule 2.
+60. **Wireless redstone channel.** Sends a redstone signal over a channel — a signal, not a resource, so it doesn't break rule 2. *(Removed in #90 and #118, 2026-12: redstone over distance comes back with the Crystal Weave redstone card.)*
 61. **Beams.** Rift link beam in the channel colour; sky beam above an active crystal; brightness follows flow; off when idle. Tested under rule 6.
 62. **Flow graph.** Last 60 seconds of flow on the network page.
 63. **Jade tooltips** for every Rift block (also required by rule 5 from stage 1 onward; this item is the full detail view).
@@ -149,7 +149,7 @@ All numbers (rates, ranges, fees, costs) are **starting values** and live in the
 
 ## Outside Rift — other DA ideas
 
-64. **Field Crystal toggles: Oxygen and Food spreader** (Evo Tweaks Field Crystal, inspired by Draconic Machinery).
+64. **Field Crystal toggles: Oxygen and Food spreader** (Evo Tweaks Field Crystal, inspired by Draconic Machinery). *(Moved to the Ward Crystal's Players page in #110, 2026-12.)*
 65. **Compact Energy Core.** Smaller, cheaper Draconic Energy Core for the mid game.
 
 ---
