@@ -1,4 +1,4 @@
-package dev.restjack.draconicascension.fieldcrystal.client;
+package dev.restjack.draconicascension.ui;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -22,69 +22,62 @@ import java.util.Optional;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * "Where is that machine?": a pulsing teal box around a block, drawn through walls, plus a line from the Field Crystal
- * to it, for 30 s (the Locate time everywhere, #110) or until toggled off. Same approach as Draconic's Core Monitor
- * highlight (MonitorHighlight, eli.8),
- * copied rather than called so we do not depend on a class only our DE fork has. Client only.
+ * The in-world side of Locate (#91): a pulsing box around a block, drawn through walls, plus a line from the block
+ * whose screen asked (the "from" block) to it, for {@link LocateWaypoint#TICKS} or until stopped. Was the Field
+ * Crystal's FieldHighlight; every screen now goes through {@link LocateButton}, which calls this. Same approach as
+ * Draconic's Core Monitor highlight, copied rather than called so we do not depend on a class only our DE fork has.
+ * Client only; forgotten on logout (audit L29).
  */
-public final class FieldHighlight {
-    private static final int DURATION = 20 * 30;
-    private static final int RGB = 0x40F0E0;
-
+public final class LocateMarks {
     private static final RenderPipeline FILL_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/field_highlight_fill"))
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/locate_fill"))
             .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
             .withCull(false).withDepthStencilState(Optional.empty()).build();
     private static final RenderPipeline LINE_PIPELINE = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
-            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/field_highlight_lines"))
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/locate_lines"))
             .withDepthStencilState(Optional.empty()).build();
-    private static final RenderType FILL = RenderType.create("draconicascension_field_highlight_fill", RenderSetup.builder(FILL_PIPELINE).createRenderSetup());
-    private static final RenderType LINES = RenderType.create("draconicascension_field_highlight_lines", RenderSetup.builder(LINE_PIPELINE).createRenderSetup());
+    private static final RenderType FILL = RenderType.create("draconicascension_locate_fill", RenderSetup.builder(FILL_PIPELINE).createRenderSetup());
+    private static final RenderType LINES = RenderType.create("draconicascension_locate_lines", RenderSetup.builder(LINE_PIPELINE).createRenderSetup());
 
     private record Mark(String dim, BlockPos from, BlockPos pos, long until, int rgb) {}
 
     private static final List<Mark> MARKS = new ArrayList<>();
+
+    private LocateMarks() {}
 
     /** Audit L29: forgotten on logout. */
     public static void clear() {
         MARKS.clear();
     }
 
-    private FieldHighlight() {}
-
     private static long now() {
         var level = Minecraft.getInstance().level;
         return level == null ? 0 : level.getGameTime();
     }
 
-    private static String dim() {
+    /** The dimension the player is in now ("minecraft:overworld"), or "" with no world. */
+    public static String dim() {
         var level = Minecraft.getInstance().level;
         return level == null ? "" : level.dimension().identifier().toString();
     }
 
+    /** Is {@code pos} (in the player's dimension) shown now? */
     public static boolean isOn(BlockPos pos) {
+        return isOn(dim(), pos);
+    }
+
+    public static boolean isOn(String dim, BlockPos pos) {
         long t = now();
-        String d = dim();
-        return MARKS.stream().anyMatch(m -> m.pos.equals(pos) && m.dim.equals(d) && m.until > t);
+        return MARKS.stream().anyMatch(m -> m.pos.equals(pos) && m.dim.equals(dim) && m.until > t);
     }
 
-    /** Turns the highlight on (30 s) or off. Returns true if it is now on. */
-    static boolean toggle(BlockPos crystal, BlockPos pos) {
-        return toggle(crystal, pos, DURATION, RGB);
+    /** Shows {@code pos} for {@code ticks} with a line from {@code from}, or hides it. Showing twice restarts the time. */
+    public static void set(String dim, BlockPos from, BlockPos pos, boolean on, int ticks, int rgb) {
+        MARKS.removeIf(m -> m.pos.equals(pos) && m.dim.equals(dim));
+        if (on) MARKS.add(new Mark(dim, from.immutable(), pos.immutable(), now() + ticks, rgb & 0xFFFFFF));
     }
 
-    /** Same, with its own length (ticks) and colour; the Ward Crystal's Locate uses 30 s in rose. */
-    public static boolean toggle(BlockPos crystal, BlockPos pos, int ticks, int rgb) {
-        String d = dim();
-        if (isOn(pos)) {
-            MARKS.removeIf(m -> m.pos.equals(pos) && m.dim.equals(d));
-            return false;
-        }
-        MARKS.add(new Mark(d, crystal.immutable(), pos.immutable(), now() + ticks, rgb & 0xFFFFFF));
-        return true;
-    }
-
-    static void render(RenderLevelStageEvent.AfterTranslucentParticles event) {
+    public static void render(RenderLevelStageEvent.AfterTranslucentParticles event) {
         var mc = Minecraft.getInstance();
         if (mc.level == null || MARKS.isEmpty()) return;
         long t = now();
@@ -105,8 +98,8 @@ public final class FieldHighlight {
             source.endBatch(FILL);
             VertexConsumer vc = source.getBuffer(LINES);
             edges(vc, pose.last(), a, b, line);
-            // crystal (its gem sits at y + 0.62) to the machine's centre
-            line(vc, pose.last(), m.from.getX() - m.pos.getX() + 0.5F, m.from.getY() - m.pos.getY() + 0.62F,
+            // the asking block (a crystal's gem sits at y + 0.62) to the target's centre; none when it shows itself
+            if (!m.from.equals(m.pos)) line(vc, pose.last(), m.from.getX() - m.pos.getX() + 0.5F, m.from.getY() - m.pos.getY() + 0.62F,
                     m.from.getZ() - m.pos.getZ() + 0.5F, 0.5F, 0.5F, 0.5F, (0x90 << 24) | m.rgb);
             source.endBatch(LINES);
             pose.popPose();

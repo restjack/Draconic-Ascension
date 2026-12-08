@@ -67,7 +67,7 @@ The buttons are in a column on a tab at the window's right edge, top down:
 - **Screen:** your own switches, the same for every vault: crafting grid, slot memory, channel name in title, status line and pop-up hints.
 - **Automation:** a drawing of the vault with an arrow per side. Click a side to go Off, In, Out, Both. Sides are named as seen standing at the latch (Front, Back, Left, Right, Top, Bottom), so a vault keeps its sides when you move it.
 - **Filter:** an Allow list or a Deny list of up to 18 items, plus tags (`#c:ores`) and mods (`@mekanism`). Drag items from JEI or click with one held; nothing is used up. It matches the item only, so damage, enchantments and names don't matter. Only pipes are filtered, never your own clicks.
-- **Vaults on this channel:** every vault on it, with **Ping** to make one shimmer for 10 seconds. On a Public channel, other players' vaults show only their dimension.
+- **Vaults on this channel:** every vault on it, with **Locate** to make one shimmer for 30 s (click again to stop; with its position shown, also an outline and a chat waypoint). On a Public channel, other players' vaults show only their dimension.
 - **Upgrade cards:** the channel's card slots (see below).
 - **Copy / Paste settings** copies the sides and the filter to another vault. **Reset to defaults** asks first and keeps colours, scope, name and items.
 

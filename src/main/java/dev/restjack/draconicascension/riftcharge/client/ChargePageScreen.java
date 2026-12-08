@@ -29,7 +29,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
-import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
+import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic.Group;
 import net.minecraft.ChatFormatting;
@@ -115,7 +115,7 @@ final class ChargePageScreen extends ModularGuiScreen {
             return out;
         }
         private static final String K = "screen.draconicascension.rift_page.";
-        private static final int W = 316, H = 236, ROW = 11, HL_TICKS = 20 * 30, HL_RGB = 0xC890FF;
+        private static final int W = 316, H = 236, ROW = 11;
         private static final String[] GROUP_ICONS = {"g_armor", "g_curios", "g_offhand", "g_hotbar", "g_main"};
 
         private JsonObject s = new JsonObject();
@@ -396,7 +396,7 @@ final class ChargePageScreen extends ModularGuiScreen {
                 say("other_dim", dimName(r.get("dim").getAsString()), at(r));
                 return;
             }
-            say(FieldHighlight.toggle(p, p, HL_TICKS, HL_RGB) ? "locate_on" : "locate_off", name(r), at(r));
+            flash.show(LocateButton.click(p, p, Component.literal(name(r)))); // shared Locate (#91)
         }
 
         // ------------------------------------------------------------------ text
@@ -655,7 +655,7 @@ final class ChargePageScreen extends ModularGuiScreen {
             }
 
             private boolean lit(JsonObject r) {
-                return r.has("x") && FieldHighlight.isOn(new BlockPos(r.get("x").getAsInt(), r.get("y").getAsInt(), r.get("z").getAsInt()));
+                return r.has("x") && LocateButton.isOn(new BlockPos(r.get("x").getAsInt(), r.get("y").getAsInt(), r.get("z").getAsInt()));
             }
 
             private int statusColour(String st) {
@@ -669,7 +669,7 @@ final class ChargePageScreen extends ModularGuiScreen {
             }
 
             private KeyHints locateHint(JsonObject r) {
-                return KeyHints.of().click(P + (lit(r) ? "tip.locate.off" : "tip.locate"));
+                return LocateButton.hint(lit(r));
             }
 
             private List<Component> tip() {
@@ -708,9 +708,7 @@ final class ChargePageScreen extends ModularGuiScreen {
                 if (hover) render.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
                 if (st.equals("ACTIVE")) render.rect(x, y, 2, ySize(), GOOD);
                 // eye
-                if (lit) render.rect(x + 2, y + 1, 10, 9, LOCATE_ON);
-                else if (hover && zone == 0) render.rect(x + 2, y + 1, 10, 9, 0x40FFFFFF);
-                render.texRect(icon("locate"), x + 3, y + 1, 8, 8, r.has("x") ? (lit || (hover && zone == 0) ? 0xFFFFFFFF : 0xFFAAAAAA) : 0xFF555555);
+                LocateButton.drawEye(render, x + 2, y + 1, lit, hover && zone == 0, r.has("x"));
                 // status word
                 String word = TOOLKIT.translate("status." + st.toLowerCase(Locale.ROOT) + ".short").getString();
                 render.drawString(word, x + 14, y + 2, statusColour(st), false);

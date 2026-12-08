@@ -50,8 +50,8 @@ public final class FieldShots {
                     page(s, FieldLogic.MODE_ALL, 0, null);
                     M m = MACHINES.get(2);
                     BlockPos at = new BlockPos(m.x, m.y, m.z);
-                    if (!FieldHighlight.isOn(at)) FieldHighlight.toggle(POS, at); // no world: game time 0, so it stays lit
-                    flash(s, Component.translatable(K + "msg.highlight_on", Component.translatable(m.k), m.x + "," + m.y + "," + m.z));
+                    dev.restjack.draconicascension.ui.LocateButton.also(POS, at, true); // no world: game time 0, so it stays lit
+                    flash(s, dev.restjack.draconicascension.ui.LocateButton.said(true, Component.translatable(m.k)));
                 }));
     }
 

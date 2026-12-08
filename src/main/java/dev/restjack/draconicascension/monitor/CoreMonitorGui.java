@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.monitor;
 
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
 
@@ -25,7 +26,6 @@ import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.DraconicEvolution;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
 import com.brandon3055.draconicevolution.init.DEContent;
-import com.brandon3055.draconicevolution.client.render.MonitorHighlight;
 import dev.restjack.draconicascension.ScreenKit;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -510,21 +510,22 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             GuiButton pinBtn = click(14 + rowW - 62, ry + 1, 14, 14, 2, (r, x, y, w, h, hov) -> {
                 var p = pylon(row);
                 if (p == null) return;
-                button(r, x, y, w, h, "", MonitorHighlight.isOn(tile.linkDim.get(), p.pos()) ? 0xFF6A2FA8 : btn(), hov, false);
-                pin(r, x, y);
+                button(r, x, y, w, h, "", LocateButton.isOn(tile.linkDim.get(), p.pos()) ? LocateButton.LIT_BG : btn(), hov, false);
+                r.texRect(dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.TEX.get(LocateButton.ICON_SMALL), x + 3, y + 3, 8, 8);
             }, () -> {
                 var p = pylon(row);
                 if (p == null) {
                     say(AMBER, ScreenKit.loading());
                     return;
                 }
-                // Through-walls box (30 s, click again to stop) plus the server's chat waypoint and particle column.
-                if (MonitorHighlight.toggle(tile.linkDim.get(), p.pos(), p.input() ? 0x55FF55 : 0xFF5555)) {
-                    good("msg.pin_on", coords(p.pos()));
-                    tile.sendPacketToServer(o -> o.writePos(p.pos()), TileCoreMonitor.MSG_PYLON_LOCATE);
-                } else good("msg.pin_off", coords(p.pos()));
+                // Shared Locate (#91): through-walls box (30 s, click again to stop) and a chat waypoint; the server adds a particle column.
+                say(GOOD, LocateButton.click(tile.linkDim.get(), tile.getBlockPos(), p.pos(), Component.translatable("block.draconicevolution.energy_pylon")));
+                if (LocateButton.isOn(tile.linkDim.get(), p.pos())) tile.sendPacketToServer(o -> o.writePos(p.pos()), TileCoreMonitor.MSG_PYLON_LOCATE);
             });
-            pinBtn.setTooltip(() -> tip(tr("pin"), tr("pin.info1"), tr("pin.info2")));
+            pinBtn.setTooltip(() -> {
+                var p = pylon(row);
+                return LocateButton.tooltip(p != null && LocateButton.isOn(tile.linkDim.get(), p.pos()));
+            });
             pinBtn.setEnabled(() -> tab == 2 && pylon(row) != null);
             GuiButton flipBtn = click(14 + rowW - 46, ry + 1, 44, 14, 2, (r, x, y, w, h, hov) -> {
                 var p = pylon(row);
@@ -627,21 +628,20 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             r.drawWordWrap(Component.literal("CC: Tweaked peripheral \"draconic_monitor\": getStored, getNet, getEta, setActive and more."), x + 6, y + 12, (int) w - 12, text());
         });
         click(166, 184, 136, 14, 3, (r, x, y, w, h, hov) -> button(r, x, y, w, h,
-                        coreLit() ? "Stop highlighting" : "Locate core", coreLit() ? 0xFF6A2FA8 : btn(), hov, !tile.isLinked()),
+                        coreLit() ? "Locate off" : "Locate core", coreLit() ? LocateButton.LIT_BG : btn(), hov, !tile.isLinked()),
                 () -> {
                     if (!tile.isLinked()) {
                         bad("msg.no_link");
                         return;
                     }
-                    if (MonitorHighlight.toggle(tile.linkDim.get(), tile.linkPos.get(), 0xFFAA00)) {
-                        tile.sendPacketToServer(o -> {}, TileCoreMonitor.MSG_LOCATE);
-                        good("msg.locate_on");
-                    } else good("msg.locate_off");
-                }).setTooltip(() -> tip(Component.literal(coreLit() ? "Stop highlighting" : "Locate core"), tr("locate.info1"), tr("locate.info2")));
+                    // shared Locate (#91): 30 s, click again to stop, waypoint in chat
+                    Component core = tile.name.get().isEmpty() ? Component.translatable("block.draconicevolution.energy_core") : Component.literal(tile.name.get());
+                    say(GOOD, LocateButton.click(tile.linkDim.get(), tile.getBlockPos(), tile.linkPos.get(), core));
+                }).setTooltip(() -> LocateButton.tooltip(coreLit()));
     }
 
     private boolean coreLit() {
-        return tile.isLinked() && MonitorHighlight.isOn(tile.linkDim.get(), tile.linkPos.get());
+        return tile.isLinked() && LocateButton.isOn(tile.linkDim.get(), tile.linkPos.get());
     }
 
     private static String redstoneMode(int mode) {
@@ -984,17 +984,6 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     /** Red teardrop map pin with a white dot, drawn in a 14x14 button. */
-    private static void pin(GuiRender r, double x, double y) {
-        int c = 0xFFFF5555, d = 0xFF9A2A2A;
-        r.fill(x + 5, y + 2, x + 9, y + 3, c);
-        r.fill(x + 4, y + 3, x + 10, y + 8, c);
-        r.fill(x + 5, y + 8, x + 9, y + 9, c);
-        r.fill(x + 6, y + 9, x + 8, y + 11, c);
-        r.fill(x + 6.5, y + 11, x + 7.5, y + 12, c);
-        r.fill(x + 9, y + 4, x + 10, y + 8, d); // shade on the right
-        r.fill(x + 6, y + 4, x + 8, y + 6, 0xFFFFFFFF);
-    }
-
     private static long parse(String s) {
         try {
             String d = s.replace(",", "").trim();

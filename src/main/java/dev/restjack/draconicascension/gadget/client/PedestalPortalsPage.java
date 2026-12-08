@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.LocateButton;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
@@ -63,7 +64,8 @@ final class PedestalPortalsPage {
 
         GadgetView.place(v.textButton(page, () -> v.tr("open"), () -> withSel(v::openSlot), null, v.tip("open")), page, LIST_X, 152, 70, 14);
         GadgetView.place(v.textButton(page, () -> v.tr("close"), () -> withSel(v::closeSlot), null, v.tip("close")), page, 163, 152, 70, 14);
-        GadgetView.place(v.textButton(page, () -> v.tr("locate"), () -> withSel(i -> v.locate(v.slotPoint(i))), null, v.tip("locate")), page, 237, 152, 69, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("locate"), () -> withSel(i -> v.locate(v.slotPoint(i))), null,
+                () -> v.locateTip(sel >= 0 && sel < v.slotCount() ? v.slotPoint(sel) : null)), page, 237, 152, 69, 14);
     }
 
     private void withSel(java.util.function.IntConsumer action) {
@@ -277,10 +279,9 @@ final class PedestalPortalsPage {
                 PedestalBase.drawTrim(r, name, x + 25, ry + 3, 73, text);
                 PedestalBase.drawTrim(r, js(p, "far"), x + 99, ry + 3, 31, text);
                 PedestalBase.drawTrim(r, PedestalList.ago(jl(p, "u")), x + 132, ry + 3, 29, text); // "59 min" fits (#146)
-                boolean located = js(p, "d").equals(v.str("dim"))
-                        && dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight.isOn(new net.minecraft.core.BlockPos(PedestalBase.ji(p, "px"), PedestalBase.ji(p, "py"), PedestalBase.ji(p, "pz")));
+                boolean located = v.located(p);
                 PedestalBase.drawTrim(r, v.slotStateText(slot), x + 162, ry + 3, 53, text);
-                if (located) r.texRect(GadgetView.icon(() -> "locate").get(), x + 17, ry + 5, 8, 8); // outlined in the world now
+                if (located) r.texRect(GadgetView.icon(() -> LocateButton.ICON_SMALL).get(), x + 17, ry + 5, 8, 8); // located in the world now (#91)
             }
             if (rows.size() > ROWS) { // scroll bar
                 double track = ROWS * ROW_H, bar = Math.max(8, track * ROWS / rows.size());

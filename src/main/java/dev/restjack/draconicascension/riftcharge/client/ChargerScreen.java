@@ -33,7 +33,7 @@ import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.BoxArea;
 import dev.restjack.draconicascension.ui.BoxOutline;
 import dev.restjack.draconicascension.ui.BoxPicker;
-import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
+import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargerMenu;
 import dev.restjack.draconicascension.riftcharge.ChargerTile;
@@ -64,7 +64,7 @@ import static dev.restjack.draconicascension.riftcharge.client.RiftUi.*;
 /**
  * Rift Charger screen, Fusion Conductor style, 316 x 236 (fits 320 x 240): energy bar with the discharge / charge slots
  * under it, an info box (owner, channel, status line), a row of 16 px toggles (channel, who may charge, show location,
- * highlight, show area, charging page, reset) plus the name field, the area box grid (Wyvern up: radius + offset per
+ * Locate, show area, charging page, reset) plus the name field, the area box grid (Wyvern up: radius + offset per
  * axis, copy / paste / reset, like the Rift Magnet), the paired Link Card list (Draconic up: status, last second,
  * Primary / Backup, priority, Revoke), and the player inventory. Slots go through the menu; everything else is JSON
  * over ChargeNet, polled twice a second.
@@ -74,7 +74,6 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private static final String P = "screen.draconicascension.rift_charger.";
     private static final String K = "screen.draconicascension.rift_charger.";
     private static final int W = 316, H = 236, ROW = 11;
-    private static final int HIGHLIGHT_TICKS = 20 * 30, HIGHLIGHT_RGB = 0xC890FF;
 
     private ChargerTile tile;
     private BlockPos pos;
@@ -142,7 +141,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         place(new GuiText(info, this::statusLine).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
                 info, 3, 13, W - 24 - 25, 9);
 
-        // Toggle row: channel, accept, show location, highlight, show area, charging page, reset | name
+        // Toggle row: channel, accept, show location, Locate, show area, charging page, reset | name
         int y = 43;
         place(button(TOOLKIT, root, () -> str("ch").isEmpty() ? "no_channel" : "channel", () -> cycleChannel(1), () -> cycleChannel(-1),
                 this::channelTip), root, 24, y, 16, 16);
@@ -150,8 +149,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
                 this::acceptTip), root, 42, y, 16, 16);
         place(toggle(TOOLKIT, root, () -> "show_loc", () -> flip("show"), () -> bool(s, "show"),
                 () -> tip("toggle.show", bool(s, "show"))), root, 60, y, 16, 16);
-        place(toggle(TOOLKIT, root, () -> "highlight", this::toggleHighlight, () -> FieldHighlight.isOn(pos),
-                () -> tip("toggle.highlight", FieldHighlight.isOn(pos))), root, 78, y, 16, 16);
+        place(LocateButton.create(TOOLKIT, root, () -> LocateButton.isOn(pos), this::locate,
+                () -> LocateButton.tooltip(LocateButton.isOn(pos))), root, 78, y, 16, 16);
         place(toggle(TOOLKIT, root, () -> "gadget/area", () -> flip("area"), () -> bool(s, "area"),
                 () -> tip("toggle.area", bool(s, "area"))), root, 96, y, 16, 16);
         place(button(TOOLKIT, root, () -> "page", this::openPage, this::openPage,
@@ -346,9 +345,10 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         send("ch", m);
     }
 
-    private void toggleHighlight() {
-        boolean on = FieldHighlight.toggle(pos, pos, HIGHLIGHT_TICKS, HIGHLIGHT_RGB);
-        say(on ? "highlight_on" : "highlight_off");
+    /** Shared Locate (#91): this charger, 30 s, waypoint in chat. */
+    private void locate() {
+        Component name = Component.translatable("block.draconicascension." + ChargeLogic.TIER_NAMES[tier()] + "_rift_charger");
+        flash.show(LocateButton.click(pos, pos, name));
     }
 
     private void openPage() {

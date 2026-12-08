@@ -7,7 +7,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.client.RadialWheel;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
-import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
+import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.pedestal.PedestalList;
 import dev.restjack.draconicascension.pedestal.PedestalLogic;
 import dev.restjack.draconicascension.pedestal.PedestalTile;
@@ -35,7 +35,6 @@ import java.util.List;
  * portal mode); a <b>spot</b> is a physical portal place now ({@code spots}: one in One portal mode).
  */
 abstract class PedestalBase extends GadgetView {
-    static final int LOCATE_TICKS = 20 * 30, LOCATE_RGB = 0xC070FF;
     /** Counts actions; the server echoes the last one it saw ("ack"), so a view can wait for the answer to its own click. */
     int seq;
     private int waitFor = -1;
@@ -383,7 +382,7 @@ abstract class PedestalBase extends GadgetView {
         say("closeall");
     }
 
-    /** A 30 s outline at the point (this dimension only), with a line from the pedestal; click again to hide it. */
+    /** Shared Locate (#91): the point for 30 s (this dimension only), a line from the pedestal, waypoint in chat; click again to stop. */
     void locate(JsonObject p) {
         if (p == null) {
             say("locate_none");
@@ -396,8 +395,19 @@ abstract class PedestalBase extends GadgetView {
             return;
         }
         BlockPos at = new BlockPos(ji(p, "px"), ji(p, "py"), ji(p, "pz"));
-        boolean on = FieldHighlight.toggle(pos, at, LOCATE_TICKS, LOCATE_RGB);
-        say(on ? "locate_on" : "locate_off", js(p, "n"));
+        say(LocateButton.click(pos, at, Component.literal(js(p, "n"))));
+    }
+
+    /** Is the point {@code p} located now (it must be in this dimension)? */
+    boolean located(JsonObject p) {
+        var level = Minecraft.getInstance().level;
+        return p != null && level != null && js(p, "d").equals(level.dimension().identifier().toString())
+                && LocateButton.isOn(new BlockPos(ji(p, "px"), ji(p, "py"), ji(p, "pz")));
+    }
+
+    /** The Locate button's tooltip for the point {@code p} (the shared one, plus "this dimension only"). */
+    List<Component> locateTip(JsonObject p) {
+        return LocateButton.tooltip(located(p), tk.translate("locate.where").withStyle(ChatFormatting.GRAY));
     }
 
     /** Called after an opening was sent: the wheel waits for the server's answer, then closes. */

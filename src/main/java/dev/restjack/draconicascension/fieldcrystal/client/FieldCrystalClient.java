@@ -11,7 +11,6 @@ import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
@@ -33,7 +32,6 @@ public final class FieldCrystalClient {
                     if (Minecraft.getInstance().screen instanceof FieldCrystalScreen screen) screen.receive(msg);
                 })));
         TEX.init(modBus);
-        NeoForge.EVENT_BUS.addListener(FieldHighlight::render);
         FieldCrystals.openScreen = pos -> Minecraft.getInstance().setScreen(new FieldCrystalScreen(pos));
     }
 

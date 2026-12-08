@@ -53,8 +53,8 @@ public final class VaultNetwork {
     private static final Map<UUID, Map<UUID, String>> VIEWERS = new HashMap<>();
     /** Pinged vaults and the server tick their shimmer stops (run 2f). */
     private static final Map<VaultTile, Integer> PINGS = new HashMap<>();
-    /** How long a ping shimmers, and how often it sends one shimmer. */
-    static final int PING_TICKS = 200, PING_EVERY = 20;
+    /** How long a Locate shimmers (the shared Locate time, #91), and how often it sends one shimmer. */
+    static final int PING_TICKS = dev.restjack.draconicascension.ui.LocateWaypoint.TICKS, PING_EVERY = 20;
     private static int nonces;
 
     static void register() {
@@ -414,14 +414,15 @@ public final class VaultNetwork {
     }
 
     /**
-     * Ping: the vault shimmers for 10 s so it can be found. Only a vault of the player's own channel; the position is
-     * never sent back. Returns the screen's message.
+     * Locate (was Ping): the vault shimmers for 30 s so it can be found; asked again while it shimmers, it stops (#91).
+     * Only a vault of the player's own channel; the position is never sent back. Returns the screen's message.
      */
     static Component ping(ServerPlayer p, UUID id, String member) {
         VaultData.Channel ch = index == null || id == null ? null : index.channel(id);
         if (ch == null || !ch.members.contains(member)) return Component.translatable("vault.draconicascension.msg.ping_gone");
         Set<VaultTile> tiles = LOADED.get(id);
         if (tiles != null) for (VaultTile t : tiles) if (t.getLevel() != null && t.member().equals(member)) {
+            if (PINGS.remove(t) != null) return Component.translatable("vault.draconicascension.msg.ping_off");
             PINGS.put(t, server.getTickCount() + PING_TICKS);
             t.lookEvent(VaultTile.EV_REMOTE);
             return Component.translatable("vault.draconicascension.msg.ping");

@@ -29,7 +29,7 @@ import com.brandon3055.draconicevolution.client.gui.DEToggles;
 import com.brandon3055.draconicevolution.init.DEContent;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
-import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
+import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.solar.SolarCrystalTile;
 import dev.restjack.draconicascension.solar.SolarLogic;
 import dev.restjack.draconicascension.solar.SolarMenu;
@@ -68,7 +68,6 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             GOOD = 0xFF55E055, BAD = 0xFFE05555, PURPLE = 0xFFC48CFF, SKY_DAY = 0xFF1D3557, SKY_LOW = 0xFF2A2A4A, SKY_NIGHT = 0xFF0E1222;
     private static final String[] CORNERS = {"nw", "ne", "se", "sw"};
     private static final String[] FACES = {"d", "u", "n", "s", "w", "e"};
-    private static final int LOCATE_TICKS = 20 * 30, LOCATE_RGB = 0xFFB347;
 
     /** Page a new screen opens on (the dev screen export sets it per shot). */
     static int startPage;
@@ -108,7 +107,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                 pageButton(root, new ItemStack(Items.SUNFLOWER), 0, "power"),
                 pageButton(root, new ItemStack(DEContent.CRYSTAL_BINDER.get()), 1, "links"),
                 pageButton(root, new ItemStack(Items.HOPPER), 2, "sides"),
-                DEToggles.toggle(root, new ItemStack(Items.ENDER_EYE), this::locate, () -> FieldHighlight.isOn(tile.getBlockPos()), key("locate")),
+                locateButton(root),
                 redstoneButton(root),
                 DEToggles.toggle(root, new ItemStack(Items.GLOWSTONE_DUST), () -> {
                     tile.sendPacketToServer(out -> {}, SolarCrystalTile.PKT_BEAMS);
@@ -230,14 +229,21 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         flash.show(RedstoneButton.said(RedstoneControl.STANDARD.mode(next)));
     }
 
-    /** Outline the crystal and every bound relay for 30 s (click again to clear). */
+    /** The shared Locate button (#91), 16 px. */
+    private GuiButton locateButton(GuiElement<?> parent) {
+        BlockPos self = tile.getBlockPos();
+        GuiButton b = LocateButton.create(TOOLKIT, parent, () -> LocateButton.isOn(self), this::locate,
+                () -> LocateButton.tooltip(LocateButton.isOn(self), TOOLKIT.translate("locate.links", tile.getLinks().size()).withStyle(ChatFormatting.LIGHT_PURPLE)));
+        Constraints.size(b, 16, 16);
+        return b;
+    }
+
+    /** Shared Locate (#91): the crystal (30 s, waypoint in chat) and, with the same look, every bound relay. */
     private void locate() {
         BlockPos self = tile.getBlockPos();
-        boolean nowOn = FieldHighlight.toggle(self, self, LOCATE_TICKS, LOCATE_RGB);
-        for (BlockPos p : tile.getLinks()) {
-            if (FieldHighlight.isOn(p) != nowOn) FieldHighlight.toggle(self, p, LOCATE_TICKS, LOCATE_RGB);
-        }
-        flash.show(TOOLKIT.translate(nowOn ? "locate.on" : "locate.off", tile.getLinks().size()));
+        flash.show(LocateButton.click(self, self, tile.getBlockState().getBlock().getName()));
+        boolean nowOn = LocateButton.isOn(self);
+        for (BlockPos p : tile.getLinks()) LocateButton.also(self, p, nowOn);
     }
 
     private static String fit(Font font, String text, int width) {

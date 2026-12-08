@@ -38,7 +38,7 @@ Only the player who linked it and operators can change settings.
 
 ## Finding things
 
-The pin next to a pylon, and **Locate core**, outline that block through walls for 30 seconds (click again to stop) and put its position in chat as a JourneyMap waypoint.
+The eye next to a pylon, and **Locate core**, show that block through walls for 30 s (click again to stop) and put its position in chat as a JourneyMap waypoint, like every **Locate** in DA.
 
 With CC: Tweaked the monitor is the peripheral **draconic_monitor**.
 

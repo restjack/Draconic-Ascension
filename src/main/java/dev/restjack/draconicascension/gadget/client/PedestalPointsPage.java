@@ -75,7 +75,7 @@ final class PedestalPointsPage {
         GadgetView.place(v.textButton(page, () -> v.tr(armed() ? "remove.sure" : "remove").withStyle(armed() ? ChatFormatting.RED : ChatFormatting.RESET),
                 this::remove, null, v.tip("remove")), page, DX + 133, 68, 48, 14);
         GadgetView.place(v.textButton(page, () -> v.tr("open"), this::open, null, v.tip("open.point")), page, DX, 86, 62, 14);
-        GadgetView.place(v.textButton(page, () -> v.tr("locate"), () -> v.locate(sel), null, v.tip("locate")), page, DX + 65, 86, 62, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("locate"), () -> v.locate(sel), null, () -> v.locateTip(sel)), page, DX + 65, 86, 62, 14);
         GadgetView.place(v.textButton(page, this::refreshText, () -> PictureBox.refresh(v, v.str("pid"), sel), null, this::refreshTip),
                 page, DX + 130, 86, 51, 14);
         for (int k = 0; k < 3; k++) {

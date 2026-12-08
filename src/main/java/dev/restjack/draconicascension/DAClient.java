@@ -51,10 +51,11 @@ public final class DAClient {
             TuningSync.clear();
             dev.restjack.draconicascension.catalyst.client.CatalystRenderer.clearCache();
             dev.restjack.draconicascension.catalyst.client.CatalystClient.clear();
-            dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight.clear();
+            dev.restjack.draconicascension.ui.LocateMarks.clear();
             dev.restjack.draconicascension.rift.client.RiftBeamFX.clear();
             dev.restjack.draconicascension.tablet.client.TabletClient.clear();
         });
+        NeoForge.EVENT_BUS.addListener(dev.restjack.draconicascension.ui.LocateMarks::render); // #91: every screen's Locate
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerBlockEntityRenderer(DAContent.TILE_FUSION_CONDUCTOR.get(), RenderTileFusionConductor::new);
             e.registerBlockEntityRenderer(DAContent.TILE_CORE_MONITOR.get(), RenderTileCoreMonitor::new);
