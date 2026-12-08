@@ -13,7 +13,8 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import dev.restjack.draconicascension.riftcharge.ChargeLogic;
+import dev.restjack.draconicascension.ui.BoxOutline;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -67,10 +68,10 @@ public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, Charger
         return false;
     }
 
-    /** The Wyvern+ charge area (box relative to the charger, inclusive) while its "show area" toggle is on. */
+    /** The Wyvern+ charge area (box relative to the charger, inclusive): the shared outline (#109) rule and look. */
     private static void areaOutline(ChargerTile tile, State s) {
         int[] b = tile.box();
-        s.area = tile.showArea() && b != null ? new AABB(b[0], b[1], b[2], b[3] + 1, b[4] + 1, b[5] + 1).deflate(0.01) : null;
+        s.area = tile.tier >= ChargeLogic.WYVERN && b != null && BoxOutline.shown(tile.getBlockPos(), tile.showArea()) ? BoxOutline.local(b) : null;
     }
 
     @Override
@@ -102,12 +103,13 @@ public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, Charger
             });
         }
         pose.popPose();
-        if (s.area != null) collector.submitCustomGeometry(pose, RenderTypes.lines(), (p, vc) -> LookGeo.lineBox(vc, p, s.area, 0xFF000000 | LookGeo.C[s.look], 2.5F));
+        if (s.area != null) BoxOutline.submit(pose, collector, s.area, s.look);
     }
 
     @Override
     public AABB getRenderBoundingBox(ChargerTile tile) {
         AABB pad = new AABB(tile.getBlockPos()).inflate(0.1, 0, 0.1).expandTowards(0, 2, 0);
-        return tile.showArea() ? pad.inflate(33) : pad; // areaReach is at most 32 by default
+        int[] b = tile.box();
+        return BoxOutline.shown(tile.getBlockPos(), tile.showArea()) && b != null ? pad.minmax(BoxOutline.world(tile.getBlockPos(), b)) : pad;
     }
 }

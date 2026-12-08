@@ -59,7 +59,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 
 Built so far: `FilterList` and `FilterEditor` (#120), `Panel`, `Header` (vanilla screens), `StatusBox` (one or two lines, 2 s click message; no state colours
 yet, those are #101), `Texts` and `KeyHints` (#104), `SavedSettings` (#106), `RedstoneControl` and `RedstoneButton` (#98; the output
-picker `RedstoneOutput` is still a stub). Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
+picker `RedstoneOutput` is still a stub). `BoxPicker`, `BoxArea` and `BoxOutline` (#109; Field Crystal, Rift Charger, Rift Magnet). Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
 moves them.
 
 ## Block decisions

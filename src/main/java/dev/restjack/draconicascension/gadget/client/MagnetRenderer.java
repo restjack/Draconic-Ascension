@@ -1,11 +1,9 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import com.brandon3055.brandonscore.api.TimeKeeper;
-import com.brandon3055.draconicevolution.api.energy.ICrystalBinder;
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.restjack.draconicascension.Dismantle;
 import dev.restjack.draconicascension.riftmagnet.MagnetTile;
-import net.minecraft.client.Minecraft;
+import dev.restjack.draconicascension.ui.BoxOutline;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -13,15 +11,14 @@ import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Rift Magnet "Pulse Antenna" (mockup M3). The block, mast and crossbars are the baked model; this draws the tip glow
  * (bright and pulsing when on, a slow blink when off) and, while on, pulses that grow from the tip out to the edge of
- * the pull box. The exact box outline (purple lines, as before) shows only when "show area" is on AND the local player
- * holds a Crystal Binder or a wrench. Lines through the vanilla line render types (Sodium / Iris safe).
+ * the pull box. The exact box outline is the shared one (#109, {@link BoxOutline}): while the magnet's screen is open,
+ * or kept shown by "Show area", in the tier colour. Lines through the vanilla line render types (Sodium / Iris safe).
  */
 public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRenderer.State> {
     private static final float TIP_Y = 25.25F / 16F;
@@ -47,21 +44,12 @@ public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRen
     public void extractRenderState(MagnetTile tile, State state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
         int[] b = tile.box();
-        state.box = new AABB(b[0], b[1], b[2], b[3] + 1, b[4] + 1, b[5] + 1).deflate(0.01);
-        state.outline = tile.showArea() && holdingTool();
+        state.box = BoxOutline.local(b);
+        state.outline = BoxOutline.shown(tile.getBlockPos(), tile.showArea());
         state.on = tile.enabled();
         state.pulses = tile.enabled() && tile.showArea(); // the "Show area" toggle hides the pulses too (owner 2026-11-28)
         state.tier = tile.tier();
         state.time = TimeKeeper.getClientTick() + partialTicks;
-    }
-
-    /** Crystal Binder (anything implementing DE's ICrystalBinder) or a #c:tools/wrench, either hand. */
-    static boolean holdingTool() {
-        var player = Minecraft.getInstance().player;
-        if (player == null) return false;
-        for (ItemStack s : new ItemStack[]{player.getMainHandItem(), player.getOffhandItem()})
-            if (s.getItem() instanceof ICrystalBinder || s.is(Dismantle.WRENCH)) return true;
-        return false;
     }
 
     @Override
@@ -81,10 +69,7 @@ public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRen
             int col = LookGeo.argb(LookGeo.LITE[look], (1 - q) * 0.8F);
             collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> LookGeo.lineBox(vc, p, pulse, col, 2F));
         }
-        if (s.outline) {
-            AABB box = s.box;
-            collector.submitCustomGeometry(poseStack, RenderTypes.lines(), (p, vc) -> LookGeo.lineBox(vc, p, box, 0xFFB060FF, 2.5F));
-        }
+        if (s.outline) BoxOutline.submit(poseStack, collector, s.box, look);
     }
 
     private static double lerp(double a, double b, float t) {

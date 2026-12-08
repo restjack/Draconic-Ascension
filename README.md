@@ -182,7 +182,7 @@ A pad in four tiers. Each tier keeps what the tiers below it can do.
   fee instead, never both. Charging across dimensions (Chaotic) adds 15%. Pad and area charging need no card and no
   upkeep. Each paired Link Card costs **upkeep** while its owner is online: 1,000 OP/t (Draconic), 4,000 OP/t (Chaotic).
 - **Area** (Wyvern and up): radius and offset per axis like the Rift Magnet, copy / paste / reset. A new charger starts
-  at 4 blocks out on every side. "Show area" draws it in the world.
+  at 4 blocks out on every side. The area is outlined in the world while the screen is open; "Show area" keeps it shown.
 - **Who it charges:** the owner picks only me / my team / anyone. That applies to the pad, the area and pairing.
 - Crafted: Drake on a crafting table; Wyvern, Draconic and Chaotic by fusion, each upgrading the tier below. Breaking it
   keeps its settings on the item, and the fusion upgrade carries them over.
@@ -257,8 +257,8 @@ Pulls dropped items and XP orbs from a cube around it into an 18-slot buffer and
 - **Power:** a small upkeep every tick while on (more for a bigger area), plus OP for every item and XP point. It takes power
   from a cable on any face, or from a **Rift channel** picked on its screen (you see the channels you may draw from).
 - **Area box:** a radius and offset per axis (-/+, shift: 10), copy / paste / reset; no edge past the tier's reach.
-- **Show area:** the "Pulse Antenna" sends pulses out to the edge of the box; with a Crystal Binder or wrench in hand
-  the box itself is outlined too. Turn it off and both stop.
+- **Show area:** the box is outlined while the screen is open; "Show area" keeps the outline shown and makes the
+  "Pulse Antenna" send pulses out to the edge of the box. Turn it off and both stop.
 - **Filter:** off, allow list or deny list. Type an item id (`minecraft:cobblestone`), a whole mod (`@create`) or an item
   tag (`#c:ores`), or add the item in your hand (shift: its mod). Up to 32 entries.
 - **XP:** stored in the tank. *Take all* or *Take one level* from the screen; pumps and pipes can pull it as liquid XP

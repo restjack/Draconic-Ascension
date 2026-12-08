@@ -16,7 +16,7 @@ The **Rift Magnet** pulls dropped items and XP orbs from a box around it into an
 
 Tiers: **Wyvern** reach 8 blocks (50,000 XP), **Draconic** 16 (250,000 XP), **Chaotic** 32 (1,500,000 XP). Set the box with **Rad** and **Off** for X, Y and Z; copy, paste and reset it.
 
-**Show area** sends pulses from the antenna out to the edge of the box. Hold a **Crystal Binder** or a wrench to see the box outlined.
+The box is outlined while the magnet's screen is open. **Show area** keeps the outline shown and sends pulses from the antenna out to the edge of the box.
 
 Power: a small upkeep while it is on (smaller box, smaller upkeep) plus OP for every item and XP point, from a Draconic relay, wireless or I/O crystal linked to it with the **Crystal Binder** (up to 4 links), a cable on any face, or a Rift channel picked in its screen.
 

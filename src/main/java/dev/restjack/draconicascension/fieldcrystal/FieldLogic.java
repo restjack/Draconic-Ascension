@@ -56,12 +56,12 @@ public final class FieldLogic {
      * Radius r on an axis gives 2r+1 blocks, centred on the offset.
      */
     public static int[] box(int[] radius, int[] offset) {
-        int[] b = new int[6];
-        for (int i = 0; i < 3; i++) {
-            b[i] = offset[i] - radius[i];
-            b[i + 3] = offset[i] + radius[i];
-        }
-        return b;
+        return dev.restjack.draconicascension.ui.BoxPicker.box(radius, offset);
+    }
+
+    /** The shared box limits for a tier (#109): radius 0 to max and offset -max to max, each on its own. */
+    public static dev.restjack.draconicascension.ui.BoxPicker.Limits boxLimits(int tier) {
+        return dev.restjack.draconicascension.ui.BoxPicker.Limits.perAxis(radiusMax(tier), offsetMax(tier));
     }
 
     public static boolean inBox(int[] box, int dx, int dy, int dz) {

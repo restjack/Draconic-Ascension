@@ -7,8 +7,9 @@ import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.FilterEditor;
 import dev.restjack.draconicascension.ui.FilterList;
 import dev.restjack.draconicascension.ui.NumberFormat;
-import dev.restjack.draconicascension.ui.NumberBox;
-import dev.restjack.draconicascension.ui.NumberInput;
+import dev.restjack.draconicascension.ui.BoxArea;
+import dev.restjack.draconicascension.ui.BoxOutline;
+import dev.restjack.draconicascension.ui.BoxPicker;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -62,7 +63,6 @@ final class MagnetView extends GadgetView {
     private GuiList<Integer> list;
     private GuiTextField field;
     private String text = "";
-    private static final String[] AXES = {"X", "Y", "Z"};
 
     MagnetView(BlockPos pos) {
         super(pos, "rift_magnet");
@@ -105,14 +105,9 @@ final class MagnetView extends GadgetView {
         bar.bar().setEnergy(() -> l("e")).setCapacity(() -> Math.max(1L, l("m")));
         place(bar.container(), root, 5, 16, 14, 74);
 
-        // area box: axis header, Rad row, Off row (the Field Crystal's grid)
-        for (int a = 0; a < 3; a++) {
-            int axis = a;
-            place(label(root, () -> Component.literal(AXES[axis] + "  " + (2 * rad(axis) + 1)), Align.CENTER)
-                    .setTooltip(() -> List.of(tk.translate("box.width", AXES[axis], 2 * rad(axis) + 1))), root, 46 + a * 56, 16, 52, 8);
-        }
-        areaRow(root, "rad", 25);
-        areaRow(root, "off", 38);
+        // area: the shared box rows (#109); the outline shows while this screen is open
+        BoxArea area = BoxArea.build(tk, root, 24, 16, new AreaHost(), () -> tk.translate("box.step"));
+        BoxOutline.screenOpened(pos);
 
         // toggles
         place(toggle(root, () -> "power", () -> flip("on"), () -> b("on"), toggleTip("on", () -> b("on"))), root, 24, 53, 16, 16);
@@ -142,11 +137,9 @@ final class MagnetView extends GadgetView {
         GuiButton src = tk.createFlat3DButton(root, this::sourceText).setTooltip(this::sourceTip)
                 .onPress(() -> cycleChannel(1), GuiButton.LEFT_CLICK).onPress(() -> cycleChannel(-1), GuiButton.RIGHT_CLICK);
         place(src, root, 24, 72, 142, 14);
-        place(iconButton(root, "ward_crystal/copy", this::copyBox, () -> List.of(tk.translate("box.copy"),
-                tk.translate("box.copy.info").withStyle(ChatFormatting.GRAY))), root, 170, 71, 16, 16);
-        place(iconButton(root, "ward_crystal/paste", this::pasteBox, this::pasteTip), root, 188, 71, 16, 16);
-        place(iconButton(root, "rift_charge/reset", this::resetBox, () -> List.of(tk.translate("box.reset"),
-                tk.translate("box.reset.info", i("rmax"), 2 * i("rmax") + 1).withStyle(ChatFormatting.GRAY))), root, 206, 71, 16, 16);
+        place(iconButton(root, "ward_crystal/copy", area::copy, area::copyTip), root, 170, 71, 16, 16);
+        place(iconButton(root, "ward_crystal/paste", area::paste, area::pasteTip), root, 188, 71, 16, 16);
+        place(iconButton(root, "rift_charge/reset", area::reset, area::resetTip), root, 206, 71, 16, 16);
         new GuiRectangle(src).fill(() -> 0xFF000000 | channelColour()).setEnabled(() -> !str("chan").isEmpty())
                 .constrain(LEFT, relative(src.get(LEFT), 3)).constrain(TOP, relative(src.get(TOP), 3))
                 .constrain(WIDTH, literal(8)).constrain(HEIGHT, literal(8));
@@ -339,21 +332,6 @@ final class MagnetView extends GadgetView {
         return true;
     }
 
-    /** One row of the area grid: label, then "-" [value] "+" per axis; steps and typed values from NumberInput (#88). */
-    private void areaRow(GuiElement<?> root, String which, int y) {
-        Supplier<List<Component>> tip = () -> withHints(List.of(tk.translate("box." + which), tk.translate("box." + which + ".info", i("rmax")).withStyle(ChatFormatting.GRAY),
-                tk.translate("box.step").withStyle(ChatFormatting.GRAY)), areaSpec(which).hints(0));
-        place(label(root, () -> tk.translate("box." + which + ".short"), Align.LEFT).setTooltip(tip), root, 24, y + 2, 20, 9);
-        for (int a = 0; a < 3; a++) {
-            int axis = a, x = 46 + a * 56;
-            place(tk.createFlat3DButton(root, () -> Component.literal("-")).setTooltip(tip).onPress(() -> areaStep(which, axis, -1)), root, x, y, 12, 12);
-            var box = NumberBox.create(tk, root, () -> areaSpec(which), () -> arr(which)[axis], Long::toString, t -> areaTyped(which, axis, t));
-            place(box.container(), root, x + 13, y, 26, 12);
-            box.container().setTooltip(() -> withHints(List.of(tk.translate("box." + which), tk.translate("box." + which + ".info", i("rmax")).withStyle(ChatFormatting.GRAY)), NumberInput.typeHints()));
-            place(tk.createFlat3DButton(root, () -> Component.literal("+")).setTooltip(tip).onPress(() -> areaStep(which, axis, 1)), root, x + 40, y, 12, 12);
-        }
-    }
-
     private int[] arr(String key) {
         int[] v = new int[3];
         if (s.has(key)) for (int k = 0; k < 3; k++) v[k] = s.getAsJsonArray(key).get(k).getAsInt();
@@ -361,7 +339,6 @@ final class MagnetView extends GadgetView {
     }
 
     private int[] rad() { return arr("rad"); }
-    private int rad(int axis) { return rad()[axis]; }
 
     private void putBox(int[] r, int[] o) {
         JsonArray jr = new JsonArray(), jo = new JsonArray();
@@ -373,97 +350,68 @@ final class MagnetView extends GadgetView {
         s.add("off", jo);
     }
 
-    /** The area's limits: radius 0 to the reach, offset within the reach (the radius then narrows it, MagnetLogic.clampBox). */
-    private NumberInput areaSpec(String which) {
-        int reach = i("rmax");
-        return NumberInput.numbers(which.equals("rad") ? 0 : -reach, reach);
-    }
-
-    private void areaStep(String which, int axis, int sign) {
-        if (!editable()) return;
-        int before = arr(which)[axis];
-        areaSet(which, axis, sign, areaSpec(which).next(before, sign, NumberBox.shift(), NumberBox.ctrl()), null);
-    }
-
-    private void areaTyped(String which, int axis, NumberInput.Typed t) {
-        if (!editable()) return;
-        if (!t.ok()) {
-            say(NumberBox.message(t, Long::toString));
-            return;
+    /** The magnet's side of the shared box rows (#109): reach limits; paste is "box", reset (to the full reach) "boxreset". */
+    private final class AreaHost implements BoxArea.Host {
+        @Override
+        public boolean editable() {
+            return MagnetView.this.editable();
         }
-        int before = arr(which)[axis];
-        areaSet(which, axis, Long.compare(t.value(), before), (int) t.value(), t);
-    }
 
-    /** Moves one axis to {@code target}, keeps the box in reach, sends the change; {@code typed} is the typed value, if any. */
-    private void areaSet(String which, int axis, int sign, int target, NumberInput.Typed typed) {
-        int reach = i("rmax");
-        int[] r = rad(), o = arr("off");
-        int before = (which.equals("rad") ? r : o)[axis];
-        (which.equals("rad") ? r : o)[axis] = target;
-        int[] oldOff = o.clone();
-        MagnetLogic.clampBox(r, o, reach);
-        int after = (which.equals("rad") ? r : o)[axis];
-        boolean snapped = typed != null && after != typed.asked();
-        if (after == before) {
-            if (snapped) say(NumberBox.message(new NumberInput.Typed(NumberInput.Result.SNAPPED, after, typed.asked(), typed.text()), Long::toString));
-            else say(which.equals("rad") ? (sign > 0 ? "radius_limit" : "radius_min") : "offset_limit", AXES[axis], reach);
-            return;
+        @Override
+        public boolean ready() {
+            return MagnetView.this.ready();
         }
-        putBox(r, o);
-        if (snapped) say(NumberBox.message(new NumberInput.Typed(NumberInput.Result.SNAPPED, after, typed.asked(), typed.text()), Long::toString));
-        else if (which.equals("off")) say("offset_set", AXES[axis], after);
-        else if (o[axis] != oldOff[axis]) say("radius_shifted", AXES[axis], after, 2 * after + 1, o[axis]);
-        else say("radius_set", AXES[axis], after, 2 * after + 1);
-        JsonObject m = new JsonObject();
-        m.addProperty("i", axis);
-        m.addProperty("d", after - before);
-        send(which, m);
-    }
 
-    /** Copied box, shared by every magnet screen until the game closes. */
-    private static int[] clipRad, clipOff;
-
-    private void copyBox() {
-        if (!ready()) return;
-        clipRad = rad();
-        clipOff = arr("off");
-        say("box_copied", MagnetLogic.size(clipRad));
-    }
-
-    private List<Component> pasteTip() {
-        return List.of(tk.translate("box.paste"), clipRad == null ? tk.translate("box.paste.none").withStyle(ChatFormatting.RED)
-                        : tk.translate("box.paste.has", MagnetLogic.size(clipRad), clipOff[0], clipOff[1], clipOff[2]).withStyle(ChatFormatting.AQUA),
-                tk.translate("box.paste.info").withStyle(ChatFormatting.GRAY));
-    }
-
-    private void pasteBox() {
-        if (!editable()) return;
-        if (clipRad == null) {
-            say("box_paste_none");
-            return;
+        @Override
+        public int[] radius() {
+            return rad();
         }
-        int[] r = clipRad.clone(), o = clipOff.clone();
-        MagnetLogic.clampBox(r, o, i("rmax"));
-        putBox(r, o);
-        say(java.util.Arrays.equals(r, clipRad) && java.util.Arrays.equals(o, clipOff) ? "box_pasted" : "box_pasted_clamped", MagnetLogic.size(r));
-        JsonObject m = new JsonObject();
-        JsonArray jr = new JsonArray(), jo = new JsonArray();
-        for (int k = 0; k < 3; k++) {
-            jr.add(r[k]);
-            jo.add(o[k]);
-        }
-        m.add("rad", jr);
-        m.add("off", jo);
-        send("box", m);
-    }
 
-    private void resetBox() {
-        if (!editable()) return;
-        int m = i("rmax");
-        putBox(new int[]{m, m, m}, new int[3]);
-        say("box_reset", MagnetLogic.size(rad()));
-        send("boxreset");
+        @Override
+        public int[] offset() {
+            return arr("off");
+        }
+
+        @Override
+        public BoxPicker.Limits limits() {
+            return BoxPicker.Limits.reach(i("rmax"));
+        }
+
+        @Override
+        public void store(int[] radius, int[] offset) {
+            putBox(radius, offset);
+        }
+
+        @Override
+        public void say(Component message) {
+            MagnetView.this.say(message);
+        }
+
+        @Override
+        public void sendAxis(String which, int axis, int delta) {
+            JsonObject m = new JsonObject();
+            m.addProperty("i", axis);
+            m.addProperty("d", delta);
+            send(which, m);
+        }
+
+        @Override
+        public void sendBox(int[] radius, int[] offset) {
+            JsonObject m = new JsonObject();
+            JsonArray jr = new JsonArray(), jo = new JsonArray();
+            for (int k = 0; k < 3; k++) {
+                jr.add(radius[k]);
+                jo.add(offset[k]);
+            }
+            m.add("rad", jr);
+            m.add("off", jo);
+            send("box", m);
+        }
+
+        @Override
+        public void sendReset() {
+            send("boxreset");
+        }
     }
 
     private void flip(String key) {

@@ -30,8 +30,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
-import dev.restjack.draconicascension.ui.NumberBox;
-import dev.restjack.draconicascension.ui.NumberInput;
+import dev.restjack.draconicascension.ui.BoxArea;
+import dev.restjack.draconicascension.ui.BoxOutline;
+import dev.restjack.draconicascension.ui.BoxPicker;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldHighlight;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargerMenu;
@@ -74,7 +75,6 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private static final String K = "screen.draconicascension.rift_charger.";
     private static final int W = 316, H = 236, ROW = 11;
     private static final int HIGHLIGHT_TICKS = 20 * 30, HIGHLIGHT_RGB = 0xC890FF;
-    private static final String[] AXES = {"X", "Y", "Z"};
 
     private ChargerTile tile;
     private BlockPos pos;
@@ -170,18 +170,12 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         // Area box grid (Wyvern up) or what a Drake pad does
         boolean area = tier() >= ChargeLogic.WYVERN;
         if (area) {
-            for (int a = 0; a < 3; a++) {
-                int axis = a;
-                place(new GuiText(root, () -> Component.literal(AXES[axis] + "  " + (2 * rad()[axis] + 1))).setTextColour(Palette.BG::text).setShadow(false)
-                        .setTooltip(() -> List.of(TOOLKIT.translate("box.width", AXES[axis], 2 * rad()[axis] + 1))), root, 46 + a * 56, 62, 52, 8);
-            }
-            areaRow(root, "rad", 71);
-            areaRow(root, "off", 85);
-            place(button(TOOLKIT, root, () -> "ward_crystal/copy", this::copyBox, this::copyBox, () -> List.of(TOOLKIT.translate("box.copy"),
-                    TOOLKIT.translate("box.copy.info").withStyle(ChatFormatting.GRAY))), root, 216, 71, 16, 16);
-            place(button(TOOLKIT, root, () -> "ward_crystal/paste", this::pasteBox, this::pasteBox, this::pasteTip), root, 234, 71, 16, 16);
-            place(button(TOOLKIT, root, () -> "reset", this::resetBox, this::resetBox, () -> List.of(TOOLKIT.translate("box.reset"),
-                    TOOLKIT.translate("box.reset.info", integer("rdef"), 2 * integer("rdef") + 1).withStyle(ChatFormatting.GRAY))), root, 252, 71, 16, 16);
+            // the shared box rows (#109); the outline shows while this screen is open
+            BoxArea box = BoxArea.build(TOOLKIT, root, 24, 62, new AreaHost(), () -> TOOLKIT.translate("box.step"));
+            place(button(TOOLKIT, root, () -> "ward_crystal/copy", box::copy, box::copy, box::copyTip), root, 216, 71, 16, 16);
+            place(button(TOOLKIT, root, () -> "ward_crystal/paste", box::paste, box::paste, box::pasteTip), root, 234, 71, 16, 16);
+            place(button(TOOLKIT, root, () -> "reset", box::reset, box::reset, box::resetTip), root, 252, 71, 16, 16);
+            BoxOutline.screenOpened(pos);
         } else {
             place(new GuiText(root, TOOLKIT.translate("drake.pad")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
                     .setTooltip(() -> List.of(TOOLKIT.translate("drake.pad"), TOOLKIT.translate("drake.pad.info").withStyle(ChatFormatting.GRAY))),
@@ -213,22 +207,6 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             }
         });
         send("get", new JsonObject());
-    }
-
-    /** One row of the area grid: label, then "-" [value] "+" per axis; steps and typed values from NumberInput (#88). */
-    private void areaRow(GuiElement<?> root, String which, int y) {
-        Supplier<List<Component>> tip = () -> withHints(List.of(TOOLKIT.translate("box." + which), TOOLKIT.translate("box." + which + ".info", integer("rmax")).withStyle(ChatFormatting.GRAY),
-                TOOLKIT.translate("box.step").withStyle(ChatFormatting.GRAY)), areaSpec(which).hints(0));
-        place(new GuiText(root, TOOLKIT.translate("box." + which + ".short")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
-                .setTooltip(tip), root, 24, y + 2, 20, 9);
-        for (int a = 0; a < 3; a++) {
-            int axis = a, x = 46 + a * 56;
-            place(TOOLKIT.createFlat3DButton(root, () -> Component.literal("-")).setTooltip(tip).onPress(() -> areaStep(which, axis, -1)), root, x, y, 12, 12);
-            var box = NumberBox.create(TOOLKIT, root, () -> areaSpec(which), () -> arr(which)[axis], Long::toString, t -> areaTyped(which, axis, t));
-            place(box.container(), root, x + 13, y, 26, 12);
-            box.container().setTooltip(() -> withHints(List.of(TOOLKIT.translate("box." + which), TOOLKIT.translate("box." + which + ".info", integer("rmax")).withStyle(ChatFormatting.GRAY)), NumberInput.typeHints()));
-            place(TOOLKIT.createFlat3DButton(root, () -> Component.literal("+")).setTooltip(tip).onPress(() -> areaStep(which, axis, 1)), root, x + 40, y, 12, 12);
-        }
     }
 
     // ------------------------------------------------------------------ state
@@ -402,95 +380,69 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         s.add("off", jo);
     }
 
-    /** The area's limits: radius 0 to the reach, offset within the reach (the radius then narrows it, MagnetLogic.clampBox). */
-    private NumberInput areaSpec(String which) {
-        int reach = integer("rmax");
-        return NumberInput.numbers(which.equals("rad") ? 0 : -reach, reach);
-    }
-
-    private void areaStep(String which, int axis, int sign) {
-        if (!editable()) return;
-        int before = arr(which)[axis];
-        areaSet(which, axis, sign, areaSpec(which).next(before, sign, NumberBox.shift(), NumberBox.ctrl()), null);
-    }
-
-    private void areaTyped(String which, int axis, NumberInput.Typed t) {
-        if (!editable()) return;
-        if (!t.ok()) {
-            flash.show(NumberBox.message(t, Long::toString));
-            return;
+    /** The charger's side of the shared box rows (#109): reach limits; paste is "box", reset is "boxreset". */
+    private final class AreaHost implements BoxArea.Host {
+        @Override
+        public boolean editable() {
+            return ChargerScreen.this.editable();
         }
-        int before = arr(which)[axis];
-        areaSet(which, axis, Long.compare(t.value(), before), (int) t.value(), t);
-    }
 
-    /** Moves one axis to {@code target}, keeps the box in reach, sends the change; {@code typed} is the typed value, if any. */
-    private void areaSet(String which, int axis, int sign, int target, NumberInput.Typed typed) {
-        int reach = integer("rmax");
-        int[] r = rad(), o = arr("off");
-        int before = (which.equals("rad") ? r : o)[axis];
-        (which.equals("rad") ? r : o)[axis] = target;
-        int[] oldOff = o.clone();
-        MagnetLogic.clampBox(r, o, reach);
-        int after = (which.equals("rad") ? r : o)[axis];
-        boolean snapped = typed != null && after != typed.asked();
-        if (after == before) {
-            if (snapped) flash.show(NumberBox.message(new NumberInput.Typed(NumberInput.Result.SNAPPED, after, typed.asked(), typed.text()), Long::toString));
-            else say(which.equals("rad") ? (sign > 0 ? "radius_limit" : "radius_min") : "offset_limit", AXES[axis], reach);
-            return;
+        @Override
+        public boolean ready() {
+            if (!loaded) flash.show(ScreenKit.loading());
+            return loaded;
         }
-        putBox(r, o);
-        if (snapped) flash.show(NumberBox.message(new NumberInput.Typed(NumberInput.Result.SNAPPED, after, typed.asked(), typed.text()), Long::toString));
-        else if (which.equals("off")) say("offset_set", AXES[axis], after);
-        else if (o[axis] != oldOff[axis]) say("radius_shifted", AXES[axis], after, 2 * after + 1, o[axis]);
-        else say("radius_set", AXES[axis], after, 2 * after + 1);
-        JsonObject m = new JsonObject();
-        m.addProperty("i", axis);
-        m.addProperty("d", after - before);
-        send(which, m);
-    }
 
-    /** Copied box, shared by every charger screen until the game closes. */
-    private static int[] clipRad, clipOff;
-
-    private void copyBox() {
-        if (!loaded) {
-            flash.show(ScreenKit.loading());
-            return;
+        @Override
+        public int[] radius() {
+            return rad();
         }
-        clipRad = rad();
-        clipOff = arr("off");
-        say("box_copied", MagnetLogic.size(clipRad));
-    }
 
-    private List<Component> pasteTip() {
-        return List.of(TOOLKIT.translate("box.paste"), clipRad == null ? TOOLKIT.translate("box.paste.none").withStyle(ChatFormatting.RED)
-                        : TOOLKIT.translate("box.paste.has", MagnetLogic.size(clipRad), clipOff[0], clipOff[1], clipOff[2]).withStyle(ChatFormatting.AQUA),
-                TOOLKIT.translate("box.paste.info").withStyle(ChatFormatting.GRAY));
-    }
-
-    private void pasteBox() {
-        if (!editable()) return;
-        if (clipRad == null) {
-            say("box_paste_none");
-            return;
+        @Override
+        public int[] offset() {
+            return arr("off");
         }
-        int[] r = clipRad.clone(), o = clipOff.clone();
-        MagnetLogic.clampBox(r, o, integer("rmax"));
-        putBox(r, o);
-        say(java.util.Arrays.equals(r, clipRad) && java.util.Arrays.equals(o, clipOff) ? "box_pasted" : "box_pasted_clamped", MagnetLogic.size(r));
-        JsonObject m = new JsonObject();
-        m.add("rad", s.get("rad").deepCopy());
-        m.add("off", s.get("off").deepCopy());
-        send("box", m);
-    }
 
-    private void resetBox() {
-        if (!editable()) return;
-        int m = integer("rdef");
-        putBox(new int[]{m, m, m}, new int[3]);
-        say("box_reset", MagnetLogic.size(rad()));
-        send("boxreset", new JsonObject());
+        @Override
+        public BoxPicker.Limits limits() {
+            return BoxPicker.Limits.reach(integer("rmax"));
+        }
+
+        @Override
+        public void store(int[] radius, int[] offset) {
+            putBox(radius, offset);
+        }
+
+        @Override
+        public void say(Component message) {
+            flash.show(message);
+        }
+
+        @Override
+        public void sendAxis(String which, int axis, int delta) {
+            JsonObject m = new JsonObject();
+            m.addProperty("i", axis);
+            m.addProperty("d", delta);
+            send(which, m);
+        }
+
+        @Override
+        public void sendBox(int[] radius, int[] offset) {
+            JsonObject m = new JsonObject();
+            m.add("rad", s.get("rad").deepCopy());
+            m.add("off", s.get("off").deepCopy());
+            send("box", m);
+        }
+
+        @Override
+        public void sendReset() {
+            send("boxreset", new JsonObject());
+        }
+
+        @Override
+        public int resetRadius() {
+            return integer("rdef");
+        }
     }
 
     // card rows

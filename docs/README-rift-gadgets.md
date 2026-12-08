@@ -31,8 +31,8 @@ Pulls dropped items and XP orbs from a box around it into an 18-slot buffer and 
 
 - **Area box**, set like the Field Crystal's: a **Rad** (radius) and **Off** (offset) value for X, Y and Z, with -/+
   buttons (shift: 10 at a time). No edge of the box may be more than the tier's reach from the magnet; a new magnet starts
-  with the full cube. **Copy** / **Paste** move a box between magnets, **Reset** goes back to the full cube. **Show area**
-  sends the antenna's pulses out to the edge of the box and, while you hold a Crystal Binder or wrench, outlines it. Magnets placed before the box keep their old range as an equal cube.
+  with the full cube. **Copy** / **Paste** move a box between magnets, **Reset** goes back to the full cube. The box is
+  outlined while the screen is open; **Show area** keeps the outline shown and sends the antenna's pulses out to the edge of the box. Magnets placed before the box keep their old range as an equal cube.
 - **Power:** a small upkeep every tick while on, plus OP for every item and XP point. The upkeep follows the box's volume:
   the full box costs the full upkeep, a smaller box its share (at least 1 OP/t). It takes power from a cable on any face, or
   from a **Rift channel** picked on its screen (you see the channels you may draw from).
