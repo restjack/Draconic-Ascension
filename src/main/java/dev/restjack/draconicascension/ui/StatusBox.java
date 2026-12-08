@@ -64,6 +64,15 @@ public final class StatusBox {
         return 0xFF000000 | colour(state);
     }
 
+    /**
+     * The state's colour for a state word on a list box ({@link ListColours}), 0xAARRGGBB: the dark-theme
+     * colour, darkened on the light list box until it reads ({@link ListColours#on}). Draw the word with {@link #prefixed}
+     * (#179: the Charging page and Charger card rows).
+     */
+    public static int onList(StatusState state) {
+        return ListColours.on(0xFF000000 | state.colour(true));
+    }
+
     /** The state's icon as text ("\u2714"), from the lang file (#102). */
     public static String icon(StatusState state) {
         return I18n.get(state.icon());

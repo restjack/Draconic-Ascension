@@ -91,8 +91,9 @@ Status colours (readable on both themes):
 
 (Green and red are `GadgetView.good()` today.)
 
-Never colour alone (#102), outside the status box too: a list row's state is a word ("Online", "Charging") or the
-state's icon (the Crystal Network Monitor's alert rows: ✖ problem, ⌛ warning, grey square for a note); a picked list
+Never colour alone (#102), outside the status box too: a list row's state is a word ("Online", "Charging") with the
+state's icon in front when it is in a state colour (#179: Rift Charger card rows and Charging page rows, through
+`StatusBox.prefixed` and `StatusBox.onList`), or the state's icon (the Crystal Network Monitor's alert rows: ✖ problem, ⌛ warning, grey square for a note); a picked list
 row has a tick (✓) as well as its green fill; toggles have the red corner when off; Jade state lines use
 `StatusBox.paint` like the screen.
 

@@ -246,7 +246,7 @@ final class RiftScreen extends DaScreen {
                 case "good" -> d ? 0xFF55E055 : 0xFF0F6A14;
                 case "bad" -> d ? 0xFFFF6060 : 0xFF9A1010;
                 case "amber" -> d ? 0xFFFFC040 : 0xFF7A4A00;
-                default -> d ? 0xFF8A8A8A : 0xFF505050;
+                default -> ListColours.dim(); // #179: the shared grey (was 0xFF8A8A8A on dark)
             };
         }
 

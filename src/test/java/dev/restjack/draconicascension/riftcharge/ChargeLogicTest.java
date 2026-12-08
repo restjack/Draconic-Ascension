@@ -7,6 +7,7 @@ import dev.restjack.draconicascension.riftcharge.ChargeLogic.Item;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic.Reach;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic.Settings;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic.Switch;
+import dev.restjack.draconicascension.ui.StatusState;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -274,5 +275,19 @@ class ChargeLogicTest {
             return "";
         }
         return item;
+    }
+
+    /** #179 (the #102 rule): every Charging page status and Charger card state is one of the shared states. */
+    @Test
+    void stateWordsUseTheSharedStates() {
+        assertEquals(StatusState.WORKING, ChargeLogic.pageState("ACTIVE"));
+        assertEquals(StatusState.WORKING, ChargeLogic.pageState("active"), "the tooltip passes it lower case");
+        for (String s : new String[]{"STANDBY", "OFFLINE", "NO_POWER", "OUT_OF_RANGE"}) assertEquals(StatusState.WAITING, ChargeLogic.pageState(s), s);
+        assertEquals(StatusState.STOPPED, ChargeLogic.pageState("NOT_CARRIED"));
+        assertEquals(StatusState.STOPPED, ChargeLogic.pageState("REFUSED"));
+        for (ChargeService.Status s : ChargeService.Status.values()) assertNotNull(ChargeLogic.pageState(s.name()));
+        assertEquals(StatusState.WORKING, ChargeLogic.cardState("charging"));
+        for (String s : new String[]{"ready", "away", "offline"}) assertEquals(StatusState.WAITING, ChargeLogic.cardState(s), s);
+        assertEquals(StatusState.STOPPED, ChargeLogic.cardState("refused"));
     }
 }
