@@ -44,6 +44,7 @@ public final class DAClient {
     static void register(IEventBus modBus) {
         AutoJoin.register(); // test instances: open a set world from the title screen
         dev.restjack.draconicascension.ui.DAKeys.register(modBus); // one "Draconic Ascension" group in Controls (#130)
+        dev.restjack.draconicascension.client.AuroraShader.register(modBus); // DA's crystal shader (#174)
         // job 17: the server's pedestal, tablet and chaos crop numbers, kept while playing on it
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(TuningSync.Payload.TYPE, (payload, context) -> TuningSync.receive(payload.json())));
         // audit L29: one logout listener for the client caches that hold another world's positions or tiles. Run 3's

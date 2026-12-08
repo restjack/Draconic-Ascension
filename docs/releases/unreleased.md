@@ -4,6 +4,11 @@ following TEMPLATE.md, and delete this file.
 -->
 ## Changes
 
+- **DA's own crystal shader (#174):** the Ward, Field, Solar and Rift crystals, the Crystal Network Monitor and the
+  Fusion Conductor now draw with Draconic Ascension's own animated "aurora" shader (two wavy light ribbons in the tier
+  colour, drifting up) instead of Draconic Evolution's energy-crystal shader, on the placed block and the item. Far
+  away they still show the plain crystal texture. A new client option, **Animated crystals** (`animatedCrystals` in
+  `[crystals]` of `draconicascension-client.toml`, on by default), shows the plain texture everywhere when turned off.
 - **Change the config in game (#75):** ops can read and change Draconic Ascension's config on a running server:
   `/da config list <file> [<section>]`, `/da config get <file> <path>` and `/da config set <file> <path> <value>`
   (`<file>` is `common`, `server` or `startup`; tab completes the option names). The value is checked against the

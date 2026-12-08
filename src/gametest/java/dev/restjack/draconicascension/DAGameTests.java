@@ -87,6 +87,7 @@ public final class DAGameTests {
             list.addAll(ConfigCommandGameTests.tests()); // issue #75
             list.addAll(ConfigEditGameTests.tests()); // issue #75
             list.addAll(dev.restjack.draconicascension.catalyst.NetworkMapGameTests.tests()); // issue #10
+            list.addAll(dev.restjack.draconicascension.client.AuroraShaderGameTests.tests()); // issue #174
             all = List.copyOf(list);
         }
         return all;

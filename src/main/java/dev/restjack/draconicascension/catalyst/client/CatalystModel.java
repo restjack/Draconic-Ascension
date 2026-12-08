@@ -9,9 +9,7 @@ import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.brandon3055.draconicevolution.DraconicEvolution;
-import com.brandon3055.draconicevolution.client.DEShaders;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
-import com.brandon3055.draconicevolution.client.render.tile.RenderTileEnergyCrystal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.catalyst.Catalyst;
@@ -32,7 +30,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * The "Scanner plinth" look (restjack's pick, 2026-11-27), drawn in block space (0..1) on top of the slab model JSON: a small
- * green energy crystal (DE's crystal OBJ and shader) floating over the socket, and above it a faint line map of a
+ * green energy crystal (DA's crystal OBJ and aurora shader, #174) floating over the socket, and above it a faint line map of a
  * network (nodes, links, outer circle) turning slowly, with a radar sweep. Shared by the block entity renderer and the
  * item renderer.
  */
@@ -71,8 +69,7 @@ public final class CatalystModel {
 
     /** This frame's crystal in its own space (shader parameters set here); place it with {@link #crystalPose}. */
     ExtractedModel crystal(float distance) {
-        return distance < 1 ? cache.shader(distance, GREEN[0], GREEN[1], GREEN[2])
-                : cache.plain(FALLBACK, Colour.packRGBA(GREEN[0] * 1.6F, GREEN[1] * 1.6F, GREEN[2] * 1.6F, 1F));
+        return cache.crystal(distance, GREEN[0], GREEN[1], GREEN[2], FALLBACK, Colour.packRGBA(GREEN[0] * 1.6F, GREEN[1] * 1.6F, GREEN[2] * 1.6F, 1F));
     }
 
     /** The crystal's green (0xRRGGBB, as the far look draws it), for the core glow (#97). */
@@ -127,7 +124,7 @@ public final class CatalystModel {
 
     /**
      * @param time     animation time in ticks
-     * @param distance 0 = near (shader), 1 = far (plain texture), like DE's crystal renderer
+     * @param distance 0 = near (aurora shader), 1 = far (plain texture), like DE's crystal renderer
      */
     public void emit(MultiBufferSource buffers, float time, float distance) {
         CCRenderState ccrs = CCRenderState.instance();
@@ -136,14 +133,7 @@ public final class CatalystModel {
         ccrs.overlay = OverlayTexture.NO_OVERLAY;
         ccrs.baseColour = 0xFFFFFFFF;
         Matrix4 mat = crystalMat(time);
-        if (distance < 1) {
-            DEShaders.ENERGY_CRYSTAL.setMipmap(distance);
-            DEShaders.ENERGY_CRYSTAL.setColour(GREEN[0], GREEN[1], GREEN[2]);
-            ccrs.bind(RenderTileEnergyCrystal.crystalType, buffers);
-        } else {
-            ccrs.baseColour = Colour.packRGBA(GREEN[0] * 1.6F, GREEN[1] * 1.6F, GREEN[2] * 1.6F, 1F);
-            ccrs.bind(FALLBACK, buffers);
-        }
+        CrystalCache.bind(ccrs, buffers, mat, distance, GREEN[0], GREEN[1], GREEN[2], FALLBACK, Colour.packRGBA(GREEN[0] * 1.6F, GREEN[1] * 1.6F, GREEN[2] * 1.6F, 1F));
         DEModelEmission.render(crystal, ccrs, mat);
         ccrs.baseColour = -1;
 
