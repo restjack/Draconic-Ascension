@@ -18,6 +18,8 @@ Moving a block to another channel (join, create or leave) needs the block's owne
 
 **Balancing**: Priority, Round-robin, Fill evenly or Lowest % first; an **Overflow** output only gets what is left.
 
+**Priority** (-99 to 99, on each crystal's Sides page) sets the order outputs are filled in: **higher numbers first**; equal numbers have no set order. It counts only with Priority balancing, and always among Overflow outputs. Inputs ignore it.
+
 The transfer fee is lower for higher tiers: a transfer pays the average of both crystals' tier rates.
 
 The **log** shows who joined, left or changed what. Ownership can be handed over.

@@ -629,8 +629,10 @@ final class RiftScreen extends ModularGuiScreen {
             action(page, 168, 48, "plus", () -> rate(true), () -> List.of(tr("rate.up"), tr(ChatFormatting.GRAY, "rate.up.info")));
             action(page, 186, 48, "cmp_flow", this::rateReset, () -> List.of(tr("rate.reset"), tr(ChatFormatting.GRAY, "rate.reset.info")));
 
-            label(page, 150, 70, 157, () -> tr("prio", i("prio")), () -> Palette.BG.text(), 0)
-                    .setTooltip(() -> List.of(tr("prio.tip"), tr(ChatFormatting.GRAY, "prio.info1"), tr(ChatFormatting.GRAY, "prio.info2")));
+            // #89: the label says which way wins; it greys out and the tooltip says why when priority has no effect
+            label(page, 150, 70, 157, () -> tr("prio", i("prio")), () -> prioUse().used() ? Palette.BG.text() : DIM, 0)
+                    .setTooltip(() -> List.of(tr("prio.tip"), prioUseLine(), tr(ChatFormatting.GRAY, "prio.info1"),
+                            tr(ChatFormatting.GRAY, "prio.info.tie"), tr(ChatFormatting.GRAY, "prio.info.when"), tr(ChatFormatting.GRAY, "prio.info2")));
             action(page, 150, 82, "minus", () -> prio(-1), () -> withHints(List.of(tr("prio.down")), PRIO_STEPS));
             action(page, 168, 82, "plus", () -> prio(1), () -> withHints(List.of(tr("prio.up")), PRIO_STEPS));
             toggle(page, 186, 82, () -> "overflow", () -> b("over"), () -> flip("over", "overflow"),
@@ -654,6 +656,17 @@ final class RiftScreen extends ModularGuiScreen {
             label(info, 4, 43, 149, () -> tr("flow.fee", feeLine()), () -> DIM, 0);
             label(info, 4, 53, 149, () -> b("up") ? tr("flow.upgrade") : tr("flow.no_upgrade"), () -> DIM, 0);
             para(page, 24, 154, 120, 5, () -> tr("sides.foot"), () -> DIM);
+        }
+
+        /** #89: does this crystal's priority do anything now (needs a channel, an output, Priority balancing or Overflow)? */
+        private RiftLogic.PriorityUse prioUse() {
+            return RiftLogic.priorityUse(hasChannel(), i("mode"), role().view ? i("bal") : -1, b("over"));
+        }
+
+        private Component prioUseLine() {
+            RiftLogic.PriorityUse u = prioUse();
+            if (u == RiftLogic.PriorityUse.UNKNOWN) return tr(ChatFormatting.GRAY, u.key());
+            return tr(u.key(), str("bal." + i("bal"))).withStyle(good(u.used()));
         }
 
         private long tierCap() {
@@ -1648,7 +1661,9 @@ final class RiftScreen extends ModularGuiScreen {
         }
 
         private List<Component> infoTip() {
-            return List.of(title(), tr(ChatFormatting.GRAY, "info.1"), tr(ChatFormatting.GRAY, "info.2"), tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4"));
+            List<Component> out = new ArrayList<>(List.of(title(), tr(ChatFormatting.GRAY, "info.1"), tr(ChatFormatting.GRAY, "info.2"), tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4")));
+            if (kind() == RiftLogic.KIND_CRYSTAL) out.add(tr(ChatFormatting.GRAY, "info.prio")); // #89
+            return out;
         }
 
         private Component statusLine() {
