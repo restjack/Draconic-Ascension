@@ -20,7 +20,7 @@
     "",
     "The Drake crystal moves up to &a4,096 OP/t&r within &a500 blocks&r, same dimension only.",
     "",
-    "Right-click it, make a channel on the &3Link&r page and pick &3Input&r, &3Output&r or &3Send + Receive&r. Feed it with the Crystal Binder from a Draconic crystal network (up to 8 links) or set its sides to pull and push.",
+    "Right-click it, make a channel on the &3Link&r page and pick &3Input&r, &3Output&r or &3Send + Receive&r. Feed it with the Crystal Binder from a Draconic crystal network (up to 8 links) or set its sides to &3In&r or &3Out&r.",
     "",
     "Every higher tier is a fusion upgrade of this one."
   ],
@@ -60,7 +60,7 @@
   "quest.3AD2DB1499359CCA.quest_desc": [
     "A channel belongs to you or your team and lives on the server, not in a block. Every crystal on it shows on its &3Network&r page.",
     "",
-    "- &3Private&r: you plus an allow list. &3Team&r: your team. &3Public&r: anyone may join.",
+    "- &3Personal&r: you plus an allow list. &3Team&r: your team. &3Public&r: anyone may join.",
     "- Every transfer pays a fee: &a2%&r next door, plus &a0.5%&r per 1,000 blocks, up to &a6%&r. Higher tiers pay less.",
     "- An unloaded crystal is offline and keeps its power.",
     "",
@@ -113,7 +113,7 @@
   ],
   "quest.37D8CB30165963E8.title": "&aDrake Rift Magnet",
   "quest.37D8CB30165963E8.quest_desc": [
-    "Pulls dropped items and XP orbs into an 18-slot buffer and an XP tank. Filters, side output, and it runs on cable or channel power.",
+    "Pulls dropped items and XP orbs into an 18-slot buffer and an XP tank. Filters, &3Out&r sides, and it runs on crystal, cable or channel power.",
     "",
     "Drake: &a4&r blocks range, &a10,000&r XP points.",
     "",
@@ -123,7 +123,7 @@
   ],
   "quest.572CF094894B35B1.title": "&3Wyvern Rift Magnet",
   "quest.572CF094894B35B1.quest_desc": [
-    "Fusion upgrade with two Wyvern Cores, a Wyvern Energy Controller, an Eye of Ender and two Hoppers. Wyvern injectors, &316M OP&r.",
+    "Fusion upgrade of the Drake Rift Magnet with two Wyvern Cores, a Wyvern Energy Controller, an Eye of Ender and two Hoppers. Wyvern injectors, &316M OP&r.",
     "",
     "&38&r blocks range, &350,000&r XP points. Settings, XP and energy carry over."
   ],
@@ -131,7 +131,7 @@
   "quest.79034FF78DD2E2AA.quest_desc": [
     "A one-block energy store: no stabilizers, no multiblock. &a4M OP&r, &a64,000 OP/t&r in and out.",
     "",
-    "Each face is Input, Output or Off. Switch on &3Channel storage&r and it becomes a Rift channel's store (reach like a Drake crystal: &a500&r blocks, same dimension).",
+    "Each side is &3In&r, &3Out&r or &3Off&r. Switch on &3Channel storage&r and it becomes a Rift channel's store (reach like a Drake crystal: &a500&r blocks, same dimension).",
     "",
     "Crafted from Draconic's &6Energy Core&r block, two Draconium Cores, Draconium Ingots and Redstone Blocks.",
     "",
@@ -139,9 +139,9 @@
   ],
   "quest.15C8A20CC9CEA956.title": "&3Wyvern Compact Energy Core",
   "quest.15C8A20CC9CEA956.quest_desc": [
-    "Fusion upgrade with two Wyvern Cores, two Wyvern Energy Controllers and two Draconium Blocks. Wyvern injectors, &316M OP&r.",
+    "Fusion upgrade of the Drake Compact Energy Core with two Wyvern Cores, two Wyvern Energy Controllers and two Draconium Blocks. Wyvern injectors, &316M OP&r.",
     "",
-    "&364M OP&r stored, &3512,000 OP/t&r in and out. Energy and face settings carry over."
+    "&364M OP&r stored, &3512,000 OP/t&r in and out. Energy and side settings carry over."
   ],
   "quest.30D4E69254A3FF27.title": "&3Wyvern Injector Upgrade Kit",
   "quest.30D4E69254A3FF27.quest_desc": [
@@ -206,7 +206,7 @@
   "quest.6695CC6F1C036895.quest_desc": [
     "Fusion upgrade with two Draconic Cores, two Draconic Energy Controllers and two Awakened Draconium Blocks. Draconic injectors, &d128M OP&r.",
     "",
-    "&d1G OP&r stored, &d4M OP/t&r in and out. Energy and face settings carry over."
+    "&d1G OP&r stored, &d4M OP/t&r in and out. Energy and side settings carry over."
   ],
   "quest.3567DFD8C741B066.title": "&dDraconic Injector Upgrade Kit",
   "quest.3567DFD8C741B066.quest_desc": [
@@ -301,7 +301,7 @@
   ],
   "quest.6261F92D77407785.title": "&aDrake Compact Generator",
   "quest.6261F92D77407785.quest_desc": [
-    "A fuel generator that pushes power into every block touching it: &a512 OP/t&r from anything a furnace burns.",
+    "A fuel generator: &a512 OP/t&r from anything a furnace burns, given out on its &3Out&r sides (all six to start; the &3Sides&r button changes them).",
     "",
     "Crafted from Draconic's Generator, two Draconium Cores, Draconium Ingots and Redstone Blocks. Feed it coal and put a Draconic block next to it.",
     "",
@@ -367,7 +367,7 @@
   "quest.5C5336A048D5B6C0.quest_desc": [
     "Fusion upgrade with two Wyvern Cores and four Draconium Blocks. Wyvern injectors, &316M OP&r.",
     "",
-    "&32,048 OP/t&r from item fuel. Mode, redstone setting and stored OP carry over.",
+    "&32,048 OP/t&r from item fuel. Mode, redstone setting, Out sides and stored OP carry over.",
     "",
     "Guide page: &3Compact Generator&r."
   ],
@@ -375,7 +375,7 @@
   "quest.18C6B24E6D984720.quest_desc": [
     "Fusion upgrade with two Draconic Cores, two Awakened Draconium Blocks and two Lava Buckets. Draconic injectors, &d128M OP&r.",
     "",
-    "&d8,192 OP/t&r, and it burns fluids now: fill its tank with lava by pipe or bucket.",
+    "&d8,192 OP/t&r, and it burns fluids too: fill its tank with lava by pipe or bucket. The 4 item fuel slots stay.",
     "",
     "Guide page: &3Compact Generator&r."
   ],
@@ -383,7 +383,7 @@
   "quest.7FC8F8CF09D931A1.quest_desc": [
     "Fusion upgrade with two Chaotic Cores and four Large Chaos Fragments. Chaotic injectors, &51,024M OP&r.",
     "",
-    "&532,768 OP/t&r from fluid fuel, with a 32,000 mB tank.",
+    "&532,768 OP/t&r from item or fluid fuel, with a 32,000 mB tank.",
     "",
     "Guide page: &3Compact Generator&r."
   ],

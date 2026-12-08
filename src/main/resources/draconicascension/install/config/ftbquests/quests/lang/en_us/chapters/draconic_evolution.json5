@@ -60,13 +60,17 @@
   "quest.436F16877DE167D8.quest_desc": [
     "Pulls dropped items within 8 blocks into your inventory. Sneak + Right-click toggles it, or bind the key in Controls.",
     "",
-    "It pauses while you sneak and leaves items alone that another player is standing closer to. A &aDislocation Normalization Field Projector&r stops every magnet within 5 blocks of it, handy next to farms."
+    "It pauses while you sneak and leaves items alone that another player is standing closer to. A &aDislocation Normalization Field Projector&r stops every magnet within 5 blocks of it, handy next to farms.",
+    "",
+    "Upgrade: the Magnet is the heart of the &aDrake Rift Magnet&r, a block that collects drops and XP for a farm."
   ],
   "quest.6D98F5490894B3D0.title": "&aDislocator Pedestal",
   "quest.6D98F5490894B3D0.quest_desc": [
     "Put a dislocator on a &aDislocator Pedestal&r and right-click the pedestal to travel. No uses, fuel or hearts are spent.",
     "",
-    "A row of pedestals in your base makes a free teleport hub."
+    "A row of pedestals in your base makes a free teleport hub.",
+    "",
+    "Upgrade: with an Advanced Dislocator it becomes the &aDrake Portal Pedestal&r, which opens walk-through portals."
   ],
   "quest.533EC0A7204471A8.title": "&3Portals",
   "quest.533EC0A7204471A8.quest_desc": [
