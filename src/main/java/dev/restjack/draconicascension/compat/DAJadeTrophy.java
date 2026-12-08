@@ -35,7 +35,7 @@ final class DAJadeTrophy {
             tooltip.add(t.item().isEmpty() ? Component.translatable(K + "empty").withStyle(ChatFormatting.GRAY)
                     : Component.translatable(K + "item", t.item().getHoverName()).withStyle(ChatFormatting.GRAY));
             if (!t.accessOwnerName().isEmpty())
-                tooltip.add(JadeLines.owner(t.accessOwnerName()).withStyle(ChatFormatting.DARK_GRAY));
+                tooltip.add(JadeLines.owner(t.accessOwnerName()));
         }
 
         @Override

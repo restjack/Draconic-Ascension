@@ -67,7 +67,7 @@ final class DAJadeGenerator {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_gen");
             if (t.isEmpty()) return;
-            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             int mode = GeneratorLogic.clamp(t.getIntOr("mode", GeneratorLogic.NORMAL), 0, 4);
             tooltip.add(Component.translatable("jade.draconicascension.compact_generator.rate", NumberFormat.shortNum(t.getLongOr("r", 0)),
                     Component.translatable("screen.draconicascension.compact_generator.mode." + GeneratorLogic.MODE_KEYS[mode])).withStyle(ChatFormatting.GRAY));

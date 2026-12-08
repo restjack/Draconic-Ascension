@@ -65,9 +65,10 @@ final class DAJadeSolar {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_solar");
             if (t.isEmpty()) return;
-            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
+            // state first, then stored (#138)
             int st = SolarLogic.clamp(t.getIntOr("st", SolarLogic.IDLE), 0, SolarLogic.STATUS_KEYS.length - 1);
             tooltip.add(StatusBox.paint(Component.translatable(S + "state." + SolarLogic.STATUS_KEYS[st]), SolarLogic.statusState(st)));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             tooltip.add(Component.translatable(S + "output", NumberFormat.shortNum(t.getLongOr("out", 0))).withStyle(ChatFormatting.AQUA));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);

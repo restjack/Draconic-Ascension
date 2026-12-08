@@ -196,4 +196,24 @@ class WardLogicTest {
         assertEquals(dev.restjack.draconicascension.ui.StatusState.STOPPED, statusState(DOWN, false));
         assertEquals(dev.restjack.draconicascension.ui.StatusState.STOPPED, statusState(OFF, false));
     }
+
+    /** #138: the status line the screen and Jade share. */
+    @Test
+    void statusLine() {
+        var mode = dev.restjack.draconicascension.ui.RedstoneControl.Mode.WITH_SIGNAL;
+        var l = WardLogic.status(RUN, 0, 64, 30, mode, 4, 9, 7);
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.WORKING, l.state());
+        assertEquals(SUM + "run", l.key());
+        assertEquals(java.util.List.of("4", "9", "7"), l.args());
+        l = WardLogic.status(RUN, 3, 64, 30, mode, 4, 9, 7);
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.WAITING, l.state());
+        assertEquals(SUM + "cap", l.key());
+        assertEquals(java.util.List.of("3", "64"), l.args());
+        assertEquals(SUM + "low", WardLogic.status(LOW, 0, 64, 30, mode, 4, 9, 7).key());
+        assertEquals(SUM + "down", WardLogic.status(DOWN, 0, 64, 30, mode, 4, 9, 7).key());
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.STOPPED, WardLogic.status(DOWN, 0, 64, 30, mode, 4, 9, 7).state());
+        assertEquals(SUM + "off", WardLogic.status(OFF, 0, 64, 30, mode, 4, 9, 7).key());
+        assertEquals(SUM + "off2", WardLogic.status(OFF, 0, 64, 30, dev.restjack.draconicascension.ui.RedstoneControl.Mode.WITHOUT_SIGNAL, 4, 9, 7).key());
+        assertEquals(SUM + "off3", WardLogic.status(OFF, 0, 64, 30, dev.restjack.draconicascension.ui.RedstoneControl.Mode.ALWAYS_OFF, 4, 9, 7).key());
+    }
 }

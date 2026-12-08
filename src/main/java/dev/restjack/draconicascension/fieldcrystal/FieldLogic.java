@@ -1,6 +1,8 @@
 package dev.restjack.draconicascension.fieldcrystal;
 
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusLine;
+import dev.restjack.draconicascension.ui.StatusState;
 /**
  * Field Crystal rules with no Minecraft or Draconic types, so the unit test can load them.
  * Tier index 0..3 = Drake, Wyvern, Draconic, Chaotic.
@@ -84,6 +86,22 @@ public final class FieldLogic {
 
     public static boolean redstoneAllows(int rsMode, boolean signal) {
         return dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.runs(rsMode, signal);
+    }
+
+    /** Lang key start of the screen's status lines. */
+    public static final String SUM = "screen.draconicascension.field_crystal.sum.";
+
+    /**
+     * The status line (#101) the screen and Jade show (#138): redstone stop, no power, no machines, or how many it powers.
+     * {@code limit} is this tier's machine limit ({@link #machineMax}).
+     */
+    public static StatusLine status(boolean redstoneOk, long stored, int links, int found, int powered, int limit) {
+        if (!redstoneOk) return StatusLine.of(StatusState.STOPPED, SUM + "redstone");
+        if (stored <= 0) return links == 0 ? StatusLine.of(StatusState.STOPPED, SUM + "no_link")
+                : StatusLine.of(StatusState.WAITING, SUM + "empty");
+        if (found == 0) return StatusLine.of(StatusState.WAITING, SUM + "none");
+        if (powered >= limit && found > powered) return StatusLine.of(StatusState.WORKING, SUM + "limit", powered, found, limit);
+        return StatusLine.of(StatusState.WORKING, SUM + "powering", powered, found);
     }
 
     /** How full a machine is, 0..1; one that reports no capacity gives 2 so "emptiest first" puts it last. */

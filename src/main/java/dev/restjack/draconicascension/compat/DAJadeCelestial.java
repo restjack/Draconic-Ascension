@@ -64,7 +64,7 @@ final class DAJadeCelestial {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_celestial");
             if (t.isEmpty()) return;
-            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             if (t.getBooleanOr("run", false))
                 tooltip.add(Component.translatable("jade.draconicascension.celestial.running", CelestialTile.label(t.getIntOr("act", -1))).withStyle(ChatFormatting.AQUA));
             int tier = t.getIntOr("tier", 1);
@@ -80,8 +80,9 @@ final class DAJadeCelestial {
             // the shared redstone control with the block's own modes (#98, #122): "Redstone: Strength", hidden when Off
             Component rs = RedstoneButton.jadeLine(CelestialLogic.RS, t.getIntOr("rs", 0));
             if (rs != null) tooltip.add(rs);
-            String owner = t.getStringOr("owner", "");
-            if (!owner.isEmpty()) tooltip.add(JadeLines.owner(owner).withStyle(ChatFormatting.DARK_GRAY));
+            // owner with details, like every block (#138)
+            Component owner = JadeLines.ownerDetail(accessor.showDetails(), t.getStringOr("owner", ""));
+            if (owner != null) tooltip.add(owner);
         }
 
         private static Component state(int s) {

@@ -208,6 +208,64 @@ class JadeWordsTest {
         assertFalse(lang.has("jade.draconicascension.rift.flow"), "the Jade-only flow line came back");
     }
 
+    /** #138: the shared lines carry their own colour, so no block restyles them (the same info looks the same). */
+    @Test
+    void sharedLinesKeepTheirColour() {
+        Pattern call = Pattern.compile("JadeLines\\.(stored|flow|owner|ownerDetail|xp|state|redstoneOutput)\\(");
+        List<String> bad = new ArrayList<>();
+        JADE.forEach((p, text) -> {
+            if (p.getFileName().toString().equals("JadeLines.java")) return;
+            Matcher m = call.matcher(text);
+            while (m.find()) {
+                int end = closing(text, m.end());
+                if (text.startsWith(".withStyle(", end) || text.startsWith(".withColor(", end))
+                    bad.add(SRC.relativize(p) + ": " + m.group() + "...) restyled");
+            }
+        });
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /** #138: the owner shows with Jade's details, last (JadeLines.ownerDetail); only the Trophy Pedestal shows it always. */
+    @Test
+    void ownerOnlyWithDetails() {
+        List<String> bad = new ArrayList<>();
+        JADE.forEach((p, text) -> {
+            String name = p.getFileName().toString();
+            if (!name.equals("JadeLines.java") && !name.equals("DAJadeTrophy.java") && text.contains("JadeLines.owner("))
+                bad.add(SRC.relativize(p) + " uses JadeLines.owner: use JadeLines.ownerDetail");
+        });
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /** #138: a block's state line comes before its stored line (docs/ui/JADE.md, "Line order"). */
+    @Test
+    void stateLineComesFirst() {
+        Pattern state = Pattern.compile("StatusBox\\.(paint|text)\\(|JadeLines\\.state\\(");
+        List<String> bad = new ArrayList<>();
+        JADE.forEach((p, text) -> {
+            String[] tips = text.split("appendTooltip\\(");
+            for (int i = 1; i < tips.length; i++) {
+                Matcher m = state.matcher(tips[i]);
+                int stored = tips[i].indexOf("JadeLines.stored(");
+                if (stored >= 0 && m.find() && m.start() > stored) bad.add(SRC.relativize(p) + ": stored before the state line");
+            }
+        });
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /** Index just past the ')' that closes a call whose '(' ends at {@code from}. */
+    private static int closing(String text, int from) {
+        int depth = 1;
+        for (int i = from; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '"') {
+                for (i++; i < text.length() && text.charAt(i) != '"'; i++) if (text.charAt(i) == '\\') i++;
+            } else if (c == '(') depth++;
+            else if (c == ')' && --depth == 0) return i + 1;
+        }
+        return text.length();
+    }
+
     /** The rest of a key after a prefix, as a string in the code: whole ("surge.on") or up to a dot ("access."). */
     private static boolean suffixInCode(String text, String rest) {
         if (text.contains("\"" + rest + "\"")) return true;

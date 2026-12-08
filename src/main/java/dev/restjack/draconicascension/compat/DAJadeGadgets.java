@@ -74,8 +74,8 @@ final class DAJadeGadgets {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_core");
             if (t.isEmpty()) return;
-            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
-            tooltip.add(JadeLines.flow(t.getLongOr("in", 0), t.getLongOr("out", 0)).withStyle(ChatFormatting.GRAY));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
+            tooltip.add(JadeLines.flow(t.getLongOr("in", 0), t.getLongOr("out", 0)));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
             if (accessor.showDetails()) {
@@ -125,9 +125,9 @@ final class DAJadeGadgets {
             // the screen's status line: colour and icon (#101, #102)
             tooltip.add(StatusBox.paint(state.equals("running") ? Component.translatable("screen.draconicascension.rift_magnet.sum.box", t.getStringOr("size", "?"), op(t.getLongOr("vol", 0)))
                     : Component.translatable("screen.draconicascension.rift_magnet.sum." + state), MagnetLogic.statusState(state)));
-            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             tooltip.add(Component.translatable("jade.draconicascension.rift_magnet.store", t.getIntOr("used", 0), MagnetTile.SLOTS).withStyle(ChatFormatting.GRAY));
-            tooltip.add(JadeLines.xp(t.getIntOr("xp", 0), t.getIntOr("xpmax", 0)).withStyle(ChatFormatting.GREEN));
+            tooltip.add(JadeLines.xp(t.getIntOr("xp", 0), t.getIntOr("xpmax", 0)));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
             if (accessor.showDetails())

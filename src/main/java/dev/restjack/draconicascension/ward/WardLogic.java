@@ -1,6 +1,8 @@
 package dev.restjack.draconicascension.ward;
 
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.StatusLine;
 import dev.restjack.draconicascension.ui.StatusState;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -49,6 +51,29 @@ public final class WardLogic {
             case RUN -> capped ? StatusState.WAITING : StatusState.WORKING;
             case LOW -> StatusState.WAITING;
             default -> StatusState.STOPPED;
+        };
+    }
+
+    /** Lang key start of the screen's status lines. */
+    public static final String SUM = "screen.draconicascension.ward_crystal.sum.";
+
+    /**
+     * The status line (#101) the screen and Jade show (#138). {@code refused}: chunks the server's load cap
+     * ({@code serverCap}) left out; {@code secondsLeft}: buffer time at the current draw; {@code blocked}: mobs blocked a
+     * minute. The screen shows its click message over every line but Low power and Ward down.
+     */
+    public static StatusLine status(int runState, int refused, int serverCap, int secondsLeft, RedstoneControl.Mode redMode,
+                                    int warded, int budget, long blocked) {
+        StatusState state = statusState(runState, refused > 0);
+        return switch (runState) {
+            case LOW -> StatusLine.of(state, SUM + "low", NumberFormat.duration(secondsLeft));
+            case DOWN -> StatusLine.of(state, SUM + "down");
+            case OFF -> StatusLine.of(state, SUM + switch (redMode) {
+                case WITH_SIGNAL -> "off";
+                case WITHOUT_SIGNAL -> "off2";
+                default -> "off3";
+            });
+            default -> refused > 0 ? StatusLine.of(state, SUM + "cap", refused, serverCap) : StatusLine.of(state, SUM + "run", warded, budget, blocked);
         };
     }
 

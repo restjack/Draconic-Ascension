@@ -51,7 +51,7 @@ final class DAJadePedestal {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty(KEY);
             if (t.isEmpty()) return;
             String k = "jade.draconicascension.dislocator_pedestal.";
-            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             int open = t.getIntOr("open", 0), loading = t.getIntOr("loading", 0);
             if (open > 0 || loading > 0) tooltip.add(Component.translatable(k + "portals", open, loading).withStyle(ChatFormatting.LIGHT_PURPLE));
             tooltip.add(Component.translatable(k + "points", t.getIntOr("points", 0), t.getIntOr("spots", 0)).withStyle(ChatFormatting.GRAY));
@@ -60,10 +60,10 @@ final class DAJadePedestal {
                 int a = PedestalLogic.clamp(t.getIntOr("access", 1), 0, 2);
                 tooltip.add(Component.translatable(k + "access", Component.translatable("screen.draconicascension.dislocator_pedestal.access." + PedestalLogic.ACCESS_KEYS[a]))
                         .withStyle(ChatFormatting.DARK_GRAY));
-                if (!t.getStringOr("owner", "").isEmpty())
-                    tooltip.add(JadeLines.owner(t.getStringOr("owner", "")).withStyle(ChatFormatting.DARK_GRAY));
                 if (!t.getStringOr("ch", "").isEmpty())
                     tooltip.add(Component.translatable("screen.draconicascension.dislocator_pedestal.msg.channel", JadeText.fit(t.getStringOr("ch", ""), JadeText.NAME_CHARS)).withStyle(ChatFormatting.DARK_GRAY));
+                Component owner = JadeLines.ownerDetail(true, t.getStringOr("owner", ""));
+                if (owner != null) tooltip.add(owner); // owner last (#138)
             }
         }
 

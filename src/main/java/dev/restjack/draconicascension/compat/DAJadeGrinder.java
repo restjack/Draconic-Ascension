@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.compat;
 
 import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.DraconicAscension;
@@ -63,14 +64,16 @@ final class DAJadeGrinder {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_grinder");
             if (t.isEmpty()) return;
-            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
+            // #138: the screen's state first, in its colour and icon, then stored, key values, redstone
             int st = t.getIntOr("st", GrinderLogic.ST_IDLE);
-            tooltip.add(Component.translatable("screen.draconicascension.mob_grinder.state." + GrinderLogic.stateKey(st)).withStyle(ChatFormatting.GRAY));
-            Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
-            if (rs != null) tooltip.add(rs);
+            tooltip.add(StatusBox.paint(Component.translatable("screen.draconicascension.mob_grinder.state." + GrinderLogic.stateKey(st)),
+                    GrinderLogic.statusState(st)));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.zone", t.getStringOr("zs", "?"),
                     GrinderLogic.roman(t.getIntOr("loot", 0))).withStyle(ChatFormatting.GRAY));
-            tooltip.add(JadeLines.xp(t.getIntOr("xp", 0), t.getIntOr("tank", 0)).withStyle(ChatFormatting.GREEN));
+            tooltip.add(JadeLines.xp(t.getIntOr("xp", 0), t.getIntOr("tank", 0)));
+            Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
+            if (rs != null) tooltip.add(rs);
             tooltip.add(Component.translatable("screen.draconicascension.mob_grinder.stat.kills", NumberFormat.shortNum(t.getLongOr("kills", 0))).withStyle(ChatFormatting.DARK_GRAY));
         }
 

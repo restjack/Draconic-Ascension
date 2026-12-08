@@ -370,7 +370,7 @@ public final class RiftListScreen implements GuiProvider {
             hit(cx, y + BAR_Y - 2, CW, LINE2_Y - BAR_Y + 9, () -> {
                 if (status == null) return List.of(tr("charge", NumberFormat.full(op), NumberFormat.full(cap)),
                         Component.literal(line2).withStyle(ChatFormatting.GRAY));
-                return List.of(JadeLines.stored(op, cap), tr("power", NumberFormat.full(op), NumberFormat.full(cap)).withStyle(ChatFormatting.GRAY),
+                return List.of(JadeLines.stored(op, cap).withStyle(ChatFormatting.WHITE), tr("power", NumberFormat.full(op), NumberFormat.full(cap)).withStyle(ChatFormatting.GRAY),
                         Component.translatable(status.state().key()).append(": ").append(line2).withColor(status.state().colour(true)));
             }, null);
 

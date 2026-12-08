@@ -56,7 +56,7 @@ final class DAJadeCrop {
     }
 
     private static void energy(ITooltip tooltip, CompoundTag t) {
-        tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)).withStyle(ChatFormatting.GOLD));
+        tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
     }
 
     private static void starved(ITooltip tooltip) {

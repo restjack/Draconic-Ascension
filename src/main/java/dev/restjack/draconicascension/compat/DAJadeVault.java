@@ -119,9 +119,8 @@ final class DAJadeVault {
                 int[] f = t.getIntArray("filter").orElse(new int[0]);
                 if (f.length == 3) tooltip.add(Component.translatable(f[0] != 0 ? "jade.draconicascension.rift_vault.filter.block"
                         : "jade.draconicascension.rift_vault.filter.allow", f[1], f[2]).withStyle(ChatFormatting.DARK_GRAY));
-                String owner = t.getStringOr("owner", "");
-                if (!owner.isEmpty())
-                    tooltip.add(JadeLines.owner(owner).withStyle(ChatFormatting.DARK_GRAY));
+                Component owner = JadeLines.ownerDetail(true, t.getStringOr("owner", ""));
+                if (owner != null) tooltip.add(owner);
             }
         }
 

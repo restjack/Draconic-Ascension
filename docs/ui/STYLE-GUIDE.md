@@ -520,6 +520,9 @@ Jade says what the block's screen says, in a short line (about 45 characters, `J
 - `JadeWordsTest` checks the stop-using words below in every Jade line, Jade-only copies of a screen or shared line,
   hand-written English, full numbers and units in Jade code, a redstone line on every block with redstone control,
   and unused Jade keys. Old names stay in Jade only while the block itself still has them.
+- Every DA block has a provider or a reason it has none, and the same kind of info is shown the same way: one line
+  order (state, stored, key values, modes and channel, redstone, then with details the owner last), and the shared
+  lines carry their own colour. Table and order: [JADE.md](JADE.md) (#138); `JadeCoverageTest` and `JadeWordsTest`.
 
 ### Names (shown names only; ids and saved data stay, owner rule 5)
 

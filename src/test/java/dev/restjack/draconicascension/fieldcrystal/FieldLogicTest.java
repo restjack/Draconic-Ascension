@@ -59,4 +59,27 @@ class FieldLogicTest {
         order.sort(java.util.Comparator.comparingDouble(i -> FieldLogic.fill(m[i][0], m[i][1])));
         assertEquals(java.util.List.of(3, 2, 4, 0, 1), order);
     }
+
+    /** #138: the status line the screen and Jade share. */
+    @Test
+    void statusLine() {
+        var stopped = dev.restjack.draconicascension.ui.StatusState.STOPPED;
+        var waiting = dev.restjack.draconicascension.ui.StatusState.WAITING;
+        var working = dev.restjack.draconicascension.ui.StatusState.WORKING;
+        var l = FieldLogic.status(false, 100, 1, 3, 3, 8);
+        assertEquals(stopped, l.state());
+        assertEquals(FieldLogic.SUM + "redstone", l.key());
+        assertEquals(FieldLogic.SUM + "no_link", FieldLogic.status(true, 0, 0, 3, 0, 8).key());
+        assertEquals(stopped, FieldLogic.status(true, 0, 0, 3, 0, 8).state());
+        assertEquals(FieldLogic.SUM + "empty", FieldLogic.status(true, 0, 2, 3, 0, 8).key());
+        assertEquals(waiting, FieldLogic.status(true, 0, 2, 3, 0, 8).state());
+        assertEquals(FieldLogic.SUM + "none", FieldLogic.status(true, 5, 1, 0, 0, 8).key());
+        l = FieldLogic.status(true, 5, 1, 12, 8, 8);
+        assertEquals(FieldLogic.SUM + "limit", l.key());
+        assertEquals(java.util.List.of("8", "12", "8"), l.args());
+        l = FieldLogic.status(true, 5, 1, 3, 3, 8);
+        assertEquals(working, l.state());
+        assertEquals(FieldLogic.SUM + "powering", l.key());
+        assertEquals(java.util.List.of("3", "3"), l.args());
+    }
 }
