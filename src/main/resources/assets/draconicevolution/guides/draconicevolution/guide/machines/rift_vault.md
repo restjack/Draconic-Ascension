@@ -101,7 +101,7 @@ You can't take out or swap a stack card while a slot holds more than it could wi
 
 ## Rift Tablet
 
-The **Rift Tablet** opens paired vaults from afar. It is not the Draconic Tablet: it has its own item, list and hotkey.
+The **Rift Tablet** opens paired vaults from afar. It is not the Portal Tablet: it has its own item, list and hotkey.
 
 - **Pair:** sneak and right-click a vault with the tablet. Pairing is free. The tablet pairs the vault's channel, so a new colour on the vault (which moves the vault, never the items) keeps the tablet on the same items.
 - **Open:** right-click the tablet to reopen the vault it opened last. With nothing opened yet, or when that open is refused, the list opens instead. **Sneak + right-click** the tablet, or press **Alt+V** while it is in a hand or a Curios charm slot, for the list. Press Alt+V again (or Esc) to close the list or the vault screen.
@@ -109,7 +109,7 @@ The **Rift Tablet** opens paired vaults from afar. It is not the Draconic Tablet
 - **List, rows:** in sections **Pinned**, **Recent** (the last 5 opened, newest first), **Channels** and **Lost**. Each row has a tier stripe, a star, the three key colours, the name (or your label) with its tier and owner, a fill bar with used / total slots, and the distance or the dimension. A row that can't open is dimmed, with the reason in red.
 - **Click** a row to open it, or its star to pin it. **Hover** a row for **rename** (a names the channel for everyone: Enter saves, Esc cancels, empty goes back to its colours) and **unpair** (click it twice). **Right-click** a row for the menu: Open, Pin / Unpin, Rename, Unpair. Hover a row for its items, slots, vaults, dimension and the open cost. Every click answers in a short pop-up at the bottom of the list.
 - **Lost channels:** your and your team's channels whose vaults were all broken show in the Lost section, so you can take the items out.
-- **Cost:** each open takes 20,000 OP from the tablet's charge, 80,000 OP into another dimension. Charge it like the Draconic Tablet (any OP or FE charger).
+- **Cost:** each open takes 20,000 OP from the tablet's charge, 80,000 OP into another dimension. Charge it like the Portal Tablet (any OP or FE charger).
 - A screen opened from afar moves items only: the name, colours, scope, sides, filter and cards change only at the vault itself.
 
 | Tier | Pairs | Reach | Charge |

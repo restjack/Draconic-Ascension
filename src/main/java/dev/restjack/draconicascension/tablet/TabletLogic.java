@@ -9,7 +9,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
- * Draconic Tablet maths (job 07), with no Minecraft classes so the unit tests can run it: the tier table, why a portal
+ * Portal Tablet maths (job 07), with no Minecraft classes so the unit tests can run it: the tier table, why a portal
  * can't open, its cost, where it opens in front of the player, the quick wheel's list and pages, what "home" is, the
  * active check marks and the charge.
  * <p>

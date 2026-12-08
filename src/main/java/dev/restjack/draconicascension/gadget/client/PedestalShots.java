@@ -13,8 +13,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Screen export shots (dev only, see {@link ScreenExport}) for the Advanced Dislocator Pedestal (job 06): the five pages
- * at Wyvern, the wheel at Drake, Draconic and Chaotic, and the wheel in One portal mode. Sample state in the format
+ * Screen export shots (dev only, see {@link ScreenExport}) for the Portal Pedestal (job 06): the five pages
+ * at Wyvern, the wheel at Drake, Draconic and Chaotic, the wheel in One portal mode, and an empty Wyvern pedestal's
+ * Portals page and wheel (#84). Sample state in the format
  * {@code PedestalTile.screenState} sends.
  */
 public final class PedestalShots {
@@ -35,7 +36,36 @@ public final class PedestalShots {
                 wheel("pedestal_wheel_drake", 0, false),
                 wheel("pedestal_wheel_draconic", 2, false),
                 wheel("pedestal_wheel_chaotic", 3, false),
-                wheel("pedestal_wheel_one", 1, true));
+                wheel("pedestal_wheel_one", 1, true),
+                empty("pedestal_portals_empty", true),
+                empty("pedestal_wheel_empty", false));
+    }
+
+    /** #84: a fresh Wyvern pedestal with no point, on the Portals page or the wheel ("Right-click me with a Dislocator ..."). */
+    private static ScreenExport.Shot empty(String name, boolean page) {
+        return new ScreenExport.Shot(name, () -> {
+            GadgetScreen s = new GadgetScreen(page ? new PedestalView(AT, PedestalView.PORTALS) : new PedestalWheelView(AT));
+            s.getModularGui().setGuiTitle(Component.translatable("block.draconicascension.wyvern_dislocator_pedestal"));
+            return s;
+        }, s -> {
+            JsonObject o = state(1, false, page ? PedestalView.PORTALS : -1);
+            o.addProperty("np", 0);
+            JsonArray slots = new JsonArray(), sp = new JsonArray();
+            for (int i = 0; i < SPOTS[1]; i++) {
+                slots.add(new JsonObject());
+                JsonObject spot = new JsonObject();
+                spot.addProperty("p", "");
+                spot.addProperty("st", -1);
+                spot.addProperty("ret", false);
+                spot.addProperty("bk", false);
+                spot.addProperty("left", 0);
+                spot.addProperty("warn", false);
+                sp.add(spot);
+            }
+            o.add("slots", slots);
+            o.add("spots", sp);
+            ((GadgetScreen) s).receive(o);
+        });
     }
 
     private static ScreenExport.Shot page(String name, int tab) {

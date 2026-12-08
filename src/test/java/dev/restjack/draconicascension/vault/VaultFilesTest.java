@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
  */
 class VaultFilesTest {
     private static final String R = "data/draconicascension/recipe/rift_vault/";
-    /** Draconium Chest's own fusion for Drake, then the Draconic Tablet's per-tier OP. */
+    /** Draconium Chest's own fusion for Drake, then the Portal Tablet's per-tier OP. */
     static final long[] OP = {2_000_000, 8_000_000, 32_000_000, 128_000_000};
     static final String[] TECH = {"draconium", "wyvern", "draconic", "chaotic"};
 

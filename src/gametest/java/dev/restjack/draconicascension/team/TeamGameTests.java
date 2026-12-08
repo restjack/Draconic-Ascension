@@ -141,7 +141,7 @@ public final class TeamGameTests {
         h.assertTrue(TeamProtection.mayBreak(true, be, c.op()), id + ": switch on, an operator may break it");
     }
 
-    /** A Dislocator Pedestal starts on Team use: owner and team walk through, a stranger does not. */
+    /** A Portal Pedestal starts on Team use: owner and team walk through, a stranger does not. */
     static void pedestalUse(GameTestHelper h, Cast c) {
         PedestalTile p = (PedestalTile) placeOwned(h, c, "drake_dislocator_pedestal");
         h.assertTrue(p.mayUse(c.owner().getUUID()), "pedestal: owner");

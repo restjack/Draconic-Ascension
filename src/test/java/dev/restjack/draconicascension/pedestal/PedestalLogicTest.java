@@ -326,12 +326,26 @@ class PedestalLogicTest {
 
     @Test
     void powerStateRule() {
-        assertEquals(PedestalLogic.NOT_LINKED, PedestalLogic.powerState(false, false, false, 9_000_000, 50_000), "no link, channel or capacitor");
-        assertEquals(PedestalLogic.LOW, PedestalLogic.powerState(true, false, false, 49_999, 50_000));
-        assertEquals(PedestalLogic.FILLING, PedestalLogic.powerState(true, false, false, 50_000, 50_000));
-        assertEquals(PedestalLogic.FILLING, PedestalLogic.powerState(false, true, false, 60_000, 50_000), "a Rift channel counts");
-        assertEquals(PedestalLogic.LOW, PedestalLogic.powerState(false, false, true, 0, 50_000), "a capacitor counts");
-        assertEquals(PedestalLogic.LOW, PedestalLogic.powerState(true, true, true, 0, T.openingCost()));
+        assertEquals(PedestalLogic.NOT_LINKED, PedestalLogic.powerState(false, false, false, false, 9_000_000, 50_000), "no link, channel, battery or cable");
+        assertEquals(PedestalLogic.LOW, PedestalLogic.powerState(true, false, false, false, 49_999, 50_000));
+        assertEquals(PedestalLogic.FILLING, PedestalLogic.powerState(true, false, false, false, 50_000, 50_000));
+        assertEquals(PedestalLogic.FILLING, PedestalLogic.powerState(false, true, false, false, 60_000, 50_000), "a Rift channel counts");
+        assertEquals(PedestalLogic.LOW, PedestalLogic.powerState(false, false, true, false, 0, 50_000), "a Battery counts");
+        assertEquals(PedestalLogic.LOW, PedestalLogic.powerState(true, true, true, true, 0, T.openingCost()));
+        // #124: cables alone count too (the orb was grey with only cables, though they filled the buffer)
+        assertEquals(PedestalLogic.FILLING, PedestalLogic.powerState(false, false, false, true, 60_000, 50_000), "cables count");
+        assertEquals(PedestalLogic.LOW, PedestalLogic.powerState(false, false, false, true, 10, 50_000));
+    }
+
+    /** #124: cable OP keeps the orb lit for 5 s, or for as long as the buffer stays full after it. */
+    @Test
+    void cableFedRule() {
+        assertFalse(PedestalLogic.cableFed(-1, false), "no cable OP yet");
+        assertFalse(PedestalLogic.cableFed(-1, true), "full, but never from a cable (a placed item that kept its OP)");
+        assertTrue(PedestalLogic.cableFed(0, false));
+        assertTrue(PedestalLogic.cableFed(PedestalLogic.CABLE_TICKS, false));
+        assertFalse(PedestalLogic.cableFed(PedestalLogic.CABLE_TICKS + 1, false), "the cable stopped feeding");
+        assertTrue(PedestalLogic.cableFed(10_000, true), "a full buffer takes nothing: the cable still counts");
     }
 
     // ------------------------------------------------------------------ rules

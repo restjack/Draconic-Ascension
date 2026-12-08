@@ -231,6 +231,14 @@ abstract class PedestalBase extends GadgetView {
         return tip;
     }
 
+    /**
+     * True once the state has come and the pedestal holds no point at all (#84): the wheel, the Portals page and an
+     * empty spot's click then say "Right-click me with a Dislocator to add its points".
+     */
+    boolean noPoints() {
+        return loaded && s.has("np") && i("np") == 0;
+    }
+
     Component powerLine() {
         return tk.translate("power", NumberFormat.shortNum(l("e")), NumberFormat.shortNum(l("m")), NumberFormat.shortNum(l("in")))
                 .withStyle(value());
@@ -303,7 +311,8 @@ abstract class PedestalBase extends GadgetView {
         }
         JsonObject p = slotPoint(i);
         if (p == null) {
-            say("empty_spot", i + 1);
+            if (noPoints()) say("sum.no_points"); // #84: an empty pedestal says how points get in
+            else say("empty_spot", i + 1);
             return;
         }
         if (js(p, "why").equals("no_cross_dim")) {
@@ -550,6 +559,7 @@ abstract class PedestalBase extends GadgetView {
             }
             List<Component> tip = pointTip(slotPoint(i), tk.translate("spot", i + 1).getString());
             tip.add(1, slotStateText(i));
+            if (noPoints()) tip.add(2, tk.translate("sum.no_points").withStyle(ChatFormatting.GOLD)); // #84
             if (withInner) tip.add(tk.translate("wheel.seg.info").withStyle(ChatFormatting.DARK_GRAY));
             tip.addAll(hints(KeyHints.of().click(lang + (withInner ? "wheel.seg.open" : "ring.seg.info")).rightClick(KeyHints.LOCATE)));
             return tip;

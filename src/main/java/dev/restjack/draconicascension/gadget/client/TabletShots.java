@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Screen export shots (dev only, see {@link ScreenExport}) for the Draconic Tablet (job 07): the four pages at
+ * Screen export shots (dev only, see {@link ScreenExport}) for the Portal Tablet (job 07): the four pages at
  * Draconic, the Points page at Drake (1 active), and the quick wheel at Wyvern, at Draconic (two pages) and with no
  * favourites. Sample state in the format {@code TabletService.state} sends.
  */

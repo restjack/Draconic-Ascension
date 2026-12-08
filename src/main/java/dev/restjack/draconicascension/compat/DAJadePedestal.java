@@ -16,7 +16,7 @@ import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.config.IPluginConfig;
 
-/** Jade lines for the Advanced Dislocator Pedestal. Called from DAJade, so only with Jade installed. */
+/** Jade lines for the Portal Pedestal. Called from DAJade, so only with Jade installed. */
 final class DAJadePedestal {
     private DAJadePedestal() {}
 

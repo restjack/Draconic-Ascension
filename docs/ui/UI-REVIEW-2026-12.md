@@ -81,7 +81,7 @@ moves them.
 | Rift Magnet | #121 | **Drake tier** reach 4, XP 10,000 |
 | Celestial Manipulator | #122 | "Weather lock" name everywhere; Strength table; look with #72 |
 | Core Monitor | #123 | base of the Monitor family; owner + team; its alerts are the shared model |
-| Dislocator Pedestal | #124, #84 | renamed **Portal Pedestal**; empty-pedestal hint; cables count for the orb |
+| Dislocator Pedestal | #124, #84 | renamed **Portal Pedestal** (done); empty-pedestal hint (done); cables count for the orb (done); Settings / Permissions split waits for #86 |
 | Mob Grinder | #126 | crystal links + Rift channel power; "Drake (DE's Mob Grinder)" label |
 | Trophy Pedestal | #127 | owner lock, spin toggle |
 | Creative crystals | #128 | one Creative Rift Crystal with Source / Void |

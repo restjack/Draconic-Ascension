@@ -291,21 +291,21 @@
     "",
     "Guide page: &3Compact Generator&r."
   ],
-  "quest.4552A0234608FCFB.title": "&aDrake Advanced Dislocator Pedestal",
+  "quest.4552A0234608FCFB.title": "&aDrake Portal Pedestal",
   "quest.4552A0234608FCFB.quest_desc": [
     "Opens a walk-through portal to one of your saved points, 3 blocks in front of it. Opening costs &a50,000 OP&r plus 25 OP per block.",
     "",
-    "Crafted from Draconic's Dislocator Pedestal, an Advanced Dislocator, two Draconium Cores, Infused Obsidian and a Draconium Block. Right-click it with your Advanced Dislocator to add its points, then right-click it again to open one.",
+    "Crafted from Draconic's Dislocator Pedestal, an Advanced Dislocator, two Draconium Cores, Infused Obsidian and a Draconium Block. Power it (a cable is enough), right-click it with your Advanced Dislocator to add its points, then right-click it again to open one.",
     "",
-    "Guide page: &3Advanced Dislocator Pedestal&r."
+    "Guide page: &3Portal Pedestal&r."
   ],
-  "quest.155BD60143D78E54.title": "&aDrake Dislocator Tablet",
+  "quest.155BD60143D78E54.title": "&aDrake Portal Tablet",
   "quest.155BD60143D78E54.quest_desc": [
     "A handheld pedestal: it opens a portal in front of you to a saved point. Drake: &a1&r active point, &a2M OP&r charge.",
     "",
     "Crafted from an Advanced Dislocator, two Draconium Cores, Draconium Ingots, Tinted Glass and an Eye of Ender. Press &3Capture&r on its screen to save where you stand.",
     "",
-    "Guide page: &3Draconic Tablet&r."
+    "Guide page: &3Portal Tablet&r."
   ],
   "quest.43CA4DD1C8E45FBA.title": "&aDrake Scythe",
   "quest.43CA4DD1C8E45FBA.quest_desc": [
@@ -371,53 +371,53 @@
     "",
     "Guide page: &3Compact Generator&r."
   ],
-  "quest.521574A62768665F.title": "&3Wyvern Dislocator Pedestal",
+  "quest.521574A62768665F.title": "&3Wyvern Portal Pedestal",
   "quest.521574A62768665F.quest_desc": [
     "Fusion upgrade with two Wyvern Cores, two Dislocator Receptacles and two Eyes of Ender. Wyvern injectors, &316M OP&r.",
     "",
     "&34&r portal spots: front, right, back and left. Its points carry over.",
     "",
-    "Guide page: &3Advanced Dislocator Pedestal&r."
+    "Guide page: &3Portal Pedestal&r."
   ],
-  "quest.35C45830367D9D0B.title": "&dDraconic Dislocator Pedestal",
+  "quest.35C45830367D9D0B.title": "&dDraconic Portal Pedestal",
   "quest.35C45830367D9D0B.quest_desc": [
     "Fusion upgrade with two Draconic Cores, two Awakened Draconium Blocks and two Advanced Dislocators. Draconic injectors, &d128M OP&r.",
     "",
     "&d8&r portal spots, and portals to other dimensions (x4 cost).",
     "",
-    "Guide page: &3Advanced Dislocator Pedestal&r."
+    "Guide page: &3Portal Pedestal&r."
   ],
-  "quest.401111E8A99D9422.title": "&5Chaotic Dislocator Pedestal",
+  "quest.401111E8A99D9422.title": "&5Chaotic Portal Pedestal",
   "quest.401111E8A99D9422.quest_desc": [
     "Fusion upgrade with two Chaotic Cores and four Large Chaos Fragments. Chaotic injectors, &51,024M OP&r.",
     "",
     "&510&r portal spots, to any dimension.",
     "",
-    "Guide page: &3Advanced Dislocator Pedestal&r."
+    "Guide page: &3Portal Pedestal&r."
   ],
-  "quest.46E0EA5B2A759FAD.title": "&3Wyvern Dislocator Tablet",
+  "quest.46E0EA5B2A759FAD.title": "&3Wyvern Portal Tablet",
   "quest.46E0EA5B2A759FAD.quest_desc": [
     "Fusion upgrade with two Wyvern Cores and two Wyvern Energy Controllers. Wyvern injectors, &38M OP&r.",
     "",
     "&34&r active points, &38M OP&r charge. Points and settings carry over.",
     "",
-    "Guide page: &3Draconic Tablet&r."
+    "Guide page: &3Portal Tablet&r."
   ],
-  "quest.4C2125298B5757B6.title": "&dDraconic Dislocator Tablet",
+  "quest.4C2125298B5757B6.title": "&dDraconic Portal Tablet",
   "quest.4C2125298B5757B6.quest_desc": [
     "Fusion upgrade with two Draconic Cores and two Draconic Energy Controllers. Draconic injectors, &d32M OP&r.",
     "",
     "&d16&r active points, &d2&r portals at once, other dimensions and &3Recall home&r.",
     "",
-    "Guide page: &3Draconic Tablet&r."
+    "Guide page: &3Portal Tablet&r."
   ],
-  "quest.245EF30023AD3663.title": "&5Chaotic Dislocator Tablet",
+  "quest.245EF30023AD3663.title": "&5Chaotic Portal Tablet",
   "quest.245EF30023AD3663.quest_desc": [
     "Fusion upgrade with two Chaotic Cores, two Chaotic Energy Controllers and two Large Chaos Fragments. Chaotic injectors, &5128M OP&r.",
     "",
     "Every point active, &53&r portals at once, and a &5party portal&r your team can walk through.",
     "",
-    "Guide page: &3Draconic Tablet&r."
+    "Guide page: &3Portal Tablet&r."
   ],
   "quest.188410C606889673.title": "&3Wyvern Scythe",
   "quest.188410C606889673.quest_desc": [
@@ -560,7 +560,7 @@
     "",
     "Drake: &a3&r pairs, &a256&r blocks, &a2M OP&r. Each open costs &a20,000 OP&r (x4 into another dimension). From afar you move items only.",
     "",
-    "Not the Draconic Tablet. Guide page: &3Vaults&r."
+    "Not the Portal Tablet. Guide page: &3Vaults&r."
   ],
   "quest.7E4917C1A05654CC.title": "&3Wyvern Rift Tablet",
   "quest.7E4917C1A05654CC.quest_desc": [

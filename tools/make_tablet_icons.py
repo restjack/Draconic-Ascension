@@ -1,4 +1,4 @@
-"""Draconic Tablet (job 07): item textures and screen icons, drawn here (no Draconic Evolution pixels).
+"""Portal Tablet (job 07): item textures and screen icons, drawn here (no Draconic Evolution pixels).
 
 Usage: python -I tools/make_tablet_icons.py
 Plain Python (zlib PNG writer), no PIL needed. Writes under src/main/resources/assets/draconicascension/:

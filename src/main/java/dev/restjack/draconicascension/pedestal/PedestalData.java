@@ -296,7 +296,7 @@ public final class PedestalData extends SavedData {
             if (PedestalLogic.pruneBroken(e.placed, e.brokenAt, now)) {
                 it.remove();
                 changed = true;
-                dev.restjack.draconicascension.DraconicAscension.LOG.info("Dislocator Pedestal {} broken over {} days ago: forgotten", e.id, PedestalLogic.PRUNE_DAYS);
+                dev.restjack.draconicascension.DraconicAscension.LOG.info("Portal Pedestal {} broken over {} days ago: forgotten", e.id, PedestalLogic.PRUNE_DAYS);
             }
         }
         if (changed) setDirty();

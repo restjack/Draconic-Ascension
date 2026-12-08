@@ -53,7 +53,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Advanced Dislocator Pedestal. Its points and settings live in {@link PedestalData} under its UUID (the item keeps
+ * Portal Pedestal (shown name since #124). Its points and settings live in {@link PedestalData} under its UUID (the item keeps
  * the UUID); this tile holds the power (10M OP buffer fed by cables, Crystal Binder links, a Rift channel and the
  * capacitor slot) and the portals that are open right now (not saved: they close on a restart).
  * <p>
@@ -86,6 +86,8 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     private final long[] inRing = new long[AVG_TICKS], riftRing = new long[AVG_TICKS], capRing = new long[AVG_TICKS];
     private int ringAt, nextId;
     private long lastStored = -1, tickIn, tickRift, tickCap;
+    /** #124: game time cables last fed the buffer (-1 never since it loaded), and refunds since the last tick (not cable OP). */
+    private long lastCableAt = -1, refundedSinceTick;
     /** The Power page's last 60 s (job 06). */
     private final PedestalHistory history = new PedestalHistory();
     /** What each viewer's screen is showing ({tab, pg, sort, q, inv}), sent with every screen message. */
@@ -473,6 +475,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         long room = opStorage.getMaxOPStored() - opStorage.getOPStored();
         if (op > room) opStorage.setCapacity(opStorage.getOPStored() + op);
         opStorage.modifyEnergyStored(op);
+        refundedSinceTick += op; // not cable OP (#124)
     }
 
     /** Starts sinking the portal and lets go of its tickets and its return portal. */
@@ -570,6 +573,8 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         if (opStorage.getMaxOPStored() != t.buffer()) opStorage.setCapacity(Math.max(t.buffer(), opStorage.getOPStored()));
         long start = opStorage.getOPStored();
         tickIn = lastStored < 0 ? 0 : Math.max(0, start - lastStored);
+        if (tickIn - refundedSinceTick > 0) lastCableAt = sl.getGameTime(); // OP in between ticks: cables (#124)
+        refundedSinceTick = 0;
         tickRift = 0;
         tickCap = 0;
         port.tick();
@@ -596,7 +601,9 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
      * the state or the fill (in 1/64 steps) changed.
      */
     private void syncPower(PedestalLogic.Tuning t) {
-        powerState = PedestalLogic.powerState(!port.links().isEmpty(), channel != null, !items.getStackInSlot(0).isEmpty(),
+        boolean cable = PedestalLogic.cableFed(lastCableAt < 0 ? -1 : level.getGameTime() - lastCableAt,
+                opStorage.getOPStored() >= opStorage.getMaxOPStored());
+        powerState = PedestalLogic.powerState(!port.links().isEmpty(), channel != null, !items.getStackInSlot(0).isEmpty(), cable,
                 opStorage.getOPStored(), t.openingCost());
         int fill = (int) Math.round(64.0 * opStorage.getOPStored() / Math.max(1, opStorage.getMaxOPStored()));
         int[] lay = layoutNumbers();

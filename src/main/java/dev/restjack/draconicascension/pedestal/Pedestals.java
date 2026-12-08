@@ -41,7 +41,7 @@ import java.util.function.Consumer;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Advanced Dislocator Pedestal registration (job 05): four tiers, the portal block, block entities, the item's data
+ * Portal Pedestal registration (job 05): four tiers, the portal block, block entities, the item's data
  * component, chunk tickets, its own config file. Only called with Draconic Evolution loaded. Screens use the gadget
  * screen packets ({@link dev.restjack.draconicascension.gadget.GadgetNet}).
  */

@@ -10,7 +10,7 @@ import java.util.UUID;
 public final class TeamRules {
     private TeamRules() {}
 
-    /** Who may use a block, in the order the Rift Charger, Dislocator Pedestal and Rift channels already save (0, 1, 2). */
+    /** Who may use a block, in the order the Rift Charger, Portal Pedestal and Rift channels already save (0, 1, 2). */
     public enum Scope {
         PERSONAL, TEAM, PUBLIC;
 
