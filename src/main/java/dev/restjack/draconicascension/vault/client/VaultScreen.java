@@ -861,7 +861,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             getModularGui().setGuiTitle(title);
         }
 
-        /** A remote screen (Rift Tablet or Terminal, part 2) closes on the tablet hotkey, as the list does. */
+        /** A remote screen (Vault Tablet or Terminal, part 2) closes on the tablet hotkey, as the list does. */
         @Override
         public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
             if (!menu.atBlock && RiftRemoteClient.closes(event)) {

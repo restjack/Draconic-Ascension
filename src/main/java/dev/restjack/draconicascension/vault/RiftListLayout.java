@@ -1,7 +1,7 @@
 package dev.restjack.draconicascension.vault;
 
 /**
- * Where everything sits on the Rift Tablet / Vault Terminal list (design A, issue #1), in GUI pixels from the window's
+ * Where everything sits on the Vault Tablet / Vault Terminal list (design A, issue #1), in GUI pixels from the window's
  * top left. No Minecraft types, so {@code RiftListLayoutTest} checks that it fits 320 x 240 and the texts fit their
  * places. The window has a fixed size, so it is the same at every GUI scale (scale 4 on a 1080p screen leaves 480 x
  * 270, which it fits too).

@@ -31,7 +31,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * The Rift Tablet (job 19, part 2): a handheld list of paired vault channels that opens them from afar. Not the
+ * The Vault Tablet (job 19, part 2): a handheld list of paired vault channels that opens them from afar. Not the
  * Portal Tablet ({@code tablet/}): a separate item with its own id component ({@code rift_tablet_id}); it shares only
  * the charge component and {@link TabletEnergy} (receive only, Brandon's Core / FE chargers). Shift + right-click a
  * vault pairs it; right-click (or the hotkey, held or worn in a Curios charm slot) opens the list.

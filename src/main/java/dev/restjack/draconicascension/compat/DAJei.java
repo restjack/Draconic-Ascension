@@ -82,7 +82,7 @@ public class DAJei implements IModPlugin {
         DAJeiVault.runtimeGone();
     }
 
-    /** The Rift Colour Key's 16 colours are one item with a colour component: show each as its own entry. */
+    /** The Vault Colour Key's 16 colours are one item with a colour component: show each as its own entry. */
     @Override
     public void registerItemSubtypes(ISubtypeRegistration registration) {
         registration.registerSubtypeInterpreter(dev.restjack.draconicascension.vault.RiftVaults.COLOUR_KEY.get(),

@@ -34,7 +34,7 @@ import java.util.UUID;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Server side of the Rift Tablet and Vault Terminal (job 19, part 2): pairing, the channel list each screen shows, and
+ * Server side of the Vault Tablet and Vault Terminal (job 19, part 2): pairing, the channel list each screen shows, and
  * the remote open (a vault screen with no vault: rule A hides and refuses every settings change). One JSON message
  * each way, like the other DA screens ({@link JsonNet}).
  * <p>
@@ -86,7 +86,7 @@ public final class RiftRemote {
             Held h = find(p, tid);
             if (h != null) act(p, msg, msg.get("a").getAsString(), new Source(h, null));
         } catch (Exception e) {
-            NetLog.bad("Rift Tablet request", p, json, e);
+            NetLog.bad("Vault Tablet request", p, json, e);
         }
     }
 

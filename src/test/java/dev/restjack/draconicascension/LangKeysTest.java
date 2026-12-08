@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -162,9 +164,45 @@ class LangKeysTest {
             int colon = line.indexOf("\": \"");
             if (colon < 0) continue;
             String value = line.substring(colon + 4);
-            for (String old : new String[]{"Rift Terminal", "Chaos Feeder", "Crystal Catalyst"})
+            for (String old : new String[]{"Rift Terminal", "Chaos Feeder", "Crystal Catalyst", "Rift Tablet", "Rift Colour Key"})
                 if (value.contains(old)) bad.add(line.trim());
         }
         assertTrue(bad.isEmpty(), "lang lines with an old name:\n" + String.join("\n", bad));
+    }
+
+    /**
+     * #131: the scythe family is "Scythe"; "Draconic Scythe" names only the Draconic tier (as "Draconic Sensor" in #118).
+     * The Vault Tablet and Vault Colour Key were the Rift Tablet and Rift Colour Key (checked above).
+     */
+    @Test
+    void draconicScytheIsOnlyTheDraconicTier() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String line : Files.readAllLines(LANG)) {
+            int colon = line.indexOf("\": \"");
+            if (colon < 0 || !line.substring(colon + 4).contains("Draconic Scythe")) continue;
+            if (!line.trim().startsWith("\"item.draconicascension.draconic_scythe\"")) bad.add(line.trim());
+        }
+        assertTrue(bad.isEmpty(), "\"Draconic Scythe\" as the family name (use \"Scythe\"):\n" + String.join("\n", bad));
+    }
+
+    /**
+     * #131: item tooltips say what the item does; how to use it is a {@code KeyHints} line at the end ("Right-click:
+     * ..."), not a sentence that starts with the key. Covers the items of the item review.
+     */
+    @Test
+    void reviewedItemTooltipsLeaveKeysToKeyHints() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        List<String> bad = new ArrayList<>();
+        for (String what : List.of("rift.upgrade", "injector_kit", "rift_vault_kit", "rift_colour_key", "rift_tablet.what",
+                "rift_tablet.pair", "looting_module", "soulbound", "drake_gear", "scythe")) {
+            String key = "tooltip.draconicascension." + what;
+            if (!lang.has(key)) { bad.add("missing " + key); continue; }
+            String v = lang.get(key).getAsString().toLowerCase(java.util.Locale.ROOT);
+            if (v.startsWith("right-click") || v.startsWith("sneak") || v.contains(". right-click") || v.contains(". sneak"))
+                bad.add(key + " = " + lang.get(key).getAsString());
+        }
+        for (String use : List.of("rift.upgrade.use", "injector_kit.use", "rift_vault_kit.use", "rift_colour_key.use"))
+            if (!lang.has("tooltip.draconicascension." + use)) bad.add("missing hint effect tooltip.draconicascension." + use);
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 }

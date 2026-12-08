@@ -27,7 +27,7 @@ public final class TabletEnergy implements IOPStorage {
     }
 
     public static long capacity(ItemStack stack) {
-        // the Rift Tablet (job 19 part 2, a separate item) keeps its charge the same way, with its own capacities
+        // the Vault Tablet (job 19 part 2, a separate item) keeps its charge the same way, with its own capacities
         if (stack.getItem() instanceof dev.restjack.draconicascension.vault.RiftTabletItem r)
             return dev.restjack.draconicascension.vault.VaultConfig.remote().capacity(r.tier);
         return TabletLogic.capacity(PedestalConfig.tablet(), tier(stack));
@@ -108,7 +108,7 @@ public final class TabletEnergy implements IOPStorage {
         return Math.max(0, got);
     }
 
-    /** The FE handler for an item stored this way (also the Rift Tablet's, job 19 part 2). */
+    /** The FE handler for an item stored this way (also the Vault Tablet's, job 19 part 2). */
     public static EnergyHandler fe(net.minecraft.world.item.Item item, ItemAccess access) {
         return new Fe(item, access);
     }

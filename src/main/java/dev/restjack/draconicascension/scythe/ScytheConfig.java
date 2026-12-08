@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import static dev.restjack.draconicascension.scythe.ScytheMath.*;
 
 /**
- * Draconic Scythe numbers, server config ({@code serverconfig/draconicascension-scythe.toml}; NeoForge sends it to the
+ * Scythe numbers, server config ({@code serverconfig/draconicascension-scythe.toml}; NeoForge sends it to the
  * clients, so tooltips match). Every value is read when it is used, so a change applies without a restart.
  */
 public final class ScytheConfig {

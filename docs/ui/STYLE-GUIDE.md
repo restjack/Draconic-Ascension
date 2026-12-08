@@ -523,7 +523,9 @@ Jade says what the block's screen says, in a short line (about 45 characters, `J
 |---|---|---|---|
 | Drake / Wyvern / Draconic / Chaotic Advanced Dislocator Pedestal | Drake / ... **Portal Pedestal** | #124 | done (#124) |
 | Rift Terminal | **Vault Terminal** | #119 | done (#119) |
-| Rift Tablet | **Vault Tablet** | #130 | decided |
+| Rift Tablet | **Vault Tablet** | #130 | done (#131; ids `*_rift_tablet` stay) |
+| Rift Colour Key | **Vault Colour Key** (matches Vault Tablet, Vault Terminal, Vault Upgrade Kit) | #131 | done (#131; id `rift_colour_key` stays) |
+| Draconic Scythe (family name) | **Scythe** (family); tiers stay Drake / Wyvern / Draconic / Chaotic Scythe | #131 | done (#131) |
 | Crystal Catalyst | **Crystal Network Monitor** | #113 | done (#113; id `crystal_catalyst` stays) |
 | Draconic Sensor (family name) | **Sensor** (family); tiers stay Drake / Wyvern / Draconic / Chaotic Sensor | #118 | done (#118) |
 | Chaos Feeder | **Chaos Planter Feeder** | #119 | done (#119) |
@@ -551,7 +553,7 @@ nights", "Night output", "Still to come tonight", "Noon output (Drake)" (#112); 
 | Private | Personal | 0 (only in key names) |
 | OP/s, RF, FE | OP/t, OP | 1, 1, 2 |
 | Capacitor (as a slot label) | Battery / Upgrade | 10 uses of "Capacitor": check which are labels |
-| Crystal Catalyst, Rift Terminal, Rift Tablet, Advanced Dislocator Pedestal, Chaos Feeder, Draconic Sensor (family) | the new names above (counts 2026-12-08) | 0 (#113, checked by `LangKeysTest`), 0 (#119, checked by `LangKeysTest`), 20, 0 (#124, checked by `PedestalFilesTest`), 0 (#119, checked by `LangKeysTest`), 1 (the Draconic tier's own name, kept; #118) |
+| Crystal Catalyst, Rift Terminal, Rift Tablet, Advanced Dislocator Pedestal, Chaos Feeder, Draconic Sensor (family), Rift Colour Key, Draconic Scythe (family) | the new names above (counts 2026-12-08) | 0 (#113, checked by `LangKeysTest`), 0 (#119, checked by `LangKeysTest`), 0 (#131, checked by `LangKeysTest`), 0 (#124, checked by `PedestalFilesTest`), 0 (#119, checked by `LangKeysTest`), 1 (the Draconic tier's own name, kept; #118), 0 (#131, checked by `LangKeysTest`), 1 (the Draconic tier's own name, kept; #131) |
 
 A lang check test that fails on these words is optional in #143 and left out: it only makes sense once the renames land
 (Phase 4). The table above is its list.

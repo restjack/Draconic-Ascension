@@ -4,6 +4,7 @@ import com.brandon3055.draconicevolution.blocks.machines.CraftingInjector;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingCore;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingInjector;
 import com.brandon3055.draconicevolution.init.DEContent;
+import dev.restjack.draconicascension.ui.KeyHints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -136,6 +137,7 @@ public final class InjectorKits {
         public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
             tip.accept(Component.translatable("tooltip.draconicascension.injector_kit", tierName(tier - 1), tierName(tier)).withStyle(ChatFormatting.GRAY));
             tip.accept(Component.translatable("tooltip.draconicascension.injector_kit.keeps").withStyle(ChatFormatting.DARK_GRAY));
+            KeyHints.of().rightClick("tooltip.draconicascension.injector_kit.use").lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
         }
     }
 

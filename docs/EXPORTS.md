@@ -89,4 +89,4 @@ sample channel with vanilla items only:
 | `rift_vault_craft` | Draconic vault with the crafting 3x3 shown in place of the channel box |
 | `rift_vault_settings` | Draconic vault, settings tab (sides, export, scope, name, colours, whitelist button) |
 | `rift_vault_whitelist` | Draconic vault, settings tab on the insert whitelist (5 of 18) |
-| `rift_vault_remote` | Wyvern vault opened away from the vault (what the Rift Tablet will show): the settings tab has no controls |
+| `rift_vault_remote` | Wyvern vault opened away from the vault (what the Vault Tablet will show): the settings tab has no controls |

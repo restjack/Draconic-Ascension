@@ -16,7 +16,7 @@ import java.util.UUID;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Rift Tablet pairings (job 19, part 2), by tablet id ({@code rift_tablet_id} on the item), saved with the world
+ * Vault Tablet pairings (job 19, part 2), by tablet id ({@code rift_tablet_id} on the item), saved with the world
  * ({@code data/draconicascension/rift_tablet.dat}). A lost tablet's pairs stay here: {@code /rift vault tablet} lists a
  * player's tablets and moves one's pairs onto the tablet in their hand. A pair names a channel by id, so recolouring a
  * vault (which moves the vault, never the items) keeps the tablet on the same store.

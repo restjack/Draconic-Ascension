@@ -329,7 +329,7 @@
     "",
     "Fusion: a Netherite Hoe as the catalyst, a Draconium Core and four Draconium Ingots. Drake injectors, &a2M OP&r. Try it on a mob farm.",
     "",
-    "Guide page: &3Draconic Scythe&r."
+    "Guide page: &3Scythe&r."
   ],
   "quest.212962D9FFA2368C.title": "&aDrake Bow",
   "quest.212962D9FFA2368C.quest_desc": [
@@ -441,7 +441,7 @@
     "",
     "&3120°&r arc, &34&r blocks. From here it needs energy modules for OP; modules and enchantments carry over.",
     "",
-    "Guide page: &3Draconic Scythe&r."
+    "Guide page: &3Scythe&r."
   ],
   "quest.6F651A01304CFACD.title": "&dDraconic Scythe",
   "quest.6F651A01304CFACD.quest_desc": [
@@ -449,7 +449,7 @@
     "",
     "&d160°&r arc, &d5.3&r blocks, &d14&r damage.",
     "",
-    "Guide page: &3Draconic Scythe&r."
+    "Guide page: &3Scythe&r."
   ],
   "quest.425FBC8F8497CC7E.title": "&5Chaotic Scythe",
   "quest.425FBC8F8497CC7E.quest_desc": [
@@ -457,7 +457,7 @@
     "",
     "&5213°&r arc, &57.1&r blocks, &520&r damage.",
     "",
-    "Guide page: &3Draconic Scythe&r."
+    "Guide page: &3Scythe&r."
   ],
   "quest.2FFC628E644B2CE2.title": "&3Wyvern Celestial Manipulator",
   "quest.2FFC628E644B2CE2.quest_desc": [
@@ -570,7 +570,7 @@
     "",
     "Guide page: &3Vaults&r."
   ],
-  "quest.1B936545BB3B89FE.title": "&aDrake Rift Tablet",
+  "quest.1B936545BB3B89FE.title": "&aDrake Vault Tablet",
   "quest.1B936545BB3B89FE.quest_desc": [
     "Opens paired vaults from afar. Sneak + right-click a vault to pair it. Right-click the tablet to reopen the vault opened last; sneak + right-click it or press &3Alt+V&r for its list.",
     "",
@@ -578,31 +578,31 @@
     "",
     "Not the Portal Tablet. Guide page: &3Vaults&r."
   ],
-  "quest.7E4917C1A05654CC.title": "&3Wyvern Rift Tablet",
+  "quest.7E4917C1A05654CC.title": "&3Wyvern Vault Tablet",
   "quest.7E4917C1A05654CC.quest_desc": [
-    "Fusion upgrade of the Drake Rift Tablet; it keeps its pairs and charge.",
+    "Fusion upgrade of the Drake Vault Tablet; it keeps its pairs and charge.",
     "",
     "&36&r pairs, reach 1,024 blocks, &38M OP&r charge.",
     "",
     "Guide page: &3Vaults&r."
   ],
-  "quest.2EF9D226DDB6C65A.title": "&6Draconic Rift Tablet",
+  "quest.2EF9D226DDB6C65A.title": "&6Draconic Vault Tablet",
   "quest.2EF9D226DDB6C65A.quest_desc": [
-    "Fusion upgrade of the Wyvern Rift Tablet; it keeps its pairs and charge.",
+    "Fusion upgrade of the Wyvern Vault Tablet; it keeps its pairs and charge.",
     "",
     "&612&r pairs, reach its whole dimension, &632M OP&r charge.",
     "",
     "Guide page: &3Vaults&r."
   ],
-  "quest.73A943B560699EDA.title": "&5Chaotic Rift Tablet",
+  "quest.73A943B560699EDA.title": "&5Chaotic Vault Tablet",
   "quest.73A943B560699EDA.quest_desc": [
-    "Fusion upgrade of the Draconic Rift Tablet; it keeps its pairs and charge.",
+    "Fusion upgrade of the Draconic Vault Tablet; it keeps its pairs and charge.",
     "",
     "&524&r pairs, reach any dimension, &5128M OP&r charge.",
     "",
     "Guide page: &3Vaults&r."
   ],
-  "quest.2BC9A4B7BC4325FA.title": "&aRift Colour Key",
+  "quest.2BC9A4B7BC4325FA.title": "&aVault Colour Key",
   "quest.2BC9A4B7BC4325FA.quest_desc": [
     "Right-click one of a vault's three front inlays to set that colour. The vault moves to the channel of its new colours, never the items. Never used up.",
     "",
@@ -636,7 +636,7 @@
   ],
   "quest.2737F9F0A24527BB.title": "&3Remote Range Card",
   "quest.2737F9F0A24527BB.quest_desc": [
-    "An upgrade card: any Rift Tablet paired with the channel reaches it from any distance and any dimension. The open still costs charge.",
+    "An upgrade card: any Vault Tablet paired with the channel reaches it from any distance and any dimension. The open still costs charge.",
     "",
     "Guide page: &3Vaults&r."
   ],
@@ -684,7 +684,7 @@
     "",
     "Crafted from four Iron Ingots, two Emeralds, two Rabbit's Feet and a Module Core. A Looting enchantment on the same scythe doesn't add to it: the higher level counts.",
     "",
-    "Guide page: &3Draconic Scythe&r."
+    "Guide page: &3Scythe&r."
   ],
   "quest.352B9B9C086051D2.title": "&3Wyvern Looting Module",
   "quest.352B9B9C086051D2.quest_desc": [
@@ -692,7 +692,7 @@
     "",
     "Crafted from two Drake Looting Modules, a Draconium Core, four Draconium Ingots and two Emerald Blocks. A Looting enchantment on the same scythe doesn't add to it: the higher level counts.",
     "",
-    "Guide page: &3Draconic Scythe&r."
+    "Guide page: &3Scythe&r."
   ],
   "quest.710EC98B8AE3CED6.title": "&dDraconic Looting Module",
   "quest.710EC98B8AE3CED6.quest_desc": [
@@ -700,7 +700,7 @@
     "",
     "Crafted from two Wyvern Looting Modules, a Wyvern Core, four Awakened Draconium Nuggets and two Dragon's Breath. A Looting enchantment on the same scythe doesn't add to it: the higher level counts.",
     "",
-    "Guide page: &3Draconic Scythe&r."
+    "Guide page: &3Scythe&r."
   ],
   "quest.7DB1BF1F1B6682D2.title": "&5Chaotic Looting Module",
   "quest.7DB1BF1F1B6682D2.quest_desc": [
@@ -708,7 +708,7 @@
     "",
     "Crafted from two Draconic Looting Modules, an Awakened Core and six Medium Chaos Fragments. A Looting enchantment on the same scythe doesn't add to it: the higher level counts.",
     "",
-    "Guide page: &3Draconic Scythe&r."
+    "Guide page: &3Scythe&r."
   ],
   "quest.082111B67B49A3AE.title": "&aDrake Sensor",
   "quest.082111B67B49A3AE.quest_desc": [

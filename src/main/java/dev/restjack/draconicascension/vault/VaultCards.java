@@ -13,7 +13,7 @@ import java.util.function.Function;
  * <ul>
  * <li>Stack cards (Drake / Wyvern / Draconic / Chaotic: 4 / 16 / 64 / 1,024 stacks a slot). One per channel. It needs a
  * channel of its tier or higher. Without one a slot holds one stack.</li>
- * <li>Void, Compacting, Push / Pull, Remote Range (part 2: any Rift Tablet reaches the channel from anywhere): one of
+ * <li>Void, Compacting, Push / Pull, Remote Range (part 2: any Vault Tablet reaches the channel from anywhere): one of
  * each per channel.</li>
  * <li>Public channels can't hold cards.</li>
  * <li>No item loss: taking out or swapping a stack card is refused while any slot holds more than the new limit

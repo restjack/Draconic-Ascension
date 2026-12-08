@@ -431,7 +431,7 @@ public final class VaultNetwork {
     }
 
     /**
-     * The channel was opened away from its vaults (the Rift Tablet, part 2): every loaded vault of it shimmers. The
+     * The channel was opened away from its vaults (the Vault Tablet, part 2): every loaded vault of it shimmers. The
      * hook is wired in {@link VaultMenu}; nothing opens remotely before part 2.
      */
     static void remoteOpened(UUID id) {

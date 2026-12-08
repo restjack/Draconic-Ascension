@@ -38,7 +38,7 @@ A **vault** (Drake, Wyvern, Draconic or Chaotic Vault) is a chest whose items li
 
 ## Colours and settings
 
-Right-click one of the three inlays on its front with a **Rift Colour Key** to give it that colour; the key is never used up. The settings page (the gear button) sets the colours too: click a colour to open its palette (Shift-click a colour there to set all three), then press **Apply** to move the vault, or **Undo**. It also sets the scope, the channel's name, the sides and the filter. These change only when the screen was opened at the vault itself, and the scope only by the vault's owner.
+Right-click one of the three inlays on its front with a **Vault Colour Key** to give it that colour; the key is never used up. The settings page (the gear button) sets the colours too: click a colour to open its palette (Shift-click a colour there to set all three), then press **Apply** to move the vault, or **Undo**. It also sets the scope, the channel's name, the sides and the filter. These change only when the screen was opened at the vault itself, and the scope only by the vault's owner.
 
 A new colour or scope moves the vault, never items, and keeps its tier. When the vault leaves a channel that holds items, or joins one, it asks first. The cards stay with the channel they are on. One half of a double vault that gets a new colour or scope leaves its double: both halves become single vaults.
 
@@ -95,13 +95,13 @@ Cards belong to the channel: every vault on it shows the same cards. They live o
 - **Compacting card:** 9 ingots or gems become a block, when that block crafts back into 9 of them.
 - **Push / Pull card:** Out sides push into the block next to them, In sides pull, 64 items a side every half second. **Here only** (the vault you set it up at) or **Every vault**. It needs power, chosen on the card: a Rift channel or a cable. Each working vault pays 256 OP/t while it moves items plus 200 OP per item, from its own 1M OP store, and waits when it runs dry.
 
-- **Remote Range card:** any Rift Tablet paired with the channel reaches it from any distance and any dimension. The open still costs the tablet's charge.
+- **Remote Range card:** any Vault Tablet paired with the channel reaches it from any distance and any dimension. The open still costs the tablet's charge.
 
 You can't take out or swap a stack card while a slot holds more than it could without it: take some items out first.
 
-## Rift Tablet
+## Vault Tablet
 
-The **Rift Tablet** opens paired vaults from afar. It is not the Portal Tablet: it has its own item, list and hotkey.
+The **Vault Tablet** opens paired vaults from afar. It is not the Portal Tablet: it has its own item, list and hotkey.
 
 - **Pair:** sneak and right-click a vault with the tablet. Pairing is free. The tablet pairs the vault's channel, so a new colour on the vault (which moves the vault, never the items) keeps the tablet on the same items.
 - **Open:** right-click the tablet to reopen the vault it opened last. With nothing opened yet, or when that open is refused, the list opens instead. **Sneak + right-click** the tablet, or press **Alt+V** while it is in a hand or a Curios charm slot, for the list. Press Alt+V again (or Esc) to close the list or the vault screen.
@@ -160,4 +160,4 @@ The Drake vault is fused from Draconic's Draconium Chest; each tier above from t
 <Recipe id="draconicascension:rift_vault/chaotic_rift_tablet" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:rift_vault/rift_terminal" fallbackText="This recipe is switched off on this server." />
 
-Server owners: slots, card slots, the stack cards' sizes, the Push / Pull power, the Rift Tablet and Terminal numbers (`[riftVault.remote]`) and the data limits (1 MB a channel, 64 KB an item) are in `config/draconicascension-vault.toml`. Lowering them never deletes items.
+Server owners: slots, card slots, the stack cards' sizes, the Push / Pull power, the Vault Tablet and Terminal numbers (`[riftVault.remote]`) and the data limits (1 MB a channel, 64 KB an item) are in `config/draconicascension-vault.toml`. Lowering them never deletes items.

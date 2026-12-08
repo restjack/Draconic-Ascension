@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.rift;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
 import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
+import dev.restjack.draconicascension.ui.KeyHints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
@@ -84,6 +85,7 @@ public final class RiftItems {
         public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
             tip.accept(Component.translatable("tooltip.draconicascension.rift.upgrade").withStyle(ChatFormatting.GRAY));
             tip.accept(Component.translatable("tooltip.draconicascension.rift.upgrade2", RiftLogic.pct(RiftConfig.get().upgradeFeeMult())).withStyle(ChatFormatting.DARK_GRAY));
+            KeyHints.of().rightClick("tooltip.draconicascension.rift.upgrade.use").lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
         }
     }
 }

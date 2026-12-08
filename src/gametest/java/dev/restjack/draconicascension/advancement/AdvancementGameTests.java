@@ -107,7 +107,7 @@ public final class AdvancementGameTests {
         give(p, "draconicascension", "chaotic_rift_crystal");
         h.assertTrue(done(p, get(h, "rift_crystal")), "a Chaotic Rift Crystal did not complete rift_crystal");
         give(p, "draconicascension", "wyvern_rift_tablet");
-        h.assertTrue(done(p, get(h, "tablet")), "a Rift Tablet did not complete tablet");
+        h.assertTrue(done(p, get(h, "tablet")), "a Vault Tablet did not complete tablet");
         // placed_block: the location check reads the block now standing there
         net.minecraft.core.BlockPos at = new net.minecraft.core.BlockPos(2, 1, 2);
         Block vault = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("draconicascension", "drake_rift_vault"));

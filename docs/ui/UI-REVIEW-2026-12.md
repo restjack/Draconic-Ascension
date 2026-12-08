@@ -87,14 +87,19 @@ moves them.
 | Trophy Pedestal | #127 | owner lock, spin toggle |
 | Creative crystals | #128 | one Creative Rift Crystal with Source / Void |
 | Decorative lights | #129 | inverted blocks removed (old ids stay as hidden blocks, load in inverted mode); one redstone mode on every light |
-| Rift Vault | #130 | reference screen; Ping → Locate; Rift Tablet → **Vault Tablet**; work later |
+| Rift Vault | #130 | reference screen; Ping → Locate; Rift Tablet → **Vault Tablet** (done in #131); work later |
 
 ## Still open
 
 - **Ward Crystal tweaks:** owner to add to #111.
-- **Item review:** #131 (Drake gear, scythe, tablets, cards, kits, Dimensional Upgrade, injector kit, looting, soulbound).
 - **Wrap-up passes:** commands #132, chat #133, config files #134, teams #135, guide #136, JEI + creative tab #137,
   Jade coverage #138, advancements + quests #139, sounds #140, wiki + site #141.
+
+Item review (#131, done): every item stays and keeps its purpose; nothing merges. Shown names: Rift Tablet →
+**Vault Tablet**, Rift Colour Key → **Vault Colour Key**, the scythe family is **Scythe** (the Draconic tier keeps
+"Draconic Scythe"); ids stay. Item tooltips that said "Right-click a ..." now say what the item does and end with a
+`KeyHints` line (Dimensional Upgrade, Injector and Vault Upgrade Kits, Vault Colour Key, Vault Tablet pairing). The
+Looting module names the lowest scythe it fits. The Link Card stays (#108).
 
 Decided by the owner on 2026-12-07 (no longer open):
 

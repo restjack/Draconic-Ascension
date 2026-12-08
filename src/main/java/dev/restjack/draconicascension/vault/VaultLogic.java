@@ -162,7 +162,7 @@ public final class VaultLogic {
 
     /**
      * Why a change is refused, or null when it is allowed. Rule A (the owner, 2026-12-03): every change needs the screen to
-     * have been opened at the vault itself (a remote screen, the Rift Tablet's, only views and moves items); the server
+     * have been opened at the vault itself (a remote screen, the Vault Tablet's, only views and moves items); the server
      * sets that flag, never the client. Then the player needs access to the channel; scope needs the vault's owner
      * (or an op).
      *

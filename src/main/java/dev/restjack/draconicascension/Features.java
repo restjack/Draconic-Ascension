@@ -42,8 +42,8 @@ public final class Features {
             new Feature("pedestal", true, "Portal Pedestals (Drake to Chaotic)."),
             new Feature("tablet", true, "Portal Tablets (Drake to Chaotic)."),
             new Feature("drakeGear", true, "Drake bow, chestpiece, pickaxe and sword, and their upgrades to Wyvern."),
-            new Feature("scythe", true, "Draconic Scythes (Drake to Chaotic)."),
-            new Feature("riftVault", true, "Vaults (Drake to Chaotic), Rift Colour Keys, Vault Upgrade Kits."),
+            new Feature("scythe", true, "Scythes (Drake to Chaotic)."),
+            new Feature("riftVault", true, "Vaults (Drake to Chaotic), Vault Colour Keys, Vault Upgrade Kits."),
             new Feature("decorative", true, "Decorative blocks (Drake to Chaotic): stone, bricks, tiles, stairs, slabs, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals."),
             new Feature("crystalWeave", false, "Weave Relays and Weave I/Os (Drake to Chaotic), Weave Redstone Card."));
 

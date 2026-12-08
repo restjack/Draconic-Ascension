@@ -46,7 +46,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 import static dev.restjack.draconicascension.vault.RiftListLayout.*;
 
 /**
- * The Rift Tablet's and Vault Terminal's channel list, design A "Compact list" (the owner, 2026-12-05; issue #1; spec
+ * The Vault Tablet's and Vault Terminal's channel list, design A "Compact list" (the owner, 2026-12-05; issue #1; spec
  * {@code docs/mockups/rift-remote-A.html}): a 314 x 231 dark window with a gold (tablet) or blue (terminal) frame; the
  * title and pair count, the charge or power bar with its numbers, the open cost (terminal: its status line, #119) on its own line under it; a search
  * field, a sort menu and a reverse button; All / Public / Team / Personal chips with counts; Pinned / Recent /

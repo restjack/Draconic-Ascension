@@ -50,7 +50,7 @@ import java.util.function.Consumer;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Draconic Scythe (job 10): four scythes (Drake, Wyvern, Draconic, Chaotic; {@link ScytheItem}) and four Looting modules
+ * Scythes (job 10): four scythes (Drake, Wyvern, Draconic, Chaotic; {@link ScytheItem}) and four Looting modules
  * that fit scythes only. No change to Draconic: it gives the module host, OP and FE capabilities only to its own items
  * (private helpers in its CapabilityData), so {@link #capabilities} registers the same ones for ours, as the Drake gear
  * and Soulbound module do.
@@ -141,13 +141,19 @@ public final class Scythes {
 
     /** A Looting module item, with what it gives in its tooltip. */
     static final class LootingModuleItem extends ModuleItem<LootingData> {
+        private final int tier;
+
         LootingModuleItem(Properties p, int tier) {
             super(p, LOOTING[tier]::get);
+            this.tier = tier;
         }
 
+        /** #131: what it gives, the lowest scythe it fits (its own tier), and the enchantment rule. Draconic adds the level. */
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag flag) {
-            output.accept(Component.translatable("tooltip.draconicascension.looting_module").withStyle(ChatFormatting.GRAY));
+            output.accept(Component.translatable("tooltip.draconicascension.looting_module",
+                    Component.translatable(SCYTHES[tier].get().getDescriptionId())).withStyle(ChatFormatting.GRAY));
+            output.accept(Component.translatable("tooltip.draconicascension.looting_module.enchant").withStyle(ChatFormatting.DARK_GRAY));
             super.appendHoverText(stack, context, display, output, flag);
         }
     }

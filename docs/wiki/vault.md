@@ -1,4 +1,4 @@
-# Vaults, Rift Tablet, Vault Terminal (wiki source)
+# Vaults, Vault Tablet, Vault Terminal (wiki source)
 
 Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `riftVault`; the full in-game
 page is `assets/draconicevolution/guides/draconicevolution/guide/machines/rift_vault.md`. Numbers are the defaults in
@@ -8,7 +8,7 @@ page is `assets/draconicevolution/guides/draconicevolution/guide/machines/rift_v
 
 A chest whose items live on a **channel**: every vault of the same tier, scope and three colours opens the same items,
 in any dimension. Scope: **Public** (anyone), **Team** (the owner's team), **Personal** (the owner). Colours come from a
-**Rift Colour Key** (1 Draconium Ingot + 1 dye = 2, never used up) on one of the three front inlays, or from the
+**Vault Colour Key** (1 Draconium Ingot + 1 dye = 2, never used up) on one of the three front inlays, or from the
 settings page. Breaking a vault never drops the items.
 
 | Tier | Slots | Card slots |
@@ -30,9 +30,9 @@ On the settings page; they belong to the channel. Public channels can't hold car
 - **Void**: destroys listed items pipes bring in (Always or Only when full).
 - **Compacting**: 9 ingots or gems into a block.
 - **Push / Pull**: Out sides push, In sides pull; power from a Rift channel or a cable.
-- **Remote Range**: any Rift Tablet reaches the channel from anywhere.
+- **Remote Range**: any Vault Tablet reaches the channel from anywhere.
 
-## Rift Tablet
+## Vault Tablet
 
 Opens paired vaults from afar (not the Portal Tablet). Sneak + right-click a vault to pair it (free).
 

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.KeyHints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,7 +19,7 @@ import net.minecraft.world.level.Level;
 import java.util.function.Consumer;
 
 /**
- * Rift Colour Key (job 19): one item in the 16 dye colours (the colour is a component). Right-click one of the three inlays on a
+ * Vault Colour Key (job 19): one item in the 16 dye colours (the colour is a component). Right-click one of the three inlays on a
  * vault's front to set that colour; the vault moves to the matching channel (asking first when items are involved).
  * The key is never used up.
  */
@@ -74,5 +75,6 @@ public class ColourKeyItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
         tip.accept(Component.translatable("tooltip.draconicascension.rift_colour_key").withStyle(ChatFormatting.GRAY));
         tip.accept(Component.translatable("tooltip.draconicascension.rift_colour_key.keeps").withStyle(ChatFormatting.DARK_GRAY));
+        KeyHints.of().rightClick("tooltip.draconicascension.rift_colour_key.use").lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
     }
 }

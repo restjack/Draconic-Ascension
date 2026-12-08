@@ -97,7 +97,7 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
 | Drake Gear | Pickaxe, sword, bow, chestpiece | A step between Netherite and Wyvern, with a 2x2 module grid | `drakeGear` (on) |
-| Draconic Scythe | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
+| Scythe | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
 | Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (on) |
 | Soulbound Module | Wyvern | The piece stays with you when you die | `soulbound` (on) |
 | Portal Pedestal | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |
@@ -123,9 +123,9 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | Mob Grinder Tiers | Wyvern, Draconic, Chaotic | Bigger zone, Looting, faster kills, a bigger XP tank | `mobGrinder` (on) |
 | Celestial Manipulator Tiers | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
 | Sensors | Drake to Chaotic | Redstone from weather, time, mobs, players or items | `sensor` (on) |
-| Vaults, Rift Tablet, Vault Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
+| Vaults, Vault Tablet, Vault Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
 
-The vault page also covers the Rift Colour Key, the Vault Upgrade Kits and the upgrade cards.
+The vault page also covers the Vault Colour Key, the Vault Upgrade Kits and the upgrade cards.
 
 ### Changes to Draconic
 

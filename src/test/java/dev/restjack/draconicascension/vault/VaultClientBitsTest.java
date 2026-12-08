@@ -57,7 +57,7 @@ class VaultClientBitsTest {
         try (Stream<Path> files = Files.list(CLIENT)) {
             for (Path p : files.filter(f -> f.toString().endsWith(".java")).sorted().toList()) {
                 Matcher m = TR.matcher(Files.readString(p));
-                // part 2: the Rift Tablet / Terminal list has its own prefix
+                // part 2: the Vault Tablet / Terminal list has its own prefix
                 String filePre = p.getFileName().toString().startsWith("RiftList") ? "screen.draconicascension.rift_list." : pre;
                 while (m.find())
                     for (int g = 1; g <= m.groupCount(); g++) {
