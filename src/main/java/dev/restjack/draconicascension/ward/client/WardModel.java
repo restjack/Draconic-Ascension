@@ -34,10 +34,11 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * The Ward Crystal look from the spec mockup (v3): the Field Crystal slab (block model) with DE's half crystal and
  * energy-crystal shader in Rose, two thin crossed steel rings turning like a gyroscope, and a lattice dome (lines) that
  * flickers red on low power and is hidden when the ward is down or off. Numbers copied from the mockup's three.js scene.
+ * The crystal stays Rose in every state, like the item (#97); its state shows as the core glow ({@code StatusGlow}).
  */
 public final class WardModel {
-    /** Mockup: shader colour Rose (0.7, 0.05, 0.35); low-power flicker red (0.9, 0.08, 0.04); down grey (0.12, 0.12, 0.14). */
-    static final float[] ROSE = {0.7F, 0.05F, 0.35F}, LOW = {0.9F, 0.08F, 0.04F}, DOWN = {0.12F, 0.12F, 0.14F};
+    /** Mockup: shader colour Rose (0.7, 0.05, 0.35), in every state since #97 (it used to flicker red when low and turn grey when down). */
+    static final float[] ROSE = {0.7F, 0.05F, 0.35F};
     static final int DOME_ROSE = 0xFF6FB0, DOME_LOW = 0xFF3020;
 
     private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
@@ -61,25 +62,20 @@ public final class WardModel {
         cache = new CrystalCache(crystal);
     }
 
-    /** Crystal colour for this state and time (seconds); low flickers between red and rose like the mockup. */
-    static float[] colour(int state, float seconds) {
-        if (state == WardLogic.DOWN || state == WardLogic.OFF) return DOWN;
-        if (state == WardLogic.LOW && Math.sin(seconds * 14) > 0.2) return LOW;
-        return ROSE;
-    }
-
     /**
+     * Item look (#97: the placed crystal's idle look: Rose, no dome, no glow).
+     *
      * @param time     animation time in ticks (client ticks + partial)
      * @param distance 0 = near (shader), 1 = far (plain texture fallback)
      */
-    public void emit(MultiBufferSource buffers, int state, float time, float distance) {
+    public void emit(MultiBufferSource buffers, float time, float distance) {
         CCRenderState ccrs = CCRenderState.instance();
         ccrs.reset();
         ccrs.brightness = 240;
         ccrs.overlay = OverlayTexture.NO_OVERLAY;
         ccrs.baseColour = 0xFFFFFFFF;
         Matrix4 mat = crystalMat(time);
-        float[] c = colour(state, time / 20F);
+        float[] c = ROSE;
         if (distance < 1) {
             DEShaders.ENERGY_CRYSTAL.setMipmap(distance);
             DEShaders.ENERGY_CRYSTAL.setColour(c[0], c[1], c[2]);
@@ -120,8 +116,8 @@ public final class WardModel {
     }
 
     /** This frame's crystal in its own space (shader parameters set here); place it with {@link #crystalPose}. */
-    ExtractedModel crystal(int state, float time, float distance) {
-        float[] c = colour(state, time / 20F);
+    ExtractedModel crystal(float distance) {
+        float[] c = ROSE;
         return distance < 1 ? cache.shader(distance, c[0], c[1], c[2])
                 : cache.plain(FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
     }

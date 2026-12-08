@@ -5,6 +5,8 @@ import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.client.StatusGlow;
+import dev.restjack.draconicascension.client.StatusGlowRenderer;
 import dev.restjack.draconicascension.solar.SolarCrystalTile;
 import dev.restjack.draconicascension.solar.SolarLogic;
 import net.minecraft.client.Minecraft;
@@ -19,7 +21,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Gimbal, cored crystal, corner gems (model) and the light beams from the crystal into the cells (lines). */
+/**
+ * Gimbal, cored crystal, corner gems (model) and the light beams from the crystal into the cells (lines), plus the core
+ * glow that shows the state (#97, {@link StatusGlow}).
+ */
 public class SolarRenderer implements BlockEntityRenderer<SolarCrystalTile, SolarRenderer.State> {
     /** Most tilt toward the sun at dawn and dusk, degrees. */
     static final float MAX_AIM = 70F;
@@ -33,7 +38,7 @@ public class SolarRenderer implements BlockEntityRenderer<SolarCrystalTile, Sola
     public static class State extends BlockEntityRenderState {
         ExtractedModel geometry;
         float beamAlpha;
-        int beamRgb;
+        int beamRgb, glow;
     }
 
     @Override
@@ -65,17 +70,19 @@ public class SolarRenderer implements BlockEntityRenderer<SolarCrystalTile, Sola
                 dz = player == null ? 0 : player.getZ() - (pos.getZ() + 0.5);
         float far = (float) MathHelper.clip(((dx * dx + dy * dy + dz * dz) - 5) / 4096, 0, 1);
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        model.emit(capture, tile.getTier(), frac, tile.renderAim, tile.renderRing, tile.maxLinks(), tile.getLinks().size(), time, far);
+        model.emit(capture, tile.getTier(), tile.renderAim, tile.renderRing, tile.maxLinks(), tile.getLinks().size(), time, far);
         state.geometry = capture.finish();
         float[] c = SolarModel.TIER[Math.max(0, Math.min(3, tile.getTier()))];
         state.beamRgb = (Math.round(255 * Math.min(1, c[0] * 0.5F + 0.5F)) << 16) | (Math.round(255 * Math.min(1, c[1] * 0.5F + 0.5F)) << 8)
                 | Math.round(255 * Math.min(1, c[2] * 0.5F + 0.5F));
+        state.glow = StatusGlow.argb(StatusGlow.solar(tile.status.get()), StatusGlow.pack(c[0], c[1], c[2]), time / 20F);
         state.beamAlpha = tile.beams.get() ? frac * (0.55F + 0.25F * (float) Math.sin(time * 0.15)) : 0;
     }
 
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         if (state.geometry != null) state.geometry.submit(poseStack, collector);
+        StatusGlowRenderer.submit(poseStack, collector, camera, 0.5F, SolarModel.CY, 0.5F, 0.13F, 0.11F, state.glow);
         if (state.beamAlpha <= 0.02F) return;
         int argb = Math.round(255 * Math.min(1, state.beamAlpha)) << 24 | state.beamRgb;
         collector.submitCustomGeometry(poseStack, RenderTypes.lines(), (pose, vc) -> {

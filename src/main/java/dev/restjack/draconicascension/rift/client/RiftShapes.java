@@ -38,7 +38,7 @@ public final class RiftShapes {
 
         @Override
         public void emit(MultiBufferSource buffers, int frame) {
-            model.emit(buffers, tier, colour, true, frame, 0F, flow);
+            model.emit(buffers, tier, RiftModel.crystalRgb(tier, false), colour, true, frame, 0F, flow);
         }
 
         @Override

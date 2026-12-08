@@ -33,9 +33,11 @@ import java.util.function.Consumer;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * The Rift look (#7 "a spinning portal-style core"): Draconic's full energy crystal with its shader in the channel
- * colour, floating above the slab, inside a tall vertical portal ring that turns and a flat ring that counter-spins.
- * Offline: dim grey, slow. Same approach as WardModel (DE's shader + OBJ, steel rings as plain quads).
+ * The Rift look (#7 "a spinning portal-style core"): Draconic's full energy crystal with its shader in its tier colour,
+ * floating above the slab, inside a tall vertical portal ring that turns and a flat ring that counter-spins. Offline:
+ * slow. The crystal keeps its tier colour in every state, like the item (#97: it used to take the channel colour, and
+ * grey when offline); the channel colour shows on the portal tint and the beams, the state as the core glow
+ * ({@code StatusGlow}). Same approach as WardModel (DE's shader + OBJ, steel rings as plain quads).
  */
 public final class RiftModel {
     private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
@@ -53,6 +55,16 @@ public final class RiftModel {
     private record RingKey(RenderType type, float r, float w, float h) {}
 
     private record TintKey(float r, int col, int base) {}
+
+    /** DE's own crystal colours per tier (CrystalFXBeam: drake cyan, wyvern violet, draconic orange, chaotic red), creative pink. */
+    static final int[] TIER_COLOUR = {0x00CCFF, 0xCC1AFF, 0xFFB333, 0xFF1F1F, 0xFF6FB0};
+    /** The Rift Void's own violet. */
+    static final int VOID_COLOUR = 0x5A2A9A;
+
+    /** The crystal's colour (0xRRGGBB): the tier's, or the Void's violet; the same for the item and the placed block (#97). */
+    public static int crystalRgb(int tier, boolean voidSink) {
+        return voidSink ? VOID_COLOUR : TIER_COLOUR[Math.max(0, Math.min(tier, TIER_COLOUR.length - 1))];
+    }
 
     public RiftModel(boolean backfaced) {
         CCModel full = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values());
@@ -80,11 +92,12 @@ public final class RiftModel {
     }
 
     /**
-     * @param rgb      channel colour (0xRRGGBB)
-     * @param online   bright and fast when online
+     * @param crystalRgb crystal colour (0xRRGGBB, {@link #crystalRgb(int, boolean)})
+     * @param rgb      channel colour (0xRRGGBB): the portal tint
+     * @param online   fast when online
      * @param distance 0 = near (shader), 1 = far (plain texture)
      */
-    public void emit(MultiBufferSource buffers, int tier, int rgb, boolean online, float time, float distance, int flow) {
+    public void emit(MultiBufferSource buffers, int tier, int crystalRgb, int rgb, boolean online, float time, float distance, int flow) {
         CCRenderState ccrs = CCRenderState.instance();
         ccrs.reset();
         ccrs.brightness = 240;
@@ -92,10 +105,7 @@ public final class RiftModel {
         ccrs.baseColour = 0xFFFFFFFF;
         double cy = cy(tier, online, time);
         Matrix4 mat = crystalMat(tier, online, time, cy);
-        float r = (rgb >> 16 & 255) / 255F, g = (rgb >> 8 & 255) / 255F, b = (rgb & 255) / 255F;
-        if (!online) {
-            r = g = b = 0.14F;
-        }
+        float r = (crystalRgb >> 16 & 255) / 255F, g = (crystalRgb >> 8 & 255) / 255F, b = (crystalRgb & 255) / 255F;
         if (distance < 1) {
             DEShaders.ENERGY_CRYSTAL.setMipmap(distance);
             DEShaders.ENERGY_CRYSTAL.setColour(r * 0.8F, g * 0.8F, b * 0.8F);
@@ -158,13 +168,10 @@ public final class RiftModel {
      * What {@link #emit} draws, from cached geometry: the same parts and colours, each placed by its matrix instead of
      * being rebuilt (job 21 R1). Call during extraction (the crystal shader's parameters are set and snapshotted here).
      */
-    public Frame frame(int tier, int rgb, boolean online, float time, float distance, int flow) {
+    public Frame frame(int tier, int crystalRgb, int rgb, boolean online, float time, float distance, int flow) {
         Frame f = new Frame();
         double cy = cy(tier, online, time);
-        float r = (rgb >> 16 & 255) / 255F, g = (rgb >> 8 & 255) / 255F, b = (rgb & 255) / 255F;
-        if (!online) {
-            r = g = b = 0.14F;
-        }
+        float r = (crystalRgb >> 16 & 255) / 255F, g = (crystalRgb >> 8 & 255) / 255F, b = (crystalRgb & 255) / 255F;
         f.crystal = distance < 1 ? cache.shader(distance, r * 0.8F, g * 0.8F, b * 0.8F)
                 : cache.plain(FALLBACK, Colour.packRGBA(Math.min(1, r * 1.3F), Math.min(1, g * 1.3F), Math.min(1, b * 1.3F), 1F));
         f.crystalMat = crystalMat(tier, online, time, cy).toMatrix4f();

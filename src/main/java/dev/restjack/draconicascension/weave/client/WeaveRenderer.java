@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.restjack.draconicascension.client.LineGeo;
+import dev.restjack.draconicascension.client.StatusGlow;
+import dev.restjack.draconicascension.client.StatusGlowRenderer;
 import dev.restjack.draconicascension.gadget.client.LookGeo;
 import dev.restjack.draconicascension.weave.WeaveConfig;
 import dev.restjack.draconicascension.weave.WeaveLogic;
@@ -28,20 +30,25 @@ import java.util.List;
 /**
  * Weave crystal look 1 (#80, mockup docs/mockups/redstone-crystal/hd-look1.html): the slab and steel emitter are the
  * baked model; this draws the red round-brilliant diamond (slow turn and bob, glowing with a faint beam down to the
- * emitter while any colour is on, dark red when idle; shaded facets with light edges), the I/O's 16 jewels (lit for a
+ * emitter while any colour is on, lit by the world when idle; shaded facets with light edges), the I/O's 16 jewels (lit for a
  * colour on the network that this I/O uses, dim when idle, an empty socket past the tier's colours), a colour plate
  * on each slab side that is In or Out, and the beams to linked crystals (in the
  * brightest colour that is on, dim when nothing is). Plain coloured geometry through vanilla render types.
+ * <p>
+ * #97: the gem stays ruby in every state, like the item (it used to turn dark red when idle); a steady core glow
+ * ({@link StatusGlow}) shows a colour is on.
  */
 public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRenderer.State> {
     private static final float EMITTER_TOP = 6.5F / 16F, GIRDLE_Y = 13.5F / 16F, R = 4F / 16F, CROWN = 2F / 16F, PAVILION = 4F / 16F;
     private static final int SEG = 8, RUBY = 0xFF2030, RUBY_DARK = 0x4A0810, SOCKET = 0x2A2A30;
+    /** Gem centre half size for the core glow. */
+    private static final float GLOW_R = 0.11F;
 
     public WeaveRenderer(BlockEntityRendererProvider.Context context) {}
 
     public static class State extends BlockEntityRenderState {
         boolean io, on;
-        int lit, cards, colours, beamColour;
+        int lit, cards, colours, beamColour, glow;
         final int[] sideCol = new int[6];
         float time;
         final List<Vec3> beams = new ArrayList<>();
@@ -62,6 +69,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) s.sideCol[d.ordinal()] = tile.sideColour(d);
         s.colours = WeaveConfig.tuning().colours()[tile.tier()];
         s.time = TimeKeeper.getClientTick() + partialTicks;
+        s.glow = StatusGlow.argb(StatusGlow.weave(s.on), RUBY, s.time / 20F);
         s.beamColour = -1;
         for (int dye : WeaveLogic.ORDER)
             if ((s.lit >> dye & 1) != 0) {
@@ -79,7 +87,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         float t = s.time;
         float bob = (float) Math.sin(t * 0.06) * 0.5F / 16F;
         float glow = s.on ? 0.85F + 0.15F * (float) Math.sin(t * 0.2) : 1F;
-        int gemRgb = s.on ? RUBY : RUBY_DARK;
+        int gemRgb = RUBY;
         float gemA = s.on ? glow : 1F;
         int light = s.on ? LookGeo.FULL_BRIGHT : 0x00A000A0;
 
@@ -90,6 +98,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         int edge = LookGeo.argb(LookGeo.mix(gemRgb, 0xFFFFFF, s.on ? 0.55F : 0.3F), 0.9F);
         collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> edges(vc, p, edge));
         poseStack.popPose();
+        StatusGlowRenderer.submit(poseStack, collector, camera, 0.5F, GIRDLE_Y + bob, 0.5F, GLOW_R, R + 0.02F, s.glow);
 
         if (s.on) { // faint beam from the gem's point down to the emitter
             float w = 0.4F / 16F, top = GIRDLE_Y + bob - PAVILION;

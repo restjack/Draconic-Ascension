@@ -82,6 +82,12 @@ public final class FieldCrystalModel {
                 : cache.plain(FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
     }
 
+    /** The tier's crystal colour (0xRRGGBB, as the far look draws it), for the core glow (#97). */
+    public static int crystalRgb(int tier) {
+        float[] c = CRYSTAL[Math.max(0, Math.min(CRYSTAL.length - 1, tier))];
+        return dev.restjack.draconicascension.client.StatusGlow.pack(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F);
+    }
+
     public static Matrix4f crystalPose(float time) {
         return crystalMat(time).toMatrix4f();
     }

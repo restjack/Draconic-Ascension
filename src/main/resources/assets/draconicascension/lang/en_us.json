@@ -995,7 +995,7 @@
   "screen.draconicascension.rift.rename": "Rename",
   "screen.draconicascension.rift.rename.info": "Saves the name typed in the field (Enter works too). Crystals stay on the channel: it is kept by id, the name is only a label.",
   "screen.draconicascension.rift.colour": "Colour",
-  "screen.draconicascension.rift.colour.info": "For the beams, the glow and every screen.",
+  "screen.draconicascension.rift.colour.info": "For the beams, the portal and every screen.",
   "screen.draconicascension.rift.icon": "Sigil",
   "screen.draconicascension.rift.icon.info": "The channel's mark in every list.",
   "screen.draconicascension.rift.vis": "Visibility",

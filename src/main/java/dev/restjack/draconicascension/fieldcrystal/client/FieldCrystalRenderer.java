@@ -7,6 +7,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.RenderLod;
+import dev.restjack.draconicascension.client.StatusGlow;
+import dev.restjack.draconicascension.client.StatusGlowRenderer;
 import dev.restjack.draconicascension.fieldcrystal.FieldCrystalTile;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import dev.restjack.draconicascension.ui.BoxOutline;
@@ -30,7 +32,8 @@ import java.util.WeakHashMap;
 /**
  * Socket crystal + steel ring (shared model), plus the optional area box and power arcs. The crystal and ring are built
  * once and turned through the pose (job 21 R1); arcs go past {@link RenderLod#ANIMATED} blocks, and above
- * {@value #ARC_LIMIT} machines only the nearest {@value #ARC_LIMIT} get one (R3).
+ * {@value #ARC_LIMIT} machines only the nearest {@value #ARC_LIMIT} get one (R3). The crystal keeps its tier colour; the
+ * core glow shows the state (#97, {@link StatusGlow}).
  */
 public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTile, FieldCrystalRenderer.State> {
     private static final int ARC_LIMIT = 32;
@@ -46,7 +49,7 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
         ExtractedModel crystal, ring;
         Matrix4f crystalMat, ringMat;
         AABB box;
-        int look;
+        int look, glow;
         float[] arcs; // packed x1,y1,z1,x2,y2,z2 per segment, block-local
         int[] arcAlpha;
     }
@@ -71,6 +74,8 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
         state.crystalMat = FieldCrystalModel.crystalPose(time);
         state.ring = model.ring();
         state.ringMat = FieldCrystalModel.ringPose(time);
+        StatusGlow.Glow glow = StatusGlow.field(tile.redstoneStopped(), tile.blocked() && !tile.redstoneStopped(), !tile.getLinks().isEmpty());
+        state.glow = StatusGlow.argb(glow, FieldCrystalModel.crystalRgb(tile.getTier()), time / 20F);
 
         // the shared outline (#109): only while "Show area" is on (#166)
         state.box = BoxOutline.shown(tile.showArea()) ? BoxOutline.local(FieldLogic.box(tile.radius(), tile.offset())) : null;
@@ -117,6 +122,7 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         CachedGeo.submit(poseStack, collector, state.crystal, state.crystalMat);
         CachedGeo.submit(poseStack, collector, state.ring, state.ringMat);
+        StatusGlowRenderer.submit(poseStack, collector, camera, 0.5F, (float) FieldCrystalModel.CRYSTAL_Y, 0.5F, 0.14F, 0.1F, state.glow);
         if (state.box != null) BoxOutline.submit(poseStack, collector, state.box, state.look);
         float[] arcs = state.arcs;
         if (arcs != null) {
