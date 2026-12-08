@@ -9,8 +9,14 @@ import java.util.List;
  * Tier index: 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic, 4 Creative (creative breaks like Chaotic). A family that
  * starts at Wyvern still passes the real tier (Wyvern = 1), never its own list index.
  * <p>
- * Untiered machines (Crystal Network Monitor, Rift Meter, Vault Terminal) use the machine table's Wyvern row.
- * Chaos Crux, Chaos Summoning Crystal and decorative blocks keep their own values and are not in here.
+ * Untiered machines (Crystal Network Monitor, Rift Meter, Vault Terminal, Core Monitor) use the machine table's
+ * Wyvern row and need a pickaxe to drop (#147).
+ * <p>
+ * One exception (#147): Rift Vaults are blast-proof on every tier. Their hardness follows the machine table, their
+ * blast resistance is always {@link #BLAST_PROOF}. See {@link Family#blastProof()}.
+ * <p>
+ * Chaos Crux, Chaos Summoning Crystal, Fusion Conductor (DE's hardened-machine values, it sits among DE's injectors)
+ * and decorative blocks keep their own values and are not in here.
  */
 public final class BreakTimes {
     private BreakTimes() {}
@@ -18,13 +24,15 @@ public final class BreakTimes {
     public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3, CREATIVE = 4;
     /** Tier names as used at the start of block ids, by tier index. */
     public static final List<String> TIER_NAMES = List.of("drake", "wyvern", "draconic", "chaotic", "creative");
+    /** Blast resistance of a blast-proof block: the machine table's Chaotic row. */
+    public static final float BLAST_PROOF = 1200F;
 
     /** The two tables. Values by tier, Drake to Chaotic. */
     public enum Table {
         /** Rift, Field, Ward and Solar Crystals (same as DE's crystals). */
         CRYSTAL(new float[]{3F, 5F, 8F, 12F}, new float[]{8F, 16F, 32F, 64F}),
         /** Machines and storage. Chaotic is blast-proof (1200). */
-        MACHINE(new float[]{5F, 8F, 12F, 20F}, new float[]{16F, 32F, 64F, 1200F});
+        MACHINE(new float[]{5F, 8F, 12F, 20F}, new float[]{16F, 32F, 64F, BLAST_PROOF});
 
         private final float[] hardness, resistance;
 
@@ -59,8 +67,32 @@ public final class BreakTimes {
         return Table.MACHINE.resistance(WYVERN);
     }
 
-    /** A tiered block family: its block ids are {@code <tier>_<suffix>}, from tier {@code first} to {@code last}. */
-    public record Family(String suffix, Table table, int first, int last) {
+    /** Blast resistance of a Rift Vault on any tier (#147): blast-proof, so stored items are never blown up. */
+    public static float vaultResistance() {
+        return BLAST_PROOF;
+    }
+
+    /**
+     * A tiered block family: its block ids are {@code <tier>_<suffix>}, from tier {@code first} to {@code last}.
+     * {@code blastProof} (#147, Rift Vaults only): hardness from the table, blast resistance {@link #BLAST_PROOF} on
+     * every tier.
+     */
+    public record Family(String suffix, Table table, int first, int last, boolean blastProof) {
+        public Family(String suffix, Table table, int first, int last) {
+            this(suffix, table, first, last, false);
+        }
+
+        /** Hardness of this family's block at a tier. */
+        public float hardness(int tier) {
+            return table.hardness(tier);
+        }
+
+        /** Blast resistance of this family's block at a tier ({@link #BLAST_PROOF} for a blast-proof family). */
+        public float resistance(int tier) {
+            float r = table.resistance(tier);
+            return blastProof ? BLAST_PROOF : r;
+        }
+
         /** Every block id of this family (no namespace). */
         public List<String> ids() {
             return TIER_NAMES.subList(first, last + 1).stream().map(t -> t + "_" + suffix).toList();
@@ -79,13 +111,16 @@ public final class BreakTimes {
             new Family("mob_grinder", Table.MACHINE, WYVERN, CHAOTIC),
             new Family("celestial_manipulator", Table.MACHINE, WYVERN, CHAOTIC),
             new Family("dislocator_pedestal", Table.MACHINE, DRAKE, CHAOTIC),
-            new Family("rift_vault", Table.MACHINE, DRAKE, CHAOTIC),
+            new Family("rift_vault", Table.MACHINE, DRAKE, CHAOTIC, true),
             new Family("rift_charger", Table.MACHINE, DRAKE, CHAOTIC),
             new Family("sensor", Table.MACHINE, DRAKE, CHAOTIC));
 
     /** Creative blocks outside the families: break like the Chaotic crystal row. */
     public static final List<String> CREATIVE_CRYSTALS = List.of("creative_rift_void_crystal");
 
-    /** Untiered machines (ids stay; shown names Crystal Network Monitor, Rift Meter, Vault Terminal). */
-    public static final List<String> UNTIERED = List.of("crystal_catalyst", "rift_meter", "rift_terminal");
+    /**
+     * Untiered machines (ids stay; shown names Crystal Network Monitor, Rift Meter, Vault Terminal, Core Monitor).
+     * Wyvern machine row, need a pickaxe to drop.
+     */
+    public static final List<String> UNTIERED = List.of("crystal_catalyst", "rift_meter", "rift_terminal", "core_monitor");
 }

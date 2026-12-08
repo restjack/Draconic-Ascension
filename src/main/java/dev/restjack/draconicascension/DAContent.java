@@ -8,6 +8,7 @@ import dev.restjack.draconicascension.fusion.TileFusionConductor;
 import dev.restjack.draconicascension.monitor.CoreMonitor;
 import dev.restjack.draconicascension.monitor.CoreMonitorMenu;
 import dev.restjack.draconicascension.monitor.TileCoreMonitor;
+import dev.restjack.draconicascension.ui.BreakTimes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.MenuType;
@@ -43,7 +44,8 @@ public final class DAContent {
     public static final DeferredHolder<Block, FusionConductor> FUSION_CONDUCTOR = BLOCKS.register("fusion_conductor",
             id -> new FusionConductor(DEContent.HARDENED_MACHINE.get().setId(ResourceKey.create(Registries.BLOCK, id))));
     public static final DeferredHolder<Block, CoreMonitor> CORE_MONITOR = BLOCKS.register("core_monitor",
-            id -> new CoreMonitor(DEContent.HARDENED_MACHINE.get().setId(ResourceKey.create(Registries.BLOCK, id))));
+            id -> new CoreMonitor(DEContent.HARDENED_MACHINE.get().strength(BreakTimes.untieredHardness(), BreakTimes.untieredResistance())
+                    .setId(ResourceKey.create(Registries.BLOCK, id)))); // #147: untiered row; Fusion Conductor keeps DE's values
     public static final DeferredHolder<Item, ItemBlockBCore> ITEM_FUSION_CONDUCTOR = ITEMS.register("fusion_conductor",
             id -> new ItemBlockBCore(FUSION_CONDUCTOR.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix()));
     public static final DeferredHolder<Item, ItemBlockBCore> ITEM_CORE_MONITOR = ITEMS.register("core_monitor",

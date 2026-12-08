@@ -91,7 +91,7 @@ public final class RiftVaults {
             String name = VaultLogic.TIER_NAMES[t] + "_rift_vault";
             var block = BLOCK_REG.register(name, id -> new VaultBlock(BlockBehaviour.Properties.of()
                     .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL)
-                    .strength(BreakTimes.Table.MACHINE.hardness(t), BreakTimes.Table.MACHINE.resistance(t)).noOcclusion().requiresCorrectToolForDrops(), t));
+                    .strength(BreakTimes.Table.MACHINE.hardness(t), BreakTimes.vaultResistance()).noOcclusion().requiresCorrectToolForDrops(), t));
             BLOCKS.add(block);
             ITEMS.add(ITEM_REG.register(name, id -> new VaultItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));

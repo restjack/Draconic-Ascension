@@ -70,7 +70,7 @@ public final class RiftContent {
                 .mapColor(MapColor.COLOR_BLACK).strength(BreakTimes.Table.CRYSTAL.hardness(BreakTimes.CREATIVE), BreakTimes.Table.CRYSTAL.resistance(BreakTimes.CREATIVE)).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 9), RiftLogic.CREATIVE, true));
         TAB.add(ITEMS.register("creative_rift_void_crystal", id -> new RiftItems.BlockItem(VOID.get(), props(id).rarity(Rarity.EPIC))));
         METER = BLOCKS.register("rift_meter", id -> new RiftDeviceBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                .mapColor(MapColor.COLOR_PURPLE).strength(BreakTimes.untieredHardness(), BreakTimes.untieredResistance()).lightLevel(s -> 4)));
+                .mapColor(MapColor.COLOR_PURPLE).strength(BreakTimes.untieredHardness(), BreakTimes.untieredResistance()).requiresCorrectToolForDrops().lightLevel(s -> 4)));
         TAB.add(ITEMS.register("rift_meter", id -> new RiftItems.BlockItem(METER.get(), props(id))));
     }
 
