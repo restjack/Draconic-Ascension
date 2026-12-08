@@ -338,10 +338,12 @@ final class RiftScreen extends ModularGuiScreen {
             bar.bar().setTooltip(this::barTip);
             bar.container().setEnabled(() -> false); // a crystal's buffer is tiny; the channel's store lives in Compact Cores
 
-            // #94: shared tab types (Flow, Network, Channel); Link, Extras, Device and Creative are this screen's own pages
-            String[] tabIcons = {"tab_link", UiIcons.TAB_FLOW.sprite(), UiIcons.TAB_NETWORK.sprite(), UiIcons.TAB_CHANNEL.sprite(), "tab_extras", "tab_device", "tab_void"};
+            // #94: shared tab types (Flow, Network, Channel); Link, Device and Creative are this screen's own pages.
+            // #171: slot 4 (the old Extras tab, #86) has no button; the slot numbers stay so saved pages keep their place.
+            String[] tabIcons = {"tab_link", UiIcons.TAB_FLOW.sprite(), UiIcons.TAB_NETWORK.sprite(), UiIcons.TAB_CHANNEL.sprite(), null, "tab_device", "tab_void"};
             String[] tabKeys = TAB_KEYS;
             for (int k = 0; k < 7; k++) {
+                if (tabIcons[k] == null) continue;
                 int tb = k;
                 // the slot follows the order of this screen's tabs
                 GuiButton btn = toggle(root, 0, 16, () -> tabIcons[tb], () -> tab == tb, () -> {

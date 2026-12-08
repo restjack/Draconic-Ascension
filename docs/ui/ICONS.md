@@ -81,3 +81,12 @@ A page or button only one block has keeps its own sprite until a second block ge
 - Old art kept for a different action (`UiIconsTest.OWN_USE`): the Portal Pedestal's "One portal" switch
   (`gadget/push`), the Crystal Weave card's "Toggle" option (`field_crystal/red_1`).
 - Hand-drawn word tabs (Core Monitor) stay words.
+
+## Unused old art (kept)
+
+Files no screen draws any more. They stay in the jar (owner rule 4: keep old art); listed here so nobody wires them
+back by mistake (#171).
+
+- `rift/tab_extras`: the Rift Crystal's old Extras tab (page removed in #86, button removed in #171).
+- `rift_vault/icon_copy`, `icon_paste`, `icon_reset`, `icon_ping`: the Vault's own copy / paste / reset / locate
+  icons, replaced by `ui/copy`, `ui/paste`, `ui/reset`, `ui/locate` (#115).

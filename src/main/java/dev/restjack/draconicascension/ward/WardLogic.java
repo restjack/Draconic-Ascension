@@ -60,11 +60,6 @@ public final class WardLogic {
         return Alerts.DEFAULT | (has(opts, WARN_TEAM) ? Alerts.Channel.TEAM.bit : 0);
     }
 
-    /** Who gets the low-power warning: the owner always; a teammate only with {@link #WARN_TEAM} on (same rule as {@link #alertBits}). */
-    public static boolean warnTo(boolean owner, boolean sameTeam, int opts) {
-        return has(opts, WARN) && (owner || sameTeam && has(opts, WARN_TEAM));
-    }
-
     public static final int LIST_OFF = 0, LIST_DENY = 1, LIST_ALLOW = 2;
     /** Saved redstone ints (#98: {@code RedstoneControl.STANDARD}; Always off is the new 3). */
     public static final int RS_IGNORE = 0, RS_NEED_SIGNAL = 1, RS_NEED_NO_SIGNAL = 2, RS_ALWAYS_OFF = 3;
