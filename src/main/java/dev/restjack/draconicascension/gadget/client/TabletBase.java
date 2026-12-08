@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -50,16 +51,7 @@ abstract class TabletBase extends GadgetView {
 
     @Override
     JsonObject placeholder() {
-        JsonObject o = new JsonObject();
-        o.addProperty("e", 0L);
-        o.addProperty("m", 1L);
-        o.add("open", new JsonArray());
-        o.addProperty("autosync", true);
-        o.addProperty("confirm", true);
-        o.addProperty("pets", true);
-        o.addProperty("petsok", true);
-        o.addProperty("max", 1);
-        return o;
+        return ScreenPlaceholders.tablet();
     }
 
     @Override

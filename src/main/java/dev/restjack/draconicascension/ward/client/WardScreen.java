@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward.client;
 
+import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.RedstoneButton;
@@ -208,27 +209,7 @@ final class WardScreen extends ModularGuiScreen {
 
         /** The state shown until the server's first reply; it needs every key a hover or paint reads (cx / cz: hovering the map before the reply crashed). */
         private static JsonObject placeholder(int tier, BlockPos pos) {
-            JsonObject o = new JsonObject();
-            o.addProperty("t", tier);
-            for (String k : new String[]{"e", "m", "draw", "total", "srv", "links", "in"}) o.addProperty(k, 0L);
-            o.addProperty("st", WardLogic.RUN);
-            o.addProperty("opts", WardLogic.DEFAULT_OPTS);
-            for (String k : new String[]{"list", "red", "share", "refused"}) o.addProperty(k, 0);
-            o.addProperty("units", 1.0);
-            o.addProperty("sig", false);
-            o.addProperty("lock", false);
-            o.addProperty("edit", false);
-            o.addProperty("owner", "");
-            o.addProperty("cx", pos.getX() >> 4);
-            o.addProperty("cz", pos.getZ() >> 4);
-            o.addProperty("bx", pos.getX() & 15);
-            o.addProperty("bz", pos.getZ() & 15);
-            for (String k : new String[]{"w", "ld", "mobs", "cr", "mr", "spark"}) o.add(k, new JsonArray());
-            JsonObject lf = new JsonObject();
-            for (String k : new String[]{"oxyok", "foodok"}) lf.addProperty(k, true);
-            for (String k : new String[]{"oxyop", "foodop", "foodp", "foodmax", "aired", "fed"}) lf.addProperty(k, 0L);
-            o.add("life", lf);
-            return o;
+            return ScreenPlaceholders.ward(tier, pos.getX(), pos.getZ());
         }
 
         // -------------------------------------------------------------------------------------- small helpers

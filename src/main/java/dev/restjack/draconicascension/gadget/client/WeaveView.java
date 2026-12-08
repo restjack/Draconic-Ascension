@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ScreenPlaceholders;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import dev.restjack.draconicascension.ui.UiIcons;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -46,22 +47,7 @@ final class WeaveView extends GadgetView {
 
     @Override
     JsonObject placeholder() {
-        JsonObject o = new JsonObject();
-        o.add("rows", new JsonArray());
-        o.add("lk", new JsonArray());
-        o.add("use", new JsonArray());
-        JsonArray ch = new JsonArray(), cn = new JsonArray();
-        for (int i = 0; i < 16; i++) {
-            ch.add(0);
-            cn.add("");
-        }
-        o.add("ch", ch);
-        o.add("cn", cn);
-        o.addProperty("cols", 4);
-        o.addProperty("rmax", 2);
-        o.addProperty("edit", true);
-        o.addProperty("cmp", DyeColor.RED.getId());
-        return o;
+        return ScreenPlaceholders.weave(DyeColor.RED.getId());
     }
 
     @Override

@@ -6,8 +6,6 @@ import dev.restjack.draconicascension.ui.ChannelList;
 import dev.restjack.draconicascension.ui.ChannelMembers;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
-import dev.restjack.draconicascension.ui.RedstoneOutput;
-import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -66,8 +64,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 /**
  * Every Rift screen (rule 5): Fusion Conductor style like the Ward Crystal screen (Brandon's Core modular GUI, theme +
  * info + help top right, DE energy bar, 16 px icon toggles green = on / grey + red corner = off, a status line for every
- * click, tooltips everywhere). 312 x 236, fits 320 x 240. One screen, pages by what it is for: a crystal (Link,
- * Sides, Network, Channel, Extras) or the Meter (Link, Device, Network, Channel). State comes from RiftNet as JSON; controls change the local copy at once and the server answers.
+ * click, tooltips everywhere). 312 x 236, fits 320 x 240. Pages: Link, Sides, Network, Channel, and Source / Void on a
+ * Creative crystal (#172: the Rift Meter's Device page went with the Meter, #107). State comes from RiftNet as JSON; controls change the local copy at once and the server answers.
  */
 final class RiftScreen extends ModularGuiScreen {
     private final View view;
@@ -99,8 +97,11 @@ final class RiftScreen extends ModularGuiScreen {
         view.receive(msg);
     }
 
-    /** Pages: tabs, then the two side-button pages (#86). EXTRAS is gone (its parts moved to Settings / Info / the side). */
-    static final int CRYSTAL = 0, LINK = 0, SIDES = 1, NETWORK = 2, CHANNEL = 3, DEVICE = 5, VOID = 6, SETTINGS = 7, INFO = 8;
+    /**
+     * Pages: tabs, then the two side-button pages (#86). EXTRAS (4) is gone (its parts moved to Settings / Info / the side);
+     * DEVICE (5) went with the Rift Meter (#107, #172). The slot numbers stay so saved pages keep their place.
+     */
+    static final int CRYSTAL = 0, LINK = 0, SIDES = 1, NETWORK = 2, CHANNEL = 3, VOID = 6, SETTINGS = 7, INFO = 8;
 
     private static final class View implements GuiProvider {
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift");
@@ -143,7 +144,7 @@ final class RiftScreen extends ModularGuiScreen {
             return level.getBlockState(pos).getBlock().getName();
         }
 
-        /** 0 crystal, 4 Meter; from the block before the first state arrives. */
+        /** 0 crystal; from the block before the first state arrives. (#172: an old Meter or Rift Cell turns into its new block before it can be clicked.) */
         private int kind() {
             if (s.has("kind")) return s.get("kind").getAsInt();
             var level = Minecraft.getInstance().level;
@@ -167,12 +168,8 @@ final class RiftScreen extends ModularGuiScreen {
         }
 
         private List<Integer> tabs() {
-            int k = kind();
-            if (k == RiftLogic.KIND_CRYSTAL) {
-                // #128: the Creative page (Source / Void) on every Creative Rift Crystal
-                return creative() ? List.of(LINK, SIDES, NETWORK, CHANNEL, VOID) : List.of(LINK, SIDES, NETWORK, CHANNEL);
-            }
-            return List.of(LINK, DEVICE, NETWORK, CHANNEL);
+            // #128: the Creative page (Source / Void) on every Creative Rift Crystal
+            return creative() ? List.of(LINK, SIDES, NETWORK, CHANNEL, VOID) : List.of(LINK, SIDES, NETWORK, CHANNEL);
         }
 
         String pageName() {
@@ -190,9 +187,6 @@ final class RiftScreen extends ModularGuiScreen {
 
         /** Number settings (#88): the shared steps and typed values, clamped to the server's own limits. */
         private static final NumberInput PRIO = NumberInput.numbers(-99, 99);
-        private static final NumberInput PERCENT = NumberInput.numbers(0, 100);
-        /** Flow alarm: steps of 1k OP/t (0 = off). */
-        private static final NumberInput FLOW_BELOW = NumberInput.numbers(0, 1_000_000_000_000L).unit(1_000).suffix(" OP/t");
 
         /** Rate limit: steps of 1k OP/t from 1k up to the tier cap; "Unlimited" or the cap = follow the tier (0). */
         private NumberInput rateSpec() {
@@ -339,8 +333,9 @@ final class RiftScreen extends ModularGuiScreen {
             bar.container().setEnabled(() -> false); // a crystal's buffer is tiny; the channel's store lives in Compact Cores
 
             // #94: shared tab types (Flow, Network, Channel); Link, Device and Creative are this screen's own pages.
-            // #171: slot 4 (the old Extras tab, #86) has no button; the slot numbers stay so saved pages keep their place.
-            String[] tabIcons = {"tab_link", UiIcons.TAB_FLOW.sprite(), UiIcons.TAB_NETWORK.sprite(), UiIcons.TAB_CHANNEL.sprite(), null, "tab_device", "tab_void"};
+            // #171: slot 4 (the old Extras tab, #86) has no button; #172: nor slot 5 (the Meter's Device page). The slot
+            // numbers stay so saved pages keep their place.
+            String[] tabIcons = {"tab_link", UiIcons.TAB_FLOW.sprite(), UiIcons.TAB_NETWORK.sprite(), UiIcons.TAB_CHANNEL.sprite(), null, null, "tab_void"};
             String[] tabKeys = TAB_KEYS;
             for (int k = 0; k < 7; k++) {
                 if (tabIcons[k] == null) continue;
@@ -368,7 +363,6 @@ final class RiftScreen extends ModularGuiScreen {
             buildChannel(root);
             buildSettings(root);
             buildInfo(root);
-            buildDevice(root);
             buildVoid(root);
 
             GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
@@ -816,25 +810,6 @@ final class RiftScreen extends ModularGuiScreen {
             send(key);
         }
 
-        /** The alarm's redstone output (#148): the shared words, saved as the boolean "rso". */
-        private RedstoneOutput.Option alarmOut() {
-            return RiftLogic.ALARM_OUTPUT.option(RiftLogic.alarmOutput(b("rso")));
-        }
-
-        private List<Component> alarmOutTip() {
-            return RedstoneOutputPicker.tooltip(alarmOut());
-        }
-
-        private void cycleAlarmOut(int d) {
-            if (!editable()) return;
-            int v = RiftLogic.ALARM_OUTPUT.step(RiftLogic.alarmOutput(b("rso")), d);
-            s.addProperty("rso", RiftLogic.alarmOutputSaved(v));
-            say(RedstoneOutputPicker.said(alarmOut()));
-            JsonObject o = new JsonObject();
-            o.addProperty("d", d);
-            send("rso", o);
-        }
-
         /** Redstone control (#98): the shared modes and words. */
         private RedstoneControl.Mode redMode() {
             return RedstoneControl.STANDARD.mode(i("red"));
@@ -852,10 +827,9 @@ final class RiftScreen extends ModularGuiScreen {
 
         private void cycleCmp() {
             if (!editable()) return;
-            int n = kind() == RiftLogic.KIND_METER ? 3 : 2;
-            int v = Math.floorMod(i("cmp") + 1, n);
+            int v = Math.floorMod(i("cmp") + 1, 2);
             s.addProperty("cmp", v);
-            say("good", "msg.cmp", str((kind() == RiftLogic.KIND_METER ? "mcmp." : "cmp.") + v));
+            say("good", "msg.cmp", str("cmp." + v));
             send("cmp");
         }
 
@@ -1295,7 +1269,7 @@ final class RiftScreen extends ModularGuiScreen {
             GuiElement<?> page = page(root, INFO);
             // the title is the header already: this column says what it does, then the guide right under it
             label(page, 24, 36, 120, () -> tr("info.what"), () -> Palette.BG.text(), 0);
-            para(page, 24, 48, 120, 9, () -> kind() == RiftLogic.KIND_METER ? tr("info.meter") : tr("info.1").append(" ").append(tr("info.3")), () -> DIM)
+            para(page, 24, 48, 120, 9, () -> tr("info.1").append(" ").append(tr("info.3")), () -> DIM)
                     .setTooltip(this::infoTip);
             action(page, 24, 144, UiIcons.GUIDE.sprite(), this::openGuide, () -> List.of(tr("help"), tr(ChatFormatting.GRAY, "help.info")));
             small(page, 44, 148, 100, () -> tr("help"), () -> Palette.BG.text());
@@ -1328,7 +1302,7 @@ final class RiftScreen extends ModularGuiScreen {
             if (!t.has("range")) return Component.empty();
             int range = t.getAsJsonArray("range").get(Math.min(tier, 4)).getAsInt();
             boolean cross = t.getAsJsonArray("cross").get(Math.min(tier, 4)).getAsBoolean() || b("up");
-            return switch (kind() == RiftLogic.KIND_CRYSTAL ? k : k + 10) {
+            return switch (k) {
                 case 0 -> tr("about.tier", str("tier." + tier));
                 case 1 -> tr("about.rate", NumberFormat.shortNum(tierCap()));
                 case 2 -> range == RiftLogic.RANGE_ANY ? tr("about.range_any") : range == RiftLogic.RANGE_DIM ? tr("about.range_dim") : tr("about.range", range);
@@ -1509,116 +1483,6 @@ final class RiftScreen extends ModularGuiScreen {
             send(what);
         }
 
-        // ============================================================================================ Device page (#32, #33, #37, #38, #40, #58)
-
-        private void buildDevice(GuiElement<?> root) {
-            GuiElement<?> page = page(root, DEVICE);
-            label(page, 24, 36, 150, () -> tr("kind." + RiftLogic.KIND_NAMES[Math.max(1, kind())]), () -> Palette.BG.text(), 0);
-            cycle(page, 24, 48, () -> redMode().sprite(), () -> cycleRed(1), () -> cycleRed(-1), () -> RedstoneButton.tooltip(redMode()));
-            cycle(page, 42, 48, () -> i("cmp") == 1 ? "meter_flow" : i("cmp") == 2 ? "meter_count" : "meter_stored", this::cycleCmp, this::cycleCmp,
-                    () -> List.of(tr("mcmp"), tr(ChatFormatting.YELLOW, "mcmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "mcmp.info")))
-                    .setEnabled(() -> kind() == RiftLogic.KIND_METER);
-            action(page, 60, 48, UiIcons.RESET.sprite(), this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.dev")));
-
-            // alarm
-            GuiElement<?> al = new GuiRectangle(page).setEnabled(() -> kind() == RiftLogic.KIND_METER);
-            Constraints.bind(al, page);
-            // one row each: - + and the value beside them (full width, never shrunk)
-            action(al, 24, 68, UiIcons.MINUS.sprite(), () -> stepLow(-1), () -> withHints(List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")), PERCENT.hints(-1)));
-            action(al, 42, 68, UiIcons.PLUS.sprite(), () -> stepLow(1), () -> withHints(List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")), PERCENT.hints(1)));
-            numberBox(al, 62, 69.5, () -> PERCENT, () -> i("low"), Long::toString, this::lowTyped,
-                    () -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info"), tr(ChatFormatting.GRAY, "alarm.flow.step")));
-            label(al, 121, 72, 55, () -> i("low") <= 0 ? tr("alarm.unit_off") : tr("alarm.low.unit"), () -> Palette.BG.text(), 0)
-                    .setTooltip(() -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")));
-            // flow below X (0 = off): steps of 1k OP/t (#88)
-            action(al, 24, 86, UiIcons.MINUS.sprite(), () -> stepFlow(-1), () -> withHints(List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")), FLOW_BELOW.hints(-1)));
-            action(al, 42, 86, UiIcons.PLUS.sprite(), () -> stepFlow(1), () -> withHints(List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")), FLOW_BELOW.hints(1)));
-            numberBox(al, 62, 87.5, () -> FLOW_BELOW, () -> l("fb"), NumberFormat::shortNum, this::flowTyped,
-                    () -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.info"), tr(ChatFormatting.GRAY, "alarm.flow.step")));
-            label(al, 121, 90, 55, () -> l("fb") <= 0 ? tr("alarm.unit_off") : tr("alarm.flow.unit"), () -> Palette.BG.text(), 0)
-                    .setTooltip(() -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.info")));
-            toggle(al, 24, 104, () -> "alarm_sound", () -> b("snd"), () -> flip("snd", "alarm.sound"), () -> List.of(tr("alarm.sound"), onOff(b("snd")), tr(ChatFormatting.GRAY, "alarm.sound.info")));
-            toggle(al, 42, 104, () -> UiIcons.REDSTONE_OUTPUT.sprite(), () -> b("rso"), () -> cycleAlarmOut(1), this::alarmOutTip)
-                    .onPress(() -> cycleAlarmOut(-1), GuiButton.RIGHT_CLICK); // #148: the shared redstone output
-            toggle(al, 60, 104, () -> "al_offline", () -> b("off"), () -> flip("off", "alarm.off"), () -> List.of(tr("alarm.off"), onOff(b("off")), tr(ChatFormatting.GRAY, "alarm.off.info")));
-            toggle(al, 78, 104, () -> "al_source", () -> b("src"), () -> flip("src", "alarm.src"), () -> List.of(tr("alarm.src"), onOff(b("src")), tr(ChatFormatting.GRAY, "alarm.src.info")));
-            label(al, 24, 126, 150, () -> b("al") ? tr("alarm.ringing") : tr("alarm.quiet"), () -> b("al") ? th("bad") : th("good"), 0);
-
-            // live numbers (all devices)
-            GuiRectangle info = box(page, 180, 36, 127, 168);
-            info.setTooltip(() -> hasChannel() ? List.of(tr("dev.live"), Component.literal(t("chn")).withColor(i("chc")), tr(ChatFormatting.GRAY, "dev.live.info"))
-                    : List.of(tr("dev.live"), tr(ChatFormatting.GRAY, "dev.live.info")));
-            for (int k = 0; k < 8; k++) {
-                int line = k;
-                // line 0 is the channel name: trimmed if long, full in the tooltip
-                label(info, 3, 3 + k * 11, 121, () -> devLine(line), () -> line == 0 ? LIST_TEXT : VALUE, 0).trim();
-            }
-            para(page, 24, 140, 150, 3, () -> tr("dev.foot." + RiftLogic.KIND_NAMES[Math.max(1, kind())]), () -> DIM);
-        }
-
-        private Component devLine(int k) {
-            if (!hasChannel()) return k == 0 ? tr("no_channel") : Component.empty();
-            return switch (k) {
-                case 0 -> Component.literal(t("chn")).withColor(i("chc"));
-                case 1 -> tr("dev.in", NumberFormat.shortNum(l("fin")));
-                case 2 -> tr("dev.out", NumberFormat.shortNum(l("fout")));
-                case 3 -> tr("dev.fees", NumberFormat.shortNum(l("fees")));
-                case 4 -> tr("dev.store", NumberFormat.shortNum(l("cs")), NumberFormat.shortNum(l("cc")));
-                case 5 -> tr("dev.online", i("online"), i("members"));
-                case 6 -> b("al") ? tr("dev.alarm_on") : tr("dev.alarm_off");
-                case 7 -> tr("dev.cmp", i("cmpOut"));
-                default -> Component.empty();
-            };
-        }
-
-        private void stepFlow(int d) {
-            if (!editable()) return;
-            flowSet(FLOW_BELOW.next(l("fb"), d, NumberBox.shift(), NumberBox.ctrl()));
-        }
-
-        /** A typed flow alarm (#150): BAD says so; SNAPPED sets the clamped value. */
-        private void flowTyped(NumberInput.Typed t) {
-            if (!editable()) return;
-            if (!t.ok()) {
-                say(NumberBox.message(t, NumberFormat::shortNum).copy().withColor(th("bad") & 0xFFFFFF));
-                return;
-            }
-            flowSet(t.value());
-            if (t.result() == NumberInput.Result.SNAPPED) say(NumberBox.message(t, NumberFormat::shortNum).copy().withColor(th("amber") & 0xFFFFFF));
-        }
-
-        private void flowSet(long v) {
-            s.addProperty("fb", v);
-            say("good", v <= 0 ? "msg.flow_off" : "msg.flow", NumberFormat.shortNum(v));
-            JsonObject o = new JsonObject();
-            o.addProperty("v", v);
-            send("fb", o);
-        }
-
-        private void stepLow(int d) {
-            if (!editable()) return;
-            lowSet(PERCENT.next(i("low"), d, NumberBox.shift(), NumberBox.ctrl()));
-        }
-
-        /** A typed low threshold (#150): BAD says so; SNAPPED sets the clamped value. */
-        private void lowTyped(NumberInput.Typed t) {
-            if (!editable()) return;
-            if (!t.ok()) {
-                say(NumberBox.message(t, Long::toString).copy().withColor(th("bad") & 0xFFFFFF));
-                return;
-            }
-            lowSet((int) t.value());
-            if (t.result() == NumberInput.Result.SNAPPED) say(NumberBox.message(t, Long::toString).copy().withColor(th("amber") & 0xFFFFFF));
-        }
-
-        private void lowSet(int v) {
-            s.addProperty("low", v);
-            say("good", "msg.low", v);
-            JsonObject o = new JsonObject();
-            o.addProperty("v", v);
-            send("low", o);
-        }
-
         // ============================================================================================ text
 
         private List<Component> barTip() {
@@ -1626,9 +1490,7 @@ final class RiftScreen extends ModularGuiScreen {
         }
 
         private List<Component> infoTip() {
-            List<Component> out = kind() == RiftLogic.KIND_METER // #86: a Meter moves no power, so not the crystal's lines
-                    ? new ArrayList<>(List.of(title(), tr(ChatFormatting.GRAY, "info.meter"), tr(ChatFormatting.GRAY, "info.4")))
-                    : new ArrayList<>(List.of(title(), tr(ChatFormatting.GRAY, "info.1"), tr(ChatFormatting.GRAY, "info.2"), tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4")));
+            List<Component> out = new ArrayList<>(List.of(title(), tr(ChatFormatting.GRAY, "info.1"), tr(ChatFormatting.GRAY, "info.2"), tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4")));
             if (kind() == RiftLogic.KIND_CRYSTAL) out.add(tr(ChatFormatting.GRAY, "info.prio")); // #89
             return out;
         }
@@ -1667,7 +1529,7 @@ final class RiftScreen extends ModularGuiScreen {
                 w.add(str("mode." + i("mode")));
                 w.add(l("lim") > 0 ? NumberFormat.shortNum(l("lim")) + " OP/t" : str("rate.cap") + " " + NumberFormat.shortNum(tierCap()) + " OP/t");
                 if (b("load")) w.add(str("w.loaded"));
-            } else if (kind() > 0) w.add(str("kind." + RiftLogic.KIND_NAMES[kind()]));
+            }
             if (hasChannel()) w.add(str("role." + ROLE_KEYS[role().ordinal()]));
             if (w.isEmpty()) w.add(str("no_channel"));
             return w;

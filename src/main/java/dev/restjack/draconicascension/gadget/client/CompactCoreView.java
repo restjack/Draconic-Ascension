@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.SidesIso;
@@ -47,20 +48,7 @@ final class CompactCoreView extends GadgetView {
 
     @Override
     JsonObject placeholder() {
-        JsonObject o = new JsonObject();
-        o.addProperty("t", 0);
-        o.addProperty("e", 0L);
-        o.addProperty("m", 1L);
-        JsonArray sides = new JsonArray(), near = new JsonArray();
-        for (int i = 0; i < 6; i++) {
-            sides.add(0);
-            near.add("");
-        }
-        o.add("sides", sides);
-        o.add("near", near);
-        o.add("chans", new JsonArray());
-        o.addProperty("edit", true);
-        return o;
+        return ScreenPlaceholders.compactCore();
     }
 
     @Override

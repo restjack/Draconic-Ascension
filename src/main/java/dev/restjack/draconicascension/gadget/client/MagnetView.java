@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.SideFrame;
@@ -81,25 +82,7 @@ final class MagnetView extends GadgetView {
 
     @Override
     JsonObject placeholder() {
-        JsonObject o = new JsonObject();
-        o.addProperty("t", MagnetLogic.WYVERN);
-        o.addProperty("m", 1L);
-        JsonArray zero = new JsonArray();
-        for (int k = 0; k < 3; k++) zero.add(0);
-        o.add("rad", zero);
-        o.add("off", zero.deepCopy());
-        o.addProperty("rmax", 8);
-        o.addProperty("state", "off");
-        JsonArray push = new JsonArray(), near = new JsonArray();
-        for (int i = 0; i < 6; i++) {
-            push.add(false);
-            near.add("");
-        }
-        o.add("push", push);
-        o.add("near", near);
-        o.add("filter", new JsonArray());
-        o.add("chans", new JsonArray());
-        return o;
+        return ScreenPlaceholders.magnet();
     }
 
     @Override

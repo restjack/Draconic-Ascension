@@ -343,9 +343,16 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
         if (c != null && p != null && RiftEngine.INSTANCE.roleFor(c, p).view) setChannel(c.id, p);
     }
 
+    /**
+     * #172: no screen any more (the Meter's screen went with it, #107). The block normally turns into its new form the
+     * moment it loads; a click before that swaps it at once, and the next click opens the new block's screen.
+     */
     @Override
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.isClientSide() && hand == InteractionHand.MAIN_HAND) RiftContent.openScreen.accept(worldPosition);
+        if (level instanceof ServerLevel sl && !isRemoved()) {
+            if (getBlockState().getBlock() instanceof RiftDeviceBlock) dev.restjack.draconicascension.LoadMigrations.convertNow(sl, worldPosition);
+            else becomeCore();
+        }
         return InteractionResult.SUCCESS;
     }
 

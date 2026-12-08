@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Dev tool: Rift screen shots for {@link ScreenExport} (Draconic Rift Crystal, Rift Meter, Creative Rift Crystal in Void and Source mode, #128),
+ * Dev tool: Rift screen shots for {@link ScreenExport} (Draconic Rift Crystal, Creative Rift Crystal in Void and Source mode, #128; the Rift Meter's went with it, #107 / #172),
  * one per page. Sample state is fed through {@link RiftScreen#receive} in the exact JSON {@link RiftUi#state} sends;
  * the page is picked by setting the screen's private {@code View.tab}.
  */
@@ -25,7 +25,7 @@ public final class RiftShots {
     private RiftShots() {}
 
     private static final String OW = "minecraft:overworld";
-    private static final BlockPos CRYSTAL = new BlockPos(120, 64, -340), METER = new BlockPos(118, 64, -338), VOID = new BlockPos(-24, 70, 512);
+    private static final BlockPos CRYSTAL = new BlockPos(120, 64, -340), VOID = new BlockPos(-24, 70, 512);
     private static final String MAIN = id("Main Base Power"), BENCH = id("Test Bench");
 
     public static List<ScreenExport.Shot> shots() {
@@ -33,9 +33,6 @@ public final class RiftShots {
         add(list, "rift_crystal_", screen(CRYSTAL, "draconic_rift_crystal"), crystal(),
                 new String[]{"link", "sides", "network", "channel", "settings", "info"},
                 new int[]{RiftScreen.LINK, RiftScreen.SIDES, RiftScreen.NETWORK, RiftScreen.CHANNEL, RiftScreen.SETTINGS, RiftScreen.INFO});
-        add(list, "rift_meter_", screen(METER, "rift_meter"), meter(),
-                new String[]{"link", "device", "network", "channel"},
-                new int[]{RiftScreen.LINK, RiftScreen.DEVICE, RiftScreen.NETWORK, RiftScreen.CHANNEL});
         add(list, "rift_void_", screen(VOID, "creative_rift_crystal"), voidCrystal(),
                 new String[]{"link", "sides", "network", "channel", "void"},
                 new int[]{RiftScreen.LINK, RiftScreen.SIDES, RiftScreen.NETWORK, RiftScreen.CHANNEL, RiftScreen.VOID});
@@ -75,14 +72,6 @@ public final class RiftShots {
                 "beam", true,
                 "surge", 0, "cd", 0, "sent", 2_450_000L, "got", 0, "sfin", 2_450_000L, "sfout", 0, "forb", false, "links", 2, "maxLinks", 4,
                 "own", "Player", "cmpOut", 9);
-        mainChannel(o);
-        return o;
-    }
-
-    private static JsonObject meter() {
-        JsonObject o = common(METER, 4, 0);
-        put(o, "st", "running", "on", true, "red", 0, "fb", 1_000_000L, "cmp", 0, "low", 25, "snd", true, "rso", false, "off", true, "src", false,
-                "al", false, "own", "Player", "cmpOut", 4);
         mainChannel(o);
         return o;
     }
