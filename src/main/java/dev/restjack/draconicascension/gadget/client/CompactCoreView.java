@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.SideControl;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.SidesIso;
 import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.ui.StatusBox;
@@ -101,7 +102,7 @@ final class CompactCoreView extends GadgetView {
         // #86: redstone in the side column
 
         // Channel storage: this core becomes a Rift channel's battery (it replaced the Rift Cell)
-        place(toggle(root, () -> "power", this::flipStore, () -> b("store"), this::storeTip), root, 24, 92, 16, 16);
+        place(toggle(root, () -> UiIcons.POWER.sprite(), this::flipStore, () -> b("store"), this::storeTip), root, 24, 92, 16, 16);
         GuiButton src = tk.createFlat3DButton(root, this::chanText).setTooltip(this::chanTip)
                 .onPress(this::pickChannel, GuiButton.LEFT_CLICK).onPress(() -> cycleChannel(-1), GuiButton.RIGHT_CLICK);
         place(src, root, 42, 93, 128, 14);

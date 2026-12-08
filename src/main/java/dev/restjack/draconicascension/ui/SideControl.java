@@ -20,21 +20,21 @@ public final class SideControl {
     /** The states, in the order the picker cycles through them. */
     public enum Mode {
         /** Nothing goes in or out. */
-        OFF("off", "side_off", 0xFF8A8A8A),
+        OFF("off", UiIcons.SIDE_OFF, 0xFF8A8A8A),
         /** Things go into the block (was Pull, Input, Insert). */
-        IN("in", "side_in", 0xFF3F8FE6),
+        IN("in", UiIcons.SIDE_IN, 0xFF3F8FE6),
         /** The block gives things out (was Push, Output, Extract, Sends power). */
-        OUT("out", "side_out", 0xFFE6952F),
+        OUT("out", UiIcons.SIDE_OUT, 0xFFE6952F),
         /** Both ways. */
-        BOTH("both", "side_both", 0xFF46B35A);
+        BOTH("both", UiIcons.SIDE_BOTH, 0xFF46B35A);
 
         /** Short id, as the lang keys use it. */
         public final String id;
-        private final String sprite;
+        private final UiIcons sprite;
         /** Arrow, legend and list colour (ARGB), the Rift Vault's: grey, blue, orange, green. */
         public final int colour;
 
-        Mode(String id, String sprite, int colour) {
+        Mode(String id, UiIcons sprite, int colour) {
             this.id = id;
             this.sprite = sprite;
             this.colour = colour;
@@ -52,7 +52,7 @@ public final class SideControl {
 
         /** The 16 px icon, a path under {@code textures/gui/} (STYLE-GUIDE section 2, {@code ui/side_*}). */
         public String sprite() {
-            return "ui/" + sprite;
+            return sprite.sprite();
         }
 
         /** Things may go in on this side. */

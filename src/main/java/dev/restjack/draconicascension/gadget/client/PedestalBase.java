@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -505,9 +506,9 @@ abstract class PedestalBase extends GadgetView {
         public com.brandon3055.brandonscore.client.gui.modular.sprite.Material sprite(int ring, int i) {
             if (ring != WheelGeo.INNER_RING) return null;
             return GadgetView.icon(() -> switch (i) {
-                case BACK -> "back";
+                case BACK -> UiIcons.BACK.sprite();
                 case MANAGE -> "manage";
-                default -> "clear";
+                default -> UiIcons.CLEAR.sprite();
             }).get();
         }
 

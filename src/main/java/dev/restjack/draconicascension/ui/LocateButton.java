@@ -37,7 +37,7 @@ public final class LocateButton {
     /** Behind a lit eye (rows) and on a lit button. */
     public static final int LIT_BG = 0xFF6A2FA8;
     /** The shared icons under textures/gui/ (STYLE-GUIDE section 2): 16 px for buttons, 8 px for rows. */
-    public static final String ICON = "ui/locate", ICON_SMALL = "ui/locate_small";
+    public static final String ICON = UiIcons.LOCATE.sprite(), ICON_SMALL = UiIcons.LOCATE_SMALL.sprite();
 
     private static final String K = "ui.draconicascension.locate";
     /** "Click: stop locating" while on; the "off" hint ({@link KeyHints#LOCATE} is the "on" one). */

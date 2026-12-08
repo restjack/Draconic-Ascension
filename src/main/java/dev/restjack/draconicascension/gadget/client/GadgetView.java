@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import com.brandon3055.brandonscore.BCConfig;
+import dev.restjack.draconicascension.ui.UiIcons;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -231,12 +232,7 @@ abstract class GadgetView implements GuiProvider {
     /** 16 px toggle: green with the icon when on; dimmed icon plus a red corner when off. */
     GuiButton toggle(GuiElement<?> parent, Supplier<String> icon, Runnable press, Supplier<Boolean> state, Supplier<List<Component>> tip) {
         GuiButton button = tk.createFlat3DButton(parent, null).onPress(press).setToggleMode(state).setTooltip(tip);
-        inset(new GuiRectangle(button).fill(0xB040C040).setEnabled(state), button);
-        Constraints.bind(new GuiTexture(button, icon(icon)), button);
-        inset(new GuiRectangle(button).fill(0x90202020).setEnabled(() -> !state.get()), button);
-        new GuiRectangle(button).fill(0xFFD03030).setEnabled(() -> !state.get())
-                .constrain(RIGHT, relative(button.get(RIGHT), -1)).constrain(BOTTOM, relative(button.get(BOTTOM), -1))
-                .constrain(WIDTH, literal(4)).constrain(HEIGHT, literal(4));
+        UiIcons.Client.toggleLook(button, state, () -> Constraints.bind(new GuiTexture(button, icon(icon)), button));
         return button;
     }
 

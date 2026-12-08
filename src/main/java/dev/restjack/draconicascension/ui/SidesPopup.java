@@ -36,7 +36,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 public final class SidesPopup {
     private static final String P = "ui.draconicascension.sides.";
     /** The open-picker icon (STYLE-GUIDE section 2). */
-    public static final String ICON = "ui/sides";
+    public static final String ICON = UiIcons.SIDES.sprite();
     /** The list beside the drawing in the window. */
     private static final int LIST_W = 110;
 

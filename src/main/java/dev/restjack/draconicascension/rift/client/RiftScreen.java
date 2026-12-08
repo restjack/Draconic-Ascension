@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.rift.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.ChannelList;
 import dev.restjack.draconicascension.ui.ChannelMembers;
 import dev.restjack.draconicascension.ui.RedstoneControl;
@@ -112,7 +113,7 @@ final class RiftScreen extends ModularGuiScreen {
         private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, VALUE = 0xFF7FD8FF,
                 IN_C = 0xFFC890FF, OUT_C = 0xFF4FF0E0;
         private static final String[] MODE_ICON = {"mode_in", "mode_out", "mode_both"};
-        private static final String[] VIS_ICON = {"vis_private", "vis_team", "vis_public"};
+        private static final String[] VIS_ICON = {UiIcons.SCOPE_PERSONAL.sprite(), UiIcons.SCOPE_TEAM.sprite(), UiIcons.SCOPE_PUBLIC.sprite()};
         private static final String[] BAL_ICON = {"bal_priority", "bal_rr", "bal_even", "bal_lowest"};
         private static final String[] ROLE_KEYS = {"owner", "manager", "member", "none"};
         private static int lastTab;
@@ -337,7 +338,8 @@ final class RiftScreen extends ModularGuiScreen {
             bar.bar().setTooltip(this::barTip);
             bar.container().setEnabled(() -> false); // a crystal's buffer is tiny; the channel's store lives in Compact Cores
 
-            String[] tabIcons = {"tab_link", "tab_sides", "tab_network", "tab_channel", "tab_extras", "tab_device", "tab_void"};
+            // #94: shared tab types (Flow, Network, Channel); Link, Extras, Device and Creative are this screen's own pages
+            String[] tabIcons = {"tab_link", UiIcons.TAB_FLOW.sprite(), UiIcons.TAB_NETWORK.sprite(), UiIcons.TAB_CHANNEL.sprite(), "tab_extras", "tab_device", "tab_void"};
             String[] tabKeys = TAB_KEYS;
             for (int k = 0; k < 7; k++) {
                 int tb = k;
@@ -425,12 +427,7 @@ final class RiftScreen extends ModularGuiScreen {
             GuiButton button = TOOLKIT.createFlat3DButton(parent, null).onPress(press).setToggleMode(state);
             button.setTooltip(tip);
             place(button, parent, x, y, w, 16);
-            inset(new GuiRectangle(button).fill(0xB040C040).setEnabled(state), button);
-            content.accept(button);
-            inset(new GuiRectangle(button).fill(0x90202020).setEnabled(() -> !state.get()), button);
-            new GuiRectangle(button).fill(0xFFD03030).setEnabled(() -> !state.get())
-                    .constrain(RIGHT, relative(button.get(RIGHT), -1)).constrain(BOTTOM, relative(button.get(BOTTOM), -1))
-                    .constrain(WIDTH, literal(4)).constrain(HEIGHT, literal(4));
+            UiIcons.Client.toggleLook(button, state, () -> content.accept(button));
             return button;
         }
 
@@ -570,15 +567,15 @@ final class RiftScreen extends ModularGuiScreen {
                         .setEnabled(() -> kind() == RiftLogic.KIND_CRYSTAL && !isVoid());
             }
             // #85: the button says what it does, with the name ("Leave MyNetwork")
-            action(page, 266, 94, "ch_leave", this::leave, () -> List.of(hasChannel() ? tr("leave.named", t("chn")) : tr("leave"), tr(ChatFormatting.GRAY, "leave.info"),
+            action(page, 266, 94, UiIcons.LEAVE.sprite(), this::leave, () -> List.of(hasChannel() ? tr("leave.named", t("chn")) : tr("leave"), tr(ChatFormatting.GRAY, "leave.info"),
                     hasChannel() ? Component.empty() : tr(ChatFormatting.RED, "needs_channel"))).setDisabled(() -> !hasChannel());
-            action(page, 284, 94, "ch_rename", this::goRename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.go"),
+            action(page, 284, 94, UiIcons.RENAME.sprite(), this::goRename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.go"),
                     hasChannel() ? Component.empty() : tr(ChatFormatting.RED, "needs_channel"))).setDisabled(() -> !hasChannel());
 
             label(page, 212, 115, 95, () -> tr("new_channel"), () -> Palette.BG.text(), 0);
             field(page, 212, 126, 95, () -> nameText, v -> nameText = v, "new_name", () -> List.of(tr("new_name.tip"), tr(ChatFormatting.GRAY, "new_name.info")));
-            action(page, 212, 142, "ch_new", () -> create(false), () -> List.of(tr("create"), tr(ChatFormatting.GRAY, "create.info", tu().has("perP") ? tu().get("perP").getAsInt() : 0)));
-            action(page, 230, 142, "vis_team", () -> create(true), () -> List.of(tr("create_team"), tr(ChatFormatting.GRAY, "create_team.info", tu().has("perT") ? tu().get("perT").getAsInt() : 0)));
+            action(page, 212, 142, UiIcons.NEW.sprite(), () -> create(false), () -> List.of(tr("create"), tr(ChatFormatting.GRAY, "create.info", tu().has("perP") ? tu().get("perP").getAsInt() : 0)));
+            action(page, 230, 142, UiIcons.SCOPE_TEAM.sprite(), () -> create(true), () -> List.of(tr("create_team"), tr(ChatFormatting.GRAY, "create_team.info", tu().has("perT") ? tu().get("perT").getAsInt() : 0)));
             para(page, 212, 163, 95, 4, () -> tr("link.foot"), () -> DIM);
         }
 
@@ -654,8 +651,8 @@ final class RiftScreen extends ModularGuiScreen {
             int x = 24;
             label(page, x, 36, 120, () -> tr("rate", s.has("lim") && l("lim") > 0 ? NumberFormat.shortNum(l("lim")) : tr("rate.cap").getString(), NumberFormat.shortNum(tierCap())), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("rate.tip"), tr(ChatFormatting.GRAY, "rate.info1", NumberFormat.shortNum(tierCap())), tr(ChatFormatting.GRAY, "rate.info2")));
-            action(page, x, 48, "minus", () -> rate(-1), () -> withHints(List.of(tr("rate.down"), tr(ChatFormatting.GRAY, "rate.down.info")), rateSpec().hints(-1)));
-            action(page, x + 18, 48, "plus", () -> rate(1), () -> withHints(List.of(tr("rate.up"), tr(ChatFormatting.GRAY, "rate.up.info")), rateSpec().hints(1)));
+            action(page, x, 48, UiIcons.MINUS.sprite(), () -> rate(-1), () -> withHints(List.of(tr("rate.down"), tr(ChatFormatting.GRAY, "rate.down.info")), rateSpec().hints(-1)));
+            action(page, x + 18, 48, UiIcons.PLUS.sprite(), () -> rate(1), () -> withHints(List.of(tr("rate.up"), tr(ChatFormatting.GRAY, "rate.up.info")), rateSpec().hints(1)));
             action(page, x + 36, 48, "cmp_flow", this::rateReset, () -> List.of(tr("rate.reset"), tr(ChatFormatting.GRAY, "rate.reset.info")));
             numberBox(page, x + 56, 49.5, this::rateSpec, () -> l("lim") <= 0 ? tierCap() : l("lim"), NumberFormat::shortNum, this::rateTyped,
                     () -> withHints(List.of(tr("rate.tip"), tr(ChatFormatting.GRAY, "rate.type")), NumberInput.typeHints()));
@@ -664,8 +661,8 @@ final class RiftScreen extends ModularGuiScreen {
             label(page, x, 72, 120, () -> tr("prio", i("prio")), () -> prioUse().used() ? Palette.BG.text() : DIM, 0)
                     .setTooltip(() -> List.of(tr("prio.tip"), prioUseLine(), tr(ChatFormatting.GRAY, "prio.info1"),
                             tr(ChatFormatting.GRAY, "prio.info.tie"), tr(ChatFormatting.GRAY, "prio.info.when"), tr(ChatFormatting.GRAY, "prio.info2")));
-            action(page, x, 84, "minus", () -> prio(-1), () -> withHints(List.of(tr("prio.down")), PRIO.hints(-1)));
-            action(page, x + 18, 84, "plus", () -> prio(1), () -> withHints(List.of(tr("prio.up")), PRIO.hints(1)));
+            action(page, x, 84, UiIcons.MINUS.sprite(), () -> prio(-1), () -> withHints(List.of(tr("prio.down")), PRIO.hints(-1)));
+            action(page, x + 18, 84, UiIcons.PLUS.sprite(), () -> prio(1), () -> withHints(List.of(tr("prio.up")), PRIO.hints(1)));
             toggle(page, x + 36, 84, () -> "overflow", () -> b("over"), () -> flip("over", "overflow"),
                     () -> List.of(tr("overflow"), onOff(b("over")), tr(ChatFormatting.GRAY, "overflow.info1"), tr(ChatFormatting.GRAY, "overflow.info2")));
             numberBox(page, x + 56, 85.5, () -> PRIO, () -> i("prio"), Long::toString, t -> prioSet(t.value(), t),
@@ -1073,8 +1070,8 @@ final class RiftScreen extends ModularGuiScreen {
                     () -> List.of(tr("rename_field.tip"), tr(ChatFormatting.GRAY, "rename_field.info")));
             renameField.setEnterPressed(this::rename);
             renameField.setEditable(() -> !off.get());
-            manage(action(page, 174, 34, "ch_rename", this::rename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.info"))), off);
-            manage(cycle(page, 192, 34, () -> "ch_colour", () -> colour(1), () -> colour(-1), () -> withHints(List.of(tr("colour"), tr(ChatFormatting.GRAY, "colour.info")), KeyHints.cycle())), off);
+            manage(action(page, 174, 34, UiIcons.RENAME.sprite(), this::rename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.info"))), off);
+            manage(cycle(page, 192, 34, () -> UiIcons.COLOUR.sprite(), () -> colour(1), () -> colour(-1), () -> withHints(List.of(tr("colour"), tr(ChatFormatting.GRAY, "colour.info")), KeyHints.cycle())), off);
             manage(cycle(page, 210, 34, () -> "sigil_" + i("chi"), () -> sigil(1), () -> sigil(-1), () -> withHints(List.of(tr("icon"), tr(ChatFormatting.GRAY, "icon.info")), KeyHints.cycle())), off);
             manage(cycle(page, 228, 34, () -> VIS_ICON[i("vis")], () -> vis(1), () -> vis(-1),
                     () -> withHints(List.of(tr("vis"), tr(ChatFormatting.YELLOW, "vis." + i("vis")), tr(ChatFormatting.GRAY, "vis." + i("vis") + ".info")), KeyHints.cycle())), off);
@@ -1087,7 +1084,7 @@ final class RiftScreen extends ModularGuiScreen {
             manage(action(page, 192, 54, "members", () -> addRole(RiftLogic.Role.MANAGER), () -> List.of(tr("make_manager"), tr(ChatFormatting.GRAY, "make_manager.info"))), off);
             manage(action(page, 210, 54, "deny", () -> addRole(RiftLogic.Role.NONE), () -> List.of(tr("deny"), tr(ChatFormatting.GRAY, "deny.info"))), off);
             manage(action(page, 232, 54, "crown", this::transfer, () -> List.of(tr("transfer"), tr(ChatFormatting.GRAY, "transfer.info"))), off);
-            manage(action(page, 288, 54, "ch_delete", this::delete, () -> List.of(tr("delete"), tr(ChatFormatting.RED, "delete.info1"), tr(ChatFormatting.GRAY, "delete.info2"))), off);
+            manage(action(page, 288, 54, UiIcons.DELETE.sprite(), this::delete, () -> List.of(tr("delete"), tr(ChatFormatting.RED, "delete.info1"), tr(ChatFormatting.GRAY, "delete.info2"))), off);
 
             label(page, 24, 74, 140, () -> tr("roles"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("roles"), tr(ChatFormatting.GRAY, "roles.info1"), tr(ChatFormatting.GRAY, "roles.info2"), tr(ChatFormatting.GRAY, "roles.info3")));
@@ -1253,11 +1250,11 @@ final class RiftScreen extends ModularGuiScreen {
             // three groups, each a heading and one row of 16 px buttons; 30 px from heading to heading
             label(page, 24, 36, 283, () -> tr("settings"), () -> Palette.BG.text(), 0);
             if (crystal) {
-                action(page, 24, 48, "ward_crystal/copy", this::copy, () -> List.of(tr("copy"), tr(ChatFormatting.GRAY, "copy.info1"), tr(ChatFormatting.GRAY, "copy.info2")))
+                action(page, 24, 48, UiIcons.COPY.sprite(), this::copy, () -> List.of(tr("copy"), tr(ChatFormatting.GRAY, "copy.info1"), tr(ChatFormatting.GRAY, "copy.info2")))
                         .setEnabled(() -> !isVoid());
-                action(page, 42, 48, "ward_crystal/paste", this::paste, () -> List.of(tr("paste"), tr(ChatFormatting.GRAY, "paste.info1"), tr(ChatFormatting.GRAY, "paste.info2")))
+                action(page, 42, 48, UiIcons.PASTE.sprite(), this::paste, () -> List.of(tr("paste"), tr(ChatFormatting.GRAY, "paste.info1"), tr(ChatFormatting.GRAY, "paste.info2")))
                         .setEnabled(() -> !isVoid());
-                action(page, 60, 48, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.info1"), tr(ChatFormatting.GRAY, "reset.info2")))
+                action(page, 60, 48, UiIcons.RESET.sprite(), this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.info1"), tr(ChatFormatting.GRAY, "reset.info2")))
                         .setEnabled(() -> !isVoid());
                 small(page, 82, 52, 200, () -> s.has("clip") ? tr("clip.has", str("tier." + s.getAsJsonObject("clip").get("t").getAsInt())) : tr("clip.empty"), () -> DIM)
                         .setEnabled(() -> !isVoid());
@@ -1275,7 +1272,7 @@ final class RiftScreen extends ModularGuiScreen {
             Constraints.bind(new GuiTexture(theme, BCGuiTextures.themedGetter("theme")), theme, 2);
             small(page, 44, 88, 70, () -> tr("theme"), () -> Palette.BG.text());
             if (crystal) {
-                toggle(page, 120, 84, () -> "meter_flow", () -> b("beam"), () -> flip("beam", "beam"),
+                toggle(page, 120, 84, () -> UiIcons.BEAMS.sprite(), () -> b("beam"), () -> flip("beam", "beam"),
                         () -> List.of(tr("beam"), onOff(b("beam")), tr(ChatFormatting.GRAY, "beam.info1"), tr(ChatFormatting.GRAY, "beam.info2")));
                 small(page, 140, 88, 100, () -> tr("beam"), () -> Palette.BG.text());
             }
@@ -1298,7 +1295,7 @@ final class RiftScreen extends ModularGuiScreen {
             label(page, 24, 36, 120, () -> tr("info.what"), () -> Palette.BG.text(), 0);
             para(page, 24, 48, 120, 9, () -> kind() == RiftLogic.KIND_METER ? tr("info.meter") : tr("info.1").append(" ").append(tr("info.3")), () -> DIM)
                     .setTooltip(this::infoTip);
-            action(page, 24, 144, "help", this::openGuide, () -> List.of(tr("help"), tr(ChatFormatting.GRAY, "help.info")));
+            action(page, 24, 144, UiIcons.GUIDE.sprite(), this::openGuide, () -> List.of(tr("help"), tr(ChatFormatting.GRAY, "help.info")));
             small(page, 44, 148, 100, () -> tr("help"), () -> Palette.BG.text());
             if (kind() == RiftLogic.KIND_CRYSTAL) buildAbout(page, 150, 36);
         }
@@ -1437,7 +1434,7 @@ final class RiftScreen extends ModularGuiScreen {
             // the typed value: the shared number box (#88), "2.5M", "10k", "Unlimited"
             numberBox(v, 226, 56, () -> RiftLogic.VOID_INPUT, () -> l("vcap"), this::capShort, this::voidTyped,
                     () -> withHints(List.of(tr("void.type.tip"), tr(ChatFormatting.GRAY, "void.type.info")), NumberInput.typeHints()));
-            action(v, 291, 54, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "void.reset.info")));
+            action(v, 291, 54, UiIcons.RESET.sprite(), this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "void.reset.info")));
             // presets: a pick-one choice too: the one in use green, the others grey + red corner
             for (int k = 0; k < RiftLogic.VOID_PRESETS.length; k++) {
                 long val = RiftLogic.VOID_PRESETS[k];
@@ -1519,27 +1516,27 @@ final class RiftScreen extends ModularGuiScreen {
             cycle(page, 42, 48, () -> i("cmp") == 1 ? "meter_flow" : i("cmp") == 2 ? "meter_count" : "meter_stored", this::cycleCmp, this::cycleCmp,
                     () -> List.of(tr("mcmp"), tr(ChatFormatting.YELLOW, "mcmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "mcmp.info")))
                     .setEnabled(() -> kind() == RiftLogic.KIND_METER);
-            action(page, 60, 48, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.dev")));
+            action(page, 60, 48, UiIcons.RESET.sprite(), this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.dev")));
 
             // alarm
             GuiElement<?> al = new GuiRectangle(page).setEnabled(() -> kind() == RiftLogic.KIND_METER);
             Constraints.bind(al, page);
             // one row each: - + and the value beside them (full width, never shrunk)
-            action(al, 24, 68, "minus", () -> stepLow(-1), () -> withHints(List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")), PERCENT.hints(-1)));
-            action(al, 42, 68, "plus", () -> stepLow(1), () -> withHints(List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")), PERCENT.hints(1)));
+            action(al, 24, 68, UiIcons.MINUS.sprite(), () -> stepLow(-1), () -> withHints(List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")), PERCENT.hints(-1)));
+            action(al, 42, 68, UiIcons.PLUS.sprite(), () -> stepLow(1), () -> withHints(List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")), PERCENT.hints(1)));
             numberBox(al, 62, 69.5, () -> PERCENT, () -> i("low"), Long::toString, this::lowTyped,
                     () -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info"), tr(ChatFormatting.GRAY, "alarm.flow.step")));
             label(al, 121, 72, 55, () -> i("low") <= 0 ? tr("alarm.unit_off") : tr("alarm.low.unit"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("alarm.low.tip"), tr(ChatFormatting.GRAY, "alarm.low.info")));
             // flow below X (0 = off): steps of 1k OP/t (#88)
-            action(al, 24, 86, "minus", () -> stepFlow(-1), () -> withHints(List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")), FLOW_BELOW.hints(-1)));
-            action(al, 42, 86, "plus", () -> stepFlow(1), () -> withHints(List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")), FLOW_BELOW.hints(1)));
+            action(al, 24, 86, UiIcons.MINUS.sprite(), () -> stepFlow(-1), () -> withHints(List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")), FLOW_BELOW.hints(-1)));
+            action(al, 42, 86, UiIcons.PLUS.sprite(), () -> stepFlow(1), () -> withHints(List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.step")), FLOW_BELOW.hints(1)));
             numberBox(al, 62, 87.5, () -> FLOW_BELOW, () -> l("fb"), NumberFormat::shortNum, this::flowTyped,
                     () -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.info"), tr(ChatFormatting.GRAY, "alarm.flow.step")));
             label(al, 121, 90, 55, () -> l("fb") <= 0 ? tr("alarm.unit_off") : tr("alarm.flow.unit"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("alarm.flow.tip"), tr(ChatFormatting.GRAY, "alarm.flow.info")));
             toggle(al, 24, 104, () -> "alarm_sound", () -> b("snd"), () -> flip("snd", "alarm.sound"), () -> List.of(tr("alarm.sound"), onOff(b("snd")), tr(ChatFormatting.GRAY, "alarm.sound.info")));
-            toggle(al, 42, 104, () -> "alarm_redstone", () -> b("rso"), () -> cycleAlarmOut(1), this::alarmOutTip)
+            toggle(al, 42, 104, () -> UiIcons.REDSTONE_OUTPUT.sprite(), () -> b("rso"), () -> cycleAlarmOut(1), this::alarmOutTip)
                     .onPress(() -> cycleAlarmOut(-1), GuiButton.RIGHT_CLICK); // #148: the shared redstone output
             toggle(al, 60, 104, () -> "al_offline", () -> b("off"), () -> flip("off", "alarm.off"), () -> List.of(tr("alarm.off"), onOff(b("off")), tr(ChatFormatting.GRAY, "alarm.off.info")));
             toggle(al, 78, 104, () -> "al_source", () -> b("src"), () -> flip("src", "alarm.src"), () -> List.of(tr("alarm.src"), onOff(b("src")), tr(ChatFormatting.GRAY, "alarm.src.info")));

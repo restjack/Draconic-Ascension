@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import dev.restjack.draconicascension.ui.UiIcons;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
@@ -84,16 +85,16 @@ final class WeaveView extends GadgetView {
             text = v;
             touched = true;
         }));
-        place(iconButton(root, "add", this::sendName, () -> List.of(tk.translate("name.set"), tk.translate("name.set.info").withStyle(ChatFormatting.GRAY))),
+        place(iconButton(root, UiIcons.ADD.sprite(), this::sendName, () -> List.of(tk.translate("name.set"), tk.translate("name.set.info").withStyle(ChatFormatting.GRAY))),
                 root, 190, 13, 16, 16);
 
         // #86: the comparator colour is in the side column, the owner lock in Settings
-        place(iconButton(root, "sync", () -> say("links.count", s.getAsJsonArray("lk").size()), this::linksTip), root, 214, 13, 16, 16);
+        place(iconButton(root, UiIcons.REFRESH.sprite(), () -> say("links.count", s.getAsJsonArray("lk").size()), this::linksTip), root, 214, 13, 16, 16);
 
         // cards
         place(label(root, this::cardsHead, Align.LEFT).setEnabled(() -> b("io")), root, 6, 34, 140, 9);
-        GuiButton prev = iconButton(root, "back", () -> turn(-1), () -> List.of(tk.translate("page.prev")));
-        GuiButton next = iconButton(root, "rift_charge/next", () -> turn(1), () -> List.of(tk.translate("page.next")));
+        GuiButton prev = iconButton(root, UiIcons.PREV.sprite(), () -> turn(-1), () -> List.of(tk.translate("page.prev")));
+        GuiButton next = iconButton(root, UiIcons.NEXT.sprite(), () -> turn(1), () -> List.of(tk.translate("page.next")));
         prev.setEnabled(() -> pages() > 1);
         next.setEnabled(() -> pages() > 1);
         place(prev, root, 168, 30, 16, 16);
@@ -107,7 +108,7 @@ final class WeaveView extends GadgetView {
         // picked Out card's options
         int oy = ROW_Y + ROWS * 18 + 2;
         place(label(root, () -> selCard() == null ? Component.empty() : targetText(selCard()), Align.LEFT).setEnabled(this::hasSel), root, 6, oy + 4, 40, 9);
-        GuiButton inv = toggle(root, () -> "invert", () -> act("inv", sel, 1), () -> selCard() != null && selCard().get("inv").getAsBoolean(), this::invTip);
+        GuiButton inv = toggle(root, () -> UiIcons.INVERT.sprite(), () -> act("inv", sel, 1), () -> selCard() != null && selCard().get("inv").getAsBoolean(), this::invTip);
         place(inv, root, 46, oy, 16, 16);
         inv.setEnabled(() -> hasSel() && selCard().get("on").getAsBoolean());
         GuiButton tog = toggle(root, () -> "field_crystal/red_1", () -> act("tog", sel, 1), () -> selCard() != null && selCard().get("tog").getAsBoolean(),
@@ -136,7 +137,7 @@ final class WeaveView extends GadgetView {
     @Override
     void sideButtons(SideButtons side) {
         // I/O only: the comparator colour (Redstone output)
-        side.button(icon(() -> "gadget/redstone"), this::cmpTip, () -> act("cmp", 1), () -> act("cmp", -1)).setEnabled(() -> b("io"));
+        side.button(icon(() -> UiIcons.REDSTONE_OUTPUT.sprite()), this::cmpTip, () -> act("cmp", 1), () -> act("cmp", -1)).setEnabled(() -> b("io"));
     }
 
     @Override
@@ -148,7 +149,7 @@ final class WeaveView extends GadgetView {
     void settings(GuiElement<?> body) {
         super.settings(body);
         SidePanel.heading(body, 0, 34, SETTINGS_W - 10, Component.translatable("ui.draconicascension.side.permissions"));
-        GuiButton lock = toggle(body, () -> "ward_crystal/lock", this::flipLock, () -> b("lock"), this::lockTip);
+        GuiButton lock = toggle(body, () -> UiIcons.LOCK.sprite(), this::flipLock, () -> b("lock"), this::lockTip);
         place(lock, body, 0, 46, 16, 16);
         place(label(body, () -> lockTip().get(0), Align.LEFT), body, 20, 50, SETTINGS_W - 30, 9);
     }
@@ -168,9 +169,9 @@ final class WeaveView extends GadgetView {
         place(new GuiRectangle(col).fill(() -> card(r) == null ? 0 : 0xFF000000 | dyeRgb(card(r).get("c").getAsInt())), col, 3, 3, 10, 10);
         var val = label(root, () -> valueText(r), Align.RIGHT).setTooltip(() -> rowTip(r, "value"));
         place(val, root, 128, y + 4, 18, 9);
-        GuiButton pick = toggle(root, () -> "gadget/settings", () -> pick(r), () -> sel == idx(r), () -> rowTip(r, "pick"));
+        GuiButton pick = toggle(root, () -> UiIcons.SETTINGS.sprite(), () -> pick(r), () -> sel == idx(r), () -> rowTip(r, "pick"));
         place(pick, root, 150, y, 16, 16);
-        GuiButton take = iconButton(root, "clear", () -> take(r), () -> rowTip(r, "take"));
+        GuiButton take = iconButton(root, UiIcons.CLEAR.sprite(), () -> take(r), () -> rowTip(r, "take"));
         place(take, root, 168, y, 16, 16);
         place(label(root, () -> problem(r), Align.LEFT).setTooltip(() -> rowTip(r, "problem")), root, 188, y + 4, 22, 9);
         for (GuiElement<?> e : List.<GuiElement<?>>of(target, mode)) e.setEnabled(shown);

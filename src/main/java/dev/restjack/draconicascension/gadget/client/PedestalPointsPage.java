@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.UiSounds;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
@@ -70,7 +71,7 @@ final class PedestalPointsPage {
         nameField = v.field(page, DX, 52, DW, PedestalTile.NAME_MAX, () -> nameEdit, t -> nameEdit = t, "rename_hint", v.tip("rename"));
         nameField.setEnterPressed(this::rename);
         GadgetView.place(v.textButton(page, this::spotText, () -> spot(GadgetView.shift() ? 0 : 1), () -> spot(-1), this::spotTip), page, DX, 68, 56, 14);
-        GadgetView.place(v.toggle(page, () -> "fav", this::fav, () -> sel != null && jb(sel, "fav"),
+        GadgetView.place(v.toggle(page, () -> UiIcons.FAV.sprite(), this::fav, () -> sel != null && jb(sel, "fav"),
                 () -> List.of(v.tr("fav"), GadgetView.onOff(sel != null && jb(sel, "fav")), v.tr("fav.info").withStyle(ChatFormatting.GRAY))), page, DX + 58, 67, 16, 16);
         GadgetView.place(v.textButton(page, () -> v.tr("icon"), () -> icon(false), () -> icon(true), this::iconTip), page, DX + 76, 68, 40, 14);
         GadgetView.place(v.textButton(page, () -> v.tr(armed() ? "remove.sure" : "remove").withStyle(armed() ? ChatFormatting.RED : ChatFormatting.RESET),

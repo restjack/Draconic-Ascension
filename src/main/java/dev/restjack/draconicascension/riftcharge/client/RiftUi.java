@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.UiIcons;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
@@ -52,12 +53,7 @@ final class RiftUi {
     static GuiButton toggle(GuiToolkit kit, GuiElement<?> parent, Supplier<String> icon, Runnable press, Supplier<Boolean> state,
                             Supplier<List<Component>> tip) {
         GuiButton button = kit.createFlat3DButton(parent, null).onPress(press).setToggleMode(state).setTooltip(tip);
-        inset(new GuiRectangle(button).fill(0xB040C040).setEnabled(state), button);
-        Constraints.bind(new GuiTexture(button, icon(icon)), button);
-        inset(new GuiRectangle(button).fill(0x90202020).setEnabled(() -> !state.get()), button);
-        new GuiRectangle(button).fill(0xFFD03030).setEnabled(() -> !state.get())
-                .constrain(RIGHT, relative(button.get(RIGHT), -1)).constrain(BOTTOM, relative(button.get(BOTTOM), -1))
-                .constrain(WIDTH, literal(4)).constrain(HEIGHT, literal(4));
+        UiIcons.Client.toggleLook(button, state, () -> Constraints.bind(new GuiTexture(button, icon(icon)), button));
         return button;
     }
 

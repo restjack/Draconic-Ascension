@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import dev.restjack.draconicascension.ui.UiIcons;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -30,7 +31,8 @@ public final class PedestalView extends PedestalBase {
     static final int W = 298, H = 236, PAGE_X = 5, PAGE_Y = 36, PAGE_W = 288, PAGE_H = 168;
     static final int PORTALS = 0, POINTS = 1, ADD = 2, POWER = 3, SETTINGS = 4;
     static final String[] TAB_KEYS = {"portals", "points", "add", "power", "settings"};
-    private static final String[] TAB_ICONS = {"portals", "points", "add", "power", "settings"};
+    private static final String[] TAB_ICONS = {UiIcons.TAB_PORTALS.sprite(), UiIcons.TAB_POINTS.sprite(), UiIcons.ADD.sprite(),
+            UiIcons.TAB_POWER.sprite(), UiIcons.SETTINGS.sprite()};
     private static final int[] SERVER_TAB = {PedestalTile.TAB_PORTALS, PedestalTile.TAB_POINTS, PedestalTile.TAB_ADD, PedestalTile.TAB_POWER, PedestalTile.TAB_SETTINGS};
 
     int tab;

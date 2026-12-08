@@ -150,12 +150,7 @@ public final class SidePanel {
                                       Runnable click, Component name, Supplier<List<Component>> tip) {
         GuiButton b = tk.createFlat3DButton(body, null).onPress(click).setToggleMode(on).setTooltip(tip);
         place(b, body, x, y, 16, 16);
-        inset(new GuiRectangle(b).fill(0xB040C040).setEnabled(on), b);
-        Constraints.bind(new GuiTexture(b, icon), b);
-        inset(new GuiRectangle(b).fill(0x90202020).setEnabled(() -> !on.get()), b);
-        new GuiRectangle(b).fill(0xFFD03030).setEnabled(() -> !on.get())
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1))
-                .constrain(WIDTH, literal(4)).constrain(HEIGHT, literal(4));
+        UiIcons.Client.toggleLook(b, on, () -> Constraints.bind(new GuiTexture(b, icon), b));
         label(body, x + 20, y + 4, name);
         return b;
     }
@@ -174,11 +169,6 @@ public final class SidePanel {
         e.constrain(LEFT, relative(parent.get(LEFT), x)).constrain(TOP, relative(parent.get(TOP), y))
                 .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
         return e;
-    }
-
-    private static void inset(GuiRectangle r, GuiButton b) {
-        r.constrain(LEFT, relative(b.get(LEFT), 1)).constrain(TOP, relative(b.get(TOP), 1))
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1));
     }
 
     /** Wrapped text lines; a line's own colour (a styled Component) wins over {@code colour}. */

@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.UiSounds;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -78,7 +79,7 @@ final class TabletPointsPage {
         nameField = v.field(page, DX, 92, DW, TabletLogic.NAME_MAX, () -> nameEdit, t -> nameEdit = t, "rename_hint", v.tip("rename"));
         nameField.setEnterPressed(this::rename);
         GadgetView.place(v.textButton(page, () -> v.tr("open"), this::open, null, v.tip("open")), page, DX, 108, 36, 16);
-        GadgetView.place(v.toggle(page, () -> "fav", this::fav, () -> sel() != null && jb(sel(), "fav"),
+        GadgetView.place(v.toggle(page, () -> UiIcons.FAV.sprite(), this::fav, () -> sel() != null && jb(sel(), "fav"),
                 () -> List.of(v.tr("fav"), GadgetView.onOff(sel() != null && jb(sel(), "fav")), v.tr("fav.info").withStyle(ChatFormatting.GRAY))),
                 page, DX + 39, 108, 16, 16);
         GadgetView.place(v.toggle(page, () -> "active", this::active, () -> sel() != null && jb(sel(), "act"), this::activeBtnTip), page, DX + 58, 108, 16, 16);
@@ -86,7 +87,7 @@ final class TabletPointsPage {
                 () -> List.of(v.tr("home"), GadgetView.onOff(sel() != null && jb(sel(), "home")), v.tr("home.info").withStyle(ChatFormatting.GRAY))),
                 page, DX + 77, 108, 16, 16);
         GadgetView.place(v.cycleButton(page, () -> "hand", () -> icon(false), () -> icon(true), this::iconTip), page, DX + 96, 108, 16, 16);
-        GadgetView.place(v.iconButton(page, "clear", this::remove, () -> List.of(v.tr(armed() ? "remove.sure" : "remove"),
+        GadgetView.place(v.iconButton(page, UiIcons.CLEAR.sprite(), this::remove, () -> List.of(v.tr(armed() ? "remove.sure" : "remove"),
                 v.tr("remove.info").withStyle(ChatFormatting.GRAY))), page, DX + 115, 108, 16, 16);
         for (int k = 0; k < 3; k++) {
             int line = k;

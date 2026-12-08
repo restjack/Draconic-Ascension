@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.fusion;
 
 import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -169,9 +170,9 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         // Machine switches (#114): a labelled list right of the player inventory, icon + short word, so each one reads
         // without hovering. Two columns.
         Switch[][] grid = {
-                {toggle(root, "ui/auto", tile.autoCraft::get, () -> flash.set(tile, TileFusionConductor.SET_AUTO, !tile.autoCraft.get(), "auto_craft"), "auto_craft"),
-                        toggle(root, "gadget/push", tile.pushOutput::get, () -> flash.set(tile, TileFusionConductor.SET_PUSH, !tile.pushOutput.get(), "push_output"), "push_output")},
-                {toggle(root, "ui/power", tile.powerInjectors::get, () -> flash.set(tile, TileFusionConductor.SET_POWER, !tile.powerInjectors.get(), "power_injectors"), "power_injectors"),
+                {toggle(root, UiIcons.AUTO, tile.autoCraft::get, () -> flash.set(tile, TileFusionConductor.SET_AUTO, !tile.autoCraft.get(), "auto_craft"), "auto_craft"),
+                        toggle(root, UiIcons.PUSH, tile.pushOutput::get, () -> flash.set(tile, TileFusionConductor.SET_PUSH, !tile.pushOutput.get(), "push_output"), "push_output")},
+                {toggle(root, UiIcons.POWER, tile.powerInjectors::get, () -> flash.set(tile, TileFusionConductor.SET_POWER, !tile.powerInjectors.get(), "power_injectors"), "power_injectors"),
                         injectorButton(root, tile, flash)},
         }; // #86: Redstone and Locate moved to the side column
         for (int r = 0; r < grid.length; r++) {
@@ -376,7 +377,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
      * An on / off switch: the DE fork's toggle look (green when on, dimmed with a red corner when off, STYLE-CHECK) with
      * an icon from DA's GUI atlas; tooltip = name, On / Off, "&lt;key&gt;.info", click hint.
      */
-    private static Switch toggle(GuiElement<?> parent, String icon, Supplier<Boolean> state, Runnable press, String key) {
+    private static Switch toggle(GuiElement<?> parent, UiIcons icon, Supplier<Boolean> state, Runnable press, String key) {
         Supplier<List<Component>> tip = () -> {
             List<Component> t = new ArrayList<>(List.of(TOOLKIT.translate(key), onOff(state.get()), TOOLKIT.translate(key + ".info").withStyle(ChatFormatting.GRAY)));
             t.addAll(ScreenKit.hints(KeyHints.of().click(LANG + (state.get() ? "hint.turn_off" : "hint.turn_on"))));
@@ -384,12 +385,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         };
         GuiButton b = TOOLKIT.createFlat3DButton(parent, null).setTooltip(tip).onPress(press).setToggleMode(state);
         Constraints.size(b, 16, 16);
-        Constraints.bind(new GuiRectangle(b).fill(0xB040C040).setEnabled(state), b, 1);
-        Constraints.bind(new GuiTexture(b, () -> FieldCrystalClient.TEX.get(icon)), b);
-        Constraints.bind(new GuiRectangle(b).fill(0x90202020).setEnabled(() -> !state.get()), b, 1);
-        new GuiRectangle(b).fill(0xFFD03030).setEnabled(() -> !state.get())
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1))
-                .constrain(WIDTH, literal(4)).constrain(HEIGHT, literal(4));
+        UiIcons.Client.toggleLook(b, state, () -> Constraints.bind(new GuiTexture(b, UiIcons.Client.getter(icon)), b));
         return new Switch(b, tip, () -> TOOLKIT.translate("word." + key));
     }
 
@@ -422,7 +418,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                     flash.show(TOOLKIT.translate("inj.line", TOOLKIT.translate(single ? "inj.single" : "inj.stack")));
                 });
         Constraints.size(b, 16, 16);
-        Constraints.bind(new GuiTexture(b, () -> FieldCrystalClient.TEX.get("ui/stack")), b);
+        Constraints.bind(new GuiTexture(b, () -> UiIcons.Client.material(UiIcons.STACK)), b);
         return new Switch(b, tip, () -> TOOLKIT.translate(allSingle(tile) ? "word.inj.single" : "word.inj.stack"));
     }
 

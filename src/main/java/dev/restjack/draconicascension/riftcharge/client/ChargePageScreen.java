@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
 import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
@@ -157,7 +158,7 @@ final class ChargePageScreen extends ModularGuiScreen {
             place(button(TOOLKIT, root, () -> "order_" + ChargeLogic.ORDER_KEYS[Math.floorMod(integer("order"), ChargeLogic.ORDERS.length)],
                     () -> cycleOrder(1), () -> cycleOrder(-1), this::orderTip), root, 99, 16, 16, 16);
             place(toggle(TOOLKIT, root, () -> "battery", this::toggleSkip, this::skipping, this::skipTip), root, 117, 16, 16, 16);
-            place(toggle(TOOLKIT, root, () -> "pause", this::togglePause, () -> bool(s, "paused"),
+            place(toggle(TOOLKIT, root, () -> UiIcons.PAUSE.sprite(), this::togglePause, () -> bool(s, "paused"),
                     () -> tip("pause", bool(s, "paused"))), root, 135, 16, 16, 16);
             Supplier<List<Component>> belowTip = () -> List.of(TOOLKIT.translate("below"), Component.literal(integer("below") + "%").withStyle(ChatFormatting.GOLD),
                     TOOLKIT.translate("below.info").withStyle(ChatFormatting.GRAY));
@@ -170,7 +171,7 @@ final class ChargePageScreen extends ModularGuiScreen {
             belowField.setEnterPressed(() -> belowField.setFocus(false));
             place(new GuiText(root, Component.literal("%")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTooltip(belowTip),
                     root, 200, 20, 8, 9);
-            place(button(TOOLKIT, root, () -> "unpin", this::unpin, this::unpin, () -> List.of(TOOLKIT.translate("unpin"),
+            place(button(TOOLKIT, root, () -> UiIcons.UNPIN.sprite(), this::unpin, this::unpin, () -> List.of(TOOLKIT.translate("unpin"),
                     TOOLKIT.translate("unpin.info", pins().size()).withStyle(ChatFormatting.GRAY))), root, 212, 16, 16, 16);
             place(button(TOOLKIT, root, () -> "revoke", this::revoke, this::revoke, () -> List.of(TOOLKIT.translate("revoke").withStyle(ChatFormatting.RED),
                     TOOLKIT.translate("revoke.info").withStyle(ChatFormatting.GRAY))), root, 230, 16, 16, 16);
@@ -601,7 +602,7 @@ final class ChargePageScreen extends ModularGuiScreen {
                             render.rect(x + 2, y + 15, Math.max(1, 14 * f), 1, f >= 1 ? GOOD : VALUE);
                         }
                     }
-                    if (!on || (!pins.isEmpty() && !pinned)) render.rect(x + 1, y + 1, 16, 16, 0x90202020);
+                    if (!on || (!pins.isEmpty() && !pinned)) render.rect(x + 1, y + 1, 16, 16, UiIcons.OFF_DIM);
                     if (pinned) render.borderRect(x, y, 18, 18, 1, 0, 0xFFFFD77A);
                     if (mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18) render.rect(x + 1, y + 1, 16, 16, 0x40FFFFFF);
                 }

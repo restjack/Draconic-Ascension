@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.ward.client;
 
 import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
@@ -129,7 +130,9 @@ final class WardScreen extends ModularGuiScreen {
         private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, GREY = 0xFFA8A8A8,
                 VALUE = 0xFF7FD8FF, ROSE = 0xFFFF6FB0, LOADC = 0xFFFFB020, TEAM = 0xFF3FBF5A, OTHER = 0xFF4A8CFF, HEAT = 0xFFFF3A2A, AMBER_D = 0xFFFFC040;
         private static final String[] TABS = {"map", "spawns", "rules", "stats", "power", "wards", "players"};
-        private static final String[] TAB_ICONS = {"tab_map", "tab_spawns", "tab_rules", "tab_stats", "tab_power", "tab_wards", "tab_players"};
+        /** Shared tab types (#94) for Map, Rules, Stats and Power; Spawns, Wards and Players are this screen's own pages. */
+        private static final String[] TAB_ICONS = {UiIcons.TAB_MAP.sprite(), "tab_spawns", UiIcons.TAB_RULES.sprite(), UiIcons.TAB_STATS.sprite(),
+                UiIcons.TAB_POWER.sprite(), "tab_wards", "tab_players"};
         /** Other crystals' markers / arrows. */
         private static final int OTHER_CRYSTAL = 0xFFC890FF;
         private static final String[] TIER_IDS = {"drake", "wyvern", "draconic", "chaotic"};
@@ -380,7 +383,7 @@ final class WardScreen extends ModularGuiScreen {
                     tab = t;
                     say("good", "msg.page", str("tab." + TABS[t]));
                     if (t == 5) send("wards");
-                }, () -> List.of(tr("tab." + TABS[t] + ".tip"), tr(ChatFormatting.GRAY, "tab." + TABS[t] + ".info")));
+                }, () -> List.of(tr("tab." + TABS[t]), tr(ChatFormatting.GRAY, "tab." + TABS[t] + ".info"))); // the tab type's name (#94)
             }
             for (int i = 0; i < 3; i++) {
                 int p = i;
@@ -416,22 +419,22 @@ final class WardScreen extends ModularGuiScreen {
             GuiElement<?> sb = settings.attach(TOOLKIT, root, 230, SidePanel.TITLE + 140 + 4, this::say);
             // copy / paste (#86: from the Wards page): settings and the ward pattern between your crystals
             SidePanel.heading(sb, 0, 0, 220, Component.translatable("ui.draconicascension.side.clipboard"));
-            action(sb, 0, 12, "copy", this::copy, () -> List.of(tr("copy"), tr(ChatFormatting.GRAY, "copy.info1"), tr(ChatFormatting.GRAY, "copy.info2")));
-            action(sb, 18, 12, "paste", this::paste, () -> List.of(tr("paste"), tr(ChatFormatting.GRAY, "paste.info1"),
+            action(sb, 0, 12, UiIcons.COPY.sprite(), this::copy, () -> List.of(tr("copy"), tr(ChatFormatting.GRAY, "copy.info1"), tr(ChatFormatting.GRAY, "copy.info2")));
+            action(sb, 18, 12, UiIcons.PASTE.sprite(), this::paste, () -> List.of(tr("paste"), tr(ChatFormatting.GRAY, "paste.info1"),
                     tr(ChatFormatting.YELLOW, pastePattern ? "paste.with" : "paste.without"), tr(ChatFormatting.GRAY, "paste.info2")));
             toggle(sb, 36, 12, () -> "pattern", () -> pastePattern, () -> {
                 pastePattern = !pastePattern;
                 say(pastePattern ? "good" : "amber", "msg.pattern", str(pastePattern ? "on_lower" : "off_lower"));
             }, () -> List.of(tr("pattern"), onOff(pastePattern), tr(ChatFormatting.GRAY, "pattern.info1"), tr(ChatFormatting.GRAY, "pattern.info2")));
-            action(sb, 54, 12, "reset_all", this::resetAll, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.info1"), tr(ChatFormatting.GRAY, "reset.info2")));
+            action(sb, 54, 12, UiIcons.RESET.sprite(), this::resetAll, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.info1"), tr(ChatFormatting.GRAY, "reset.info2")));
             twoLine(sb, 0, 32, 222, this::clipLine, () -> s.has("clip") ? Palette.BG.text() : th("dim"))
                     .setTooltip(() -> List.of(tr("clip"), tr(ChatFormatting.GRAY, "clip.info")));
             SidePanel.heading(sb, 0, 58, 220, Component.translatable("ui.draconicascension.side.look"));
             SidePanel.themeRow(TOOLKIT, sb, 0, 70, this::say);
             SidePanel.heading(sb, 0, 94, 220, Component.translatable("ui.draconicascension.side.permissions"));
-            cycle(sb, 0, 106, () -> "share_" + s.get("share").getAsInt(), () -> cycleShare(1), () -> cycleShare(-1), this::shareTip);
+            cycle(sb, 0, 106, () -> shareIcon(s.get("share").getAsInt()), () -> cycleShare(1), () -> cycleShare(-1), this::shareTip);
             label(sb, 20, 110, 200, () -> tr("share." + s.get("share").getAsInt()), () -> Palette.BG.text(), 0);
-            toggle(sb, 0, 124, () -> "lock", () -> s.get("lock").getAsBoolean(), this::toggleLock,
+            toggle(sb, 0, 124, () -> UiIcons.LOCK.sprite(), () -> s.get("lock").getAsBoolean(), this::toggleLock,
                     () -> List.of(tr("lock"), onOff(s.get("lock").getAsBoolean()), tr(ChatFormatting.GRAY, "lock.info1"), tr(ChatFormatting.GRAY, "lock.info2")));
             label(sb, 20, 128, 200, () -> tr("lock"), () -> Palette.BG.text(), 0);
             GuiElement<?> ib = info.attach(TOOLKIT, root, 240, SidePanel.TITLE + 136, this::say);
@@ -447,8 +450,17 @@ final class WardScreen extends ModularGuiScreen {
             return e;
         }
 
+        /** "ward_crystal/x" by default, or a full path under textures/gui/ (a shared {@link UiIcons} sprite). */
         private static Supplier<Material> icon(Supplier<String> name) {
-            return () -> FieldCrystalClient.TEX.get("ward_crystal/" + name.get());
+            return () -> {
+                String n = name.get();
+                return FieldCrystalClient.TEX.get(n.contains("/") ? n : "ward_crystal/" + n);
+            };
+        }
+
+        /** Sharing: Personal and Team use the shared scope icons; "Team views" keeps the Ward's own. */
+        private static String shareIcon(int share) {
+            return share == 2 ? "share_2" : UiIcons.scope(share).sprite();
         }
 
         private static void click() {
@@ -460,12 +472,7 @@ final class WardScreen extends ModularGuiScreen {
             GuiButton button = TOOLKIT.createFlat3DButton(parent, null).onPress(press).setToggleMode(state);
             button.setTooltip(tip);
             place(button, parent, x, y, 16, 16);
-            inset(new GuiRectangle(button).fill(0xB040C040).setEnabled(state), button);
-            Constraints.bind(new GuiTexture(button, icon(icon)), button);
-            inset(new GuiRectangle(button).fill(0x90202020).setEnabled(() -> !state.get()), button);
-            new GuiRectangle(button).fill(0xFFD03030).setEnabled(() -> !state.get())
-                    .constrain(RIGHT, relative(button.get(RIGHT), -1)).constrain(BOTTOM, relative(button.get(BOTTOM), -1))
-                    .constrain(WIDTH, literal(4)).constrain(HEIGHT, literal(4));
+            UiIcons.Client.toggleLook(button, state, () -> Constraints.bind(new GuiTexture(button, icon(icon)), button));
             return button;
         }
 
@@ -536,7 +543,7 @@ final class WardScreen extends ModularGuiScreen {
                 });
             }
             action(page, BX + 54, 80, "fill", this::fill, () -> List.of(tr("fill"), tr(ChatFormatting.GRAY, "fill.info1"), tr(ChatFormatting.GRAY, "fill.info2")));
-            action(page, BX + 72, 80, "clear", this::clearMap, () -> withHints(List.of(tr("clear")),
+            action(page, BX + 72, 80, UiIcons.CLEAR.sprite(), this::clearMap, () -> withHints(List.of(tr("clear")),
                     KeyHints.of().click(P + "clear.info1").rightClick(P + "clear.info2")));
             optToggle(page, BX, 98, "claims", WardLogic.OV_CLAIMS, "ov_claims", null);
             optToggle(page, BX + 18, 98, "heat", WardLogic.OV_HEAT, "ov_heat", null);
@@ -1572,7 +1579,7 @@ final class WardScreen extends ModularGuiScreen {
             line.add("jm", WardLogic.JOURNEYMAP, "journeymap", () -> "free");
             line.add("sword", WardLogic.CLEAR, "clear", () -> "one_off");
             // #133: the warning goes to the owner; the small team switch on the same row also sends it to the team
-            optToggle(page, 276, y[0], "share_1", WardLogic.WARN_TEAM, "warn_team", "free");
+            optToggle(page, 276, y[0], UiIcons.SCOPE_TEAM.sprite(), WardLogic.WARN_TEAM, "warn_team", "free");
             line.add("warn", WardLogic.WARN, "warn", () -> "");
         }
 

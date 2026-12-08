@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import dev.restjack.draconicascension.ui.UiIcons;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
@@ -33,7 +34,7 @@ public final class TabletView extends TabletBase {
     static final int W = 298, H = 236, PAGE_X = 5, PAGE_Y = 36, PAGE_W = 288, PAGE_H = 168;
     static final int POINTS = 0, CAPTURE = 1, PORTAL = 2, SETTINGS = 3;
     static final String[] TAB_KEYS = {"points", "capture", "portal", "settings"};
-    private static final String[] TAB_ICONS = {"points", "capture", "portals", "settings"};
+    private static final String[] TAB_ICONS = {UiIcons.TAB_POINTS.sprite(), "capture", UiIcons.TAB_PORTALS.sprite(), UiIcons.SETTINGS.sprite()};
     private static final int[] SERVER_TAB = {TabletService.TAB_POINTS, TabletService.TAB_CAPTURE, TabletService.TAB_PORTAL, TabletService.TAB_SETTINGS};
 
     int tab;

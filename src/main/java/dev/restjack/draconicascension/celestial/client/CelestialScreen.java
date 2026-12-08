@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.celestial.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
@@ -117,7 +118,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
         side.button(() -> {
                     String sp = RS.choice(tile.rsModeIndex()).sprite();
-                    return FieldCrystalClient.TEX.get(sp == null ? "gadget/redstone" : sp);
+                    return FieldCrystalClient.TEX.get(sp == null ? UiIcons.REDSTONE.sprite() : sp);
                 }, () -> tile.rsModeIndex() == RS_PULSE ? RedstoneButton.tooltip(RS.choice(RS_PULSE), tr("rs.pulse.info"))
                         : RedstoneButton.tooltip(RS.choice(tile.rsModeIndex())), () -> rsStep(1), () -> rsStep(-1));
         side.settings(settings::isOpen, settings::toggle);
@@ -172,9 +173,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                     setting(CelestialTile.SET_RS_ACTION, next, tr("rs.action").append(": ").append(CelestialTile.label(next).copy().withStyle(ChatFormatting.GOLD)));
                 });
         place(rsAct, root, 92, ROW2 + 10, 16, 16);
-        new GuiRectangle(rsAct).fill(0x90202020).setEnabled(() -> tile.rsModeIndex() != RS_PULSE)
-                .constrain(LEFT, relative(rsAct.get(LEFT), 1)).constrain(TOP, relative(rsAct.get(TOP), 1))
-                .constrain(RIGHT, relative(rsAct.get(RIGHT), -1)).constrain(BOTTOM, relative(rsAct.get(BOTTOM), -1));
+        UiIcons.Client.offLook(rsAct, () -> tile.rsModeIndex() != RS_PULSE);
 
         // #86: Team lock and Chat notice moved to Settings
 
@@ -334,13 +333,9 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         return b;
     }
 
+    /** The house on / off look for a worded button (#115). */
     private static void marks(GuiButton b, Supplier<Boolean> on) {
-        new GuiRectangle(b).fill(0x7040C040).setEnabled(on)
-                .constrain(LEFT, relative(b.get(LEFT), 1)).constrain(TOP, relative(b.get(TOP), 1))
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1));
-        new GuiRectangle(b).fill(0xFFD03030).setEnabled(() -> !on.get())
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1))
-                .constrain(WIDTH, literal(3)).constrain(HEIGHT, literal(3));
+        UiIcons.Client.wordLook(b, on);
     }
 
     /** 18 px action icon (DE's): blue while it runs, red corner when it can't run now (tooltip says why). */

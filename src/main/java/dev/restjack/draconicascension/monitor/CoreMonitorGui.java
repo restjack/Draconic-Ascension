@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.monitor;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
@@ -148,7 +149,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         // #86: Redstone, Locate, Settings and Info in the side column (the "i" and Done buttons went; Esc closes)
         settings = SidePanel.create("settings");
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
-        side.toggle(() -> FieldCrystalClient.TEX.get("gadget/redstone"), () -> shown(T_REDSTONE),
+        side.toggle(UiIcons.Client.getter(UiIcons.REDSTONE), () -> shown(T_REDSTONE),
                 () -> tip(tr("tab.redstone"), tr("tab.redstone.info")), () -> {
                     boolean back = shown(T_REDSTONE);
                     tab = back ? T_DISPLAY : T_REDSTONE;

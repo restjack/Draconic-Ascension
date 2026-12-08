@@ -45,6 +45,6 @@ public enum SlotRole {
 
     /** The empty-slot icon in the GUI atlas ({@code textures/gui/ui/slot_<id>.png}). */
     public String icon() {
-        return "ui/slot_" + id;
+        return (this == BATTERY ? UiIcons.SLOT_BATTERY : UiIcons.SLOT_UPGRADE).sprite();
     }
 }

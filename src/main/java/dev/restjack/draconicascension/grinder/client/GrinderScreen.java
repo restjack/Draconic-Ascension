@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.grinder.client;
 
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.BoxArea;
 import dev.restjack.draconicascension.ui.BoxPicker;
@@ -233,7 +234,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
                 .onPress(() -> setChannel("", ""), GuiButton.RIGHT_CLICK)
                 .constrain(LEFT, relative(pickXp.get(RIGHT), 3)).constrain(TOP, match(zone.get(TOP)))
                 .constrain(WIDTH, literal(16)).constrain(HEIGHT, literal(16));
-        Constraints.bind(new GuiTexture(chan, () -> FieldCrystalClient.TEX.get(tile.channelShown.get().isEmpty() ? "rift_charge/no_channel" : "rift_charge/channel")), chan);
+        Constraints.bind(new GuiTexture(chan, () -> UiIcons.Client.material(tile.channelShown.get().isEmpty() ? UiIcons.NO_CHANNEL : UiIcons.CHANNEL)), chan);
 
         // XP tank (the shared XP panel, #125), then the stats.
         XpPanel.build(TOOLKIT, root, 5, 136, LW, new XpPanel.Host() {
@@ -283,7 +284,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + 2 * SidePanel.ROW + 4, this::show);
         SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::show);
-        SidePanel.toggleRow(TOOLKIT, sb, 0, 30, () -> FieldCrystalClient.TEX.get("gadget/area"), tile.showArea::get, () -> {
+        SidePanel.toggleRow(TOOLKIT, sb, 0, 30, UiIcons.Client.getter(UiIcons.AREA), tile.showArea::get, () -> {
             tile.requestSetting(MobGrinderTile.SET_SHOW_AREA, 0);
             show(() -> TOOLKIT.translate("show_area").append(": ").append(on(tile.showArea.get())));
         }, TOOLKIT.translate("show_area"), () -> List.of(TOOLKIT.translate("show_area").append(": ").append(on(tile.showArea.get())),
@@ -448,13 +449,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
                 })
                 .setToggleMode(state);
         Constraints.size(b, 16, 16);
-        new GuiRectangle(b).fill(0xB040C040).setEnabled(state)
-                .constrain(LEFT, relative(b.get(LEFT), 1)).constrain(TOP, relative(b.get(TOP), 1))
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1));
-        Constraints.bind(new GuiItemStack(b, new ItemStack(icon)).enableStackToolTip(false), b, 1);
-        new GuiRectangle(b).fill(0xFFD03030).setEnabled(() -> !state.get())
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1))
-                .constrain(WIDTH, literal(3)).constrain(HEIGHT, literal(3));
+        UiIcons.Client.toggleLook(b, state, () -> Constraints.bind(new GuiItemStack(b, new ItemStack(icon)).enableStackToolTip(false), b, 1));
         return b;
     }
 

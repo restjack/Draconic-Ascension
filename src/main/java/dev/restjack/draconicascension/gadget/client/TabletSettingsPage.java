@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import dev.restjack.draconicascension.ui.UiIcons;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.pedestal.PedestalList;
@@ -74,8 +75,8 @@ final class TabletSettingsPage {
 
     private static String icon(String key) {
         return switch (key) {
-            case "autosync" -> "sync";
-            case "confirm" -> "portals";
+            case "autosync" -> UiIcons.REFRESH.sprite();
+            case "confirm" -> UiIcons.TAB_PORTALS.sprite();
             default -> "pets";
         };
     }
