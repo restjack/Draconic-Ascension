@@ -30,25 +30,36 @@ Apply these to every screen, new ones too.
 
 Most block issues just say "use the shared X". Building these first makes the per-block work small.
 
-| Shared part | Issue | Notes |
-|---|---|---|
-| Side buttons (Info / Settings / Permissions), header | #86, #100 | theme toggle and Beams in Settings |
-| Icons per action, tab icons | #115, #94 | one sprite sheet, one on / off style |
-| Sides picker | #87 | Vault-style rendered block; new side options match it |
-| Number input | #88 | Click 1 / Shift 10 / Ctrl 100 / Ctrl+Shift 1000; item counts 1 / 16 / 64; click to type (model: Creative Rift Void Crystal input "2.5M") |
-| Redstone control + redstone output | #98 | Always on / With signal / Without signal / Always off; optional Pulse and block extras; separate output picker |
-| Number format | #99 | up to 3 significant digits, OP/t everywhere |
-| Status box | #101 | state only; green working / amber waiting / red stopped; pop-up or fixed line |
-| Locate | #91 | eye icon, 30 s, click again to stop, chat waypoint |
-| Flow words | #92 | Sent / Received for totals, In / Out for rates |
-| Box-area picker | #109 | in-world outline; "front of face" anchor for the Mob Grinder |
-| Filter editor | #120 | base: Rift Vault filter |
-| XP panel | #125 | Grinder and Magnet |
-| Channel screen | #93, #85 | Rift channels only; joined marker; channel logs off screens, server log behind a switch (off by default, on for Celestial) |
-| Tooltips, cut-off names, colour-only status | #104, #103, #102 | |
-| Jade wording | #105 | same words as the screens |
-| Settings on broken blocks | #106 | all blocks keep settings on the item |
-| Capacitor slot labels | #112, #114, #124 | **Battery** when drained, **Upgrade** when it multiplies |
+Each part has its own class in the shared package `dev.restjack.draconicascension.ui` (#144, next to `ScreenKit`),
+so sessions can build parts side by side. A class starts as an empty stub with a doc comment naming its issue; the
+part's issue fills it in. New parts add a class there (rules in the package's `package-info.java`, checked by
+`UiPackageTest`). Example screen using the package: the crystal light shape picker (`LightShapeScreen`).
+
+| Shared part | Issue | Class (in `ui`) | Notes |
+|---|---|---|---|
+| Side buttons (Info / Settings / Permissions), header | #86, #100 | `SideButtons`, `Header` | theme toggle and Beams in Settings |
+| Icons per action, tab icons | #115, #94 | `UiIcons` | one sprite sheet, one on / off style |
+| Sides picker | #87 | `SidesPicker` | Vault-style rendered block; new side options match it |
+| Number input | #88 | `NumberInput` | Click 1 / Shift 10 / Ctrl 100 / Ctrl+Shift 1000; item counts 1 / 16 / 64; click to type (model: Creative Rift Void Crystal input "2.5M") |
+| Redstone control + redstone output | #98 | `RedstoneControl`, `RedstoneOutput` | Always on / With signal / Without signal / Always off; optional Pulse and block extras; separate output picker |
+| Number format | #99 | `NumberFormat` (plain Java) | up to 3 significant digits, OP/t everywhere |
+| Status box | #101 | `StatusBox` | state only; green working / amber waiting / red stopped; pop-up or fixed line |
+| Locate | #91 | `LocateButton` | eye icon, 30 s, click again to stop, chat waypoint |
+| Flow words | #92 | (lang only) | Sent / Received for totals, In / Out for rates |
+| Box-area picker | #109 | `BoxPicker` | in-world outline; "front of face" anchor for the Mob Grinder |
+| Filter editor | #120 | `FilterEditor` | base: Rift Vault filter |
+| XP panel | #125 | `XpPanel` | Grinder and Magnet |
+| Break-time table | #142 | `BreakTimes` (plain Java) | crystals 3 / 5 / 8 / 12, machines 5 / 8 / 12 / 20 |
+| Channel screen | #93, #85 | | Rift channels only; joined marker; channel logs off screens, server log behind a switch (off by default, on for Celestial) |
+| Tooltips, cut-off names, colour-only status | #104, #103, #102 | `Texts` (trim with "...", #103) | |
+| Jade wording | #105 | | same words as the screens |
+| Settings on broken blocks | #106 | | all blocks keep settings on the item |
+| Capacitor slot labels | #112, #114, #124 | | **Battery** when drained, **Upgrade** when it multiplies |
+| Window panel for plain vanilla screens, 320x240 rule | #144 | `Panel` | Brandon's Core screens keep their own background |
+
+Built so far: `Panel`, `Header` (vanilla screens), `StatusBox` (one or two lines, 2 s click message; no state colours
+yet, those are #101) and `Texts`. Brandon's Core screens still use `ScreenKit` and `GadgetView` until a part's issue
+moves them.
 
 ## Block decisions
 
