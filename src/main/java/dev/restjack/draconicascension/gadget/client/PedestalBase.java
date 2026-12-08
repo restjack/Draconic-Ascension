@@ -171,7 +171,7 @@ abstract class PedestalBase extends GadgetView {
     Component eta(long sec) {
         if (sec == 0) return tk.translate("eta.now").withStyle(good(true));
         if (sec < 0) return tk.translate("eta.never").withStyle(good(false));
-        return tk.translate("eta.wait", sec).withStyle(ChatFormatting.YELLOW);
+        return tk.translate("eta.wait", NumberFormat.duration(sec)).withStyle(ChatFormatting.YELLOW);
     }
 
     /** Short state for a slot's row / the wheel's centre: Ready, ~40 s, Loading, Open 8 s, Held, Closing... */
@@ -187,7 +187,7 @@ abstract class PedestalBase extends GadgetView {
         if (st == PedestalTile.OPEN) {
             if (jb(o, "warn")) return tk.translate("state.low").withStyle(good(false));
             int left = ji(o, "left");
-            return left < 0 ? tk.translate("state.held").withStyle(good(true)) : tk.translate("state.open", left).withStyle(good(true));
+            return left < 0 ? tk.translate("state.held").withStyle(good(true)) : tk.translate("state.open", NumberFormat.duration(left)).withStyle(good(true));
         }
         if (p == null) return tk.translate("state.empty").withStyle(ChatFormatting.GRAY);
         return pointReady(p);
@@ -199,7 +199,7 @@ abstract class PedestalBase extends GadgetView {
         long eta = jl(p, "eta");
         if (eta == 0) return tk.translate("state.ready").withStyle(good(true));
         if (eta < 0) return tk.translate("state.no_power").withStyle(good(false));
-        return tk.translate("state.wait", eta).withStyle(ChatFormatting.YELLOW);
+        return tk.translate("state.wait", NumberFormat.durationShort(eta)).withStyle(ChatFormatting.YELLOW);
     }
 
     MutableComponent where(JsonObject p) {

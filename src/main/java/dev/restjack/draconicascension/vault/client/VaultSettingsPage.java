@@ -860,7 +860,7 @@ final class VaultSettingsPage {
                 if (!t.isEmpty()) {
                     r.renderItem(t, bx + 1, y + 1);
                     if (t.getCount() > 1) {
-                        String n = t.getCount() > 999 ? NumberFormat.full(t.getCount() / 1000) + "k" : String.valueOf(t.getCount());
+                        String n = NumberFormat.shortNum(t.getCount());
                         r.drawString(n, bx + 17 - r.font().width(n), y + 9, 0xFFFFFFFF, true);
                     }
                 }

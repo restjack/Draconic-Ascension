@@ -95,12 +95,6 @@ class RespawnLogicTest {
         assertEquals(0, cooldownLeft(i.brokenAt, now + 24 * hour, 24));
     }
 
-    @Test
-    void formatsTimeLeft() {
-        assertEquals("under 1 min", formatLeft(59_000));
-        assertEquals("12 min", formatLeft(12 * 60_000L));
-        assertEquals("3 h 5 min", formatLeft((3 * 60 + 5) * 60_000L));
-    }
 
     @Test
     void scaling() {

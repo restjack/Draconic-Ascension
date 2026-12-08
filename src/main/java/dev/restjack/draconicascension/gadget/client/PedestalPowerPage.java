@@ -77,7 +77,7 @@ final class PedestalPowerPage {
             case 0 -> v.tr("costs.open", NumberFormat.full(v.l("base")), NumberFormat.full(v.l("pb")));
             case 1 -> v.tr(v.b("cross") ? "costs.cross" : "costs.cross.no", trimDouble(v.s.has("xm") ? v.s.get("xm").getAsDouble() : 4));
             case 2 -> v.tr("costs.hold", NumberFormat.full(v.l("holdcost")));
-            default -> v.tr("costs.time", v.i("secs"));
+            default -> v.tr("costs.time", NumberFormat.duration(v.i("secs")));
         };
     }
 

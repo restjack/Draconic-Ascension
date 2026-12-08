@@ -227,7 +227,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
             r.drawString(fit(font, TOOLKIT.translate("per_fuel", String.format(java.util.Locale.ROOT, "%.1f", opPerBurnTick(u, t, m))).getString(), tw),
                     x + 3, y + 23, AQUA, false);
             long secs = secondsLeft(u, t, m, tile.fuelOnHand());
-            r.drawString(fit(font, TOOLKIT.translate("fuel_left", duration(secs)).getString(), tw), x + 3, y + 33, TEXT, false);
+            r.drawString(fit(font, TOOLKIT.translate("fuel_left", NumberFormat.duration(secs)).getString(), tw), x + 3, y + 33, TEXT, false);
             long stored = tile.opStorage.getOPStored(), cap = Math.max(1, tile.opStorage.getMaxOPStored());
             r.drawString(fit(font, NumberFormat.shortNum(stored) + " / " + NumberFormat.shortNum(cap) + " OP", tw), x + 3, y + 45, TEXT, false);
             r.rect(x + 3, y + 55, w - 6, 3, 0xFF111111);

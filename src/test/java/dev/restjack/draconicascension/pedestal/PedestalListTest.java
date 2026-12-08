@@ -92,10 +92,10 @@ class PedestalListTest {
     void agoTexts() {
         assertEquals("-", PedestalList.ago(-1));
         assertEquals("now", PedestalList.ago(30_000));
-        assertEquals("5m", PedestalList.ago(5 * 60_000));
-        assertEquals("3h", PedestalList.ago(3 * 3_600_000L));
-        assertEquals("2d", PedestalList.ago(2 * 86_400_000L));
-        assertEquals("3w", PedestalList.ago(21 * 86_400_000L));
+        assertEquals("5 min", PedestalList.ago(5 * 60_000));
+        assertEquals("3 h", PedestalList.ago(3 * 3_600_000L));
+        assertEquals("2 d", PedestalList.ago(2 * 86_400_000L));
+        assertEquals("21 d", PedestalList.ago(21 * 86_400_000L));
         assertEquals(-1, PedestalList.since(0, 1000));
         assertEquals(400, PedestalList.since(600, 1000));
     }

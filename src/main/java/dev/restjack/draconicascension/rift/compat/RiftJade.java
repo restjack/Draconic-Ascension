@@ -157,7 +157,7 @@ public class RiftJade implements IWailaPlugin {
                         .withStyle(ChatFormatting.DARK_PURPLE));
                 if (accessor.showDetails()) tooltip.add(Component.translatable(S + "void.total", s(f.getLongOr("vtotal", 0))).withStyle(ChatFormatting.DARK_GRAY));
             }
-            if (f.getIntOr("surge", 0) > 0) tooltip.add(Component.translatable(S + "surge.on", f.getIntOr("surge", 0)).withStyle(ChatFormatting.GREEN));
+            if (f.getIntOr("surge", 0) > 0) tooltip.add(Component.translatable(S + "surge.on", NumberFormat.duration(f.getIntOr("surge", 0))).withStyle(ChatFormatting.GREEN));
             if (accessor.showDetails()) {
                 if (f.contains("ch")) {
                     tooltip.add(Component.translatable(P + "channel", s(f.getLongOr("cin", 0)), s(f.getLongOr("cout", 0))).withStyle(ChatFormatting.DARK_GRAY));

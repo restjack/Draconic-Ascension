@@ -142,7 +142,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         info.labeledValue(TOOLKIT.translate("info.looting").withStyle(ChatFormatting.GOLD),
                 () -> Component.literal(GrinderLogic.roman(tile.looting())).withStyle(ChatFormatting.GRAY));
         info.labeledValue(TOOLKIT.translate("info.speed").withStyle(ChatFormatting.GOLD),
-                () -> TOOLKIT.translate("info.speed.value", tile.tuning().interval()[tile.tier()], tile.tuning().perStrike()[tile.tier()]).withStyle(ChatFormatting.GRAY));
+                () -> TOOLKIT.translate("info.speed.value", NumberFormat.seconds(tile.tuning().interval()[tile.tier()]), tile.tuning().perStrike()[tile.tier()]).withStyle(ChatFormatting.GRAY));
         info.labeledValue(TOOLKIT.translate("info.cost").withStyle(ChatFormatting.GOLD),
                 () -> Component.literal(NumberFormat.full(tile.opPerHealth()) + " OP").withStyle(ChatFormatting.GRAY));
         info.labeledValue(TOOLKIT.translate("info.tank").withStyle(ChatFormatting.GOLD),

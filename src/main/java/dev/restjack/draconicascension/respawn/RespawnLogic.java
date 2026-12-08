@@ -103,14 +103,6 @@ public final class RespawnLogic {
         return !recorded || brokenAt <= 0;
     }
 
-    /** "3 h 12 min", "12 min", "under 1 min". */
-    public static String formatLeft(long millis) {
-        long min = millis / 60_000L;
-        if (min <= 0) return "under 1 min";
-        long h = min / 60, m = min % 60;
-        return h > 0 ? h + " h " + m + " min" : m + " min";
-    }
-
     /**
      * Extra health and shield, in percent, for fight number {@code fight} on an island (1 = the island's first fight).
      * Each repeat adds {@code stepPercent}, up to {@code capPercent}. 0 while scaling is off.

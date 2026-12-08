@@ -66,4 +66,40 @@ class NumberFormatTest {
         assertEquals("45%", NumberFormat.percent(45));
         assertEquals("46%", NumberFormat.percent(45.5));
     }
+
+    /** #146: two units at most, a short one-unit form, ticks rounded up, setting times to the tick. */
+    @Test
+    void durationForms() {
+        assertEquals("0 s", NumberFormat.duration(-5));
+        assertEquals("59 s", NumberFormat.duration(59));
+        assertEquals("1 min", NumberFormat.duration(60));
+        assertEquals("1 min 30 s", NumberFormat.duration(90));
+        assertEquals("59 min 59 s", NumberFormat.duration(3599));
+        assertEquals("1 h", NumberFormat.duration(3600));
+        assertEquals("1 h 4 min", NumberFormat.duration(3840 + 30));
+        assertEquals("1 d", NumberFormat.duration(86_400));
+        assertEquals("2 d 4 h", NumberFormat.duration(2 * 86_400 + 4 * 3600 + 59 * 60));
+
+        assertEquals("45 s", NumberFormat.durationShort(45));
+        assertEquals("1 min", NumberFormat.durationShort(119));
+        assertEquals("59 min", NumberFormat.durationShort(3599));
+        assertEquals("1 h", NumberFormat.durationShort(3840));
+        assertEquals("5 h", NumberFormat.durationShort(19_200));
+        assertEquals("3 d", NumberFormat.durationShort(3 * 86_400 + 5));
+        assertEquals("0 s", NumberFormat.durationShort(-1));
+
+        assertEquals("0 s", NumberFormat.durationTicks(0));
+        assertEquals("1 s", NumberFormat.durationTicks(1));
+        assertEquals("1 s", NumberFormat.durationTicks(20));
+        assertEquals("2 s", NumberFormat.durationTicks(21));
+        assertEquals("1 min 30 s", NumberFormat.durationTicks(1800));
+
+        assertEquals("0 s", NumberFormat.seconds(0));
+        assertEquals("0.05 s", NumberFormat.seconds(1));
+        assertEquals("0.25 s", NumberFormat.seconds(5));
+        assertEquals("1 s", NumberFormat.seconds(20));
+        assertEquals("2.5 s", NumberFormat.seconds(50));
+        assertEquals("59.95 s", NumberFormat.seconds(1199));
+        assertEquals("1 min", NumberFormat.seconds(1200));
+    }
 }

@@ -235,7 +235,7 @@ abstract class TabletBase extends GadgetView {
     /** A refusal or error key as text (the same keys the server uses). */
     Component whyText(String why) {
         return switch (why) {
-            case "cooldown" -> tk.translate("err.cooldown", TabletLogic.seconds(cooldown()));
+            case "cooldown" -> tk.translate("err.cooldown", NumberFormat.durationTicks(cooldown()));
             case "max_open" -> tk.translate("err.max_open", i("max"));
             default -> tk.translate("err." + why);
         };
@@ -248,7 +248,7 @@ abstract class TabletBase extends GadgetView {
     /** "⟳ ready" or "⟳ 12 s". */
     Component cooldownText() {
         long cd = cooldown();
-        return cd <= 0 ? tk.translate("cd.ready").withStyle(good(true)) : tk.translate("cd.wait", TabletLogic.seconds(cd)).withStyle(ChatFormatting.YELLOW);
+        return cd <= 0 ? tk.translate("cd.ready").withStyle(good(true)) : tk.translate("cd.wait", NumberFormat.durationTicks(cd)).withStyle(ChatFormatting.YELLOW);
     }
 
     /** Ready, or why it can't open (a point row, the Back / home object). */
@@ -292,7 +292,7 @@ abstract class TabletBase extends GadgetView {
     Component summary() {
         if (!b("enabled") && loaded) return tk.translate("sum.disabled").withStyle(good(false));
         List<JsonObject> open = open();
-        for (JsonObject o : open) if (ji(o, "st") == TabletPortals.OPEN) return tk.translate("sum.open", js(o, "n"), ji(o, "left")).withStyle(good(true));
+        for (JsonObject o : open) if (ji(o, "st") == TabletPortals.OPEN) return tk.translate("sum.open", js(o, "n"), NumberFormat.duration(ji(o, "left"))).withStyle(good(true));
         for (JsonObject o : open) if (ji(o, "st") == TabletPortals.LOADING) return tk.translate("sum.loading", js(o, "n")).withStyle(ChatFormatting.YELLOW);
         if (i("np") == 0) return tk.translate("sum.no_points");
         if (i("act") == 0) return tk.translate("sum.no_active");

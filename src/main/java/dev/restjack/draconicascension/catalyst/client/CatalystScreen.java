@@ -412,13 +412,6 @@ final class CatalystScreen extends ModularGuiScreen {
             return NumberFormat.shortNum(Math.max(0, op));
         }
 
-        private static String duration(long seconds) {
-            if (seconds < 0) return "-";
-            long h = seconds / 3600, m = seconds % 3600 / 60;
-            if (h > 99) return (h / 24) + " d";
-            return h > 0 ? h + " h " + m + " m" : m + " min";
-        }
-
         private Component totalsLine1() {
             if (!loaded) return TOOLKIT.translate("loading");
             return TOOLKIT.translate("tot.1", amount(totals.stored()), amount(totals.capacity()), (int) Math.round(totals.fill() * 100), flow(totals.in()));
@@ -428,7 +421,7 @@ final class CatalystScreen extends ModularGuiScreen {
             if (!loaded) return Component.empty();
             long net = totals.net();
             MutableComponent n = Component.literal((net > 0 ? "+" : "") + flow(net)).withStyle(good(net >= 0));
-            String when = net == 0 ? "-" : duration(totals.secondsLeft());
+            String when = net == 0 || totals.secondsLeft() < 0 ? "-" : NumberFormat.duration(totals.secondsLeft());
             return TOOLKIT.translate("tot.2", flow(totals.out()), n, TOOLKIT.translate(net >= 0 ? "tot.full" : "tot.empty"), when);
         }
 

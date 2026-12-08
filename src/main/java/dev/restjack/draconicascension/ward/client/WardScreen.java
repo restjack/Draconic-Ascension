@@ -1709,9 +1709,9 @@ final class WardScreen extends ModularGuiScreen {
 
             GuiRectangle b = TOOLKIT.shadedBorder(page).fill(Palette.Slot::fill);
             place(b, page, 24, 152, 130, 52);
-            b.setTooltip(() -> List.of(tr("buffer"), tr(ChatFormatting.GRAY, "buffer.info1", tu.graceSeconds()), tr(ChatFormatting.GRAY, "buffer.info2"),
+            b.setTooltip(() -> List.of(tr("buffer"), tr(ChatFormatting.GRAY, "buffer.info1", NumberFormat.duration(tu.graceSeconds())), tr(ChatFormatting.GRAY, "buffer.info2"),
                     tr(ChatFormatting.GRAY, "buffer.info3", tu.restartPercent())));
-            label(b, 3, 3, 124, () -> tr("buffer.s", secondsLeft(), tu.graceSeconds()), () -> Palette.Slot.text(), 0);
+            label(b, 3, 3, 124, () -> tr("buffer.s", NumberFormat.duration(secondsLeft()), NumberFormat.duration(tu.graceSeconds())), () -> Palette.Slot.text(), 0);
             label(b, 3, 13, 124, () -> Component.literal(NumberFormat.shortNum(s.get("e").getAsLong()) + " / " + NumberFormat.shortNum(s.get("m").getAsLong()) + " OP"), () -> GREY, 0);
             place(new BufferBar(b), b, 3, 25, 123, 7);
             label(b, 3, 37, 124, () -> tr("comparator", WardLogic.comparator(s.get("e").getAsLong(), s.get("m").getAsLong())), () -> GREY, 0);
@@ -1935,13 +1935,13 @@ final class WardScreen extends ModularGuiScreen {
 
         private List<Component> barTip() {
             long e = s.get("e").getAsLong(), m = s.get("m").getAsLong(), d = s.get("draw").getAsLong();
-            return List.of(tr("bar"), tr(ChatFormatting.GRAY, "bar.info1", NumberFormat.shortNum(e), NumberFormat.shortNum(m)), tr(ChatFormatting.GRAY, "bar.info2", secondsLeft(), NumberFormat.shortNum(d)),
+            return List.of(tr("bar"), tr(ChatFormatting.GRAY, "bar.info1", NumberFormat.shortNum(e), NumberFormat.shortNum(m)), tr(ChatFormatting.GRAY, "bar.info2", NumberFormat.duration(secondsLeft()), NumberFormat.shortNum(d)),
                     tr(ChatFormatting.GRAY, "bar.info3"));
         }
 
         private List<Component> infoTip() {
             return List.of(title(), tr(ChatFormatting.GRAY, "info.1"), tr(ChatFormatting.GRAY, "info.2", range(), 2 * range() + 1, 2 * range() + 1, budget(), loadCap()),
-                    tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4", tu.graceSeconds()));
+                    tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4", NumberFormat.duration(tu.graceSeconds())));
         }
 
         private RedstoneControl.Mode redMode() {
@@ -1961,7 +1961,7 @@ final class WardScreen extends ModularGuiScreen {
         private Component statusLine() {
             int ps = st();
             if (!loaded) return tr("loading");
-            if (ps == WardLogic.LOW) return tr("sum.low", secondsLeft()).withColor(th("amber") & 0xFFFFFF);
+            if (ps == WardLogic.LOW) return tr("sum.low", NumberFormat.duration(secondsLeft())).withColor(th("amber") & 0xFFFFFF);
             if (ps == WardLogic.DOWN) return tr("sum.down").withColor(th("bad") & 0xFFFFFF);
             if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
             if (ps == WardLogic.OFF) return tr(switch (redMode()) {

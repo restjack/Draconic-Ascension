@@ -452,7 +452,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
 
     private void warnTeam(ServerLevel sl) {
         Component msg = Component.translatable("msg.draconicascension.ward_crystal.low", worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
-                WardLogic.secondsLeft(opStorage.getEnergyStored(), draw)).withStyle(ChatFormatting.GOLD);
+                NumberFormat.duration(WardLogic.secondsLeft(opStorage.getEnergyStored(), draw))).withStyle(ChatFormatting.GOLD);
         for (ServerPlayer p : sl.players()) {
             if (p.distanceToSqr(worldPosition.getCenter()) > 64 * 64) continue;
             if (TeamAccess.sameTeam(sl.getServer(), owner, p.getUUID())) p.sendOverlayMessage(msg);

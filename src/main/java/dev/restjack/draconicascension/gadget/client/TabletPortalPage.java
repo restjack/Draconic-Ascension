@@ -47,7 +47,7 @@ final class TabletPortalPage {
         v.box(page, 0, WELL_Y, 306, 3 * ROW_H + 4);
         GadgetView.place(new Well(page), page, 0, WELL_Y, 306, 3 * ROW_H + 4);
         GadgetView.place(v.label(page, this::cooldownLine, Align.LEFT).setTooltip(() -> List.of(v.tr("cd"),
-                v.tr("cd.info", TabletBase.trimNum(v.i("cdmax") / 20.0)).withStyle(ChatFormatting.GRAY))), page, 0, 146, 220, 9);
+                v.tr("cd.info", NumberFormat.seconds(v.i("cdmax"))).withStyle(ChatFormatting.GRAY))), page, 0, 146, 220, 9);
         GadgetView.place(v.textButton(page, () -> v.tr("closeall"), v::closeAll, null, v.tip("closeall")), page, 226, 142, 80, 14);
         GadgetView.place(v.label(page, this::rulesLine, Align.LEFT).setTooltip(v.tip("rules")), page, 0, 158, 306, 9);
     }
@@ -181,17 +181,17 @@ final class TabletPortalPage {
             case HOME -> v.str("homeVia").equals("pedestal") ? "card.home.info.pedestal" : "card.home.info";
             default -> "card.party.info";
         };
-        tip.add(v.tr(key, v.i("secs"), v.i("psecs")).withStyle(ChatFormatting.GRAY));
+        tip.add(v.tr(key, NumberFormat.duration(v.i("secs")), NumberFormat.duration(v.i("psecs"))).withStyle(ChatFormatting.GRAY));
         if (card == OPEN) tip.addAll(GadgetView.hints(KeyHints.of().rightClick(v.lang + "card.open.next")));
         return tip;
     }
 
     private Component cooldownLine() {
-        return v.tr("cd.line").append(v.cooldownText()).append(v.tr("cd.after", TabletBase.trimNum(v.i("cdmax") / 20.0)).withStyle(ChatFormatting.GRAY));
+        return v.tr("cd.line").append(v.cooldownText()).append(v.tr("cd.after", NumberFormat.seconds(v.i("cdmax"))).withStyle(ChatFormatting.GRAY));
     }
 
     private Component rulesLine() {
-        return v.tr("rules.line", v.open().size(), v.i("max"), v.i("secs")).withStyle(ChatFormatting.GRAY);
+        return v.tr("rules.line", v.open().size(), v.i("max"), NumberFormat.duration(v.i("secs"))).withStyle(ChatFormatting.GRAY);
     }
 
     // ------------------------------------------------------------------ elements
@@ -252,7 +252,7 @@ final class TabletPortalPage {
         private Component state(JsonObject o) {
             return switch (ji(o, "st")) {
                 case TabletPortals.LOADING -> v.tr("state.loading").withStyle(ChatFormatting.YELLOW);
-                case TabletPortals.OPEN -> v.tr("state.open", ji(o, "left")).withStyle(GadgetView.good(true));
+                case TabletPortals.OPEN -> v.tr("state.open", NumberFormat.duration(ji(o, "left"))).withStyle(GadgetView.good(true));
                 default -> v.tr("state.closing").withStyle(ChatFormatting.GRAY);
             };
         }

@@ -306,9 +306,11 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             r.drawString(SolarLogic.clock(t) + "  " + TOOLKIT.translate("weather." + weatherWord(tile.weather.get())).getString(), x + 3, y + 3, TEXT, false);
             String sp = day ? TOOLKIT.translate("dial.sun", Math.round(sun * 100)).getString() : TOOLKIT.translate("dial.night").getString();
             r.drawString(sp, x + w - 3 - font.width(sp), y + 3, AQUA, false);
-            r.drawString(TOOLKIT.translate(day ? "dial.sunset" : "dial.sunrise", SolarLogic.mmss(SolarLogic.ticksLeft(t))).getString(), x + 3, y + 13, day ? GOLD : PURPLE, false);
-            String len = TOOLKIT.translate(day ? "dial.of_day" : "dial.of_night", SolarLogic.mmss(SolarLogic.DAY)).getString();
-            r.drawString(len, x + w - 3 - font.width(len), y + 13, DIM, false);
+            String left = TOOLKIT.translate(day ? "dial.sunset" : "dial.sunrise", NumberFormat.durationTicks(SolarLogic.ticksLeft(t))).getString();
+            r.drawString(left, x + 3, y + 13, day ? GOLD : PURPLE, false);
+            String len = TOOLKIT.translate(day ? "dial.of_day" : "dial.of_night", NumberFormat.durationTicks(SolarLogic.DAY)).getString();
+            // The day length only when it fits next to the countdown (#146: "9 min 59 s" is longer than "9:59").
+            if (font.width(left) + font.width(len) + 10 <= w) r.drawString(len, x + w - 3 - font.width(len), y + 13, DIM, false);
 
             // Arc: horizon at hy, the sun (or moon) rides a half ellipse; the part already travelled is coloured.
             double cx = x + w / 2, hy = y + h - 26, rx = w / 2 - 10, ry = hy - (y + 26);
@@ -501,13 +503,13 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             } else {
                 r.drawString(fit(font, TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]).getString(), (int) w - 6), x + 3, y + 3, sc, false);
                 long t = clock();
-                r.drawString(TOOLKIT.translate(SolarLogic.isDay(t) ? "dial.sunset" : "dial.sunrise", SolarLogic.mmss(SolarLogic.ticksLeft(t))).getString(),
+                r.drawString(TOOLKIT.translate(SolarLogic.isDay(t) ? "dial.sunset" : "dial.sunrise", NumberFormat.durationTicks(SolarLogic.ticksLeft(t))).getString(),
                         x + 3, y + 12, SolarLogic.isDay(t) ? GOLD : PURPLE, false);
             }
             long stored = tile.stored(), cap = Math.max(1, tile.capacity()), pk = Math.max(1, peak());
             int mult = tile.tuning().capMult()[tile.capTier()];
             // Rows 9 px apart so the last one ends inside the box (inventory height, 76 px).
-            r.drawString(TOOLKIT.translate("buffer", SolarLogic.duration(stored / pk / 20), SolarLogic.duration(cap / pk / 20)).getString(), x + 3, y + 22, TEXT, false);
+            r.drawString(TOOLKIT.translate("buffer", NumberFormat.durationShort(stored / pk / 20), NumberFormat.durationShort(cap / pk / 20)).getString(), x + 3, y + 22, TEXT, false);
             String amount = NumberFormat.shortNum(stored) + " / " + NumberFormat.shortNum(cap);
             r.drawString(amount, x + 3, y + 31, DIM, false);
             if (mult > 1) r.drawString("x" + mult, x + 3 + font.width(amount + " "), y + 31, PURPLE, false);

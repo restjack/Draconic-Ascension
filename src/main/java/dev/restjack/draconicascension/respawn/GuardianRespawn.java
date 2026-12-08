@@ -8,6 +8,7 @@ import com.brandon3055.draconicevolution.entity.guardian.GuardianFightManager;
 import com.brandon3055.draconicevolution.init.DEContent;
 import com.brandon3055.draconicevolution.world.ChaosIslandFeature;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.ui.NumberFormat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -292,7 +293,7 @@ public final class GuardianRespawn {
             case OFF_CENTRE -> hint(player, "off_centre");
             case HAS_GUARDIAN -> hint(player, "not_beaten");
             case CHARGING -> hint(player, "running");
-            case COOLDOWN -> hint(player, "cooldown", formatLeft(st.left()));
+            case COOLDOWN -> hint(player, "cooldown", NumberFormat.duration((st.left() + 999) / 1000));
             case READY -> {
                 if (!allFour(st.found().keySet())) { hint(player, "count", st.crystals()); return; }
                 BlockPos c = st.centre();

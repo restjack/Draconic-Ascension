@@ -11,6 +11,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.pedestal.PedestalList;
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.tablet.TabletService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -93,7 +94,7 @@ public final class TabletView extends TabletBase {
         tip.add(chargeText());
         tip.add(cooldownText());
         tip.add(tr("charge.info").withStyle(ChatFormatting.GRAY));
-        tip.add(tr("cd.info", TabletBase.trimNum(i("cdmax") / 20.0)).withStyle(ChatFormatting.GRAY));
+        tip.add(tr("cd.info", NumberFormat.seconds(i("cdmax"))).withStyle(ChatFormatting.GRAY));
         return tip;
     }
 
