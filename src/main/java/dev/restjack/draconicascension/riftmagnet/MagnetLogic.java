@@ -6,8 +6,34 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
 
-/** Rift Magnet rules with no Minecraft types, so the unit test can load them. Tier 0 Wyvern, 1 Draconic, 2 Chaotic. */
+/** Rift Magnet rules with no Minecraft types, so the unit test can load them. */
 public final class MagnetLogic {
+
+    /**
+     * Tiers on the DA scale (#121), the same numbers as the Rift tiers and the Compact Energy Core (#116). Never saved: a
+     * magnet's tier is its block id ({@code <tier>_rift_magnet}), so Drake came in below Wyvern without moving saved data
+     * (MIGRATIONS.md, "New lower tier", way 2). Before #121 the code counted 0 Wyvern, 1 Draconic, 2 Chaotic, and passed
+     * that number to the Rift as if it were a Rift tier (one tier low, #145).
+     */
+    public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
+    /** Tier names as they start the block ids, by tier. */
+    public static final List<String> TIER_NAMES = List.of("drake", "wyvern", "draconic", "chaotic");
+
+    /** The tier of a magnet block id path ({@code wyvern_rift_magnet}), or -1 when it is not a magnet id. */
+    public static int tierOfId(String path) {
+        for (int t = 0; t < TIER_NAMES.size(); t++) if (path.equals(TIER_NAMES.get(t) + "_rift_magnet")) return t;
+        return -1;
+    }
+
+    /** A magnet below Chaotic can be fusion-upgraded to the next tier. */
+    public static boolean canUpgrade(int tier) {
+        return tier < CHAOTIC;
+    }
+
+    /** The tier the magnet draws from a Rift channel as ({@code RiftApi.Access}): its own, the scales are the same (#121). */
+    public static int riftTier(int tier) {
+        return clamp(tier, DRAKE, CHAOTIC);
+    }
 
     /**
      * The status box state (#101) of a magnet's state code ({@code MagnetTile.state()}): pulling = working, buffer full
@@ -91,9 +117,13 @@ public final class MagnetLogic {
         return thrownByPlayer && age < delay;
     }
 
-    /** OP per tick while on for the full cube of {@code reach}: base x tier (1..3) x reach / 8 (at least 1). */
+    /**
+     * OP per tick while on for the full cube of {@code reach}: base x tier factor x reach / 8 (at least 1). The factor is
+     * Wyvern 1, Draconic 2, Chaotic 3 (as before #121) and Drake 1/2, so a Drake magnet pays half the base.
+     */
     public static long upkeep(long base, int tier, int reach) {
-        return base * (tier + 1) * Math.max(1, reach / 8);
+        long halves = tier <= DRAKE ? 1 : 2L * tier; // the factor in halves
+        return (base * halves * Math.max(1, reach / 8) + 1) / 2; // rounded up, so a Drake magnet never runs free unless base is 0
     }
 
     // ------------------------------------------------------------------ area box (radius + offset per axis, like the Field Crystal)

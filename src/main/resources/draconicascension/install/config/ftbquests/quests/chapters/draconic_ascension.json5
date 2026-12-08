@@ -522,6 +522,7 @@
       "x": 4.25,
       "y": 5.0,
       "dependencies": [
+        "37D8CB30165963E8",
         "494EBDC380E5A70C"
       ],
       "size": 1.0,
@@ -553,10 +554,48 @@
     },
     {
       "icon": {
+        "id": "draconicascension:drake_rift_magnet",
+        "count": 1
+      },
+      "x": -0.75,
+      "y": 8.0,
+      "dependencies": [
+        "37727E493B759EC9",
+        "436F16877DE167D8"
+      ],
+      "size": 1.0,
+      "id": "37D8CB30165963E8",
+      "tasks": [
+        {
+          "id": "5F947FCC9574725F",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:drake_rift_magnet",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "202EDA1D65D30ABE",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "2D2BCB9EEA2736DC",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
         "id": "draconicascension:drake_compact_energy_core",
         "count": 1
       },
-      "x": 0.0,
+      "x": 0.75,
       "y": 8.0,
       "dependencies": [
         "37727E493B759EC9",

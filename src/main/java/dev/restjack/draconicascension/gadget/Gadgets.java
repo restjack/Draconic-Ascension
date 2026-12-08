@@ -38,7 +38,7 @@ import java.util.function.Supplier;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * DA 1.4.0 gadgets: Compact Energy Core (#65; Drake to Chaotic since #116) and Rift Magnet (#54; Wyvern, Draconic, Chaotic).
+ * DA 1.4.0 gadgets: Compact Energy Core (#65; Drake to Chaotic since #116) and Rift Magnet (#54; Drake to Chaotic since #121).
  * Registration, data components, capabilities and the shared screen packets. Only called with Draconic Evolution loaded.
  */
 public final class Gadgets {
@@ -72,11 +72,13 @@ public final class Gadgets {
             CORES.add(cb);
             ITEM_LIST.add(ITEMS.register(core, id -> new GadgetItem(cb.get(), props(id), CORE_DATA)));
         }
-        for (int tier = 0; tier < 3; tier++) {
+        // Rift Magnets on the DA tier scale, 0 Drake to 3 Chaotic (#121); MAGNETS.get(tier). The tier lives in the block id
+        // only, so the old Wyvern / Draconic / Chaotic ids keep their tier.
+        for (int tier = 0; tier < GadgetConfig.MAGNET_TIERS.length; tier++) {
             int t = tier;
-            String magnet = GadgetConfig.TIERS[t] + "_rift_magnet";
+            String magnet = GadgetConfig.MAGNET_TIERS[t] + "_rift_magnet";
             var mb = BLOCKS.register(magnet, id -> new MagnetBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-                    .mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.WYVERN + t), BreakTimes.Table.MACHINE.resistance(BreakTimes.WYVERN + t)).requiresCorrectToolForDrops()
+                    .mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(t), BreakTimes.Table.MACHINE.resistance(t)).requiresCorrectToolForDrops()
                     .noOcclusion().lightLevel(s -> 7), t));
             MAGNETS.add(mb);
             ITEM_LIST.add(ITEMS.register(magnet, id -> new GadgetItem(mb.get(), props(id), MAGNET_DATA)));

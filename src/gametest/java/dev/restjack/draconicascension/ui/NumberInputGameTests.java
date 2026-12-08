@@ -35,7 +35,7 @@ public final class NumberInputGameTests {
     }
 
     static void magnetArea(GameTestHelper h) {
-        h.setBlock(AT, Gadgets.MAGNETS.get(0).get());
+        h.setBlock(AT, Gadgets.MAGNETS.get(dev.restjack.draconicascension.riftmagnet.MagnetLogic.WYVERN).get());
         MagnetTile t = h.getBlockEntity(AT, MagnetTile.class);
         UUID id = UUID.randomUUID();
         FakePlayer p = new FakePlayer(h.getLevel(), new GameProfile(id, "da-test-" + id.toString().substring(0, 8)));

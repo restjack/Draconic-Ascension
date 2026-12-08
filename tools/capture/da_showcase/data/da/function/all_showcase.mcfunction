@@ -12,6 +12,7 @@ setblock ~0 ~ ~12 draconicascension:drake_rift_charger
 setblock ~4 ~ ~12 draconicascension:wyvern_rift_charger
 setblock ~8 ~ ~12 draconicascension:draconic_rift_charger
 setblock ~12 ~ ~12 draconicascension:chaotic_rift_charger
+setblock ~0 ~ ~15 draconicascension:drake_rift_magnet
 setblock ~4 ~ ~15 draconicascension:wyvern_rift_magnet
 setblock ~8 ~ ~15 draconicascension:draconic_rift_magnet
 setblock ~12 ~ ~15 draconicascension:chaotic_rift_magnet

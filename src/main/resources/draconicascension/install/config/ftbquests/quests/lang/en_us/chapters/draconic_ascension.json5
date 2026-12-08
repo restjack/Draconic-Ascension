@@ -111,13 +111,21 @@
     "",
     "&3512 OP/t&r at noon, &32&r links, and it works in any dimension with a sky. A Wyvern Capacitor in its slot makes the buffer &34x&r bigger."
   ],
-  "quest.572CF094894B35B1.title": "&3Wyvern Rift Magnet",
-  "quest.572CF094894B35B1.quest_desc": [
+  "quest.37D8CB30165963E8.title": "&aDrake Rift Magnet",
+  "quest.37D8CB30165963E8.quest_desc": [
     "Pulls dropped items and XP orbs into an 18-slot buffer and an XP tank. Filters, side output, and it runs on cable or channel power.",
     "",
-    "Wyvern: &38&r blocks range, &350,000&r XP points.",
+    "Drake: &a4&r blocks range, &a10,000&r XP points.",
     "",
-    "Fusion: an Advanced Item Dislocator as the catalyst, two Wyvern Cores, a Wyvern Energy Controller, an Eye of Ender and two Hoppers. Wyvern injectors, &316M OP&r."
+    "Crafted from Draconic's &6Magnet&r, two Draconium Cores, Draconium Ingots and Hoppers.",
+    "",
+    "Guide page: &3Rift Magnet&r."
+  ],
+  "quest.572CF094894B35B1.title": "&3Wyvern Rift Magnet",
+  "quest.572CF094894B35B1.quest_desc": [
+    "Fusion upgrade with two Wyvern Cores, a Wyvern Energy Controller, an Eye of Ender and two Hoppers. Wyvern injectors, &316M OP&r.",
+    "",
+    "&38&r blocks range, &350,000&r XP points. Settings, XP and energy carry over."
   ],
   "quest.79034FF78DD2E2AA.title": "&aDrake Compact Energy Core",
   "quest.79034FF78DD2E2AA.quest_desc": [

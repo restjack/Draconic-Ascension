@@ -23,10 +23,11 @@ than the Draconic Energy Core one step up.
 
 ### Rift Magnet
 
-Pulls dropped items and XP orbs from a box around it into an 18-slot buffer and an XP tank.
+Pulls dropped items and XP orbs from a box around it into an 18-slot buffer and an XP tank. Four tiers (Drake since #121).
 
 | Tier | Reach | XP tank |
 |---|---|---|
+| Drake | 4 blocks | 10,000 points |
 | Wyvern | 8 blocks | 50,000 points |
 | Draconic | 16 blocks | 250,000 points |
 | Chaotic | 32 blocks | 1,500,000 points |
@@ -40,10 +41,10 @@ Pulls dropped items and XP orbs from a box around it into an 18-slot buffer and 
   from a **Rift channel** picked on its screen (you see the channels you may draw from).
 - **Filter:** off, allow list or deny list. Type an item id (`minecraft:cobblestone`), a whole mod (`@create`) or an item
   tag (`#c:ores`), or add the item in your hand (shift: its mod). Up to 32 entries.
-- **XP:** stored in the tank. *Take all* or *Take one level* from the screen; pumps and pipes can pull it as liquid XP
-  (20 mB per point) when a mod adds a fluid in the `c:experience` tag.
-- **Output:** turn on *Push* for any face and the buffer goes into the chest or pipe there; hoppers and pipes may also
-  pull from it. *Take the buffer* moves it into your inventory.
+- **XP:** stored in the tank. The shared XP panel takes or stores levels (click 1 level, shift 10, ctrl all); pumps and
+  pipes can pull it as liquid XP (20 mB per point) when a mod adds a fluid in the `c:experience` tag.
+- **Output:** set any side to *Out* (the **Sides** button) and the buffer goes into the chest or pipe there; hoppers and
+  pipes may also pull from it. *Take the buffer* moves it into your inventory.
 - Leaves alone items a player threw in the last 3 seconds, so you can drop things next to it.
 - **Claims and wards:** the server key `respectClaims` (on by default) decides for every magnet: it skips other teams'
   FTB Chunks claims and active Ward Crystals. A magnet with no owner skips every claimed or warded chunk. The status box
@@ -51,6 +52,11 @@ Pulls dropped items and XP orbs from a box around it into an 18-slot buffer and 
 - Redstone mode, comparator output (buffer fill), and a "buffer full" warning in the status box and in Jade.
 - Only the owner's team (or an operator) can change it. Breaking it keeps settings, XP and energy on the item; the buffer
   drops. The fusion upgrade keeps everything.
+- Recipes: Drake on a crafting table (Draconic's Magnet between two Draconium Cores, Draconium ingots and Hoppers around
+  them, the Drake gadgets' pattern). Fusion: Wyvern upgrades the Drake magnet with Wyvern cores, a Wyvern energy core, an
+  Eye of Ender and Hoppers; Draconic and Chaotic upgrade the tier below.
+- Upkeep while on: 256 OP/t (config `upkeepPerTick`) times the tier (Drake 1/2, Wyvern 1, Draconic 2, Chaotic 3) and
+  the reach / 8 (at least 1), for the full box.
 
 ### Ward Crystal: Oxygen and Food
 

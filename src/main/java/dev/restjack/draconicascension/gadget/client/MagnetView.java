@@ -79,7 +79,7 @@ final class MagnetView extends GadgetView {
     @Override
     JsonObject placeholder() {
         JsonObject o = new JsonObject();
-        o.addProperty("t", 0);
+        o.addProperty("t", MagnetLogic.WYVERN);
         o.addProperty("m", 1L);
         JsonArray zero = new JsonArray();
         for (int k = 0; k < 3; k++) zero.add(0);
@@ -285,7 +285,7 @@ final class MagnetView extends GadgetView {
                 tk.translate("info.throw").withStyle(ChatFormatting.GRAY),
                 tk.translate("info.break").withStyle(ChatFormatting.GRAY),
                 tk.translate(b("claimsok") ? "info.claims" : "info.claims_off").withStyle(ChatFormatting.GRAY)));
-        if (i("t") < 2) tip.add(Component.translatable("tooltip.draconicascension.rift_magnet.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        if (MagnetLogic.canUpgrade(i("t"))) tip.add(Component.translatable("tooltip.draconicascension.rift_magnet.upgrade").withStyle(ChatFormatting.DARK_GRAY));
         return tip;
     }
 

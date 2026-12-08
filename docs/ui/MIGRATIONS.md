@@ -69,6 +69,11 @@ its tier (`MigrationsTest.newLowerTierKeepsSavedInts` is the model). #116 and #1
   (`CompactCoreLogic.DRAKE` .. `CHAOTIC`), like the other ladders and the Rift tiers, so `riftTier()` is the tier itself.
   Config sections stay by name (a new `drake` section). `CompactCoreLogicTest` and the GameTest `CompactCoreGameTests`
   check that the old ids, placed or as items with saved data, keep their tier and settings.
+- **Rift Magnet (#121): way 2.** The code counts 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic (`MagnetLogic.DRAKE` ..
+  `CHAOTIC`), so the tier passed to the Rift (`MagnetTile.riftAccess`) is the tier itself. This fixed the bug found in
+  #145: the old code 0 (Wyvern) went to `RiftApi.Access`, which reads 0 as Drake. The upkeep factor keeps its old values
+  (Wyvern 1, Draconic 2, Chaotic 3; Drake 1/2). `MagnetLogicTest` and the GameTest `MagnetGameTests` check the old
+  ids, placed or as items with saved data, keep their tier, settings and XP, and that each magnet draws as its own tier.
 
 ## Release notes
 
