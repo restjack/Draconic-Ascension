@@ -24,6 +24,8 @@ import java.util.function.UnaryOperator;
  *   <li><b>Setting to setting</b>: {@link #setting} in the tile's read code.</li>
  *   <li><b>Removed slot</b>: {@link #rehome} (world side: {@link LoadMigrations#moveOrDrop}) in the tile's read code.</li>
  *   <li><b>New lower tier</b>: saved tier ints never change meaning; see {@link #tierOf}.</li>
+ *   <li><b>Saved keys of a removed feature</b> in world data (e.g. the Rift channel log, #93): a line in
+ *       {@link #DROPPED}; the data's own load step removes them ({@link #dropped}).</li>
  * </ul>
  * Keep every line forever: a world saved before the change needs it to load.
  */
@@ -48,6 +50,9 @@ public final class Migrations {
 
     private static final Map<String, Merge> MERGES = new LinkedHashMap<>();
 
+    /** Saved keys of a removed feature, by the data they sit in (#93). Dropped on load; nothing reads them again. */
+    private static final Map<String, List<String>> DROPPED = new LinkedHashMap<>();
+
     static {
         // Phase 2 removals (#65) add their lines here.
 
@@ -60,6 +65,26 @@ public final class Migrations {
 
         // #128: the Creative Rift Void Crystal is the Creative Rift Crystal in Void mode
         merge("creative_rift_void_crystal", "creative_rift_crystal", "void");
+
+        // #93: the channel log is off every screen (owner); a saved channel's old "log" lines are dropped on load.
+        // Who changed what goes to the server log instead, behind [auditLog] riftChannels (AuditLog).
+        drop("rift_channel", "log");
+    }
+
+    static void drop(String data, String... keys) {
+        List<String> l = DROPPED.computeIfAbsent(data, k -> new ArrayList<>());
+        for (String k : keys) {
+            if (l.contains(k)) throw new IllegalStateException("Dropped twice: " + data + "." + k);
+            l.add(k);
+        }
+    }
+
+    /**
+     * The saved keys a removed feature left in {@code data} (e.g. "rift_channel"): the data's own load step removes them,
+     * so they are not written again. Empty when nothing was dropped.
+     */
+    public static List<String> dropped(String data) {
+        return List.copyOf(DROPPED.getOrDefault(data, List.of()));
     }
 
     static void merge(String oldPath, String newPath, String mode) {

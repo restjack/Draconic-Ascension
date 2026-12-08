@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.rift;
 
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.Migrations;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -93,15 +94,24 @@ public final class RiftData extends SavedData {
     }
 
     /**
-     * One upgrade step. Step 1: data from before versioning (none shipped; kept as the template for later steps). A step
-     * returns a copy; it never edits what it was given.
+     * One upgrade step. A step returns a copy; it never edits what it was given.
+     * <ul>
+     *   <li>Step 1: data from before versioning (none shipped; kept as the template for later steps).</li>
+     *   <li>Step 2 (#93): the channel log is gone; each channel drops the keys {@link Migrations#dropped} lists for
+     *       {@link #CHANNEL_DATA}. Nothing else in the channel changes.</li>
+     * </ul>
      */
     static CompoundTag migrate(CompoundTag in, int step) {
         CompoundTag t = in.copy();
         if (step == 1 && !t.contains("channels")) t.put("channels", new ListTag());
+        if (step == 2) for (Tag e : t.getListOrEmpty("channels"))
+            if (e instanceof CompoundTag ct) for (String k : Migrations.dropped(CHANNEL_DATA)) ct.remove(k);
         t.putInt("version", step);
         return t;
     }
+
+    /** The name of a saved channel's data in {@link Migrations#dropped}. */
+    static final String CHANNEL_DATA = "rift_channel";
 
     CompoundTag save() {
         CompoundTag t = new CompoundTag();

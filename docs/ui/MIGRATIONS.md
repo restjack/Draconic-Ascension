@@ -18,6 +18,7 @@ Code: `Renames.java` (id renames), `Migrations.java` (the tables and plain logic
 | A setting value goes away (e.g. Sensor "energy level" watch, #118) | In the tile's read code: `Migrations.setting(saved, count, fallback, old, new, ...)`. Removed values map to the nearest new option; broken values load as the fallback. |
 | A slot goes away (e.g. Compact Generator charge slot, #117) | In the tile's read code, when the old slot's data is there: `LoadMigrations.moveOrDrop(level, pos, items, insert)`. Items go into the kept slots; what does not fit drops on the block. Never thrown away. |
 | A whole feature section goes away (e.g. Rift Crystal Energy Core limits, #95) | Stop reading its keys. Old keys left in the save are harmless; write nothing new for them. |
+| Saved world data (not a block) loses a feature and must not keep its old keys (e.g. the Rift channel log, #93) | A line in `Migrations` (`drop("rift_channel", "log")`), and a load step in that data's own version steps that removes `Migrations.dropped(...)` (`RiftData.migrate` step 2). Test: `MigrationsTest` and a GameTest that loads old data (`RiftChannelLogGameTests`). |
 
 Lines in `Renames` and `Migrations` stay forever: a world saved before the change needs them.
 

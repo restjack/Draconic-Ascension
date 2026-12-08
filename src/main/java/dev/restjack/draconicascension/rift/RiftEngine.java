@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.rift;
 
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.AuditLog;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.rift.api.RiftApi;
 import dev.restjack.draconicascension.rift.api.RiftEvent;
@@ -595,7 +596,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
             ch.visibility = RiftLogic.VIS_TEAM;
         }
         ch.created = System.currentTimeMillis();
-        ch.log(ch.created, ch.ownerName, "created", t.logSize());
+        audit(ch, ch.ownerName, "made the channel");
         d.channels.put(ch.id, ch);
         d.changed();
         NeoForge.EVENT_BUS.post(new RiftEvent.ChannelCreated(ch.id, ch.name, p.getUUID()));
@@ -610,8 +611,13 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         NeoForge.EVENT_BUS.post(new RiftEvent.ChannelRemoved(ch.id, ch.name));
     }
 
-    public void log(RiftChannel ch, String actor, String what) {
-        ch.log(System.currentTimeMillis(), actor, what, RiftConfig.get().logSize());
+    /**
+     * One server-log line for a channel change (#93): only when [auditLog] riftChannels is on (off by default). The
+     * channel log that screens showed is gone; the line itself is not saved. Marks the data changed, as the old log
+     * did: several callers count on it to save the change they report.
+     */
+    public void audit(RiftChannel ch, String actor, String what) {
+        AuditLog.rift(ch.name, ch.id.toString(), actor, what);
         data().changed();
     }
 

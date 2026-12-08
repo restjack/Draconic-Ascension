@@ -14,6 +14,9 @@ following TEMPLATE.md, and delete this file.
   at ...". The filter uses the shared filter editor (the + held item button first, typing as the fallback). Hours,
   range, scan time, On at and Full at step 1 / 10 / 100 / 1000 with Click / Shift / Ctrl / Ctrl+Shift, or click the
   number to type it. The screen says the comparator reads the value before Invert.
+- **One channel screen (#93):** the Rift Charger, the Compact Core's storage channel and the Rift Vault's push card
+  now pick a channel from the same list as the Rift Crystal (click the channel button; right-click still steps back
+  one). The Rift Crystal's members and roles list is wider.
 
 ## Removed / changed
 
@@ -27,6 +30,7 @@ following TEMPLATE.md, and delete this file.
 | Chaotic Sensor sending its signal on a Rift channel (#118) | Sensors that were set to send load as not sending and leave the channel's member list on their first tick; every other setting is kept. The Chaotic Sensor's recipe takes a Calibrated Sculk Sensor instead of a Drake Rift Crystal and no longer needs the `rift` switch. | Nothing yet: redstone over distance comes back with the Crystal Weave redstone card. |
 | Sensor "Energy level" watch (linked core, reactor next to it, Rift channel store) (#118) | Sensors set to Energy level load on Rain, with Invert, hours, range, scan time, On at / Full at and the filter kept. A Crystal Binder no longer links a core to a sensor. | Energy to redstone is the Monitor family's: the Core Monitor's redstone output (fill level, below the alarm, full, draining). The Rift Meter joins it as one Monitor block later (#107). |
 | Field Crystal Oxygen and Food (#110) | They move to the **Ward Crystal**. An old Field Crystal hands its stored food to the same owner's Ward Crystal that wards its chunk, or drops it on the block as cooked beef and dried kelp worth the same points; nothing is lost. Its Oxygen / Food switches turn on in that ward. The Field Crystal keeps powering machines as before. | The Ward Crystal's new **Players** page: Oxygen and Food for every player in its warded chunks, paid from its buffer. Feed it food by right-click, hopper or pipe. |
+| Channel log on the Rift Crystal's Channel page (#93) | Gone from every screen; old log lines in your world are dropped on load. Nothing else about your channels changes. | Server owners can write who joined, left or changed what to the server log (see below). |
 | Rift Charger failover priority (charger screen and the K page) tried lower numbers first (#149) | It now tries **higher numbers first**, like the Rift Crystal. Saved numbers (0 to 9) are kept as they are, so if you set several chargers' priorities, the order they are tried in flips. Primaries still come before Backups, and pads / areas before card Backups. | Check your chargers on the K page and swap the numbers if you want the old order. |
 
 ### For server owners
@@ -62,6 +66,12 @@ following TEMPLATE.md, and delete this file.
   Creative Rift Crystal in Void mode. Crystal settings (items, clipboards) gain a `void` flag on Creative crystals.
   Commands or datapacks that place or give `creative_rift_void_crystal` as a block need `creative_rift_crystal` now.
   No config or command changes.
+
+- **Channel log removed, server-log lines instead (#93):** Rift data saved before this release drops each channel's
+  `log` list on load (data version 2). Config: `logSize` in `draconicascension-rift.toml` is no longer read (an old line
+  is ignored). New `[auditLog]` section in `draconicascension-common.toml`: `riftChannels` (off by default) writes
+  joins, removals and channel changes to the server log; `celestial` (on by default) keeps the Celestial
+  Manipulator's lines, which were always on before.
 
 - **GuideME is now recommended:** without GuideME a pack has no in-game Draconic Ascension guide. Nothing else
   changes: no blocks, items, saved data or config keys.

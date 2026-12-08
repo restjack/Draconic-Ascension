@@ -524,11 +524,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         int chColor = 0;
         for (RiftApi.ChannelView v : RiftApi.channels().visibleTo(viewer)) {
             if (!RiftApi.channels().canDraw(v.id(), owner == null ? viewer.getUUID() : owner)) continue;
-            JsonObject c = new JsonObject();
-            c.addProperty("id", v.id().toString());
-            c.addProperty("n", v.name());
-            c.addProperty("c", v.color());
-            chans.add(c);
+            chans.add(dev.restjack.draconicascension.ui.ChannelRows.row(v)); // the shared channel list's rows (#93)
             if (v.id().equals(channel)) {
                 chName = v.name();
                 chColor = v.color();

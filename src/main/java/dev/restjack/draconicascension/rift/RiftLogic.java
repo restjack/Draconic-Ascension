@@ -61,6 +61,8 @@ public final class RiftLogic {
     /** Channel balancing (#28). */
     public static final int BAL_PRIORITY = 0, BAL_RR = 1, BAL_EVEN = 2, BAL_LOWEST = 3;
     public static final String[] BAL_NAMES = {"priority", "rr", "even", "lowest"};
+    /** Visibility names for the server log (index = VIS_*). */
+    public static final String[] VIS_NAMES = {"private", "team", "public"};
     /** Redstone control (#40, #98: {@code RedstoneControl.STANDARD}): saved ints, Always off is the new 3. */
     public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_ALWAYS_OFF = 3;
     /**
@@ -86,7 +88,7 @@ public final class RiftLogic {
     public static final int FEE_PERCENT = 0, FEE_FLAT = 1;
 
     /** Saved-data version (#25). Bump when the saved layout changes and add a step to {@link #migrationSteps}. */
-    public static final int DATA_VERSION = 1;
+    public static final int DATA_VERSION = 2;
 
     public static int clamp(int v, int min, int max) {
         return Math.max(min, Math.min(max, v));
@@ -109,11 +111,11 @@ public final class RiftLogic {
                          double feeMaxSamePct, double feeCrossPct, double upgradeFeeMult, long flatSame, long flatCross, double[] tierFeeMult,
                          double[] purposeMult, double surgeMult, int surgeSeconds, int surgeCooldown, double surgeFeePct,
                          boolean chunkLoading, long chunkLoadCost, int perPlayer, int perTeam, int workLimit, int idleTicks,
-                         int logSize, int alarmDefaultPct) {
+                         int alarmDefaultPct) {
         public static final Tuning DEFAULT = new Tuning(new long[]{4_096, 256_000, 8_000_000, 128_000_000, 1L << 40},
                 new int[]{500, 2_000, RANGE_DIM, RANGE_ANY, RANGE_ANY}, new boolean[]{false, false, false, true, true}, 2,
                 FEE_PERCENT, 2.0, 0.5, 6.0, 8.0, 1.5, 100, 400, new double[]{1.0, 0.75, 0.5, 0.25, 0.0}, new double[]{1.0, 1.5, 1.0, 1.0, 1.0},
-                2.0, 10, 60, 4.0, true, 5_000, 8, 16, 4_000, 40, 50, 0);
+                2.0, 10, 60, 4.0, true, 5_000, 8, 16, 4_000, 40, 0);
 
         /** Fee multiplier of a pair: the mean of both ends' tier multipliers. */
         public double tierMult(int a, int b) {

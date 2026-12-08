@@ -2,7 +2,6 @@ package dev.restjack.draconicascension.rift;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 
 import java.util.UUID;
@@ -33,9 +32,6 @@ final class RiftChannelNbt {
             r.add(e);
         });
         t.put("roles", r);
-        ListTag l = new ListTag();
-        c.log.forEach(s -> l.add(StringTag.valueOf(s)));
-        t.put("log", l);
         ListTag m = new ListTag();
         c.members.values().forEach(v -> m.add(save(v)));
         t.put("members", m);
@@ -64,7 +60,6 @@ final class RiftChannelNbt {
             c.roles.put(u, ct.contains("rk") ? RiftLogic.Role.saved(ct.getStringOr("rk", "")) : RiftLogic.Role.legacy(ct.getIntOr("r", 2)));
             c.names.put(u, ct.getStringOr("n", ""));
         }
-        for (Tag e : t.getListOrEmpty("log")) e.asString().ifPresent(c.log::addLast);
         for (Tag e : t.getListOrEmpty("members")) {
             if (!(e instanceof CompoundTag ct)) continue;
             RiftChannel.Member m = loadMember(ct);

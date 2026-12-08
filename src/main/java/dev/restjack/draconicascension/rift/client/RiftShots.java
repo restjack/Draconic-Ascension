@@ -25,7 +25,6 @@ public final class RiftShots {
     private RiftShots() {}
 
     private static final String OW = "minecraft:overworld";
-    private static final long T = 1_795_300_000_000L, HOUR = 3_600_000L;
     private static final BlockPos CRYSTAL = new BlockPos(120, 64, -340), METER = new BlockPos(118, 64, -338), VOID = new BlockPos(-24, 70, 512);
     private static final String MAIN = id("Main Base Power"), BENCH = id("Test Bench");
 
@@ -141,18 +140,6 @@ public final class RiftShots {
         long[] seed = {11};
         put(o, "hin", longs(ScreenExport.series(seed, 2_450_000, 500_000)), "hout", longs(ScreenExport.series(seed, 2_290_000, 500_000)));
         put(o, "roles", arr(role("Player", 0), role("Builder", 1), role("Miner", 2), role("Farmer", 2), role("Visitor", 3)));
-        put(o, "log", arr(
-                log(-150, "Player", "created"),
-                log(-149, "Player", "joined|crystal|overworld 120, 64, -340"),
-                log(-120, "Player", "role|Builder|manager"),
-                log(-119, "Builder", "joined|crystal|overworld 98, 70, -310"),
-                log(-96, "Player", "vis|1"),
-                log(-72, "Miner", "joined|crystal|the_nether 15, 40, -42"),
-                log(-70, "Player", "joined|meter|overworld 118, 64, -338"),
-                log(-48, "Player", "role|Miner|member"),
-                log(-30, "Miner", "joined|crystal|the_end 300, 62, -12"),
-                log(-20, "Farmer", "joined|crystal|overworld 2210, 71, 904"),
-                log(-3, "Miner", "disabled|300, 62, -12")));
     }
 
     private static void bench(JsonObject o) {
@@ -166,11 +153,6 @@ public final class RiftShots {
         long[] seed = {23};
         put(o, "hin", longs(ScreenExport.series(seed, 6_900_000, 300_000)), "hout", longs(ScreenExport.series(seed, 6_820_000, 300_000)));
         put(o, "roles", arr(role("Player", 0), role("Builder", 2)));
-        put(o, "log", arr(
-                log(-30, "Player", "created"),
-                log(-29, "Player", "joined|crystal|overworld -28, 70, 512"),
-                log(-29, "Player", "joined|crystal|overworld -24, 70, 512"),
-                log(-6, "Builder", "joined|meter|overworld -26, 70, 514")));
     }
 
     // ### rows
@@ -190,10 +172,6 @@ public final class RiftShots {
 
     private static JsonObject role(String name, int r) {
         return obj("u", id(name).toString(), "n", name, "r", r);
-    }
-
-    private static String log(int hours, String actor, String what) {
-        return (T + hours * HOUR) + "|" + actor + "|" + what;
     }
 
     private static String id(String name) {

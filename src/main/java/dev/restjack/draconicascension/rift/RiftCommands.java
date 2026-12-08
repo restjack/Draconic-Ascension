@@ -120,7 +120,7 @@ public final class RiftCommands {
         ServerPlayer p = EntityArgument.getPlayer(c, "player");
         ch.owner = p.getUUID();
         ch.ownerName = p.getGameProfile().name();
-        RiftEngine.INSTANCE.log(ch, c.getSource().getTextName(), "owner|" + ch.ownerName);
+        RiftEngine.INSTANCE.audit(ch, c.getSource().getTextName(), "handed ownership to " + ch.ownerName + " (command)");
         ok(c, Component.translatable("command.draconicascension.rift.done", ch.name));
         return 1;
     }
@@ -137,7 +137,7 @@ public final class RiftCommands {
         };
         if (vis < 0) return fail(c, "visibility");
         ch.visibility = vis;
-        RiftEngine.INSTANCE.log(ch, c.getSource().getTextName(), "vis|" + vis);
+        RiftEngine.INSTANCE.audit(ch, c.getSource().getTextName(), "set visibility " + RiftLogic.VIS_NAMES[vis] + " (command)");
         ok(c, Component.translatable("command.draconicascension.rift.done", ch.name));
         return 1;
     }
@@ -146,7 +146,7 @@ public final class RiftCommands {
         RiftChannel ch = find(StringArgumentType.getString(c, "channel"));
         if (ch == null) return fail(c, "unknown");
         ch.name = RiftLogic.cleanName(StringArgumentType.getString(c, "name"));
-        RiftEngine.INSTANCE.log(ch, c.getSource().getTextName(), "renamed|" + ch.name);
+        RiftEngine.INSTANCE.audit(ch, c.getSource().getTextName(), "renamed it to " + ch.name + " (command)");
         ok(c, Component.translatable("command.draconicascension.rift.done", ch.name));
         return 1;
     }
@@ -170,7 +170,7 @@ public final class RiftCommands {
         ch.members.values().removeIf(m -> RiftEngine.INSTANCE.node(ch.id, m.dim, m.pos) == null);
         int gone = before - ch.members.size();
         if (gone > 0) {
-            RiftEngine.INSTANCE.log(ch, c.getSource().getTextName(), "pruned|" + gone);
+            RiftEngine.INSTANCE.audit(ch, c.getSource().getTextName(), "removed " + gone + " unloaded members (command)");
             RiftEngine.INSTANCE.data().changed();
         }
         ok(c, Component.translatable("command.draconicascension.rift.pruned", gone, ch.name));

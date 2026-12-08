@@ -345,6 +345,26 @@ Every block with an XP tank (Mob Grinder, Rift Magnet, any later XP block) uses 
 - Code: `ui.XpMath` (plain Java: levels, take / store amounts, steps, mB, comparator; `XpMathTest`), `ui.XpPanel` (the
   box for Brandon's Core screens), `ui.XpTanks` (server: the Take / Store request and liquid XP).
 
+### Rift channels (#93)
+
+Every block on a Rift channel uses the same channel parts, built from the Rift Crystal's Link and Channel pages:
+
+- **Channel list**: one row per channel: sigil in the channel's colour, name, owner or team (both trimmed, #103),
+  Personal / Team / Public icon, member count. The channel this block is on is marked; click a row to join or use it.
+  Tooltip: name, "by ...", visibility, "Your role: ...", "4 members", then "This block is on it" or the click hint.
+- **Pick page**: blocks that use a channel but don't manage one (Rift Charger, Compact Core storage, Rift Vault push
+  card) keep their channel button: click opens the list ("No channel" first) over the block's screen, right-click
+  steps back one channel. Back or Esc changes nothing.
+- **Members and roles**: the owner first, then each listed player and role. Click for the next role (Manager, Member,
+  Blocked, Remove), right-click back. Only managers change roles; the owner's row never changes.
+- **Make, rename, delete, roles**: only on a Rift Crystal's Channel page (one place). The Permissions side button
+  (#86) takes the roles and the add / manager / remove / hand-over row later.
+- **No channel log** on any screen (owner, 2026-12). Who joined, left or changed what goes to the server log only when
+  the server turns on `[auditLog] riftChannels` (off by default). The same `[auditLog]` section has `celestial` (on by
+  default, #122) for the Celestial Manipulator's lines.
+- Code: `ui.ChannelRows` (the row the server sends, plain Java), `ui.ChannelRoles` (role order, plain Java;
+  `ChannelPartsTest`), `ui.ChannelList`, `ui.ChannelMembers`, `ui.ChannelPicker` (Brandon's Core), `AuditLog`.
+
 ### Saved settings on a broken block (#106)
 
 Every DA block that has settings keeps them on its item when broken (pickaxe, wrench, an explosion that drops it), the

@@ -1,14 +1,12 @@
 package dev.restjack.draconicascension.rift;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * One channel (#8), saved on the server in {@link RiftData}, never in a block. Settings, members and roles (#29), the
- * log (#30) and the list of every crystal / device that joined it, loaded or not (#19). Runtime
+ * One channel (#8), saved on the server in {@link RiftData}, never in a block. Settings, members and roles (#29) and
+ * the list of every crystal / device that joined it, loaded or not (#19). The channel log (#30) is gone (#93). Runtime
  * numbers (flow, history) live here too but are not saved.
  */
 public final class RiftChannel {
@@ -24,7 +22,6 @@ public final class RiftChannel {
     public int balance = RiftLogic.BAL_PRIORITY;
     public final Map<UUID, RiftLogic.Role> roles = new LinkedHashMap<>();
     public final Map<UUID, String> names = new LinkedHashMap<>();
-    public final Deque<String> log = new ArrayDeque<>();
     /** Every member block: "dim|x|y|z" to what it is. Online state is the engine's (loaded tiles only). */
     public final Map<String, Member> members = new LinkedHashMap<>();
     public long created;
@@ -66,12 +63,6 @@ public final class RiftChannel {
     public String rename(String newName) {
         name = RiftLogic.cleanName(newName);
         return name;
-    }
-
-    public void log(long time, String actor, String what, int max) {
-        if (max <= 0) return;
-        log.addLast(time + "|" + actor.replace("|", "") + "|" + what);
-        while (log.size() > max) log.removeFirst();
     }
 
     public static UUID uuid(String s) {

@@ -119,4 +119,12 @@ class MigrationsTest {
         for (int tier = DRAKE; tier <= CHAOTIC; tier++) assertEquals(tier, Migrations.tierOf(Migrations.codeOf(tier, after), after), "round trip");
         assertEquals(WYVERN, Migrations.tierOf(9, after), "a broken int reads as what 0 always meant");
     }
+
+    @Test
+    void channelLogIsDroppedOnLoad() {
+        // #93: the channel log left every screen; old saves drop its key (RiftData step 2 uses this list)
+        assertEquals(List.of("log"), Migrations.dropped("rift_channel"));
+        assertEquals(List.of(), Migrations.dropped("no_such_data"), "nothing dropped elsewhere");
+        assertThrows(UnsupportedOperationException.class, () -> Migrations.dropped("rift_channel").add("x"), "read-only");
+    }
 }

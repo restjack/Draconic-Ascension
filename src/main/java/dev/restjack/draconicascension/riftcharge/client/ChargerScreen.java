@@ -32,6 +32,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.ChannelList;
+import dev.restjack.draconicascension.ui.ChannelPicker;
 import dev.restjack.draconicascension.ui.BoxArea;
 import dev.restjack.draconicascension.ui.BoxOutline;
 import dev.restjack.draconicascension.ui.BoxPicker;
@@ -145,7 +147,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
         // Toggle row: channel, accept, show location, Locate, show area, charging page, reset | name
         int y = 43;
-        place(button(TOOLKIT, root, () -> str("ch").isEmpty() ? "no_channel" : "channel", () -> cycleChannel(1), () -> cycleChannel(-1),
+        place(button(TOOLKIT, root, () -> str("ch").isEmpty() ? "no_channel" : "channel", this::pickChannel, () -> cycleChannel(-1),
                 this::channelTip), root, 24, y, 16, 16);
         place(button(TOOLKIT, root, () -> "accept_" + Math.floorMod(integer("accept"), 3), () -> cycleAccept(1), () -> cycleAccept(2),
                 this::acceptTip), root, 42, y, 16, 16);
@@ -337,11 +339,24 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         ids.add("");
         for (var c : chans) ids.add(c.getAsJsonObject().get("id").getAsString());
         int i = Math.floorMod(ids.indexOf(str("ch")) + d, ids.size());
-        String id = ids.get(i);
+        setChannel(ids.get(i), i == 0 ? "" : chans.get(i - 1).getAsJsonObject().get("n").getAsString());
+    }
+
+    /** Click on the channel button: the shared channel list (#93), with "No channel" first. */
+    private void pickChannel() {
+        if (!editable()) return;
+        if (!bool(s, "api")) {
+            say("no_engine");
+            return;
+        }
+        ChannelPicker.open(TOOLKIT.translate("channel"), s.getAsJsonArray("chans"), str("ch"),
+                row -> setChannel(row.get("id").getAsString(), row.has("n") ? row.get("n").getAsString() : ""));
+    }
+
+    private void setChannel(String id, String n) {
         s.addProperty("ch", id);
-        String n = i == 0 ? "" : chans.get(i - 1).getAsJsonObject().get("n").getAsString();
         s.addProperty("chn", n);
-        say(i == 0 ? "channel_none" : "channel_set", n);
+        say(id.isEmpty() ? "channel_none" : "channel_set", n);
         JsonObject m = new JsonObject();
         m.addProperty("v", id);
         send("ch", m);
@@ -517,7 +532,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         if (!bool(s, "api"))
             return List.of(TOOLKIT.translate("channel"), channelText().copy(), TOOLKIT.translate("channel.no_engine").withStyle(ChatFormatting.GRAY));
         return withHints(List.of(TOOLKIT.translate("channel"), channelText().copy(), TOOLKIT.translate("channel.info").withStyle(ChatFormatting.GRAY)),
-                KeyHints.of().click(P + "channel.next").rightClick(KeyHints.BACK));
+                KeyHints.of().click(ChannelList.P_OPEN).rightClick(KeyHints.BACK));
     }
 
     /** {@code tip} followed by its key hint lines (#104). */

@@ -22,7 +22,7 @@ public final class RiftConfig {
     private static final ModConfigSpec.IntValue[] RANGE = new ModConfigSpec.IntValue[5];
     private static final ModConfigSpec.BooleanValue[] CROSS = new ModConfigSpec.BooleanValue[5];
     private static final ModConfigSpec.DoubleValue[] TIER_FEE = new ModConfigSpec.DoubleValue[5];
-    private static final ModConfigSpec.IntValue BUFFER_TICKS, SURGE_SECONDS, SURGE_COOLDOWN, PER_PLAYER, PER_TEAM, WORK_LIMIT, IDLE_TICKS, LOG_SIZE, ALARM_PCT;
+    private static final ModConfigSpec.IntValue BUFFER_TICKS, SURGE_SECONDS, SURGE_COOLDOWN, PER_PLAYER, PER_TEAM, WORK_LIMIT, IDLE_TICKS, ALARM_PCT;
     private static final ModConfigSpec.EnumValue<FeeModel> FEE_MODEL;
     private static final ModConfigSpec.DoubleValue FEE_BASE, FEE_PER_K, FEE_MAX_SAME, FEE_CROSS, UPGRADE_MULT, SURGE_MULT, SURGE_FEE;
     private static final ModConfigSpec.DoubleValue[] PURPOSE = new ModConfigSpec.DoubleValue[5];
@@ -76,7 +76,6 @@ public final class RiftConfig {
         PER_TEAM = B.comment("Most channels one team may own.").defineInRange("channelsPerTeam", d.perTeam(), 1, 1000);
         WORK_LIMIT = B.comment("Engine work per server tick: one unit per loaded crystal plus one per 100 source x sink pairs (the rest wait a tick).").defineInRange("workLimitPerTick", d.workLimit(), 16, 1_000_000);
         IDLE_TICKS = B.comment("A channel that moved nothing this many ticks sleeps (checked once a second).").defineInRange("idleTicks", d.idleTicks(), 1, 12_000);
-        LOG_SIZE = B.comment("Channel log lines kept per channel.").defineInRange("logSize", d.logSize(), 0, 500);
         ALARM_PCT = B.comment("Rift Meter alarm: 'store low' threshold a new Meter starts with (percent of the channel store, 0 = off).").defineInRange("alarmDefaultPercent", d.alarmDefaultPct(), 0, 100);
         CHUNKS_PER_PLAYER = B.comment("Most chunks one player's Rift crystals may keep loaded (0 = no limit). Crystals past the limit stay unloaded.")
                 .defineInRange("chunkLoadingPerPlayer", 16, 0, 10_000);
@@ -138,7 +137,7 @@ public final class RiftConfig {
         tuning = new RiftLogic.Tuning(rate, range, cross, BUFFER_TICKS.get(), FEE_MODEL.get() == FeeModel.FLAT ? RiftLogic.FEE_FLAT : RiftLogic.FEE_PERCENT,
                 FEE_BASE.get(), FEE_PER_K.get(), FEE_MAX_SAME.get(), FEE_CROSS.get(), UPGRADE_MULT.get(), FLAT_SAME.get(), FLAT_CROSS.get(), tierFee,
                 purpose, SURGE_MULT.get(), SURGE_SECONDS.get(), SURGE_COOLDOWN.get(), SURGE_FEE.get(), LOADING.get(), LOAD_COST.get(),
-                PER_PLAYER.get(), PER_TEAM.get(), WORK_LIMIT.get(), IDLE_TICKS.get(), LOG_SIZE.get(), ALARM_PCT.get());
+                PER_PLAYER.get(), PER_TEAM.get(), WORK_LIMIT.get(), IDLE_TICKS.get(), ALARM_PCT.get());
         DraconicAscension.LOG.info("Rift config: rate {} range {} cross {} | fee {} base {}% +{}%/1000 max {}% cross {}% (upgrade x{}) | tier x{} | "
                         + "surge x{} {}s cd {}s +{}% | chunk loading {} ({} OP/t) | channels {}/player {}/team | work {} idle {}",
                 Arrays.toString(rate), Arrays.toString(range), Arrays.toString(cross), FEE_MODEL.get(), FEE_BASE.get(), FEE_PER_K.get(), FEE_MAX_SAME.get(),

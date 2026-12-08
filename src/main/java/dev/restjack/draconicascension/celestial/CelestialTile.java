@@ -437,7 +437,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         setStatus(Component.translatable("msg.draconicascension.celestial.done", what).withStyle(ChatFormatting.GREEN));
         if (!(level instanceof ServerLevel sl)) return;
         Component who = whoName();
-        DraconicAscension.LOG.info("Celestial Manipulator ({}) at {} in {}: {} -> {}", TIER_NAMES[tier], worldPosition.toShortString(), sl.dimension().identifier(), who.getString(), what.getString());
+        dev.restjack.draconicascension.AuditLog.line(dev.restjack.draconicascension.AuditLog.Area.CELESTIAL, "Celestial Manipulator ({}) at {} in {}: {} -> {}", TIER_NAMES[tier], worldPosition.toShortString(), sl.dimension().identifier(), who.getString(), what.getString());
         cooldown.set(cooldownLeft());
         tellEveryone(sl, Component.translatable("msg.draconicascension.celestial.notice", who, what));
     }
@@ -578,9 +578,9 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         } else super.receivePacketFromClient(data, client, id);
     }
 
-    /** Server log line for a lock or speed change: who, where (dimension and position) and the new value. */
+    /** Server log line for a lock or speed change: who, where (dimension and position) and the new value ([auditLog] celestial, #122). */
     private void logSetting(ServerLevel sl, ServerPlayer p, String what, String value) {
-        DraconicAscension.LOG.info("Celestial Manipulator ({}) at {} in {}: {} set {} to {}", TIER_NAMES[tier], worldPosition.toShortString(),
+        dev.restjack.draconicascension.AuditLog.line(dev.restjack.draconicascension.AuditLog.Area.CELESTIAL, "Celestial Manipulator ({}) at {} in {}: {} set {} to {}", TIER_NAMES[tier], worldPosition.toShortString(),
                 sl.dimension().identifier(), p.getName().getString(), what, value);
     }
 

@@ -2,6 +2,11 @@ package dev.restjack.draconicascension.vault.client;
 
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.ChannelList;
+import dev.restjack.draconicascension.ui.ChannelPicker;
+import dev.restjack.draconicascension.ui.ChannelRows;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ui.FilterEditor;
 import dev.restjack.draconicascension.ui.FilterList;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -746,11 +751,26 @@ final class VaultSettingsPage {
                             List<Component> tip = new ArrayList<>(List.of(tr("push.channel")));
                             tip.addAll(Texts.fullIfTrimmed(r.font(), shown, (int) (iw - 80)));
                             tip.add(tr("push.channel.info").withStyle(ChatFormatting.GRAY));
-                            return withHints(tip, KeyHints.cycle());
+                            return withHints(tip, KeyHints.of().click(ChannelList.P_OPEN).rightClick(KeyHints.BACK));
                         },
                         b -> {
                             List<VaultMenu.PowerChannel> l = c.power();
                             boolean back = b == 1 || Minecraft.getInstance().hasShiftDown();
+                            if (!back) { // #93: click opens the shared channel list; right-click steps back as before
+                                JsonArray rows = new JsonArray();
+                                for (VaultMenu.PowerChannel pc : l) {
+                                    JsonObject row = new JsonObject();
+                                    row.addProperty(ChannelRows.ID, pc.id().toString());
+                                    row.addProperty(ChannelRows.NAME, pc.name());
+                                    rows.add(row);
+                                }
+                                ChannelPicker.open(tr("push.channel"), rows, set.channel() == null ? "" : set.channel().toString(), row -> {
+                                    String id = row.get(ChannelRows.ID).getAsString();
+                                    sendCard(VaultMenu.C_PP_CHANNEL, socket, 0, 0, id);
+                                    s.show(id.isEmpty() ? tr("push.channel.none") : tr("push.channel.sent", row.get(ChannelRows.NAME).getAsString()));
+                                });
+                                return;
+                            }
                             // the list plus "none" at its end
                             int n = l.size() + 1, i = cur < 0 ? l.size() : cur;
                             int next = Math.floorMod(i + (back ? -1 : 1), n);
