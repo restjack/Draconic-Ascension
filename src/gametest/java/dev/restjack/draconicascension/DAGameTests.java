@@ -58,6 +58,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.injector.InjectorKitGameTests.tests()); // issue #6
             list.addAll(dev.restjack.draconicascension.scythe.LootingGameTests.tests()); // issue 8
             list.addAll(dev.restjack.draconicascension.sensor.SensorGameTests.tests()); // issue #9
+            list.addAll(FeatureCommandGameTests.tests()); // /da feature
             list.addAll(dev.restjack.draconicascension.team.TeamGameTests.tests()); // issue #14
             all = List.copyOf(list);
         }

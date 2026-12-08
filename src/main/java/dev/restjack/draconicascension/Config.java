@@ -79,7 +79,8 @@ public final class Config {
 
     static {
         B.comment("Feature switches. Off: that feature's recipes don't load, so it can't be crafted and JEI doesn't show its recipes.",
-                "Items and placed blocks keep working, and ops can still /give them. Change a value, save, then run /reload.",
+                "Items and placed blocks keep working, and ops can still /give them. Change a value, save, then run /reload",
+                "(a pack with disableConfigWatcher in fml.toml reads this file only at startup: use /da feature <key> on|off, then /reload).",
                 "What each switch covers and its default: docs/FEATURES.md in the mod's repository.",
                 "crusherOreRecipes is at the top of this file. features.wardCrystal only gates the Ward Crystal recipes;",
                 "the [wardCrystal] section holds its numbers.").push("features");
@@ -92,6 +93,11 @@ public final class Config {
     }
 
     public static final ModConfigSpec SPEC = B.build();
+
+    /** The config value behind a feature switch (crusherOreRecipes included), or null for an unknown key. */
+    public static ModConfigSpec.BooleanValue featureValue(String key) {
+        return key.equals(Features.CRUSHER_ORE_RECIPES) ? CRUSHER_ORE_RECIPES : FEATURE_VALUES.get(key);
+    }
 
     /** The current Ward Crystal numbers; rebuilt when the config loads or reloads. */
     private static volatile WardLogic.Tuning wardTuning = WardLogic.Tuning.DEFAULT;

@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "Off by default",
-      "text": "A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Server owners can switch one on: set its key to $(l)true$() in the $(l)[features]$() section of $(l)config/draconicascension-common.toml$(), then run $(l)/reload$(). In single player: Mods, Draconic Ascension, Config, Features."
+      "text": "A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Server owners can switch one on: $(l)/da feature <key> on$() (ops), then $(l)/reload$(). Editing $(l)draconicascension-common.toml$() needs a restart in packs that turn off the config watcher. In single player: Mods, Draconic Ascension, Config, Features."
     },
     {
       "type": "patchouli:text",
