@@ -99,7 +99,7 @@ public final class FusionShots {
             put(tile, 3, DEContent.INGOT_DRACONIUM.get().getDefaultInstance().copyWithCount(40));
             put(tile, TileFusionConductor.OUT_START, DEContent.CORE_AWAKENED.get().getDefaultInstance().copyWithCount(2));
         } else {
-            tile.status.set(Component.translatable("fusion_conductor.draconicevolution.no_core").withStyle(ChatFormatting.RED));
+            tile.status.set(Component.translatable("screen.draconicascension.fusion_conductor.status.no_core").withStyle(ChatFormatting.RED));
             tile.progress.set(-1F);
             tile.statusState.set(StatusState.STOPPED.id);
             put(tile, 0, DEContent.INGOT_DRACONIUM_AWAKENED.get().getDefaultInstance().copyWithCount(6));

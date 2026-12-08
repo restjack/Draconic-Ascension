@@ -202,7 +202,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
             return;
         }
         if (!DEConfig.extra("fusionConductor")) {
-            setStatus(Component.translatable("fusion_conductor.draconicevolution.disabled"), -1);
+            setStatus(Component.translatable("screen.draconicascension.fusion_conductor.status.disabled"), -1);
             powering.set(false);
             return;
         }
@@ -215,7 +215,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         }
         TileFusionCraftingCore core = getCore();
         if (core == null) {
-            setStatus(Component.translatable("fusion_conductor.draconicevolution.no_core"), -1);
+            setStatus(Component.translatable("screen.draconicascension.fusion_conductor.status.no_core"), -1);
             powering.set(false);
             return;
         }
@@ -250,14 +250,14 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     @Nullable
     private Component waitReason() {
         if (oneShot.get() > 0) return null;
-        if (!autoCraft.get()) return Component.translatable("fusion_conductor.draconicevolution.paused");
-        if (batch.get() > 0 && batchLeft.get() <= 0) return Component.translatable("fusion_conductor.draconicevolution.batch_done", batch.get());
+        if (!autoCraft.get()) return Component.translatable("screen.draconicascension.fusion_conductor.status.paused");
+        if (batch.get() > 0 && batchLeft.get() <= 0) return Component.translatable("screen.draconicascension.fusion_conductor.status.batch_done", batch.get());
         boolean powered = rsPowered.get();
         return switch (rsMode()) {
-            case WITH_SIGNAL -> powered ? null : Component.translatable("fusion_conductor.draconicevolution.rs_wait_high");
-            case WITHOUT_SIGNAL -> powered ? Component.translatable("fusion_conductor.draconicevolution.rs_wait_low") : null;
-            case PULSE -> pulses.get() > 0 ? null : Component.translatable("fusion_conductor.draconicevolution.rs_wait_pulse");
-            case ALWAYS_OFF -> Component.translatable("fusion_conductor.draconicevolution.rs_wait_off");
+            case WITH_SIGNAL -> powered ? null : Component.translatable("screen.draconicascension.fusion_conductor.status.rs_wait_high");
+            case WITHOUT_SIGNAL -> powered ? Component.translatable("screen.draconicascension.fusion_conductor.status.rs_wait_low") : null;
+            case PULSE -> pulses.get() > 0 ? null : Component.translatable("screen.draconicascension.fusion_conductor.status.rs_wait_pulse");
+            case ALWAYS_OFF -> Component.translatable("screen.draconicascension.fusion_conductor.status.rs_wait_off");
             case ALWAYS_ON -> null;
         };
     }
@@ -353,7 +353,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
             ItemStack rest = insert(out.copy(), OUT_START, OUT_END);
             core.setOutputStack(rest);
             if (!rest.isEmpty()) {
-                setStatus(Component.translatable("fusion_conductor.draconicevolution.output_full"), -1);
+                setStatus(Component.translatable("screen.draconicascension.fusion_conductor.status.output_full"), -1);
                 return false;
             }
         }
@@ -376,7 +376,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     }
 
     private boolean blockedReturn() {
-        setStatus(Component.translatable("fusion_conductor.draconicevolution.return_full"), -1);
+        setStatus(Component.translatable("screen.draconicascension.fusion_conductor.status.return_full"), -1);
         return false;
     }
 
@@ -420,11 +420,11 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
 
     private void tryStart(TileFusionCraftingCore core) {
         if (!core.getCatalystStack().isEmpty()) {
-            setStatus(Component.translatable("fusion_conductor.draconicevolution.hand_catalyst"), -1);
+            setStatus(Component.translatable("screen.draconicascension.fusion_conductor.status.hand_catalyst"), -1);
             return;
         }
         if (isInputEmpty()) {
-            setStatus(Component.translatable("fusion_conductor.draconicevolution.waiting"), -1);
+            setStatus(Component.translatable("screen.draconicascension.fusion_conductor.status.waiting"), -1);
             return;
         }
         core.updateInjectors();
@@ -434,7 +434,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
             if (!tile.getInjectorStack().isEmpty()) {
                 // Fusion needs every linked injector empty except the recipe's, so a hand-placed item blocks it.
                 BlockPos p = tile.getBlockPos();
-                setStatus(Component.translatable("fusion_conductor.draconicevolution.foreign", p.getX(), p.getY(), p.getZ()), -1);
+                setStatus(Component.translatable("screen.draconicascension.fusion_conductor.status.foreign", p.getX(), p.getY(), p.getZ()), -1);
                 backoff = IDLE_BACKOFF;
                 return;
             }
@@ -469,7 +469,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
                 if (missing.size() < bestMissing) {
                     bestMissing = missing.size();
                     String names = String.join(", ", missing.subList(0, Math.min(2, missing.size()))) + (missing.size() > 2 ? " +" + (missing.size() - 2) : "");
-                    reason = Component.translatable("fusion_conductor.draconicevolution.missing", recipe.getResultItem(level.registryAccess()).getHoverName(), names);
+                    reason = Component.translatable("screen.draconicascension.fusion_conductor.status.missing", recipe.getResultItem(level.registryAccess()).getHoverName(), names);
                 }
                 continue;
             }
@@ -478,14 +478,14 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
             if (usable.size() < uses.size()) {
                 if (bestMissing > 0) {
                     bestMissing = 0;
-                    reason = Component.translatable("fusion_conductor.draconicevolution.injectors", uses.size(), Component.translatable("tech_level.draconicevolution." + recipe.getRecipeTier().name().toLowerCase()), usable.size());
+                    reason = Component.translatable("screen.draconicascension.fusion_conductor.status.injectors", uses.size(), Component.translatable("tech_level.draconicevolution." + recipe.getRecipeTier().name().toLowerCase()), usable.size());
                 }
                 continue;
             }
             load(core, new Plan(holder, new Use(catSlot, catNeed), uses, usable.subList(0, uses.size())));
             return;
         }
-        setStatus(reason != null ? reason : Component.translatable("fusion_conductor.draconicevolution.no_recipe"), -1);
+        setStatus(reason != null ? reason : Component.translatable("screen.draconicascension.fusion_conductor.status.no_recipe"), -1);
         backoff = IDLE_BACKOFF;
     }
 
@@ -507,7 +507,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         } else {
             // Next collect puts everything back; wait a bit so we don't load/unload every half second.
             cooldown = 100;
-            setStatus(core.userStatus.get() == null ? Component.translatable("fusion_conductor.draconicevolution.no_recipe") : core.userStatus.get(), -1);
+            setStatus(core.userStatus.get() == null ? Component.translatable("screen.draconicascension.fusion_conductor.status.no_recipe") : core.userStatus.get(), -1);
         }
     }
 
@@ -739,5 +739,20 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         loaded.clear();
         Arrays.stream(nbt.getLongArray("loaded").orElseGet(() -> new long[0])).mapToObj(BlockPos::of).forEach(loaded::add);
         loadedCatalyst = nbt.getBooleanOr("loaded_catalyst", false);
+        Component renamed = renamedStatus(status.get());
+        if (renamed != status.get()) status.set(renamed);
+    }
+
+    /**
+     * #114: a status saved before the lang keys left DE's namespace (FusionStatus.OLD_PREFIX + "waiting") loads
+     * with today's key and the same arguments, so an old world shows words, not a raw key, until the next status.
+     */
+    static Component renamedStatus(Component c) {
+        if (c == null || !(c.getContents() instanceof TranslatableContents t)) return c;
+        String key = FusionStatus.newKey(t.getKey());
+        if (key.equals(t.getKey())) return c;
+        net.minecraft.network.chat.MutableComponent out = Component.translatable(key, t.getArgs()).setStyle(c.getStyle());
+        c.getSiblings().forEach(out::append);
+        return out;
     }
 }

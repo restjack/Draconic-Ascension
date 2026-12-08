@@ -33,16 +33,16 @@ public class FusionConductor extends EntityBlockBCore {
     }
 
     public static final net.minecraft.network.chat.Component[] INFO = {
-            net.minecraft.network.chat.Component.translatable("fusion_conductor.draconicevolution.info.place").withStyle(net.minecraft.ChatFormatting.GRAY),
-            net.minecraft.network.chat.Component.translatable("fusion_conductor.draconicevolution.info.io").withStyle(net.minecraft.ChatFormatting.GRAY),
-            net.minecraft.network.chat.Component.translatable("fusion_conductor.draconicevolution.info.capacitor").withStyle(net.minecraft.ChatFormatting.GRAY)
+            net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.fusion_conductor.place").withStyle(net.minecraft.ChatFormatting.GRAY),
+            net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.fusion_conductor.io").withStyle(net.minecraft.ChatFormatting.GRAY),
+            net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.fusion_conductor.capacitor").withStyle(net.minecraft.ChatFormatting.GRAY)
     };
 
     public static final net.minecraft.network.chat.Component[] JEI_INFO = {
-            net.minecraft.network.chat.Component.translatable("fusion_conductor.draconicevolution.jei.1"),
-            net.minecraft.network.chat.Component.translatable("fusion_conductor.draconicevolution.jei.2"),
-            net.minecraft.network.chat.Component.translatable("fusion_conductor.draconicevolution.jei.3"),
-            net.minecraft.network.chat.Component.translatable("fusion_conductor.draconicevolution.jei.4")
+            net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.1"),
+            net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.2"),
+            net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.3"),
+            net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.4")
     };
 
     @Override

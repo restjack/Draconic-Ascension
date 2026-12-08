@@ -123,8 +123,8 @@ Keep the old files (owner rule 4) until #115 removes their use.
 | Redstone control | `ui/redstone_always`, `ui/redstone_high`, `ui/redstone_low`, `ui/redstone_never`, `ui/redstone_pulse` | `gadget/redstone`, `*/red_0..2` (Field, Ward, Catalyst) | cycle button, icon = mode (#98) |
 | Redstone output | `ui/redstone_output` | `rift/alarm_redstone` | opens the output picker (#98) |
 | Locate | `ui/locate` (eye), `ui/locate_small` (rows) | `gadget/locate`, `field_crystal/locate_small`, `ward_crystal/locate`, `rift_charge/locate`, `rift_vault/icon_ping`, `rift_charge/highlight` | #91: `LocateButton` (done) |
-| Power on / off | `ui/power` (lightning) | `gadget/power`, Conductor grey stone | toggle; matches the guide's "lightning button" (#114) |
-| Auto / pause | `ui/auto` | `rift_charge/pause` | toggle |
+| Power on / off | `ui/power` (lightning) | `ui/power` placeholder (#114, Fusion Conductor; `tools/make_ui_action_icons.py`), `gadget/power` | toggle; matches the guide's "lightning button" (#114) |
+| Auto / pause | `ui/auto` | `ui/auto` placeholder (#114), `rift_charge/pause` | toggle |
 | Push output | `ui/push` | `gadget/push`, `rift/face_push` | toggle |
 | Pull input | `ui/pull` | `rift/face_pull` | toggle |
 | Copy settings | `ui/copy` | `rift_vault/icon_copy`, `ward_crystal/copy` | in Settings |
@@ -132,8 +132,8 @@ Keep the old files (owner rule 4) until #115 removes their use.
 | Reset settings | `ui/reset` | `rift_vault/icon_reset`, `rift_charge/reset`, `ward_crystal/reset_all` | in Settings |
 | Beams (looks only) | `ui/beams` | Solar / Rift beam toggles | in Settings (#86) |
 | Show flows in the world | `ui/overlay` | `catalyst/overlay` | in Settings (#113) |
-| Recipe lock | `ui/lock` | Conductor "Any" slot | label "Recipe: any" / "Locked: item" (#114) |
-| Injector stack mode | `ui/stack` | Conductor "64" / "1" text | icon instead of the number (#114) |
+| Recipe lock | `ui/lock` | Conductor ghost slot | label "Recipe: any" / "Locked: item" (#114, done: two-line label beside the slot) |
+| Injector stack mode | `ui/stack` | `ui/stack` placeholder (#114) | icon instead of the number; the word beside it says "1 item" / "Stack" (#114, done) |
 | Sides (open picker) | `ui/sides` | `rift/tab_sides`, Solar letters | `SidesPopup` (#87, done) |
 | Side state: off / in / out / both | `ui/side_off`, `ui/side_in`, `ui/side_out`, `ui/side_both` | `gadget/side_*`, `rift/face_*`, `rift/mode_*` | same state = same icon on every block (#87); the picker draws the state as an arrow in its colour (section 3, "Sides"); the sprites are for buttons |
 | Minus / plus | `ui/minus`, `ui/plus` | `rift/minus`, `rift/plus` | number input (section 4) |

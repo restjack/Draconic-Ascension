@@ -39,9 +39,9 @@ With **Power injectors** on (the lightning button) it charges the injectors itse
 
 Turn it off to use your own crystals or pylons on the injectors instead.
 
-## Capacitor upgrade
+## Upgrade slot
 
-Put a Draconic capacitor in the slot under the energy bar:
+Put a Draconic capacitor in the **Upgrade** slot under the energy bar:
 - Wyvern: 2x speed, 4x energy
 - Draconic: 4x speed, 16x energy
 - Chaotic: 8x speed, 64x energy
@@ -50,13 +50,15 @@ The capacitor is not drained. Low power only slows the craft down; it never canc
 
 ## Controls
 
-- **Recipe lock**: click the slot holding the item you want, or use JEI's +. Right-click clears.
-- **Batch**: craft this many, then stop.
+- **Recipe lock**: the slot labelled "Recipe: any" or "Locked: item". Click it holding the item you want, or use JEI's +. Right-click clears.
+- **Batch**: craft this many, then stop. It shows how many are left, like "Batch: 2/4".
+- **Switches** (right of your inventory, each with its word): Auto-craft, Push, Power, what the injectors hold (1 item or a stack), Redstone and Locate.
 - **Redstone**: Always on, With signal, Without signal, Always off, or Pulse (one craft per pulse).
+- **Locate** (the eye): shows the core and its injectors through walls for 30 s.
 
 ## Live view
 
-The map beside the status shows the core and its injectors from above. Green: loaded by the conductor. Red: an item put there by hand, which stops the conductor until you take it out. Grey: empty.
+The map at the top right shows the core and its injectors from above; the arrow by the N points north. Green: loaded by the conductor. Red: an item put there by hand, which stops the conductor until you take it out. Grey: empty. Hover the map for the full key. Off a core it says where to place it.
 
 The core's auto-craft, push output, show injectors and 1/64 buttons move to the conductor.
 
