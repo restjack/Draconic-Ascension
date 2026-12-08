@@ -24,7 +24,7 @@ import java.util.List;
  * portal. After an opening the server accepted, the wheel closes so you can walk through.
  */
 public final class PedestalWheelView extends PedestalBase {
-    private static final int W = 220, H = 236, CX = 110, CY = 104;
+    private static final int W = 300, H = 236, CX = W / 2, CY = 104; // wide enough for the status lines
     /** Job 08: the picture in the centre disc (radius 26), with the cost line under it. */
     static final int PIC_W = 40, PIC_H = 26;
     private RadialWheel wheel;
@@ -52,7 +52,7 @@ public final class PedestalWheelView extends PedestalBase {
             }
         });
         place(wheel, root, CX - WheelGeo.OUTER, CY - WheelGeo.OUTER, 2 * WheelGeo.OUTER, 2 * WheelGeo.OUTER);
-        statusBox(root, 10, 208, 200, this::summary, this::secondLine);
+        statusBox(root, 10, 208, W - 20, this::summary, this::secondLine);
     }
 
     private void segment(int i, int button) {

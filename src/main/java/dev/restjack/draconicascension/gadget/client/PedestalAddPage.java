@@ -288,7 +288,7 @@ final class PedestalAddPage {
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
             double x = xMin(), y = yMin();
-            int text = Palette.Slot.text(), dim = 0xFF909090;
+            int text = Palette.Slot.text(), dim = GadgetView.dim();
             List<JsonObject> l = list();
             box(r, x + 3, y + 1, !l.isEmpty() && picks.size() == l.size());
             r.drawString(v.tr("col.name").getString(), x + 16, y + 1, dim, false);

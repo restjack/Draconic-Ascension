@@ -406,7 +406,7 @@ final class PedestalPointsPage {
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
             double x = xMin(), y = yMin();
-            int text = Palette.Slot.text(), dim = 0xFF909090;
+            int text = Palette.Slot.text(), dim = GadgetView.dim();
             List<JsonObject> lib = lib();
             if (lib.isEmpty()) {
                 r.drawString(v.tr(!v.loaded || !v.s.has("lib") ? "rows.loading" : v.i("np") == 0 ? "lib.empty.short" : "rows.none").getString(), x + 4, y + 4, dim, false);

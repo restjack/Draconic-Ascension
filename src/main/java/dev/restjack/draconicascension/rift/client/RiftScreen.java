@@ -458,7 +458,7 @@ final class RiftScreen extends ModularGuiScreen {
                     : List.of(tr("current"), tr(ChatFormatting.GRAY, "current.info")));
             label(cur, 4, 3, 87, () -> hasChannel() ? Component.literal(t("chn")).withColor(i("chc")) : tr("no_channel"), () -> hasChannel() ? 0xFFFFFFFF : DIM, 0).trim();
             small(cur, 4, 13, 87, () -> hasChannel() ? tr("by", t("team").isEmpty() ? t("cho") : t("team")) : tr("pick_left"), () -> DIM).trim();
-            small(cur, 4, 23, 87, () -> hasChannel() ? tr("role_is", str("role." + ROLE_KEYS[role().ordinal()])) : Component.empty(), () -> DIM);
+            small(cur, 4, 23, 87, () -> hasChannel() ? tr("role_is", str("role." + ROLE_KEYS[role().ordinal()])) : tr("pick_left2"), () -> DIM);
             small(cur, 4, 33, 87, () -> hasChannel() ? tr("crystals_n", i("online"), i("members")) : Component.empty(), () -> DIM);
             small(cur, 4, 43, 87, () -> hasChannel() ? tr("vis." + i("vis")) : Component.empty(), () -> DIM);
 

@@ -235,6 +235,11 @@ abstract class GadgetView implements GuiProvider {
                 : (BCConfig.darkMode ? ChatFormatting.RED : ChatFormatting.DARK_RED);
     }
 
+    /** Header / empty-row grey for the hand-drawn lists: light enough on the dark theme, dark enough on the light grey one. */
+    static int dim() {
+        return BCConfig.darkMode ? 0xFF909090 : 0xFF505050;
+    }
+
     static ChatFormatting value() {
         return BCConfig.darkMode ? ChatFormatting.AQUA : ChatFormatting.DARK_BLUE;
     }

@@ -191,7 +191,7 @@ final class PedestalPowerPage {
             r.borderRect(x, y, w, h, 1, Palette.Slot.fill(), 0xFF505050);
             JsonArray hi = v.arr("hi"), hp = v.arr("hp");
             int n = Math.min(hi.size(), hp.size());
-            int dim = 0xFF909090;
+            int dim = GadgetView.dim();
             if (n == 0 || v.i("hn") == 0) {
                 r.drawString(v.tr(v.loaded ? "graph.wait" : "rows.loading").getString(), x + 4, y + 4, dim, false);
                 return;

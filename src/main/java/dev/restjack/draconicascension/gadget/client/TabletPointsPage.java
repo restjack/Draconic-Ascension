@@ -419,7 +419,7 @@ final class TabletPointsPage {
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
             double x = xMin(), y = yMin();
-            int text = Palette.Slot.text(), dim = 0xFF909090;
+            int text = Palette.Slot.text(), dim = GadgetView.dim();
             r.drawString(v.tr("col.name").getString(), x + 32, y + 2, dim, false);
             r.drawString(v.tr("col.far").getString(), x + 118, y + 2, dim, false);
             r.drawString(v.tr("col.used").getString(), x + 148, y + 2, dim, false);

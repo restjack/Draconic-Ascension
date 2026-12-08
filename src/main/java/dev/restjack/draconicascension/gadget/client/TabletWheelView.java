@@ -38,7 +38,7 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
  * the rim still picks. Clicks do nothing: letting go of the key picks.
  */
 public final class TabletWheelView extends TabletBase {
-    private static final int W = 220, H = 236, CX = 110, CY = 100;
+    private static final int W = 300, H = 236, CX = W / 2, CY = 100; // wide enough for the status lines
     static final int BACK = 0, HOME = 1;
     private RadialWheel wheel;
     private int page;
@@ -64,7 +64,7 @@ public final class TabletWheelView extends TabletBase {
     void build(GuiElement<?> root) {
         wheel = new RadialWheel(root, new Model()).setHoldMode(true).setInnerRotation(270);
         place(wheel, root, CX - 100, CY - 100, 200, 200);
-        statusBox(root, 10, 210, 200, this::wheelSummary, this::secondLine);
+        statusBox(root, 10, 210, W - 20, this::wheelSummary, this::secondLine);
     }
 
     // ------------------------------------------------------------------ the list

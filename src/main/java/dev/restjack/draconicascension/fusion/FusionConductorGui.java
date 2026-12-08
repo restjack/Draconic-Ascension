@@ -446,8 +446,8 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
             render.borderRect(xMin(), yMin(), xSize(), ySize(), 1, 0xFF1A1A1A, 0xFF555555);
             double cx = cx(), cy = cy();
             double[] n = screen(0, -1);
-            double r = Math.min(xSize(), ySize()) / 2 - 5;
-            render.drawString("N", cx + n[0] * r - 2, cy + n[1] * r - 3, 0xFF8A8A8A, false);
+            double r = Math.min(xSize(), ySize()) / 2.0 - 8; // keeps the letter inside the border on every side
+            render.drawString("N", cx + n[0] * r - 2.5, cy + n[1] * r - 3.5, 0xFF8A8A8A, false);
             TileFusionCraftingCore core = tile.getCore();
             render.rect(cx - 3.5, cy - 3.5, 7, 7, core == null ? COL_EMPTY : core.isCrafting() ? COL_CORE_CRAFTING : COL_CORE_IDLE);
             for (Marker m : markers()) {

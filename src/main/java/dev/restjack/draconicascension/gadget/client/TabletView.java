@@ -69,7 +69,7 @@ public final class TabletView extends TabletBase {
         for (int k = 0; k < TAB_KEYS.length; k++) {
             int t = k;
             place(toggle(root, () -> TAB_ICONS[t], () -> pick(t), () -> tab == t,
-                    () -> List.of(tr("tab." + TAB_KEYS[t]), onOff(tab == t), tr("tab." + TAB_KEYS[t] + ".info").withStyle(ChatFormatting.GRAY))),
+                    () -> List.of(tr("tab." + TAB_KEYS[t]), tr("tab." + TAB_KEYS[t] + ".info").withStyle(ChatFormatting.GRAY))),
                     root, PAGE_X + k * 18, 16, 16, 16);
         }
         place(label(root, () -> tr("tab." + TAB_KEYS[tab]), Align.LEFT)
