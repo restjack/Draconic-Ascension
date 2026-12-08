@@ -29,10 +29,8 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.GuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Direction;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
-import com.brandon3055.brandonscore.client.gui.modulargui.templates.ButtonRow;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
@@ -43,6 +41,8 @@ import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.SidesPicker;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.rift.RiftLogic;
 import dev.restjack.draconicascension.rift.RiftNode;
 import dev.restjack.draconicascension.ui.UiSounds;
@@ -98,13 +98,17 @@ final class RiftScreen extends ModularGuiScreen {
         view.receive(msg);
     }
 
-    static final int CRYSTAL = 0, LINK = 0, SIDES = 1, NETWORK = 2, CHANNEL = 3, EXTRAS = 4, DEVICE = 5, VOID = 6;
+    /** Pages: tabs, then the two side-button pages (#86). EXTRAS is gone (its parts moved to Settings / Info / the side). */
+    static final int CRYSTAL = 0, LINK = 0, SIDES = 1, NETWORK = 2, CHANNEL = 3, DEVICE = 5, VOID = 6, SETTINGS = 7, INFO = 8;
 
     private static final class View implements GuiProvider {
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift");
         /** The lang prefix of {@link #TOOLKIT}, with the dot. */
         private static final String P = "screen.draconicascension.rift.";
-        private static final int W = 312, H = 236;
+        /** #86: 293 wide (was 312; the hidden energy bar's 19 px strip is gone), so with the side tab it still fits 320. */
+        private static final int W = 293, H = 236;
+        /** Pages keep their old x numbers (content from 24); they are drawn this much further left. */
+        private static final int SHIFT = 19;
         private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, VALUE = 0xFF7FD8FF,
                 IN_C = 0xFFC890FF, OUT_C = 0xFF4FF0E0;
         private static final String[] MODE_ICON = {"mode_in", "mode_out", "mode_both"};
@@ -164,9 +168,8 @@ final class RiftScreen extends ModularGuiScreen {
         private List<Integer> tabs() {
             int k = kind();
             if (k == RiftLogic.KIND_CRYSTAL) {
-                // #128: the Creative page (Source / Void) on every Creative Rift Crystal; Extras only in Source mode
-                if (isVoid()) return List.of(LINK, SIDES, NETWORK, CHANNEL, VOID);
-                return creative() ? List.of(LINK, SIDES, NETWORK, CHANNEL, EXTRAS, VOID) : List.of(LINK, SIDES, NETWORK, CHANNEL, EXTRAS);
+                // #128: the Creative page (Source / Void) on every Creative Rift Crystal
+                return creative() ? List.of(LINK, SIDES, NETWORK, CHANNEL, VOID) : List.of(LINK, SIDES, NETWORK, CHANNEL);
             }
             return List.of(LINK, DEVICE, NETWORK, CHANNEL);
         }
@@ -312,18 +315,20 @@ final class RiftScreen extends ModularGuiScreen {
             GuiElement<?> root = gui.getRoot();
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
-            ButtonRow buttons = ButtonRow.topRightInside(root, Direction.LEFT, 3, 3).setSpacing(1);
-            buttons.addButton(e -> ScreenKit.themeButton(TOOLKIT, e, c -> say(c.copy().withColor(th("good") & 0xFFFFFF))));
-            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, BCGuiTextures.getter("info_panel")).setTooltip(this::infoTip)
-                    .onPress(() -> say("good", "msg.info")));
-            buttons.addButton(e -> TOOLKIT.createIconButton(e, 12, () -> FieldCrystalClient.TEX.get("rift/help"))
-                    .setTooltip(() -> List.of(tr("help"), tr(ChatFormatting.GRAY, "help.info")))
-                    .onPress(() -> {
-                        say("good", "msg.help");
-                        JsonObject m = new JsonObject();
-                        m.addProperty("page", tab == NETWORK ? "rift_network" : tab == CHANNEL ? "rift_channels" : kind() > 0 ? "rift_devices" : "rift_crystal");
-                        send("help", m);
-                    }));
+            // #86 / #100: the header is the title only; theme, info and the guide moved to the side buttons' pages
+            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+            boolean crystal = kind() == RiftLogic.KIND_CRYSTAL;
+            SidesPopup sidesWin = crystal ? SidesPopup.create() : null;
+            if (crystal) side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), faceCodes()), sidesWin::toggle);
+            if (crystal) side.button(() -> FieldCrystalClient.TEX.get(redMode().sprite()), () -> RedstoneButton.tooltip(redMode(), tr("red.signal", onOff(b("sig")).getString())),
+                    () -> cycleRed(1), () -> cycleRed(-1));
+            if (crystal) side.toggle(icon(() -> "surge"), () -> i("surge") > 0,
+                    () -> List.of(tr("surge"), tr(ChatFormatting.GRAY, "surge.info1", tu().has("sMult") ? RiftLogic.pct(tu().get("sMult").getAsDouble()) : "2",
+                            NumberFormat.duration(tu().has("sSec") ? tu().get("sSec").getAsInt() : 0)), tr(ChatFormatting.GRAY, "surge.info2", tu().has("sFee") ? RiftLogic.pct(tu().get("sFee").getAsDouble()) : "0",
+                            NumberFormat.duration(tu().has("sCd") ? tu().get("sCd").getAsInt() : 0)), surgeNow()), this::surge)
+                    .setEnabled(() -> !isVoid());
+            side.settings(() -> tab == SETTINGS, () -> openPage(SETTINGS, "settings"));
+            side.info(() -> tab == INFO, () -> openPage(INFO, "info.page"));
 
             var bar = TOOLKIT.createEnergyBar(root, null);
             bar.bar().setEnergy(() -> l("e")).setCapacity(() -> Math.max(1L, l("m")));
@@ -333,7 +338,7 @@ final class RiftScreen extends ModularGuiScreen {
             bar.container().setEnabled(() -> false); // a crystal's buffer is tiny; the channel's store lives in Compact Cores
 
             String[] tabIcons = {"tab_link", "tab_sides", "tab_network", "tab_channel", "tab_extras", "tab_device", "tab_void"};
-            String[] tabKeys = {"link", "sides", "network", "channel", "extras", "device", "void"};
+            String[] tabKeys = TAB_KEYS;
             for (int k = 0; k < 7; k++) {
                 int tb = k;
                 // the slot follows the order of this screen's tabs
@@ -346,27 +351,54 @@ final class RiftScreen extends ModularGuiScreen {
                     send(pageName());
                 }, () -> List.of(tr("tab." + tabKeys[tb]), tr(ChatFormatting.GRAY, "tab." + tabKeys[tb] + ".info")));
                 btn.setEnabled(() -> tabs().contains(tb));
-                btn.constrain(LEFT, dynamic(() -> root.xMin() + 24 + 18 * Math.max(0, tabs().indexOf(tb))));
+                btn.constrain(LEFT, dynamic(() -> root.xMin() + 24 - SHIFT + 18 * Math.max(0, tabs().indexOf(tb))));
             }
             // channel chip next to the tabs (it starts after the last tab: a Creative crystal in Source mode has six)
             GuiElement<?> chip = new Chip(root);
-            chip.constrain(LEFT, dynamic(() -> root.xMin() + 30 + 18 * tabs().size())).constrain(TOP, relative(root.get(TOP), 16))
+            chip.constrain(LEFT, dynamic(() -> root.xMin() + 30 - SHIFT + 18 * tabs().size())).constrain(TOP, relative(root.get(TOP), 16))
                     .constrain(RIGHT, relative(root.get(RIGHT), -5)).constrain(HEIGHT, literal(16));
 
             buildLink(root);
             buildSides(root);
             buildNetwork(root);
             buildChannel(root);
-            buildExtras(root);
+            buildSettings(root);
+            buildInfo(root);
             buildDevice(root);
             buildVoid(root);
 
             GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
-            place(status, root, 24, 208, 283, 24);
+            place(status, root, 24 - SHIFT, 208, 283, 24);
             status.setTooltip(() -> List.of(tr("status"), statusLine(), Component.literal(String.join(" · ", summaryParts())).withStyle(ChatFormatting.GRAY),
                     tr(ChatFormatting.DARK_GRAY, "status.info1"), tr(ChatFormatting.DARK_GRAY, "status.info2")));
             place(new StatusText(status), status, 3, 3, 277, 19);
+            // last, so its window lies over everything (#87)
+            if (sidesWin != null) sidesWin.attach(TOOLKIT, root, sides(), c -> say(c.copy().withColor(th("good") & 0xFFFFFF)));
             send(pageName());
+        }
+
+        /** A side button's page (#86): Settings or Info; a second click goes back to the page you came from. */
+        private int backTab = LINK;
+
+        private void openPage(int which, String nameKey) {
+            fields.forEach(f -> f.setFocus(false));
+            deleteArmed = false;
+            if (tab == which) {
+                tab = tabs().contains(backTab) ? backTab : tabs().get(0);
+            } else {
+                if (tab != SETTINGS && tab != INFO) backTab = tab;
+                tab = which;
+            }
+            say("good", "msg.page", str(tab == which ? nameKey : "tab." + TAB_KEYS[tab]));
+            send(pageName());
+        }
+
+        private static final String[] TAB_KEYS = {"link", "sides", "network", "channel", "extras", "device", "void"};
+
+        private int[] faceCodes() {
+            int[] c = new int[6];
+            for (int f = 0; f < 6; f++) c[f] = faceMode(f);
+            return c;
         }
 
         private static <E extends GuiElement<?>> E place(E e, GuiElement<?> parent, double x, double y, double w, double h) {
@@ -438,8 +470,9 @@ final class RiftScreen extends ModularGuiScreen {
         }
 
         private GuiElement<?> page(GuiElement<?> root, int which) {
-            GuiElement<?> p = new GuiRectangle(root).setEnabled(() -> tab == which && tabs().contains(which));
-            Constraints.bind(p, root);
+            GuiElement<?> p = new GuiRectangle(root).setEnabled(() -> tab == which && (which >= SETTINGS || tabs().contains(which)));
+            p.constrain(LEFT, relative(root.get(LEFT), -SHIFT)).constrain(TOP, relative(root.get(TOP), 0))
+                    .constrain(RIGHT, relative(root.get(RIGHT), 0)).constrain(BOTTOM, relative(root.get(BOTTOM), 0));
             return p;
         }
 
@@ -537,9 +570,9 @@ final class RiftScreen extends ModularGuiScreen {
                         .setEnabled(() -> kind() == RiftLogic.KIND_CRYSTAL && !isVoid());
             }
             // #85: the button says what it does, with the name ("Leave MyNetwork")
-            action(page, 268, 94, "ch_leave", this::leave, () -> List.of(hasChannel() ? tr("leave.named", t("chn")) : tr("leave"), tr(ChatFormatting.GRAY, "leave.info"),
+            action(page, 266, 94, "ch_leave", this::leave, () -> List.of(hasChannel() ? tr("leave.named", t("chn")) : tr("leave"), tr(ChatFormatting.GRAY, "leave.info"),
                     hasChannel() ? Component.empty() : tr(ChatFormatting.RED, "needs_channel"))).setDisabled(() -> !hasChannel());
-            action(page, 291, 94, "ch_rename", this::goRename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.go"),
+            action(page, 284, 94, "ch_rename", this::goRename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.go"),
                     hasChannel() ? Component.empty() : tr(ChatFormatting.RED, "needs_channel"))).setDisabled(() -> !hasChannel());
 
             label(page, 212, 115, 95, () -> tr("new_channel"), () -> Palette.BG.text(), 0);
@@ -612,41 +645,35 @@ final class RiftScreen extends ModularGuiScreen {
 
         // ============================================================================================ Sides page (#11, #12, #28, #40, #58, #60)
 
+        /**
+         * The Flow page (was Sides, #86): the sides picker moved to the Sides side button and redstone to the Redstone
+         * one; rate limit and priority on the left, the flow box on the right.
+         */
         private void buildSides(GuiElement<?> root) {
             GuiElement<?> page = page(root, SIDES);
-            label(page, 24, 36, 120, () -> tr("faces"), () -> Palette.BG.text(), 0)
-                    .setTooltip(() -> withHints(List.of(tr("faces"), tr(ChatFormatting.GRAY, "faces.info1"), tr(ChatFormatting.GRAY, "faces.info2")), KeyHints.cycle()));
-            // the shared sides picker (#87): the crystal drawn as you see it, one arrow per side (saved ints unchanged:
-            // 0 off, 1 push = Out, 2 pull = In)
-            sides().element(page, 24, 47, 120, SidesPicker.Layout.DRAWING);
-
-            // rate limit, priority, overflow
-            label(page, 150, 36, 157, () -> tr("rate", s.has("lim") && l("lim") > 0 ? NumberFormat.shortNum(l("lim")) : tr("rate.cap").getString(), NumberFormat.shortNum(tierCap())), () -> Palette.BG.text(), 0)
+            int x = 24;
+            label(page, x, 36, 120, () -> tr("rate", s.has("lim") && l("lim") > 0 ? NumberFormat.shortNum(l("lim")) : tr("rate.cap").getString(), NumberFormat.shortNum(tierCap())), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("rate.tip"), tr(ChatFormatting.GRAY, "rate.info1", NumberFormat.shortNum(tierCap())), tr(ChatFormatting.GRAY, "rate.info2")));
-            action(page, 150, 48, "minus", () -> rate(-1), () -> withHints(List.of(tr("rate.down"), tr(ChatFormatting.GRAY, "rate.down.info")), rateSpec().hints(-1)));
-            action(page, 168, 48, "plus", () -> rate(1), () -> withHints(List.of(tr("rate.up"), tr(ChatFormatting.GRAY, "rate.up.info")), rateSpec().hints(1)));
-            action(page, 186, 48, "cmp_flow", this::rateReset, () -> List.of(tr("rate.reset"), tr(ChatFormatting.GRAY, "rate.reset.info")));
-            numberBox(page, 206, 49.5, this::rateSpec, () -> l("lim") <= 0 ? tierCap() : l("lim"), NumberFormat::shortNum, this::rateTyped,
+            action(page, x, 48, "minus", () -> rate(-1), () -> withHints(List.of(tr("rate.down"), tr(ChatFormatting.GRAY, "rate.down.info")), rateSpec().hints(-1)));
+            action(page, x + 18, 48, "plus", () -> rate(1), () -> withHints(List.of(tr("rate.up"), tr(ChatFormatting.GRAY, "rate.up.info")), rateSpec().hints(1)));
+            action(page, x + 36, 48, "cmp_flow", this::rateReset, () -> List.of(tr("rate.reset"), tr(ChatFormatting.GRAY, "rate.reset.info")));
+            numberBox(page, x + 56, 49.5, this::rateSpec, () -> l("lim") <= 0 ? tierCap() : l("lim"), NumberFormat::shortNum, this::rateTyped,
                     () -> withHints(List.of(tr("rate.tip"), tr(ChatFormatting.GRAY, "rate.type")), NumberInput.typeHints()));
 
             // #89: the label says which way wins; it greys out and the tooltip says why when priority has no effect
-            label(page, 150, 70, 157, () -> tr("prio", i("prio")), () -> prioUse().used() ? Palette.BG.text() : DIM, 0)
+            label(page, x, 72, 120, () -> tr("prio", i("prio")), () -> prioUse().used() ? Palette.BG.text() : DIM, 0)
                     .setTooltip(() -> List.of(tr("prio.tip"), prioUseLine(), tr(ChatFormatting.GRAY, "prio.info1"),
                             tr(ChatFormatting.GRAY, "prio.info.tie"), tr(ChatFormatting.GRAY, "prio.info.when"), tr(ChatFormatting.GRAY, "prio.info2")));
-            action(page, 150, 82, "minus", () -> prio(-1), () -> withHints(List.of(tr("prio.down")), PRIO.hints(-1)));
-            action(page, 168, 82, "plus", () -> prio(1), () -> withHints(List.of(tr("prio.up")), PRIO.hints(1)));
-            toggle(page, 186, 82, () -> "overflow", () -> b("over"), () -> flip("over", "overflow"),
+            action(page, x, 84, "minus", () -> prio(-1), () -> withHints(List.of(tr("prio.down")), PRIO.hints(-1)));
+            action(page, x + 18, 84, "plus", () -> prio(1), () -> withHints(List.of(tr("prio.up")), PRIO.hints(1)));
+            toggle(page, x + 36, 84, () -> "overflow", () -> b("over"), () -> flip("over", "overflow"),
                     () -> List.of(tr("overflow"), onOff(b("over")), tr(ChatFormatting.GRAY, "overflow.info1"), tr(ChatFormatting.GRAY, "overflow.info2")));
-            numberBox(page, 206, 83.5, () -> PRIO, () -> i("prio"), Long::toString, t -> prioSet(t.value(), t),
+            numberBox(page, x + 56, 85.5, () -> PRIO, () -> i("prio"), Long::toString, t -> prioSet(t.value(), t),
                     () -> withHints(List.of(tr("prio.tip"), tr(ChatFormatting.GRAY, "prio.info2")), NumberInput.typeHints()));
+            para(page, x, 110, 120, 4, () -> tr("sides.foot"), () -> DIM);
 
-            label(page, 150, 104, 157, () -> tr("controls"), () -> Palette.BG.text(), 0);
-            cycle(page, 150, 116, () -> redMode().sprite(), () -> cycleRed(1), () -> cycleRed(-1),
-                    () -> RedstoneButton.tooltip(redMode(), tr("red.signal", onOff(b("sig")).getString())));
-            cycle(page, 168, 116, () -> i("cmp") == 0 ? "cmp_buffer" : "cmp_flow", () -> cycleCmp(), () -> cycleCmp(),
-                    () -> List.of(tr("cmp"), tr(ChatFormatting.YELLOW, "cmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "cmp.info")));
-
-            GuiRectangle info = box(page, 150, 138, 157, 66);
+            label(page, 150, 36, 157, () -> tr("flow"), () -> Palette.BG.text(), 0);
+            GuiRectangle info = box(page, 150, 48, 157, 66);
             info.setTooltip(() -> List.of(tr("flow"), tr(ChatFormatting.GRAY, "flow.info"), tr(ChatFormatting.GRAY, "flow.info2")));
             label(info, 4, 3, 149, () -> tr("flow.channel", NumberFormat.shortNum(l("sent")), NumberFormat.shortNum(l("got"))), () -> LIST_TEXT, 0);
             label(info, 4, 13, 149, () -> tr("flow.faces", NumberFormat.shortNum(l("sfin")), NumberFormat.shortNum(l("sfout"))), () -> LIST_TEXT, 0);
@@ -654,7 +681,6 @@ final class RiftScreen extends ModularGuiScreen {
             label(info, 4, 33, 149, () -> b("forb") ? tr("flow.forbidden") : tr("flow.allowed"), () -> b("forb") ? th("bad") : DIM, 0);
             label(info, 4, 43, 149, () -> tr("flow.fee", feeLine()), () -> DIM, 0);
             label(info, 4, 53, 149, () -> b("up") ? tr("flow.upgrade") : tr("flow.no_upgrade"), () -> DIM, 0);
-            para(page, 24, 174, 120, 3, () -> tr("sides.foot"), () -> DIM);
         }
 
         /** #89: does this crystal's priority do anything now (needs a channel, an output, Priority balancing or Overflow)? */
@@ -1218,41 +1244,82 @@ final class RiftScreen extends ModularGuiScreen {
             send("role", o);
         }
 
-        // ============================================================================================ Extras page (#20, #35, #56, #61; #95 removed core, alerts, slots)
+        // ============================================================================================ Settings and Info pages (#86; were Extras, #95)
 
-        private void buildExtras(GuiElement<?> root) {
-            GuiElement<?> page = page(root, EXTRAS);
-            label(page, 24, 36, 120, () -> tr("settings"), () -> Palette.BG.text(), 0);
-            action(page, 24, 48, "ward_crystal/copy", this::copy, () -> List.of(tr("copy"), tr(ChatFormatting.GRAY, "copy.info1"), tr(ChatFormatting.GRAY, "copy.info2")));
-            action(page, 42, 48, "ward_crystal/paste", this::paste, () -> List.of(tr("paste"), tr(ChatFormatting.GRAY, "paste.info1"), tr(ChatFormatting.GRAY, "paste.info2")));
-            action(page, 60, 48, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.info1"), tr(ChatFormatting.GRAY, "reset.info2")));
-            para(page, 80, 48, 70, 2, () -> s.has("clip") ? tr("clip.has", str("tier." + s.getAsJsonObject("clip").get("t").getAsInt())) : tr("clip.empty"), () -> DIM);
+        /** Settings (side button): copy / paste / reset, theme and sky beam, chunk loading and the comparator. */
+        private void buildSettings(GuiElement<?> root) {
+            GuiElement<?> page = page(root, SETTINGS);
+            boolean crystal = kind() == RiftLogic.KIND_CRYSTAL;
+            // three groups, each a heading and one row of 16 px buttons; 30 px from heading to heading
+            label(page, 24, 36, 283, () -> tr("settings"), () -> Palette.BG.text(), 0);
+            if (crystal) {
+                action(page, 24, 48, "ward_crystal/copy", this::copy, () -> List.of(tr("copy"), tr(ChatFormatting.GRAY, "copy.info1"), tr(ChatFormatting.GRAY, "copy.info2")))
+                        .setEnabled(() -> !isVoid());
+                action(page, 42, 48, "ward_crystal/paste", this::paste, () -> List.of(tr("paste"), tr(ChatFormatting.GRAY, "paste.info1"), tr(ChatFormatting.GRAY, "paste.info2")))
+                        .setEnabled(() -> !isVoid());
+                action(page, 60, 48, "ward_crystal/reset_all", this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "reset.info1"), tr(ChatFormatting.GRAY, "reset.info2")))
+                        .setEnabled(() -> !isVoid());
+                small(page, 82, 52, 200, () -> s.has("clip") ? tr("clip.has", str("tier." + s.getAsJsonObject("clip").get("t").getAsInt())) : tr("clip.empty"), () -> DIM)
+                        .setEnabled(() -> !isVoid());
+            }
 
-            label(page, 24, 70, 126, () -> tr("power"), () -> Palette.BG.text(), 0);
-            toggle(page, 24, 82, () -> "surge", () -> i("surge") > 0, this::surge,
-                    () -> List.of(tr("surge"), tr(ChatFormatting.GRAY, "surge.info1", tu().has("sMult") ? RiftLogic.pct(tu().get("sMult").getAsDouble()) : "2",
-                            NumberFormat.duration(tu().has("sSec") ? tu().get("sSec").getAsInt() : 0)), tr(ChatFormatting.GRAY, "surge.info2", tu().has("sFee") ? RiftLogic.pct(tu().get("sFee").getAsDouble()) : "0",
-                            NumberFormat.duration(tu().has("sCd") ? tu().get("sCd").getAsInt() : 0)), surgeNow()));
-            toggle(page, 42, 82, () -> "chunk_load", () -> b("load"), this::toggleLoad,
+            label(page, 24, 72, 283, () -> tr("look"), () -> Palette.BG.text(), 0);
+            // a 16 px button like the others, with Brandon's Core's theme icon; one theme for every screen
+            GuiButton theme = TOOLKIT.createFlat3DButton(page, null)
+                    .setTooltip(() -> List.of(tr("theme"), Component.translatable(BCConfig.darkMode ? "screen.draconicascension.theme.light" : "screen.draconicascension.theme.dark").withStyle(ChatFormatting.GRAY)))
+                    .onPress(() -> {
+                        say(Component.translatable(BCConfig.darkMode ? "screen.draconicascension.theme.light" : "screen.draconicascension.theme.dark").withColor(th("good") & 0xFFFFFF));
+                        BCConfig.modifyClientProperty("darkMode", e -> e.setBoolean(!BCConfig.darkMode));
+                    });
+            place(theme, page, 24, 84, 16, 16);
+            Constraints.bind(new GuiTexture(theme, BCGuiTextures.themedGetter("theme")), theme, 2);
+            small(page, 44, 88, 70, () -> tr("theme"), () -> Palette.BG.text());
+            if (crystal) {
+                toggle(page, 120, 84, () -> "meter_flow", () -> b("beam"), () -> flip("beam", "beam"),
+                        () -> List.of(tr("beam"), onOff(b("beam")), tr(ChatFormatting.GRAY, "beam.info1"), tr(ChatFormatting.GRAY, "beam.info2")));
+                small(page, 140, 88, 100, () -> tr("beam"), () -> Palette.BG.text());
+            }
+
+            if (!crystal) return;
+            label(page, 24, 108, 283, () -> tr("options"), () -> Palette.BG.text(), 0);
+            toggle(page, 24, 120, () -> "chunk_load", () -> b("load"), this::toggleLoad,
                     () -> List.of(tr("load"), onOff(b("load")), tr(ChatFormatting.GRAY, "load.info1", NumberFormat.shortNum(tu().has("loadCost") ? tu().get("loadCost").getAsLong() : 0)),
                             tr(ChatFormatting.GRAY, "load.info2"), tu().has("loadOk") && !tu().get("loadOk").getAsBoolean() ? tr(ChatFormatting.RED, "cfg_off") : b("lc") ? tr(ChatFormatting.GREEN, "load.now") : Component.empty()));
-            toggle(page, 60, 82, () -> "meter_flow", () -> b("beam"), () -> flip("beam", "beam"),
-                    () -> List.of(tr("beam"), onOff(b("beam")), tr(ChatFormatting.GRAY, "beam.info1"), tr(ChatFormatting.GRAY, "beam.info2")));
-            small(page, 80, 86, 76, this::surgeNow, () -> DIM);
+            small(page, 44, 124, 240, () -> tr("load"), () -> Palette.BG.text()).trim();
+            cycle(page, 24, 138, () -> i("cmp") == 0 ? "cmp_buffer" : "cmp_flow", this::cycleCmp, this::cycleCmp,
+                    () -> List.of(tr("cmp"), tr(ChatFormatting.YELLOW, "cmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "cmp.info")));
+            small(page, 44, 142, 240, () -> tr("cmp.row", str("cmp." + i("cmp"))), () -> Palette.BG.text()).trim();
+        }
 
-            buildAbout(page, 160, 36);
+        /** Info (side button): what the block does, its numbers (About), and the guide button (was the header's "?"). */
+        private void buildInfo(GuiElement<?> root) {
+            GuiElement<?> page = page(root, INFO);
+            // the title is the header already: this column says what it does, then the guide right under it
+            label(page, 24, 36, 120, () -> tr("info.what"), () -> Palette.BG.text(), 0);
+            para(page, 24, 48, 120, 9, () -> tr("info.1").append(" ").append(tr("info.3")), () -> DIM)
+                    .setTooltip(this::infoTip);
+            action(page, 24, 144, "help", this::openGuide, () -> List.of(tr("help"), tr(ChatFormatting.GRAY, "help.info")));
+            small(page, 44, 148, 100, () -> tr("help"), () -> Palette.BG.text());
+            if (kind() == RiftLogic.KIND_CRYSTAL) buildAbout(page, 150, 36);
+        }
+
+        private void openGuide() {
+            say("good", "msg.help");
+            JsonObject m = new JsonObject();
+            m.addProperty("page", tab == NETWORK ? "rift_network" : tab == CHANNEL ? "rift_channels" : kind() > 0 ? "rift_devices" : "rift_crystal");
+            send("help", m);
         }
 
         /** About this crystal: tier, rate, reach, fees, buffer, owner. #95: alone in the right column now. */
         private void buildAbout(GuiElement<?> page, double x, double y) {
-            label(page, x, y, 147, () -> tr("about"), () -> Palette.BG.text(), 0)
+            label(page, x, y, 157, () -> tr("about"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info")));
-            GuiRectangle info = box(page, x, y + 12, 147, 92); // 8 lines
+            GuiRectangle info = box(page, x, y + 12, 157, 92); // 8 lines; as wide as the Flow box so the fee line fits
             info.setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info"), tr(ChatFormatting.GRAY, "about.owner", t("own"))));
             for (int k = 0; k < 8; k++) {
                 int line = k;
                 // only the owner's name (last line) can be too long: trimmed, full in the tooltip
-                label(info, 3, 3 + k * 10.5, 141, () -> aboutLine(line), () -> line == 0 ? LIST_TEXT : DIM, 0).trim();
+                label(info, 4, 3 + k * 10.5, 149, () -> aboutLine(line), () -> line == 0 ? LIST_TEXT : DIM, 0).trim();
             }
         }
 
@@ -1636,7 +1703,7 @@ final class RiftScreen extends ModularGuiScreen {
             s = msg;
             loaded = true;
             if (renameField != null && !renameField.isFocused() && !t("chn").equals(renameField.getValue())) renameField.setValue(t("chn"));
-            if (!tabs().contains(tab)) tab = tabs().get(0);
+            if (tab < SETTINGS && !tabs().contains(tab)) tab = tabs().get(0);
             if (chanRows != null) chanRows.refresh();
             fill(netRows, a("net").size());
             if (roleRows != null) roleRows.refresh();

@@ -31,8 +31,8 @@ public final class RiftShots {
     public static List<ScreenExport.Shot> shots() {
         List<ScreenExport.Shot> list = new ArrayList<>();
         add(list, "rift_crystal_", screen(CRYSTAL, "draconic_rift_crystal"), crystal(),
-                new String[]{"link", "sides", "network", "channel", "extras"},
-                new int[]{RiftScreen.LINK, RiftScreen.SIDES, RiftScreen.NETWORK, RiftScreen.CHANNEL, RiftScreen.EXTRAS});
+                new String[]{"link", "sides", "network", "channel", "settings", "info"},
+                new int[]{RiftScreen.LINK, RiftScreen.SIDES, RiftScreen.NETWORK, RiftScreen.CHANNEL, RiftScreen.SETTINGS, RiftScreen.INFO});
         add(list, "rift_meter_", screen(METER, "rift_meter"), meter(),
                 new String[]{"link", "device", "network", "channel"},
                 new int[]{RiftScreen.LINK, RiftScreen.DEVICE, RiftScreen.NETWORK, RiftScreen.CHANNEL});
