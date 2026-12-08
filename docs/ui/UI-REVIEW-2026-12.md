@@ -24,6 +24,7 @@ Apply these to every screen, new ones too.
 11. **Charging items belongs on the Rift Charger and DE's Energy Transfuser**, not on other blocks (#95, #117).
 12. **Sensor watches the world, Monitor watches energy** (#118, #107).
 13. Notifications that reach other players are **off by default** (Rift, Celestial done).
+14. **Break time by tier from two tables**: crystals 3 / 5 / 8 / 12, machines and storage 5 / 8 / 12 / 20 (Chaotic blast-proof); every tiered block needs a pickaxe (#142).
 
 ## Shared parts to build first
 
