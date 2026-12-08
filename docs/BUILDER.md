@@ -75,8 +75,28 @@ datapack (`tools/capture/da_showcase`, dev only, not in the jar) also works in a
 - **Push only the job's branch**, and only when the job says to. No pull requests, no merges: Eli does those.
 - **Before reporting "done":** `bash ./gradlew build --no-daemon` passes. Add or update unit tests for logic you change.
   Nothing can be tested in game here; say what Eli should check in game.
-- Match the house style: screens follow `docs/ui/STYLE-CHECK.md` and use `ScreenKit` (320x240, a tooltip and a status line on every control),
+- Match the house style: screens follow `docs/ui/STYLE-GUIDE.md` and `docs/ui/STYLE-CHECK.md` and use `ScreenKit` (320x240, a tooltip and a status line on every control),
   plain short English in lang files and guide pages, guide pages in both formats (GuideME `.md` + Patchouli `.json`).
+
+## UI review jobs (#65, from 2026-12-07)
+
+The UI review is a set of GitHub issues (label `ui-review`, milestones Phase 0 to Phase 4 and Later). The hub sends
+one issue number per job; don't pick issues yourself, because a session on Eli's PC may be editing the same files.
+
+- Read first: `docs/ui/UI-REVIEW-2026-12.md` (owner rules, phases, "How to work an issue"), `docs/ui/STYLE-GUIDE.md`
+  (look, icons, word list, number steps, break times), `docs/ui/STYLE-CHECK.md`, then the issue, its comments and
+  every issue it links.
+- Never work an issue labelled `needs-decision` or `later`, or one whose **Blocked by** issues are still open. If the
+  hub sends one by mistake, say so and stop.
+- Stay inside the issue. Anything else you find goes in the report as a suggested comment or new issue.
+- Owner rules that bite most in code: keep the art of removed blocks, rename shown names only (ids and saved data
+  stay), never renumber tiers, nothing in an old save is lost on load (items in removed slots drop or move).
+- Branch name: `ui/<issue>-<short-name>`, from `main`.
+- Good fits for Tower: shared code with tests (number format, break-time table, redstone mode mapping, number steps,
+  migrations), lang and Jade wording. Screen layout and art need the real client: do the code and list what Eli must
+  check in game; the PC hub takes the screen export.
+- The hub posts the issue comment and closes the issue after Eli merges. Add to the report a short "for the issue"
+  paragraph it can paste.
 
 ## One subagent per job (Eli, 2026-11-29)
 
