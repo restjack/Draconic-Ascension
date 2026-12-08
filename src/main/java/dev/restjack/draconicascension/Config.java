@@ -23,9 +23,6 @@ public final class Config {
     private Config() {}
 
     private static final ModConfigSpec.Builder B = ConfigBuilders.COMMON;
-    public static final ModConfigSpec.BooleanValue CRUSHER_ORE_RECIPES = B
-            .comment("Draconium ore recipes for other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech).")
-            .define("crusherOreRecipes", true);
 
     // ------------------------------------------------------------------ Ward Crystal (DA 1.2.0). Every number owner may tune.
     private static final String[] TIERS = {"drake", "wyvern", "draconic", "chaotic"};
@@ -67,7 +64,7 @@ public final class Config {
         WARD_RESTART = B.comment("After the ward drops, it restarts once the buffer is this full (percent).").defineInRange("restartPercent", 25, 1, 100);
         WARD_LOADING = B.comment("Allow wards to keep chunks loaded at all (each ward still has its own toggle, which starts off).").define("allowChunkLoading", true);
         WARD_SERVER_CAP = B.comment("Most chunks all wards together may keep loaded (own chunks included).",
-                "Lowering it does not unload chunks wards already hold; they are freed as wards let go of them.").defineInRange("maxLoadedChunksServer", 64, 0, 4096);
+                "Lowering it unloads chunks over the new cap within a second (extra chunks before a crystal's own).").defineInRange("maxLoadedChunksServer", 64, 0, 4096);
         WARD_CLAIMS = B.comment("Wards can't cover another FTB team's claimed chunks.").define("respectClaims", true);
         WARD_PLAYER_LOCK = B.comment("Allow the 'Players: lock pearls and chorus fruit' option.").define("allowPlayerTeleportLock", true);
         WARD_OVERLAP = B.comment("Let two Ward Crystals ward the same chunk (both pay, cost split). Off: painting a chunk another crystal",
@@ -88,7 +85,7 @@ public final class Config {
     }
 
     // ------------------------------------------------------------------ Feature switches (job 15), built from Features.
-    /** The [features] values by key (crusherOreRecipes is not here: it stays at the top level). */
+    /** The [features] values by key (crusherOreRecipes too: it moved in from the top level in #165). */
     private static final Map<String, ModConfigSpec.BooleanValue> FEATURE_VALUES = new LinkedHashMap<>();
     /** Config screen name of a feature switch: this + key; + ".tooltip.warning" is the /reload note. */
     public static final String FEATURE_LANG = "draconicascension.configuration.features.";
@@ -98,27 +95,43 @@ public final class Config {
                 "Items and placed blocks keep working, and ops can still /give them. Change a value, save, then run /reload",
                 "(a pack with disableConfigWatcher in fml.toml reads this file only at startup: use /da feature <key> on|off, then /reload).",
                 "What each switch covers and its default: docs/FEATURES.md in the mod's repository.",
-                "crusherOreRecipes is at the top of this file. features.wardCrystal only gates the Ward Crystal recipes;",
+                "features.wardCrystal only gates the Ward Crystal recipes;",
                 "the [wardCrystal] section holds its numbers.").push("features");
         for (Features.Feature f : Features.ALL) {
-            if (f.key().equals(Features.CRUSHER_ORE_RECIPES)) continue;
             // own lang key: several feature keys are also section names in other files (rift, sensor, pedestal...)
             FEATURE_VALUES.put(f.key(), B.comment(f.items()).translation(FEATURE_LANG + f.key()).define(f.key(), f.defaultOn()));
         }
         B.pop();
     }
 
+    /** Draconium ore in other mods' crushers: features.crusherOreRecipes (at the top level of the file before #165). */
+    public static final ModConfigSpec.BooleanValue CRUSHER_ORE_RECIPES = FEATURE_VALUES.get(Features.CRUSHER_ORE_RECIPES);
 
-    /** The config value behind a feature switch (crusherOreRecipes included), or null for an unknown key. */
+    /** The config value behind a feature switch, or null for an unknown key. */
     public static ModConfigSpec.BooleanValue featureValue(String key) {
-        return key.equals(Features.CRUSHER_ORE_RECIPES) ? CRUSHER_ORE_RECIPES : FEATURE_VALUES.get(key);
+        return FEATURE_VALUES.get(key);
     }
 
     /** The current Ward Crystal numbers; rebuilt when the config loads or reloads. */
     private static volatile WardLogic.Tuning wardTuning = WardLogic.Tuning.DEFAULT;
 
+    /** On a client connected to another server: that server's numbers (TuningSync, #165), else this game's own config. */
     public static WardLogic.Tuning ward() {
+        var s = serverWard;
+        return s != null ? s : wardTuning;
+    }
+
+    /** This game's own Ward Crystal numbers, read from its own file (what TuningSync sends). */
+    public static WardLogic.Tuning ownWard() {
         return wardTuning;
+    }
+
+    // The server's numbers, set only on a client playing on another server (TuningSync); null = use our own.
+    private static volatile WardLogic.Tuning serverWard;
+
+    /** TuningSync: the server's Ward Crystal numbers, or null to go back to our own (on disconnect). */
+    public static void useServerWard(WardLogic.Tuning t) {
+        serverWard = t;
     }
 
     private static void onConfig(ModConfigEvent e) {
@@ -154,7 +167,7 @@ public final class Config {
     private static Map<String, BooleanSupplier> switches() {
         Map<String, BooleanSupplier> m = new HashMap<>();
         for (Features.Feature f : Features.ALL)
-            m.put(f.key(), f.key().equals(Features.CRUSHER_ORE_RECIPES) ? CRUSHER_ORE_RECIPES::getAsBoolean : FEATURE_VALUES.get(f.key())::getAsBoolean);
+            m.put(f.key(), FEATURE_VALUES.get(f.key())::getAsBoolean);
         return Map.copyOf(m);
     }
 

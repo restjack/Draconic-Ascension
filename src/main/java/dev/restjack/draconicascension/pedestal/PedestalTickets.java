@@ -41,12 +41,21 @@ public final class PedestalTickets {
     private static final ChunkLedger LEDGER = new ChunkLedger();
 
     /**
-     * Loads the chunks around a portal's destination under {@code ticket}, counted for {@code owner} (the player who
+     * One open portal's tickets: where they are and the radius they were taken with (#165). The portal keeps this and
+     * lets go with {@link #release(Hold, int)}, so a ticketRadius changed while it is open frees exactly the chunks it
+     * took. Portals are never saved, so there is no old saved portal without a radius.
+     */
+    public record Hold(ServerLevel level, UUID ticket, int chunkX, int chunkZ, int radius) {}
+
+    /**
+     * Loads the chunks around a portal's destination under a new ticket, counted for {@code owner} (the player who
      * opened it, else the pedestal's owner; null = nobody). Check {@link #capWhy} first.
      */
-    public static void hold(ServerLevel level, UUID ticket, @Nullable UUID owner, int chunkX, int chunkZ, int radius) {
-        LEDGER.add(ticket, owner, PedestalLogic.chunksFor(radius));
-        force(level, ticket, chunkX, chunkZ, radius, true);
+    public static Hold hold(ServerLevel level, @Nullable UUID owner, int chunkX, int chunkZ, int radius) {
+        Hold h = new Hold(level, UUID.randomUUID(), chunkX, chunkZ, radius);
+        LEDGER.add(h.ticket, owner, PedestalLogic.chunksFor(radius));
+        force(level, h.ticket, chunkX, chunkZ, radius, true);
+        return h;
     }
 
     /** Null when {@code owner} may load one more portal's chunks, else "chunk_cap" (audit M7). */
@@ -63,11 +72,6 @@ public final class PedestalTickets {
         return LEDGER.owner(owner);
     }
 
-    /** Stops counting a ticket without touching chunks (its level is gone). */
-    public static void forget(UUID ticket) {
-        LEDGER.remove(ticket);
-    }
-
     public static long heldTotal() {
         return LEDGER.total();
     }
@@ -82,8 +86,13 @@ public final class PedestalTickets {
 
     private static final List<Linger> LINGER = new ArrayList<>();
 
-    /** Releases the tickets {@code ticks} from now (0 = at once). */
-    public static void release(ServerLevel level, UUID owner, int chunkX, int chunkZ, int radius, int ticks) {
+    /** Releases a portal's tickets {@code ticks} from now (0 = at once), with the radius they were taken with (#165). */
+    public static void release(Hold h, int ticks) {
+        if (h.level == null) LEDGER.remove(h.ticket); // no level to release in: at least stop counting it
+        else release(h.level, h.ticket, h.chunkX, h.chunkZ, h.radius, ticks);
+    }
+
+    private static void release(ServerLevel level, UUID owner, int chunkX, int chunkZ, int radius, int ticks) {
         if (ticks <= 0) {
             force(level, owner, chunkX, chunkZ, radius, false);
             LEDGER.remove(owner);

@@ -13,13 +13,15 @@ import java.util.TreeSet;
 /**
  * #77: the options placed blocks read only when they load are marked {@code .worldRestart()} (the Config screen asks for
  * a restart, and NeoForge keeps the old value until then), each says so in its comment, and no other option is marked.
+ * #165: ticketRadius is no longer marked (an open portal keeps the radius it was opened with); the energy buffers stay
+ * marked, and a store above a lowered buffer is clamped when it loads.
  */
 public final class ConfigRestartGameTests {
     private ConfigRestartGameTests() {}
 
     /** Every world-restart option, as "file:path" (tiers spelled out). */
     static final Set<String> WORLD = new TreeSet<>(List.of(
-            "common:rift.bufferTicks", "common:rift.chunkLoadingPerPlayer", "common:pedestal.loading.ticketRadius",
+            "common:rift.bufferTicks", "common:rift.chunkLoadingPerPlayer",
             "common:riftMagnet.drake.energyBuffer", "common:riftMagnet.wyvern.energyBuffer",
             "common:riftMagnet.draconic.energyBuffer", "common:riftMagnet.chaotic.energyBuffer",
             "server:riftCharging.drake.buffer", "server:riftCharging.wyvern.buffer",

@@ -36,7 +36,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Portal Tablet registration (job 07): four items {@code <tier>_dislocator_tablet}, the {@code tablet_id} (UUID) and
  * {@code tablet_op} (charge) components, OP / FE capabilities (receive only), DE's Curios wrapper for the charm slot (a
  * no-op without Curios), the item screen packets ({@link TabletNet}) and the portal manager's ticks. Called right after
- * the pedestal's registration (Draconic Evolution loaded). The config is the {@code [tablet]} section of
+ * the pedestal's registration (Draconic Evolution loaded). The config is the {@code [portalTablet]} section of
  * {@code draconicascension-common.toml}.
  */
 public final class Tablets {

@@ -72,8 +72,8 @@ public final class TabletPortals {
         final boolean pets;
         BlockPos landing;
         int state = LOADING, age, left, risen, sinkTimer;
-        UUID ticket;
-        int chunkX, chunkZ;
+        /** The destination's chunk tickets, with the radius they were taken with (#165). */
+        PedestalTickets.Hold ticket;
 
         TPortal(int id, UUID opener, UUID tablet, int kind, PedestalPoint p, String name, ServerLevel origin, TabletLogic.Placement at,
                 BlockPos feet, Direction facing, int tier, ServerLevel dest, long cost, boolean pets) {
@@ -196,10 +196,7 @@ public final class TabletPortals {
         if (cap != null) return cap;
         TPortal o = new TPortal(++nextId == 0 ? ++nextId : nextId, sp.getUUID(), tablet.id(), kind, target, name, here, at, feet, f, tablet.tier(), dest, cost,
                 tablet.pets());
-        o.ticket = UUID.randomUUID();
-        o.chunkX = dst.getX() >> 4;
-        o.chunkZ = dst.getZ() >> 4;
-        PedestalTickets.hold(dest, o.ticket, sp.getUUID(), o.chunkX, o.chunkZ, pt.ticketRadius());
+        o.ticket = PedestalTickets.hold(dest, sp.getUUID(), dst.getX() >> 4, dst.getZ() >> 4, pt.ticketRadius());
         OPEN_LIST.add(o);
         COOLDOWN.put(sp.getUUID(), server.overworld().getGameTime() + Math.max(0, t.cooldownTicks()));
         return null;
@@ -255,7 +252,7 @@ public final class TabletPortals {
     }
 
     private static void release(TPortal o, int linger) {
-        if (o.ticket != null) PedestalTickets.release(o.dest, o.ticket, o.chunkX, o.chunkZ, pedestal().ticketRadius(), linger);
+        if (o.ticket != null) PedestalTickets.release(o.ticket, linger);
         o.ticket = null;
     }
 

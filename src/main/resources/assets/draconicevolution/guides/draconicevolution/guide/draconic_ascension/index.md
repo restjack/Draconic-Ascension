@@ -18,7 +18,7 @@ A feature that is off can't be crafted: its recipes don't load and JEI doesn't s
 ## Everywhere
 
 - Draconium ore is added once to chunks made before Draconic Evolution was installed.
-- Draconium ore works in other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech): switch `crusherOreRecipes`, on, at the top of `config/draconicascension-common.toml`.
+- Draconium ore works in other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech): switch `crusherOreRecipes`, on, in `[features]` in `config/draconicascension-common.toml`.
 - Mystical Agriculture's Draconium ore infusion recipe is fixed.
 - Sneak + right-click any DA block with a wrench to pick it up with its settings and energy.
 - In our pack: a Draconic Evolution quest chapter and a Draconic Ascension chapter that follows [The Tier Ladder](../fusion_crafting/tier_ladder.md).

@@ -115,8 +115,8 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         BlockPos landing;
         int state = LOADING, age, left, unpaid, risen, sinkTimer;
         long paid;
-        UUID ticket;
-        int chunkX, chunkZ;
+        /** The destination's chunk tickets, with the radius they were taken with (#165). */
+        PedestalTickets.Hold ticket;
         final List<BlockPos> cells = new ArrayList<>();
         final Set<BlockPos> placed = new HashSet<>();
         /** Job 14: the pane (world coordinates) and the lead cell that draws it. */
@@ -423,10 +423,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         o.width = spot.cells().length;
         o.pane = pane(spot);
         o.lead = lead(spot);
-        o.ticket = UUID.randomUUID();
-        o.chunkX = target.getX() >> 4;
-        o.chunkZ = target.getZ() >> 4;
-        PedestalTickets.hold(dest, o.ticket, holder, o.chunkX, o.chunkZ, t.ticketRadius());
+        o.ticket = PedestalTickets.hold(dest, holder, target.getX() >> 4, target.getZ() >> 4, t.ticketRadius());
         open.add(o);
         signalChanged();
         return null;
@@ -489,7 +486,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         o.state = CLOSING;
         o.sinkTimer = 0;
         if (o.lead != null && level.isLoaded(o.lead) && level.getBlockEntity(o.lead) instanceof PedestalPortalTile pt) pt.closing(level.getGameTime());
-        if (o.ticket != null) PedestalTickets.release(o.dest, o.ticket, o.chunkX, o.chunkZ, tuning().ticketRadius(), tuning().ticketLinger());
+        if (o.ticket != null) PedestalTickets.release(o.ticket, tuning().ticketLinger());
         o.ticket = null;
         PedestalTile r = remote(o);
         if (r != null) r.closeReturn(o.remoteId);
@@ -855,8 +852,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     /** Everything goes at once (broken, unloaded): cells, tickets, return portals. */
     private void dropAll(boolean editBlocks) {
         for (Open o : open) {
-            if (o.ticket != null && o.dest != null) PedestalTickets.release(o.dest, o.ticket, o.chunkX, o.chunkZ, tuning().ticketRadius(), 0);
-            else if (o.ticket != null) PedestalTickets.forget(o.ticket); // no level to release in: at least stop counting it
+            if (o.ticket != null) PedestalTickets.release(o.ticket, 0);
             o.ticket = null;
             if (o.paid > 0) refund(o.paid);
             o.paid = 0;

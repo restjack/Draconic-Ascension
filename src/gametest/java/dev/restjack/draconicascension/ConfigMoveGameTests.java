@@ -2,6 +2,7 @@ package dev.restjack.draconicascension;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.io.IOException;
@@ -27,7 +28,9 @@ public final class ConfigMoveGameTests {
         return List.of(
                 new DAGameTests.Test("config_move_keeps_every_value", DAGameTests.AIR_5x4x5, 20, ConfigMoveGameTests::keepsEveryValue),
                 new DAGameTests.Test("config_move_pack_defaults", DAGameTests.AIR_5x4x5, 20, ConfigMoveGameTests::packDefaults),
-                new DAGameTests.Test("config_move_world_overrides", DAGameTests.AIR_5x4x5, 20, ConfigMoveGameTests::worldOverrides));
+                new DAGameTests.Test("config_move_world_overrides", DAGameTests.AIR_5x4x5, 20, ConfigMoveGameTests::worldOverrides),
+                new DAGameTests.Test("config_move_renamed_keys", DAGameTests.AIR_5x4x5, 20, ConfigMoveGameTests::renamedKeys),
+                new DAGameTests.Test("config_world_edit_saves_to_world", DAGameTests.AIR_5x4x5, 20, ConfigMoveGameTests::worldEditSavesToWorld));
     }
 
     private static ModConfigSpec spec(ConfigMove.Target t) {
@@ -59,7 +62,7 @@ public final class ConfigMoveGameTests {
                 Map<List<String>, Object> old = ConfigMove.leaves(ConfigMove.readToml(dir.resolve(f.name())));
                 helper.assertTrue(!old.isEmpty(), "fixture " + f.name() + " is empty");
                 for (var e : old.entrySet()) {
-                    List<String> p = f.newPath(e.getKey());
+                    List<String> p = ConfigMove.renamed(f.target(), f.newPath(e.getKey()));
                     if (!(spec(f.target()).getSpec().get(p) instanceof ModConfigSpec.ValueSpec vs) || !vs.test(e.getValue()))
                         problems.add(f.name() + " " + e.getKey() + " -> " + f.target() + " " + p);
                     count++;
@@ -80,6 +83,11 @@ public final class ConfigMoveGameTests {
             CommentedConfig server = ConfigMove.readToml(dir.resolve(ConfigMove.Target.SERVER.file));
             CommentedConfig client = ConfigMove.readToml(dir.resolve(ConfigMove.Target.CLIENT.file));
             helper.assertValueEqual(common.<Boolean>get(List.of("features", "riftVault")), false, "common file lost its own value");
+            // #165: the old top-level crusherOreRecipes and the pedestal file's [pedestal] / [tablet] land under their new names
+            helper.assertValueEqual(common.<Boolean>get(List.of("features", "crusherOreRecipes")), true, "crusherOreRecipes in [features]");
+            helper.assertFalse(common.contains(List.of("crusherOreRecipes")), "crusherOreRecipes still at the top level");
+            helper.assertTrue(common.contains(List.of("portalPedestal")) && common.contains(List.of("portalTablet")), "no [portalPedestal] / [portalTablet]");
+            helper.assertFalse(common.contains(List.of("pedestal")) || common.contains(List.of("tablet")), "old [pedestal] / [tablet] left");
             helper.assertValueEqual(common.<Boolean>get(List.of("wardCrystal", "allowOxygen")), false, "gadgets ward value");
             helper.assertTrue(common.get(List.of("wardCrystal", "opPerChunk")) != null, "common ward values gone");
             helper.assertValueEqual(((Number) server.get(List.of("riftVault", "drake", "slots"))).intValue(), 75, "vault slots");
@@ -151,6 +159,84 @@ public final class ConfigMoveGameTests {
         } finally {
             delete(dir);
         }
+        helper.succeed();
+    }
+
+    /**
+     * #165: a common file written before the renames ([pedestal], [tablet], crusherOreRecipes at the top) keeps every
+     * value under the new names, in config/ and in a pack's defaultconfigs/, and a second start changes nothing.
+     */
+    static void renamedKeys(GameTestHelper helper) {
+        Path dir = temp();
+        try {
+            Path defaults = Files.createDirectories(dir.resolve("defaultconfigs")), config = Files.createDirectories(dir.resolve("config"));
+            for (Path d : List.of(defaults, config)) {
+                CommentedConfig old = ConfigMove.newConfig();
+                old.set(List.of("crusherOreRecipes"), false);
+                old.set(List.of("features", "riftVault"), false);
+                old.set(List.of("pedestal", "loading", "ticketRadius"), 2);
+                old.set(List.of("pedestal", "rules", "maxPoints"), 321);
+                old.set(List.of("tablet", "cooldownTicks"), 55);
+                ConfigMove.writeToml(d.resolve(ConfigMove.Target.COMMON.file), old);
+            }
+            List<String> errors = new ArrayList<>();
+            ConfigMove.moveAll(config, defaults, errors);
+            helper.assertTrue(errors.isEmpty(), "move errors: " + errors);
+            for (Path d : List.of(config, defaults)) {
+                CommentedConfig c = ConfigMove.readToml(d.resolve(ConfigMove.Target.COMMON.file));
+                String where = dir.relativize(d) + ": ";
+                helper.assertValueEqual(c.<Boolean>get(List.of("features", "crusherOreRecipes")), false, where + "crusherOreRecipes");
+                helper.assertValueEqual(c.<Boolean>get(List.of("features", "riftVault")), false, where + "features.riftVault");
+                helper.assertValueEqual(((Number) c.get(List.of("portalPedestal", "loading", "ticketRadius"))).intValue(), 2, where + "ticketRadius");
+                helper.assertValueEqual(((Number) c.get(List.of("portalPedestal", "rules", "maxPoints"))).intValue(), 321, where + "maxPoints");
+                helper.assertValueEqual(((Number) c.get(List.of("portalTablet", "cooldownTicks"))).intValue(), 55, where + "tablet cooldown");
+                for (String gone : List.of("crusherOreRecipes", "pedestal", "tablet"))
+                    helper.assertFalse(c.contains(List.of(gone)), where + gone + " still there");
+                // every renamed path is one the spec knows
+                for (var e : ConfigMove.leaves(c).entrySet())
+                    helper.assertTrue(ConfigFiles.COMMON.getSpec().get(e.getKey()) instanceof ModConfigSpec.ValueSpec, where + "unknown key " + e.getKey());
+            }
+            // a second start: nothing left to rename
+            helper.assertTrue(ConfigMove.renameFile(config.resolve(ConfigMove.Target.COMMON.file), ConfigMove.Target.COMMON) == 0, "renamed twice");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } finally {
+            delete(dir);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * #165: the first session after a world's old files moved, NeoForge has the server file open from config/. Once the
+     * world has its own file the server file is opened from there: its values load, an in-game change saves there, and
+     * config/ (every world's file) stays as it was. Then the run's own file is opened again.
+     */
+    static void worldEditSavesToWorld(GameTestHelper helper) {
+        ModConfig mc = ConfigFiles.serverConfig();
+        helper.assertTrue(mc != null && mc.getFullPath() != null, "no server config loaded");
+        Path configDir = mc.getFullPath().getParent(), global = mc.getFullPath();
+        Path world = temp();
+        try {
+            String globalBefore = Files.readString(global);
+            int before = dev.restjack.draconicascension.sensor.SensorConfig.WARD_MAX_CHUNKS.get();
+            CommentedConfig own = ConfigMove.readToml(global);
+            own.set(List.of("sensor", "wardMaxChunks"), before + 3); // the world's moved value
+            ConfigMove.writeToml(world.resolve(ConfigMove.Target.SERVER.file), own);
+            helper.assertTrue(ConfigFiles.reopen(mc, configDir, world), "could not open the world file");
+            helper.assertTrue(Files.isSameFile(mc.getFullPath(), world.resolve(ConfigMove.Target.SERVER.file)), "opened " + mc.getFullPath());
+            helper.assertValueEqual(dev.restjack.draconicascension.sensor.SensorConfig.WARD_MAX_CHUNKS.get(), before + 3, "the world's value is loaded");
+            dev.restjack.draconicascension.sensor.SensorConfig.WARD_MAX_CHUNKS.set(before + 5); // the Config screen's change
+            ConfigFiles.SERVER.save();
+            helper.assertValueEqual(((Number) ConfigMove.readToml(world.resolve(ConfigMove.Target.SERVER.file))
+                    .get(List.of("sensor", "wardMaxChunks"))).intValue(), before + 5, "the change in the world file");
+            helper.assertValueEqual(Files.readString(global), globalBefore, "the file in config/ changed");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } finally {
+            ConfigFiles.reopen(mc, configDir, null);
+            delete(world);
+        }
+        helper.assertTrue(mc.getFullPath().equals(global), "not back on " + global + ": " + mc.getFullPath());
         helper.succeed();
     }
 

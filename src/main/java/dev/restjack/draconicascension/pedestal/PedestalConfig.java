@@ -10,7 +10,7 @@ import java.util.Arrays;
 
 import static dev.restjack.draconicascension.pedestal.PedestalLogic.TIER_NAMES;
 
-/** config/draconicascension-common.toml. Changes apply when the file is saved (also while running), except ticketRadius (#77). */
+/** config/draconicascension-common.toml. Changes apply when the file is saved, also while running (ticketRadius too since #165). */
 public final class PedestalConfig {
     private PedestalConfig() {}
 
@@ -28,7 +28,7 @@ public final class PedestalConfig {
 
     public enum Access { PRIVATE, TEAM, PUBLIC }
 
-    // [tablet] (job 07): the Portal Tablet, per tier and shared
+    // [portalTablet] (job 07): the Portal Tablet, per tier and shared
     private static final ModConfigSpec.IntValue[] T_ACTIVE = new ModConfigSpec.IntValue[4], T_PORTALS = new ModConfigSpec.IntValue[4];
     private static final ModConfigSpec.LongValue[] T_CAPACITY = new ModConfigSpec.LongValue[4];
     private static final ModConfigSpec.BooleanValue[] T_CROSS = new ModConfigSpec.BooleanValue[4], T_RECALL = new ModConfigSpec.BooleanValue[4],
@@ -40,7 +40,7 @@ public final class PedestalConfig {
 
     static {
         PedestalLogic.Tuning d = PedestalLogic.Tuning.DEFAULT;
-        B.comment("Portal Pedestal: opens walk-through portals to saved points, on a circle around it.", ConfigFiles.LIVE).push("pedestal");
+        B.comment("Portal Pedestal: opens walk-through portals to saved points, on a circle around it.", ConfigFiles.LIVE).push("portalPedestal"); // "pedestal" before #165 (ConfigMove.RENAMES)
         ENABLED = B.comment("Master switch: when false, no pedestal opens portals.").define("enabled", true);
 
         B.comment("Spots and portals, per tier.").push("portals");
@@ -73,8 +73,9 @@ public final class PedestalConfig {
         LOAD_TIMEOUT = B.comment("Give up (and refund) when the far side is not loaded after this many ticks.").defineInRange("loadTimeout", d.loadTimeout(), 20, 6_000);
         LANDING_RADIUS = B.comment("How far from a point to look for a safe place to land, blocks.").defineInRange("landingSearchRadius", d.landingSearchRadius(), 0, 16);
         MAX_FALL = B.comment("Highest drop allowed onto the landing, blocks.").defineInRange("maxSafeFall", d.maxSafeFall(), 0, 16);
-        TICKET_RADIUS = B.comment("Chunks loaded around the destination while a portal loads or is open (1 = 3x3).", ConfigFiles.WORLD_RESTART)
-                .worldRestart().defineInRange("ticketRadius", d.ticketRadius(), 0, 2);
+        // #165: a portal keeps the radius it opened with and frees those chunks, so a change applies to new portals at once
+        TICKET_RADIUS = B.comment("Chunks loaded around the destination while a portal loads or is open (1 = 3x3). Portals already open keep theirs.")
+                .defineInRange("ticketRadius", d.ticketRadius(), 0, 2);
         TICKET_LINGER = B.comment("Ticks the destination stays loaded after the portal closes.").defineInRange("ticketLinger", d.ticketLinger(), 0, 1_200);
         MAX_CHUNKS_SERVER = B.comment("Most chunks all pedestal and tablet portals may keep loaded at once, server-wide, counting the linger after a portal closes. 0 = no cap.")
                 .defineInRange("maxLoadedChunksServer", PedestalLogic.MAX_CHUNKS_SERVER, 0, 100_000);
@@ -100,7 +101,7 @@ public final class PedestalConfig {
         B.pop();
 
         dev.restjack.draconicascension.tablet.TabletLogic.Tuning td = dev.restjack.draconicascension.tablet.TabletLogic.Tuning.DEFAULT;
-        B.comment("Portal Tablet: a handheld pedestal. Opens a portal in front of you; costs as the pedestal's [costs].", ConfigFiles.LIVE).push("tablet");
+        B.comment("Portal Tablet: a handheld pedestal. Opens a portal in front of you; costs as the pedestal's [costs].", ConfigFiles.LIVE).push("portalTablet"); // "tablet" before #165 (ConfigMove.RENAMES)
         T_ENABLED = B.comment("Master switch for tablet portals.").define("enabled", td.enabled());
         for (int t = 0; t < 4; t++) {
             B.push(TIER_NAMES[t]);

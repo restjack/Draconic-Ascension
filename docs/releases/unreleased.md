@@ -115,8 +115,20 @@ following TEMPLATE.md, and delete this file.
   removed, clearer names in the Config screen, short tooltips for the long ones. These options now need a world or
   server restart, and the Config screen asks for one after a change (placed blocks read them only when they load):
   the Rift Charger `buffer`, the Rift Magnet `energyBuffer`, the Vault's `pushPull.store` and `terminalStore`, Rift
-  `bufferTicks` and `chunkLoadingPerPlayer`, the Ward Crystal tiers' `range`, `maxChunks` and `extraLoadedChunks`, and
-  the Portal Pedestal's `ticketRadius`. `packInstaller` in the start-up file needs a game restart. No default changed.
+  `bufferTicks` and `chunkLoadingPerPlayer`, and the Ward Crystal tiers' `range`, `maxChunks` and `extraLoadedChunks`.
+  `packInstaller` in the start-up file needs a game restart. No default changed.
+- **Config follow-ups (#165):** the Portal Pedestal's `ticketRadius` applies at once again: an open portal keeps the
+  radius it opened with and frees exactly those chunks when it closes. Lowering the Ward Crystal's
+  `maxLoadedChunksServer` now unloads the chunks over the cap within a second (extra chunks before a crystal's own),
+  and also on a restart. Players on a server now see the server's Rift, Ward Crystal, Rift Magnet, Compact Energy Core
+  and Field Crystal numbers in tooltips, not their own config file's. A Rift Charger, Rift Magnet, Rift Vault or Vault
+  Terminal holding more OP than a lowered `buffer`, `energyBuffer`, `store` or `terminalStore` drops the extra OP when it
+  loads after the restart.
+- **Config names (#165):** in `draconicascension-common.toml` the `[pedestal]` and `[tablet]` sections are now
+  `[portalPedestal]` and `[portalTablet]`, and `crusherOreRecipes` moved from the top of the file into `[features]`.
+  On the first start every value moves to its new place, also in a pack's `defaultconfigs/` file; nothing to do. Packs
+  that ship the common file: ship it with the new names. A world whose old `serverconfig/` files were moved now saves
+  in-game config changes made in that first session to the world's own file, not to `config/`.
 
 - **Rift Crystal wireless redstone removed (#90):** old crystals and items with Send / Give load as Off; nothing else
   in their saved data changes. No config or command changes.

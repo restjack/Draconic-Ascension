@@ -27,6 +27,8 @@ import java.util.Map;
  * Old files in {@code defaultconfigs/} (a pack's defaults) are merged into a new default file there, and left alone.
  * Old files in a world's {@code serverconfig/} folder (per-world overrides) move at server start ({@link ConfigFiles}).
  * <p>
+ * Keys renamed inside the new files since ({@link #RENAMES}, #165) are moved the same way, before NeoForge reads them.
+ * <p>
  * Plain Java apart from Night Config's TOML reader and writer, so tests can run it on a temp folder.
  */
 public final class ConfigMove {
@@ -82,6 +84,55 @@ public final class ConfigMove {
             new OldFile("draconicascension-vault-client.toml", Target.CLIENT, ""),
             new OldFile("draconicascension-pictures-client.toml", Target.CLIENT, ""));
 
+    /**
+     * A key or section renamed inside a new file (#165): {@code from} (a path prefix) is now {@code to}. Applied to the
+     * new files in config/ and defaultconfigs/ before NeoForge reads them (NeoForge would drop an unknown key), and to
+     * values read from old files. Lines stay forever, like {@link #OLD_FILES}.
+     */
+    public record Rename(Target target, List<String> from, List<String> to) {}
+
+    public static final List<Rename> RENAMES = List.of(
+            new Rename(Target.COMMON, List.of("pedestal"), List.of("portalPedestal")),
+            new Rename(Target.COMMON, List.of("tablet"), List.of("portalTablet")),
+            new Rename(Target.COMMON, List.of("crusherOreRecipes"), List.of("features", "crusherOreRecipes")));
+
+    /** A value's path after {@link #RENAMES} (the same list when nothing renames it). */
+    public static List<String> renamed(Target target, List<String> path) {
+        for (Rename r : RENAMES) {
+            if (r.target() != target || path.size() < r.from().size() || !path.subList(0, r.from().size()).equals(r.from())) continue;
+            List<String> p = new ArrayList<>(r.to());
+            p.addAll(path.subList(r.from().size(), path.size()));
+            return List.copyOf(p);
+        }
+        return path;
+    }
+
+    /**
+     * Applies {@link #RENAMES} to a config in place: each value under an old path moves to its new path (a value
+     * already at the new path wins) and the old key goes. Returns how many values were moved or dropped.
+     */
+    public static int rename(CommentedConfig config, Target target) {
+        int n = 0;
+        for (var e : leaves(config).entrySet()) {
+            List<String> to = renamed(target, e.getKey());
+            if (to.equals(e.getKey())) continue;
+            if (!config.contains(to)) config.set(to, e.getValue());
+            n++;
+        }
+        if (n > 0)
+            for (Rename r : RENAMES) if (r.target() == target && config.contains(r.from())) config.remove(r.from());
+        return n;
+    }
+
+    /** {@link #rename} on a file, written back only when something changed. Returns how many values moved. */
+    public static int renameFile(Path file, Target target) throws IOException {
+        if (!Files.isRegularFile(file)) return 0;
+        CommentedConfig c = readToml(file);
+        int n = rename(c, target);
+        if (n > 0) writeToml(file, c);
+        return n;
+    }
+
     /** The old files of one target. */
     public static List<OldFile> oldFiles(Target target) {
         return OLD_FILES.stream().filter(f -> f.target() == target).toList();
@@ -118,7 +169,7 @@ public final class ConfigMove {
             Path p = dir.resolve(f.name());
             if (!Files.isRegularFile(p)) continue;
             found.add(f.name());
-            for (var e : leaves(readToml(p)).entrySet()) out.put(f.newPath(e.getKey()), e.getValue());
+            for (var e : leaves(readToml(p)).entrySet()) out.put(renamed(f.target(), f.newPath(e.getKey())), e.getValue());
         }
         return out;
     }
@@ -148,6 +199,7 @@ public final class ConfigMove {
     public static CommentedConfig defaults(Path defaultsDir, Target target) throws IOException {
         if (defaultsDir == null || !Files.isDirectory(defaultsDir)) return null;
         Path file = defaultsDir.resolve(target.file);
+        renameFile(file, target); // a default file written before #165
         if (Files.isRegularFile(file)) return readToml(file);
         List<String> found = new ArrayList<>();
         Map<List<String>, Object> values = read(defaultsDir, oldFiles(target), found);
@@ -163,6 +215,7 @@ public final class ConfigMove {
         List<Result> out = new ArrayList<>();
         for (Target t : Target.values()) {
             try {
+                renameFile(configDir.resolve(t.file), t); // a new file written before #165
                 out.add(move(configDir, t, defaults(defaultsDir, t)));
             } catch (IOException | RuntimeException ex) {
                 errors.add(t.file + ": " + ex);

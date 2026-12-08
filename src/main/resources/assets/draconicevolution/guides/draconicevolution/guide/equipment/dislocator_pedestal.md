@@ -107,4 +107,4 @@ It gives a redstone signal of 15 while a portal is loading or open. A comparator
 <Recipe id="draconicascension:pedestal/draconic_dislocator_pedestal" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:pedestal/chaotic_dislocator_pedestal" fallbackText="This recipe is switched off on this server." />
 
-Server owners: every number is in `[pedestal]` in `config/draconicascension-common.toml`.
+Server owners: every number is in `[portalPedestal]` in `config/draconicascension-common.toml`.

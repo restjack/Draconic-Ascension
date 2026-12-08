@@ -899,6 +899,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
         super.readExtraNBT(tag);
         tag.getCompound("rv").ifPresent(t -> readData(t, false));
         tag.getCompound("rv_e").ifPresent(energy::deserializeNBT);
+        dev.restjack.draconicascension.EnergyStores.clampToCapacity(energy); // pushPull.store lowered (#165)
         // the look's live state, only ever in the update tag (never saved)
         if (level != null && level.isClientSide() && tag.contains("rv_live")) {
             int[] live = tag.getIntArray("rv_live").orElse(new int[2]);

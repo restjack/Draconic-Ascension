@@ -43,7 +43,7 @@ public final class ConfigFiles {
      */
     public static final String WORLD_RESTART = "Needs a world or server restart: placed blocks keep the old value until then.";
 
-    /** Common file, in file order. Config first: its loose key (crusherOreRecipes) must come before any section. */
+    /** Common file, in file order. */
     public static final ModConfigSpec COMMON = build(ConfigBuilders.COMMON, Config.class,
             dev.restjack.draconicascension.gadget.GadgetConfig.class,
             dev.restjack.draconicascension.rift.RiftConfig.class,
@@ -92,6 +92,7 @@ public final class ConfigFiles {
         container.registerConfig(ModConfig.Type.CLIENT, CLIENT, "draconicascension-client.toml");
         // before the features' own listeners, so they read the moved values
         modBus.addListener(EventPriority.HIGHEST, ModConfigEvent.Loading.class, ConfigFiles::onLoading);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ConfigFiles::onAboutToStart);
     }
 
     private static void log(List<ConfigMove.Result> results, List<String> errors, Path configDir) {
@@ -109,6 +110,7 @@ public final class ConfigFiles {
      */
     private static void onLoading(ModConfigEvent.Loading e) {
         if (e.getConfig().getSpec() != SERVER) return;
+        serverConfig = e.getConfig();
         var server = ServerLifecycleHooks.getCurrentServer();
         var loaded = e.getConfig().getLoadedConfig();
         if (server == null || loaded == null) return;
@@ -123,9 +125,53 @@ public final class ConfigFiles {
             if (!r.moved()) return;
             DraconicAscension.LOG.info("Config: moved {} world values from {} into {} (old files renamed to *{})", r.values().size(),
                     String.join(", ", r.files()), r.file(), ConfigMove.MOVED);
+            if (!sameFile(e.getConfig().getFullPath(), r.file())) reopenIn = worldDir;
             SERVER.afterReload();
         } catch (IOException | RuntimeException ex) {
             DraconicAscension.LOG.error("Config: could not move the world's old config files in {}; they stay as they are", worldDir, ex);
+        }
+    }
+
+    /** The server file's ModConfig, kept from its last Loading event (#165). */
+    private static volatile ModConfig serverConfig;
+    /** #165: the world's serverconfig/ folder to open the server file from once loading is done, or null. */
+    private static volatile Path reopenIn;
+
+    public static ModConfig serverConfig() {
+        return serverConfig;
+    }
+
+    /**
+     * #165: NeoForge opened the server file from config/ because the world had only old files when it loaded. Now
+     * that the world has its own file, open that one, as NeoForge does from the next start. Without this an in-game
+     * config change in this first session would save the world's values into config/ (every world's file), and an
+     * edit of config/ would reload over them. Runs right after NeoForge loaded the server configs.
+     */
+    private static void onAboutToStart(net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) {
+        Path dir = reopenIn;
+        reopenIn = null;
+        ModConfig mc = serverConfig;
+        if (dir == null || mc == null) return;
+        if (reopen(mc, FMLPaths.CONFIGDIR.get(), dir))
+            DraconicAscension.LOG.info("Config: the server config now loads from and saves to {}", mc.getFullPath());
+    }
+
+    /**
+     * Opens {@code mc} again from {@code worldDir} when it holds the file, else from {@code configDir}: the old file's
+     * watcher goes, the new one is watched. NeoForge has no public call for one file, so this calls its own
+     * ConfigTracker.openConfig. False (and the config stays as it was) when that fails.
+     */
+    public static boolean reopen(ModConfig mc, Path configDir, Path worldDir) {
+        try {
+            var open = net.neoforged.fml.config.ConfigTracker.class.getDeclaredMethod("openConfig", ModConfig.class, Path.class, Path.class);
+            open.setAccessible(true);
+            Path old = mc.getFullPath();
+            if (old != null) com.electronwill.nightconfig.core.file.FileWatcher.defaultInstance().removeWatch(old);
+            open.invoke(null, mc, configDir, worldDir);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            DraconicAscension.LOG.warn("Config: could not open {} from the world folder; restart before changing server settings in game", mc.getFileName(), ex);
+            return false;
         }
     }
 
@@ -137,6 +183,14 @@ public final class ConfigFiles {
         ConfigMove.Result r = ConfigMove.move(worldDir, ConfigMove.Target.SERVER, live);
         if (r.moved()) apply(r.values(), live, spec);
         return r;
+    }
+
+    private static boolean sameFile(Path a, Path b) {
+        try {
+            return a != null && Files.exists(a) && Files.isSameFile(a, b);
+        } catch (IOException ex) {
+            return false;
+        }
     }
 
     /** Puts each value the spec knows and accepts into {@code config}; returns how many. */

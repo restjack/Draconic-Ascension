@@ -745,6 +745,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         tag.getCompound("mg").ifPresent(this::readSettings);
         xp = Math.max(0, tag.getIntOr("mg_xp", xp));
         tag.getCompound("mg_e").ifPresent(energy::deserializeNBT);
+        dev.restjack.draconicascension.EnergyStores.clampToCapacity(energy); // energyBuffer lowered (#165)
         port.load(tag);
         full = tag.getBooleanOr("mg_full", full);
         pulledItems = tag.getLongOr("mg_pi", pulledItems);

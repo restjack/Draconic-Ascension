@@ -28,7 +28,7 @@ public final class TabletLogic {
     /** Longest point name (as the pedestal's). */
     public static final int NAME_MAX = 32;
 
-    /** Every number the {@code [tablet]} config sets. Arrays are per tier (4). */
+    /** Every number the {@code [portalTablet]} config sets. Arrays are per tier (4). */
     public record Tuning(int[] activePoints, int[] portalsAtOnce, long[] capacity, boolean[] crossDimension, boolean[] recallHome,
                          boolean[] partyPortal, boolean enabled, int cooldownTicks, int openTicks, int partyOpenTicks,
                          double partyCostMultiplier, int portalWidth, int portalHeight, int partyWidth, int partyHeight,
