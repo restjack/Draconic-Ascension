@@ -629,6 +629,8 @@ final class ChargePageScreen extends DaScreen {
          */
         private final class ChargerRow extends GuiElement<ChargerRow> implements BackgroundRender {
             private static final int PB_X = 34, PRIO_X = 18;
+            /** The status word's column, icon included (#179: 50 before the icon; "\u231b No power" is 59 px in the pixel font). */
+            private static final int WORD_W = 60;
             private final String key;
             private double mx;
 
@@ -670,16 +672,6 @@ final class ChargePageScreen extends DaScreen {
                 return r.has("x") && LocateButton.isOn(new BlockPos(r.get("x").getAsInt(), r.get("y").getAsInt(), r.get("z").getAsInt()));
             }
 
-            private int statusColour(String st) {
-                return ListColours.on(switch (st) {
-                    case "ACTIVE" -> GOOD;
-                    case "STANDBY" -> VALUE;
-                    case "NO_POWER", "OUT_OF_RANGE" -> WARN;
-                    case "OFFLINE" -> ListColours.dim();
-                    default -> BAD;
-                });
-            }
-
             private KeyHints locateHint(JsonObject r) {
                 return LocateButton.hint(lit(r));
             }
@@ -696,7 +688,8 @@ final class ChargePageScreen extends DaScreen {
                     default -> {
                         List<Component> t = new ArrayList<>();
                         t.add(Component.literal(name(r)).withStyle(ChatFormatting.AQUA));
-                        t.add(TOOLKIT.translate("status." + st).withStyle(st.equals("active") ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+                        StatusState state = ChargeLogic.pageState(st); // #179: the state's icon and colour (#102); tooltips are dark
+                        t.add(Component.literal(StatusBox.prefixed(TOOLKIT.translate("status." + st).getString(), state)).withColor(state.colour(true)));
                         t.add(TOOLKIT.translate("status." + st + ".info").withStyle(ChatFormatting.DARK_GRAY));
                         t.add(TOOLKIT.translate("tip.owner", r.get("owner").getAsString()).withStyle(ChatFormatting.GRAY));
                         t.add(r.has("x") ? TOOLKIT.translate("tip.at", at(r), dimName(r.get("dim").getAsString())).withStyle(ChatFormatting.GRAY)
@@ -721,12 +714,13 @@ final class ChargePageScreen extends DaScreen {
                 if (st.equals("ACTIVE")) render.rect(x, y, 2, ySize(), GOOD);
                 // eye
                 LocateButton.drawEye(render, x + 2, y + 1, lit, hover && zone == 0, r.has("x"));
-                // status word
-                String word = TOOLKIT.translate("status." + st.toLowerCase(Locale.ROOT) + ".short").getString();
-                render.drawString(word, x + 14, y + 2, statusColour(st), false);
+                // status word: the shared state word, its icon in front (#179, the #102 rule)
+                StatusState state = ChargeLogic.pageState(st);
+                String word = StatusBox.prefixed(TOOLKIT.translate("status." + st.toLowerCase(Locale.ROOT) + ".short").getString(), state);
+                render.drawString(RiftUi.fit(font, word, WORD_W), x + 14, y + 2, StatusBox.onList(state), false);
                 // name · owner · where: only the names may shorten (both in full in the tooltip, with the dimension)
                 String where = "  " + (r.has("x") ? at(r) : TOOLKIT.translate("hidden_short").getString());
-                double tx = x + 14 + 50;
+                double tx = x + 14 + WORD_W + 1;
                 String names = nameAndOwner(font, name(r), r.get("owner").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(where));
                 render.drawString(names + where, tx, y + 2, lit ? ListColours.on(VALUE) : ListColours.text(), false);
                 // P/B and priority

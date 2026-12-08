@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.riftcharge;
 
 import dev.restjack.draconicascension.ui.Alerts;
+import dev.restjack.draconicascension.ui.StatusState;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -372,5 +373,32 @@ public final class ChargeLogic {
 
     public static int clampPriority(int v) {
         return Math.max(0, Math.min(MAX_PRIORITY, v));
+    }
+
+    // ------------------------------------------------------------------ state words (#179, the #102 rule)
+
+    /**
+     * The shared state of a charger row on the player's Charging page ({@code ChargeService.Status} name, "ACTIVE"):
+     * charging is working; standby, offline, no power and too far wait on something; no card and refused are stopped.
+     * The page draws the word with the state's icon in front.
+     */
+    public static StatusState pageState(String status) {
+        return switch (status.toUpperCase(Locale.ROOT)) {
+            case "ACTIVE" -> StatusState.WORKING;
+            case "STANDBY", "OFFLINE", "NO_POWER", "OUT_OF_RANGE" -> StatusState.WAITING;
+            default -> StatusState.STOPPED;
+        };
+    }
+
+    /**
+     * The shared state of a paired card row on the Charger screen ("charging", "ready", "away", "offline", "refused"):
+     * charging is working; ready, away and offline wait; refused is stopped.
+     */
+    public static StatusState cardState(String card) {
+        return switch (card) {
+            case "charging" -> StatusState.WORKING;
+            case "ready", "away", "offline" -> StatusState.WAITING;
+            default -> StatusState.STOPPED;
+        };
     }
 }

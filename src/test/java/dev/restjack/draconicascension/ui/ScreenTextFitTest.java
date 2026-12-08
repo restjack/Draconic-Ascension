@@ -92,6 +92,28 @@ class ScreenTextFitTest {
         assertEquals(List.of(), bad);
     }
 
+    /**
+     * #179: state words drawn with their state icon in front ({@code StatusBox.prefixed}) fit their column, so the word
+     * is not cut: the Charger's card rows (58 px) and the Charging page's charger rows (60 px).
+     */
+    @Test
+    void stateWordsWithTheirIconFit() {
+        List<String> bad = new ArrayList<>();
+        String charger = "screen.draconicascension.rift_charger.card.", page = "screen.draconicascension.rift_page.status.";
+        for (String c : new String[]{"charging", "ready", "away", "offline", "refused"})
+            fits(bad, charger + c + ".short", dev.restjack.draconicascension.riftcharge.ChargeLogic.cardState(c), 58);
+        for (String st : new String[]{"active", "standby", "offline", "no_power", "out_of_range", "not_carried", "refused"})
+            fits(bad, page + st + ".short", dev.restjack.draconicascension.riftcharge.ChargeLogic.pageState(st), 60);
+        assertEquals(List.of(), bad);
+    }
+
+    private static void fits(List<String> bad, String key, StatusState state, int room) {
+        assertTrue(LANG.has(key), "missing " + key);
+        String text = LANG.get(state.icon()).getAsString() + " " + LANG.get(key).getAsString();
+        int w = Math.max(FontWidths.pixel(text), FontWidths.smooth(text));
+        if (w > room) bad.add("\"" + text + "\" (" + key + ") is " + w + " px, room " + room);
+    }
+
     /** The smooth widths come from the real font: plain text is narrower than the pixel font's, icons fall back. */
     @Test
     void smoothWidthsAreSane() {

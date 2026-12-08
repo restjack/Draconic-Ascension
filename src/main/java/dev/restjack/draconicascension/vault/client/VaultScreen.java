@@ -581,15 +581,13 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                     show(tr(sortMenu ? "sort.menu" : "sort.menu_closed"));
                 } else sort(order);
             });
-            // the order's badge, half size, in the button's corner
+            // the order's badge over the icon's lower right corner, like an item's stack count; full size in the screen
+            // font (#179: it was half size)
             String badge = order.badge;
             VaultLayout.Rect sb = lay.button(1);
-            double bx = x + sb.x() - lay.buttons().x(), by = y + sb.y() - lay.buttons().y() + 12;
-            r.pose().pushPose();
-            r.pose().translate((float) (bx + 17 - r.font().width(badge) * 0.5F), (float) by, 0);
-            r.pose().scale(0.5F, 0.5F, 1F);
-            r.drawString(badge, 0, 0, VaultSkin.accent2(tier()), true);
-            r.pose().popPose();
+            double bx = x + sb.x() - lay.buttons().x(), by = y + sb.y() - lay.buttons().y();
+            r.drawString(badge, bx + VaultLayout.BUTTON - 1 - r.font().width(badge), by + VaultLayout.BUTTON - 9,
+                    VaultSkin.accent2(tier()), true);
             button(2, "fill", false, () -> List.of(tr("fill"), tr("fill.info").withStyle(ChatFormatting.GRAY)), b -> {
                 menu.sendPacketToServer(VaultMenu.PKT_FILL, p -> p.writeLong(VaultClientConfig.locked()));
                 show(tr("fill.sent"));

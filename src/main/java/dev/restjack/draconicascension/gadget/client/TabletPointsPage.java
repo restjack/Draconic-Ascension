@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.ScrollMark;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -457,11 +458,7 @@ final class TabletPointsPage {
                 PointText.drawTrim(r, js(p, "far"), x + FAR_X, ry + 3, COL_W, dim);
                 PointText.drawTrim(r, PedestalList.ago(jl(p, "u")), x + USED_X, ry + 3, COL_W, dim);
             }
-            if (lib.size() > ROWS) {
-                double track = ROWS * ROW_H, bar = Math.max(8, track * ROWS / lib.size());
-                double at = (track - bar) * scroll / Math.max(1, lib.size() - ROWS);
-                r.rect(x + xSize() - 2, top + at, 1, bar, 0x80FFFFFF);
-            }
+            ScrollMark.draw(r, x + xSize() - 2, top, 1, ROW_H, ROWS, lib.size(), scroll); // #179: shared scroll mark
         }
     }
 }
