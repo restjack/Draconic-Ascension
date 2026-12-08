@@ -73,6 +73,8 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     public final ManagedBool stabilizersOk = register(new ManagedBool("stabilizers_ok", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedBool unlimited = register(new ManagedBool("unlimited", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedBool loaded = register(new ManagedBool("loaded", DataFlags.SAVE_NBT_SYNC_TILE));
+    /** #175: the linked spot's chunk is loaded (so a core that is not {@link #loaded} is not built there, not far away). */
+    public final ManagedBool chunkLoaded = register(new ManagedBool("chunk_loaded", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedLong lastSeen = register(new ManagedLong("last_seen", DataFlags.SAVE_NBT_SYNC_TILE));
     // Round B: copies of the core's limits, the player who linked it, and which lines the screen shows.
     public final ManagedLong limIn = register(new ManagedLong("lim_in", DataFlags.SAVE_NBT_SYNC_TILE));
@@ -221,8 +223,17 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         if (watchesReactor()) return !isLinked() ? CoreMonitorLogic.Word.NOT_LOADED
                 : ReactorWatch.word(loaded.get(), reactorNow(), alarmAt.get(), tempAbove.get(), fuelAbove.get(), paused.get());
         boolean found = watchesRift() ? !riftName.get().isEmpty() : loaded.get();
-        return CoreMonitorLogic.word(watch(), isLinked(), found, riftAccess.get(), coreActive.get(), stabilizersOk.get(), fillPercent(),
+        return CoreMonitorLogic.word(watch(), isLinked(), found, chunkLoaded.get(), riftAccess.get(), coreActive.get(), stabilizersOk.get(), fillPercent(),
                 alarmAt.get(), input.get() - output.get(), ringing.get(), paused.get());
+    }
+
+    /**
+     * #175: why the linked core is not seen: its chunk is not loaded, or the chunk is loaded and no core is built there.
+     * NONE while it is seen (a core there but not active is INACTIVE, not missing). A reactor keeps "not loaded".
+     */
+    public CoreMonitorLogic.Missing missing() {
+        if (watchesReactor()) return isLinked() && !loaded.get() ? CoreMonitorLogic.Missing.NOT_LOADED : CoreMonitorLogic.Missing.NONE;
+        return CoreMonitorLogic.missing(watch(), isLinked(), loaded.get(), chunkLoaded.get());
     }
 
     @Override
@@ -267,12 +278,14 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         TileEnergyCore core = target instanceof TileEnergyCore c ? c : null;
         if (core == null) {
             loaded.set(false);
+            chunkLoaded.set(targetChunkLoaded()); // #175: loaded but no core there = "not built", else "not loaded"
             ringing.set(false);
             updateRedstone();
             return;
         }
         if (watch() != CoreMonitorLogic.WATCH_CORE) watchKind.set((byte) CoreMonitorLogic.WATCH_CORE);
         loaded.set(true);
+        chunkLoaded.set(true);
         lastSeen.set(level.getGameTime());
         tier.set(core.tier.get());
         coreActive.set(core.active.get());
@@ -297,6 +310,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     private void tickCompact(dev.restjack.draconicascension.compactcore.CompactCoreTile cc) {
         if (watch() != CoreMonitorLogic.WATCH_COMPACT) watchKind.set((byte) CoreMonitorLogic.WATCH_COMPACT);
         loaded.set(true);
+        chunkLoaded.set(true);
         lastSeen.set(level.getGameTime());
         tier.set((byte) cc.tier());
         coreActive.set(true);
@@ -1027,6 +1041,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             p.linkDim.set("");
             p.linkPos.set((BlockPos) null);
             p.loaded.set(false);
+            p.chunkLoaded.set(false);
             p.owner.set(keep);
             p.ownerName.set(keepName);
             p.resetRiftChecks();
@@ -1117,6 +1132,13 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         return findTarget() instanceof TileEnergyCore core ? core : null;
     }
 
+    /** #175: is the linked spot's chunk loaded right now? (Never loads it.) */
+    private boolean targetChunkLoaded() {
+        if (!(level instanceof ServerLevel sl) || !isLinked() || watchesRift()) return false;
+        ServerLevel target = sl.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(linkDim.get())));
+        return target != null && LoadedLookup.isLoaded(target, linkPos.get());
+    }
+
     /** #107: the linked Energy Core or Compact Energy Core's tile, if its chunk is loaded right now. */
     @Nullable
     public BlockEntity findTarget() {
@@ -1156,6 +1178,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             p.linkDim.set(core.dimension().identifier().toString());
             p.linkPos.set(core.pos());
             p.loaded.set(false);
+            p.chunkLoaded.set(false);
             p.tick = 0;
         }
         return panels.size();

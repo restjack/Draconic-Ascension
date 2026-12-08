@@ -46,6 +46,21 @@ class CoreMonitorLogicTest {
     }
 
     @Test
+    void notBuiltIsNotNotLoaded() { // #175
+        int core = CoreMonitorLogic.WATCH_CORE;
+        assertEquals(CoreMonitorLogic.Missing.NOT_LOADED, CoreMonitorLogic.missing(core, true, false, false));
+        assertEquals(CoreMonitorLogic.Missing.NOT_BUILT, CoreMonitorLogic.missing(core, true, false, true));
+        assertEquals(CoreMonitorLogic.Missing.NONE, CoreMonitorLogic.missing(core, true, true, true), "seen");
+        assertEquals(CoreMonitorLogic.Missing.NONE, CoreMonitorLogic.missing(core, false, false, true), "not linked");
+        assertEquals(CoreMonitorLogic.Missing.NONE, CoreMonitorLogic.missing(CoreMonitorLogic.WATCH_RIFT, true, false, true), "a channel has no chunk");
+        // the words: chunk loaded and no core = NOT BUILT; chunk not loaded = NOT LOADED; a core there but off = INACTIVE
+        assertEquals(NOT_BUILT, CoreMonitorLogic.word(core, true, false, true, true, false, false, 5, 10, 0, false, false));
+        assertEquals(NOT_LOADED, CoreMonitorLogic.word(core, true, false, false, true, false, false, 5, 10, 0, false, false));
+        assertEquals(INACTIVE, CoreMonitorLogic.word(core, true, true, true, true, false, true, 5, 10, 0, false, false));
+        assertEquals(NOT_BUILT, CoreMonitorLogic.word(core, true, false, true, true, true, true, 50, 10, 0, true, true), "before paused or ringing");
+    }
+
+    @Test
     void wordWorstFirst() {
         assertEquals(NOT_LOADED, CoreMonitorLogic.word(false, false, false, 5, 10, -1));
         assertEquals(INACTIVE, CoreMonitorLogic.word(true, false, false, 5, 10, -1));
