@@ -18,6 +18,8 @@ import java.util.function.Supplier;
  * A row of joined buttons where one is picked (Off / In / Out / Both; Allow / Deny / Off; Nearest / Take
  * turns) (#187). Each part is as wide as its word plus a margin; the picked one is purple, as a pressed button. The same
  * colours in both themes (they are buttons, white text on grey or purple). Client only, Brandon's Core.
+ * <p>
+ * #189: {@link #usable} greys out parts that can't be picked (a Weave Thread's redstone Out); their tooltip says why.
  */
 public final class SegmentStrip extends GuiElement<SegmentStrip> implements BackgroundRender {
     /** The space on each side of a word. */
@@ -28,6 +30,7 @@ public final class SegmentStrip extends GuiElement<SegmentStrip> implements Back
     private final List<Supplier<Component>> words;
     private final IntSupplier picked;
     private final IntConsumer pick;
+    private java.util.function.IntPredicate usable = k -> true;
     private double mx = -1, my = -1;
 
     /** {@code words}: each part's word; {@code picked}: the picked part's index; {@code pick}: a click on a part; {@code tip}: a part's tooltip. */
@@ -41,6 +44,12 @@ public final class SegmentStrip extends GuiElement<SegmentStrip> implements Back
             int k = at(mx);
             return k < 0 || !isMouseOver() ? List.of() : tip.apply(k);
         });
+    }
+
+    /** #189: which parts may be picked; the others are greyed and do nothing on a click. */
+    public SegmentStrip usable(java.util.function.IntPredicate usable) {
+        this.usable = usable;
+        return this;
     }
 
     /** The strip's width for these words. */
@@ -74,10 +83,10 @@ public final class SegmentStrip extends GuiElement<SegmentStrip> implements Back
         for (int k = 0; k < words.size(); k++) {
             Component word = words.get(k).get();
             double w = (f.width(word) + 2 * PAD) * scale;
-            boolean on = k == sel;
+            boolean on = k == sel, ok = usable.test(k);
             r.shadedRect(x + (k == 0 ? 1 : 0), yMin() + 1, w - (k == 0 ? 1 : 0) - (k == words.size() - 1 ? 1 : 0), ySize() - 2, 1,
-                    on ? ON_LIGHT : LIGHT, on ? ON_DARK : DARK, on ? ON : k == hover ? HOVER : FILL);
-            r.drawString(word.getString(), x + (w - f.width(word)) / 2.0, yMin() + (ySize() - 8) / 2.0, 0xFFFFFFFF, true);
+                    on ? ON_LIGHT : LIGHT, on ? ON_DARK : DARK, on ? ON : k == hover && ok ? HOVER : FILL);
+            r.drawString(word.getString(), x + (w - f.width(word)) / 2.0, yMin() + (ySize() - 8) / 2.0, ok ? 0xFFFFFFFF : 0xFF5A5A5A, ok);
             x += w;
         }
     }
@@ -87,6 +96,7 @@ public final class SegmentStrip extends GuiElement<SegmentStrip> implements Back
         if (!isMouseOver() || button != 0) return false;
         int k = at(mouseX);
         if (k < 0) return false;
+        if (!usable.test(k)) return true;
         pick.accept(k);
         UiSounds.Client.click();
         return true;
