@@ -305,18 +305,18 @@ class JadeWordsTest {
 
     /**
      * #80: the Weave Relay and Weave I/O follow the line order too (docs/ui/JADE.md): the screen's state line first, then
-     * links and the sides and cards, then the network name; with details the colour strengths in dark grey and the owner
+     * links and the sides and threads (#189), then the network name; with details the colour strengths in dark grey and the owner
      * last. Its dye colours are not Rift channels, so its details lines stay dark grey.
      */
     @Test
     void weaveFollowsTheLineOrder() {
         String text = JADE.entrySet().stream().filter(e -> e.getKey().endsWith("DAJadeWeave.java")).findFirst().orElseThrow().getValue();
-        String tip = text.split("appendTooltip\\(")[1];
-        int state = tip.indexOf("JadeLines.state("), links = tip.indexOf("k + \"links\""), card = tip.indexOf("k + \"card\""),
+        String tip = java.util.Arrays.stream(text.split("appendTooltip\\(")).skip(1).filter(s -> s.contains("JadeLines.state(")).findFirst().orElse(""); // #189: the crystal's, not ThreadTip's
+        int state = tip.indexOf("JadeLines.state("), links = tip.indexOf("k + \"links\""), card = tip.indexOf("k + \"thread\""),
                 name = tip.indexOf("k + \"name\""), details = tip.indexOf("showDetails()"), channel = tip.indexOf("k + \"channel\""),
                 owner = tip.indexOf("JadeLines.ownerDetail(");
         assertTrue(state >= 0, "DAJadeWeave: no state line (JadeLines.state)");
-        assertTrue(state < links && links < card && card < name, "DAJadeWeave: state, links, sides and cards, then the network name");
+        assertTrue(state < links && links < card && card < name, "DAJadeWeave: state, links, sides and threads, then the network name");
         assertTrue(name < details && details < channel && channel < owner, "DAJadeWeave: details (colour strengths) after the network name, owner last");
         assertTrue(tip.indexOf("tooltip.add(", owner) < 0 || tip.indexOf("tooltip.add(", owner) == tip.indexOf("tooltip.add(owner)", owner),
                 "DAJadeWeave: nothing after the owner");

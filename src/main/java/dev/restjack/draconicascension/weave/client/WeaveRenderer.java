@@ -58,6 +58,8 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         final List<Vec3> beams = new ArrayList<>();
         /** #188: each beam's strands (type, colour, flags triples, "ab" from this crystal), or null for the plain beam. */
         final List<int[]> strands = new ArrayList<>();
+        /** #189: the threads while the player holds the Binder: {x, y, z, face, broken, strands...} relative to this crystal. */
+        final List<int[]> threads = new ArrayList<>();
         boolean moving;
     }
 
@@ -93,6 +95,14 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
                 s.beams.add(new Vec3(p.getX() - me.getX(), p.getY() - me.getY(), p.getZ() - me.getZ()));
                 s.strands.add(WeaveStrandsClient.on(me, p));
             }
+        s.threads.clear();
+        for (int[] r : WeaveStrandsClient.threads(me)) { // #189
+            int[] c = r.clone();
+            c[0] -= me.getX();
+            c[1] -= me.getY();
+            c[2] -= me.getZ();
+            s.threads.add(c);
+        }
     }
 
     @Override
@@ -129,6 +139,26 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         }
 
         beams(s, poseStack, collector, camera, t, 0.5F, GIRDLE_Y, 0.5F);
+        threads(s, poseStack, collector, t, 0.5F, GIRDLE_Y, 0.5F);
+    }
+
+    /**
+     * #189: while the player holds the Binder, a line from the gem to the middle of each threaded face: one thin strand
+     * per channel in its colour, dashes running from the In end to the Out end (as a link's strands); a thread with
+     * nothing on is a thin grey line, one that can't work (block gone or replaced) a red one.
+     */
+    private static void threads(State s, PoseStack poseStack, SubmitNodeCollector collector, float t, float x, float y, float z) {
+        if (s.threads.isEmpty()) return;
+        collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
+            for (int[] r : s.threads) {
+                net.minecraft.core.Direction f = net.minecraft.core.Direction.values()[Math.clamp(r[3], 0, 5)];
+                float ex = r[0] + 0.5F + f.getStepX() * 0.52F, ey = r[1] + 0.5F + f.getStepY() * 0.52F, ez = r[2] + 0.5F + f.getStepZ() * 0.52F;
+                int[] st = java.util.Arrays.copyOfRange(r, 5, r.length);
+                if (r[4] == 1) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0xE03030, 0.9F), 1.5F);
+                else if (st.length < 3) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0x9A9A9A, 0.7F), 1.2F);
+                else WeaveStrandGeo.strands(vc, p, x, y, z, ex, ey, ez, st, s.moving ? t : 0);
+            }
+        });
     }
 
     /**
@@ -162,6 +192,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         net.minecraft.core.Direction d = net.minecraft.core.Direction.values()[s.tap];
         float off = -3F / 16F;
         beams(s, poseStack, collector, camera, t, 0.5F + d.getStepX() * off, 0.5F + d.getStepY() * off, 0.5F + d.getStepZ() * off);
+        threads(s, poseStack, collector, t, 0.5F + d.getStepX() * off, 0.5F + d.getStepY() * off, 0.5F + d.getStepZ() * off);
     }
 
     /**
@@ -255,6 +286,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         BlockPos me = tile.getBlockPos();
         AABB box = new AABB(me);
         for (BlockPos p : tile.links()) box = box.minmax(new AABB(p));
+        for (int[] r : WeaveStrandsClient.threads(me)) box = box.minmax(new AABB(new BlockPos(r[0], r[1], r[2]))); // #189
         return box;
     }
 
