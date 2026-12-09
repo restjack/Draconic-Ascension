@@ -15,6 +15,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
 | [Mob Grinder Tiers](../machines/mob_grinder_tiers.md) | Wyvern, Draconic, Chaotic | Bigger zone, Looting, faster kills, a bigger XP tank | `mobGrinder` (on) |
+| [Soul Spawner Tiers](../machines/soul_spawner_tiers.md) | Wyvern, Draconic, Chaotic | Draconic's spawner, faster, more mobs, OP per mob, caps | `soulSpawner` (**off**) |
 | [Celestial Manipulator Tiers](../machines/celestial_tiers.md) | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
 | [Sensor](../machines/draconic_sensor.md) | Drake to Chaotic | Redstone from weather, time, mobs, players or items | `sensor` (on) |
 | [Crystal Weave](../machines/crystal_weave.md) | Drake to Chaotic | Redstone on 16 colour channels between linked crystals | `crystalWeave` (**off**) |
@@ -28,7 +29,8 @@ The vault page also covers the Vault Colour Key, the Vault Upgrade Kits and the 
 
 - Draconic's own Mob Grinder and Celestial Manipulator work as before. They are the first tier: fusion turns them into the Wyvern tier, and the grinder keeps its XP, filter and weapon.
 - Draconic's Rain Sensor and Entity Detectors are unchanged. The Sensor is made from them.
+- Draconic's Stabilized Spawner works as before. A Soul Spawner Kit swaps it for a Soul Spawner in place and gives its core back.
 
 ## Off by default
 
-No feature on this page is off.
+- `soulSpawner`: [Soul Spawner Tiers](../machines/soul_spawner_tiers.md)

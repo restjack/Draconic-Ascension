@@ -48,6 +48,7 @@ why.
 | Celestial Manipulator weather set | `CelestialTile` | `block.beacon.power_select` | 1 / 0.6 | once |
 | Celestial Manipulator time warp starts / ends | `CelestialTile` | `block.beacon.activate` / `block.beacon.deactivate` | 1 / 1.2 | once each |
 | Injector Kit upgrade | `InjectorKits` | `block.smithing_table.use` | 0.8 / 1.2 | once per use |
+| Soul Spawner Kit upgrade; soul put in | `SoulSpawners`, `SoulSpawnerTile` | `block.smithing_table.use`; `particle.soul_escape` | 0.8 / 1.2; 1 / 1 | once per use (#16) |
 | Dismantle (sneak + wrench) | `Dismantle` | the block's own break sound | half-way to full / 0.8 of its pitch | once |
 | Scythe sweep | `ScytheItem` | `entity.player.attack.sweep` | 1 / 0.8, players | once per swing (vanilla attack cooldown) |
 | Guardian respawn ritual starts | `GuardianRespawn.tryStart` | `block.end_portal.spawn` | 4 / 0.8, hostile | once (4 = heard to 64 blocks, on purpose) |

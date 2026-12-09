@@ -85,6 +85,7 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `decorative` | `deco/`: decorative blocks (Drake to Chaotic): building set, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals | on | 60 | ? | ? | Y | Y | ? | Y | ? | - | Y | ? | Y |
 | `crystalWeave` | `crystal_weave/`: Weave Relays and Weave I/Os (Drake to Chaotic), Weave Wireless, Item and Fluid Cards | off | 40 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
 | `riftTank` | `rift_tank/`: Rift Tanks (Drake to Chaotic), Fluid Filter Card, Bucket Card | on | 40 | ? | ? | ? | ? | ? | Y | ? | Y | Y | ? | Y |
+| `soulSpawner` | `soul_spawner/`: Soul Spawner Kits (Wyvern to Chaotic); a kit swaps Draconic's Stabilized Spawner for a Soul Spawner in place | off | 50 | ? | ? | N | ? | ? | Y | ? | Y | Y | ? | N |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
 
@@ -119,6 +120,7 @@ Issue #9 (2026-12-06, branch `job/issue-9-sensor`, `docs/jobs/issue-9-sensor.md`
 | `decorative` | Y | Y | Y | ? |
 | `crystalWeave` | Y | - | Y | ? |
 | `riftTank` | Y | - | Y | ? |
+| `soulSpawner` | Y | Y | Y | ? |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests are invisible until the feature goes on (of these, only `decorative` can still be off: on an older config file, until it is switched on).
 
@@ -259,3 +261,5 @@ Rule changes that players or server owners will notice (job 21 audit fixes):
   `config/draconicascension-startup.toml` (default `false`). Our pack ships the file with `true`; an instance set up by
   the pack before 1.8.0 (it has `config/draconicascension/backup/` or our quest chapter, and no startup file) gets it
   written with `true` once at start.
+
+Issue #16 (2026-12-09) for `soulSpawner`, Soul Spawner tiers (`docs/plans/spawner-tiers.md`): Wyvern, Draconic and Chaotic Soul Spawners above Draconic's Stabilized Spawner, made in place by Soul Spawner Kits (the Wyvern kit takes Draconic's spawner of any core tier and gives the core back; then one kit per step). OP per mob by health, delay and batch per tier, the local cap, a nearby cap, a per-dimension tick budget, an optional natural mob cap, Draconic's soul list and boss rule, PositionCheck (Ward Crystals, claims), a despawn keep, redstone (a signal stops it), Jade, the soul kept on the broken item, recipes, the guide page, three invisible quests, the wiki source `docs/wiki/soul-spawner.md`. 12 GameTests (`SpawnerGameTests`) and `SpawnerLogicTest`. 50%, off until the owner tests it in game. Point 3 is N (placeholder art: our crystal slab textures with the vanilla cage; first-pass kit icons), 6 is Y (new blocks, no old data; Draconic's spawner is only changed by a kit), 8 is Y (names, tooltips, Jade, `LangKeysTest`), 9 is Y (Jade only in `DAJadeSpawner`). Left: the renderer (soul mob in the cage), final art, a screen, in-game balance, the server test, the wiki publish, the switch.

@@ -802,5 +802,29 @@
     "Fusion upgrade with a Chaotic Core and a Calibrated Sculk Sensor: boxes up to &564&r blocks, a whole &5Ward&r counted at once, and scans every &50.25 s&r.",
     "",
     "Guide page: &3Sensor&r."
+  ],
+  "quest.781EF86F5C8CC1AB.title": "&3Wyvern Soul Spawner",
+  "quest.781EF86F5C8CC1AB.quest_desc": [
+    "Fusion: a Wyvern Core catalyst with a Wyvern Core, two Draconium Blocks, two Ghast Tears and a Wither Skeleton Skull make a &3Wyvern Soul Spawner Kit&r. Wyvern injectors, &316M OP&r.",
+    "",
+    "Right-click Draconic's Stabilized Spawner with it: it becomes a Wyvern Soul Spawner in place, keeps its soul and gives its core back. &312&r mobs every &32 to 4 s&r, paid in OP.",
+    "",
+    "Guide page: &3Soul Spawner Tiers&r."
+  ],
+  "quest.36043106A85F68B6.title": "&dDraconic Soul Spawner",
+  "quest.36043106A85F68B6.quest_desc": [
+    "Fusion: a Draconic Core catalyst with a Draconic Core, two Awakened Draconium Blocks, two Ghast Tears and a Nether Star make a &dDraconic Soul Spawner Kit&r. Draconic injectors, &d128M OP&r.",
+    "",
+    "Use it on a Wyvern Soul Spawner: &d16&r mobs every &d1 to 2 s&r.",
+    "",
+    "Guide page: &3Soul Spawner Tiers&r."
+  ],
+  "quest.509E04924D52BC61.title": "&5Chaotic Soul Spawner",
+  "quest.509E04924D52BC61.quest_desc": [
+    "Fusion: a Chaotic Core catalyst with a Chaotic Core, four Large Chaos Fragments and a Nether Star make a &5Chaotic Soul Spawner Kit&r. Chaotic injectors, &5512M OP&r.",
+    "",
+    "Use it on a Draconic Soul Spawner: &524&r mobs every &50.5 to 1.5 s&r.",
+    "",
+    "Guide page: &3Soul Spawner Tiers&r."
   ]
 }

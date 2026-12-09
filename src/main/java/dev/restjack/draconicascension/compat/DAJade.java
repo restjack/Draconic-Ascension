@@ -49,6 +49,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeMonitor.register(registration); // Core Monitor (#138)
         DAJadeTerminal.register(registration); // Vault Terminal (#138)
         DAJadeTank.register(registration); // Rift Tank (#11)
+        DAJadeSpawner.register(registration); // Soul Spawner tiers (#16)
     }
 
     @Override
@@ -68,6 +69,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeMonitor.registerClient(registration); // Core Monitor (#138)
         DAJadeTerminal.registerClient(registration); // Vault Terminal (#138)
         DAJadeTank.registerClient(registration); // Rift Tank (#11)
+        DAJadeSpawner.registerClient(registration); // Soul Spawner tiers (#16)
         DAJadeLight.registerClient(registration); // crystal light shape (issue #67)
         DAJadeTrophy.registerClient(registration); // Trophy Pedestal item and owner (#127)
     }

@@ -1,0 +1,99 @@
+package dev.restjack.draconicascension.spawner;
+
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
+import dev.restjack.draconicascension.DraconicAscension;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+import java.util.Arrays;
+
+import static dev.restjack.draconicascension.spawner.SpawnerLogic.TIERS;
+import static dev.restjack.draconicascension.spawner.SpawnerLogic.TIER_NAMES;
+
+/**
+ * The {@code [soulSpawner]} section of config/draconicascension-server.toml (#16), the {@code GrinderConfig} pattern:
+ * a SERVER config, sent to players, so tooltips and Jade show the server's numbers. Changes apply when the file is
+ * saved. Draconic Evolution's {@code spawnerList}, {@code spawnerListWhiteList} and {@code allowBossSouls} are also
+ * checked at spawn time.
+ */
+public final class SpawnerConfig {
+    private SpawnerConfig() {}
+
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
+    public static final ModConfigSpec.BooleanValue ENABLED, OBEY_MOB_CAP;
+    private static final ModConfigSpec.IntValue NEARBY, PER_TICK, KEEP;
+    private static final ModConfigSpec.IntValue[] MIN = new ModConfigSpec.IntValue[TIERS], MAX = new ModConfigSpec.IntValue[TIERS],
+            PER_SPAWN = new ModConfigSpec.IntValue[TIERS], LOCAL_CAP = new ModConfigSpec.IntValue[TIERS], OP_PER_HP = new ModConfigSpec.IntValue[TIERS];
+    private static final ModConfigSpec.LongValue[] BUFFER = new ModConfigSpec.LongValue[TIERS], INPUT = new ModConfigSpec.LongValue[TIERS];
+    private static final ModConfigSpec.BooleanValue[] IGNORE_RULES = new ModConfigSpec.BooleanValue[TIERS];
+
+    static {
+        SpawnerLogic.Tuning d = SpawnerLogic.Tuning.DEFAULT;
+        B.comment("Soul Spawner: the Wyvern, Draconic and Chaotic tiers above Draconic Evolution's Stabilized Spawner.",
+                "Draconic Evolution's spawnerList, spawnerListWhiteList and allowBossSouls are checked when it spawns.", ConfigFiles.LIVE).push("soulSpawner");
+        ENABLED = B.comment("Master switch: when false, the Soul Spawners spawn nothing.").define("enabled", true);
+        NEARBY = B.comment("A Soul Spawner waits while this many mobs (any kind) are within 16 blocks of it.")
+                .defineInRange("maxMobsNearby", d.maxMobsNearby(), 1, 1000);
+        PER_TICK = B.comment("Most mobs all Soul Spawners in one dimension make in one tick; the rest wait a tick.")
+                .defineInRange("maxSpawnsPerTick", d.maxSpawnsPerTick(), 1, 10_000);
+        OBEY_MOB_CAP = B.comment("Also stop at the dimension's natural mob cap for the mob's kind (hostile, animal, ...).",
+                "Off by default, as vanilla and Draconic Evolution spawners.").define("obeyMobCap", d.obeyMobCap());
+        KEEP = B.comment("Seconds a spawned mob is kept from despawning (Draconic Evolution's spawner: 30).")
+                .defineInRange("keepSeconds", d.keepSeconds(), 0, 3600);
+        for (int t = 0; t < TIERS; t++) {
+            B.push(TIER_NAMES[t]);
+            MIN[t] = B.comment("Shortest wait between spawns, in ticks.").defineInRange("minDelayTicks", d.minDelay()[t], 1, 72_000);
+            MAX[t] = B.comment("Longest wait between spawns, in ticks (below the shortest counts as the shortest).")
+                    .defineInRange("maxDelayTicks", d.maxDelay()[t], 1, 72_000);
+            PER_SPAWN[t] = B.comment("Mobs made in each spawn.").defineInRange("mobsPerSpawn", d.perSpawn()[t], 1, 64);
+            LOCAL_CAP[t] = B.comment("It waits while this many mobs of the soul's kind are in its spawn area plus 4 blocks.")
+                    .defineInRange("localCap", d.localCap()[t], 1, 1000);
+            OP_PER_HP[t] = B.comment("OP per health point of the mob made, at least 5 points.")
+                    .defineInRange("opPerHealthPoint", d.opPerHealth()[t], 0, 1_000_000);
+            BUFFER[t] = B.comment("Energy buffer, OP.").defineInRange("bufferOP", d.buffer()[t], 1_000L, Long.MAX_VALUE / 4);
+            INPUT[t] = B.comment("Most OP per tick it takes in.").defineInRange("inputPerTick", d.input()[t], 1L, Long.MAX_VALUE / 4);
+            IGNORE_RULES[t] = B.comment("Ignore the mob's own spawn rules (light level, ground). Free space is always needed.")
+                    .define("ignoreSpawnRules", d.ignoreSpawnRules()[t]);
+            B.pop();
+        }
+        B.pop();
+    }
+
+    private static volatile SpawnerLogic.Tuning tuning = SpawnerLogic.Tuning.DEFAULT;
+
+    public static SpawnerLogic.Tuning tuning() {
+        return tuning;
+    }
+
+    /** The master switch (true outside a world: tooltips then show the defaults). */
+    public static boolean enabled() {
+        return !ConfigFiles.SERVER.isLoaded() || ENABLED.get();
+    }
+
+    /** Left the world (or the server stopped): back to the defaults until the next world's config loads. */
+    static void onUnload(ModConfigEvent e) {
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = SpawnerLogic.Tuning.DEFAULT;
+    }
+
+    static void onConfig(ModConfigEvent e) {
+        if (e.getConfig().getSpec() != ConfigFiles.SERVER || !ConfigFiles.SERVER.isLoaded()) return;
+        int[] min = new int[TIERS], max = new int[TIERS], per = new int[TIERS], cap = new int[TIERS], op = new int[TIERS];
+        long[] buf = new long[TIERS], in = new long[TIERS];
+        boolean[] ignore = new boolean[TIERS];
+        for (int t = 0; t < TIERS; t++) {
+            min[t] = MIN[t].get();
+            max[t] = Math.max(min[t], MAX[t].get());
+            per[t] = PER_SPAWN[t].get();
+            cap[t] = LOCAL_CAP[t].get();
+            op[t] = OP_PER_HP[t].get();
+            buf[t] = BUFFER[t].get();
+            in[t] = INPUT[t].get();
+            ignore[t] = IGNORE_RULES[t].get();
+        }
+        tuning = new SpawnerLogic.Tuning(min, max, per, cap, op, buf, in, ignore, NEARBY.get(), PER_TICK.get(), OBEY_MOB_CAP.get(), KEEP.get());
+        DraconicAscension.LOG.info("Soul Spawner config: delay {}-{} ticks x{} mobs, local cap {}, {} OP/HP, buffer {} in {}, nearby cap {}, {} a tick",
+                Arrays.toString(min), Arrays.toString(max), Arrays.toString(per), Arrays.toString(cap), Arrays.toString(op),
+                Arrays.toString(buf), Arrays.toString(in), NEARBY.get(), PER_TICK.get());
+    }
+}

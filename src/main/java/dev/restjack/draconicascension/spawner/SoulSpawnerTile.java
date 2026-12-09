@@ -1,0 +1,427 @@
+package dev.restjack.draconicascension.spawner;
+
+import com.brandon3055.brandonscore.api.power.OPStorage;
+import com.brandon3055.brandonscore.blocks.TileBCore;
+import com.brandon3055.brandonscore.lib.IInteractTile;
+import com.brandon3055.brandonscore.lib.IRSSwitchable;
+import com.brandon3055.brandonscore.lib.ITilePlaceListener;
+import com.brandon3055.brandonscore.lib.datamanager.DataFlags;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedLong;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedStack;
+import com.brandon3055.draconicevolution.DEConfig;
+import com.brandon3055.draconicevolution.init.DEContent;
+import dev.restjack.draconicascension.MachineOwner;
+import dev.restjack.draconicascension.team.Owned;
+import dev.restjack.draconicascension.ui.Feedback;
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Wyvern / Draconic / Chaotic Soul Spawner (#16). Spawns the mob of the Mob Soul inside, like Draconic Evolution's
+ * Stabilized Spawner (same 9x3x9 spawn area), with the tier's numbers from {@link SpawnerConfig}: a delay range, more
+ * mobs per spawn, OP per mob (by its health) and caps.
+ * <p>
+ * Caps (see {@link SpawnerLogic#batch}): the soul's mob type near the spawner, every mob within 16 blocks, a per-dimension
+ * spawn budget each tick, and (when {@code obeyMobCap} is on) the dimension's natural mob cap. Every spawn posts
+ * NeoForge's {@code PositionCheck} with reason SPAWNER, so Ward Crystals ("block spawners") and claim mods can refuse it;
+ * free space is always needed. Spawned mobs are kept from despawning for {@code keepSeconds} ({@link SoulSpawners}).
+ * <p>
+ * Redstone: Brandon's Core's mode (the shared modes, #98). New spawners run without a signal, as DE's.
+ */
+public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IInteractTile, ITilePlaceListener, Owned {
+    /** The entity data key holding the game time a Soul Spawner made the mob (for the despawn keep). */
+    public static final String SPAWNED_AT = "draconicascension:soul_spawned_at";
+
+    /** Spawn budgets by dimension (server thread only). */
+    private static final Map<ResourceKey<Level>, SpawnerLogic.TickBudget> BUDGETS = new HashMap<>();
+
+    private final int tier;
+    public final OPStorage opStorage;
+    /** The Mob Soul inside (one item, DE's Mob Soul); synced for the renderer and the screen. */
+    public final ManagedStack soul = register(new ManagedStack("soul", DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedByte status = register(new ManagedByte("status", (byte) SpawnerLogic.ST_NO_SOUL, DataFlags.SYNC_TILE));
+    /** Mobs made so far (Jade). */
+    public final ManagedLong spawned = register(new ManagedLong("spawned", 0L, DataFlags.SAVE_NBT_SYNC_CONTAINER));
+    /** Who may change the soul and settings (the shared owner model, #14). */
+    public final MachineOwner owner = new MachineOwner();
+    /** Ticks to the next try. */
+    private int wait = -1;
+
+    public SoulSpawnerTile(BlockPos pos, BlockState state) {
+        super(SoulSpawners.TILE.get(), pos, state);
+        tier = state.getBlock() instanceof SoulSpawnerBlock b ? b.tier : SpawnerLogic.WYVERN;
+        SpawnerLogic.Tuning u = tuning();
+        opStorage = new OPStorage(this, u.buffer()[tier], u.input()[tier], 0);
+        setRSMode(RSMode.ACTIVE_LOW); // as DE's spawner: a signal stops it
+    }
+
+    public int tier() {
+        return tier;
+    }
+
+    public SpawnerLogic.Tuning tuning() {
+        return SpawnerConfig.tuning();
+    }
+
+    public int waitTicks() {
+        return wait;
+    }
+
+    @Override
+    public void onTilePlaced(net.minecraft.world.item.context.BlockPlaceContext context, BlockState state) {
+        owner.placed(context.getPlayer());
+    }
+
+    @Override public @Nullable UUID accessOwner() { return owner.get(); }
+    @Override public String accessOwnerName() { return owner.name(); }
+
+    // ------------------------------------------------------------------ soul
+
+    /** The soul's mob id, or null when empty. */
+    public @Nullable Identifier mobId() {
+        ItemStack s = soul.get();
+        return s.isEmpty() ? null : DEContent.MOB_SOUL.get().getEntity(s);
+    }
+
+    /** The mob's shown name from its id ("minecraft:zombie" gives "Zombie"); an unknown id shows as it is. */
+    public static Component mobName(String id) {
+        Identifier rl = Identifier.tryParse(id);
+        if (rl == null) return Component.literal(id);
+        return BuiltInRegistries.ENTITY_TYPE.getOptional(rl).map(EntityType::getDescription).orElse(Component.literal(id));
+    }
+
+    /** Puts a soul in (one item); returns the soul that was in before (empty when none). */
+    public ItemStack setSoul(ItemStack stack) {
+        ItemStack old = soul.get().copy();
+        ItemStack one = stack.copy();
+        one.setCount(1);
+        soul.set(one);
+        wait = -1;
+        setChanged();
+        return old;
+    }
+
+    /** May this soul spawn here? DE's soul list (white or black) and boss rule, checked when spawning. */
+    public static boolean soulAllowed(EntityType<?> type) {
+        String id = BuiltInRegistries.ENTITY_TYPE.getKey(type).toString();
+        boolean boss = type.builtInRegistryHolder().is(Tags.EntityTypes.BOSSES);
+        return SpawnerLogic.allowedByList(id, DEConfig.spawnerList, DEConfig.spawnerListWhiteList)
+                && SpawnerLogic.allowedBoss(boss, DEConfig.allowBossSouls);
+    }
+
+    // ------------------------------------------------------------------ tick
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(level instanceof ServerLevel sl)) return;
+        SpawnerLogic.Tuning u = tuning();
+        if (opStorage.getMaxOPStored() != u.buffer()[tier]) opStorage.setCapacity(Math.max(u.buffer()[tier], opStorage.getOPStored()));
+        if (opStorage.maxReceive() != u.input()[tier]) opStorage.setMaxReceive(u.input()[tier]);
+
+        int st = gate();
+        if (st != SpawnerLogic.ST_RUNNING) {
+            status.set((byte) st);
+            setActive(false);
+            return;
+        }
+        setActive(true);
+        if (wait < 0) wait = nextDelay(sl, u);
+        if (wait > 0) {
+            wait--;
+            if (status.get() != SpawnerLogic.ST_CAPPED && status.get() != SpawnerLogic.ST_NO_POWER) status.set((byte) SpawnerLogic.ST_RUNNING);
+            return;
+        }
+        SpawnResult r = trySpawn(sl);
+        status.set((byte) r.status());
+        if (r.made() > 0) wait = nextDelay(sl, u);
+        else if (r.status() == SpawnerLogic.ST_RUNNING && r.budgetOut()) wait = 0; // the dimension's budget: next tick
+        else wait = SpawnerLogic.RETRY_TICKS;
+    }
+
+    /** The status before any spawn maths: off in the config, off by redstone, no soul, soul not allowed; else running. */
+    public int gate() {
+        if (!SpawnerConfig.enabled()) return SpawnerLogic.ST_DISABLED;
+        if (!isTileEnabled()) return SpawnerLogic.ST_OFF;
+        Identifier id = mobId();
+        if (id == null) return SpawnerLogic.ST_NO_SOUL;
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
+        if (type == null || !soulAllowed(type)) return SpawnerLogic.ST_BLOCKED;
+        return SpawnerLogic.ST_RUNNING;
+    }
+
+    private int nextDelay(ServerLevel sl, SpawnerLogic.Tuning u) {
+        return SpawnerLogic.pickDelay(u.minDelay()[tier], u.maxDelay()[tier], sl.getRandom().nextDouble());
+    }
+
+    private void setActive(boolean on) {
+        BlockState s = getBlockState();
+        if (s.hasProperty(SoulSpawnerBlock.ACTIVE) && s.getValue(SoulSpawnerBlock.ACTIVE) != on)
+            level.setBlock(worldPosition, s.setValue(SoulSpawnerBlock.ACTIVE, on), 3);
+    }
+
+    /** One spawn's outcome: mobs made, the status, and whether the dimension's tick budget cut it to nothing. */
+    public record SpawnResult(int made, int status, boolean budgetOut) {}
+
+    /** The spawn area: 4 blocks around on X and Z, one below to one above. */
+    public AABB spawnArea() {
+        int r = SpawnerLogic.SPAWN_RANGE;
+        return new AABB(worldPosition.getX() - r, worldPosition.getY() - SpawnerLogic.SPAWN_DOWN, worldPosition.getZ() - r,
+                worldPosition.getX() + r + 1, worldPosition.getY() + SpawnerLogic.SPAWN_UP + 1, worldPosition.getZ() + r + 1);
+    }
+
+    /** The area the local cap counts in: the spawn area plus {@link SpawnerLogic#CAP_MARGIN}. */
+    public AABB capArea() {
+        return spawnArea().inflate(SpawnerLogic.CAP_MARGIN);
+    }
+
+    /**
+     * One spawn now (the tick calls it when the delay runs out; GameTests call it directly). Checks the gate, the caps,
+     * the budget and the OP, then places up to the batch size, two tries a mob. OP is paid per mob made.
+     */
+    public SpawnResult trySpawn(ServerLevel sl) {
+        int gate = gate();
+        if (gate != SpawnerLogic.ST_RUNNING) return new SpawnResult(0, gate, false);
+        SpawnerLogic.Tuning u = tuning();
+        Entity probe = DEContent.MOB_SOUL.get().createEntity(sl, soul.get());
+        if (probe == null) return new SpawnResult(0, SpawnerLogic.ST_BLOCKED, false);
+        EntityType<?> type = probe.getType();
+        float health = probe instanceof LivingEntity le ? le.getMaxHealth() : SpawnerLogic.MIN_HEALTH;
+        long cost = SpawnerLogic.spawnCost(health, u.opPerHealth()[tier]);
+
+        if (u.obeyMobCap() && !underCategoryCap(sl, type.getCategory())) return new SpawnResult(0, SpawnerLogic.ST_CAPPED, false);
+        int local = sl.getEntitiesOfClass(Entity.class, capArea(), e -> e.getType() == type && e.isAlive()).size();
+        int nearby = sl.getEntitiesOfClass(Mob.class, new AABB(worldPosition).inflate(SpawnerLogic.NEARBY_RADIUS), Entity::isAlive).size();
+        SpawnerLogic.TickBudget budget = BUDGETS.computeIfAbsent(sl.dimension(), k -> new SpawnerLogic.TickBudget());
+        long now = sl.getGameTime();
+        int left = budget.left(now, u.maxSpawnsPerTick());
+        SpawnerLogic.Batch b = SpawnerLogic.batch(u.perSpawn()[tier], local, u.localCap()[tier], nearby, u.maxMobsNearby(), left,
+                opStorage.getOPStored(), cost);
+        if (b.count() <= 0) return new SpawnResult(0, b.status(), b.status() == SpawnerLogic.ST_RUNNING && left <= 0);
+
+        boolean ignoreRules = u.ignoreSpawnRules()[tier];
+        int made = 0, tries = b.count() * SpawnerLogic.TRIES_PER_MOB;
+        Entity next = probe;
+        for (int i = 0; i < tries && made < b.count(); i++) {
+            Entity e = next != null ? next : DEContent.MOB_SOUL.get().createEntity(sl, soul.get());
+            next = null;
+            if (e == null || e.getType() != type) continue;
+            if (!place(sl, e, ignoreRules)) continue;
+            if (!sl.tryAddFreshEntityWithPassengers(e)) continue;
+            if (e instanceof Mob mob) {
+                mob.getPersistentData().putLong(SPAWNED_AT, now);
+                mob.spawnAnim();
+            }
+            made++;
+        }
+        if (made > 0) {
+            budget.take(now, made, u.maxSpawnsPerTick());
+            opStorage.modifyEnergyStored(-Math.min(opStorage.getOPStored(), cost * made));
+            spawned.add((long) made);
+            sl.levelEvent(2004, worldPosition, 0); // the vanilla spawner's puff
+            setChanged();
+        }
+        return new SpawnResult(made, SpawnerLogic.ST_RUNNING, false);
+    }
+
+    /** Picks a spot in the spawn area (not the spawner's own column) and checks it; true when the mob may go there. */
+    private boolean place(ServerLevel sl, Entity e, boolean ignoreRules) {
+        var rnd = sl.getRandom();
+        int r = SpawnerLogic.SPAWN_RANGE;
+        double x, z;
+        int y;
+        int guard = 0;
+        do {
+            x = worldPosition.getX() + (rnd.nextDouble() - rnd.nextDouble()) * r + 0.5;
+            z = worldPosition.getZ() + (rnd.nextDouble() - rnd.nextDouble()) * r + 0.5;
+            y = worldPosition.getY() + rnd.nextInt(SpawnerLogic.SPAWN_DOWN + SpawnerLogic.SPAWN_UP + 1) - SpawnerLogic.SPAWN_DOWN;
+        } while (Math.floor(x) == worldPosition.getX() && Math.floor(z) == worldPosition.getZ() && ++guard < 8);
+        e.snapTo(x, y, z, rnd.nextFloat() * 360F, 0F);
+        if (!(e instanceof Mob mob)) return sl.noCollision(e);
+        var check = new MobSpawnEvent.PositionCheck(mob, sl, EntitySpawnReason.SPAWNER, null);
+        NeoForge.EVENT_BUS.post(check);
+        if (check.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL) return false;
+        if (check.getResult() == MobSpawnEvent.PositionCheck.Result.DEFAULT && !ignoreRules && !mob.checkSpawnRules(sl, EntitySpawnReason.SPAWNER))
+            return false;
+        return mob.checkSpawnObstruction(sl) && sl.noCollision(mob);
+    }
+
+    /** {@code obeyMobCap}: is the dimension under its natural cap for this kind of mob? Misc mobs have no cap. */
+    private static boolean underCategoryCap(ServerLevel sl, MobCategory cat) {
+        if (cat == MobCategory.MISC) return true;
+        NaturalSpawner.SpawnState state = sl.getChunkSource().getLastSpawnState();
+        if (state == null) return true;
+        return SpawnerLogic.underCategoryCap(state.getMobCategoryCounts().getInt(cat), cat.getMaxInstancesPerChunk(), state.getSpawnableChunkCount());
+    }
+
+    // ------------------------------------------------------------------ interaction
+
+    /**
+     * Mob Soul: put it in (the soul inside comes back). Spawn egg: a soul of its mob, as DE. Sneak + empty hand: take
+     * the soul out. Only the owner or their team may change it (#14).
+     */
+    @Override
+    public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        ItemStack held = player.getItemInHand(hand);
+        boolean isSoul = held.is(DEContent.MOB_SOUL.get());
+        EntityType<?> egg = held.getItem() instanceof SpawnEggItem ? SpawnEggItem.getType(held) : null;
+        boolean take = held.isEmpty() && player.isShiftKeyDown() && !soul.get().isEmpty();
+        if (!isSoul && egg == null && !take) return InteractionResult.PASS;
+        if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
+        if (!owner.edit(sp, this::setChanged)) return InteractionResult.FAIL; // owner.edit told the player why
+        if (take) {
+            player.setItemInHand(hand, setSoulEmpty());
+            Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.soul_spawner.soul_out");
+            return InteractionResult.SUCCESS;
+        }
+        ItemStack put;
+        if (isSoul) {
+            put = held.copyWithCount(1);
+        } else {
+            put = new ItemStack(DEContent.MOB_SOUL.get());
+            DEContent.MOB_SOUL.get().setEntity(BuiltInRegistries.ENTITY_TYPE.getKey(egg), put);
+        }
+        ItemStack old = setSoul(put);
+        if (!player.getAbilities().instabuild) {
+            held.shrink(1);
+            if (isSoul && !old.isEmpty() && !player.getInventory().add(old)) player.drop(old, false);
+        }
+        level.playSound(null, worldPosition, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 1F, 1F);
+        Identifier id = mobId();
+        Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.soul_spawner.soul_in", mobName(id == null ? "?" : id.toString()));
+        return InteractionResult.SUCCESS;
+    }
+
+    private ItemStack setSoulEmpty() {
+        ItemStack old = soul.get().copy();
+        soul.set(ItemStack.EMPTY);
+        wait = -1;
+        setChanged();
+        return old;
+    }
+
+    // ------------------------------------------------------------------ save + item
+
+    private HolderLookup.Provider registries() {
+        return level != null ? level.registryAccess() : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+    }
+
+    /** The settings a broken spawner keeps on its item and a kit carries up: OP, soul, redstone mode, count. */
+    public CompoundTag settings() {
+        CompoundTag t = new CompoundTag();
+        t.putLong("e", opStorage.getOPStored());
+        if (!soul.get().isEmpty()) {
+            t.store("soul", ItemStack.CODEC, RegistryOps.create(NbtOps.INSTANCE, registries()), soul.get());
+            Identifier id = mobId();
+            if (id != null) t.putString("mob", id.toString()); // for the item tooltip
+        }
+        t.putInt("rs", getRSMode().index);
+        t.putLong("spawned", spawned.get());
+        return t;
+    }
+
+    public void readSettings(CompoundTag t) {
+        long e = Math.max(0, t.getLongOr("e", 0L));
+        opStorage.setCapacity(Math.max(tuning().buffer()[tier], e));
+        opStorage.modifyEnergyStored(e - opStorage.getOPStored());
+        soul.set(t.read("soul", ItemStack.CODEC, RegistryOps.create(NbtOps.INSTANCE, registries())).orElse(ItemStack.EMPTY));
+        if (t.contains("rs")) setRSMode(RSMode.values()[RedstoneControl.STANDARD.load(t.getIntOr("rs", 0))]);
+        spawned.set(Math.max(0, t.getLongOr("spawned", 0L)));
+        wait = -1;
+    }
+
+    private boolean isDefault() {
+        return opStorage.getOPStored() <= 0 && soul.get().isEmpty() && getRSMode() == RSMode.ACTIVE_LOW && spawned.get() == 0;
+    }
+
+    @Override
+    public boolean saveToItem() {
+        return false; // the loot table copies our own component instead (collectImplicitComponents)
+    }
+
+    @Override
+    public void writeToItemStack(CompoundTag nbt, boolean willHarvest) {}
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (!isDefault()) components.set(SoulSpawners.SPAWNER_DATA.get(), CustomData.of(settings()));
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        CustomData d = components.get(SoulSpawners.SPAWNER_DATA.get());
+        if (d != null) readSettings(d.copyTag());
+    }
+
+    @Override
+    public void writeExtraNBT(CompoundTag tag) {
+        super.writeExtraNBT(tag);
+        CompoundTag t = new CompoundTag();
+        t.putLong("e", opStorage.getOPStored());
+        t.putInt("wait", wait);
+        owner.save(t);
+        tag.put("ss", t);
+    }
+
+    @Override
+    public void readExtraNBT(CompoundTag tag) {
+        super.readExtraNBT(tag);
+        tag.getCompound("ss").ifPresent(t -> {
+            long e = Math.max(0, t.getLongOr("e", 0L));
+            opStorage.setCapacity(Math.max(tuning().buffer()[tier], e));
+            opStorage.modifyEnergyStored(e - opStorage.getOPStored());
+            wait = t.getIntOr("wait", -1);
+            owner.load(t);
+        });
+    }
+
+    /** Copies the owner from another spawner (the kit's swap in place keeps it). */
+    void copyOwner(MachineOwner from) {
+        CompoundTag t = new CompoundTag();
+        from.save(t);
+        owner.load(t);
+    }
+}

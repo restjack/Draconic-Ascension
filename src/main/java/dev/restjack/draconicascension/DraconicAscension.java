@@ -65,6 +65,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.weave.Weave.register(modBus, container); // Crystal Weave part 1 (#80)
         dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
         dev.restjack.draconicascension.grinder.MobGrinders.register(modBus, container); // Mob Grinder tiers (job 12)
+        dev.restjack.draconicascension.spawner.SoulSpawners.register(modBus, container); // Soul Spawner tiers (#16)
         dev.restjack.draconicascension.pedestal.Pedestals.register(modBus, container); // Portal Pedestal
         dev.restjack.draconicascension.vault.RiftVaults.register(modBus, container); // Rift Vault (job 19)
         dev.restjack.draconicascension.tank.Tanks.register(modBus, container); // Rift Tanks (#11)
