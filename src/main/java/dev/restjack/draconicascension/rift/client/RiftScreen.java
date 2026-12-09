@@ -740,7 +740,7 @@ final class RiftScreen extends DaScreen {
                 public List<Component> notes() {
                     return List.of(tr("faces.info2"), tr("faces.foot"));
                 }
-            }).look(SidesPicker.Look.theme(0xFF7A4FB8));
+            }).look(SidesPicker.Look.theme(0xFF7A4FB8)).at(() -> pos, dev.restjack.draconicascension.ui.SidesNet.Flow.ENERGY); // 3D view (#182)
             return sidesPicker;
         }
 

@@ -407,7 +407,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
             public List<Component> notes() {
                 return List.of(TOOLKIT.translate("sides.info"));
             }
-        });
+        }).at(tile::getBlockPos, dev.restjack.draconicascension.ui.SidesNet.Flow.ITEMS); // 3D view (#182)
         return sidesPicker;
     }
 

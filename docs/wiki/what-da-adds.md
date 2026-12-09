@@ -20,6 +20,7 @@ screen; the screen's tooltips say so.
 - Mystical Agriculture's Draconium ore infusion recipe is fixed.
 - Sneak + right-click any DA block with a wrench to pick it up with its settings and energy.
 - **Smooth screen text** (client option, on by default): DA's own screens draw their text with a smooth font instead of Minecraft's pixel font. Mods, Draconic Ascension, Config, or `smoothText` in `[screens]` of `config/draconicascension-client.toml`.
+- **3D sides view** (client option, on by default): Sides pages draw the block in 3D with its real neighbours; click a face to set that side, drag to turn, a red "!" marks a side whose neighbour takes nothing. `sides3d` in `[screens]` of `config/draconicascension-client.toml` turns it off.
 - **Animated crystals** (client option, on by default): DA's crystals draw with DA's own animated shader up close, two light ribbons in the tier colour drifting up. Off gives the plain crystal texture everywhere, for slow computers or shader packs. `animatedCrystals` in `[crystals]` of `config/draconicascension-client.toml`.
 - In our pack: a Draconic Evolution quest chapter and a Draconic Ascension chapter that follows The Tier Ladder.
 

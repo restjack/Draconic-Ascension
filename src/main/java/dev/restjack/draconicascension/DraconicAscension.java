@@ -69,6 +69,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.vault.RiftVaults.register(modBus, container); // Rift Vault (job 19)
         dev.restjack.draconicascension.tablet.Tablets.register(modBus); // Portal Tablet (job 07)
         dev.restjack.draconicascension.deco.Deco.register(modBus); // decorative blocks (issue #67)
+        modBus.addListener(dev.restjack.draconicascension.ui.SidesNet::register); // 3D sides view: neighbour storage bits (#182)
         TuningSync.register(modBus); // the server's pedestal, tablet and chaos crop numbers for tooltips (job 17)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);

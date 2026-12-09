@@ -276,7 +276,8 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             public List<Component> notes() {
                 return List.of(TOOLKIT.translate("page.sides.info"));
             }
-        }).iso(SidesIso.MEDIUM).look(SidesPicker.Look.theme(0xFFB8902F));
+        }).iso(SidesIso.MEDIUM).look(SidesPicker.Look.theme(0xFFB8902F))
+                .at(tile::getBlockPos, dev.restjack.draconicascension.ui.SidesNet.Flow.ENERGY); // 3D view (#182)
         return sidesPicker;
     }
 

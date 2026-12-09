@@ -229,7 +229,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
             public List<Component> notes() {
                 return List.of(TOOLKIT.translate("sides.info"));
             }
-        }).look(SidesPicker.Look.theme(0xFFB0602F));
+        }).look(SidesPicker.Look.theme(0xFFB0602F)).at(tile::getBlockPos, dev.restjack.draconicascension.ui.SidesNet.Flow.ENERGY); // 3D view (#182)
         return sidesPicker;
     }
 

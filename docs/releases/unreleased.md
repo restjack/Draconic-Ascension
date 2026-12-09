@@ -14,3 +14,10 @@ following TEMPLATE.md, and delete this file.
 - Info pop-ups on every DA screen: dark text on the light theme (the lines were tooltip grey).
 - Alerts start off on new blocks: a new Ward Crystal's low-power warning and a new Monitor's alert ways are off until
   you turn them on. Blocks already placed keep their settings (#111).
+- Sides window (#182): the block is drawn in 3D with the real blocks around it (a chest, a pipe, a furnace),
+  as they stand in the world. Click a face to change that side, right-click goes back, drag to turn, the wheel zooms;
+  pointing at a row in the list turns to that side. A red "!" marks a side set to In, Out or Both where the
+  neighbour takes nothing. Buttons in the corner hide the neighbours, hide the arrows, or reset the view. Used by
+  the Solar Crystal, Rift Crystal, Compact Generator, Rift Magnet, Mob Grinder and the Vault's Automation card (the
+  Compact Core's small picker gets the "!" only). Client config `[screens] sides3d = false` brings back the flat
+  drawing.

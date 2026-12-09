@@ -17,6 +17,7 @@ public final class ScreenConfig {
 
     private static final ModConfigSpec.Builder B = ConfigBuilders.CLIENT;
     private static final ModConfigSpec.EnumValue<MessageStyle> MESSAGES;
+    private static final ModConfigSpec.BooleanValue SIDES_3D;
     /** The old Vault pair was looked at (once a game). */
     private static boolean moved;
 
@@ -25,6 +26,8 @@ public final class ScreenConfig {
         MESSAGES = B.comment("Where a click's message shows: POPUP (short pop-up hints), LINE (a status line) or BOTH.",
                         "Screens with a status box keep it, since it also shows the block's state. Was the Vault's own two switches.")
                 .defineEnum("messages", MessageStyle.DEFAULT);
+        SIDES_3D = B.comment("Sides pages show the real block and its neighbours in 3D (#182). Off: the flat drawing.")
+                .define("sides3d", true);
         B.pop();
     }
 
@@ -35,6 +38,15 @@ public final class ScreenConfig {
             return ConfigFiles.CLIENT.isLoaded() ? MESSAGES.get() : MessageStyle.DEFAULT;
         } catch (RuntimeException e) {
             return MessageStyle.DEFAULT;
+        }
+    }
+
+    /** The 3D sides view (#182); on while the file is not loaded. */
+    public static boolean sides3d() {
+        try {
+            return !ConfigFiles.CLIENT.isLoaded() || SIDES_3D.get();
+        } catch (RuntimeException e) {
+            return true;
         }
     }
 

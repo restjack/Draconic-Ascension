@@ -8,6 +8,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import dev.restjack.draconicascension.ScreenKit;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.jetbrains.annotations.NotNull;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleSupplier;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
@@ -39,6 +41,11 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  *     {@link #click} itself.</li>
  * </ol>
  * Geometry: {@link SidesIso}; side names and the world / relative mapping: {@link SideFrame}. Client only.
+ * <p>
+ * 3D view (#182): a block that gives its position ({@link #at}) gets {@link SidesScene} instead of the flat drawing when
+ * the player's {@code sides3d} setting is on and the square is big enough: the real block and its neighbours, turned
+ * with the mouse, faces coloured by state, beams for the flow and a warning ("!") on a side that moves something into
+ * a block that takes no part. The flat drawing stays for small squares, remote screens and the setting off.
  */
 public final class SidesPicker {
     private static final String P = "ui.draconicascension.sides.";
@@ -107,9 +114,16 @@ public final class SidesPicker {
     private DoubleSupplier halfWidth = () -> SidesIso.SINGLE;
     private Look look = Look.theme(0xFF7A7A8A);
 
-    // where the last draw put things (for tooltips and clicks)
-    private double ox, oy, ow;
+    // where the last draw put things (for tooltips and clicks): the layout, and the flat drawing inside its square
+    private double ox, oy, ow, dx, dy;
     private Layout drawn = Layout.DRAWING;
+    /** The 3D view (#182), when the block gave its position; {@link #sceneOn}: the last draw used it. */
+    private @Nullable SidesScene scene;
+    private boolean sceneOn;
+    /** The last click only pressed on the 3D view (no change yet: no click sound). */
+    private boolean pressedScene;
+    /** The drawing's square: the flat drawing's size, or bigger for the 3D view ({@link #sceneSize}). */
+    private int square = -1;
 
     private SidesPicker(SideControl control, Host host, boolean relativeSides) {
         this.control = control;
@@ -142,6 +156,30 @@ public final class SidesPicker {
         return this;
     }
 
+    /**
+     * The block's position and what it moves (#182): turns on the 3D view (when the player's setting allows) and the
+     * "!" warnings on sides that move something into a block that takes no part.
+     */
+    public SidesPicker at(Supplier<BlockPos> pos, SidesNet.Flow flow) {
+        this.scene = new SidesScene(this, pos, flow);
+        return this;
+    }
+
+    /** A bigger square for the drawing, used by the 3D view (the flat drawing sits in its middle). Set before building. */
+    public SidesPicker sceneSize(int size) {
+        this.square = size;
+        return this;
+    }
+
+    /** The drawing's square: the 3D view's size when there is one, else the flat drawing's. */
+    public int square() {
+        return scene != null && square > iso.size ? square : iso.size;
+    }
+
+    public boolean hasScene() {
+        return scene != null;
+    }
+
     /** A wide box (a double vault: {@link SidesIso#DOUBLE}); one setting covers both halves. */
     public SidesPicker halfWidth(DoubleSupplier hw) {
         this.halfWidth = hw;
@@ -165,11 +203,11 @@ public final class SidesPicker {
     // ------------------------------------------------------------------ sizes
 
     public int width(Layout layout) {
-        return layout == Layout.FULL ? iso.size + 4 + LIST_MIN : iso.size;
+        return layout == Layout.FULL ? square() + 4 + LIST_MIN : square();
     }
 
     public int height(Layout layout) {
-        return layout == Layout.FULL ? Math.max(iso.size, 4 + 6 * ROW + 2 + LEGEND_H) : iso.size + 1 + LEGEND_H;
+        return layout == Layout.FULL ? Math.max(square(), 4 + 6 * ROW + 2 + LEGEND_H) : square() + 1 + LEGEND_H;
     }
 
     // ------------------------------------------------------------------ words
@@ -235,6 +273,30 @@ public final class SidesPicker {
         return control.mode(host.code(side));
     }
 
+    /** The saved side of world side {@code world}. */
+    int savedOfWorld(int world) {
+        return relativeSides ? SideFrame.relative(world, facing.getAsInt()) : world;
+    }
+
+    /** The world side of saved side {@code side}. */
+    int worldOf(int side) {
+        return relativeSides ? SideFrame.world(side, facing.getAsInt()) : side;
+    }
+
+    /** The state of world side {@code world}. */
+    SideControl.Mode modeOfWorld(int world) {
+        return mode(savedOfWorld(world));
+    }
+
+    void say(Component message) {
+        host.say(message);
+    }
+
+    /** A saved side's warning (#182): it moves something, the block there takes no part. */
+    private boolean warns(int side) {
+        return scene != null && scene.warns(worldOf(side));
+    }
+
     // ------------------------------------------------------------------ drawing
 
     /** Draws at (x, y); {@code w} is the full layout's width (at least {@link #width}). Mouse at (mx, my) for row hover. */
@@ -243,14 +305,29 @@ public final class SidesPicker {
         oy = y;
         ow = Math.max(w, width(layout));
         drawn = layout;
-        double hw = halfWidth.getAsDouble();
-        look.box().paint(r, x, y, iso, hw);
-        for (int pass = 0; pass < 2; pass++)
-            for (int rel = 0; rel < SideFrame.COUNT; rel++)
-                if (SideFrame.hidden(rel) == (pass == 0)) arrow(r, rel, mode(sideAt(rel)), hw);
+        int sq = square();
+        dx = x + (sq - iso.size) / 2.0;
+        dy = y + (sq - iso.size) / 2.0;
+        sceneOn = scene != null && scene.usable(sq);
+        int hoverRow = -1;
+        if (sceneOn) {
+            if (layout == Layout.FULL) {
+                double lx = x + sq + 4;
+                int k = (int) Math.floor((my - y - 4) / ROW);
+                if (mx >= lx && mx < x + ow && k >= 0 && k < 6 && (my - y - 4) - k * ROW < ROW_H) hoverRow = order()[k];
+            }
+            scene.pointAt(hoverRow < 0 ? -1 : worldOf(hoverRow));
+            scene.draw(r, x, y, sq, mx, my);
+        } else {
+            double hw = halfWidth.getAsDouble();
+            look.box().paint(r, dx, dy, iso, hw);
+            for (int pass = 0; pass < 2; pass++)
+                for (int rel = 0; rel < SideFrame.COUNT; rel++)
+                    if (SideFrame.hidden(rel) == (pass == 0)) arrow(r, rel, mode(sideAt(rel)), hw);
+        }
         double gx, gy;
         if (layout == Layout.FULL) {
-            double lx = x + iso.size + 4, lw = ow - iso.size - 4;
+            double lx = x + sq + 4, lw = ow - sq - 4;
             int[] order = order();
             for (int k = 0; k < order.length; k++) {
                 int side = order[k];
@@ -273,12 +350,13 @@ public final class SidesPicker {
                 int room = (int) (lx + lw - 6 - wordW - after);
                 if (extra != null && room > 8) r.drawString(Texts.trim(r.font(), extra, room), after, ry + 2, look.dim().getAsInt(), false);
                 r.drawString(word, lx + lw - 3 - wordW, ry + 2, m.colour, false);
+                if (warns(side)) r.drawString("!", lx + lw - 7 - wordW - r.font().width("!"), ry + 2, 0xFFE65A4A, false);
             }
             gx = lx;
             gy = y + 4 + 6 * ROW + 2;
         } else {
             gx = x;
-            gy = y + iso.size + 1;
+            gy = y + sq + 1;
         }
         for (SideControl.Mode m : control.modes()) {
             String word = word(m).getString();
@@ -294,15 +372,15 @@ public final class SidesPicker {
         int col = mode.colour;
         boolean dashed = SideFrame.hidden(rel);
         if (mode == SideControl.Mode.OFF) {
-            r.drawString("✕", ox + a[2] - 3, oy + a[3] - 4, col, true);
+            r.drawString("✕", dx + a[2] - 3, dy + a[3] - 4, col, true);
         } else {
-            line(r, ox + a[0], oy + a[1], ox + a[2], oy + a[3], col, dashed);
-            if (mode.in()) head(r, ox + a[0], oy + a[1], -n[0], -n[1], col);
-            if (mode.out()) head(r, ox + a[2], oy + a[3], n[0], n[1], col);
+            line(r, dx + a[0], dy + a[1], dx + a[2], dy + a[3], col, dashed);
+            if (mode.in()) head(r, dx + a[0], dy + a[1], -n[0], -n[1], col);
+            if (mode.out()) head(r, dx + a[2], dy + a[3], n[0], n[1], col);
         }
         int side = sideAt(rel);
         String name = iso.shortNames() ? letter(side) : name(side).getString();
-        r.drawString(name, ox + l[0] - r.font().width(name) / 2.0, oy + l[1] - 4, look.text().getAsInt(), false);
+        r.drawString(name, dx + l[0] - r.font().width(name) / 2.0, dy + l[1] - 4, look.text().getAsInt(), false);
     }
 
     /** A 2 px line made of small squares (Brandon's renderer has no lines); dashed: 3 on, 2 off. */
@@ -375,12 +453,18 @@ public final class SidesPicker {
     /** The saved side under (mx, my) on the last drawing or list, or -1. */
     private int sideUnder(double mx, double my) {
         double x = mx - ox, y = my - oy;
-        if (x >= 0 && x < iso.size && y >= 0 && y < iso.size) {
-            int rel = iso.pick(x, y, halfWidth.getAsDouble());
+        int sq = square();
+        if (sceneOn && x >= 0 && x < sq && y >= 0 && y < sq) {
+            int w = scene.sideUnder(mx, my);
+            return w < 0 ? -1 : savedOfWorld(w);
+        }
+        double fx = mx - dx, fy = my - dy;
+        if (!sceneOn && fx >= 0 && fx < iso.size && fy >= 0 && fy < iso.size) {
+            int rel = iso.pick(fx, fy, halfWidth.getAsDouble());
             return rel < 0 ? -1 : sideAt(rel);
         }
         if (drawn == Layout.FULL) {
-            double lx = iso.size + 4;
+            double lx = sq + 4;
             int k = (int) Math.floor((y - 4) / ROW);
             if (x >= lx && x < ow && k >= 0 && k < 6 && (y - 4) - k * ROW < ROW_H) return order()[k];
         }
@@ -389,17 +473,23 @@ public final class SidesPicker {
 
     private boolean onDrawing(double mx, double my) {
         double x = mx - ox, y = my - oy;
-        return x >= 0 && x < iso.size && y >= 0 && y < iso.size;
+        int sq = square();
+        return x >= 0 && x < sq && y >= 0 && y < sq;
     }
 
     private boolean onLegend(double mx, double my) {
         double y = my - oy;
-        if (drawn == Layout.FULL) return mx - ox >= iso.size + 4 && mx - ox < ow && y >= 4 + 6 * ROW && y < 4 + 6 * ROW + 2 + LEGEND_H;
-        return mx - ox >= 0 && mx - ox < iso.size && y >= iso.size && y < iso.size + 1 + LEGEND_H;
+        int sq = square();
+        if (drawn == Layout.FULL) return mx - ox >= sq + 4 && mx - ox < ow && y >= 4 + 6 * ROW && y < 4 + 6 * ROW + 2 + LEGEND_H;
+        return mx - ox >= 0 && mx - ox < sq && y >= sq && y < sq + 1 + LEGEND_H;
     }
 
     /** The tooltip at (mx, my), or null away from the picker. */
     public @Nullable List<Component> tooltip(double mx, double my) {
+        if (sceneOn) {
+            List<Component> b = scene.buttonTip(mx, my);
+            if (b != null) return b;
+        }
         int side = sideUnder(mx, my);
         if (side >= 0) {
             SideControl.Mode m = mode(side);
@@ -408,8 +498,14 @@ public final class SidesPicker {
             t.add(word(m).append(": ").append(host.info(m)).withStyle(ChatFormatting.GOLD));
             Component d = host.detail(side);
             if (d != null) t.add(d.copy().withStyle(ChatFormatting.GRAY));
+            if (warns(side)) t.add(Component.literal("! ").append(scene.warning(worldOf(side))).withStyle(ChatFormatting.RED));
             for (Component c : host.notes()) t.add(c.copy().withStyle(ChatFormatting.GRAY));
             t.addAll(ScreenKit.hints(KeyHints.cycle()));
+            return t;
+        }
+        if (onDrawing(mx, my) && sceneOn) {
+            List<Component> t = new ArrayList<>(List.of(tr("drawing"), tr("scene.info").withStyle(ChatFormatting.GRAY)));
+            for (Component c : host.notes()) t.add(c.copy().withStyle(ChatFormatting.GRAY));
             return t;
         }
         if (onDrawing(mx, my)) {
@@ -424,11 +520,20 @@ public final class SidesPicker {
 
     /** A click at (mx, my): true when it was on the picker (every such click gets a message). */
     public boolean click(double mx, double my, int button) {
+        if (sceneOn && onDrawing(mx, my)) {
+            // the 3D view: right-click changes now; left starts a drag or a click, decided on release
+            if (button == 1) {
+                int side = sideUnder(mx, my);
+                if (side >= 0) cycle(side, true);
+                return true;
+            }
+            pressedScene = button == 0 && scene.press(mx, my, button);
+            return pressedScene;
+        }
+        pressedScene = false;
         int side = sideUnder(mx, my);
         if (side >= 0) {
-            boolean back = button == 1;
-            int to = control.next(host.code(side), back);
-            if (host.change(side, to, back)) host.say(changed(name(side), control.mode(to)));
+            cycle(side, button == 1);
             return true;
         }
         if (onDrawing(mx, my)) {
@@ -440,6 +545,30 @@ public final class SidesPicker {
             return true;
         }
         return false;
+    }
+
+    private void cycle(int side, boolean back) {
+        int to = control.next(host.code(side), back);
+        if (host.change(side, to, back)) host.say(changed(name(side), control.mode(to)));
+    }
+
+    /** The mouse moved (the 3D view turns while dragged). */
+    public void mouseMoved(double mx, double my) {
+        if (scene != null) scene.moved(mx, my);
+    }
+
+    /** A mouse button was let go: a click on a face of the 3D view (no drag) changes that side. True when it did. */
+    public boolean release(double mx, double my, int button) {
+        if (scene == null || button != 0) return false;
+        int w = scene.release(mx, my);
+        if (w < 0) return false;
+        cycle(savedOfWorld(w), false);
+        return true;
+    }
+
+    /** The mouse wheel over the 3D view zooms it. */
+    public boolean scroll(double mx, double my, double amount) {
+        return sceneOn && scene.scroll(mx, my, amount);
     }
 
     /** Which drawing position a saved side is at now (tests and screens that mark a side). */
@@ -483,10 +612,28 @@ public final class SidesPicker {
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (!isMouseOver()) return false;
             if (picker.click(mouseX, mouseY, button)) {
-                UiSounds.Client.click();
+                if (!picker.pressedScene) UiSounds.Client.click();
                 return true;
             }
             return false;
+        }
+
+        @Override
+        public void mouseMoved(double mouseX, double mouseY) {
+            picker.mouseMoved(mouseX, mouseY);
+            super.mouseMoved(mouseX, mouseY);
+        }
+
+        @Override
+        public boolean mouseReleased(double mouseX, double mouseY, int button, boolean consumed) {
+            // always, so a drag that ends outside still stops
+            if (picker.release(mouseX, mouseY, button)) UiSounds.Client.click();
+            return super.mouseReleased(mouseX, mouseY, button, consumed);
+        }
+
+        @Override
+        public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+            return isMouseOver() && picker.scroll(mouseX, mouseY, scrollY);
         }
     }
 }

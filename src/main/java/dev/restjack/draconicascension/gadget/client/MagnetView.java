@@ -361,7 +361,7 @@ final class MagnetView extends GadgetView {
             public List<Component> notes() {
                 return List.of(tk.translate("faces.info"));
             }
-        }).look(SidesPicker.Look.theme(0xFF4F7AB8));
+        }).look(SidesPicker.Look.theme(0xFF4F7AB8)).at(() -> pos, dev.restjack.draconicascension.ui.SidesNet.Flow.ITEMS); // 3D view (#182)
         return sidesPicker;
     }
 
