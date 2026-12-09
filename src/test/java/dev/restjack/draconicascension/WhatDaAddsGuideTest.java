@@ -30,6 +30,7 @@ class WhatDaAddsGuideTest {
     private static Set<String> offKeys() {
         Set<String> off = new TreeSet<>();
         for (Features.Feature f : Features.ALL) if (!f.defaultOn()) off.add(f.key());
+        off.removeAll(FeatureSwitchesTest.PENDING);
         return off;
     }
 
@@ -78,7 +79,7 @@ class WhatDaAddsGuideTest {
         }
         // every feature shows up on some category page, except the crusher recipes (on the start page)
         for (Features.Feature f : Features.ALL)
-            if (!f.key().equals(Features.CRUSHER_ORE_RECIPES)) assertTrue(seen.contains(f.key()), "no category page lists " + f.key());
+            if (!f.key().equals(Features.CRUSHER_ORE_RECIPES) && !FeatureSwitchesTest.PENDING.contains(f.key())) assertTrue(seen.contains(f.key()), "no category page lists " + f.key());
         assertTrue(md("index").contains("`" + Features.CRUSHER_ORE_RECIPES + "`"));
     }
 }

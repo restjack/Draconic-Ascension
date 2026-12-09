@@ -5671,5 +5671,17 @@
   "screen.draconicascension.rift_list.count.fluid": "%s fluid",
   "screen.draconicascension.rift_list.count.fluids": "%s fluids",
   "screen.draconicascension.rift_list.count.tank": "%s tank",
-  "screen.draconicascension.rift_list.count.tanks": "%s tanks"
+  "screen.draconicascension.rift_list.count.tanks": "%s tanks",
+  "draconicascension.configuration.soulSpawner": "Soul Spawner",
+  "draconicascension.configuration.maxMobsNearby": "Most mobs nearby",
+  "draconicascension.configuration.maxSpawnsPerTick": "Most spawns per tick",
+  "draconicascension.configuration.obeyMobCap": "Obey the mob cap",
+  "draconicascension.configuration.keepSeconds": "Kept from despawning (seconds)",
+  "draconicascension.configuration.minDelayTicks": "Shortest wait (ticks)",
+  "draconicascension.configuration.maxDelayTicks": "Longest wait (ticks)",
+  "draconicascension.configuration.mobsPerSpawn": "Mobs per spawn",
+  "draconicascension.configuration.localCap": "Local cap",
+  "draconicascension.configuration.ignoreSpawnRules": "Ignore spawn rules",
+  "draconicascension.configuration.features.soulSpawner": "Soul Spawner",
+  "draconicascension.configuration.features.soulSpawner.tooltip.warning": "Recipes change after /reload (or rejoining a single-player world)."
 }

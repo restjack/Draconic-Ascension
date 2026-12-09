@@ -58,6 +58,7 @@ public final class ConfigFiles {
             dev.restjack.draconicascension.vault.VaultConfig.class,
             dev.restjack.draconicascension.generator.GeneratorConfig.class,
             dev.restjack.draconicascension.grinder.GrinderConfig.class,
+            dev.restjack.draconicascension.spawner.SpawnerConfig.class,
             dev.restjack.draconicascension.celestial.CelestialConfig.class,
             dev.restjack.draconicascension.sensor.SensorConfig.class,
             dev.restjack.draconicascension.weave.WeaveConfig.class,

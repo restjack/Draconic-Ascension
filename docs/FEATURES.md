@@ -85,6 +85,7 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `decorative` | `deco/`: decorative blocks (Drake to Chaotic): building set, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals | on | 60 | ? | ? | Y | Y | ? | Y | ? | - | Y | ? | Y |
 | `crystalWeave` | `crystal_weave/`: Weave Relays and Weave I/Os (Drake to Chaotic), Weave Wireless, Item and Fluid Cards | off | 40 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
 | `riftTank` | `rift_tank/`: Rift Tanks (Drake to Chaotic), Fluid Filter Card, Bucket Card | on | 40 | ? | ? | ? | ? | ? | Y | ? | Y | Y | ? | Y |
+| `soulSpawner` | `soul_spawner/`: Soul Spawner Kits (Wyvern to Chaotic); a kit swaps Draconic's Stabilized Spawner for a Soul Spawner in place | off | 20 | ? | ? | N | ? | ? | Y | ? | ? | ? | ? | N |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
 
@@ -119,6 +120,7 @@ Issue #9 (2026-12-06, branch `job/issue-9-sensor`, `docs/jobs/issue-9-sensor.md`
 | `decorative` | Y | Y | Y | ? |
 | `crystalWeave` | Y | - | Y | ? |
 | `riftTank` | Y | - | Y | ? |
+| `soulSpawner` | N | N | N | N |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests are invisible until the feature goes on (of these, only `decorative` can still be off: on an older config file, until it is switched on).
 

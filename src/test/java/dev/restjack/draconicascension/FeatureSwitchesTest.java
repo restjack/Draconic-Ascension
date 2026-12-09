@@ -67,6 +67,9 @@ class FeatureSwitchesTest {
             Map.entry("machines/crystal_weave", List.of("crystalWeave")),
             Map.entry("machines/rift_tank", List.of("riftTank")));
 
+    /** Switches whose recipes and guide page come in a later slice of the same issue (#16 slice 5 empties it). */
+    static final Set<String> PENDING = Set.of("soulSpawner");
+
     /** The keys a recipe must carry, worked out from where it lives. Fails for a recipe no rule covers. */
     private static List<String> expectedKeys(String rel) {
         if (rel.equals("crystal_catalyst.json")) return List.of("machines");
@@ -104,7 +107,7 @@ class FeatureSwitchesTest {
 
     @Test
     void tableIsAsDecided() {
-        assertEquals(25, Features.ALL.size());
+        assertEquals(26, Features.ALL.size());
         Set<String> on = new HashSet<>();
         for (Features.Feature f : Features.ALL) if (f.defaultOn()) on.add(f.key());
         assertEquals(Set.of("rift", "riftCharging", "gadgets", "fieldCrystal", "wardCrystal", "machines", "solarCrystal",
@@ -148,7 +151,8 @@ class FeatureSwitchesTest {
     void noUnusedKeys() throws IOException {
         Set<String> used = new HashSet<>();
         for (Recipe r : recipes()) used.addAll(switchKeys(r.json()));
-        for (Features.Feature f : Features.ALL) assertTrue(used.contains(f.key()), f.key() + " gates no recipe");
+        for (Features.Feature f : Features.ALL)
+            if (!PENDING.contains(f.key())) assertTrue(used.contains(f.key()), f.key() + " gates no recipe");
     }
 
     @Test
@@ -179,6 +183,7 @@ class FeatureSwitchesTest {
                 covered.add(k);
             }
         }
+        off.removeAll(PENDING);
         assertTrue(covered.containsAll(off), "an off feature has no guide page listed here: " + off);
     }
 

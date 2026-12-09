@@ -46,7 +46,8 @@ public final class Features {
             new Feature("riftVault", true, "Vaults (Drake to Chaotic), Vault Colour Keys, Vault Upgrade Kits, Upgrade Cards, Vault Tablets, Vault Terminal."),
             new Feature("decorative", true, "Decorative blocks (Drake to Chaotic): stone, bricks, tiles, stairs, slabs, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals."),
             new Feature("crystalWeave", false, "Weave Relays and Weave I/Os (Drake to Chaotic), Weave Wireless Card."),
-            new Feature("riftTank", true, "Rift Tanks (Drake to Chaotic), Fluid Filter Card, Bucket Card."));
+            new Feature("riftTank", true, "Rift Tanks (Drake to Chaotic), Fluid Filter Card, Bucket Card."),
+            new Feature("soulSpawner", false, "Soul Spawner Kits (Wyvern to Chaotic): Soul Spawners from Draconic Evolution's Stabilized Spawner."));
 
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 
