@@ -56,7 +56,10 @@ public final class WeaveFlowGameTests {
                     a.moveForTest();
                     int moved = count(h, to, Items.COBBLESTONE) - before;
                     int half = WeaveSides.perMove(false, 0, WeaveSides.HALF); // #189: card ends are threads now, at most Half
-                    h.assertTrue(moved == half, "one Drake move took " + moved + ", wanted " + half);
+                    // Half is a budget per 10-tick window: if the timer already moved, this move adds nothing in the same
+                    // window, or one more Half if a new window began
+                    if (before > 0) h.assertTrue(before == half && (moved == 0 || moved == half), "timer moved " + before + ", then " + moved + ", wanted " + half + " then 0 or " + half);
+                    else h.assertTrue(moved == half, "one Drake move took " + moved + ", wanted " + half);
                 })
                 .thenWaitUntil(() -> h.assertTrue(count(h, to, Items.COBBLESTONE) == 20 && count(h, from, Items.COBBLESTONE) == 0,
                         "not all across: " + count(h, to, Items.COBBLESTONE)))
