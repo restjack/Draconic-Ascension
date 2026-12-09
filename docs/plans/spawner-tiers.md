@@ -1,6 +1,6 @@
 # Stabilized Spawner tiers (#16)
 
-Status: plan only (WIP). Nothing is built yet. The owner moved big features to the end of the queue.
+Status: slices 2, 3 and 5 built, slice 4 as placeholder art. The `soulSpawner` switch is off until the owner tests it in game.
 
 ## What Draconic Evolution gives (1.41 compile jar, 1.43 GameTest jar: same public members)
 
@@ -106,4 +106,16 @@ models, three kit icons. No tool draws a spawner yet: the block art goes to the 
 
 ## Done so far
 
-- Slice 1 (this plan). Stopped here: the owner moved big features to the end of the queue.
+- Slice 1 (this plan).
+- Slice 2: `SpawnerLogic`, `SpawnerConfig` (`[soulSpawner]` server config), the `soulSpawner` switch (off),
+  `DeSpawnerRead`. Tests: `SpawnerLogicTest`, a GameTest reading a real DE spawner.
+- Slice 3: the three blocks, the tile, the kits (swap in place, soul kept, DE core given back), OP storage, the spawn
+  tick, the local cap, nearby cap and tick budget, redstone (runs without a signal by default, as DE), Jade, lang,
+  the guide page. 12 GameTests in `SpawnerGameTests`.
+- Slice 4 (placeholder only): block models are the tier's field crystal slab with a cage drawn with the vanilla
+  spawner texture; kit icons drawn by `tools/make_kit_icons.py spawner`. No DE pixels. The soul mob renderer and the
+  final block art are on the PC hub list.
+- Slice 5: kit recipes behind the switch (16M, 128M, 512M OP), JEI info pages, guide recipes, the wiki source
+  (`docs/wiki/soul-spawner.md`), three quests (invisible while the switch is off).
+- Slice 6 skipped: the tile has a fixed 9 x 3 x 9 spawn area, as DE's, so a `BoxPicker` would add a new setting; the
+  soul and redstone already work by right-click. A screen needs the real client to check. Do it with the in-game test.
