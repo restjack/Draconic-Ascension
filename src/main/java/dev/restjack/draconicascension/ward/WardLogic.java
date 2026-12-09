@@ -37,7 +37,7 @@ public final class WardLogic {
     /** Saved with the options. 0 (none saved): from before #133, when {@link #WARN} always went to the team. */
     public static final int OPTS_VERSION = 1;
     /** New crystal: the Base preset, map overlays on, JourneyMap + low-power warning on, chunk loading OFF (owner, 2026-11-27). */
-    public static final int DEFAULT_OPTS = HOSTILE | GRIEF_PICK | GRIEF_BLAST | JOURNEYMAP | WARN | OV_CLAIMS | OV_HEAT;
+    public static final int DEFAULT_OPTS = HOSTILE | GRIEF_PICK | GRIEF_BLAST | JOURNEYMAP | OV_CLAIMS | OV_HEAT; // #111: low-power warning starts off
     /** Options a preset sets; the rest (overlays, JourneyMap, warning, clear, loading) a preset leaves alone. */
     public static final int PRESET_MASK = HOSTILE | PASSIVE | SPAWNERS | TP_LEAVE | TP_ENTER | TP_PLAYER | GRIEF_PICK | GRIEF_BLAST;
 

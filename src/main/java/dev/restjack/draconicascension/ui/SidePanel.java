@@ -190,6 +190,9 @@ public final class SidePanel {
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double y = yMin();
             for (Component c : lines.get()) {
+                // #111: tooltip lines come grey (made for the dark tooltip); on the panel they take its own colour
+                var col = c.getStyle().getColor();
+                if (col != null && (col.getValue() == 0xAAAAAA || col.getValue() == 0x555555)) c = c.copy().withStyle(st -> st.withColor((net.minecraft.network.chat.TextColor) null));
                 for (FormattedCharSequence part : r.font().split(c, (int) xSize())) {
                     if (y + 9 > yMax()) return;
                     r.drawString(part, xMin(), y, colour.getAsInt(), false);

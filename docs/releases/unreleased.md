@@ -8,3 +8,9 @@ following TEMPLATE.md, and delete this file.
   Pedestal and Tablet, Rift Meter, Core Monitor and the others renamed in 1.10.0); search by the new names (#170).
 - The Monitor on a Draconic Reactor: flow numbers that run off the scale (a full field, a meltdown) read 0 instead of
   "-9.22E OP/t"; the Jade line says "fuel used" (#15).
+- Ward Crystal screen (#111): the map no longer hangs on "Reading the map..." when the screen is opened again quickly;
+  grey and coloured text is readable on the light theme (stats boxes, map hints, Power and Players pages, mob
+  search); Locate moved to the side column (Map page only); the Power total is no longer bold.
+- Info pop-ups on every DA screen: dark text on the light theme (the lines were tooltip grey).
+- Alerts start off on new blocks: a new Ward Crystal's low-power warning and a new Monitor's alert ways are off until
+  you turn them on. Blocks already placed keep their settings (#111).

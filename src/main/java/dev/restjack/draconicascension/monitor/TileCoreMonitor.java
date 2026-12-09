@@ -90,7 +90,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     public final ManagedByte alarmAt = register(new ManagedByte("alarm_at", (byte) 10, DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedByte target = register(new ManagedByte("target", DataFlags.SAVE_NBT_SYNC_TILE)); // ETA to this %, 0 = full/empty
     public final ManagedByte bgAlpha = register(new ManagedByte("bg_alpha", DataFlags.SAVE_NBT_SYNC_TILE)); // 0 solid, 1 75%, 2 50%
-    public final ManagedInt alerts = register(new ManagedInt("alerts", Alerts.DEFAULT, DataFlags.SAVE_NBT_SYNC_TILE)); // shared alert bits (#123)
+    public final ManagedInt alerts = register(new ManagedInt("alerts", Alerts.NEW_BLOCK, DataFlags.SAVE_NBT_SYNC_TILE)); // #111: none on a new Monitor; shared alert bits (#123)
     public final ManagedByte redstoneMode = register(new ManagedByte("redstone_mode", DataFlags.SAVE_NBT_SYNC_TILE)); // RedstoneOutput.MONITOR code (#123)
     // Screen redo (2026-11-26): graph range on the in-world screen, pylon count, and a one-time upgrade of the show bits.
     public final ManagedByte screenRange = register(new ManagedByte("screen_range", DataFlags.SAVE_NBT_SYNC_TILE)); // 0 5 min, 1 1 h, 2 24 h
