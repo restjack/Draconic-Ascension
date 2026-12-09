@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -35,16 +36,24 @@ class JadeCoverageTest {
 
     /** DA's own block classes: anything that extends a block type. */
     private static Set<String> blockClasses() throws IOException {
-        Set<String> out = new TreeSet<>();
+        return parents().keySet();
+    }
+
+    /** Each DA block class and the class it extends. */
+    private static Map<String, String> parents() throws IOException {
+        Map<String, String> out = new TreeMap<>();
         for (String text : sources()) {
             Matcher m = BLOCK_CLASS.matcher(text);
             while (m.find())
-                if (m.group(2).endsWith("Block") || m.group(2).equals("EntityBlockBCore")) out.add(m.group(1));
+                if (m.group(2).endsWith("Block") || m.group(2).equals("EntityBlockBCore")) out.put(m.group(1), m.group(2));
         }
         return out;
     }
 
-    /** Block classes some Jade provider draws lines for. */
+    /**
+     * Block classes some Jade provider draws lines for. Jade also uses a provider for every subclass of its class, so a
+     * DA block that extends a covered DA block is covered too (#185: the Weave Tap extends WeaveBlock).
+     */
     private static Set<String> covered() throws IOException {
         Set<String> out = new TreeSet<>();
         for (String text : sources()) {
@@ -52,6 +61,13 @@ class JadeCoverageTest {
             Matcher m = PROVIDER.matcher(text);
             while (m.find()) out.add(m.group(1));
         }
+        Map<String, String> parents = parents();
+        for (String b : parents.keySet())
+            for (String p = parents.get(b); p != null && parents.containsKey(p); p = parents.get(p))
+                if (out.contains(p)) {
+                    out.add(b);
+                    break;
+                }
         return out;
     }
 

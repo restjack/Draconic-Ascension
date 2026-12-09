@@ -13,6 +13,10 @@ item_ids:
   - draconicascension:wyvern_weave_io
   - draconicascension:draconic_weave_io
   - draconicascension:chaotic_weave_io
+  - draconicascension:drake_weave_tap
+  - draconicascension:wyvern_weave_tap
+  - draconicascension:draconic_weave_tap
+  - draconicascension:chaotic_weave_tap
   - draconicascension:weave_redstone_card
   - draconicascension:weave_item_card
   - draconicascension:weave_fluid_card

@@ -45,7 +45,7 @@ neither column below, so a new block gets a provider or a reason here.
 | Rift Meter (hidden since #107; an old one turns into a Monitor when its chunk loads) | `RiftDeviceBlock` | `RiftJade` | channel, state, alarm, redstone (#162); details: owner |
 | Rift Charger (4 tiers) | `ChargerBlock` | `ChargeJade` | cards, channel, last second, upkeep; details: owner |
 | Sensor (4 tiers) | `SensorBlock` | `SensorJade` | watch, value, redstone output, seen; details: owner |
-| Weave I/O, Weave Relay | `WeaveBlock` | `DAJadeWeave` (#80) | state (the screen's line), links and crystals, each side or wireless card that is In or Out (aqua with a signal, grey at 0, gold held, red can't work), network name; details: colour strengths, owner. No power, no redstone control: no stored or redstone line |
+| Weave I/O, Weave Relay, Weave Tap (#185) | `WeaveBlock`, `WeaveTapBlock` (extends it, so the same provider) | `DAJadeWeave` (#80) | state (the screen's line), links and crystals, each side or wireless card that is In or Out, each side's item or fluid part that is on (#185) (aqua with a signal, grey at 0, gold held, red can't work), network name; details: colour strengths, owner. No power, no redstone control: no stored or redstone line |
 | Crystal Light, Inverted, Rainbow | `CrystalLightBlock` | `DAJadeLight` | shape, light mode |
 | Rift Lamp, Inverted | `RiftLampBlock` | `DAJadeLight` | light mode |
 | Crystal Lantern | `PillarLanternBlock` | `DAJadeLight` | light mode |

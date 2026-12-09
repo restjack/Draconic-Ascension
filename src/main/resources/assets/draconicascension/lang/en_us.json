@@ -5730,5 +5730,6 @@
   "tooltip.draconicascension.weave.tap.numbers": "%s items or %s mB a move · %s colours",
   "tooltip.draconicascension.weave.tap.binder": "One Crystal Binder link (a Relay or another crystal, up to %s blocks)",
   "msg.draconicascension.weave.tap_no_cards": "A Weave Tap works on its block only: put wireless cards in a Weave I/O",
-  "jade.draconicascension.weave.part": "%s %s %s %s: %s"
+  "jade.draconicascension.weave.part": "%s %s %s %s: %s",
+  "jei.draconicascension.info.weave_tap": "Crystal Weave: a small, one-sided Weave I/O. Place it against a chest, tank or lever: it works on that block alone, with its redstone, items and fluids set in its screen. One Crystal Binder link to a Relay or another crystal; no wireless cards. Drake Taps are crafted two at a time; higher tiers by fusion."
 }
