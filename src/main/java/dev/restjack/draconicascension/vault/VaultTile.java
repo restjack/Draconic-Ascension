@@ -234,6 +234,12 @@ public class VaultTile extends TileBCore implements IInteractTile {
 
     // ------------------------------------------------------------------ run 2g: double vaults
 
+    /** This block is one half of a double vault now (its block state), whatever the channel's doubled slots say (#186). */
+    public boolean isDoubleHalf() {
+        BlockState st = getBlockState();
+        return st.hasProperty(VaultBlock.TYPE) && st.getValue(VaultBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE;
+    }
+
     /** The other half of a double vault (same channel, same facing, joined), or null. */
     public @Nullable VaultTile partner() {
         if (level == null) return null;

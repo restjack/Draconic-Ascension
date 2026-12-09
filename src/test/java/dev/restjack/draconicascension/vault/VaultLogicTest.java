@@ -24,6 +24,15 @@ class VaultLogicTest {
         assertEquals(64 * 1024, VaultLogic.DEFAULT_ITEM_BYTES);
     }
 
+    /** #186: "double" in the screen title follows the opened block; a once-double channel alone says "2x slots". */
+    @Test
+    void titleSuffixFollowsTheBlock() {
+        assertNull(VaultLogic.titleSuffixKey(false, false), "single vault, fresh channel");
+        assertEquals("tier_title.double_slots", VaultLogic.titleSuffixKey(false, true), "single vault, once-double channel");
+        assertEquals("tier_title.double", VaultLogic.titleSuffixKey(true, true), "a real double vault");
+        assertEquals("tier_title.double", VaultLogic.titleSuffixKey(true, false), "a double half before the channel flag is set");
+    }
+
     /** Run 2c: the screen shows every slot like Draconic's chest, and scrolls only when the window can't fit. */
     @Test
     void gridShowsEverySlotAndScrollsOnlyWhenTheScreenIsTooSmall() {

@@ -56,6 +56,16 @@ public final class VaultLogic {
         return effectiveSlots(stored, tier, configSlots, false);
     }
 
+    /**
+     * The end of the vault screen's tier title (#186), as a lang key under {@code screen.draconicascension.rift_vault.}:
+     * " · double" only when the opened block is one half of a double vault; " · 2x slots" for a single vault (or a remote
+     * open) on a channel that was once double and so keeps twice the slots; null (nothing) otherwise.
+     */
+    public static @org.jetbrains.annotations.Nullable String titleSuffixKey(boolean blockDouble, boolean channelDoubled) {
+        if (blockDouble) return "tier_title.double";
+        return channelDoubled ? "tier_title.double_slots" : null;
+    }
+
     // ------------------------------------------------------------------ side I/O
 
     /**
