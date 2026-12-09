@@ -55,6 +55,7 @@ unless the "Who" column says otherwise.
 | `CompactGeneratorTile` | right-click with a bucket: tank level; someone else's block | Bar | Info; Fail | `compact_generator.tank`, `access.*` |
 | `TileFusionConductor` | someone else's block | Bar | Fail | `access.*` |
 | `InjectorKits` | kit used on an injector | Bar | Done; Fail | `injector_kit.done`, `.already`, `.too_low`, `.crafting` |
+| `SoulSpawners`, `SoulSpawnerTile` | Soul Spawner Kit used on a spawner; a soul put in or taken out | Bar | Done; Fail | `soul_spawner_kit.done`, `.already`, `.too_low`; `soul_spawner.soul_in`, `.soul_out` (#16) |
 | `TrophyPedestalBlock` | spin switched | Bar | Row | `trophy_pedestal.spin_on` / `spin_off` |
 | `LightMode` | light's redstone mode changed with a click | Bar | Info, mode word gold | `RedstoneControl.LINE` |
 | `PictureCapture` (client) | point picture taken / gave up | Bar | Done; Notice | `picture.taken`, `picture.gave_up` |

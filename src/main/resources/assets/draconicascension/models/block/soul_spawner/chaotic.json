@@ -1,0 +1,145 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "wside": "draconicascension:block/field_crystal_side_chaotic",
+    "wtop": "draconicascension:block/field_crystal_top_chaotic",
+    "bottom": "draconicascension:block/crystal_bottom_chaotic",
+    "cage": "minecraft:block/spawner",
+    "particle": "draconicascension:block/field_crystal_side_chaotic"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#wtop",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#bottom",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        5,
+        1
+      ],
+      "to": [
+        15,
+        16,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cage",
+          "uv": [
+            1,
+            0,
+            15,
+            11
+          ]
+        },
+        "south": {
+          "texture": "#cage",
+          "uv": [
+            1,
+            0,
+            15,
+            11
+          ]
+        },
+        "east": {
+          "texture": "#cage",
+          "uv": [
+            1,
+            0,
+            15,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#cage",
+          "uv": [
+            1,
+            0,
+            15,
+            11
+          ]
+        },
+        "up": {
+          "texture": "#cage",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "cullface": "up"
+        }
+      }
+    }
+  ]
+}

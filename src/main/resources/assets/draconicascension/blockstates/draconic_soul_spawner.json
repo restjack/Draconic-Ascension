@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "draconicascension:block/soul_spawner/draconic"
+    },
+    "active=true": {
+      "model": "draconicascension:block/soul_spawner/draconic"
+    }
+  }
+}

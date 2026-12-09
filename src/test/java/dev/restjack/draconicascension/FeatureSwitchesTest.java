@@ -65,9 +65,10 @@ class FeatureSwitchesTest {
             Map.entry("machines/rift_vault", List.of("riftVault")),
             Map.entry("machines/decorative_blocks", List.of("decorative")),
             Map.entry("machines/crystal_weave", List.of("crystalWeave")),
-            Map.entry("machines/rift_tank", List.of("riftTank")));
+            Map.entry("machines/rift_tank", List.of("riftTank")),
+            Map.entry("machines/soul_spawner_tiers", List.of("soulSpawner")));
 
-    /** Switches whose recipes and guide page come in a later slice of the same issue (#16 slice 5 empties it). */
+    /** Switches whose recipes come in a later slice of the same issue (#16 slice 5 empties it). */
     static final Set<String> PENDING = Set.of("soulSpawner");
 
     /** The keys a recipe must carry, worked out from where it lives. Fails for a recipe no rule covers. */
@@ -183,7 +184,6 @@ class FeatureSwitchesTest {
                 covered.add(k);
             }
         }
-        off.removeAll(PENDING);
         assertTrue(covered.containsAll(off), "an off feature has no guide page listed here: " + off);
     }
 

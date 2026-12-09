@@ -611,6 +611,18 @@
     {
       "id": "draconicascension:chaotic_weave_io",
       "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_soul_spawner",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_soul_spawner",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_soul_spawner",
+      "required": false
     }
   ]
 }

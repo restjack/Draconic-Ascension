@@ -177,6 +177,19 @@ class SpawnerLogicTest {
         assertEquals("chaotic_core", deCore(9));
     }
 
+    /** Keys built at run time: every status word, every kit refusal, every tier's block and kit name. */
+    @Test
+    void builtLangKeysExist() throws java.io.IOException {
+        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/draconicascension/lang/en_us.json"));
+        for (int s = ST_NO_SOUL; s <= ST_BLOCKED; s++)
+            assertTrue(lang.contains("\"screen.draconicascension.soul_spawner.state." + stateKey(s) + "\""), stateKey(s));
+        for (String why : new String[]{"already", "too_low"}) assertTrue(lang.contains("\"msg.draconicascension.soul_spawner_kit." + why + "\""), why);
+        for (String t : TIER_NAMES) {
+            assertTrue(lang.contains("\"block.draconicascension." + t + "_soul_spawner\""), t);
+            assertTrue(lang.contains("\"item.draconicascension." + t + "_soul_spawner_kit\""), t);
+        }
+    }
+
     @Test
     void statusWordsAndStates() {
         assertEquals("running", stateKey(ST_RUNNING));

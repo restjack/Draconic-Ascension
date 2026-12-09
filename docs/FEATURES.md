@@ -120,7 +120,7 @@ Issue #9 (2026-12-06, branch `job/issue-9-sensor`, `docs/jobs/issue-9-sensor.md`
 | `decorative` | Y | Y | Y | ? |
 | `crystalWeave` | Y | - | Y | ? |
 | `riftTank` | Y | - | Y | ? |
-| `soulSpawner` | N | N | N | N |
+| `soulSpawner` | Y | N | N | N |
 
 The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests are invisible until the feature goes on (of these, only `decorative` can still be off: on an older config file, until it is switched on).
 

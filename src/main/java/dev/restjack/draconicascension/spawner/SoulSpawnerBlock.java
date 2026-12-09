@@ -1,0 +1,71 @@
+package dev.restjack.draconicascension.spawner;
+
+import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
+import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.SavedSettings;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+/**
+ * Soul Spawner tier block (#16): Wyvern, Draconic or Chaotic. Made in place by a Soul Spawner Kit on Draconic
+ * Evolution's Stabilized Spawner (then one kit per step). {@code active} is on while it spawns.
+ */
+public class SoulSpawnerBlock extends EntityBlockBCore {
+    public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+    public final int tier;
+
+    public SoulSpawnerBlock(Properties properties, int tier) {
+        super(properties);
+        this.tier = tier;
+        registerDefaultState(stateDefinition.any().setValue(ACTIVE, false));
+        setMobResistant();
+        setExplosionResistant();
+        setBlockEntity(() -> SoulSpawners.TILE.get(), true);
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(ACTIVE);
+    }
+
+    @Override
+    public boolean canConnectRedstone(BlockState state, BlockGetter world, BlockPos pos, @Nullable Direction side) {
+        return true;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        SpawnerLogic.Tuning u = SpawnerConfig.tuning();
+        tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.what").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.stats", u.perSpawn()[tier],
+                NumberFormat.seconds(u.minDelay()[tier]), NumberFormat.seconds(Math.max(u.minDelay()[tier], u.maxDelay()[tier])),
+                NumberFormat.decimal(SpawnerLogic.mobsPerSecond(u.minDelay()[tier], u.maxDelay()[tier], u.perSpawn()[tier]))).withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.power", NumberFormat.full(u.opPerHealth()[tier]),
+                u.localCap()[tier]).withStyle(ChatFormatting.DARK_GRAY));
+        var saved = stack.get(SoulSpawners.SPAWNER_DATA.get());
+        if (saved != null) {
+            var t = saved.copyTag();
+            long e = t.getLongOr("e", 0L);
+            String mob = t.getStringOr("mob", "");
+            if (!mob.isEmpty()) tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.soul",
+                    SoulSpawnerTile.mobName(mob)).withStyle(ChatFormatting.AQUA));
+            if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.stored", NumberFormat.fullOp(e)).withStyle(ChatFormatting.AQUA));
+            tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+        }
+        KeyHints.of().rightClick("tooltip.draconicascension.soul_spawner.use_soul").sneakRightClick("tooltip.draconicascension.soul_spawner.take_soul")
+                .lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tooltip::add);
+        super.appendHoverText(stack, tooltip);
+    }
+}

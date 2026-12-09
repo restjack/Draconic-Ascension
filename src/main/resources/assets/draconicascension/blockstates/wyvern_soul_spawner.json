@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "draconicascension:block/soul_spawner/wyvern"
+    },
+    "active=true": {
+      "model": "draconicascension:block/soul_spawner/wyvern"
+    }
+  }
+}
