@@ -77,7 +77,26 @@ class ScreenTextFitTest {
             new Spot("ui.draconicascension.channel.role.remove", 52, "channel members role column"),
             // Box area rows (Field Crystal, Rift Charger, Rift Magnet, Mob Grinder)
             new Spot("ui.draconicascension.box.rad.short", 20, "box area row label"),
-            new Spot("ui.draconicascension.box.off.short", 20, "box area row label"));
+            new Spot("ui.draconicascension.box.off.short", 20, "box area row label"),
+            // Weave I/O (#187): the direction rows' labels and buttons, and the More / colour windows' buttons
+            new Spot("screen.draconicascension.weave.dir.in", 30, "Weave direction label"),
+            new Spot("screen.draconicascension.weave.dir.out", 30, "Weave direction label"),
+            new Spot("screen.draconicascension.weave.filter.btn.off", 52 - BUTTON_PAD, "Weave Filter button"),
+            new Spot("screen.draconicascension.weave.red.normal", 52 - BUTTON_PAD, "Weave Normal / Inverted button"),
+            new Spot("screen.draconicascension.weave.red.inverted", 52 - BUTTON_PAD, "Weave Normal / Inverted button"),
+            new Spot("screen.draconicascension.weave.more", 36 - BUTTON_PAD - 8, "Weave More button (with its dot)"),
+            new Spot("screen.draconicascension.weave.keep.on", 50 - BUTTON_PAD, "Weave Keep button"),
+            new Spot("screen.draconicascension.weave.keep.off", 50 - BUTTON_PAD, "Weave Keep button"),
+            new Spot("screen.draconicascension.weave.tog.off", 60 - BUTTON_PAD, "Weave Toggle button"),
+            new Spot("screen.draconicascension.weave.colour.same", 80 - BUTTON_PAD, "Weave Same as linked button"),
+            new Spot("screen.draconicascension.weave.filter.held", 40 - BUTTON_PAD, "Weave Held button"),
+            new Spot("screen.draconicascension.weave.more.copy", 32 - BUTTON_PAD, "Weave Copy button"),
+            new Spot("screen.draconicascension.weave.more.paste", 32 - BUTTON_PAD, "Weave Paste button"),
+            new Spot("screen.draconicascension.weave.face.touching", 64 - BUTTON_PAD, "Weave Face button"),
+            new Spot("screen.draconicascension.weave.more.pr.hint", 84, "Weave priority hint"),
+            new Spot("screen.draconicascension.weave.filter.hint", 118, "Weave filter hint"),
+            new Spot("screen.draconicascension.weave.speed.note1", 212, "Weave Speed note"),
+            new Spot("ui.draconicascension.sides.scene.hint", 104, "3D view hint (Weave)"));
 
     @Test
     void fixedWidthTextsFitInBothLooks() {

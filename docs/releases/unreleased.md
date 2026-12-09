@@ -26,6 +26,10 @@ following TEMPLATE.md, and delete this file.
   between blocks over Weave links. Right-click a block on the face to use, put the card in a Weave I/O, then set In,
   Out or Stock with a colour, priority, round-robin and a filter. The card's face can be changed on the block in 3D
   (#182). Behind the `crystalWeave` switch like the rest of the Weave.
+- Crystal Weave I/O screen (#187): tabs for Items, Fluids and Redstone; each side is Off, In, Out or Both with its own
+  In and Out colour, painted on the 3D view. Each direction has its own Filter, Speed (Max, Half, Quarter, Slow) and
+  More (priority, order, face, Keep); a redstone Out has a power level. The status line always says what the I/O does.
+  Old I/Os keep every setting.
 - **Rift Tanks** (#11), Drake to Chaotic: tanks with the same three colours share one store of fluids, like the
   Vault does for items (Draconic and Chaotic across dimensions). Sides set in the 3D view (Off, In, Out, Both, a rate
   and one fluid per side), every fluid shown behind the glass, one energy pool per channel, Push / Pull, Void, Remote

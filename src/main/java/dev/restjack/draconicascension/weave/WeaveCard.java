@@ -222,7 +222,7 @@ public class WeaveCard extends Item {
         return WeaveSides.buckets(n) ? Component.translatable(k + "b", n / 1000) : Component.translatable(k + "mb", n);
     }
 
-    /** #187: "64 items / 10 ticks" for one end at {@code speed} on a crystal of {@code tier}. */
+    /** #187: "64 items/10 ticks" for one end at {@code speed} on a crystal of {@code tier}. */
     public static Component rate(boolean fluid, int tier, int speed) {
         return Component.translatable("screen.draconicascension.weave.rate", amount(fluid, WeaveSides.perMove(fluid, tier, speed)));
     }

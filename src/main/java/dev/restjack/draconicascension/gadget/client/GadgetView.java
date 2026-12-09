@@ -284,10 +284,11 @@ public abstract class GadgetView implements GuiProvider {
     /** The Conductor's status box: two lines, the top one shows the last click's message for 2 s. Hover shows both lines in full. */
     GuiRectangle statusBox(GuiElement<?> root, int x, int y, int w, Supplier<Component> summary, Supplier<Component> second) {
         GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
-        status.setTooltip(() -> List.of(Component.translatable("screen.draconicascension.gadget.status"), flashOr(summary.get()), second.get(),
+        status.setTooltip(() -> List.of(Component.translatable("screen.draconicascension.gadget.status"), clickMessages() ? flashOr(summary.get()) : summary.get(), second.get(),
                 Component.translatable("screen.draconicascension.gadget.status.info").withStyle(ChatFormatting.GRAY)));
         place(status, root, x, y, w, 24);
-        place(new GuiText(status, () -> flashOr(summary.get())).setTextColour(Palette.SubItem::text).setShadow(false)
+        place(new GuiText(status, () -> clickMessages() ? flashOr(summary.get()) : loaded ? summary.get()
+                : Component.translatable("screen.draconicascension.gadget.loading")).setTextColour(Palette.SubItem::text).setShadow(false)
                 .setAlignment(Align.LEFT).setTrim(true), status, 3, 3, w - 6, 9);
         place(new GuiText(status, second).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
                 status, 3, 13, w - 6, 9);
@@ -295,6 +296,14 @@ public abstract class GadgetView implements GuiProvider {
     }
 
     // ------------------------------------------------------------------ text
+
+    /**
+     * #187: the status box's top line shows the last click's message for 2 s. A view whose top line must always be
+     * its state (the Weave screens) says false.
+     */
+    boolean clickMessages() {
+        return true;
+    }
 
     /** Green / red that stays readable on both themes' status box. Shared by every screen (#176). */
     public static ChatFormatting good(boolean on) {

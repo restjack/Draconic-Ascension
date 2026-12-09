@@ -100,7 +100,7 @@ public class DAJadeWeave implements IWailaPlugin {
                 tooltip.add(line.copy().withStyle(c[i + 3] == 1 ? ChatFormatting.RED : c[i + 3] == 2 ? ChatFormatting.GOLD
                         : c[i + 2] > 0 ? JadeLines.FLOW_COLOUR : ChatFormatting.GRAY));
             }
-            // #187: each side direction that is on ("North: Red items In · 64 items / 10 ticks"), in the same colours
+            // #187: each side direction that is on ("North: Red items In · 64 items/10 ticks"), in the same colours
             int[] pt = f.getIntArray("parts").orElse(new int[0]);
             int tier = f.getIntOr("tier", 0);
             for (int i = 0; i + 7 < pt.length; i += 8) {
