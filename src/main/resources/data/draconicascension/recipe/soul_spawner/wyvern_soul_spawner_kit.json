@@ -1,0 +1,46 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "soulSpawner"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicevolution:wyvern_core",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:storage_blocks/draconium"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:storage_blocks/draconium"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:ghast_tear"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:ghast_tear"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:wither_skeleton_skull"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:wyvern_soul_spawner_kit"
+  },
+  "techLevel": "wyvern",
+  "totalEnergy": 16000000
+}

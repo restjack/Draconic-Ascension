@@ -32,6 +32,10 @@ A matched [Mob Grinder](mob_grinder_tiers.md) of the same tier kills faster than
 
 A **Soul Spawner Kit** turns a placed spawner into the next tier without breaking it: right-click the spawner with the kit. The **Wyvern** kit takes Draconic's Stabilized Spawner with any core in it; the core you put in comes back to you, and the soul stays. The **Draconic** kit takes the Wyvern Soul Spawner, the **Chaotic** kit the Draconic one; the soul, the stored OP and the redstone setting stay. The kit is used up.
 
+<Recipe id="draconicascension:soul_spawner/wyvern_soul_spawner_kit" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:soul_spawner/draconic_soul_spawner_kit" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:soul_spawner/chaotic_soul_spawner_kit" fallbackText="This recipe is switched off on this server." />
+
 ## The soul
 
 Right-click with a **Mob Soul** to put it in (the soul inside comes back to you), or with a **spawn egg** to set its mob. Sneak + right-click with an empty hand takes the soul out. Broken, the spawner keeps its soul and OP on the item: nothing is lost (Draconic's spawner loses its soul when broken).

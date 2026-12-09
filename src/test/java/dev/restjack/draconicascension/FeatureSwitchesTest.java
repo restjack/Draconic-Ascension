@@ -44,7 +44,7 @@ class FeatureSwitchesTest {
             Map.entry("tablet", List.of("tablet")), Map.entry("drake_gear", List.of("drakeGear")),
             Map.entry("scythe", List.of("scythe")), Map.entry("rift_vault", List.of("riftVault")),
             Map.entry("deco", List.of("decorative")), Map.entry("crystal_weave", List.of("crystalWeave")),
-            Map.entry("rift_tank", List.of("riftTank")),
+            Map.entry("rift_tank", List.of("riftTank")), Map.entry("soul_spawner", List.of("soulSpawner")),
             // a recipe fix, not a feature (owner 2026-11-30)
             Map.entry("mysticalagriculture", List.of()));
 
@@ -67,9 +67,6 @@ class FeatureSwitchesTest {
             Map.entry("machines/crystal_weave", List.of("crystalWeave")),
             Map.entry("machines/rift_tank", List.of("riftTank")),
             Map.entry("machines/soul_spawner_tiers", List.of("soulSpawner")));
-
-    /** Switches whose recipes come in a later slice of the same issue (#16 slice 5 empties it). */
-    static final Set<String> PENDING = Set.of("soulSpawner");
 
     /** The keys a recipe must carry, worked out from where it lives. Fails for a recipe no rule covers. */
     private static List<String> expectedKeys(String rel) {
@@ -152,8 +149,7 @@ class FeatureSwitchesTest {
     void noUnusedKeys() throws IOException {
         Set<String> used = new HashSet<>();
         for (Recipe r : recipes()) used.addAll(switchKeys(r.json()));
-        for (Features.Feature f : Features.ALL)
-            if (!PENDING.contains(f.key())) assertTrue(used.contains(f.key()), f.key() + " gates no recipe");
+        for (Features.Feature f : Features.ALL) assertTrue(used.contains(f.key()), f.key() + " gates no recipe");
     }
 
     @Test
