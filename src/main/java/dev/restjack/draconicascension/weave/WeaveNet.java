@@ -67,6 +67,13 @@ public final class WeaveNet {
         WATCH.computeIfAbsent(level, l -> new HashMap<>()).computeIfAbsent(target.asLong(), k -> new LinkedHashSet<>()).add(io.immutable());
     }
 
+    /** #189: the I/Os watching {@code target} (its threads), a copy. */
+    static List<BlockPos> watchers(LevelAccessor level, BlockPos target) {
+        Map<Long, Set<BlockPos>> m = WATCH.get(level);
+        Set<BlockPos> s = m == null ? null : m.get(target.asLong());
+        return s == null ? List.of() : List.copyOf(s);
+    }
+
     static void unwatch(LevelAccessor level, BlockPos target, BlockPos io) {
         Map<Long, Set<BlockPos>> m = WATCH.get(level);
         if (m == null) return;
