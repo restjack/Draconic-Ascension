@@ -41,6 +41,8 @@ public final class SidesScene {
     private static final int BTN = 9;
     private static final int B_NEIGHBOURS = 0, B_BEAMS = 1, B_RESET = 2;
     private static final int WARN = 0xFFE65A4A;
+    /** The picked side's outline in select mode (#185): the picker's green, as on its list row. */
+    private static final int PICKED = 0xFF46B35A;
     /** The view stays this close to the block (a remote screen falls back to the flat drawing). */
     private static final double REACH_SQ = 64 * 64;
 
@@ -140,6 +142,7 @@ public final class SidesScene {
         String what = switch (flowOf.get()) {
             case ENERGY -> "energy";
             case FLUIDS -> "fluids";
+            case REDSTONE -> "redstone";
             default -> "items";
         };
         if (st == null || st.isAir()) return Component.translatable(P + "warn.air");
@@ -243,10 +246,11 @@ public final class SidesScene {
         double[][] q = view.face(w, 0, size);
         int c = m.colour;
         quad(r, cx, cy, q, (m == SideControl.Mode.OFF ? 0x38 : 0x48) << 24 | (c & 0xFFFFFF));
-        int edge = lit ? 0xFFFFFFFF : (warns(w) ? WARN : c);
+        boolean picked = w == picker.pickedWorld(); // #185: select mode marks the picked side
+        int edge = lit ? 0xFFFFFFFF : picked ? PICKED : (warns(w) ? WARN : c);
         for (int k = 0; k < 4; k++) {
             double[] a = q[k], b = q[(k + 1) % 4];
-            if (full || lit) line(r, cx + a[0], cy + a[1], cx + b[0], cy + b[1], edge, lit ? 2 : 1, false);
+            if (full || lit || picked) line(r, cx + a[0], cy + a[1], cx + b[0], cy + b[1], edge, lit || picked ? 2 : 1, false);
             else line(r, cx + a[0], cy + a[1], cx + b[0], cy + b[1], edge, 1, true);
         }
         int ac = m == SideControl.Mode.OFF ? 0xD0DDDDDD : 0xFF000000 | c;

@@ -361,6 +361,10 @@ face: next state; right-click: back. Where there is room the list of the six sid
   (the drawing's geometry), `SidesPicker` (drawing, list, legend, tooltip, clicks), `SidesPopup`. Users: Rift Vault,
   Rift Crystal (and the Creative / Void crystal), Compact Energy Core, Solar Crystal, Rift Magnet, Compact Generator (#117, `SidesPopup`).
 - Stop using for a side state: Push, Pull, Input, Output, Push faces, Output faces, "Sends power".
+- **Select mode** (#185, `SidesPicker.select`, plain rules in `SideSelect`): on a block whose sides each hold several
+  settings (the Weave I/O and Weave Tap), a click on a face or a row picks that side and the screen shows its settings
+  in a panel under the view; the picked side has a green outline and a green bar on its list row. A face that carries
+  several kinds shows one state: Off, In, Out, or Both when they differ.
 
 ### Locate (#91)
 

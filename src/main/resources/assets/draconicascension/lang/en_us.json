@@ -5718,5 +5718,8 @@
   "jade.draconicascension.soul_spawner.spawned": "Mobs made: %s",
   "config.jade.plugin_draconicascension.soul_spawner": "Soul Spawner",
   "jei.draconicascension.info.soul_spawner": "Stronger versions of Draconic's Stabilized Spawner. Put in a Mob Soul or a spawn egg; it spawns that mob around it (9x3x9) and pays OP for each mob by its health. Each tier is faster and makes more mobs. It waits while too many of its mob are near, or too many mobs of any kind within 16 blocks. A redstone signal stops it. Broken, it keeps its soul and energy.",
-  "jei.draconicascension.info.soul_spawner_kit": "Raises a spawner one tier without breaking it: right-click it with the kit. The Wyvern kit takes Draconic's Stabilized Spawner of any core tier and gives its core back; the Draconic and Chaotic kits take the Soul Spawner one tier below. The soul stays; the kit is used up."
+  "jei.draconicascension.info.soul_spawner_kit": "Raises a spawner one tier without breaking it: right-click it with the kit. The Wyvern kit takes Draconic's Stabilized Spawner of any core tier and gives its core back; the Draconic and Chaotic kits take the Soul Spawner one tier below. The soul stays; the kit is used up.",
+  "ui.draconicascension.sides.hint.pick": "show this side's settings",
+  "ui.draconicascension.sides.picked": "%s side picked",
+  "ui.draconicascension.sides.scene.warn.redstone": "%s takes no power"
 }

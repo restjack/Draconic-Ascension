@@ -25,7 +25,7 @@ class UiPackageTest {
     /** Used by the server or by plain logic: no client (or any Minecraft) classes. */
     private static final List<String> PLAIN = List.of("NumberFormat", "BreakTimes", "KeyHints", "SavedSettings", "RedstoneControl", "NumberInput",
             "TextTrim", "FilterList", "XpMath", "LocateWaypoint", "MessageStyle", "StatusState", "StatusLine", "ChannelRoles", "ChannelRows", "ChannelJoin",
-            "SideControl", "SideFrame", "SidesIso", "SlotRole", "RedstoneOutput", "Alerts", "CommandHelp");
+            "SideControl", "SideFrame", "SidesIso", "SlotRole", "RedstoneOutput", "Alerts", "CommandHelp", "SideSelect");
     /** The starting classes #144 asks for (one per part); later parts add to the package, not to this list. */
     private static final List<String> PARTS = List.of("SideButtons", "Header", "StatusBox", "SidesPicker", "NumberInput",
             "RedstoneControl", "RedstoneOutput", "NumberFormat", "LocateButton", "BoxPicker", "FilterEditor", "XpPanel",
