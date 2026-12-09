@@ -72,6 +72,11 @@ public final class SidesPicker {
 
         void say(Component message);
 
+        /** A state's word in the list and legend ("Out"); a picker with its own meaning names it here (a Weave card's face: "Used"). */
+        default MutableComponent word(SideControl.Mode mode) {
+            return SidesPicker.word(mode);
+        }
+
         /** What a state means on this block, after its word ("Takes power from the block there"). */
         default Component info(SideControl.Mode mode) {
             return Component.translatable(mode.infoKey());
@@ -161,6 +166,11 @@ public final class SidesPicker {
      * "!" warnings on sides that move something into a block that takes no part.
      */
     public SidesPicker at(Supplier<BlockPos> pos, SidesNet.Flow flow) {
+        return at(pos, () -> flow);
+    }
+
+    /** As {@link #at(Supplier, SidesNet.Flow)}, for a picker whose block changes (a Weave card's target, #69). */
+    public SidesPicker at(Supplier<BlockPos> pos, Supplier<SidesNet.Flow> flow) {
         this.scene = new SidesScene(this, pos, flow);
         return this;
     }
@@ -338,7 +348,7 @@ public final class SidesPicker {
                 r.rect(lx, ry, lw, ROW_H, hv ? look.hover().getAsInt() : k % 2 == 0 ? look.row().getAsInt() : look.rowAlt().getAsInt());
                 if (hv) r.rect(lx, ry, 1, ROW_H, look.accent().getAsInt());
                 r.rect(lx + 3, ry + 4, 4, 4, m.colour);
-                String word = word(m).getString();
+                String word = host.word(m).getString();
                 int wordW = r.font().width(word);
                 String nm = name(side).getString();
                 r.drawString(nm, lx + 10, ry + 2, look.text().getAsInt(), false);
@@ -360,7 +370,7 @@ public final class SidesPicker {
             gy = y + sq + 1;
         }
         for (SideControl.Mode m : control.modes()) {
-            String word = word(m).getString();
+            String word = host.word(m).getString();
             r.rect(gx, gy + 3, 4, 4, m.colour);
             r.drawString(word, gx + 6, gy + 1, look.dim().getAsInt(), false);
             gx += 10 + r.font().width(word);
@@ -496,7 +506,7 @@ public final class SidesPicker {
             SideControl.Mode m = mode(side);
             List<Component> t = new ArrayList<>();
             t.add(fullName(side));
-            t.add(word(m).append(": ").append(host.info(m)).withStyle(ChatFormatting.GOLD));
+            t.add(host.word(m).append(": ").append(host.info(m)).withStyle(ChatFormatting.GOLD));
             Component d = host.detail(side);
             if (d != null) t.add(d.copy().withStyle(ChatFormatting.GRAY));
             if (warns(side)) t.add(Component.literal("! ").append(scene.warning(worldOf(side))).withStyle(ChatFormatting.RED));

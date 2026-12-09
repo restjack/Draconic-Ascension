@@ -46,7 +46,7 @@ public final class SidesScene {
 
     private final SidesPicker picker;
     private final Supplier<BlockPos> pos;
-    private final SidesNet.Flow flow;
+    private final Supplier<SidesNet.Flow> flowOf;
     final SceneView view = new SceneView();
     private boolean neighbours = true, beams = true;
     private boolean started;
@@ -72,10 +72,10 @@ public final class SidesScene {
         LocateMarks.sides(p, argb);
     }
 
-    SidesScene(SidesPicker picker, Supplier<BlockPos> pos, SidesNet.Flow flow) {
+    SidesScene(SidesPicker picker, Supplier<BlockPos> pos, Supplier<SidesNet.Flow> flow) {
         this.picker = picker;
         this.pos = pos;
-        this.flow = flow;
+        this.flowOf = flow;
     }
 
     // ------------------------------------------------------------------ when to use it
@@ -104,17 +104,17 @@ public final class SidesScene {
     }
 
     private static long key(BlockPos p, int flow) {
-        return p.asLong() * 2 + flow;
+        return p.asLong() * 8 + flow;
     }
 
     /** The neighbour storage bits, or -1 while not known; asks the server about once a second. */
     private int bits(BlockPos p) {
-        long k = key(p, flow.ordinal()), now = System.currentTimeMillis();
+        long k = key(p, flowOf.get().ordinal()), now = System.currentTimeMillis();
         Long asked = ASKED.get(k);
         if (asked == null || now - asked > 1000) {
             ASKED.put(k, now);
             var conn = Minecraft.getInstance().getConnection();
-            if (conn != null && conn.hasChannel(SidesNet.Ask.TYPE)) ClientPacketDistributor.sendToServer(new SidesNet.Ask(p, flow.ordinal()));
+            if (conn != null && conn.hasChannel(SidesNet.Ask.TYPE)) ClientPacketDistributor.sendToServer(new SidesNet.Ask(p, flowOf.get().ordinal()));
         }
         Bits b = BITS.get(k);
         return b == null || now - b.at > 5000 ? -1 : b.bits;
@@ -133,7 +133,11 @@ public final class SidesScene {
         BlockPos p = pos.get();
         Level level = Minecraft.getInstance().level;
         BlockState st = p == null || level == null ? null : level.getBlockState(p.relative(Direction.from3DDataValue(world)));
-        String what = flow == SidesNet.Flow.ENERGY ? "energy" : "items";
+        if (flowOf.get().self()) {
+            BlockState self = p == null || level == null ? null : level.getBlockState(p);
+            return Component.translatable(P + "warn.face", self == null ? Component.empty() : self.getBlock().getName());
+        }
+        String what = flowOf.get() == SidesNet.Flow.ENERGY ? "energy" : "items";
         if (st == null || st.isAir()) return Component.translatable(P + "warn.air");
         return Component.translatable(P + "warn." + what, st.getBlock().getName());
     }
@@ -273,7 +277,7 @@ public final class SidesScene {
         SideControl.Mode m = picker.modeOfWorld(w);
         BlockPos p = pos.get();
         Level level = Minecraft.getInstance().level;
-        if (p == null || level == null) return;
+        if (p == null || level == null || flowOf.get().self()) return; // a card's face pick: nothing goes to the neighbours
         boolean there = !level.getBlockState(p.relative(Direction.from3DDataValue(w))).isAir();
         boolean warn = warns(w);
         if (m == SideControl.Mode.OFF || (!there && !warn)) return;

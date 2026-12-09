@@ -60,6 +60,52 @@ public final class WeaveLogic {
         return distSq <= (long) r * r;
     }
 
+    // ------------------------------------------------------------------ item and fluid cards (#69, part 2)
+
+    /** Ticks between two moves of an In card. */
+    public static final int MOVE_TICKS = 10;
+    /** Items an In card moves per move, by the tier of its I/O (Drake..Chaotic). */
+    public static final int[] ITEMS_PER_MOVE = {8, 16, 32, 64};
+    /** Millibuckets a fluid In card moves per move (XP is a fluid too: 20 mB a point). */
+    public static final int[] MB_PER_MOVE = {1000, 4000, 16000, 64000};
+    /** A card's priority runs -9..9; higher ends are filled first. */
+    public static final int PRIORITY_MAX = 9;
+    /** Entries on one card's filter. */
+    public static final int CARD_FILTER_MAX = 9;
+    /** Card modes: take from the target, give to it, or give until it holds {@code stock} of what the filter lets in. */
+    public static final int IN = 0, OUT = 1, STOCK = 2;
+
+    public static int perMove(boolean fluid, int tier) {
+        return (fluid ? MB_PER_MOVE : ITEMS_PER_MOVE)[tier(tier)];
+    }
+
+    /**
+     * The order an In card tries its ends: highest priority first, nearest first within a priority; with round-robin
+     * each priority's ends start one further along every move ({@code turn}), so they share.
+     */
+    public static <T> java.util.List<T> order(java.util.List<T> ends, java.util.function.ToIntFunction<T> priority,
+                                              java.util.function.ToDoubleFunction<T> distSq, boolean roundRobin, int turn) {
+        java.util.List<T> sorted = new java.util.ArrayList<>(ends);
+        sorted.sort(java.util.Comparator.<T>comparingInt(priority).reversed().thenComparingDouble(distSq));
+        if (!roundRobin) return sorted;
+        java.util.List<T> out = new java.util.ArrayList<>(sorted.size());
+        int i = 0;
+        while (i < sorted.size()) {
+            int j = i;
+            int p = priority.applyAsInt(sorted.get(i));
+            while (j < sorted.size() && priority.applyAsInt(sorted.get(j)) == p) j++;
+            int n = j - i, start = Math.floorMod(turn, n);
+            for (int k = 0; k < n; k++) out.add(sorted.get(i + (start + k) % n));
+            i = j;
+        }
+        return out;
+    }
+
+    /** How much a Stock end still takes: up to {@code stock} of what its filter lets in, counting what it holds. */
+    public static int stockRoom(int stock, long holds) {
+        return (int) Math.max(0, Math.min(Integer.MAX_VALUE, stock - holds));
+    }
+
     /** Lang keys of the status line (the screen's, so Jade says the same words). */
     public static final String SUM = "screen.draconicascension.weave.sum.";
 

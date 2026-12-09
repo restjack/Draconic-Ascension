@@ -68,11 +68,20 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     private long nextWake = -1;
     private int lastCmp = -1, netSize = 1;
     private long lastSound = -1;
+    /** The Weave this crystal was last worked out with ({@link WeaveNet#recompute}); item and fluid cards move over it. */
+    private List<WeaveTile> weave = List.of();
 
-    /** One side of the I/O (stack null) or one wireless card (In only, reads {@code at}). */
+    /**
+     * One side of the I/O (stack null) or one wireless card (reads {@code at}). A redstone card is In only; an item or
+     * fluid card (#69) works on face {@code face} of {@code at} with its {@link WeaveCard.Flow}.
+     */
     static final class Slot {
         final ItemStack stack;
         final BlockPos at;
+        final String kind;
+        int face = 1;
+        WeaveCard.Flow flow = WeaveCard.Flow.DEFAULT;
+        int turn; // round-robin: moves so far
         WeaveCard.Settings s;
         boolean on, set; // on: In or Out (a side can be Off); set: the player picked it (no more guessing)
         final RedstoneChannels.State st = new RedstoneChannels.State();
@@ -82,18 +91,27 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         Slot(int side) {
             stack = null;
             at = null;
+            kind = WeaveCard.REDSTONE;
             s = WeaveCard.Settings.DEFAULT.with(side, false, WeaveCard.Settings.DEFAULT.colour());
         }
 
         Slot(ItemStack stack, BlockPos at, int colour, boolean invert) {
             this.stack = stack;
             this.at = at;
+            kind = stack.getItem() instanceof WeaveCard c ? c.type : WeaveCard.REDSTONE;
             on = true;
             s = new WeaveCard.Settings(WeaveCard.Settings.WIRELESS, false, colour, invert, 0, false, 0, 0);
         }
 
         boolean in() { return on && !s.out(); }
         boolean out() { return on && s.out(); }
+        boolean moves() { return !kind.equals(WeaveCard.REDSTONE); }
+        boolean fluid() { return kind.equals(WeaveCard.FLUID); }
+    }
+
+    /** The wireless cards (item and fluid cards included). */
+    List<Slot> cardSlots() {
+        return cards;
     }
 
     public WeaveTile(BlockPos pos, BlockState state) {
@@ -143,6 +161,16 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             WeaveNet.recompute(this);
         } else if (nextWake >= 0 && level.getGameTime() >= nextWake) {
             runTimers(level.getGameTime());
+        }
+        // #69: item and fluid In cards, spread over the ticks by position
+        if (io && !cards.isEmpty() && (level.getGameTime() + worldPosition.asLong()) % WeaveLogic.MOVE_TICKS == 0) moveAll();
+    }
+
+    private void moveAll() {
+        for (Slot sl : cards) {
+            if (!sl.moves() || sl.flow.mode() != WeaveLogic.IN) continue;
+            sl.broken = level.isLoaded(sl.at) && level.getBlockState(sl.at).isAir();
+            sl.reading = sl.broken ? 0 : WeaveMover.move((ServerLevel) level, this, sl, weave.isEmpty() ? List.of(this) : weave);
         }
     }
 
@@ -197,17 +225,19 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     void offerIns(int[] ch) {
         if (!io) return;
         for (Slot sl : all()) {
-            if (!sl.in()) continue;
+            if (!sl.in() || sl.moves()) continue;
             sl.reading = readIn(sl);
             RedstoneChannels.offer(ch, sl.s.colour(), RedstoneChannels.in(sl.reading, sl.s.invert()));
         }
     }
 
     /** The network's colours, worked out by {@link WeaveNet#recompute}. */
-    void apply(int[] ch, long now, int size) {
+    void apply(int[] ch, long now, List<WeaveTile> net) {
         boolean visual = lit(channels) != lit(ch);
         channels = ch.clone();
-        netSize = size;
+        this.weave = net;
+        netSize = net.size();
+        for (Slot sl : cards) if (sl.moves() && sl.flow.mode() != WeaveLogic.IN) sl.broken = level.isLoaded(sl.at) && level.getBlockState(sl.at).isAir();
         int limit = tuning().clockLimit();
         for (Slot sl : sides) {
             if (!sl.out()) continue;
@@ -434,6 +464,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         int c = WeaveLogic.colourAllowed(u, tier, r.colour()) ? r.colour() : WeaveLogic.ORDER[0];
         ItemStack one = held.split(1);
         Slot sl = new Slot(one, r.at().pos().immutable(), c, r.invert());
+        sl.face = r.face();
+        sl.flow = r.flow();
         cards.add(sl);
         WeaveNet.watch(level, sl.at, worldPosition);
         changed();
@@ -445,7 +477,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     private void setSlot(Slot sl, WeaveCard.Settings s) {
         boolean modeChange = s.out() != sl.s.out() || !s.outSettings().equals(sl.s.outSettings());
         sl.s = s;
-        if (sl.stack != null) WeaveCard.setRemote(sl.stack, new WeaveCard.Remote(net.minecraft.core.GlobalPos.of(level.dimension(), sl.at), s.colour(), s.invert()));
+        saveCard(sl);
         if (modeChange || !sl.on) {
             int out = sl.st.output;
             sl.st.target = -1; // re-read from the channel with the new rules
@@ -453,6 +485,12 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             sl.st.output = sl.out() ? out : 0;
         }
         changed();
+    }
+
+    /** The card item keeps what was set on it, so it goes back to the player as it was. */
+    private void saveCard(Slot sl) {
+        if (sl.stack != null)
+            WeaveCard.setRemote(sl.stack, new WeaveCard.Remote(net.minecraft.core.GlobalPos.of(level.dimension(), sl.at), sl.s.colour(), sl.s.invert(), sl.face, sl.flow));
     }
 
     // ------------------------------------------------------------------ owner, use, removal
@@ -534,6 +572,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         o.addProperty("all", all);
         o.addProperty("name", all ? name : "");
         o.addProperty("links", links.size());
+        o.addProperty("pair", selfPair());
         o.addProperty("lmax", u.links()[tier]);
         o.addProperty("range", u.range()[tier]);
         o.addProperty("net", netSize);
@@ -566,7 +605,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                 if (!sl.on) continue;
                 JsonObject e = new JsonObject();
                 e.addProperty("c", sl.s.colour());
-                e.addProperty("o", sl.s.out());
+                e.addProperty("o", sl.moves() ? sl.flow.mode() != WeaveLogic.IN : sl.s.out());
+                e.addProperty("k", sl.kind);
                 e.addProperty("b", t.targetBlock(sl));
                 e.addProperty("h", t == this);
                 e.addProperty("w", sl.stack != null);
@@ -602,6 +642,23 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         c.addProperty("broken", sl.broken);
         c.addProperty("b", targetBlock(sl));
         c.addProperty("p", sl.at != null && all ? sl.at.toShortString() : "");
+        c.addProperty("k", sl.kind);
+        if (sl.moves()) {
+            WeaveCard.Flow f = sl.flow;
+            c.addProperty("face", sl.face);
+            c.addProperty("fm", f.mode());
+            c.addProperty("pr", f.priority());
+            c.addProperty("rr", f.roundRobin());
+            c.addProperty("sk", f.stock());
+            c.addProperty("fmo", f.filterMode());
+            JsonArray fl = new JsonArray();
+            for (String e : f.filter()) fl.add(e);
+            c.add("fl", fl);
+            c.addProperty("x", sl.at.getX());
+            c.addProperty("y", sl.at.getY());
+            c.addProperty("z", sl.at.getZ());
+            c.addProperty("v", sl.flow.mode() == WeaveLogic.IN ? sl.reading : 0);
+        }
         return c;
     }
 
@@ -613,7 +670,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         return st.isAir() ? "" : st.getBlock().getDescriptionId();
     }
 
-    private static final Set<String> ACTIONS = Set.of("mode", "col", "inv", "th", "tog", "pu", "de", "take", "auto", "name", "cname", "cmp", "lock", "unlink");
+    private static final Set<String> ACTIONS = Set.of("mode", "col", "inv", "th", "tog", "pu", "de", "take", "auto", "name", "cname", "cmp", "lock", "unlink",
+            "pr", "rr", "sk", "fmo", "fadd", "fdel", "fclr", "face");
 
     @Override
     public void action(ServerPlayer player, JsonObject msg) {
@@ -671,6 +729,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         }
         if (!io || i < 0 || i >= rowCount()) return;
         Slot sl = i < 6 ? sides[i] : cards.get(i - 6);
+        if (sl.moves() && flowAction(sl, a, msg, d, big)) return;
         WeaveCard.Settings s = sl.s;
         switch (a) {
             case "take" -> {
@@ -709,6 +768,54 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         }
         if (sl.stack == null && !a.equals("mode")) sl.set = true; // a side the player tuned keeps its mode
         setSlot(sl, s);
+    }
+
+    /** An item or fluid card's own settings (#69); true when {@code a} was one of them. */
+    private boolean flowAction(Slot sl, String a, JsonObject msg, int d, boolean big) {
+        WeaveCard.Flow f = sl.flow;
+        switch (a) {
+            case "mode" -> f = f.withMode(Math.floorMod(f.mode() + d, 3));
+            case "pr" -> f = f.withPriority(f.priority() + d);
+            case "rr" -> f = f.withRoundRobin(!f.roundRobin());
+            case "sk" -> {
+                int step = sl.fluid() ? (big ? 10000 : 1000) : (big ? 64 : 1);
+                if (!sl.fluid() && !big && f.stock() >= 64 && f.stock() % 64 == 0 && d > 0) step = 64; // stacks once at a full stack
+                f = f.withStock(f.stock() + d * step);
+            }
+            case "fmo" -> f = f.withFilterMode(Math.floorMod(f.filterMode() + d, 3));
+            case "fadd" -> {
+                String e = msg.has("v") ? msg.get("v").getAsString().strip() : "";
+                var parsed = dev.restjack.draconicascension.ui.FilterList.parse(e, dev.restjack.draconicascension.ui.FilterList.ITEMS);
+                if (parsed.entry() == null || f.filter().contains(parsed.entry()) || f.filter().size() >= WeaveLogic.CARD_FILTER_MAX) return true;
+                List<String> l = new ArrayList<>(f.filter());
+                l.add(parsed.entry());
+                f = f.withFilter(l);
+                if (f.filterMode() == 0) f = f.withFilterMode(1); // the first entry turns the list on (Allow)
+            }
+            case "fdel" -> {
+                int k = msg.has("k") ? msg.get("k").getAsInt() : -1;
+                if (k < 0 || k >= f.filter().size()) return true;
+                List<String> l = new ArrayList<>(f.filter());
+                l.remove(k);
+                f = f.withFilter(l);
+            }
+            case "fclr" -> f = f.withFilter(List.of());
+            case "face" -> {
+                int k = msg.has("k") ? msg.get("k").getAsInt() : -1;
+                if (k < 0 || k > 5) return true;
+                sl.face = k;
+            }
+            case "col", "take" -> {
+                return false;
+            }
+            default -> {
+                return true;
+            }
+        }
+        sl.flow = f;
+        saveCard(sl);
+        changed();
+        return true;
     }
 
     private static String clean(JsonObject msg) {
@@ -768,6 +875,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         for (Slot sl : cards) {
             CompoundTag c = saveState(sl);
             c.putLong("at", sl.at.asLong());
+            c.putInt("face", sl.face);
+            c.put("fl", sl.flow.save());
             c.putString("item", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(sl.stack.getItem()).toString());
             wl.add(c);
         }
@@ -809,6 +918,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                     WeaveCard.Settings s = WeaveCard.Settings.load(c.getCompoundOrEmpty("s"));
                     BlockPos at = BlockPos.of(c.getLongOr("at", 0));
                     Slot sl = new Slot(cardStack(c), at, s.colour(), s.invert());
+                    sl.face = Math.clamp(c.getIntOr("face", 1), 0, 5);
+                    sl.flow = WeaveCard.Flow.load(c.getCompoundOrEmpty("fl"));
                     loadState(sl, c);
                     cards.add(sl);
                 }
@@ -897,7 +1008,16 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             if (sl.broken) broken++;
             if (sl.st.held) held++;
         }
-        return WeaveLogic.status(io, links.size(), used, broken, held, Integer.bitCount(litMask()));
+        return WeaveLogic.status(io, links.isEmpty() && selfPair() ? 1 : links.size(), used, broken, held, Integer.bitCount(litMask()));
+    }
+
+    /** An item or fluid In card and an Out or Stock card of its type and colour in this I/O: it works without links. */
+    boolean selfPair() {
+        for (Slot a : cards)
+            if (a.moves() && a.flow.mode() == WeaveLogic.IN)
+                for (Slot b : cards)
+                    if (b.kind.equals(a.kind) && b.flow.mode() != WeaveLogic.IN && b.s.colour() == a.s.colour()) return true;
+        return false;
     }
 
     public boolean seesAll(ServerPlayer p) {
@@ -928,6 +1048,20 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         other.links.add(worldPosition.immutable());
         changed();
         other.changed();
+    }
+
+    /** Test hook: an item or fluid card (#69) on face {@code face} of {@code target}, without a player. */
+    public void moverForTest(boolean fluid, BlockPos target, Direction face, int colour, WeaveCard.Flow flow) {
+        Slot sl = new Slot(new ItemStack(fluid ? Weave.FLUID_CARD.get() : Weave.ITEM_CARD.get()), target.immutable(), colour, false);
+        sl.face = face.ordinal();
+        sl.flow = flow;
+        cards.add(sl);
+        changed();
+    }
+
+    /** Test hook: run every item and fluid In card now. */
+    public void moveForTest() {
+        moveAll();
     }
 
     /** Test hook: a wireless card reading {@code target} without a player. */

@@ -22,3 +22,7 @@ following TEMPLATE.md, and delete this file.
   Compact Core's small picker gets the "!" only). Client config `[screens] sides3d = false` brings back the flat
   drawing.
   After a Sides window, the block itself shows its sides' colours in the world for 5 seconds.
+- Crystal Weave part 2 (#69): **Weave Item Card** and **Weave Fluid Card** move items and fluids (liquid XP too)
+  between blocks over Weave links. Right-click a block on the face to use, put the card in a Weave I/O, then set In,
+  Out or Stock with a colour, priority, round-robin and a filter. The card's face can be changed on the block in 3D
+  (#182). Behind the `crystalWeave` switch like the rest of the Weave.

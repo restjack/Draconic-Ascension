@@ -14,13 +14,15 @@ item_ids:
   - draconicascension:draconic_weave_io
   - draconicascension:chaotic_weave_io
   - draconicascension:weave_redstone_card
+  - draconicascension:weave_item_card
+  - draconicascension:weave_fluid_card
 ---
 
 # Crystal Weave
 
 **Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature crystalWeave on` (ops), or set `crystalWeave = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
 
-The **Crystal Weave** carries redstone between crystals on 16 colour channels, with beams instead of wires. A **Weave Relay** only carries channels on. A **Weave I/O** does that too, and each of its six **sides** reads the block it touches onto a colour (**In**) or powers it from a colour (**Out**). A **Weave Wireless Card** reads a block that doesn't touch the I/O.
+The **Crystal Weave** carries redstone between crystals on 16 colour channels, with beams instead of wires. A **Weave Relay** only carries channels on. A **Weave I/O** does that too, and each of its six **sides** reads the block it touches onto a colour (**In**) or powers it from a colour (**Out**). A **Weave Wireless Card** reads a block that doesn't touch the I/O. **Weave Item Cards** and **Weave Fluid Cards** move items and fluids (liquid XP too) between blocks over the same links.
 
 | Tier | Colours | Wireless cards (I/O) | Links | Range |
 |---|---|---|---|---|
@@ -48,13 +50,21 @@ The colours come in a fixed order: red, blue, green, yellow (Drake), then purple
 
 Right-click any block with a **Weave Wireless Card** to have it read that block, right-click the air to pick its colour (sneak: back), then right-click a Weave I/O close enough to put it in. Wireless cards are In only: powering a block far away needs a small block placed at it, which comes in a later update. The take-out button gives the card back with its block and colour; breaking the I/O drops it.
 
+## Item and fluid cards
+
+1. Right-click a block (a chest, a tank, a Mob Grinder) with a **Weave Item Card** or **Weave Fluid Card** on the face it should use; right-click the air to pick its colour (sneak: back).
+2. Right-click a Weave I/O close enough to put it in (the same reach and card count as wireless cards). A block next to the I/O works too.
+3. In the I/O's screen set the card to **In** (takes from the block), **Out** (gives to it) or **Stock** (gives until the block holds a set amount of what its filter lets in). In and Out cards of one type and colour anywhere on the Weave connect.
+
+Every half second each In card moves up to 8 / 16 / 32 / 64 items, or 1,000 / 4,000 / 16,000 / 64,000 mB, by the tier of its I/O. It fills the ends with the highest **priority** first (-9 to 9), the nearest first among equals; with **round-robin** it shares between them. A card never gives back to its own block, and ends that are full or unloaded are skipped. The gear button shows a picked card's options: the **face** (opens the block in 3D: click the face to use), round-robin, priority, the Stock amount and the **filter** (Off, Allow or Deny; the + button adds the held item, its mod or a tag, or for a fluid card the fluid in a held bucket or tank; Shift-click the filter button to clear it). XP is the `c:experience` fluid: a fluid card moves it out of a Mob Grinder or Rift Magnet.
+
 ## The screen
 
 Page 1 the sides, the next pages the wireless cards; under them the picked row's options. On the right every colour's strength on the network: hover a colour to see what sends it and what takes it, on every crystal of the network. Type a **network name** at the top (every crystal on the network shows it), or click a colour and type a name for that colour. The redstone button picks the colour a **comparator** on the I/O reads; the lock button keeps even the owner's team out; the links button lists the linked crystals and how far they are.
 
 ## Good to know
 
-- Nothing runs while nothing changes: a crystal works its network out again only when a neighbour, a wireless card's block, a card or a link changes.
+- Redstone runs only on a change: a crystal works its network out again only when a neighbour, a wireless card's block, a card or a link changes. Item and fluid In cards work every half second.
 - No chunk loading: an end in an unloaded chunk reads 0 (and a chain through an unloaded Relay is cut there) until it loads again.
 - The diamond glows and the I/O's jewels light while a colour it uses is on; beams take the colour that is on.
 - Status glow: the crystal keeps its colour; a glow in its core is steady while any colour is on and gone when all are off. It uses no power, so it never pulses amber.
@@ -67,6 +77,8 @@ Page 1 the sides, the next pages the wireless cards; under them the picked row's
 <Recipe id="draconicascension:crystal_weave/drake_weave_relay" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/drake_weave_io" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/weave_redstone_card" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:crystal_weave/weave_item_card" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:crystal_weave/weave_fluid_card" fallbackText="This recipe is switched off on this server." />
 
 Each tier above Drake is fused from the one below: a Wyvern Core and two Ender Pearls, an Awakened Core and two Eyes of Ender, a Chaotic Core and two Medium Chaos Fragments.
 

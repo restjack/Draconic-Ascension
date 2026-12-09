@@ -30,10 +30,17 @@ public final class SidesNet {
 
     /** What a block moves through its sides. */
     public enum Flow {
-        ITEMS, ENERGY;
+        ITEMS, ENERGY,
+        /** The block's own faces (#69 / #182 step 6, a Weave card's target): bit d = it has item / fluid storage on face d. */
+        ITEM_FACES, FLUID_FACES;
 
         static Flow of(int i) {
-            return i == 1 ? ENERGY : ITEMS;
+            return values()[Math.clamp(i, 0, values().length - 1)];
+        }
+
+        /** About the block's own faces, not its neighbours. */
+        public boolean self() {
+            return this == ITEM_FACES || this == FLUID_FACES;
         }
     }
 
@@ -75,10 +82,17 @@ public final class SidesNet {
     public static int bits(ServerLevel level, BlockPos pos, Flow flow) {
         int bits = 0;
         for (Direction d : Direction.values()) {
+            if (flow.self()) {
+                boolean has = flow == Flow.ITEM_FACES ? level.getCapability(Capabilities.Item.BLOCK, pos, d) != null
+                        : level.getCapability(Capabilities.Fluid.BLOCK, pos, d) != null;
+                if (has) bits |= 1 << d.get3DDataValue();
+                continue;
+            }
             BlockPos at = pos.relative(d);
             if (!level.isLoaded(at)) continue;
             boolean has = switch (flow) {
                 case ITEMS -> level.getCapability(Capabilities.Item.BLOCK, at, d.getOpposite()) != null;
+                case ITEM_FACES, FLUID_FACES -> false;
                 case ENERGY -> {
                     var be = level.getBlockEntity(at);
                     yield be != null && EnergyUtils.getStorage(be, d.getOpposite()) != null;

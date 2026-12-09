@@ -96,11 +96,12 @@ final class WeaveView extends GadgetView {
         place(label(root, () -> selCard() == null ? Component.empty() : targetText(selCard()), Align.LEFT).setEnabled(this::hasSel), root, 6, oy + 4, 40, 9);
         GuiButton inv = toggle(root, () -> UiIcons.INVERT.sprite(), () -> act("inv", sel, 1), () -> selCard() != null && selCard().get("inv").getAsBoolean(), this::invTip);
         place(inv, root, 46, oy, 16, 16);
-        inv.setEnabled(() -> hasSel() && selCard().get("on").getAsBoolean());
+        inv.setEnabled(() -> hasSel() && !selMoves() && selCard().get("on").getAsBoolean());
         GuiButton tog = toggle(root, () -> "field_crystal/red_1", () -> act("tog", sel, 1), () -> selCard() != null && selCard().get("tog").getAsBoolean(),
                 () -> optTip("tog", onOff(selCard() != null && selCard().get("tog").getAsBoolean())));
         place(tog, root, 64, oy, 16, 16);
         tog.setEnabled(this::selOut);
+        moverOptions(root, oy);
         String[] nums = {"th", "pu", "de"};
         for (int n = 0; n < 3; n++) {
             String k = nums[n];
@@ -116,6 +117,7 @@ final class WeaveView extends GadgetView {
         for (int slot = 0; slot < WeaveLogic.COLOURS; slot++) channelRow(root, slot, 45 + slot * 8);
 
         statusBox(root, 6, H - 28, W - 12, this::summary, this::second);
+        faceWin.attach(tk, root, facePicker(), this::say);
     }
 
     // ------------------------------------------------------------------ side column (#86)
@@ -206,7 +208,218 @@ final class WeaveView extends GadgetView {
     }
 
     private boolean selOut() {
-        return hasSel() && selCard().get("on").getAsBoolean() && selCard().get("out").getAsBoolean();
+        return hasSel() && !selMoves() && selCard().get("on").getAsBoolean() && selCard().get("out").getAsBoolean();
+    }
+
+    // ------------------------------------------------------------------ item and fluid cards (#69)
+
+    private static boolean moves(JsonObject c) {
+        return c != null && c.has("fm");
+    }
+
+    private boolean selMoves() {
+        return hasSel() && moves(selCard());
+    }
+
+    private boolean selFluid() {
+        return selMoves() && selCard().get("k").getAsString().equals(WeaveCard.FLUID);
+    }
+
+    /** Under the rows, for a picked item or fluid card: its face, round-robin, priority, Stock amount and filter. */
+    private void moverOptions(GuiElement<?> root, int oy) {
+        GuiButton face = iconButton(root, dev.restjack.draconicascension.ui.SidesPopup.ICON, this::openFace, this::faceTip);
+        place(face, root, 46, oy, 16, 16);
+        face.setEnabled(this::selMoves);
+        GuiButton rr = toggle(root, () -> UiIcons.REFRESH.sprite(), () -> act("rr", sel, 1), () -> selMoves() && selCard().get("rr").getAsBoolean(),
+                () -> moverTip("rr", onOff(selMoves() && selCard().get("rr").getAsBoolean())));
+        place(rr, root, 64, oy, 16, 16);
+        rr.setEnabled(this::selMoves);
+        GuiButton pr = tk.createFlat3DButton(root, () -> selMoves() ? tk.translate("pr.n", selCard().get("pr").getAsInt()) : Component.empty())
+                .setTooltip(() -> moverTip("pr", Component.literal(String.valueOf(selMoves() ? selCard().get("pr").getAsInt() : 0)).withStyle(value())))
+                .onPress(() -> act("pr", sel, 1), GuiButton.LEFT_CLICK).onPress(() -> act("pr", sel, -1), GuiButton.RIGHT_CLICK);
+        place(pr, root, 84, oy + 1, 38, 14);
+        pr.setEnabled(this::selMoves);
+        GuiButton sk = tk.createFlat3DButton(root, () -> selMoves() ? stockText() : Component.empty())
+                .setTooltip(() -> moverTip(selFluid() ? "sk.fluid" : "sk", stockText().copy().withStyle(value())))
+                .onPress(() -> act("sk", sel, shift() ? 10 : 1), GuiButton.LEFT_CLICK).onPress(() -> act("sk", sel, shift() ? -10 : -1), GuiButton.RIGHT_CLICK);
+        place(sk, root, 124, oy + 1, 38, 14);
+        sk.setEnabled(() -> selMoves() && selCard().get("fm").getAsInt() == WeaveLogic.STOCK);
+        GuiButton fmo = tk.createFlat3DButton(root, () -> selMoves() ? filterWord() : Component.empty()).setTooltip(this::filterTip)
+                .onPress(() -> {
+                    if (shift()) act("fclr", sel, 1);
+                    else act("fmo", sel, 1);
+                }, GuiButton.LEFT_CLICK).onPress(() -> act("fmo", sel, -1), GuiButton.RIGHT_CLICK);
+        place(fmo, root, 164, oy + 1, 26, 14);
+        fmo.setEnabled(this::selMoves);
+        GuiButton add = iconButton(root, UiIcons.ADD.sprite(), this::addHeld, this::heldTip);
+        add.onPress(this::nextHeld, GuiButton.RIGHT_CLICK);
+        place(add, root, 192, oy, 16, 16);
+        add.setEnabled(this::selMoves);
+    }
+
+    private Component stockText() {
+        if (!selMoves()) return Component.empty();
+        int n = selCard().get("sk").getAsInt();
+        return tk.translate(selFluid() ? "sk.mb" : "sk.n", dev.restjack.draconicascension.ui.NumberFormat.shortNum(n));
+    }
+
+    private Component filterWord() {
+        int m = selCard().get("fmo").getAsInt();
+        return tk.translate("fmo." + m).withStyle(m == 0 ? ChatFormatting.GRAY : ChatFormatting.WHITE);
+    }
+
+    private List<Component> filterTip() {
+        List<Component> tip = new ArrayList<>();
+        tip.add(tk.translate("fmo"));
+        if (!selMoves()) return tip;
+        tip.add(tk.translate("fmo." + selCard().get("fmo").getAsInt() + ".info").withStyle(value()));
+        JsonArray f = selCard().getAsJsonArray("fl");
+        tip.add(tk.translate("fmo.count", f.size(), WeaveLogic.CARD_FILTER_MAX).withStyle(ChatFormatting.GRAY));
+        for (var e : f) tip.add(Component.literal("- ").append(dev.restjack.draconicascension.ui.FilterEditor.describe(e.getAsString(),
+                dev.restjack.draconicascension.ui.FilterList.ITEMS)).withStyle(ChatFormatting.WHITE));
+        tip.add(tk.translate("fmo.info").withStyle(ChatFormatting.GRAY));
+        tip.addAll(hints(KeyHints.cycle().shiftClick(HK + "hint.clear_filter")));
+        return tip;
+    }
+
+    private List<Component> moverTip(String k, Component state) {
+        List<Component> tip = new ArrayList<>(List.of(tk.translate("opt." + k), state, tk.translate("opt." + k + ".info").withStyle(ChatFormatting.GRAY)));
+        if (!k.equals("rr")) {
+            KeyHints h = KeyHints.of().click(HK + "hint.up").rightClick(HK + "hint.down");
+            if (k.startsWith("sk")) h.shiftClick(KeyHints.STEPS, 10);
+            tip.addAll(hints(h));
+        }
+        return tip;
+    }
+
+    // the "+ held" button: the held item (item card) or the fluid in it (fluid card), its mod, or one of its tags
+    private final dev.restjack.draconicascension.ui.FilterEditor.HeldPicker heldItems =
+            new dev.restjack.draconicascension.ui.FilterEditor.HeldPicker(dev.restjack.draconicascension.ui.FilterList.ITEMS);
+    private int fluidChoice;
+    private String fluidHeld = "";
+
+    private static net.minecraft.world.item.ItemStack hand() {
+        var p = net.minecraft.client.Minecraft.getInstance().player;
+        return p == null ? net.minecraft.world.item.ItemStack.EMPTY : p.getMainHandItem();
+    }
+
+    private List<String> fluidChoices() {
+        var fs = net.neoforged.neoforge.transfer.fluid.FluidUtil.getFirstStackContained(hand());
+        if (fs.isEmpty()) return List.of();
+        var h = fs.getFluid().builtInRegistryHolder();
+        String id = h.unwrapKey().map(k -> k.identifier().toString()).orElse("");
+        if (!id.equals(fluidHeld)) {
+            fluidHeld = id;
+            fluidChoice = 0;
+        }
+        return dev.restjack.draconicascension.ui.FilterList.choices(id, h.tags().map(t -> t.location().toString()).toList(),
+                dev.restjack.draconicascension.ui.FilterList.ITEMS);
+    }
+
+    private String heldChoice() {
+        if (!selFluid()) return heldItems.current(hand());
+        List<String> c = fluidChoices();
+        return c.isEmpty() ? null : c.get(Math.floorMod(fluidChoice, c.size()));
+    }
+
+    private void addHeld() {
+        String e = heldChoice();
+        if (e == null) {
+            say(selFluid() ? "held.no_fluid" : "held.empty");
+            return;
+        }
+        if (!ready() || !b("edit")) {
+            say("locked", str("owner"));
+            return;
+        }
+        JsonObject m = new JsonObject();
+        m.addProperty("i", sel);
+        m.addProperty("v", e);
+        send("fadd", m);
+        say("fadd", dev.restjack.draconicascension.ui.FilterEditor.describe(e, dev.restjack.draconicascension.ui.FilterList.ITEMS));
+    }
+
+    private void nextHeld() {
+        if (selFluid()) fluidChoice++;
+        else heldItems.next(hand());
+        String e = heldChoice();
+        say(e == null ? Component.translatable("ui.draconicascension.filter.held.empty")
+                : tk.translate("held.next", dev.restjack.draconicascension.ui.FilterEditor.describe(e, dev.restjack.draconicascension.ui.FilterList.ITEMS)));
+    }
+
+    private List<Component> heldTip() {
+        if (!selFluid()) return heldItems.tooltip(hand());
+        List<Component> tip = new ArrayList<>(List.of(tk.translate("held.fluid")));
+        String e = heldChoice();
+        tip.add(e == null ? tk.translate("held.no_fluid").withStyle(ChatFormatting.RED)
+                : tk.translate("held.adds", dev.restjack.draconicascension.ui.FilterEditor.describe(e, dev.restjack.draconicascension.ui.FilterList.ITEMS)).withStyle(ChatFormatting.AQUA));
+        tip.addAll(hints(KeyHints.of().click(dev.restjack.draconicascension.ui.FilterEditor.HINT_ADD).rightClick(dev.restjack.draconicascension.ui.FilterEditor.HINT_NEXT)));
+        return tip;
+    }
+
+    // the face a card works on (#182 step 6): the 3D view of its target block, one face picked
+    private final dev.restjack.draconicascension.ui.SidesPopup faceWin = dev.restjack.draconicascension.ui.SidesPopup.create();
+    private dev.restjack.draconicascension.ui.SidesPicker facePicker;
+
+    private dev.restjack.draconicascension.ui.SidesPicker facePicker() {
+        if (facePicker != null) return facePicker;
+        var control = new dev.restjack.draconicascension.ui.SideControl(dev.restjack.draconicascension.ui.SideControl.Mode.OFF,
+                dev.restjack.draconicascension.ui.SideControl.Mode.BOTH);
+        facePicker = dev.restjack.draconicascension.ui.SidesPicker.world(control, new dev.restjack.draconicascension.ui.SidesPicker.Host() {
+            @Override
+            public int code(int side) {
+                return selMoves() && selCard().get("face").getAsInt() == side ? 1 : 0;
+            }
+
+            @Override
+            public boolean change(int side, int code, boolean back) {
+                if (!selMoves() || !b("edit")) return false;
+                if (code != 1) return true; // a card always has one face: pick another to move it
+                selCard().addProperty("face", side);
+                JsonObject m = new JsonObject();
+                m.addProperty("i", sel);
+                m.addProperty("k", side);
+                send("face", m);
+                return true;
+            }
+
+            @Override
+            public void say(Component message) {
+                WeaveView.this.say(message);
+            }
+
+            @Override
+            public Component info(dev.restjack.draconicascension.ui.SideControl.Mode mode) {
+                return tk.translate(mode == dev.restjack.draconicascension.ui.SideControl.Mode.OFF ? "face.off" : "face.on");
+            }
+
+            @Override
+            public List<Component> notes() {
+                return List.of(tk.translate("face.note").withStyle(ChatFormatting.GRAY));
+            }
+
+            @Override
+            public MutableComponent word(dev.restjack.draconicascension.ui.SideControl.Mode mode) {
+                return tk.translate(mode == dev.restjack.draconicascension.ui.SideControl.Mode.OFF ? "face.word.off" : "face.word.on");
+            }
+        }).at(this::selTarget, () -> selFluid() ? dev.restjack.draconicascension.ui.SidesNet.Flow.FLUID_FACES : dev.restjack.draconicascension.ui.SidesNet.Flow.ITEM_FACES);
+        return facePicker;
+    }
+
+    private BlockPos selTarget() {
+        return selMoves() ? new BlockPos(selCard().get("x").getAsInt(), selCard().get("y").getAsInt(), selCard().get("z").getAsInt()) : null;
+    }
+
+    private void openFace() {
+        if (selMoves()) faceWin.toggle();
+    }
+
+    private List<Component> faceTip() {
+        List<Component> tip = new ArrayList<>(List.of(tk.translate("opt.face")));
+        if (selMoves()) tip.add(WeaveCard.targetName(selCard().get("face").getAsInt()).copy().withStyle(value()));
+        tip.add(tk.translate("opt.face.info").withStyle(ChatFormatting.GRAY));
+        tip.addAll(hints(KeyHints.of().click(HK + "hint.face")));
+        return tip;
     }
 
     /** Page 1 the sides; then the wireless cards, six a page (one page with a hint while there are none). */
@@ -346,6 +559,7 @@ final class WeaveView extends GadgetView {
     }
 
     private Component targetText(JsonObject c) {
+        if (moves(c)) return tk.translate("kind." + c.get("k").getAsString());
         return WeaveCard.targetName(c.get("tg").getAsInt());
     }
 
@@ -364,13 +578,19 @@ final class WeaveView extends GadgetView {
     }
 
     private Component modeText(JsonObject c) {
+        if (moves(c)) {
+            int m = c.get("fm").getAsInt();
+            return tk.translate("fm." + m).withStyle(m == WeaveLogic.IN ? ChatFormatting.AQUA : m == WeaveLogic.OUT ? ChatFormatting.GOLD : ChatFormatting.GREEN);
+        }
         if (!c.get("on").getAsBoolean()) return tk.translate("off").withStyle(ChatFormatting.GRAY);
         return tk.translate(c.get("out").getAsBoolean() ? "out" : "in").withStyle(c.get("out").getAsBoolean() ? ChatFormatting.GOLD : ChatFormatting.AQUA);
     }
 
     private Component valueText(int r) {
         JsonObject c = card(r);
-        return c == null ? Component.empty() : Component.literal(String.valueOf(c.get("v").getAsInt())).withStyle(c.get("v").getAsInt() > 0 ? good(true) : ChatFormatting.GRAY);
+        if (c == null) return Component.empty();
+        String v = moves(c) ? dev.restjack.draconicascension.ui.NumberFormat.shortNum(c.get("v").getAsInt()) : String.valueOf(c.get("v").getAsInt());
+        return Component.literal(v).withStyle(c.get("v").getAsInt() > 0 ? good(true) : ChatFormatting.GRAY);
     }
 
     private Component problem(int r) {
@@ -430,7 +650,10 @@ final class WeaveView extends GadgetView {
                 if (!c.get("p").getAsString().isEmpty()) tip.add(Component.literal(c.get("p").getAsString()).withStyle(ChatFormatting.DARK_GRAY));
                 if (idx(r) < 6) tip.add(tk.translate(c.get("set").getAsBoolean() ? "row.target.set" : "row.target.auto").withStyle(ChatFormatting.GRAY));
             }
-            case "mode" -> tip.add(modeText(c));
+            case "mode" -> {
+                tip.add(modeText(c));
+                if (moves(c)) tip.add(tk.translate("fm." + c.get("fm").getAsInt() + ".info").withStyle(ChatFormatting.GRAY));
+            }
             case "colour" -> tip.add(WeaveCard.colourName(c.get("c").getAsInt()).copy().withStyle(value()));
             case "value" -> tip.add(Component.literal(String.valueOf(c.get("v").getAsInt())).withStyle(value()));
             case "problem" -> {
@@ -439,9 +662,11 @@ final class WeaveView extends GadgetView {
             }
             default -> {}
         }
-        tip.add(tk.translate("row." + what + (what.equals("mode") && idx(r) >= 6 ? ".wireless" : "") + ".info").withStyle(ChatFormatting.GRAY));
+        boolean mv = moves(c);
+        if (what.equals("value") && mv) tip.set(0, tk.translate("row.value.moved"));
+        tip.add(tk.translate("row." + what + (what.equals("mode") && idx(r) >= 6 ? (mv ? ".mover" : ".wireless") : (what.equals("value") || what.equals("pick")) && mv ? ".moved" : "") + ".info").withStyle(ChatFormatting.GRAY));
         if (what.equals("colour")) tip.addAll(hints(KeyHints.cycle()));
-        if (what.equals("mode") && idx(r) < 6) tip.addAll(hints(KeyHints.cycle()));
+        if (what.equals("mode") && (idx(r) < 6 || mv)) tip.addAll(hints(KeyHints.cycle()));
         if (what.equals("target") && c != null && idx(r) < 6 && c.get("set").getAsBoolean()) tip.addAll(hints(KeyHints.of().click(HK + "hint.auto")));
         return tip;
     }
@@ -511,7 +736,8 @@ final class WeaveView extends GadgetView {
         }
         for (int d = 0; d < 16; d++) if (channel(d) > 0) on++;
         // #80: the same line as Jade (WeaveLogic.status), in the state's colour
-        return dev.restjack.draconicascension.ui.StatusBox.text(WeaveLogic.status(b("io"), i("links"), used, bad, held, on));
+        int links = i("links") == 0 && b("pair") ? 1 : i("links"); // #69: an In / Out card pair in this I/O needs no link
+        return dev.restjack.draconicascension.ui.StatusBox.text(WeaveLogic.status(b("io"), links, used, bad, held, on));
     }
 
     private Component second() {
