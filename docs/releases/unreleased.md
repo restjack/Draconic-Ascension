@@ -21,3 +21,4 @@ following TEMPLATE.md, and delete this file.
   the Solar Crystal, Rift Crystal, Compact Generator, Rift Magnet, Mob Grinder and the Vault's Automation card (the
   Compact Core's small picker gets the "!" only). Client config `[screens] sides3d = false` brings back the flat
   drawing.
+  After a Sides window, the block itself shows its sides' colours in the world for 5 seconds.

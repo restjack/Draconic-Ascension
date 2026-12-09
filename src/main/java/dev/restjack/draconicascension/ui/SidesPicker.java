@@ -309,6 +309,7 @@ public final class SidesPicker {
         dx = x + (sq - iso.size) / 2.0;
         dy = y + (sq - iso.size) / 2.0;
         sceneOn = scene != null && scene.usable(sq);
+        if (scene != null) scene.markWorld();
         int hoverRow = -1;
         if (sceneOn) {
             if (layout == Layout.FULL) {

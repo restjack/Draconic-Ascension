@@ -60,6 +60,18 @@ public final class SidesScene {
     private boolean pressed, dragged;
     private double pressX, pressY, lastX, lastY;
 
+    /** #182 step 7: the real block's faces take the sides' colours while this is drawn and 5 s after. */
+    void markWorld() {
+        BlockPos p = pos.get();
+        if (p == null) return;
+        int[] argb = new int[6];
+        for (int w = 0; w < 6; w++) {
+            SideControl.Mode m = picker.modeOfWorld(w);
+            argb[w] = m == SideControl.Mode.OFF ? 0 : m.colour;
+        }
+        LocateMarks.sides(p, argb);
+    }
+
     SidesScene(SidesPicker picker, Supplier<BlockPos> pos, SidesNet.Flow flow) {
         this.picker = picker;
         this.pos = pos;
