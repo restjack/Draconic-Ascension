@@ -3273,11 +3273,294 @@
     },
     {
       "icon": {
-        "id": "draconicascension:drake_crystal_light",
+        "id": "draconicascension:drake_rift_tank",
         "count": 1
       },
       "x": -0.75,
       "y": 20.0,
+      "dependencies": [
+        "37727E493B759EC9"
+      ],
+      "size": 1.0,
+      "id": "0BADDCDE1BA23DD1",
+      "tasks": [
+        {
+          "id": "6D28CBADBF58557E",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:drake_rift_tank",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2DBF716500562F31",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "655B96AF4D4B9271",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "minecraft:water_bucket",
+        "count": 1
+      },
+      "x": 0.75,
+      "y": 20.0,
+      "dependencies": [
+        "0BADDCDE1BA23DD1"
+      ],
+      "shape": "square",
+      "size": 1.0,
+      "id": "780C551A383AA9DB",
+      "tasks": [
+        {
+          "id": "0B3E218AD13DED12",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6E5895B684F71055",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:wyvern_rift_tank",
+        "count": 1
+      },
+      "x": 4.25,
+      "y": 20.0,
+      "dependencies": [
+        "0BADDCDE1BA23DD1",
+        "494EBDC380E5A70C"
+      ],
+      "size": 1.0,
+      "id": "010F5ED2179416D7",
+      "tasks": [
+        {
+          "id": "73D61D06A53E8A8B",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:wyvern_rift_tank",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0438E4E9E50DC372",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 3
+        },
+        {
+          "id": "36DCB900128AE301",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:draconic_rift_tank",
+        "count": 1
+      },
+      "x": 9.25,
+      "y": 20.0,
+      "dependencies": [
+        "010F5ED2179416D7",
+        "76AFA3436AA2DDBD"
+      ],
+      "size": 1.0,
+      "id": "4B2AE2CF9FEF5236",
+      "tasks": [
+        {
+          "id": "5186F115B30BFBAF",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:draconic_rift_tank",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1D7B1200F6F9433D",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 5
+        },
+        {
+          "id": "4458F961EB658CC2",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 35
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:chaotic_rift_tank",
+        "count": 1
+      },
+      "x": 14.25,
+      "y": 20.0,
+      "dependencies": [
+        "4B2AE2CF9FEF5236",
+        "1745DDD4D7F93F83"
+      ],
+      "size": 1.0,
+      "id": "5B8E6FAEFAA5BF2B",
+      "tasks": [
+        {
+          "id": "399D763C03E3D224",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:chaotic_rift_tank",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "591CBFF30BF68E0D",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 10
+        },
+        {
+          "id": "52EC48F0A4BE654F",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 45
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:fluid_filter_card",
+        "count": 1
+      },
+      "x": -0.75,
+      "y": 21.5,
+      "dependencies": [
+        "0BADDCDE1BA23DD1"
+      ],
+      "size": 1.0,
+      "id": "05BC46D893160A83",
+      "tasks": [
+        {
+          "id": "61B41C3FB9F31909",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:fluid_filter_card",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "34932463E8711F34",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "065C5CE061E46EE2",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:bucket_card",
+        "count": 1
+      },
+      "x": 0.75,
+      "y": 21.5,
+      "dependencies": [
+        "0BADDCDE1BA23DD1"
+      ],
+      "size": 1.0,
+      "id": "13514E7DC9D264BB",
+      "tasks": [
+        {
+          "id": "0C197784D092D440",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:bucket_card",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "67A837769B81AC07",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "6D41E2575342340D",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:drake_rift_tablet",
+        "count": 1
+      },
+      "x": 2.25,
+      "y": 21.5,
+      "dependencies": [
+        "0BADDCDE1BA23DD1",
+        "1B936545BB3B89FE"
+      ],
+      "shape": "square",
+      "size": 1.0,
+      "id": "32D45D7CD773CF34",
+      "optional": true,
+      "tasks": [
+        {
+          "id": "26CC913367725C0D",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "22A696B4CEFC911E",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:drake_crystal_light",
+        "count": 1
+      },
+      "x": -0.75,
+      "y": 23.0,
       "dependencies": [
         "218404B4364562E6"
       ],
@@ -3308,7 +3591,7 @@
         "count": 1
       },
       "x": 4.25,
-      "y": 20.0,
+      "y": 23.0,
       "dependencies": [
         "5F88B5161BE2C7DB"
       ],
@@ -3339,7 +3622,7 @@
         "count": 1
       },
       "x": 9.25,
-      "y": 20.0,
+      "y": 23.0,
       "dependencies": [
         "5ABDB85614F525C6"
       ],
@@ -3370,7 +3653,7 @@
         "count": 1
       },
       "x": 14.25,
-      "y": 20.0,
+      "y": 23.0,
       "dependencies": [
         "234C0BC014B93374"
       ],
@@ -3401,7 +3684,7 @@
         "count": 1
       },
       "x": 15.75,
-      "y": 20.0,
+      "y": 23.0,
       "dependencies": [
         "691605B6B17E8768"
       ],
@@ -3432,7 +3715,7 @@
         "count": 1
       },
       "x": -0.75,
-      "y": 21.5,
+      "y": 24.5,
       "dependencies": [
         "37727E493B759EC9"
       ],
@@ -3469,7 +3752,7 @@
         "count": 1
       },
       "x": 4.25,
-      "y": 21.5,
+      "y": 24.5,
       "dependencies": [
         "082111B67B49A3AE",
         "494EBDC380E5A70C"
@@ -3507,7 +3790,7 @@
         "count": 1
       },
       "x": 9.25,
-      "y": 21.5,
+      "y": 24.5,
       "dependencies": [
         "11D40661795545E1",
         "76AFA3436AA2DDBD"
@@ -3545,7 +3828,7 @@
         "count": 1
       },
       "x": 14.25,
-      "y": 21.5,
+      "y": 24.5,
       "dependencies": [
         "7ABB670AE887614E",
         "1745DDD4D7F93F83"

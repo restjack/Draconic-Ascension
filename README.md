@@ -361,6 +361,21 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
+- **1.10.0** (2026-12-08)
+  - The UI review (#65): every DA screen, word, tooltip, Jade line, sound and command reviewed; side column, shared
+    Locate, number steps, sides and redstone controls, status icons, lists that follow the theme. Smooth screen text
+    (Roboto) on by default (#79). DA's own aurora crystal shader, with an Animated crystals client option (#174).
+  - New: the Rift Meter and Core Monitor are one **Monitor** (#107), which can also watch a Draconic Reactor (#15);
+    Drake Compact Energy Core (#116) and Drake Rift Magnet (#121); `/da config` (#75) and `/da feature`; What to Build
+    Next guide pages (#10); Rift Charger on the Energy Transfuser (#108); Celestial Manipulator pendant look (#72).
+  - Removed or merged, nothing lost in old worlds: Rift Meter, inverted lights, Creative Rift Void Crystal, Rift Crystal
+    slots, wireless redstone, chat alerts and Energy Core section, channel log, Sensor channel send and Energy watch,
+    Compact Generator charge slot, Field Crystal Oxygen and Food (now on the Ward Crystal).
+  - Config: three files (common, server, client); old files move in once and become `*.toml.moved` (#134, #165).
+    `decorative` on by default for new files; Rift Charger fees follow the Rift rule (`feeModel`).
+  - Renames (ids kept): Crystal Network Monitor, Portal Pedestal, Portal Tablet, Vault Tablet, Vault Terminal, Vault
+    Colour Key, Sensor, Scythe, Chaos Planter Feeder. Guide is GuideME only (#82).
+  - New blocks and packets: the server and every player update together.
 - **1.9.2** (2026-12-07)
   - Config button in the Mods list: NeoForge's config screen with a name and tooltip for every DA option, section and
     file (server files in single player only).

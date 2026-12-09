@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.grinder.client;
 
+import dev.restjack.draconicascension.gadget.client.GadgetView;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
@@ -96,7 +97,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     private static final int LW = 120;
     /** Box text colours that read on both themes' {@code Palette.SubItem} box (#154, STYLE-GUIDE palette rule). */
     private static int text() { return Palette.SubItem.text(); }
-    private static int dim() { return BCConfig.darkMode ? 0xFF909090 : 0xFF505050; }
+    private static int dim() { return GadgetView.dim(); }
     private static int aqua() { return BCConfig.darkMode ? 0xFF7FE8DE : 0xFF0000AA; }
     private static int gold() { return BCConfig.darkMode ? 0xFFFFAA00 : 0xFF8A5A00; }
 
@@ -406,7 +407,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
             public List<Component> notes() {
                 return List.of(TOOLKIT.translate("sides.info"));
             }
-        });
+        }).at(tile::getBlockPos, dev.restjack.draconicascension.ui.SidesNet.Flow.ITEMS); // 3D view (#182)
         return sidesPicker;
     }
 

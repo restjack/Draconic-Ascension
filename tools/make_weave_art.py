@@ -149,21 +149,23 @@ def main():
             write(f"models/block/{name}_item.json", model(tier, io, True))
             write(f"blockstates/{name}.json", {"variants": {"": {"model": f"draconicascension:block/{name}"}}})
             write(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"draconicascension:block/{name}_item"}})
-    write("items/weave_redstone_card.json", {"model": {"type": "minecraft:model", "model": "draconicascension:item/weave_redstone_card"}})
-    write("models/item/weave_redstone_card.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "draconicascension:item/weave_redstone_card"}})
-    card = Image.new("RGBA", (16, 16))
-    for y in range(3, 13):
-        for x in range(2, 14):
-            edge = x in (2, 13) or y in (3, 12)
-            card.putpixel((x, y), (STEEL_DARK if edge else STEEL) + (255,))
-    for x in range(4, 8):  # contacts
-        card.putpixel((x, 11), (200, 170, 60, 255))
-    for (x, y) in [(10, 5), (9, 6), (10, 6), (11, 6), (10, 7), (9, 5), (11, 5)]:  # little red diamond
-        card.putpixel((x, y), RED + (255,))
-    card.putpixel((10, 8), RED_DARK + (255,))
-    os.makedirs(os.path.join(ASSETS, "textures", "item"), exist_ok=True)
-    card.save(os.path.join(ASSETS, "textures", "item", "weave_redstone_card.png"))
-
+    # cards: one steel card, a gem in the card's colour (redstone red, item amber #69, fluid blue #69)
+    for kind, colour, dark in (("redstone", RED, RED_DARK), ("item", (232, 168, 48), (150, 100, 20)), ("fluid", (70, 140, 235), (30, 70, 150))):
+        name = f"weave_{kind}_card"
+        write(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"draconicascension:item/{name}"}})
+        write(f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"draconicascension:item/{name}"}})
+        card = Image.new("RGBA", (16, 16))
+        for y in range(3, 13):
+            for x in range(2, 14):
+                edge = x in (2, 13) or y in (3, 12)
+                card.putpixel((x, y), (STEEL_DARK if edge else STEEL) + (255,))
+        for x in range(4, 8):  # contacts
+            card.putpixel((x, 11), (200, 170, 60, 255))
+        for (x, y) in [(10, 5), (9, 6), (10, 6), (11, 6), (10, 7), (9, 5), (11, 5)]:  # little diamond
+            card.putpixel((x, y), colour + (255,))
+        card.putpixel((10, 8), dark + (255,))
+        os.makedirs(os.path.join(ASSETS, "textures", "item"), exist_ok=True)
+        card.save(os.path.join(ASSETS, "textures", "item", f"{name}.png"))
 
 if __name__ == "__main__":
     main()

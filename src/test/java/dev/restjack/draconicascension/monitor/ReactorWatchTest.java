@@ -51,6 +51,20 @@ class ReactorWatchTest {
     }
 
     @Test
+    void offScaleFlowReadsZero() {
+        Mock m = new Mock();
+        m.fieldIn = Double.POSITIVE_INFINITY;   // Draconic's field input with a full field
+        assertEquals(0, read(m).fieldInput());
+        assertEquals(Math.round(m.gen), read(m).net(), "not Long.MIN_VALUE");
+        m.fieldIn = Double.NaN;
+        assertEquals(0, read(m).fieldInput());
+        m.fieldIn = 9.22e18;                     // a meltdown
+        assertEquals(0, read(m).fieldInput());
+        m.fieldIn = 2.08e6;
+        assertEquals(2.08e6, read(m).fieldInput());
+    }
+
+    @Test
     void unknownStateIsNoStructure() {
         assertEquals(ReactorWatch.State.INVALID, ReactorWatch.State.of("SOMETHING_NEW"));
         assertEquals(ReactorWatch.State.INVALID, ReactorWatch.State.of(null));

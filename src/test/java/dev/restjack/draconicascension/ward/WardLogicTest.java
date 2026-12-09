@@ -191,21 +191,21 @@ class WardLogicTest {
 
     @Test
     void lowWarningGoesToTheOwnerAndTheTeamOnlyWhenAsked() { // #133, owner rule 13
-        assertTrue(has(DEFAULT_OPTS, WARN), "warning on for a new crystal");
+        assertFalse(has(DEFAULT_OPTS, WARN), "warning off for a new crystal (#111)");
         assertFalse(has(DEFAULT_OPTS, WARN_TEAM), "team off for a new crystal");
         // #167/#171: owner always gets chat and toast; the Team way only with WARN_TEAM on; warning off: nobody
         int team = dev.restjack.draconicascension.ui.Alerts.Channel.TEAM.bit;
-        assertEquals(dev.restjack.draconicascension.ui.Alerts.DEFAULT, alertBits(DEFAULT_OPTS));
-        assertEquals(0, alertBits(DEFAULT_OPTS) & team, "team off for a new crystal");
-        assertEquals(dev.restjack.draconicascension.ui.Alerts.DEFAULT | team, alertBits(DEFAULT_OPTS | WARN_TEAM));
+        assertEquals(0, alertBits(DEFAULT_OPTS), "nothing sent from a new crystal");
+        assertEquals(dev.restjack.draconicascension.ui.Alerts.DEFAULT, alertBits(DEFAULT_OPTS | WARN));
+        assertEquals(dev.restjack.draconicascension.ui.Alerts.DEFAULT | team, alertBits(DEFAULT_OPTS | WARN | WARN_TEAM));
         assertEquals(0, alertBits(DEFAULT_OPTS & ~WARN), "warning off: nobody");
         assertEquals(0, alertBits((DEFAULT_OPTS | WARN_TEAM) & ~WARN), "warning off: no alert");
     }
 
     @Test
     void oldCrystalsKeepWarningTheirTeam() { // #133: before it, the warning always went to the team
-        assertEquals(DEFAULT_OPTS | WARN_TEAM, loadOpts(DEFAULT_OPTS, 0));
-        assertEquals(DEFAULT_OPTS & ~WARN, loadOpts(DEFAULT_OPTS & ~WARN, 0), "warning was off: stays off, no team");
+        assertEquals(DEFAULT_OPTS | WARN | WARN_TEAM, loadOpts(DEFAULT_OPTS | WARN, 0));
+        assertEquals(DEFAULT_OPTS, loadOpts(DEFAULT_OPTS, 0), "warning was off: stays off, no team");
         assertEquals(DEFAULT_OPTS, loadOpts(DEFAULT_OPTS, OPTS_VERSION), "saved after #133: as saved");
         assertEquals(DEFAULT_OPTS | WARN_TEAM, loadOpts(DEFAULT_OPTS | WARN_TEAM, OPTS_VERSION));
         assertEquals(HOSTILE, loadOpts(HOSTILE | (LAST_OPT << 1), OPTS_VERSION), "unknown flags dropped");

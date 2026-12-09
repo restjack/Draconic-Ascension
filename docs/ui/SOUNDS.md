@@ -53,6 +53,7 @@ why.
 | Guardian respawn ritual starts | `GuardianRespawn.tryStart` | `block.end_portal.spawn` | 4 / 0.8, hostile | once (4 = heard to 64 blocks, on purpose) |
 | Chaos Guardian returns | `GuardianRespawn` | `entity.wither.spawn` | 4 / 0.6, hostile | once |
 | Crystal Weave link, wireless card in / unlink | `WeaveTile` via `UiSounds.weave` | `block.amethyst_block.chime` / `hit` | 0.5 / 1.4, at the crystal clicked first | once per link or card; at most every 0.5 s per crystal (`UiSounds.WEAVE_GAP_TICKS`, #80): a held right-click with the binder was a chime every 4 ticks |
+| Rift Tank bucket, bucket slot, cauldron, liquid XP, upgrade | `TankTile` | `item.bucket.fill` / `empty`, `entity.experience_orb.pickup`, `block.beacon.power_select` | 0.3 (upgrade 0.8), at the tank | once per click or per container moved (every 5 ticks at most); off with the tank's Sounds setting (#11) |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 
 Guardian sounds stay local (#162): vanilla plays the Wither's spawn and the dragon's death to every player (a global

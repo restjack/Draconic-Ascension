@@ -19,14 +19,13 @@ import java.util.stream.Stream;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.restjack.draconicascension.compat.JeiInfo;
-import dev.restjack.draconicascension.compat.OldNames;
 import org.junit.jupiter.api.Test;
 
 /**
  * Issue #136: the GuideME pages follow the renames and removals of the UI review (#65), like the quests do
  * ({@link QuestNamesTest}, #139).
  * <ul>
- *   <li>No page uses an old shown name (the JEI old-name list, {@link OldNames}) or a removed feature's words, except in
+ *   <li>No page uses an old shown name ({@link #OLD_SHOWN_NAMES}) or a removed feature's words, except in
  *   a sentence that says it is the old name ("was called", "older versions", ...).</li>
  *   <li>No page names a removed item id: an old id kept only for old saves ({@link Migrations#hidden}) or an old id
  *   that loads as another ({@link Renames}).</li>
@@ -38,6 +37,9 @@ import org.junit.jupiter.api.Test;
  * Page paths never change here: the Rift screens, quests and other pages link to them.
  */
 class GuideNamesTest {
+    /** #137 / #170: the old shown names (renames, removed blocks); JEI no longer finds them, and no text may use them. */
+    static final List<String> OLD_SHOWN_NAMES = List.of("Crystal Catalyst", "Chaos Feeder", "Rift Terminal", "Advanced Dislocator Pedestal", "Dislocator Tablet", "Draconic Tablet", "Rift Tablet", "Rift Colour Key", "Inverted Crystal Light", "Inverted Rift Lamp", "Creative Rift Void Crystal", "Rift Meter", "Core Monitor");
+
     private static final Path GUIDE = Path.of("src/main/resources/assets/draconicevolution/guides/draconicevolution/guide");
     private static final Path LANG = Path.of("src/main/resources/assets/draconicascension/lang/en_us.json");
     private static final Path ITEMS = Path.of("src/main/resources/assets/draconicascension/items");
@@ -111,10 +113,7 @@ class GuideNamesTest {
     void noOldShownName() throws IOException {
         JsonObject lang = lang();
         Set<String> old = new LinkedHashSet<>(REMOVED_WORDS);
-        for (String key : OldNames.allKeys()) {
-            assertTrue(lang.has(key), "missing " + key);
-            old.add(lang.get(key).getAsString());
-        }
+        old.addAll(OLD_SHOWN_NAMES);
         assertTrue(old.contains("Crystal Catalyst") && old.contains("Rift Tablet"), "old-name list looks empty: " + old);
         List<String> bad = new ArrayList<>();
         int marked = 0;

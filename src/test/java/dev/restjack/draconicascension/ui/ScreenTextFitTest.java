@@ -54,6 +54,27 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.mob_grinder.zone.reset", 60 - BUTTON_PAD, "Mob Grinder Reset button"),
             // Rift Charger: the "Name" label before the name box
             new Spot("screen.draconicascension.rift_charger.name", 28, "Rift Charger name label"),
+            // Monitor Control page: the power card's state word (card 140 px; the tier on its left trims, #175)
+            new Spot("screen.draconicascension.core_monitor.card.unloaded", 70, "Monitor power card word"),
+            new Spot("screen.draconicascension.core_monitor.card.not_built", 70, "Monitor power card word"),
+            // Rift Crystal (#177: these were scaled down to fit before; now full size): the current-channel box (87 px),
+            // the Settings rows (theme 70 px, beam 100 px) and the Info page's Guide (100 px)
+            new Spot("screen.draconicascension.rift.no_channel", 87, "Rift current-channel box"),
+            new Spot("screen.draconicascension.rift.pick_left", 87, "Rift current-channel box"),
+            new Spot("screen.draconicascension.rift.pick_left2", 87, "Rift current-channel box"),
+            new Spot("screen.draconicascension.rift.vis.0", 87, "Rift current-channel box"),
+            new Spot("screen.draconicascension.rift.vis.1", 87, "Rift current-channel box"),
+            new Spot("screen.draconicascension.rift.vis.2", 87, "Rift current-channel box"),
+            new Spot("screen.draconicascension.rift.new_channel", 95, "Rift New channel label"),
+            new Spot("screen.draconicascension.rift.theme", 70, "Rift Settings theme row"),
+            new Spot("screen.draconicascension.rift.beam", 100, "Rift Settings beam row"),
+            new Spot("screen.draconicascension.rift.help", 100, "Rift Info Guide label"),
+            // Channel members list (#177): role words in the 52 px column, trimmed only past that
+            new Spot("ui.draconicascension.channel.role.owner", 52, "channel members role column"),
+            new Spot("ui.draconicascension.channel.role.member", 52, "channel members role column"),
+            new Spot("ui.draconicascension.channel.role.none", 52, "channel members role column"),
+            new Spot("ui.draconicascension.channel.role.manager", 52, "channel members role column"),
+            new Spot("ui.draconicascension.channel.role.remove", 52, "channel members role column"),
             // Box area rows (Field Crystal, Rift Charger, Rift Magnet, Mob Grinder)
             new Spot("ui.draconicascension.box.rad.short", 20, "box area row label"),
             new Spot("ui.draconicascension.box.off.short", 20, "box area row label"));
@@ -69,6 +90,28 @@ class ScreenTextFitTest {
                 bad.add(s.where() + ": \"" + text + "\" (" + s.key() + ") is " + px + " px pixel / " + sm + " px smooth, room " + s.room());
         }
         assertEquals(List.of(), bad);
+    }
+
+    /**
+     * #179: state words drawn with their state icon in front ({@code StatusBox.prefixed}) fit their column, so the word
+     * is not cut: the Charger's card rows (58 px) and the Charging page's charger rows (60 px).
+     */
+    @Test
+    void stateWordsWithTheirIconFit() {
+        List<String> bad = new ArrayList<>();
+        String charger = "screen.draconicascension.rift_charger.card.", page = "screen.draconicascension.rift_page.status.";
+        for (String c : new String[]{"charging", "ready", "away", "offline", "refused"})
+            fits(bad, charger + c + ".short", dev.restjack.draconicascension.riftcharge.ChargeLogic.cardState(c), 58);
+        for (String st : new String[]{"active", "standby", "offline", "no_power", "out_of_range", "not_carried", "refused"})
+            fits(bad, page + st + ".short", dev.restjack.draconicascension.riftcharge.ChargeLogic.pageState(st), 60);
+        assertEquals(List.of(), bad);
+    }
+
+    private static void fits(List<String> bad, String key, StatusState state, int room) {
+        assertTrue(LANG.has(key), "missing " + key);
+        String text = LANG.get(state.icon()).getAsString() + " " + LANG.get(key).getAsString();
+        int w = Math.max(FontWidths.pixel(text), FontWidths.smooth(text));
+        if (w > room) bad.add("\"" + text + "\" (" + key + ") is " + w + " px, room " + room);
     }
 
     /** The smooth widths come from the real font: plain text is narrower than the pixel font's, icons fall back. */

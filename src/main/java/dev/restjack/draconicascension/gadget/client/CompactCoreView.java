@@ -164,7 +164,8 @@ final class CompactCoreView extends GadgetView {
             public List<Component> notes() {
                 return List.of(tk.translate("side.info"));
             }
-        }).iso(SidesIso.SMALL).look(SidesPicker.Look.theme(0xFF8A3030));
+        }).iso(SidesIso.SMALL).look(SidesPicker.Look.theme(0xFF8A3030))
+                .at(() -> pos, dev.restjack.draconicascension.ui.SidesNet.Flow.ENERGY); // warnings (#182); the square is too small for 3D
         return sidesPicker;
     }
 

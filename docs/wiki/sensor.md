@@ -55,7 +55,7 @@ On by default since 1.9.1. To turn them off, set `sensor = false` in `[features]
 - **Wyvern:** fusion on a Drake Sensor: Entity Detector, Wyvern Core, 2 Eyes of Ender. Wyvern injectors, 8M OP.
 - **Draconic:** fusion on a Wyvern Sensor: Advanced Entity Detector, Awakened Core, 2 Observers. Draconic injectors,
   64M OP.
-- **Chaotic:** fusion on a Draconic Sensor: Chaotic Core, Calibrated Sculk Sensor, 2 Medium Chaos Fragments. Chaotic
+- **Chaotic:** fusion on a Draconic Sensor: Chaotic Core, Calibrated Sculk Sensor, 2 Small Chaos Fragments. Chaotic
   injectors, 256M OP.
 
 ## Config

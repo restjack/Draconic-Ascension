@@ -79,6 +79,8 @@ def steps(ids, parts):
                   {"shot": f"screen_{b}", "ifScreen": "Screen", "optional": True},
                   {"key": "escape", "ifScreen": "Screen", "optional": True}]
         S.append({"cmd": "gamemode spectator"})
+    if "reactor" in parts:
+        S += reactor_steps()
     if "showcase" in parts:
         S += [{"cmd": "tp @s 10 185 60 0 90"}, {"wait": 4},
               {"cmd": "execute positioned 0 151 0 run function da:all_showcase", "optional": True},
@@ -88,6 +90,44 @@ def steps(ids, parts):
                           ("lights", pose((40, 151, 20), (-24, 24, 0))),
                           ("top", pose((20, 151, 70), (0.01, 70, 0)))):
             S += [{"cmd": f"tp @s {cam}"}, {"wait": 3}, {"shot": f"showcase_{name}"}]
+    return S
+
+
+REACTOR = (400, 151, 400)   # where da:reactor_test runs; the core is 12 north, 5 up
+
+
+def reactor_steps():
+    """#15 set-up on a real Draconic reactor: build (da:reactor_test), form it (empty hand on a stabilizer), press DE's
+    own Charge and Activate buttons, leave it running. Run with --keep-open: the Monitor (binder link, alarms,
+    Shut down on alarm) is checked by hand. The bot's Shift-right-click does not reach the binder (devbridge's held
+    Shift is not the player's sneak), so it does not link the Monitor."""
+    x, y, z = REACTOR
+    core, south_stab, mon = (x, y + 5, z - 12), (x, y + 5, z - 6), (x - 3, y, z - 3)
+    at = lambda p: f"{p[0]} {p[1]} {p[2]}"
+    data = lambda path: f"data get block {at(core)} bc_managed_data.{path} 1"
+    merge = lambda p, tag: {"cmd": f"data merge block {at(p)} {{bc_managed_data:{{{tag}}}}}"}
+    state = lambda n, secs: {"cmd": data("reactor_state.value"), "expectNum": ["result", "=", n], "retry": secs}
+    # stand on the platform (off it the player falls): south-east of the core, looking at it
+    view = pose((x + 0.5, y + 5.5, z - 11.5), (8, -3.88, 13))
+    dump = [{"cmd": f"data get block {at(core)} bc_managed_data.{k}", "optional": True}
+            for k in ("reactor_state", "temperature", "shield_charge", "max_shield_charge", "saturation", "max_saturation",
+                      "field_drain", "generation_rate", "reactable_fuel", "startup_initialized")]
+    core_screen = [{"key": "2"}, {"aim": [*south_stab, "south"]}, {"use": True, "settle": 2}]
+    button = lambda px, py, name: [{"click": [px, py], "ifScreen": "Screen"}, {"wait": 1},
+                                   {"shot": name, "ifScreen": "Screen", "allowMagenta": True, "optional": True},
+                                   {"key": "escape", "ifScreen": "Screen", "optional": True}]
+    S = [{"cmd": "gamemode creative"}, {"cmd": "clear @s", "optional": True}, {"hud": True},
+         {"cmd": f"tp @s {x} {y} {z}"}, {"wait": 3},
+         {"cmd": f"execute positioned {at(REACTOR)} run function da:reactor_test", "optional": True}, {"wait": 3},
+         # empty hand on a stabilizer forms the reactor (COLD = 1) and opens its screen; Charge (WARMING_UP = 2)
+         *core_screen, state(1, 20), *button(404, 275, "reactor_charge"), state(2, 10),
+         {"cmd": f"tp @s {view}"}, {"wait": 5}, {"shot": "reactor_charging"},
+         # the capacitor fills the field, then saturation, then heats it to 2000 C: Activate (RUNNING = 3)
+         {"cmd": data("temperature"), "expectNum": ["result", ">=", 2000], "retry": 300},
+         *dump, *core_screen, *button(404, 258, "reactor_activate"), *dump, {"wait": 1}, *dump, state(3, 10),
+         {"cmd": f"tp @s {view}"}, {"wait": 20}, {"shot": "reactor_running"}, *dump,
+         # the Monitor (binder link, alarms, Shut down on alarm) is checked by hand from here: the game stays open
+         {"cmd": "give @s draconicevolution:crystal_binder"}]
     return S
 
 

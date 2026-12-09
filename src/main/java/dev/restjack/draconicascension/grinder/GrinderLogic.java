@@ -3,7 +3,6 @@ package dev.restjack.draconicascension.grinder;
 import dev.restjack.draconicascension.ui.BoxPicker;
 import dev.restjack.draconicascension.ui.StatusState;
 
-import java.util.Locale;
 
 /**
  * Mob Grinder maths, with no Minecraft classes so the unit tests can run it.
@@ -197,7 +196,6 @@ public final class GrinderLogic {
 
     /** Kills a second with at most one decimal (5, 13.3, 40). */
     public static String rate(double perSecond) {
-        double r = Math.round(perSecond * 10) / 10.0;
-        return r == Math.floor(r) ? String.valueOf((long) r) : String.format(Locale.ROOT, "%.1f", r);
+        return dev.restjack.draconicascension.ui.NumberFormat.decimal(perSecond);
     }
 }

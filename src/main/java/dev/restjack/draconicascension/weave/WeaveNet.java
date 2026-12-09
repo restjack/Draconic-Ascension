@@ -54,7 +54,7 @@ public final class WeaveNet {
         int[] ch = new int[WeaveLogic.COLOURS];
         for (WeaveTile t : net) t.offerIns(ch);
         long now = start.getLevel().getGameTime();
-        for (WeaveTile t : net) t.apply(ch, now, net.size());
+        for (WeaveTile t : net) t.apply(ch, now, net);
     }
 
     // ------------------------------------------------------------------ remote target watch

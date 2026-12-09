@@ -32,6 +32,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import dev.restjack.draconicascension.tank.TankChannels;
+import dev.restjack.draconicascension.tank.TankLogic;
+import dev.restjack.draconicascension.tank.TankTile;
+
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
@@ -259,12 +263,42 @@ public final class RiftRemote {
     /** Nearest vault of a channel to the player: same dimension or not, and the distance (blocks) when it is. */
     record Where(boolean anyVault, boolean sameDim, double distance, String dimension) {}
 
+    /** Shift + right-click on a Rift Tank (#11): pair its channel; a tank pair counts toward the same limit. */
+    static void pairTank(ServerPlayer p, ItemStack stack, int tier, TankTile tile) {
+        claim(p, stack, tier);
+        TankChannels.Channel ch = tile.channel();
+        VaultKey key = tile.vaultKey();
+        if (ch == null || key == null) {
+            tell(p, "unknown", true);
+            return;
+        }
+        MinecraftServer s = p.level().getServer();
+        RiftTabletData data = RiftTabletData.get(s);
+        RiftTabletData.Tablet tb = data.tablet(RiftTabletItem.id(stack));
+        String why = RiftTabletLogic.pairRefusal(VaultConfig.remote(), tier, VaultNetwork.mayUse(p, key), tb.pair(ch.id) != null, tb.pairs.size());
+        if (why != null) {
+            if (why.equals("no_access"))
+                Feedback.bar(p, Feedback.Kind.FAIL, "vault.draconicascension.msg.locked." + key.scope().id(), VaultNetwork.ownerName(s, key));
+            else Feedback.bar(p, Feedback.Kind.FAIL, "vault.draconicascension.tablet.refused." + why, tile.channelName(), VaultConfig.remote().pairs(tier));
+            return;
+        }
+        tb.pairs.add(new RiftTabletData.Pair(ch.id));
+        data.changed();
+        Feedback.bar(p, Feedback.Kind.DONE, "vault.draconicascension.tablet.paired", VaultNetwork.tierColours(key)
+                .append(" ").append(tile.channelName()), tb.pairs.size(), VaultConfig.remote().pairs(tier));
+    }
+
     static Where where(ServerPlayer p, VaultData.Channel ch) {
+        return where(p, ch.members);
+    }
+
+    /** Where the nearest block of a channel is, from its members ("dimension|x|y|z"). */
+    static Where where(ServerPlayer p, java.util.Collection<String> members) {
         String dim = p.level().dimension().identifier().toString();
         boolean same = false;
         double best = Double.MAX_VALUE;
         String first = "";
-        for (String m : ch.members) {
+        for (String m : members) {
             String[] parts = m.split("\\|");
             if (parts.length != 4) continue;
             if (first.isEmpty()) first = parts[0];
@@ -277,7 +311,7 @@ public final class RiftRemote {
                 same = true;
             } catch (NumberFormatException ignored) {}
         }
-        return new Where(!ch.members.isEmpty(), same, same ? best : 0, same ? dim : first);
+        return new Where(!members.isEmpty(), same, same ? best : 0, same ? dim : first);
     }
 
     /** Is a vault of this channel in the terminal's dimension (or has the channel no vault at all, so it is recovery)? */
@@ -336,6 +370,15 @@ public final class RiftRemote {
             for (var pr : RiftTabletLogic.ordered(pairs)) {
                 VaultData.Channel ch = index.channel(pr.channel().channel);
                 shown.add(pr.channel().channel);
+                TankChannels.Channel tank = ch == null ? TankChannels.get(s).byId(pr.channel().channel) : null;
+                if (tank != null) {
+                    JsonObject row = tankRow(p, tank);
+                    row.addProperty("fav", pr.favourite());
+                    Integer rank = ranks.get(tank.id);
+                    if (rank != null) row.addProperty("recent", rank);
+                    rows.add(row);
+                    continue;
+                }
                 JsonObject row = row(ch, pr.channel().channel);
                 if (ch != null) {
                     Where w = where(p, ch);
@@ -390,9 +433,69 @@ public final class RiftRemote {
                 if (rank != null) row.addProperty("recent", rank);
                 rows.add(row);
             }
+            for (TankChannels.Channel tank : TankChannels.get(s).all().values()) {
+                VaultKey k = tank.vaultKey();
+                if (k == null || !visible(s, p, k) || tank.members.isEmpty() && tank.store.used() == 0 && tank.xp == 0) continue;
+                JsonObject row = tankRow(p, tank);
+                RiftTabletData.Pair pr = tb.pair(tank.id);
+                if (pr != null) row.addProperty("fav", pr.favourite);
+                rows.add(row);
+            }
         }
         o.add("rows", rows);
         return o;
+    }
+
+    /**
+     * A Rift Tank channel's row (#11, picks 3 and 17): fill in mB, each slot's fluid and amount, and the last hour's
+     * fill per slot. The list shows details for it; it has no remote screen, so it never refuses.
+     */
+    private static JsonObject tankRow(ServerPlayer p, TankChannels.Channel ch) {
+        MinecraftServer s = p.level().getServer();
+        VaultKey key = ch.vaultKey();
+        JsonObject r = new JsonObject();
+        r.addProperty("c", ch.id.toString());
+        r.addProperty("tank", true);
+        r.addProperty("name", "");
+        if (key != null) {
+            r.addProperty("c1", key.c1());
+            r.addProperty("c2", key.c2());
+            r.addProperty("c3", key.c3());
+            r.addProperty("scope", key.scope().id());
+            r.addProperty("owner", VaultNetwork.ownerName(s, key));
+        }
+        r.addProperty("tier", ch.tier);
+        r.addProperty("used", ch.store.used());
+        r.addProperty("slots", ch.store.total());
+        r.addProperty("cap", ch.store.capacity());
+        r.addProperty("xp", ch.xp);
+        r.addProperty("vaults", ch.members.size());
+        JsonArray fl = new JsonArray();
+        int fluids = 0;
+        for (int i = 0; i < ch.store.size(); i++) {
+            var slot = ch.store.slot(i);
+            JsonArray e = new JsonArray();
+            boolean has = slot.raw == null && slot.fluid != null && slot.amount > 0;
+            e.add(has ? net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(slot.fluid.getFluid()).toString() : "");
+            e.add(has ? slot.amount : 0);
+            fl.add(e);
+            if (has) fluids++;
+        }
+        r.add("fl", fl);
+        r.addProperty("items", fluids);
+        JsonArray hist = new JsonArray();
+        for (int i = 0; i < ch.history.length; i++) {
+            JsonArray row = new JsonArray();
+            for (int j = 0; j < TankLogic.SAMPLES; j++) row.add(ch.history[i][(ch.histAt + j) % TankLogic.SAMPLES]);
+            hist.add(row);
+        }
+        r.add("hist", hist);
+        Where w = where(p, ch.members);
+        r.addProperty("why", "");
+        r.addProperty("dim", w.dimension());
+        if (w.sameDim()) r.addProperty("dist", (long) w.distance());
+        if (ch.members.isEmpty()) r.addProperty("lost", true);
+        return r;
     }
 
     private static JsonObject row(@Nullable VaultData.Channel ch, UUID id) {
@@ -472,8 +575,40 @@ public final class RiftRemote {
             m.keepOpen = tid != null ? q -> q instanceof ServerPlayer sp && find(sp, tid) != null : q -> term.keeps(q);
             m.via = term;
             return m;
-        }, VaultNetwork.channelName(ch)), buf -> VaultMenu.writeOpenData(buf, st, null, false, chTier, view));
+        }, VaultNetwork.channelName(ch)), buf -> VaultMenu.writeOpenData(buf, st, null, false, chTier, view,
+                term != null ? term.getBlockPos() : null));
         if (term != null) term.opened(p);
+        return true;
+    }
+
+    /**
+     * #11 (#10 of its picks): opens the vault channel with this key from a Rift Tank's screen, kept open while
+     * {@code keep} holds (the player stays near the tank). False (with a message) when there is no such vault or the
+     * player has no access.
+     */
+    public static boolean openFromTank(ServerPlayer p, VaultKey key, java.util.function.Predicate<Player> keep) {
+        MinecraftServer s = p.level().getServer();
+        VaultData.Channel ch = VaultNetwork.index(s).byKey(key);
+        if (ch == null) {
+            Feedback.bar(p, Feedback.Kind.FAIL, "msg.draconicascension.rift_tank.no_vault");
+            return false;
+        }
+        if (!VaultNetwork.mayUse(p, ch.key)) {
+            Feedback.bar(p, Feedback.Kind.FAIL, "msg.draconicascension.rift_tank.no_access");
+            return false;
+        }
+        VaultStorage st = VaultNetwork.storage(s, ch.id);
+        if (st == null) {
+            Feedback.bar(p, Feedback.Kind.FAIL, "vault.draconicascension.msg.broken");
+            return false;
+        }
+        int chTier = ch.tier;
+        VaultMenu.View view = VaultMenu.view(p, st, null, chTier);
+        p.openMenu(new SimpleMenuProvider((id, inv, pl) -> {
+            VaultMenu m = new VaultMenu(id, inv, st, null, false, chTier);
+            m.keepOpen = keep;
+            return m;
+        }, VaultNetwork.channelName(ch)), buf -> VaultMenu.writeOpenData(buf, st, null, false, chTier, view, null));
         return true;
     }
 

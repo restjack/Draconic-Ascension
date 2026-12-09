@@ -160,9 +160,13 @@ public final class SidePanel {
         place(new Lines(body, lines, colour), body, x, y, w, h);
     }
 
-    /** A row's name, left of nothing, 9 px high (put it 4 px under a 16 px button's top). */
+    /**
+     * A row's name, left of nothing, 9 px high (put it 4 px under a 16 px button's top). It trims at the window's own
+     * right edge (#176; it used to trim at a fixed 200 px, past the edge of narrower windows).
+     */
     public static void label(GuiElement<?> body, double x, double y, Component text) {
-        place(new GuiText(body, () -> text).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true), body, x, y, 200, 9);
+        GuiText t = place(new GuiText(body, () -> text).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true), body, x, y, 200, 9);
+        t.constrain(WIDTH, dynamic(() -> Math.max(0, body.xSize() - x)));
     }
 
     private static <E extends GuiElement<?>> E place(E e, GuiElement<?> parent, double x, double y, double w, double h) {
@@ -186,6 +190,9 @@ public final class SidePanel {
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double y = yMin();
             for (Component c : lines.get()) {
+                // #111: tooltip lines come grey (made for the dark tooltip); on the panel they take its own colour
+                var col = c.getStyle().getColor();
+                if (col != null && (col.getValue() == 0xAAAAAA || col.getValue() == 0x555555)) c = c.copy().withStyle(st -> st.withColor((net.minecraft.network.chat.TextColor) null));
                 for (FormattedCharSequence part : r.font().split(c, (int) xSize())) {
                     if (y + 9 > yMax()) return;
                     r.drawString(part, xMin(), y, colour.getAsInt(), false);

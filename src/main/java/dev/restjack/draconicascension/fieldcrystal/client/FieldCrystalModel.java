@@ -8,10 +8,7 @@ import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
-import com.brandon3055.draconicevolution.DraconicEvolution;
-import com.brandon3055.draconicevolution.client.DEShaders;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
-import com.brandon3055.draconicevolution.client.render.tile.RenderTileEnergyCrystal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.CachedGeo;
@@ -29,12 +26,12 @@ import java.util.function.Consumer;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * The "Socket" look (restjack's pick, 2026-11-27): a teal half crystal (DE's I/O crystal OBJ and shader) growing out of the
+ * The "Socket" look (restjack's pick, 2026-11-27): a teal half crystal (DA's crystal OBJ and aurora shader, #174) growing out of the
  * socket on top of the slab, with one floating steel ring like the Fusion Conductor's. Tier lives in the block model
  * (strip colour + pips). Drawn in block space (0..1); shared by the block entity renderer and the item renderer.
  */
 public final class FieldCrystalModel {
-    /** Teal shader colours per tier, a little brighter each tier. */
+    /** Teal crystal colours per tier, a little brighter each tier. */
     private static final float[][] CRYSTAL = {{0F, 0.45F, 0.42F}, {0F, 0.55F, 0.52F}, {0F, 0.62F, 0.58F}, {0.04F, 0.72F, 0.66F}};
 
     private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
@@ -78,8 +75,7 @@ public final class FieldCrystalModel {
     /** This frame's crystal in its own space (shader parameters set here); place it with {@link #crystalPose}. */
     public ExtractedModel crystal(int tier, float distance) {
         float[] c = CRYSTAL[tier];
-        return distance < 1 ? cache.shader(distance, c[0], c[1], c[2])
-                : cache.plain(FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
+        return cache.crystal(distance, c[0], c[1], c[2], FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
     }
 
     /** The tier's crystal colour (0xRRGGBB, as the far look draws it), for the core glow (#97). */
@@ -104,7 +100,7 @@ public final class FieldCrystalModel {
 
     /**
      * @param time     animation time in ticks (client ticks + partial)
-     * @param distance 0 = near (shader), 1 = far (plain texture fallback), like DE's crystal renderer
+     * @param distance 0 = near (aurora shader), 1 = far (plain texture fallback), like DE's crystal renderer
      */
     public void emit(MultiBufferSource buffers, int tier, float time, float distance) {
         CCRenderState ccrs = CCRenderState.instance();
@@ -114,14 +110,7 @@ public final class FieldCrystalModel {
         ccrs.baseColour = 0xFFFFFFFF;
         Matrix4 mat = crystalMat(time);
         float[] c = CRYSTAL[tier];
-        if (distance < 1) {
-            DEShaders.ENERGY_CRYSTAL.setMipmap(distance);
-            DEShaders.ENERGY_CRYSTAL.setColour(c[0], c[1], c[2]);
-            ccrs.bind(RenderTileEnergyCrystal.crystalType, buffers);
-        } else {
-            ccrs.baseColour = Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F);
-            ccrs.bind(FALLBACK, buffers);
-        }
+        CrystalCache.bind(ccrs, buffers, mat, distance, c[0], c[1], c[2], FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
         DEModelEmission.render(crystal, ccrs, mat);
         ccrs.baseColour = -1;
 

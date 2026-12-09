@@ -23,6 +23,7 @@ public final class ConfigEditGameTests {
         refusesWrongTypeRangeAndChoice();
         saysWhatIsAllowed();
         suggestsOneLevelAtATime();
+        countsSectionOptions();
         helper.succeed();
     }
 
@@ -72,6 +73,14 @@ public final class ConfigEditGameTests {
         b.worldRestart().defineInRange("buffer", 10, 1, 100);
         b.pop();
         SPEC = b.build();
+    }
+
+    /** #176: "teams: section, 1 option", not "1 options". */
+    private static void countsSectionOptions() {
+        assertEquals(2, ConfigEdit.count((UnmodifiableConfig) ConfigEdit.find(SPEC.getSpec(), "pedestal.costs")));
+        assertEquals("command.draconicascension.config.list.sub.one", ConfigEdit.sectionRowKey(1));
+        assertEquals("command.draconicascension.config.list.sub", ConfigEdit.sectionRowKey(2));
+        assertEquals("command.draconicascension.config.list.sub", ConfigEdit.sectionRowKey(0));
     }
 
     private static ModConfigSpec.ValueSpec vs(String path) {

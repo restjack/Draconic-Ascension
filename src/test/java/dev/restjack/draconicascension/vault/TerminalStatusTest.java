@@ -47,4 +47,12 @@ class TerminalStatusTest {
     void reachMatchesTheServer() {
         assertEquals(64, TerminalStatus.REACH_SQ);
     }
+
+    @Test
+    void distanceAloneForTheVaultScreen() { // #176: a vault screen the terminal opened warns too
+        assertEquals(null, TerminalStatus.distance(6 * 6));
+        assertEquals(K + "near", TerminalStatus.distance(7 * 7).key());
+        assertEquals(K + "too_far", TerminalStatus.distance(9 * 9).key());
+        assertEquals(StatusState.STOPPED, TerminalStatus.distance(9 * 9).state());
+    }
 }

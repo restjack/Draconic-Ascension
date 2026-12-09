@@ -8,10 +8,7 @@ import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
-import com.brandon3055.draconicevolution.DraconicEvolution;
-import com.brandon3055.draconicevolution.client.DEShaders;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
-import com.brandon3055.draconicevolution.client.render.tile.RenderTileEnergyCrystal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.CachedGeo;
@@ -32,12 +29,12 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * The Ward Crystal look from the spec mockup (v3): the Field Crystal slab (block model) with DE's half crystal and
- * energy-crystal shader in Rose, two thin crossed steel rings turning like a gyroscope, and a lattice dome (lines) that
+ * aurora shader (#174, was DE's energy-crystal shader) in Rose, two thin crossed steel rings turning like a gyroscope, and a lattice dome (lines) that
  * flickers red on low power and is hidden when the ward is down or off. Numbers copied from the mockup's three.js scene.
  * The crystal stays Rose in every state, like the item (#97); its state shows as the core glow ({@code StatusGlow}).
  */
 public final class WardModel {
-    /** Mockup: shader colour Rose (0.7, 0.05, 0.35), in every state since #97 (it used to flicker red when low and turn grey when down). */
+    /** Mockup: crystal colour Rose (0.7, 0.05, 0.35), in every state since #97 (it used to flicker red when low and turn grey when down). */
     static final float[] ROSE = {0.7F, 0.05F, 0.35F};
     static final int DOME_ROSE = 0xFF6FB0, DOME_LOW = 0xFF3020;
 
@@ -66,7 +63,7 @@ public final class WardModel {
      * Item look (#97: the placed crystal's idle look: Rose, no dome, no glow).
      *
      * @param time     animation time in ticks (client ticks + partial)
-     * @param distance 0 = near (shader), 1 = far (plain texture fallback)
+     * @param distance 0 = near (aurora shader), 1 = far (plain texture fallback)
      */
     public void emit(MultiBufferSource buffers, float time, float distance) {
         CCRenderState ccrs = CCRenderState.instance();
@@ -76,14 +73,7 @@ public final class WardModel {
         ccrs.baseColour = 0xFFFFFFFF;
         Matrix4 mat = crystalMat(time);
         float[] c = ROSE;
-        if (distance < 1) {
-            DEShaders.ENERGY_CRYSTAL.setMipmap(distance);
-            DEShaders.ENERGY_CRYSTAL.setColour(c[0], c[1], c[2]);
-            ccrs.bind(RenderTileEnergyCrystal.crystalType, buffers);
-        } else {
-            ccrs.baseColour = Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F);
-            ccrs.bind(FALLBACK, buffers);
-        }
+        CrystalCache.bind(ccrs, buffers, mat, distance, c[0], c[1], c[2], FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
         DEModelEmission.render(crystal, ccrs, mat);
         ccrs.baseColour = -1;
 
@@ -118,8 +108,7 @@ public final class WardModel {
     /** This frame's crystal in its own space (shader parameters set here); place it with {@link #crystalPose}. */
     ExtractedModel crystal(float distance) {
         float[] c = ROSE;
-        return distance < 1 ? cache.shader(distance, c[0], c[1], c[2])
-                : cache.plain(FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
+        return cache.crystal(distance, c[0], c[1], c[2], FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
     }
 
     static Matrix4f crystalPose(float time) {

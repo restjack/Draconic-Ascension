@@ -13,14 +13,14 @@ import net.minecraft.world.item.ItemStack;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
-/** Fusion Conductor item: the same ice crystal (DA's facet texture, #70) and rune ring the placed block draws. */
+/** Fusion Conductor item: the same ice crystal (DA's aurora shader, #174) and rune ring the placed block draws. */
 public class RenderItemFusionConductor implements DEItemRenderer {
     private final CCModel crystal = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values()).backfacedCopy();
 
     @Override
     public void renderItem(ItemStack stack, ItemDisplayContext context, PoseStack mStack, MultiBufferSource getter, int packedLight, int packedOverlay) {
         float t = TimeKeeper.getClientTick();
-        RenderTileFusionConductor.body(crystal, RenderTileFusionConductor.CRYSTAL, getter, t, 0.5F, t * 2F, RenderTileFusionConductor.crystalTint(t));
+        RenderTileFusionConductor.body(crystal, getter, t, 0.5F, t * 2F, 0);
     }
 
     @Override

@@ -78,6 +78,12 @@ public final class Weave {
     public static final DeferredHolder<Item, WeaveCard> REDSTONE_CARD = ITEMS.register("weave_redstone_card",
             id -> new WeaveCard(WeaveCard.REDSTONE, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
 
+    /** #69: item and fluid cards (XP rides the fluid card). */
+    public static final DeferredHolder<Item, WeaveCard> ITEM_CARD = ITEMS.register("weave_item_card",
+            id -> new WeaveCard(WeaveCard.ITEM, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
+    public static final DeferredHolder<Item, WeaveCard> FLUID_CARD = ITEMS.register("weave_fluid_card",
+            id -> new WeaveCard(WeaveCard.FLUID, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WeaveTile>> TILE = TILES.register("weave_crystal",
             () -> new BlockEntityType<>(WeaveTile::new, java.util.stream.Stream.concat(RELAYS.stream(), IOS.stream()).map(DeferredHolder::get).toArray(Block[]::new)));
 
@@ -95,6 +101,8 @@ public final class Weave {
             if (e.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
                 ITEM_LIST.forEach(item -> e.accept(item.get()));
                 e.accept(REDSTONE_CARD.get());
+                e.accept(ITEM_CARD.get());
+                e.accept(FLUID_CARD.get());
             }
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Weave::binderClick); // before Draconic's own binder handler

@@ -81,6 +81,13 @@ public final class SideButtons {
         return add(icon, lit, tip, click, click);
     }
 
+    /** As {@link #toggle}, with its own lit edge colour (Locate keeps its purple, #91 / #111). */
+    public GuiElement<?> toggle(Supplier<Material> icon, Supplier<Boolean> lit, Supplier<List<Component>> tip, Runnable click, int litColour) {
+        Button b = (Button) add(icon, lit, tip, click, click);
+        b.litColour = litColour;
+        return b;
+    }
+
     /** The shared Settings button: lit while the Settings page shows. */
     public GuiElement<?> settings(Supplier<Boolean> open, Runnable click) {
         return add(() -> FieldCrystalClient.TEX.get(SETTINGS_ICON), SETTINGS_TINT, open,
@@ -122,6 +129,7 @@ public final class SideButtons {
         private final int tint;
         private final Supplier<Boolean> lit;
         private final Runnable click, back;
+        private int litColour = LIT;
 
         Button(@NotNull GuiParent<?> parent, Supplier<Material> icon, int tint, Supplier<Boolean> lit, Runnable click, Runnable back) {
             super(parent);
@@ -137,7 +145,7 @@ public final class SideButtons {
             int x = (int) xMin(), y = (int) yMin();
             boolean on = lit.get();
             r.withExtraction(() -> r.guiGraphicsWrapper().blitSprite(RenderPipelines.GUI_TEXTURED, isMouseOver() || on ? BUTTON_HOVER : BUTTON, x, y, SIZE, SIZE));
-            if (on) r.borderRect(x, y, SIZE, SIZE, 1, 0, LIT);
+            if (on) r.borderRect(x, y, SIZE, SIZE, 1, 0, litColour);
             r.texRect(icon.get(), x + 3.0, y + 3.0, 12.0, 12.0, tint);
         }
 

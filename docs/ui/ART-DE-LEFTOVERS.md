@@ -8,8 +8,9 @@ Found by searching `src/main/resources/assets/draconicascension` (every json) an
 for `draconicevolution:`, `DraconicEvolution.MODID`, DE's texture constants and `DEShaders`.
 
 `OwnArtTest` now fails if a DA asset json names a `draconicevolution:` texture or model, or if code points at a DE
-texture, model, OBJ or crystal / core / beam shader, outside its short exemption list (the "Kept" rows marked
-"exempt" below).
+texture, model, OBJ, GUI icon (`DEGuiTextures`, #174) or crystal / core / beam shader, outside its short exemption
+list. Since #174 that list is empty: no file may use or import DE's energy-crystal shader (`DEShaders`,
+`EnergyCrystalShader`, `RenderTileEnergyCrystal.crystalType`, `RenderItemEnergyCrystal.CRYSTAL`) any more.
 
 ## Table
 
@@ -18,19 +19,19 @@ texture, model, OBJ or crystal / core / beam shader, outside its short exemption
 | 1 | Rift crystal portal rim (`rift/client/RiftModel.java`, `RIM`) | `draconicevolution:textures/block/draconium_block.png` | **Replaced**: `draconicascension:textures/block/rift_rim.png`, a dark violet panel with a small rune slot |
 | 2 | Rift crystal beams (`rift/client/RiftBeamFX.java`) | DE's beam texture `textures/particle/energy_beam_highlight.png` (`CrystalFXRenderer.HIGHLIGHT`) | **Replaced**: `textures/block/rift_beam.png`, same layout (beam across u 0.5..1, end glow in the corner). Still drawn by DE's effect renderer (its additive blend), which is code, not art |
 | 3 | Compact Energy Core mini core (`gadget/client/CoreRenderer.java`) | `models/block/energy_core/energy_core_model.obj`, `energy_core_base.png`, `energy_core_overlay.png`, DE's energy-core swirl shader and its colour constants | **Replaced**: DA sphere `models/block/compact_core_sphere.obj`, `compact_core_inner.png` (pale plasma, tinted cyan / orange) and `compact_core_shell.png` (see-through swirl, emissive), both tinted in code. No DE shader |
-| 4 | Fusion Conductor crystal, block (`fusion/RenderTileFusionConductor.java`) | DE's energy-crystal shader (`RenderTileEnergyCrystal.crystalType`, `DEShaders.ENERGY_CRYSTAL`) on the crystal | **Replaced**: `fusion_conductor_crystal.png` (ice-white facet, bright edges, small glyph), emissive and see-through, with a slow stepped pulse (`ConductorPulse`) |
-| 5 | Fusion Conductor crystal, item (`fusion/RenderItemFusionConductor.java`) | DE's item crystal shader (`RenderItemEnergyCrystal.CRYSTAL`) | **Replaced**: same DA facet texture and pulse as the block |
+| 4 | Fusion Conductor crystal, block (`fusion/RenderTileFusionConductor.java`) | DE's energy-crystal shader (`RenderTileEnergyCrystal.crystalType`, `DEShaders.ENERGY_CRYSTAL`) on the crystal | **Replaced**: first (#70) by `fusion_conductor_crystal.png` (ice-white facet, bright edges, small glyph) with a slow stepped pulse (`ConductorPulse`); since #174 DA's aurora shader in ice blue up close, the facet texture and pulse far away or with "Animated crystals" off |
+| 5 | Fusion Conductor crystal, item (`fusion/RenderItemFusionConductor.java`) | DE's item crystal shader (`RenderItemEnergyCrystal.CRYSTAL`) | **Replaced**: same as the block (aurora, #174) |
 | 6 | Fusion Conductor crystal mesh | DE's `crystal.obj` | Already DA's: hex crystal A from `tools/make_crystal_shapes.py` (73b4c55) |
 | 7 | Fusion Conductor item model base | `draconicevolution:block/wyvern_relay_crystal` | Already DA's: `draconicascension:block/fusion_conductor` with DA's particle texture (73b4c55) |
-| 8 | Ward Crystal core (`ward/client/WardModel.java`) | DE's energy-crystal shader (near look) | Kept for now, exempt. See "Picked for the owner" |
-| 9 | Field Crystal (`fieldcrystal/client/FieldCrystalModel.java`) | DE's energy-crystal shader (near look) | Kept for now, exempt |
-| 10 | Solar Crystal core (`solar/client/SolarModel.java`) | DE's energy-crystal shader (near look) | Kept for now, exempt |
-| 11 | Rift crystal core (`rift/client/RiftModel.java`) | DE's energy-crystal shader (near look) | Kept for now, exempt |
-| 12 | Crystal Catalyst (`catalyst/client/CatalystModel.java`) | DE's energy-crystal shader (near look) | Kept for now, exempt |
-| 13 | Shared crystal cache (`client/CrystalCache.java`) | DE's energy-crystal shader, for rows 8-12 | Kept for now, exempt (goes when rows 8-12 go) |
-| 14 | Drake pickaxe, sword, bow, chestpiece 3D models (`drakegear/client/DrakeGearClient.java`) | DE's modular tool models (DE's OBJ meshes, baked by DE's `ModularToolItemModel`) | Kept: the skins are DA's own (`tools/make_drake_gear_art.py`, shipped under the `draconicevolution` namespace because DE's renderer reads them there). New meshes are a separate art job (suggested follow-up) |
+| 8 | Ward Crystal core (`ward/client/WardModel.java`) | DE's energy-crystal shader (near look) | **Replaced** (#174): DA's aurora shader in Rose, block and item. Preview: `aurora-ward.png` |
+| 9 | Field Crystal (`fieldcrystal/client/FieldCrystalModel.java`) | DE's energy-crystal shader (near look) | **Replaced** (#174): aurora in the tier's teal, block and item. Preview: `aurora-field.png` |
+| 10 | Solar Crystal core (`solar/client/SolarModel.java`) | DE's energy-crystal shader (near look) | **Replaced** (#174): aurora in the tier colour, block and item (both drawn through `emit`). Preview: `aurora-solar.png` |
+| 11 | Rift crystal core (`rift/client/RiftModel.java`) | DE's energy-crystal shader (near look) | **Replaced** (#174): aurora in the tier colour (or the Void's violet), block and item. Preview: `aurora-rift.png` |
+| 12 | Crystal Network Monitor (`catalyst` block, `catalyst/client/CatalystModel.java`) | DE's energy-crystal shader (near look) | **Replaced** (#174): aurora in green, block and item. Preview: `aurora-catalyst.png` |
+| 13 | Shared crystal cache (`client/CrystalCache.java`) | DE's energy-crystal shader, for rows 8-12 | **Replaced** (#174): `CrystalCache.crystal` (block) and `CrystalCache.bind` (item) draw DA's `client/AuroraShader`; the plain `crystal_far.png` fallback stays for far away and "Animated crystals" off |
+| 14 | Drake pickaxe, sword, bow, chestpiece 3D models (`drakegear/client/DrakeGearClient.java`) | DE's modular tool models (DE's OBJ meshes, baked by DE's `ModularToolItemModel`) | Kept: the skins are DA's own (`tools/make_drake_gear_art.py`, shipped under the `draconicevolution` namespace because DE's renderer reads them there). New meshes need real 3D art work: see "Still DE's (#174)" below |
 | 15 | Crystal network link beams between DA and DE crystals | DE draws them itself (DE's network effect) | Kept: DE's own effect for its own energy network, not DA art |
-| 16 | Celestial Manipulator screen icons (`celestial/client/CelestialScreen.java`) | `DEGuiTextures` "celestial_manipulator/..." button icons | Kept here: screen code, left to the UI screen jobs (suggested follow-up) |
+| 16 | Celestial Manipulator screen icons (`celestial/client/CelestialScreen.java`) | `DEGuiTextures` "celestial_manipulator/..." button icons | **Replaced** (#174): ten DA icons in the shared sheet, `ui/weather_*`, `ui/time_*`, `ui/skip_days` (`UiIcons.celestial(action)`), drawn by `tools/make_ui_action_icons.py`. Preview: `docs/mockups/art-de-leftovers/celestial-icons.png` |
 
 Not art, so not counted: DE item ids in recipes, quests, guide pages and GameTests (for example
 `draconicevolution:wyvern_relay_crystal` in the Fusion Conductor guide page), DE lang keys DA renames, and DE multiblock
@@ -38,16 +39,52 @@ ids the Core Monitor reads.
 
 ## How the new art is made
 
+The aurora crystal shader (#174) is DA's own GLSL: `shaders/core/aurora_crystal.vsh` / `.fsh` and
+`shaders/include/aurora_params.glsl`, run by `client/AuroraShader` (built on Brandon's Core's `BCShader`, the same
+public base DE's crystal shader uses; nothing of DE's shader is copied). Parameters: tier colour, time in seconds,
+distance (softer ribbons far away) and the crystal's own space (`client/AuroraLayout` has the offsets). The look is
+the owner's approved mockup from the #174 comment of 2026-12-08. `python -I tools/make_aurora_preview.py` runs the
+same maths on DA's crystal meshes in plain Python and writes `docs/mockups/art-de-leftovers/aurora-<crystal>.png`
+(every tier left to right; the bottom row 1.5 s later).
+
 `python -I tools/make_de_leftover_art.py` draws all five textures and the sphere mesh from shapes and colour maths,
 with plain zlib / struct PNG writing (no Pillow). It reads no DE, Brandon's Core or vanilla file. It also writes
 `docs/mockups/art-de-leftovers/preview.png` (the five textures at 8x). The old art files are kept.
 
+## Still DE's (#174)
+
+#174 took the last three groups. Where each one stands:
+
+1. **Crystal shader on the Ward, Field, Solar and Rift crystals, the Crystal Network Monitor and the Fusion Conductor**
+   (rows 4, 5, 8-13): done. The owner picked a DA shader in the "aurora" look (2026-12-08), with no look switch. Both
+   draw paths of every renderer use it: the cached block crystal (`CrystalCache.crystal`) and the item / uncached path
+   (`CrystalCache.bind`). The plain texture stays as the fallback far away and with the client option "Animated
+   crystals" off. `OwnArtTest` has no exemptions left. In game the owner still checks each crystal and tier (list in
+   the #174 report).
+2. **Drake pickaxe, sword, bow and chestpiece meshes** (row 14): need real 3D art, so not faked here. DE's
+   `ModularToolItemModel` bakes DE's OBJ meshes; the skins on them are already DA's. What a DA version needs:
+   - four DA OBJ meshes (pickaxe, sword, bow, chestpiece), made in a 3D editor (Blockbench is enough), with their own
+     UV layout on a 32 x 32 skin; the bow also needs its three pull stages;
+   - the part groups split the same way the skin painter expects (handle / head; handle, bauble, hilt, blade; bow
+     handle, arms; chest base, chevrons, plus the parts that glow), so `tools/make_drake_gear_art.py` can paint them
+     from the new UVs;
+   - a DA item model in `DrakeGearClient` that bakes the DA OBJs (held and in hand transforms copied from the old
+     look), the glowing parts drawn with DA's own emissive render type (no DE shader);
+   - a worn chestpiece layer for the player body, in place of DE's model behind `DummyHumanoidModel`.
+   For the PC hub: the four meshes and their in-game look (held, first person, worn) are an art job for the owner's
+   PC; the code to load them is small once the OBJ files exist.
+3. **Celestial Manipulator screen icons** (row 16): done, DA's own icons.
+
 ## Picked for the owner
 
-- **Replace DE's crystal shader everywhere, or only on the Fusion Conductor?** Picked: only the Fusion Conductor now
-  (DA texture + slow pulse). Other options: switch Ward, Field, Solar, Rift crystal and Catalyst too (one line each:
-  `cache.plain(DA texture, tint)` in place of `cache.shader(...)`), or write a DA GLSL shader. The owner sees the
-  Conductor in game first; the five others follow if the look is right.
+- **Replace DE's crystal shader everywhere, or only on the Fusion Conductor?** First pick (#70): only the Fusion
+  Conductor (DA texture + slow pulse). Owner's decision (#174, 2026-12-08): DA's own aurora shader on every DA crystal,
+  the Conductor included; the facet texture is now its fallback.
+- **Fusion Conductor aurora colour (#174).** Picked: ice blue (0.55, 0.8, 1.0), close to its ice-white facet
+  texture. Other options: white, or the cyan of its injector beams.
+- **"Shaders off" (#174).** Picked: a client option "Animated crystals" (`animatedCrystals` in `[crystals]`, on by
+  default) that shows the plain fallback everywhere; there was no shader switch before, only distance. Other option:
+  no option, fallback only far away.
 - **Compact Core shell: keep DE's swirl shader with a DA texture, or no DE shader?** Picked: no DE shader; a DA swirl
   texture on a slightly bigger sphere, tinted, turning the other way. Other option: DE's core shader with the DA
   overlay (moves more, but still DE's shader).

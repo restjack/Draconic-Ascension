@@ -8,7 +8,7 @@ Draconic Ascension (DA) is an add-on for this port. It adds blocks and items to 
 
 A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Server owners can switch one on: `/da feature <key> on` (ops), then `/reload`. Editing `config/draconicascension-common.toml` works too, but packs that turn off NeoForge's config watcher (FTB Evolution 2 does) only read it at a restart. In single player: Mods, Draconic Ascension, Config, Features.
 
-Every feature but `crystalWeave` (Crystal Weave: Weave Relays, Weave I/Os, Weave Wireless Card) is on by default.
+Every feature but `crystalWeave` (Crystal Weave: Weave Relays, Weave I/Os, Weave Wireless, Item and Fluid Cards) is on by default.
 
 Recipes only change after `/reload` (or rejoining a single-player world), also when a switch is changed in the Config
 screen; the screen's tooltips say so.
@@ -20,6 +20,8 @@ screen; the screen's tooltips say so.
 - Mystical Agriculture's Draconium ore infusion recipe is fixed.
 - Sneak + right-click any DA block with a wrench to pick it up with its settings and energy.
 - **Smooth screen text** (client option, on by default): DA's own screens draw their text with a smooth font instead of Minecraft's pixel font. Mods, Draconic Ascension, Config, or `smoothText` in `[screens]` of `config/draconicascension-client.toml`.
+- **3D sides view** (client option, on by default): Sides pages draw the block in 3D with its real neighbours; click a face to set that side, drag to turn, a red "!" marks a side whose neighbour takes nothing. `sides3d` in `[screens]` of `config/draconicascension-client.toml` turns it off.
+- **Animated crystals** (client option, on by default): DA's crystals draw with DA's own animated shader up close, two light ribbons in the tier colour drifting up. Off gives the plain crystal texture everywhere, for slow computers or shader packs. `animatedCrystals` in `[crystals]` of `config/draconicascension-client.toml`.
 - In our pack: a Draconic Evolution quest chapter and a Draconic Ascension chapter that follows The Tier Ladder.
 
 ## Fusion Crafting
@@ -128,6 +130,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | Celestial Manipulator Tiers | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
 | Sensors | Drake to Chaotic | Redstone from weather, time, mobs, players or items | `sensor` (on) |
 | Vaults, Vault Tablet, Vault Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
+| Rift Tanks, Fluid Filter Card, Bucket Card | Drake to Chaotic | Tanks with the same colours share their fluids | `riftTank` (on) |
 
 The vault page also covers the Vault Colour Key, the Vault Upgrade Kits and the upgrade cards.
 

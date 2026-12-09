@@ -27,6 +27,7 @@ class AlertsTest {
         assertEquals(4, SOUND.bit);
         assertEquals(8, TEAM.bit);
         assertEquals(CHAT.bit | TOAST.bit, Alerts.DEFAULT);
+        assertEquals(0, Alerts.NEW_BLOCK, "a new block sends nothing until the owner turns a way on (#111)");
         assertEquals(15, Alerts.load(15 | 64));
     }
 

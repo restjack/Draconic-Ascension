@@ -18,6 +18,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | [Celestial Manipulator Tiers](../machines/celestial_tiers.md) | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
 | [Sensor](../machines/draconic_sensor.md) | Drake to Chaotic | Redstone from weather, time, mobs, players or items | `sensor` (on) |
 | [Crystal Weave](../machines/crystal_weave.md) | Drake to Chaotic | Redstone on 16 colour channels between linked crystals | `crystalWeave` (**off**) |
+| [Rift Tanks](../machines/rift_tank.md) | Drake to Chaotic | Tanks with the same colours share their fluids | `riftTank` (on) |
 | [Decorative Blocks](../machines/decorative_blocks.md) | Drake to Chaotic | Building blocks, fences and walls, lights, lamps, lanterns, a trophy pedestal | `decorative` (on) |
 | [Vault](../machines/rift_vault.md), Vault Tablet, Vault Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
 

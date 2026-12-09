@@ -283,7 +283,8 @@ final class VaultSettingsPage {
             }
         });
         picker = SidesPicker.fromFront(SideControl.VAULT, host, () -> s.view().facing()).iso(VaultIso.ISO).look(look)
-                .halfWidth(() -> cards.isDouble() ? SidesIso.DOUBLE : SidesIso.SINGLE);
+                .halfWidth(() -> cards.isDouble() ? SidesIso.DOUBLE : SidesIso.SINGLE)
+                .at(() -> s.menu == null ? null : s.menu.pos, dev.restjack.draconicascension.ui.SidesNet.Flow.ITEMS); // 3D view (#182)
         return picker;
     }
 
@@ -319,6 +320,24 @@ final class VaultSettingsPage {
 
         Cards(@NotNull GuiParent<?> parent) {
             super(parent);
+        }
+
+        // the sides picker's 3D view (#182): drag to turn, release to click a face, wheel to zoom
+        @Override
+        public void mouseMoved(double mouseX, double mouseY) {
+            if (picker != null) picker.mouseMoved(mouseX, mouseY);
+            super.mouseMoved(mouseX, mouseY);
+        }
+
+        @Override
+        public boolean mouseReleased(double mouseX, double mouseY, int button, boolean consumed) {
+            if (picker != null && picker.release(mouseX, mouseY, button)) dev.restjack.draconicascension.ui.UiSounds.Client.click();
+            return super.mouseReleased(mouseX, mouseY, button, consumed);
+        }
+
+        @Override
+        public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+            return isMouseOver() && picker != null && picker.scroll(mouseX, mouseY, scrollY);
         }
 
         @Override

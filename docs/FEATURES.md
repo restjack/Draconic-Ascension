@@ -4,7 +4,7 @@ Every Draconic Ascension feature has a switch that decides whether its recipes l
 
 A feature that isn't ready yet is **off by default**. A feature may go on at **80%** (see the definition of done below).
 
-Priority (the owner, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `sensor` were low-priority work in progress and stayed off until the owner switched them on for 1.9.1 (2026-12-06). `decorative` on by default since 1.9.2 (the owner's decision, 2026-12-07, below the 80% bar: decoration only, nothing to lose).
+Priority (the owner, 2026-12-02): `injectorKits`, `soulbound`, `looting` and `sensor` were low-priority work in progress and stayed off until the owner switched them on for 1.9.1 (2026-12-06). `decorative` is new in 1.10.0 and on by default in new config files (the owner's decision, 2026-12-07, below the 80% bar: decoration only, nothing to lose); a server that already has a config file keeps it off until the owner switches it on.
 
 ## Switching a feature on
 
@@ -65,7 +65,7 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `gadgets` | `gadgets/`: Compact Energy Cores (Drake to Chaotic), Rift Magnets (Drake to Chaotic) | on | 85 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `fieldCrystal` | `field_crystal/`: Field Crystals | on | 90 | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | Y |
 | `wardCrystal` | `ward_crystal/`: Ward Crystals | on | 90 | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | Y |
-| `machines` | `machines/`, `crystal_catalyst.json`: Crystal Network Monitor, Fusion Conductor, Monitor | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
+| `machines` | `machines/`, `crystal_catalyst.json`: Crystal Network Monitor, Fusion Conductor, Monitor (cores, Rift channels, reactors) | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `solarCrystal` | `solar_crystal/`: Solar Crystals | on | 90 | ? | Y | ? | ? | ? | ? | ? | ? | ? | ? | Y |
 | `crusherOreRecipes` | `compat/`: Draconium ore in other mods' crushers (in `[features]`; at the top level before #165) | on | 90 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
 | `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
@@ -83,7 +83,8 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `scythe` | `scythe/`: Scythes | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `riftVault` | `rift_vault/`: Vaults (Drake to Chaotic), Vault Colour Keys, Upgrade Kits, Upgrade Cards, Vault Tablets, Vault Terminal | on | 85 | Y | Y | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `decorative` | `deco/`: decorative blocks (Drake to Chaotic): building set, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals | on | 60 | ? | ? | Y | Y | ? | Y | ? | - | Y | ? | Y |
-| `crystalWeave` | `crystal_weave/`: Weave Relays and Weave I/Os (Drake to Chaotic), Weave Wireless Card | off | 40 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
+| `crystalWeave` | `crystal_weave/`: Weave Relays and Weave I/Os (Drake to Chaotic), Weave Wireless, Item and Fluid Cards | off | 40 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
+| `riftTank` | `rift_tank/`: Rift Tanks (Drake to Chaotic), Fluid Filter Card, Bucket Card | on | 40 | ? | ? | ? | ? | ? | Y | ? | Y | Y | ? | Y |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.
 
@@ -117,15 +118,18 @@ Issue #9 (2026-12-06, branch `job/issue-9-sensor`, `docs/jobs/issue-9-sensor.md`
 | `riftVault` | Y | Y | Y | ? |
 | `decorative` | Y | Y | Y | ? |
 | `crystalWeave` | Y | - | Y | ? |
+| `riftTank` | Y | - | Y | ? |
 
-The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests are invisible until the feature goes on (none is off since 1.9.2).
+The off features' guide pages carry a "Not craftable yet on most servers" note, and every GuideME recipe box has a fallback text for a recipe that is switched off. Their quests are invisible until the feature goes on (of these, only `decorative` can still be off: on an older config file, until it is switched on).
 
 Since #82 (2026-12-07) the guide ships for GuideME only: the Patchouli copies are gone. Older notes on this page that
 say "both formats" or "GuideME and Patchouli" describe the guide as it was then.
 
 Issue #80 (2026-12-07) for `crystalWeave`, Crystal Weave part 1: Weave Relay and Weave I/O at four tiers, the redstone card (In / Out, 16 colours, strongest wins, Invert, threshold, toggle, pulse, delay, clock guard), Binder links and remote In targets, network and colour names, comparator colour, owner lock, Jade, a read-only CC peripheral, our own art (`tools/make_weave_art.py`), recipes, the GuideME page, `RedstoneChannelsTest` and GameTests (`WeaveGameTests`). 40%, off until the owner tests it in game. Point 6 is Y (new blocks), 8 is Y (names, tooltips, Jade, `LangKeysTest`), 9 is Y (Jade only in `DAJadeWeave`, CC only through `DAComputers`), 10 is Y (no per-tick work: a crystal recomputes its network only on a change). Not in part 1: Out to a remote target, the Rift bridge, the highlight, beam options, copy / paste, jewel hover names, quests, the wiki page. Left: 1, 2, 3, 5 and 7 in game.
 
-Issue #67 (2026-12-06) for `decorative`: 84 blocks, 21 per tier (incl. inverted crystal light and Rift lamp), in the looks the owner picked from `docs/mockups/deco-*.html` (building set C, rune stone C, energy trim B, crystal light B, Rift lamp B, crystal lantern C, fences, gates and walls C, trophy pedestal C). Art from `tools/make_deco_blocks.py` (our own, final unless the in-game look says otherwise), recipes behind `decorative`, the guide page (both formats), 4 quests (visible since the switch went on in 1.9.2), `docs/wiki/decorative.md`, `DecoFilesTest` and GameTests (light and redstone, lamp, trim joining, pedestal). 60%: nothing is seen in game yet. Point 6 is Y (new blocks), 8 is Y (names and the four tooltips; Jade shows the redstone mode of the Crystal Light, Rift Lamp and Crystal Lantern, the Crystal Light's shape, and the Trophy Pedestal's item and owner; the other blocks are plain and have no Jade lines), 9 is Y (no optional mod used), 7 is - (decoration, cheap on purpose). Left: 1, 2, 5 and 10 in game (many lights and trims placed), the wiki upload.
+Issue #69 (2026-12-08) for `crystalWeave`, Crystal Weave part 2: **Weave Item Card** and **Weave Fluid Card** (XP as the `c:experience` fluid). A card goes in an I/O like a wireless card and works on one face of its block (the clicked face; the screen's face button shows the block in 3D to change it, #182 step 6). In / Out / Stock, colour channels per type, priority, round-robin, Stock amount, a 9-entry filter (ids, @mod, #tag, Allow / Deny); In cards move every 10 ticks, 8-64 items or 1,000-64,000 mB by tier, highest priority then nearest first, never back to their own block, skipping full or unloaded ends (`WeaveMover`, `WeaveLogic.order`). Recipes, art, guide section, `WeaveRoutingTest`, GameTests (`WeaveFlowGameTests`: chest to chest, Stock with a filter, cauldron water). Point 10 changes: an I/O with item or fluid cards works every 10 ticks. Not in part 2: the Rift bridge, the Network Map and Catalyst graph, flow beams in the card colour, quests, a speed upgrade. Not seen in game yet.
+
+Issue #67 (2026-12-06) for `decorative`: 84 blocks, 21 per tier (incl. inverted crystal light and Rift lamp), in the looks the owner picked from `docs/mockups/deco-*.html` (building set C, rune stone C, energy trim B, crystal light B, Rift lamp B, crystal lantern C, fences, gates and walls C, trophy pedestal C). Art from `tools/make_deco_blocks.py` (our own, final unless the in-game look says otherwise), recipes behind `decorative`, the guide page (both formats), 4 quests (visible once the switch is on: by default in new config files from 1.10.0), `docs/wiki/decorative.md`, `DecoFilesTest` and GameTests (light and redstone, lamp, trim joining, pedestal). 60%: nothing is seen in game yet. Point 6 is Y (new blocks), 8 is Y (names and the four tooltips; Jade shows the redstone mode of the Crystal Light, Rift Lamp and Crystal Lantern, the Crystal Light's shape, and the Trophy Pedestal's item and owner; the other blocks are plain and have no Jade lines), 9 is Y (no optional mod used), 7 is - (decoration, cheap on purpose). Left: 1, 2, 5 and 10 in game (many lights and trims placed), the wiki upload.
 
 Crystal light shapes (2026-12-06): the owner found the cluster rough in game; after rounds of model-rendered mockups (`docs/mockups/deco-lights-v2.html`, `deco-light-forms.html`) he chose "build them all". Each crystal light (and inverted) has a `shape` property, 36 shapes (designs A-H and the 28 crystal forms), cube by default; sneak + use opens a picture picker (`LightShapeScreen`, packet `LightShapeNet`), the item keeps its shape in the `block_state` component and the loot table copies it. Models from `tools/make_deco_blocks.py` (shapes drawn by `make_deco_lights_v2.py` and `make_deco_light_forms.py`). Not seen in game yet; turned elements (E, F-H arms, form 20) need a look.
 

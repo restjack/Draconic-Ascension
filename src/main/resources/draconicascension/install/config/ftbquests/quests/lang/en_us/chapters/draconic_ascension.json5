@@ -640,6 +640,73 @@
     "",
     "Guide page: &3Vault&r."
   ],
+  "quest.0BADDCDE1BA23DD1.title": "&aDrake Rift Tank",
+  "quest.0BADDCDE1BA23DD1.quest_desc": [
+    "The fluid twin of the Vault: every Drake tank with the same scope and the same three colours shares one store of fluids. &a2&r fluids, &a64 B&r each, 1 card slot, one dimension.",
+    "",
+    "Crafted from Draconium Ingots, Glass, a Bucket and an Ender Pearl. Breaking a tank never loses the fluids.",
+    "",
+    "Guide page: &3Rift Tank&r."
+  ],
+  "quest.780C551A383AA9DB.title": "&aLink Two Tanks",
+  "quest.780C551A383AA9DB.quest_desc": [
+    "Place two tanks of the same tier. On each one's &3Channel&r page, click the same three colour squares (right-click goes back).",
+    "",
+    "Pour a bucket into one tank and take it out of the other, then tick this off.",
+    "",
+    "Guide page: &3Rift Tank&r."
+  ],
+  "quest.010F5ED2179416D7.title": "&3Wyvern Rift Tank",
+  "quest.010F5ED2179416D7.quest_desc": [
+    "Fusion upgrade of the Drake Rift Tank with a Wyvern Core and two Ender Pearls: &34&r fluids, &3256 B&r each, 2 card slots. Each tier is its own channel.",
+    "",
+    "Or put a Wyvern Vault Upgrade Kit in a placed Drake tank's upgrade slot: the channel's fluids and XP move up a tier and the tank is swapped in place. To tick this quest, break the tank and pick it up; the fluids stay on the channel.",
+    "",
+    "Guide page: &3Rift Tank&r."
+  ],
+  "quest.4B2AE2CF9FEF5236.title": "&6Draconic Rift Tank",
+  "quest.4B2AE2CF9FEF5236.quest_desc": [
+    "Fusion upgrade of the Wyvern Rift Tank with a Draconic Core and two Eyes of Ender: &68&r fluids, &61,024 B&r each, 3 card slots. It works across dimensions (&62 OP&r per mB away from home).",
+    "",
+    "Or put a Draconic Vault Upgrade Kit in a placed Wyvern tank's upgrade slot: the channel's fluids and XP move up a tier and the tank is swapped in place. To tick this quest, break the tank and pick it up; the fluids stay on the channel.",
+    "",
+    "Guide page: &3Rift Tank&r."
+  ],
+  "quest.5B8E6FAEFAA5BF2B.title": "&5Chaotic Rift Tank",
+  "quest.5B8E6FAEFAA5BF2B.quest_desc": [
+    "Fusion upgrade of the Draconic Rift Tank with a Chaotic Core and two Small Chaos Fragments: &516&r fluids, &54,096 B&r each, 4 card slots. Across dimensions for &51 OP&r per mB.",
+    "",
+    "Or put a Chaotic Vault Upgrade Kit in a placed Draconic tank's upgrade slot: the channel's fluids and XP move up a tier and the tank is swapped in place. To tick this quest, break the tank and pick it up; the fluids stay on the channel.",
+    "",
+    "Guide page: &3Rift Tank&r."
+  ],
+  "quest.05BC46D893160A83.title": "&aFluid Filter Card",
+  "quest.05BC46D893160A83.quest_desc": [
+    "In a tank's card slot: which fluids pipes may put in. &3Allow&r or &3Block&r a list of fluids, #tags or @mods. Hold a bucket of a fluid and click &3Add held&r on the tank's &3Filter&r page.",
+    "",
+    "Crafted from Paper, a Bucket, a Hopper and a Draconium Ingot.",
+    "",
+    "Guide page: &3Rift Tank&r."
+  ],
+  "quest.13514E7DC9D264BB.title": "&aBucket Card",
+  "quest.13514E7DC9D264BB.quest_desc": [
+    "A bucket linked to a tank channel. Sneak-use it on a tank to link it. Use it on a fluid source to pick the fluid up into the channel; sneak-use it on a block to pour a bucket of the picked fluid; sneak-use it in the air to pick the next fluid.",
+    "",
+    "It works within &a64&r blocks of the tank; with a &3Remote Range Card&r on the channel, anywhere.",
+    "",
+    "Crafted from Paper, a Bucket, an Ender Pearl and a Draconium Ingot.",
+    "",
+    "Guide page: &3Rift Tank&r."
+  ],
+  "quest.32D45D7CD773CF34.title": "&aTanks on the Tablet",
+  "quest.32D45D7CD773CF34.quest_subtitle": "Optional",
+  "quest.32D45D7CD773CF34.quest_desc": [
+    "Sneak + right-click a tank with a Vault Tablet to pair its channel (it counts toward the tablet's pairs). The tank then shows in the Tablet's and the Vault Terminal's list with its fill: click it for its slots and the last hour of each fluid.",
+    "",
+    "Holding a Tablet and looking at a tank draws a beam to the other tanks on its channel nearby.",
+    "",
+    "Pair a tank, find it in the list, then tick this off. Guide page: &3Rift Tank&r."
+  ],
   "quest.55759A1276FD5B03.title": "&aDrake Decor",
   "quest.55759A1276FD5B03.quest_desc": [
     "Blocks to build with in Drake colours: 8 Cobbled Deepslate around Draconium Dust make 8 &3Polished Drake Stone&r. The stonecutter turns it into bricks, tiles, stairs, slabs and crystal walls.",
@@ -666,7 +733,7 @@
   ],
   "quest.691605B6B17E8768.title": "&aChaotic Decor",
   "quest.691605B6B17E8768.quest_desc": [
-    "Blocks to build with in Chaotic colours: 8 Cobbled Deepslate around a Small Chaos Fragment make 8 &3Polished Chaotic Stone&r. The stonecutter turns it into bricks, tiles, stairs, slabs and crystal walls.",
+    "Blocks to build with in Chaotic colours: 8 Cobbled Deepslate around a Tiny Chaos Fragment make 8 &3Polished Chaotic Stone&r. The stonecutter turns it into bricks, tiles, stairs, slabs and crystal walls.",
     "",
     "With it you can also make crystal fences and gates, crystal lights, Rift lamps, lanterns, rune stone, energy trim and a trophy pedestal.",
     "",
@@ -706,7 +773,7 @@
   "quest.7DB1BF1F1B6682D2.quest_desc": [
     "Gives a scythe &5Looting IV&r on every kill, the sweep's kills included. It fits a Chaotic Scythe: one per scythe, one grid cell.",
     "",
-    "Crafted from two Draconic Looting Modules, an Awakened Core and six Medium Chaos Fragments. A Looting enchantment on the same scythe doesn't add to it: the higher level counts.",
+    "Crafted from two Draconic Looting Modules, an Awakened Core and six Small Chaos Fragments. A Looting enchantment on the same scythe doesn't add to it: the higher level counts.",
     "",
     "Guide page: &3Scythe&r."
   ],

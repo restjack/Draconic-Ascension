@@ -40,16 +40,18 @@ import java.util.Map;
  * Fusion Conductor, "Storm Arc" look (restjack 2026-11-26): ice-white crystal with a dark rune ring that spins faster while
  * working, lightning arcs from the crystal tip to the core frame's top corners (now and then when idle, constantly while
  * crafting), and thin cyan beams to each injector it powers. Ring and beam are DA textures (Runes look); beam
- * vertices are white, so the colour comes from the texture. The crystal is DA's own too (#70 leftovers): DA's hex
- * crystal.obj with an ice-white facet texture ({@code fusion_conductor_crystal.png}, tools/make_de_leftover_art.py)
- * that pulses slowly, in place of DE's energy-crystal shader. The item icon draws the same crystal and ring
- * ({@link #body}).
+ * vertices are white, so the colour comes from the texture. The crystal is DA's own too: DA's hex crystal.obj with
+ * DA's aurora shader in ice blue (#174, like every DA crystal; was DE's energy-crystal shader). Far away or with
+ * "Animated crystals" off it falls back to the ice-white facet texture ({@code fusion_conductor_crystal.png},
+ * tools/make_de_leftover_art.py, #70) that pulses slowly. The item icon draws the same crystal and ring ({@link #body}).
  * <p>
  * Job 21 (R1): the block's crystal is built once and turned through the pose, the ring is written straight into the
  * buffer at submit time, and the arcs and injector beams are left out past {@link RenderLod#ANIMATED} blocks.
  */
 public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusionConductor, RenderTileFusionConductor.State> {
-    /** DA's crystal facet texture, emissive and see-through (#70; was DE's energy-crystal shader). */
+    /** Aurora colour (#174): ice blue. */
+    static final float[] ICE = {0.55F, 0.8F, 1.0F};
+    /** Fallback look: DA's crystal facet texture, emissive and see-through (#70). */
     static final RenderType CRYSTAL = RenderTypes.entityTranslucentEmissive(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/fusion_conductor_crystal.png"));
     /** DA's own ring band and beam (Runes look, picked 2026-12; tools/make_fusion_conductor_mockups.py set 6). */
     private static final RenderType RING = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/fusion_conductor_ring.png"));
@@ -97,7 +99,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         BlockPos pos = tile.getBlockPos();
 
         // crystal + ring, as body() draws them for the item
-        state.crystal = cache.plain(CRYSTAL, crystalTint(time));
+        state.crystal = cache.crystal(CrystalCache.far(cameraPosition.distanceToSqr(pos.getCenter())), ICE[0], ICE[1], ICE[2], CRYSTAL, crystalTint(time));
         state.crystalMat = crystalMat(time, CY + bob).toMatrix4f();
         state.ringDeg = tile.ringAngle(partialTicks);
         state.y = CY + bob;
@@ -139,16 +141,16 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         return mat;
     }
 
-    /** Crystal + steel ring, shared by the block and the item icon. */
-    public static void body(CCModel crystal, RenderType crystalType, net.minecraft.client.renderer.MultiBufferSource buffers, float time, float y, float ringDeg, int baseColour) {
+    /** Crystal + steel ring, as the block draws them, for the item icon; {@code far} 0 = aurora (#174), 1 = facet texture. */
+    public static void body(CCModel crystal, net.minecraft.client.renderer.MultiBufferSource buffers, float time, float y, float ringDeg, float far) {
         CCRenderState ccrs = CCRenderState.instance();
         ccrs.reset();
         ccrs.brightness = 240;
         ccrs.overlay = OverlayTexture.NO_OVERLAY;
-        ccrs.baseColour = baseColour;
         Matrix4 mat = crystalMat(time, y);
-        ccrs.bind(crystalType, buffers);
+        CrystalCache.bind(ccrs, buffers, mat, far, ICE[0], ICE[1], ICE[2], CRYSTAL, crystalTint(time));
         DEModelEmission.render(crystal, ccrs, mat);
+        ccrs.baseColour = -1;
         ring(buffers.getBuffer(RING), null, ringDeg, y);
     }
 

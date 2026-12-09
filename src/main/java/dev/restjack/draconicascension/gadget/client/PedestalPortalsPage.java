@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.ScrollMark;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.LocateButton;
@@ -295,11 +296,7 @@ final class PedestalPortalsPage {
                 PedestalBase.drawTrim(r, v.slotStateText(slot), x + 150, ry + 3, 46, text);
                 if (located) r.texRect(GadgetView.icon(() -> LocateButton.ICON_SMALL).get(), x + 17, ry + 5, 8, 8); // located in the world now (#91)
             }
-            if (rows.size() > ROWS) { // scroll bar
-                double track = ROWS * ROW_H, bar = Math.max(8, track * ROWS / rows.size());
-                double at = (track - bar) * scroll / Math.max(1, rows.size() - ROWS);
-                r.rect(x + xSize() - 3, y + ROW_Y + 1 + at, 2, bar, 0x80FFFFFF);
-            }
+            ScrollMark.draw(r, x + xSize() - 3, y + ROW_Y + 1, 2, ROW_H, ROWS, rows.size(), scroll); // #179: shared scroll mark
             if (dragging && dragFrom >= 0) {
                 JsonObject p = v.slotPoint(dragFrom);
                 String t = js(p, "n");

@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "riftTank"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:draconic_rift_tank",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaotic_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:medium_chaos_frag"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:medium_chaos_frag"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:chaotic_rift_tank"
+  },
+  "techLevel": "chaotic",
+  "totalEnergy": 256000000
+}

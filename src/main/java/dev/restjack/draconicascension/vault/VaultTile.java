@@ -695,7 +695,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
         VaultMenu.View view = VaultMenu.view(p, st, this, chTier);
         Component title = VaultNetwork.channelName(ch);
         p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new VaultMenu(id, inv, st, this, true, chTier), title),
-                buf -> VaultMenu.writeOpenData(buf, st, this, true, chTier, view));
+                buf -> VaultMenu.writeOpenData(buf, st, this, true, chTier, view, null));
     }
 
     /** Right-click on the top with a colour key: inlay {@code inlay} (0-2) takes {@code colour}. */

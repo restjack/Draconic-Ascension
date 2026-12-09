@@ -17,7 +17,6 @@ import java.util.stream.Stream;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.restjack.draconicascension.compat.OldNames;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -25,7 +24,7 @@ import org.junit.jupiter.api.Test;
  * <ul>
  *   <li>No advancement or quest names a removed item: an old id kept only for old saves ({@link Migrations#hidden})
  *   or an old id that loads as another ({@link Renames}).</li>
- *   <li>No advancement or quest text uses an old shown name (the JEI old-name list, {@link OldNames}) or a removed
+ *   <li>No advancement or quest text uses an old shown name ({@link GuideNamesTest#OLD_SHOWN_NAMES}) or a removed
  *   feature's words.</li>
  *   <li>Every tier chain starts at Drake where a Drake tier exists (#116 Compact Core, #121 Rift Magnet): a Wyvern quest
  *   depends on the Drake quest, and an advancement that counts a Wyvern item counts the Drake one too.</li>
@@ -101,10 +100,7 @@ class QuestNamesTest {
     void noOldShownName() throws IOException {
         JsonObject lang = JsonParser.parseString(read(LANG)).getAsJsonObject();
         Set<String> old = new HashSet<>(REMOVED_WORDS);
-        for (String key : OldNames.allKeys()) {
-            assertTrue(lang.has(key), "missing " + key);
-            old.add(lang.get(key).getAsString());
-        }
+        old.addAll(GuideNamesTest.OLD_SHOWN_NAMES);
         assertTrue(old.contains("Rift Tablet") && old.contains("Crystal Catalyst"), "old-name list looks empty: " + old);
         List<String> bad = new ArrayList<>();
         for (var e : shownTexts().entrySet())

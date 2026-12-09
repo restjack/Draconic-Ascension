@@ -69,7 +69,7 @@ public final class WardShots {
         ScreenExport.setField(view, VIEW, "hover", tab == 0 ? WardLogic.key(2, 1) : Long.MIN_VALUE);
         // the page button's own status line ("Page: Map")
         ScreenExport.setField(view, VIEW, "flash", Component.translatable(K + "msg.page", Component.translatable(K + "tab." + TABS[tab]))
-                .withColor(0x55E055));
+                .withColor((com.brandon3055.brandonscore.BCConfig.darkMode ? 0x55E055 : 0x0F6A14))); // as the screen's "good" (#111)
         ScreenExport.setField(view, VIEW, "flashUntil", System.currentTimeMillis() + 60_000);
     }
 

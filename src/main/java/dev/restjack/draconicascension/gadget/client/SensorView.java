@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ScreenPlaceholders;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -60,7 +61,6 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  */
 final class SensorView extends GadgetView {
     private static final int W = 298, H = 230, ROW = 11, RX = 176;
-    private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A;
     private static final String[] CAT_ICON = {"players", "hostile", "passive", "ground_items"};
     private static final FilterList.Syntax SYNTAX = FilterList.WORLD.withMax(SensorLogic.FILTER_MAX);
 
@@ -131,7 +131,7 @@ final class SensorView extends GadgetView {
                 .setTooltip(() -> List.of(tk.translate("cats"), tk.translate("cats.info").withStyle(ChatFormatting.GRAY))), root, 80, 104, 90, 9);
 
         // the watch list: every watch, the ones a higher tier opens greyed (like the Solar Crystal's sealed corners)
-        GuiRectangle pick = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
+        GuiRectangle pick = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
         pick.setEnabled(() -> picking);
         place(pick, root, 6, 32, 164, 4 + SensorLogic.WATCH_KEYS.length * 16);
         for (int k = 0; k < SensorLogic.WATCH_KEYS.length; k++) {
@@ -181,12 +181,12 @@ final class SensorView extends GadgetView {
         place(hand, root, RX + 82, 26, 16, 16);
         place(clear, root, RX + 100, 26, 16, 16);
 
-        GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
+        GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
         frame.setEnabled(drac);
         place(frame, root, RX, 45, 105, 68);
         list = new GuiList<Integer>(frame).setDisplayBuilder((parent, idx) -> new EntryRow(parent, idx)).setItemSpacing(0);
         Constraints.bind(list, frame, 1);
-        new GuiText(frame, () -> tk.translate(seesAll() ? "filter.empty" : "filter.hidden")).setTextColour(DIM).setShadow(false).setWrap(true)
+        new GuiText(frame, () -> tk.translate(seesAll() ? "filter.empty" : "filter.hidden")).setTextColour(ListColours::dim).setShadow(false).setWrap(true)
                 .setEnabled(() -> loaded && s.getAsJsonArray("filter").isEmpty())
                 .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(40));
@@ -198,16 +198,16 @@ final class SensorView extends GadgetView {
 
         place(label(root, () -> tk.translate("seen"), Align.LEFT).setEnabled(drac)
                 .setTooltip(() -> List.of(tk.translate("seen"), tk.translate("seen.info").withStyle(ChatFormatting.GRAY))), root, RX, 118, W - RX - 6, 9);
-        GuiRectangle sf = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
+        GuiRectangle sf = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
         sf.setEnabled(drac);
         place(sf, root, RX, 129, W - RX - 6, 57);
-        new GuiText(sf, () -> seesAll() ? tk.translate("seen.none") : tk.translate("seen.hidden", i("sn"))).setTextColour(DIM).setShadow(false).setWrap(true)
+        new GuiText(sf, () -> seesAll() ? tk.translate("seen.none") : tk.translate("seen.hidden", i("sn"))).setTextColour(ListColours::dim).setShadow(false).setWrap(true)
                 .setEnabled(() -> loaded && s.getAsJsonArray("seen").isEmpty())
                 .constrain(LEFT, relative(sf.get(LEFT), 4)).constrain(RIGHT, relative(sf.get(RIGHT), -4))
                 .constrain(TOP, relative(sf.get(TOP), 6)).constrain(HEIGHT, literal(40));
         for (int k = 0; k < SensorLogic.SEEN_MAX; k++) {
             int row = k;
-            place(new GuiText(sf, () -> seenRow(row)).setTextColour(() -> LIST_TEXT).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
+            place(new GuiText(sf, () -> seenRow(row)).setTextColour(ListColours::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
                     .setEnabled(() -> row < s.getAsJsonArray("seen").size()).setTooltip(() -> seenTip(row)), sf, 3, 2 + row * ROW, W - RX - 12, 9);
         }
     }
@@ -215,7 +215,7 @@ final class SensorView extends GadgetView {
     // ------------------------------------------------------------------ building blocks
 
     private void para(GuiElement<?> root, int x, int y, int w, int rows, Supplier<Component> text, Supplier<Boolean> shown) {
-        place(new GuiText(root, text).setTextColour(() -> DIM).setShadow(false).setWrap(true).setAlignment(Align.LEFT).setEnabled(shown)
+        place(new GuiText(root, text).setTextColour(ListColours::dim).setShadow(false).setWrap(true).setAlignment(Align.LEFT).setEnabled(shown)
                 .setTooltip(() -> List.of(text.get())), root, x, y, w, rows * 10);
     }
 
@@ -709,9 +709,9 @@ final class SensorView extends GadgetView {
             Font font = render.font();
             double x = xMin(), y = yMin(), right = xMax();
             boolean hover = isMouseOver();
-            if (hover) render.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+            if (hover) render.rect(x, y, xSize(), ySize(), ListColours.hover());
             char k = SensorLogic.kind(e);
-            int colour = k == 'p' ? 0xFF70D0FF : k == 'i' ? 0xFFE0A640 : LIST_TEXT;
+            int colour = ListColours.on(k == 'p' ? 0xFF70D0FF : k == 'i' ? 0xFFE0A640 : ListColours.text());
             render.drawString(fit(font, describe(e).getString(), (int) (right - x - 16)), x + 3, y + 2, colour, false);
             boolean xHover = hover && onX(mouseX);
             render.drawString("×", right - 9, y + 2, xHover ? 0xFFFF5050 : 0xFFA03030, false);

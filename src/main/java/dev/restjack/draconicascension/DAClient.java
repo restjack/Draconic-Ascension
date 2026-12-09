@@ -44,7 +44,11 @@ public final class DAClient {
     static void register(IEventBus modBus) {
         AutoJoin.register(); // test instances: open a set world from the title screen
         dev.restjack.draconicascension.ui.DAKeys.register(modBus); // one "Draconic Ascension" group in Controls (#130)
+        dev.restjack.draconicascension.client.AuroraShader.register(modBus); // DA's crystal shader (#174)
         // job 17: the server's pedestal, tablet and chaos crop numbers, kept while playing on it
+        modBus.addListener(dev.restjack.draconicascension.ui.SidesSceneRender::register); // 3D sides view (#182)
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(dev.restjack.draconicascension.ui.SidesNet.Answer.TYPE,
+                (payload, context) -> dev.restjack.draconicascension.ui.SidesScene.receive(payload)));
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(TuningSync.Payload.TYPE, (payload, context) -> TuningSync.receive(payload.json())));
         // audit L29: one logout listener for the client caches that hold another world's positions or tiles. Run 3's
         // model caches (CrystalCache, CachedGeo) hold geometry per tier and state, nothing per world, so they stay.

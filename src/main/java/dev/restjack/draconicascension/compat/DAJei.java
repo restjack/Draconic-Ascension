@@ -12,7 +12,6 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.types.IRecipeHolderType;
 import mezz.jei.api.recipe.types.IRecipeType;
-import mezz.jei.api.registration.IIngredientAliasRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
@@ -58,6 +57,7 @@ public class DAJei implements IModPlugin {
                 return null;
             }
         }, FUSION);
+        registration.addUniversalRecipeTransferHandler(DAJeiTank.handler(registration.getTransferHelper())); // Rift Tank (#11)
     }
 
     /** Rift Vault (run 2f): JEI drags onto the filter boxes. */
@@ -90,17 +90,6 @@ public class DAJei implements IModPlugin {
     public void registerItemSubtypes(ISubtypeRegistration registration) {
         registration.registerSubtypeInterpreter(dev.restjack.draconicascension.vault.RiftVaults.COLOUR_KEY.get(),
                 (stack, ctx) -> dev.restjack.draconicascension.vault.ColourKeyItem.colourOf(stack));
-    }
-
-    /** #137: old shown names (renames, removed blocks) still find the item for a while ({@link OldNames}). */
-    @Override
-    public void registerIngredientAliases(IIngredientAliasRegistration registration) {
-        for (Item item : BuiltInRegistries.ITEM) {
-            Identifier id = BuiltInRegistries.ITEM.getKey(item);
-            if (!id.getNamespace().equals(DraconicAscension.MODID)) continue;
-            List<String> keys = OldNames.keys(id.getPath());
-            if (!keys.isEmpty()) registration.addAliases(item, keys);
-        }
     }
 
     @Override

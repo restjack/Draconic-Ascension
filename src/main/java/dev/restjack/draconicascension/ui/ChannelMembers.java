@@ -33,8 +33,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * later.
  */
 public final class ChannelMembers {
-    private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, VALUE = 0xFF7FD8FF, BAD = 0xFFFF6060,
-            HOVER = 0x30FFFFFF, ROLE_W = 52;
+    /** Blocked role (dark-theme value; through {@link ListColours#on} on the list, #177). */
+    private static final int BAD = 0xFFFF6060, ROLE_W = 52;
 
     /** What a screen gives the members list. */
     public interface Host {
@@ -59,9 +59,9 @@ public final class ChannelMembers {
         this.list = list;
     }
 
-    /** Builds the list in a dark box at (x, y), {@code w} x {@code h} inside {@code page}, with its scroll bar to the right. */
+    /** Builds the list in a list box ({@link ListColours}) at (x, y), {@code w} x {@code h} inside {@code page}, with its scroll bar to the right. */
     public static ChannelMembers build(GuiToolkit tk, GuiElement<?> page, double x, double y, double w, double h, Supplier<Component> empty, Host host) {
-        GuiRectangle frame = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
+        GuiRectangle frame = new GuiRectangle(page).rectangle(ListColours::bg, ListColours::edge);
         frame.constrain(LEFT, relative(page.get(LEFT), x)).constrain(TOP, relative(page.get(TOP), y))
                 .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
         GuiList<Integer> l = new GuiList<Integer>(frame).setItemSpacing(0);
@@ -139,12 +139,13 @@ public final class ChannelMembers {
             JsonObject o = at(k);
             if (o == null) return;
             double x = xMin(), y = yMin(), w = xSize();
-            if (isMouseOver()) r.rect(x, y, w, ySize(), HOVER);
+            if (isMouseOver()) r.rect(x, y, w, ySize(), ListColours.hover());
             // the full name is in the tooltip
-            r.drawString(Texts.trim(r.font(), ChannelList.str(o, "n"), (int) w - ROW_GAP), x + 3, y + 2, TEXT, false);
+            r.drawString(Texts.trim(r.font(), ChannelList.str(o, "n"), (int) w - ROW_GAP), x + 3, y + 2, ListColours.text(), false);
             int role = ChannelList.num(o, "r", ChannelRoles.BLOCKED);
             String shown = ChannelList.tr("role." + ChannelRoles.shown(role, k == 0)).getString();
-            ChannelList.drawFit(r, r.font(), shown, x + w - ROLE_W - 2, y + 2, ROLE_W, role == ChannelRoles.BLOCKED ? BAD : VALUE, 2);
+            // a long role word is trimmed; the tooltip names the role in full (#177)
+            ChannelList.drawRight(r, r.font(), shown, x + w - ROLE_W - 2, y + 2, ROLE_W, role == ChannelRoles.BLOCKED ? ListColours.on(BAD) : ListColours.value());
         }
     }
 

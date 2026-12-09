@@ -42,12 +42,12 @@ public final class ChannelList {
     static final String P = "ui.draconicascension.channel.";
     /** Key hint for a block's channel button that opens {@link ChannelPicker}: "pick from the channel list". */
     public static final String P_OPEN = "ui.draconicascension.channel.open";
-    private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A, VALUE = 0xFF7FD8FF,
-            HOVER = 0x30FFFFFF, NO_COLOUR = 0xC890FF;
+    /** A channel with no colour of its own; box and text colours come from {@link ListColours} (#177). */
+    private static final int NO_COLOUR = 0xC890FF;
     /** #85: the joined marker's colours (bar and tick, badge fill, badge text): green like a working state. */
     private static final int JOINED = 0xFF40C040, JOINED_BG = 0xFF1F4A1F, JOINED_TEXT = 0xFFB8F0B8;
-    /** Width the visibility icon and the member count take at the right of a row. */
-    private static final int RIGHT = 35;
+    /** Width the visibility icon and the member count take at the right of a row (count: 20 px, "999" or "1.2k", #177). */
+    private static final int RIGHT = 41, COUNT_W = 20;
 
     /** What a screen gives the list. */
     public interface Host {
@@ -82,11 +82,11 @@ public final class ChannelList {
     }
 
     /**
-     * Builds the list in a dark box at (x, y), {@code w} x {@code h} inside {@code page}, with its scroll bar to the
+     * Builds the list in a list box ({@link ListColours}) at (x, y), {@code w} x {@code h} inside {@code page}, with its scroll bar to the
      * right (10 px more). {@code empty} is the text shown while there are no rows.
      */
     public static ChannelList build(GuiToolkit tk, GuiElement<?> page, double x, double y, double w, double h, Supplier<Component> empty, Host host) {
-        GuiRectangle frame = new GuiRectangle(page).rectangle(LIST_BG, LIST_EDGE);
+        GuiRectangle frame = new GuiRectangle(page).rectangle(ListColours::bg, ListColours::edge);
         place(frame, page, x, y, w, h);
         GuiList<Integer> l = new GuiList<Integer>(frame).setItemSpacing(0);
         ChannelList cl = new ChannelList(host, l);
@@ -175,18 +175,13 @@ public final class ChannelList {
         UiSounds.Client.click();
     }
 
-    /** Text at full size, or scaled down to fit {@code w} (short numbers only); align 0 left, 2 right. */
-    static void drawFit(GuiRender r, Font font, String text, double x, double y, double w, int colour, int align) {
-        int tw = font.width(text);
-        if (tw == 0) return;
-        float scale = (float) Math.min(1, w / tw);
-        double dw = tw * scale;
-        var pose = r.pose();
-        pose.pushPose();
-        pose.translate(align == 2 ? x + w - dw : x, y + (9 - 9 * scale) / 2, 0);
-        pose.scale(scale, scale, 1);
-        r.drawString(text, 0, 0, colour, false);
-        pose.popPose();
+    /**
+     * Text at full size, right-aligned in {@code w}: trimmed with "..." when too long, never scaled (#177). The row's
+     * tooltip has it in full.
+     */
+    static void drawRight(GuiRender r, Font font, String text, double x, double y, double w, int colour) {
+        String shown = Texts.trim(font, text, w);
+        r.drawString(shown, x + w - font.width(shown), y, colour, false);
     }
 
     /**
@@ -220,7 +215,7 @@ public final class ChannelList {
 
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            r.drawString(Texts.trim(r.font(), text.get(), (int) xSize()), xMin(), yMin(), DIM, false);
+            r.drawString(Texts.trim(r.font(), text.get(), (int) xSize()), xMin(), yMin(), ListColours.dim(), false);
         }
     }
 
@@ -279,13 +274,13 @@ public final class ChannelList {
             if (c == null) return;
             double x = xMin(), y = yMin(), w = xSize();
             boolean cur = action(c).joined();
-            if (isMouseOver()) r.rect(x, y, w, ySize(), HOVER);
+            if (isMouseOver()) r.rect(x, y, w, ySize(), ListColours.hover());
             Font font = r.font();
             // #85: the joined row's own marker: a green bar at the left and a tick-and-"Joined" badge (see badge())
             if (cur) r.rect(x, y, 1, ySize(), JOINED);
             if (none(c)) {
                 int bw = cur ? badge(r, font, x + w - 3, y) : 0;
-                r.drawString(Texts.trim(font, tr("none").getString(), (int) w - 18 - bw), x + 15, y + 2, cur ? VALUE : DIM, false);
+                r.drawString(Texts.trim(font, tr("none").getString(), (int) w - 18 - bw), x + 15, y + 2, cur ? ListColours.value() : ListColours.dim(), false);
                 return;
             }
             int colour = num(c, ChannelRows.COLOUR, NO_COLOUR);
@@ -306,11 +301,12 @@ public final class ChannelList {
                     nameW = names - bw;
                 }
             }
-            r.drawString(Texts.trim(font, str(c, ChannelRows.NAME), nameW), x + 15, y + 2, cur ? VALUE : TEXT, false);
-            if (ow > 0) r.drawString(Texts.trim(font, str(c, ChannelRows.OWNER), ow), x + 15 + nameW + 6, y + 2, DIM, false);
+            r.drawString(Texts.trim(font, str(c, ChannelRows.NAME), nameW), x + 15, y + 2, cur ? ListColours.value() : ListColours.text(), false);
+            if (ow > 0) r.drawString(Texts.trim(font, str(c, ChannelRows.OWNER), ow), x + 15 + nameW + 6, y + 2, ListColours.dim(), false);
             if (c.has(ChannelRows.VIS))
                 r.texRect(UiIcons.Client.material(UiIcons.scope(num(c, ChannelRows.VIS, 0))), x + w - RIGHT + 8, y + 1, 10, 10, 0xFFFFFFFF);
-            if (c.has(ChannelRows.MEMBERS)) drawFit(r, font, String.valueOf(num(c, ChannelRows.MEMBERS, 0)), x + w - 16, y + 2, 14, DIM, 2);
+            if (c.has(ChannelRows.MEMBERS))
+                drawRight(r, font, NumberFormat.shortNum(num(c, ChannelRows.MEMBERS, 0)), x + w - COUNT_W - 2, y + 2, COUNT_W, ListColours.dim());
         }
     }
 }

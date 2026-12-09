@@ -60,11 +60,14 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.scythe.LootingGameTests.tests()); // issue 8
             list.addAll(dev.restjack.draconicascension.sensor.SensorGameTests.tests()); // issue #9
             list.addAll(dev.restjack.draconicascension.weave.WeaveGameTests.tests()); // issue #80
+            list.addAll(dev.restjack.draconicascension.weave.WeaveFlowGameTests.tests()); // issue #69
+            list.addAll(dev.restjack.draconicascension.tank.TankGameTests.tests()); // issue #11
             list.addAll(FeatureCommandGameTests.tests()); // /da feature
             list.addAll(dev.restjack.draconicascension.team.TeamGameTests.tests()); // issue #14
             list.addAll(MigrationGameTests.tests()); // issue #145
             list.addAll(dev.restjack.draconicascension.monitor.MonitorMergeGameTests.tests()); // issue #107
             list.addAll(dev.restjack.draconicascension.monitor.ReactorMonitorGameTests.tests()); // issue #15
+            list.addAll(dev.restjack.draconicascension.monitor.MonitorMissingGameTests.tests()); // issue #175
             list.addAll(dev.restjack.draconicascension.ui.BreakTimesGameTests.tests()); // issue #142
             list.addAll(dev.restjack.draconicascension.ui.SavedSettingsGameTests.tests()); // issue #106
             list.addAll(dev.restjack.draconicascension.ui.RedstoneControlGameTests.tests()); // issue #98
@@ -86,6 +89,8 @@ public final class DAGameTests {
             list.addAll(ConfigCommandGameTests.tests()); // issue #75
             list.addAll(ConfigEditGameTests.tests()); // issue #75
             list.addAll(dev.restjack.draconicascension.catalyst.NetworkMapGameTests.tests()); // issue #10
+            list.addAll(dev.restjack.draconicascension.client.AuroraShaderGameTests.tests()); // issue #174
+            list.addAll(dev.restjack.draconicascension.ui.SidesNetGameTests.tests()); // issue #182
             all = List.copyOf(list);
         }
         return all;

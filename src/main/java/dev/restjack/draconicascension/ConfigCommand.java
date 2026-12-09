@@ -129,7 +129,8 @@ public final class ConfigCommand {
         String start = path.isEmpty() ? "" : path + ".";
         for (Map.Entry<String, Object> e : section.valueMap().entrySet()) {
             if (!(e.getValue() instanceof UnmodifiableConfig sub)) continue;
-            CommandFeedback.row(src, K + "list.sub", start + e.getKey(), ConfigEdit.count(sub));
+            int count = ConfigEdit.count(sub);
+            CommandFeedback.row(src, ConfigEdit.sectionRowKey(count), start + e.getKey(), count);
             n++;
         }
         for (Map.Entry<String, Object> e : section.valueMap().entrySet()) {

@@ -29,7 +29,7 @@ issue may change it, then updates this file.
 | Buttons | 16x16 icon buttons; 2 px gap between buttons in a row (proposed). |
 | Text | One line = 9 px, never scaled down. Font: Minecraft's pixel font, or the smooth font (Roboto) while the client option **Smooth screen text** (`[screens] smoothText`, on by default, #79). Every screen extends `ui.DaScreen` / `ui.DaContainerScreen` (vanilla screens take `UiFont.current()` in their constructor) and measures with the screen's font, never `Minecraft.getInstance().font` (`SmoothTextTest`). A text in a fixed-width spot that does not trim must fit in both fonts (`ScreenTextFitTest`). Icon characters stay pixel: the smooth font skips `+ × • ± ∞ −`, has no ticks, crosses or arrows, and a "-" / "+" / "x" button label goes through `UiFont.pixel`. Too long = trim with "..." and the full text in the tooltip (#103). Code: `Texts.trim` in the `ui` package (pixel trim with the font; logic in the plain `TextTrim`, `TextTrimTest`); `Texts.fullIfTrimmed` gives the tooltip line where a tooltip lacks the full text. No screen trims on its own (the test fails on `plainSubstrByWidth`). |
 | Lists | Columns wide enough for normal values; a trimmed cell shows its full text on hover (#103). Two name columns side by side share their room by the longest text in each (`Texts.splitRight`), as in the Rift Crystal channel list. |
-| Panel colours | Brandon's Core theme only: `Palette.BG` for the window, `Palette.SubItem` for boxes (status box, lists). No hard-coded panel colours, so light and dark both work. |
+| Panel colours | Brandon's Core theme only: `Palette.BG` for the window, `Palette.SubItem` for boxes (status box). Sunken list, graph and stats boxes use `ui.ListColours` (#177): `bg` / `edge` / `text` / `dim` / `value` / `hover`, and `ListColours.on(colour)` for a screen's own accent text on them (as given on dark, darkened on light). No hard-coded panel or list colours, so light and dark both work (`ListColoursTest`). |
 | Theme | Light / dark is Brandon's Core's shared client theme. The toggle lives in **Settings** (#86, #100); one choice applies to every DA screen. Other choices that apply to every DA screen go in the client file's `[screens]` section (`ScreenConfig`, #130), never per block. |
 | Text colours | Plain text: the palette's text colour. Secondary / hint text: grey (`GadgetView.dim()`: `0xFF909090` dark, `0xFF505050` light). Values: aqua on dark, dark blue on light (`GadgetView.value()`). |
 
@@ -51,7 +51,7 @@ the Rift Crystal (owner check 2026-12-08); `tools/button_map.py` maps every scre
 | 3 | **Locate** | The eye, 30 s. Only on blocks you look for from afar. |
 | 4 | Block actions | The block's own one-click actions (Vault sort / deposit / search, Rift surge). |
 | 5 | **Settings** | Copy / paste / reset settings; light / dark theme (one for every screen); looks-only toggles (Beams, Show flows, Show area, Power arcs, Sound); rarely used options; a **Permissions** section (Owner / Team / Public, locks, who may use it). The gear is the Vault's, same tint. |
-| 6 | **Info** | What the block does, its numbers (reach, rate cap, buffer, fees, tier rate, dimension rule, owner), the Guide button. Replaces the "i", the "?" and Brandon's Core's info panel. |
+| 6 | **Info** | What the block does, its numbers (reach, rate cap, buffer, fees, tier rate, dimension rule, owner), the Guide button. Replaces the "i", the "?" and Brandon's Core's info panel. The one exception is the Rift Vault: it has no Info button; its Controls card is on its settings page (#130). |
 
 A screen with pages shows Settings and Info as pages (the Rift Crystal); one without opens them as a window over the
 screen. A second click on a lit Settings / Info goes back.
@@ -91,8 +91,9 @@ Status colours (readable on both themes):
 
 (Green and red are `GadgetView.good()` today.)
 
-Never colour alone (#102), outside the status box too: a list row's state is a word ("Online", "Charging") or the
-state's icon (the Crystal Network Monitor's alert rows: ✖ problem, ⌛ warning, grey square for a note); a picked list
+Never colour alone (#102), outside the status box too: a list row's state is a word ("Online", "Charging") with the
+state's icon in front when it is in a state colour (#179: Rift Charger card rows and Charging page rows, through
+`StatusBox.prefixed` and `StatusBox.onList`), or the state's icon (the Crystal Network Monitor's alert rows: ✖ problem, ⌛ warning, grey square for a note); a picked list
 row has a tick (✓) as well as its green fill; toggles have the red corner when off; Jade state lines use
 `StatusBox.paint` like the screen.
 

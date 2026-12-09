@@ -33,6 +33,7 @@ import dev.restjack.draconicascension.vault.VaultNetwork;
 import dev.restjack.draconicascension.vault.VaultSearch;
 import dev.restjack.draconicascension.vault.VaultSlot;
 import dev.restjack.draconicascension.vault.VaultSort;
+import dev.restjack.draconicascension.vault.TerminalStatus;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -139,6 +140,22 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     void show(Component c) {
         messages.addFirst(new Message(c, System.currentTimeMillis()));
         while (messages.size() > 4) messages.removeLast();
+    }
+
+    /**
+     * A screen a Vault Terminal opened: the terminal's 8-block warning (#119, #176) while the player is past its "near"
+     * mark, else null. The server closes the screen at the limit, so the player is told first.
+     */
+    @Nullable dev.restjack.draconicascension.ui.StatusLine terminalWarning() {
+        var pl = Minecraft.getInstance().player;
+        if (menu == null || menu.terminalPos == null || pl == null) return null;
+        var t = menu.terminalPos;
+        return TerminalStatus.distance(pl.distanceToSqr(t.getX() + 0.5, t.getY() + 0.5, t.getZ() + 0.5));
+    }
+
+    /** {@link #terminalWarning} as text with its state's icon in front (#102). */
+    private static String warningText(dev.restjack.draconicascension.ui.StatusLine w) {
+        return StatusBox.prefixed(Component.translatable(w.key(), w.argArray()).getString(), w.state());
     }
 
     /** The newest message still on screen (pop-ups and the status line both keep it about 2 s, #160). */
@@ -421,8 +438,10 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
     Component fillLine() {
         VaultMenu.View v = view();
-        return tr(v.mult() > 1 ? "fill.bar" : "fill.bar.no_card", v.used(), v.slots(), NumberFormat.full(64L * v.mult()), NumberFormat.full(v.mult()),
-                VaultLogic.fillText(v.used(), v.slots()));
+        String fill = VaultLogic.fillText(v.used(), v.slots());
+        // #176: the no-card line has no multiplier (it showed a stray "· 1" and lost the fill)
+        if (v.mult() <= 1) return tr("fill.bar.no_card", v.used(), v.slots(), NumberFormat.full(64L), fill);
+        return tr("fill.bar", v.used(), v.slots(), NumberFormat.full(64L * v.mult()), NumberFormat.full(v.mult()), fill);
     }
 
     // ------------------------------------------------------------------ parts
@@ -562,15 +581,13 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                     show(tr(sortMenu ? "sort.menu" : "sort.menu_closed"));
                 } else sort(order);
             });
-            // the order's badge, half size, in the button's corner
+            // the order's badge over the icon's lower right corner, like an item's stack count; full size in the screen
+            // font (#179: it was half size)
             String badge = order.badge;
             VaultLayout.Rect sb = lay.button(1);
-            double bx = x + sb.x() - lay.buttons().x(), by = y + sb.y() - lay.buttons().y() + 12;
-            r.pose().pushPose();
-            r.pose().translate((float) (bx + 17 - r.font().width(badge) * 0.5F), (float) by, 0);
-            r.pose().scale(0.5F, 0.5F, 1F);
-            r.drawString(badge, 0, 0, VaultSkin.accent2(tier()), true);
-            r.pose().popPose();
+            double bx = x + sb.x() - lay.buttons().x(), by = y + sb.y() - lay.buttons().y();
+            r.drawString(badge, bx + VaultLayout.BUTTON - 1 - r.font().width(badge), by + VaultLayout.BUTTON - 9,
+                    VaultSkin.accent2(tier()), true);
             button(2, "fill", false, () -> List.of(tr("fill"), tr("fill.info").withStyle(ChatFormatting.GRAY)), b -> {
                 menu.sendPacketToServer(VaultMenu.PKT_FILL, p -> p.writeLong(VaultClientConfig.locked()));
                 show(tr("fill.sent"));
@@ -651,6 +668,11 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         @Override
         protected void draw(GuiRender r, double x, double y, double w, double h) {
             r.rect(x, y, w, h, 0x30000000);
+            var warn = latest(StatusBox.FLASH_MS) == null ? terminalWarning() : null;
+            if (warn != null) { // #176: the terminal's 8-block warning wins over the hint (the screen is always light)
+                r.drawString(fit(r.font(), warningText(warn), (int) w - 6), x + 3, y + 2, 0xFF000000 | warn.state().colour(false), false);
+                return;
+            }
             r.drawString(fit(r.font(), current().getString(), (int) w - 6), x + 3, y + 2, latest(StatusBox.FLASH_MS) != null ? VaultSkin.text() : VaultSkin.dim(), false);
         }
     }
@@ -676,6 +698,10 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         protected void draw(GuiRender r, double x, double y, double w, double h) {
             if (!VaultClientConfig.popups()) return;
             Message m = latest(StatusBox.FLASH_MS); // #167: the shared time, so it goes with the status line's message
+            if (m == null && !VaultClientConfig.statusLine()) { // #176: no status line, so the 8-block warning stays up here
+                var warn = terminalWarning();
+                if (warn != null) m = new Message(Component.literal(warningText(warn)), System.currentTimeMillis());
+            }
             if (m == null) return;
             String s = fit(r.font(), m.text().getString(), (int) w - 16);
             int tw = r.font().width(s) + 14;

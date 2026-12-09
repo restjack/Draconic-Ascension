@@ -51,9 +51,9 @@ class PedestalFilesTest {
         }
         assertEquals("Portal Tablet", lang.get("screen.draconicascension.dislocator_tablet.title").getAsString());
         assertEquals("Portal Pedestal", lang.get("config.jade.plugin_draconicascension.dislocator_pedestal").getAsString());
-        // no old name left in the lang file (but the JEI search aliases, #137), the quests or the guide's names (the
+        // no old name left in the lang file, the quests or the guide's names (the
         // pedestal page may say what it was called)
-        for (var e : lang.entrySet()) if (!e.getKey().startsWith(dev.restjack.draconicascension.compat.OldNames.KEY))
+        for (var e : lang.entrySet())
             for (String old : new String[]{"Advanced Dislocator Pedestal", "Draconic Tablet", "Dislocator Tablet"})
                 assertFalse(e.getValue().getAsString().contains(old), e.getKey() + " still says " + old);
         String quests = read(QUESTS);

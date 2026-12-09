@@ -101,6 +101,17 @@ public enum UiIcons {
     SCOPE_PUBLIC(Kind.ACTION, "ui/scope_public", "rift/vis_public", "rift_charge/accept_2"),
     SLOT_BATTERY(Kind.ACTION, "ui/slot_battery"),
     SLOT_UPGRADE(Kind.ACTION, "ui/slot_upgrade"),
+    /** Celestial Manipulator weather and time actions (#174, DA's own art in place of Draconic Evolution's icons). */
+    WEATHER_CLEAR(Kind.ACTION, "ui/weather_clear"),
+    WEATHER_RAIN(Kind.ACTION, "ui/weather_rain"),
+    WEATHER_STORM(Kind.ACTION, "ui/weather_storm"),
+    TIME_SUNRISE(Kind.ACTION, "ui/time_sunrise"),
+    TIME_NOON(Kind.ACTION, "ui/time_noon"),
+    TIME_SUNSET(Kind.ACTION, "ui/time_sunset"),
+    TIME_MOONRISE(Kind.ACTION, "ui/time_moonrise"),
+    TIME_MIDNIGHT(Kind.ACTION, "ui/time_midnight"),
+    TIME_MOONSET(Kind.ACTION, "ui/time_moonset"),
+    SKIP_DAYS(Kind.ACTION, "ui/skip_days"),
 
     // ------------------------------------------------------------------ tab types (#94)
     TAB_POWER(Kind.TAB, "ui/tab_power", "ward_crystal/tab_power"),
@@ -166,6 +177,20 @@ public enum UiIcons {
             case 1 -> SCOPE_TEAM;
             default -> SCOPE_PUBLIC;
         };
+    }
+
+    /** The Celestial Manipulator's action icons, in the order of {@code CelestialLogic.KEYS} (#174). */
+    private static final List<UiIcons> CELESTIAL = List.of(WEATHER_CLEAR, WEATHER_RAIN, WEATHER_STORM, TIME_SUNRISE, TIME_NOON,
+            TIME_SUNSET, TIME_MOONRISE, TIME_MIDNIGHT, TIME_MOONSET, SKIP_DAYS);
+
+    /** Celestial Manipulator action icon by its action number (clear, rain, storm, sunrise ... skip days), #174. */
+    public static UiIcons celestial(int action) {
+        return CELESTIAL.get(Math.floorMod(action, CELESTIAL.size()));
+    }
+
+    /** How many Celestial Manipulator action icons there are (one per action). */
+    public static int celestialCount() {
+        return CELESTIAL.size();
     }
 
     /** Client side: the sprite from the GUI atlas, and the house on / off look. Brandon's Core screens only. */

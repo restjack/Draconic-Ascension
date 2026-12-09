@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -177,13 +178,13 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         }
 
         // Paired Link Cards (Draconic up)
-        GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE).setTooltip(this::listTip);
+        GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge).setTooltip(this::listTip);
         frame.constrain(LEFT, relative(root.get(LEFT), 24)).constrain(RIGHT, relative(root.get(RIGHT), -16))
                 .constrain(TOP, relative(root.get(TOP), 100)).constrain(HEIGHT, literal(40));
         list = new GuiList<String>(frame).setDisplayBuilder(CardRow::new).setItemSpacing(0);
         Constraints.bind(list, frame, 1);
         new GuiText(frame, () -> TOOLKIT.translate(ChargeLogic.canPair(tier()) ? "cards.empty" : "cards.none_" + ChargeLogic.TIER_NAMES[tier()]))
-                .setTextColour(DIM).setShadow(false).setEnabled(() -> loaded && rows.isEmpty())
+                .setTextColour(ListColours::dim).setShadow(false).setEnabled(() -> loaded && rows.isEmpty())
                 .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(9));
         var scroll = TOOLKIT.vanillaScrollBar(root, Axis.Y);
@@ -644,6 +645,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
      */
     private final class CardRow extends GuiElement<CardRow> implements BackgroundRender {
         private static final int X_W = 12, PRIO_X = 28, PB_X = 44;
+        /** The state word's column, icon included (#179: 48 before the icon; "\u2714 Charging" is 57 px in the pixel font). */
+        private static final int WORD_W = 58;
         private final String key;
         private double mx;
 
@@ -675,16 +678,6 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             return r.get("last").getAsLong() > 0 ? "charging" : "ready";
         }
 
-        private int colour(String st) {
-            return switch (st) {
-                case "charging" -> GOOD;
-                case "ready" -> VALUE;
-                case "away" -> WARN;
-                case "offline" -> DIM;
-                default -> BAD;
-            };
-        }
-
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             JsonObject r = row();
@@ -710,7 +703,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
                         KeyHints.of().click(P + "tip.prio.up").rightClick(P + "tip.prio.down"));
                 case 3 -> List.of(TOOLKIT.translate("tip.revoke").withStyle(ChatFormatting.RED), TOOLKIT.translate("tip.revoke.info").withStyle(ChatFormatting.GRAY));
                 default -> List.of(Component.literal(r.get("who").getAsString()).withStyle(ChatFormatting.AQUA),
-                        TOOLKIT.translate("card." + st).withStyle(st.equals("charging") ? ChatFormatting.GREEN : ChatFormatting.GRAY),
+                        Component.literal(StatusBox.prefixed(TOOLKIT.translate("card." + st).getString(), ChargeLogic.cardState(st)))
+                                .withColor(ChargeLogic.cardState(st).colour(true)), // #179: the state's icon and colour (#102); tooltips are dark
                         TOOLKIT.translate("card." + st + ".info").withStyle(ChatFormatting.DARK_GRAY),
                         TOOLKIT.translate("tip.code", r.get("code").getAsString()).withStyle(ChatFormatting.DARK_PURPLE),
                         TOOLKIT.translate("tip.last", NumberFormat.shortNum(r.get("last").getAsLong() / 20)).withStyle(ChatFormatting.GOLD));
@@ -727,15 +721,17 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             boolean hover = isMouseOver();
             int zone = zone(mouseX);
             String st = state(r);
-            if (hover) render.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+            if (hover) render.rect(x, y, xSize(), ySize(), ListColours.hover());
             if (st.equals("charging")) render.rect(x, y, 2, ySize(), GOOD);
-            String word = TOOLKIT.translate("card." + st + ".short").getString();
-            render.drawString(fit(font, word, 48), x + 4, y + 2, colour(st), false);
+            // #179: the shared state word, its icon in front (#102)
+            StatusState state = ChargeLogic.cardState(st);
+            String word = StatusBox.prefixed(TOOLKIT.translate("card." + st + ".short").getString(), state);
+            render.drawString(fit(font, word, WORD_W), x + 4, y + 2, StatusBox.onList(state), false);
             // only the player name may shorten (full name in the tooltip); code and rate always show whole
             String tail = "  " + r.get("code").getAsString() + "  " + NumberFormat.opt(r.get("last").getAsLong() / 20);
-            double tx = x + 56;
+            double tx = x + 4 + WORD_W + 4;
             String text = fit(font, r.get("who").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(tail)) + tail;
-            render.drawString(text, tx, y + 2, LIST_TEXT, false);
+            render.drawString(text, tx, y + 2, ListColours.text(), false);
             double pb = right - PB_X;
             boolean pri = bool(r, "pri");
             render.borderRect(pb, y + 1, 14, 9, 1, pri ? 0xFF1E5A2A : 0xFF5A3A0A, hover && zone == 1 ? 0xFFFFFFFF : pri ? GOOD : WARN);

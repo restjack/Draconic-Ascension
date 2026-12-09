@@ -1,6 +1,8 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
+import dev.restjack.draconicascension.gadget.client.GadgetView;
 import dev.restjack.draconicascension.ScreenPlaceholders;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusBox;
@@ -133,8 +135,8 @@ final class FieldCrystalScreen extends DaScreen {
         private static final int NAME_X = 25, STO_X = 155, STO_W = 70, MAX_X = 81, MAX_W = 42, LAST_X = 39, LAST_W = 32;
         private static final String[] MODE_KEYS = {"all", "allow", "deny"};
         private static final String[] SORT_KEYS = {"near", "empty"};
-        private static final int LIST_BG = 0xFF1A1A1A, LIST_EDGE = 0xFF555555, LIST_TEXT = 0xFFD0D0D0, DIM = 0xFF8A8A8A,
-                MARK = 0xFFFFD77A, VALUE = 0xFF7FE8DE, FULL = 0xFF55E055, BAR_BG = 0xFF333333, LOCATE_ON = 0xFF6A2FA8;
+        /** Row accents (dark-theme values; text on the list goes through {@code ListColours.on}, #177). */
+        private static final int MARK = 0xFFFFD77A, VALUE = 0xFF7FE8DE, FULL = 0xFF55E055, BAR_BG = 0xFF333333, LOCATE_ON = 0xFF6A2FA8;
         /** 0 = nearest first (the server's order), 1 = emptiest first. Remembered for the session, not saved. */
         private static int sort;
 
@@ -240,7 +242,7 @@ final class FieldCrystalScreen extends DaScreen {
             place(new StatusLines(status), status, 3, 3, W - 35, 19);
 
             // Machine list: column header, dark frame (like the Conductor's live view), scroll bar right of it
-            GuiRectangle frame = new GuiRectangle(root).rectangle(LIST_BG, LIST_EDGE);
+            GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
             frame.constrain(LEFT, relative(root.get(LEFT), 5)).constrain(RIGHT, relative(root.get(RIGHT), -16))
                     .constrain(TOP, relative(root.get(TOP), 113)).constrain(BOTTOM, relative(root.get(BOTTOM), -5));
             int rowLeft = 6, rowRight = W - 17; // frame edges minus its border
@@ -255,7 +257,7 @@ final class FieldCrystalScreen extends DaScreen {
 
             list = new GuiList<Long>(frame).setDisplayBuilder((parent, key) -> new MachineRow(parent, key)).setItemSpacing(0);
             Constraints.bind(list, frame, 1);
-            new GuiText(frame, TOOLKIT.translate("empty")).setTextColour(DIM).setShadow(false)
+            new GuiText(frame, TOOLKIT.translate("empty")).setTextColour(ListColours::dim).setShadow(false)
                     .setEnabled(() -> loaded && rows.isEmpty())
                     .constrain(LEFT, match(frame.get(LEFT))).constrain(RIGHT, match(frame.get(RIGHT)))
                     .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(9));
@@ -373,7 +375,7 @@ final class FieldCrystalScreen extends DaScreen {
 
         /** "Area  Arcs  RS: Ignore  List: All": Area/Arcs green when on, red when off; the two modes highlighted. */
         private Component settingsLine() {
-            ChatFormatting value = BCConfig.darkMode ? ChatFormatting.AQUA : ChatFormatting.DARK_BLUE;
+            ChatFormatting value = GadgetView.value();
             return Component.empty()
                     .append(StatusBox.word(TOOLKIT.translate("summary.area"), StatusState.on(flag("area")))).append("  ")
                     .append(StatusBox.word(TOOLKIT.translate("summary.arcs"), StatusState.on(flag("arcs")))).append("  ")
@@ -814,7 +816,7 @@ final class FieldCrystalScreen extends DaScreen {
                 long st = stored(row), sm = capacity(row);
                 boolean full = FieldLogic.full(st, sm);
                 double x = xMin(), y = yMin(), right = xMax();
-                if (hover) render.rect(x, y, xSize(), ySize(), 0x30FFFFFF);
+                if (hover) render.rect(x, y, xSize(), ySize(), ListColours.hover());
 
                 // tick box, dimmed in All mode where ticks do nothing
                 render.borderRect(x + 2, y + 1, 9, 9, 1, tk ? 0xFF40C040 : 0xFF2A2A2A,
@@ -830,11 +832,11 @@ final class FieldCrystalScreen extends DaScreen {
                 // name (full name + position are in the tooltip)
                 int nameW = (int) (right - STO_X - 4 - (x + NAME_X));
                 render.drawString(fit(font, I18n.get(row.get("k").getAsString()), nameW), x + NAME_X, y + 2,
-                        lit ? VALUE : tk ? MARK : on ? LIST_TEXT : DIM, false);
+                        ListColours.on(lit ? VALUE : tk ? MARK : on ? ListColours.text() : ListColours.dim()), false);
 
                 // machine storage: text, thin fill bar under it
                 double sx = right - STO_X;
-                render.drawString(fit(font, FieldLogic.storage(st, sm), STO_W), sx, y + 1, full ? FULL : LIST_TEXT, false);
+                render.drawString(fit(font, FieldLogic.storage(st, sm), STO_W), sx, y + 1, ListColours.on(full ? FULL : ListColours.text()), false);
                 if (sm > 0) {
                     render.rect(sx, y + 9, STO_W, 1, BAR_BG);
                     render.rect(sx, y + 9, Math.max(1, STO_W * FieldLogic.fill(st, sm)), 1, full ? FULL : VALUE);
@@ -846,12 +848,12 @@ final class FieldCrystalScreen extends DaScreen {
                         rowEdit == key || (hover && zone == 2) ? 0xFFFFFFFF : c >= 0 ? 0xFFE0A640 : 0xFF555555);
                 if (rowEdit != key) {
                     String capText = c >= 0 ? NumberFormat.shortNum(c) : I18n.get(K + "default");
-                    render.drawString(fit(font, capText, MAX_W - 4), bx + 3, y + 2, c >= 0 ? MARK : DIM, false);
+                    render.drawString(fit(font, capText, MAX_W - 4), bx + 3, y + 2, c >= 0 ? MARK : ListColours.DARK_DIM, false); // on the dark cap box in both themes
                 }
 
                 // last second; a full machine says so instead of "off" / 0
                 String last = full ? I18n.get(K + "full") : on ? NumberFormat.shortNum(row.get("s").getAsLong()) : I18n.get(K + "off_short");
-                render.drawString(last, right - 3 - font.width(last), y + 2, full ? FULL : on ? VALUE : DIM, false);
+                render.drawString(last, right - 3 - font.width(last), y + 2, ListColours.on(full ? FULL : on ? VALUE : ListColours.dim()), false);
             }
         }
     }

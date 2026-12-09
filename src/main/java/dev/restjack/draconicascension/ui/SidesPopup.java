@@ -39,6 +39,8 @@ public final class SidesPopup {
     public static final String ICON = UiIcons.SIDES.sprite();
     /** The list beside the drawing in the window. */
     private static final int LIST_W = 110;
+    /** The 3D view's square in the window (#182). */
+    private static final int SCENE = 150;
 
     private boolean open;
 
@@ -96,7 +98,8 @@ public final class SidesPopup {
         shade.setOpaque(true).setEnabled(() -> p.open);
         Constraints.bind(shade, root);
 
-        int pw = picker.iso().size + 4 + LIST_W + 8, ph = 14 + picker.height(SidesPicker.Layout.FULL) + 4;
+        if (picker.hasScene()) picker.sceneSize(SCENE); // the 3D view (#182) gets a bigger square here
+        int pw = picker.square() + 4 + LIST_W + 8, ph = 14 + picker.height(SidesPicker.Layout.FULL) + 4;
         GuiRectangle win = new GuiRectangle(root).setOpaque(true)
                 .shadedRect(Palette.BG::accentLight, Palette.BG::accentDark, Palette.BG::fill);
         win.setEnabled(() -> p.open);

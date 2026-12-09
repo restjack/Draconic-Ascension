@@ -9,7 +9,7 @@ import java.util.List;
  * <ul>
  *     <li><b>Ways</b> ({@link Channel}): Chat message, Toast, Sound, and Team (the owner's team gets them too). Saved
  *     as one int of bits, the Core Monitor's bits before #123 (chat 1, toast 2, sound 4, team 8), so old saves keep
- *     their switches. {@link #DEFAULT} is chat + toast, as the Core Monitor had.</li>
+ *     their switches. {@link #DEFAULT} is chat + toast; a new block starts with none ({@link #NEW_BLOCK}, #111).</li>
  *     <li><b>Who</b>: the owner (when online) always; with Team on, every online player of the owner's team too
  *     ({@link #toTeam}).</li>
  *     <li><b>When</b>: each watched condition is an {@link Edge}: it alerts once when it turns bad, not again while it
@@ -61,8 +61,10 @@ public final class Alerts {
 
     /** Every bit a save may hold. */
     public static final int ALL = 15;
-    /** Chat + toast: what a new block starts with. */
+    /** Chat + toast: the ways of an alert that is on (the Ward's low-power warning, charger failover). */
     public static final int DEFAULT = 3;
+    /** A new block's switches: every way off, the owner turns on what they want (#111). */
+    public static final int NEW_BLOCK = 0;
 
     /** "Alerts": the page and tooltip title. */
     public static final String TITLE = "ui.draconicascension.alerts";
