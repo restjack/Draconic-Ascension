@@ -55,7 +55,7 @@ The colours come in a fixed order: red, blue, green, yellow (Drake), then purple
 - **Out** gives the colour's strength to that side (strong power, like a repeater). Options (the gear button): **Invert** (15 minus it), **Threshold** (on, at 15, only from that strength up), **Toggle** (flips at each rising edge), **Pulse** (one pulse of N ticks on each change), **Delay** (0 to 40 ticks; a change inside the wait replaces it).
 - **Clock guard:** an Out side that would change more than 10 times in a second is held until the next second (the screen and Jade say so).
 - **Items** and **Fluids:** each direction has a **Filter** (Allow, Deny or Off, up to 9 entries: the held item, an id, @mod or #tag), a **Speed** and **More** (priority, Nearest or Take turns, the face of the block, and Keep on an Out side: give only until the block holds that much). For each type and colour, every In end feeds the Out ends, each at its own speed and through its own filter. They connect to threads and other sides of the same colour.
-- **Speed:** **Max**, **Half**, **Quarter** or **Slow** (a sixteenth). A move happens every 10 ticks (twice a second). At Max one end moves 8 / 16 / 32 / 64 items, or 1 / 4 / 16 / 64 B, per move by tier (Drake to Chaotic): a Chaotic I/O at Max moves 64 items/10 ticks, 128 items/s. A speed never goes above the tier.
+- **Speed:** **Max**, **Half**, **Quarter** or **Slow** (a sixteenth). A move happens every 10 ticks (twice a second). At Max one end moves 8 / 16 / 32 / 64 items, or 1 / 4 / 16 / 64 B, per move by tier (Drake to Chaotic): a Chaotic I/O at Max moves 64 items/10 ticks, 128 items/s. A speed never goes above the tier. Fluids always move at least 1 B per move, so a cauldron works at every tier and speed.
 
 ## Threads
 

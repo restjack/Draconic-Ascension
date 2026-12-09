@@ -27,7 +27,8 @@ public final class WeaveFlowGameTests {
         return List.of(
                 new DAGameTests.Test("weave_item_card_moves", DAGameTests.AIR_9x5x9, 200, WeaveFlowGameTests::items),
                 new DAGameTests.Test("weave_item_card_stock_filter", DAGameTests.AIR_9x5x9, 200, WeaveFlowGameTests::stock),
-                new DAGameTests.Test("weave_fluid_card_moves", DAGameTests.AIR_9x5x9, 200, WeaveFlowGameTests::fluid));
+                new DAGameTests.Test("weave_fluid_card_moves", DAGameTests.AIR_9x5x9, 200, WeaveFlowGameTests::fluid),
+                new DAGameTests.Test("weave_fluid_thread_fills_cauldron", DAGameTests.AIR_9x5x9, 200, WeaveFlowGameTests::tankToCauldron));
     }
 
     static int count(GameTestHelper h, BlockPos chest, Item item) {
@@ -92,13 +93,13 @@ public final class WeaveFlowGameTests {
                 .thenSucceed();
     }
 
-    /** A full water cauldron to an empty one over a fluid thread pair (Wyvern at Half moves 2,000 mB a move: one go; a Drake thread's 500 mB can't take a cauldron's bucket). */
+    /** A full water cauldron to an empty one over a fluid thread pair (Drake at Half: #190, a fluid moves at least a bucket a move, so one go). */
     static void fluid(GameTestHelper h) {
         BlockPos from = new BlockPos(2, 1, 4), to = new BlockPos(6, 1, 4);
         h.setBlock(from, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
         h.setBlock(to, Blocks.CAULDRON);
-        WeaveTile a = WeaveGameTests.place(h, true, 1, new BlockPos(1, 1, 4));
-        WeaveTile b = WeaveGameTests.place(h, true, 1, new BlockPos(7, 1, 4));
+        WeaveTile a = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4));
+        WeaveTile b = WeaveGameTests.place(h, true, 0, new BlockPos(7, 1, 4));
         a.moverForTest(true, h.absolutePos(from), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT);
         b.moverForTest(true, h.absolutePos(to), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
         a.linkForTest(b);
@@ -108,6 +109,40 @@ public final class WeaveFlowGameTests {
                 .thenExecute(() -> {
                     h.assertTrue(h.getBlockState(to).is(Blocks.WATER_CAULDRON), "water did not arrive: " + h.getBlockState(to));
                     h.assertTrue(h.getBlockState(from).is(Blocks.CAULDRON), "source not empty: " + h.getBlockState(from));
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #190: a Drake fluid thread at Half (500 mB before #190) fills an empty cauldron from a Rift Tank in one move: a
+     * cauldron takes only a whole bucket, so a fluid thread moves at least 1,000 mB.
+     */
+    static void tankToCauldron(GameTestHelper h) {
+        BlockPos from = new BlockPos(2, 1, 4), to = new BlockPos(6, 1, 4);
+        h.setBlock(from, dev.restjack.draconicascension.tank.Tanks.block(0));
+        var tank = h.getBlockEntity(from, dev.restjack.draconicascension.tank.TankTile.class);
+        tank.keyForTest(DyeColor.ORANGE.getId(), DyeColor.PURPLE.getId(), DyeColor.BROWN.getId());
+        tank.sideForTest(Direction.UP, dev.restjack.draconicascension.tank.TankLogic.OUT); // the top gives fluid out
+        h.setBlock(to, Blocks.CAULDRON);
+        WeaveTile a = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4));
+        WeaveTile b = WeaveGameTests.place(h, true, 0, new BlockPos(7, 1, 4));
+        a.moverForTest(true, h.absolutePos(from), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT);
+        b.moverForTest(true, h.absolutePos(to), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
+        a.linkForTest(b);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    var ch = tank.channel();
+                    h.assertTrue(ch != null, "tank has no channel");
+                    h.assertTrue(ch.store.fill(net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.WATER), 3000, false) == 3000,
+                            "water not put in the tank");
+                })
+                // the I/O's own 10-tick timer may already have moved this window: either way, after this move the cauldron is full
+                .thenExecute(a::moveForTest)
+                .thenExecute(() -> {
+                    h.assertTrue(h.getBlockState(to).is(Blocks.WATER_CAULDRON), "water did not arrive: " + h.getBlockState(to));
+                    long left = tank.channel().store.drain(net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.WATER), Long.MAX_VALUE, true);
+                    h.assertTrue(left == 2000, "the tank should have 2,000 mB left, has " + left);
                 })
                 .thenSucceed();
     }
