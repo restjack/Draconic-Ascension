@@ -24,7 +24,12 @@ configurations {
 neoForge {
     version = project.neo_version
     runs {
-        client { client() }
+        client {
+            client()
+            // -Pjoin=localhost joins that server at start (a second player for multiplayer checks; name -Pplayer=Dev2)
+            if (project.hasProperty('join')) programArguments.addAll('--quickPlayMultiplayer', project.property('join').toString())
+            if (project.hasProperty('player')) programArguments.addAll('--username', project.property('player').toString())
+        }
         server { server(); programArgument '--nogui' }
         // GameTests (job 22): a headless server that runs every draconicascension:* test, writes a JUnit-like report
         // and exits with the number of failed required tests. Separate task, not part of build/check.

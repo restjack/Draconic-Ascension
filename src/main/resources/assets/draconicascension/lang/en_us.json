@@ -5341,18 +5341,5 @@
   "screen.draconicascension.weave.msg.edit_cancelled": "Edit cancelled",
   "jei.draconicascension.info.weave_relay": "Crystal Weave: carries 16 redstone colour channels on to every Weave crystal it links to, both ways. Link with the Crystal Binder: sneak-click one crystal, then click another. Links and range by tier (Drake 2 / 16 blocks up to Chaotic 16 / 128). Sides and wireless cards are set in a Weave I/O.",
   "jei.draconicascension.info.weave_io": "Crystal Weave: a Relay with six working sides. Each side reads the block it touches onto a colour (In, a lever) or powers it from a colour (Out, a lamp); it guesses from the block until you set it in the screen. Weave Wireless Cards read blocks further away.",
-  "jei.draconicascension.info.weave_redstone_card": "Wireless In for a Weave I/O: right-click a block to read it, right-click the air to pick its colour, then right-click a Weave I/O to put it in.",
-  "jei.draconicascension.alias.crystal_catalyst": "Crystal Catalyst",
-  "jei.draconicascension.alias.chaos_feeder": "Chaos Feeder",
-  "jei.draconicascension.alias.rift_terminal": "Rift Terminal",
-  "jei.draconicascension.alias.dislocator_pedestal": "Advanced Dislocator Pedestal",
-  "jei.draconicascension.alias.dislocator_tablet": "Dislocator Tablet",
-  "jei.draconicascension.alias.draconic_tablet": "Draconic Tablet",
-  "jei.draconicascension.alias.rift_tablet": "Rift Tablet",
-  "jei.draconicascension.alias.rift_colour_key": "Rift Colour Key",
-  "jei.draconicascension.alias.inverted_crystal_light": "Inverted Crystal Light",
-  "jei.draconicascension.alias.inverted_rift_lamp": "Inverted Rift Lamp",
-  "jei.draconicascension.alias.creative_rift_void_crystal": "Creative Rift Void Crystal",
-  "jei.draconicascension.alias.rift_meter": "Rift Meter",
-  "jei.draconicascension.alias.core_monitor": "Core Monitor"
+  "jei.draconicascension.info.weave_redstone_card": "Wireless In for a Weave I/O: right-click a block to read it, right-click the air to pick its colour, then right-click a Weave I/O to put it in."
 }
