@@ -15,8 +15,6 @@ item_ids:
 
 # Rift Tank
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature riftTank on` (ops), or set `riftTank = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 A **Rift Tank** is the fluid twin of the [Vault](rift_vault.md). Every tank with the same **three colours**, **scope** and **tier** shares one store of fluids: pour lava in at your base and take it out at the far end of a pipe network, or in another dimension. Breaking a tank loses nothing: the fluids stay on the channel, and the tank keeps its colours.
 
 | Tier | Fluids | Each holds | Card slots | Most per side | Dimensions |

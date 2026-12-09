@@ -16,7 +16,6 @@ New here? [What to Build Next](next_steps/index.md) walks you from your first Dr
 A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Server owners can switch one on: `/da feature <key> on` (ops), then `/reload`. Editing `config/draconicascension-common.toml` works too, but packs that turn off NeoForge's config watcher (FTB Evolution 2 does) only read it at a restart. In single player: Mods, Draconic Ascension, Config, Features.
 
 - `crystalWeave`: [Crystal Weave](../machines/crystal_weave.md)
-- `riftTank`: [Rift Tanks](../machines/rift_tank.md)
 
 ## Everywhere
 
