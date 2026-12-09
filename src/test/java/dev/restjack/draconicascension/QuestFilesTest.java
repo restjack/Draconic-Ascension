@@ -110,6 +110,7 @@ class QuestFilesTest {
             feature.put("draconicascension:" + tier + "_rift_tablet", "riftVault");
             feature.put("draconicascension:" + tier + "_crystal_light", "decorative"); // issue #67
             feature.put("draconicascension:" + tier + "_sensor", "sensor"); // issue #9, invisible while the switch is off
+            feature.put("draconicascension:" + tier + "_rift_tank", "riftTank"); // issue #183
             if (tier.equals("drake")) continue; // Draconic's own Celestial Manipulator and Mob Grinder are the Drake tier
             feature.put("draconicascension:" + tier + "_celestial_manipulator", "celestial");
             feature.put("draconicascension:" + tier + "_mob_grinder", "mobGrinder");
@@ -118,13 +119,16 @@ class QuestFilesTest {
         for (String gear : List.of("bow", "sword", "pickaxe", "chestpiece")) feature.put("draconicascension:drake_" + gear, "drakeGear");
         for (String item : List.of("rift_colour_key", "rift_terminal", "drake_stack_card", "wyvern_rift_vault_kit", "remote_range_card"))
             feature.put("draconicascension:" + item, "riftVault");
+        for (String item : List.of("fluid_filter_card", "bucket_card")) feature.put("draconicascension:" + item, "riftTank"); // issue #183
+        // Tick-off quests whose icon is not their feature's item (issue #183: link two tanks, pair a tank with a Vault Tablet)
+        java.util.Map<String, String> byQuest = java.util.Map.of(RIFT_TANK_LINK, "riftTank", RIFT_TANK_TABLET, "riftTank");
         int checked = 0;
         for (String name : CHAPTERS) {
             for (var q : JsonParser.parseString(chapter(name)).getAsJsonObject().getAsJsonArray("quests")) {
                 JsonObject quest = q.getAsJsonObject();
                 String icon = quest.has("icon") && quest.get("icon").isJsonObject() ? quest.getAsJsonObject("icon").get("id").getAsString() : "";
                 boolean invisible = quest.has("invisible") && quest.get("invisible").getAsBoolean();
-                String key = feature.get(icon);
+                String key = byQuest.getOrDefault(quest.get("id").getAsString(), feature.get(icon));
                 if (key == null) {
                     assertFalse(invisible, name + ": quest " + quest.get("id").getAsString() + " is invisible but its feature isn't listed here");
                     continue;
@@ -135,7 +139,48 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(59, checked, "the feature-switch quests");
+        assertEquals(67, checked, "the feature-switch quests");
+    }
+
+    /** Issue #183: the Rift Tank quests' tick-off quests (link two tanks; pair a tank with a Vault Tablet). */
+    private static final String RIFT_TANK_LINK = "780C551A383AA9DB", RIFT_TANK_TABLET = "32D45D7CD773CF34";
+
+    /**
+     * Issue #183: the Rift Tank quests sit next to the Vault quests, climb Drake to Chaotic, cover both cards and link
+     * the guide page {@code machines/rift_tank.md}. The Vault Tablet quest is optional (FTB Quests' "optional" flag).
+     */
+    @Test
+    void riftTankQuests() throws Exception {
+        assertNotNull(QuestFilesTest.class.getClassLoader().getResource(
+                "assets/draconicevolution/guides/draconicevolution/guide/machines/rift_tank.md"), "guide page machines/rift_tank.md");
+        JsonObject lang = JsonParser.parseString(lang("draconic_ascension")).getAsJsonObject();
+        java.util.Map<String, JsonObject> byItem = new java.util.HashMap<>(), byId = new java.util.HashMap<>();
+        for (var q : JsonParser.parseString(chapter("draconic_ascension")).getAsJsonObject().getAsJsonArray("quests")) {
+            JsonObject quest = q.getAsJsonObject();
+            byId.put(quest.get("id").getAsString(), quest);
+            for (var t : quest.getAsJsonArray("tasks"))
+                if (t.getAsJsonObject().has("item")) byItem.put(t.getAsJsonObject().getAsJsonObject("item").get("id").getAsString(), quest);
+        }
+        List<String> items = List.of("drake_rift_tank", "wyvern_rift_tank", "draconic_rift_tank", "chaotic_rift_tank", "fluid_filter_card", "bucket_card");
+        List<JsonObject> quests = new java.util.ArrayList<>();
+        for (String item : items) quests.add(assertInstanceOf(JsonObject.class, byItem.get("draconicascension:" + item), "no quest asks for " + item));
+        quests.add(byId.get(RIFT_TANK_LINK));
+        quests.add(byId.get(RIFT_TANK_TABLET));
+        for (JsonObject quest : quests) {
+            assertNotNull(quest);
+            String id = quest.get("id").getAsString();
+            assertTrue(lang.has("quest." + id + ".quest_desc"), "no text for " + id);
+            assertTrue(lang.getAsJsonArray("quest." + id + ".quest_desc").toString().contains("Guide page: &3Rift Tank&r"), id + " does not link the Rift Tank page");
+        }
+        // the tank's Drake quest sits in the Drake Vault's column, just below the Vault rows
+        JsonObject drakeTank = quests.get(0), drakeVault = byItem.get("draconicascension:drake_rift_vault");
+        assertEquals(drakeVault.get("x").getAsDouble(), drakeTank.get("x").getAsDouble());
+        assertTrue(drakeTank.get("y").getAsDouble() > drakeVault.get("y").getAsDouble());
+        assertTrue(byId.get(RIFT_TANK_TABLET).get("optional").getAsBoolean(), "the Vault Tablet quest is optional");
+        assertTrue(byId.get(RIFT_TANK_TABLET).toString().contains("1B936545BB3B89FE"), "the Vault Tablet quest follows the Drake Vault Tablet quest");
+        // every other quest stays required
+        for (JsonObject quest : byId.values())
+            if (quest != byId.get(RIFT_TANK_TABLET)) assertFalse(quest.has("optional"), quest.get("id").getAsString() + " is optional");
     }
 
     @Test
