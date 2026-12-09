@@ -108,12 +108,14 @@ public final class WeaveTapGameTests {
         h.assertTrue(io.rowOn(2) && io.rowSet(2) && s.out() && s.colour() == BLUE && s.invert() && s.threshold() == 5 && s.toggle()
                 && s.pulse() == 4 && s.delay() == 3, "side North: Out with its options " + s);
         h.assertTrue(!io.rowOn(0) && !io.rowOn(3), "Off sides stay Off");
-        h.assertTrue(io.wirelessCount() == 1 && io.card(6).colour() == GREEN, "the item card");
-        WeaveCard.Flow f = io.cardFlow(0);
-        h.assertTrue(f.mode() == WeaveLogic.STOCK && f.priority() == 3 && f.roundRobin() && f.stock() == 32 && f.filter().equals(List.of("minecraft:cobblestone")),
-                "the card's flow " + f);
-        h.assertTrue(io.cardFace(0) == Direction.EAST.ordinal(), "the card's face");
-        h.assertTrue(io.cardItem(0).is(Weave.ITEM_CARD.get()), "the card item");
+        // #189: the item card is now a thread (items Out, Stock), its item waiting to drop
+        h.assertTrue(io.threadCount() == 1 && io.card(6).colour() == GREEN, "the item card's thread");
+        WeaveTile.DirState td = io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT);
+        WeaveCard.Flow f = td.flow();
+        h.assertTrue(td.on() && f.mode() == WeaveLogic.STOCK && f.priority() == 3 && f.roundRobin() && f.stock() == 32
+                && f.filter().equals(List.of("minecraft:cobblestone")), "the thread's flow " + f);
+        h.assertTrue(io.threadFace(0) == Direction.EAST.ordinal(), "the thread's face");
+        h.assertTrue(io.looseCount() == 1, "the card item drops at the crystal: " + io.looseCount());
         for (Direction d : Direction.values())
             for (boolean fluid : new boolean[]{false, true})
                 h.assertTrue(io.sidePartState(d, fluid)[0] == 0, "side " + d + (fluid ? " fluids" : " items") + " Off");

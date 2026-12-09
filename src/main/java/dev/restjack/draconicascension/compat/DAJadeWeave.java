@@ -37,16 +37,67 @@ import snownee.jade.api.config.IPluginConfig;
 @WailaPlugin(DraconicAscension.MODID)
 public class DAJadeWeave implements IWailaPlugin {
     static final Identifier UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "weave_crystal");
-    private static final String KEY = "da_weave";
+    /** #189: the threads on a machine (any block with a block entity a Weave Thread goes to). */
+    static final Identifier THREAD_UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "weave_thread");
+    private static final String KEY = "da_weave", THREAD_KEY = "da_weave_thread";
 
     @Override
     public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(Data.INSTANCE, WeaveTile.class);
+        registration.registerBlockDataProvider(ThreadData.INSTANCE, net.minecraft.world.level.block.entity.BlockEntity.class);
     }
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(Tip.INSTANCE, WeaveBlock.class);
+        registration.registerBlockComponent(ThreadTip.INSTANCE, net.minecraft.world.level.block.Block.class);
+    }
+
+    /** #189: each thread from a Weave I/O or Tap to this block: {crystal block id index, type, dir, colour, face, broken} and the crystal names. */
+    enum ThreadData implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            if (accessor.getBlockEntity() instanceof WeaveTile) return;
+            List<int[]> rows = WeaveTile.threadsOnto(accessor.getLevel(), accessor.getPosition());
+            if (rows.isEmpty()) return;
+            CompoundTag tag = new CompoundTag();
+            tag.putIntArray("r", rows.stream().flatMapToInt(java.util.Arrays::stream).toArray());
+            data.put(THREAD_KEY, tag);
+        }
+
+        @Override
+        public Identifier getUid() { return THREAD_UID; }
+    }
+
+    /** #189: "Thread from Weave I/O: Red items in (top)", one line per thread end (up to four; the rest with details). */
+    enum ThreadTip implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            CompoundTag f = accessor.getServerData().getCompoundOrEmpty(THREAD_KEY);
+            int[] r = f.getIntArray("r").orElse(new int[0]);
+            String k = "jade.draconicascension.weave.";
+            int shown = 0, n = r.length / 6;
+            for (int i = 0; i + 5 < r.length; i += 6) {
+                if (shown >= 4 && !accessor.showDetails()) {
+                    tooltip.add(Component.translatable(k + "threads.more", n - shown).withStyle(ChatFormatting.GRAY));
+                    break;
+                }
+                shown++;
+                Component from = Component.translatable(r[i] == 1 ? "jade.draconicascension.weave.from.tap" : "jade.draconicascension.weave.from.io");
+                Component line = Component.translatable(k + "thread.on", from, WeaveCard.colourName(Math.clamp(r[i + 3], 0, 15)),
+                        WeaveCard.typeName(Math.clamp(r[i + 1], 0, 2)), Component.translatable("screen.draconicascension.weave." + (r[i + 2] == WeaveSides.OUT ? "in" : "out")),
+                        Component.translatable("weave.draconicascension.face." + Math.clamp(r[i + 4], 0, 5)));
+                if (r[i + 5] == 1) line = Component.translatable(k + "broken", line);
+                tooltip.add(line.copy().withStyle(r[i + 5] == 1 ? ChatFormatting.RED : JadeLines.FLOW_COLOUR));
+            }
+        }
+
+        @Override
+        public Identifier getUid() { return THREAD_UID; }
     }
 
     enum Data implements IServerDataProvider<BlockAccessor> {
@@ -64,15 +115,18 @@ public class DAJadeWeave implements IWailaPlugin {
             tag.putInt("net", t.netSize());
             tag.putIntArray("ch", t.channels());
             tag.putInt("tier", t.tier());
-            List<Integer> cards = new ArrayList<>();
-            for (int i = 6; i < t.rowCount(); i++) { // the wireless cards
-                if (!t.rowOn(i)) continue;
-                WeaveCard.Settings s = t.card(i);
-                cards.addAll(List.of(s.out() ? 1 : 0, s.colour(), t.cardValue(i), t.cardBroken(i) ? 1 : t.cardHeld(i) ? 2 : 0, s.target()));
-            }
-            tag.putIntArray("cards", cards.stream().mapToInt(Integer::intValue).toArray());
             // #187: each side direction that is on: type, side, dir, colour, value, broken, held, speed
             tag.putIntArray("parts", t.sideParts().stream().flatMapToInt(java.util.Arrays::stream).toArray());
+            // #189: each thread end that is on: type, thread, dir, colour, value, broken, speed, face, dx, dy, dz
+            tag.putIntArray("th", t.threadParts().stream().flatMapToInt(java.util.Arrays::stream).toArray());
+            List<String> tb = new ArrayList<>();
+            for (int[] p : t.threadParts()) {
+                net.minecraft.core.BlockPos at = t.getBlockPos().offset(p[8], p[9], p[10]);
+                tb.add(accessor.getLevel().isLoaded(at) ? accessor.getLevel().getBlockState(at).getBlock().getDescriptionId() : "");
+            }
+            net.minecraft.nbt.ListTag names = new net.minecraft.nbt.ListTag();
+            for (String b : tb) names.add(net.minecraft.nbt.StringTag.valueOf(b));
+            tag.put("thb", names);
             // #188: each link: dx, dy, dz, the strand count, then type, colour, flags each (ab = from this crystal)
             List<Integer> lk = new ArrayList<>();
             net.minecraft.core.BlockPos me = t.getBlockPos();
@@ -103,19 +157,9 @@ public class DAJadeWeave implements IWailaPlugin {
             // 3. key values: links, then each side or card that is In or Out
             tooltip.add(Component.translatable(k + "links", f.getIntOr("links", 0), f.getIntOr("net", 1)).withStyle(ChatFormatting.GRAY));
             links(tooltip, accessor, f.getIntArray("lk").orElse(new int[0]));
-            int[] c = f.getIntArray("cards").orElse(new int[0]);
-            for (int i = 0; i + 4 < c.length; i += 5) {
-                Component line = Component.translatable(k + "card", Component.translatable("screen.draconicascension.weave." + (c[i] == 1 ? "out" : "in")),
-                        WeaveCard.colourName(c[i + 1]), WeaveCard.targetName(Math.max(0, c[i + 4])), c[i + 2]);
-                if (c[i + 3] == 1) line = Component.translatable(k + "broken", line);
-                else if (c[i + 3] == 2) line = Component.translatable(k + "held", line);
-                // can't work: red (stopped); held by the clock guard: gold (waiting), as in the state line
-                tooltip.add(line.copy().withStyle(c[i + 3] == 1 ? ChatFormatting.RED : c[i + 3] == 2 ? ChatFormatting.GOLD
-                        : c[i + 2] > 0 ? JadeLines.FLOW_COLOUR : ChatFormatting.GRAY));
-            }
+            int tier = f.getIntOr("tier", 0);
             // #187: each side direction that is on ("North: Red items In · 64 items/10 ticks"), in the same colours
             int[] pt = f.getIntArray("parts").orElse(new int[0]);
-            int tier = f.getIntOr("tier", 0);
             for (int i = 0; i + 7 < pt.length; i += 8) {
                 int type = Math.clamp(pt[i], 0, 2);
                 boolean red = type == WeaveSides.REDSTONE;
@@ -128,6 +172,22 @@ public class DAJadeWeave implements IWailaPlugin {
                 boolean flowing = red ? pt[i + 4] > 0 : pt[i + 2] == WeaveSides.IN && pt[i + 4] > 0;
                 tooltip.add(line.copy().withStyle(pt[i + 5] == 1 ? ChatFormatting.RED : pt[i + 6] == 1 ? ChatFormatting.GOLD
                         : flowing ? JadeLines.FLOW_COLOUR : ChatFormatting.GRAY));
+            }
+            // #189: each thread end that is on ("Thread · Furnace (top): Red Items Out · 32 items/10 ticks")
+            int[] th = f.getIntArray("th").orElse(new int[0]);
+            net.minecraft.nbt.ListTag thb = f.getListOrEmpty("thb");
+            for (int i = 0, j = 0; i + 10 < th.length; i += 11, j++) {
+                int type = Math.clamp(th[i], 0, 2);
+                boolean red = type == WeaveSides.REDSTONE;
+                String b = thb.getStringOr(j, "");
+                Component where = Component.translatable("msg.draconicascension.weave.thread.where",
+                        b.isEmpty() ? Component.translatable(k + "link.far") : Component.translatable(b), Component.translatable("weave.draconicascension.face." + Math.clamp(th[i + 7], 0, 5)));
+                Component value = red ? Component.translatable(k + "power", th[i + 4]) : WeaveCard.rate(type == WeaveSides.FLUIDS, tier, th[i + 6]);
+                Component line = Component.translatable(k + "thread", where, WeaveCard.colourName(th[i + 3]), WeaveCard.typeName(type),
+                        Component.translatable("screen.draconicascension.weave." + (th[i + 2] == WeaveSides.OUT ? "out" : "in")), value);
+                if (th[i + 5] == 1) line = Component.translatable(k + "broken", line);
+                boolean flowing = red ? th[i + 4] > 0 : th[i + 2] == WeaveSides.IN && th[i + 4] > 0;
+                tooltip.add(line.copy().withStyle(th[i + 5] == 1 ? ChatFormatting.RED : flowing ? JadeLines.FLOW_COLOUR : ChatFormatting.GRAY));
             }
             // 4. modes: the network's name (not a Rift channel, so no channel colour)
             String name = f.getStringOr("name", "");

@@ -55,7 +55,11 @@ public final class WeaveFlowGameTests {
                     int before = count(h, to, Items.COBBLESTONE);
                     a.moveForTest();
                     int moved = count(h, to, Items.COBBLESTONE) - before;
-                    h.assertTrue(moved == WeaveLogic.ITEMS_PER_MOVE[0], "one Drake move took " + moved + ", wanted " + WeaveLogic.ITEMS_PER_MOVE[0]);
+                    int half = WeaveSides.perMove(false, 0, WeaveSides.HALF); // #189: card ends are threads now, at most Half
+                    // Half is a budget per 10-tick window: if the timer already moved, this move adds nothing in the same
+                    // window, or one more Half if a new window began
+                    if (before > 0) h.assertTrue(before == half && (moved == 0 || moved == half), "timer moved " + before + ", then " + moved + ", wanted " + half + " then 0 or " + half);
+                    else h.assertTrue(moved == half, "one Drake move took " + moved + ", wanted " + half);
                 })
                 .thenWaitUntil(() -> h.assertTrue(count(h, to, Items.COBBLESTONE) == 20 && count(h, from, Items.COBBLESTONE) == 0,
                         "not all across: " + count(h, to, Items.COBBLESTONE)))
@@ -78,7 +82,8 @@ public final class WeaveFlowGameTests {
         a.linkForTest(b);
         h.startSequence()
                 .thenIdle(2)
-                .thenExecute(() -> { for (int k = 0; k < 6; k++) a.moveForTest(); })
+                .thenWaitUntil(() -> h.assertTrue(count(h, to, Items.COBBLESTONE) >= 16, "stocking: " + count(h, to, Items.COBBLESTONE)))
+                .thenIdle(25)
                 .thenExecute(() -> {
                     h.assertTrue(count(h, to, Items.COBBLESTONE) == 16, "stocked " + count(h, to, Items.COBBLESTONE) + " cobblestone, wanted 16");
                     h.assertTrue(count(h, to, Items.DIRT) == 0, "dirt got through the filter");
@@ -87,13 +92,13 @@ public final class WeaveFlowGameTests {
                 .thenSucceed();
     }
 
-    /** A full water cauldron to an empty one over a fluid card pair (Drake moves 1,000 mB a move: one go). */
+    /** A full water cauldron to an empty one over a fluid thread pair (Wyvern at Half moves 2,000 mB a move: one go; a Drake thread's 500 mB can't take a cauldron's bucket). */
     static void fluid(GameTestHelper h) {
         BlockPos from = new BlockPos(2, 1, 4), to = new BlockPos(6, 1, 4);
         h.setBlock(from, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
         h.setBlock(to, Blocks.CAULDRON);
-        WeaveTile a = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4));
-        WeaveTile b = WeaveGameTests.place(h, true, 0, new BlockPos(7, 1, 4));
+        WeaveTile a = WeaveGameTests.place(h, true, 1, new BlockPos(1, 1, 4));
+        WeaveTile b = WeaveGameTests.place(h, true, 1, new BlockPos(7, 1, 4));
         a.moverForTest(true, h.absolutePos(from), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT);
         b.moverForTest(true, h.absolutePos(to), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
         a.linkForTest(b);

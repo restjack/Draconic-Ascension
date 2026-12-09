@@ -137,7 +137,7 @@ public final class WeaveSidesGameTests {
                 && so.flow().filter().equals(List.of("minecraft:stone")) && so.face() == Direction.NORTH.ordinal(), "South items kept, Off " + so);
         // untouched
         h.assertTrue(io.sideMode(I, Direction.DOWN.ordinal()) == WeaveSides.OFF && io.sideMode(F, Direction.EAST.ordinal()) == WeaveSides.OFF, "others Off");
-        h.assertTrue(io.wirelessCount() == 1 && io.cardFlow(0).mode() == WeaveLogic.STOCK, "the card");
+        h.assertTrue(io.threadCount() == 1 && io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).flow().mode() == WeaveLogic.STOCK, "the card's thread");
     }
 
     private static ChestBlockEntity chest(GameTestHelper h, BlockPos at) {

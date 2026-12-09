@@ -1,0 +1,155 @@
+package dev.restjack.draconicascension.weave;
+
+import dev.restjack.draconicascension.DAGameTests;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.AABB;
+
+import java.util.List;
+
+/** #189: Weave Threads: the Binder makes them with a smart default, they move items at most at Half, break and get fixed, old cards become threads. */
+public final class WeaveThreadGameTests {
+    private WeaveThreadGameTests() {}
+
+    private static final int GREEN = DyeColor.GREEN.getId();
+
+    public static List<DAGameTests.Test> tests() {
+        return List.of(
+                new DAGameTests.Test("weave_thread_binder_smart", DAGameTests.AIR_20x4x5, 20, WeaveThreadGameTests::binderSmart),
+                new DAGameTests.Test("weave_thread_moves_at_half", DAGameTests.AIR_9x5x9, 100, WeaveThreadGameTests::movesAtHalf),
+                new DAGameTests.Test("weave_thread_broken_fixed", DAGameTests.AIR_9x5x9, 100, WeaveThreadGameTests::brokenFixed),
+                new DAGameTests.Test("weave_thread_old_wireless_card", DAGameTests.AIR_5x4x5, 100, WeaveThreadGameTests::oldWirelessCard));
+    }
+
+    private static void click(GameTestHelper h, WeaveTile io, ServerPlayer p, BlockPos rel, Direction face) {
+        io.binderForTest(p, h.absolutePos(rel), face, null);
+    }
+
+    /**
+     * A Wyvern I/O (4 threads, 12 blocks): a chest gets items In; a lamp is refused (a thread can't give power); a
+     * furnace's top gets items Out on the chest's colour, its bottom items In on another, its side items Out with the
+     * fuel filter. A fifth thread is refused (full); a Drake I/O can't reach 14 blocks.
+     */
+    static void binderSmart(GameTestHelper h) {
+        WeaveTile io = WeaveGameTests.place(h, true, 1, new BlockPos(1, 1, 2));
+        BlockPos chest = new BlockPos(4, 1, 2), lamp = new BlockPos(4, 1, 0), furnace = new BlockPos(7, 1, 2), chest2 = new BlockPos(9, 1, 2);
+        h.setBlock(chest, Blocks.CHEST);
+        h.setBlock(lamp, Blocks.REDSTONE_LAMP);
+        h.setBlock(furnace, Blocks.FURNACE);
+        h.setBlock(chest2, Blocks.CHEST);
+        ServerPlayer p = WeaveGameTests.player(h);
+        click(h, io, p, chest, Direction.UP);
+        h.assertTrue(io.threadCount() == 1, "chest thread made");
+        WeaveTile.DirState c = io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN);
+        h.assertTrue(c.on() && !io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on(), "a chest: items In");
+        click(h, io, p, lamp, Direction.UP);
+        h.assertTrue(io.threadCount() == 1, "a lamp gets no thread");
+        click(h, io, p, furnace, Direction.UP);
+        click(h, io, p, furnace, Direction.DOWN);
+        click(h, io, p, furnace, Direction.NORTH);
+        h.assertTrue(io.threadCount() == 4, "three furnace threads: " + io.threadCount());
+        WeaveTile.DirState top = io.threadDir(1, WeaveSides.ITEMS, WeaveSides.OUT), bottom = io.threadDir(2, WeaveSides.ITEMS, WeaveSides.IN),
+                side = io.threadDir(3, WeaveSides.ITEMS, WeaveSides.OUT);
+        h.assertTrue(top.on() && top.colour() == c.colour(), "top: items Out on the chest's colour " + top.colour() + " vs " + c.colour());
+        h.assertTrue(bottom.on() && bottom.colour() != top.colour(), "bottom: items In on another colour");
+        h.assertTrue(side.on() && side.flow().filterMode() == 1 && side.flow().filter().equals(List.of(WeaveThreads.FUEL_TAG)), "side: fuel " + side.flow());
+        h.assertTrue(side.colour() != top.colour(), "fuel has its own colour");
+        h.assertTrue(side.speed() == WeaveSides.HALF, "threads run at Half: " + side.speed());
+        click(h, io, p, chest2, Direction.UP);
+        h.assertTrue(io.threadCount() == 4, "a fifth thread is refused");
+        click(h, io, p, furnace, Direction.UP);
+        h.assertTrue(io.threadCount() == 4, "the same face twice is one thread");
+
+        WeaveTile drake = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4));
+        BlockPos far = new BlockPos(15, 1, 4);
+        h.setBlock(far, Blocks.CHEST);
+        click(h, drake, p, far, Direction.UP);
+        h.assertTrue(drake.threadCount() == 0, "14 blocks is too far for a Drake I/O");
+        h.succeed();
+    }
+
+    /** Chest A (not touching) has an items In thread; chest B touches the I/O with items Out on the same colour: one move takes the Half amount. */
+    static void movesAtHalf(GameTestHelper h) {
+        BlockPos ioAt = new BlockPos(2, 1, 2), a = new BlockPos(6, 1, 2), b = new BlockPos(2, 1, 3);
+        WeaveTile io = WeaveGameTests.place(h, true, 0, ioAt);
+        h.setBlock(a, Blocks.CHEST);
+        h.setBlock(b, Blocks.CHEST);
+        ((Container) h.getBlockEntity(a, ChestBlockEntity.class)).setItem(0, new ItemStack(Items.COBBLESTONE, 40));
+        io.binderForTest(WeaveGameTests.player(h), h.absolutePos(a), Direction.UP, null);
+        int colour = io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).colour();
+        io.sidePartForTest(Direction.SOUTH, false, colour, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    int before = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE);
+                    io.moveForTest();
+                    int moved = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE) - before;
+                    int half = WeaveSides.perMove(false, 0, WeaveSides.HALF);
+                    h.assertTrue(moved == half && half < WeaveLogic.ITEMS_PER_MOVE[0], "one move took " + moved + ", Half is " + half);
+                })
+                .thenSucceed();
+    }
+
+    /** A chest's thread turns broken when the chest becomes a barrel; the Binder on the same face fixes it; Jade on the block finds it. */
+    static void brokenFixed(GameTestHelper h) {
+        BlockPos ioAt = new BlockPos(2, 1, 2), a = new BlockPos(6, 1, 2);
+        WeaveTile io = WeaveGameTests.place(h, true, 0, ioAt);
+        h.setBlock(a, Blocks.CHEST);
+        ServerPlayer p = WeaveGameTests.player(h);
+        io.binderForTest(p, h.absolutePos(a), Direction.UP, null);
+        h.assertTrue(WeaveTile.threadsOnto(h.getLevel(), h.absolutePos(a)).size() == 1, "Jade on the chest lists the thread");
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    io.moveForTest();
+                    h.assertTrue(io.threadRows().get(0)[4] == 0, "the chest's thread works");
+                    h.setBlock(a, Blocks.BARREL);
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    io.moveForTest();
+                    h.assertTrue(io.threadRows().get(0)[4] == 1, "a barrel instead of the chest: broken");
+                    io.binderForTest(p, h.absolutePos(a), Direction.UP, null);
+                    h.assertTrue(io.threadCount() == 1, "fixing makes no second thread");
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    io.moveForTest();
+                    h.assertTrue(io.threadRows().get(0)[4] == 0, "fixed: the thread uses the barrel");
+                })
+                .thenSucceed();
+    }
+
+    /** An I/O saved with a Weave Wireless Card loads it as a redstone In thread on the card's colour, and the card item drops at the crystal. */
+    static void oldWirelessCard(GameTestHelper h) {
+        BlockPos ioAt = new BlockPos(2, 1, 2), lever = new BlockPos(0, 1, 0);
+        WeaveTile io = WeaveGameTests.place(h, true, 1, ioAt);
+        CompoundTag root = WeaveTapGameTests.oldTag(h.absolutePos(lever));
+        CompoundTag c = root.getCompoundOrEmpty("weave").getListOrEmpty("wireless").getCompoundOrEmpty(0);
+        c.remove("fl");
+        c.putString("item", "draconicascension:weave_redstone_card");
+        io.readExtraNBT(root);
+        h.assertTrue(io.threadCount() == 1 && io.threadFace(0) == Direction.EAST.ordinal(), "one thread on the card's face");
+        h.assertTrue(io.threadTarget(0).equals(h.absolutePos(lever)), "on the card's block");
+        WeaveTile.DirState d = io.threadDir(0, WeaveSides.REDSTONE, WeaveSides.IN);
+        h.assertTrue(d.on() && d.colour() == GREEN, "redstone In on green: " + d);
+        h.assertTrue(!io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on() && !io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on(), "no items");
+        h.assertTrue(io.looseCount() == 1, "the card waits to drop");
+        h.succeedWhen(() -> {
+            h.assertTrue(io.looseCount() == 0, "the card dropped");
+            AABB box = new AABB(h.absolutePos(ioAt)).inflate(3);
+            h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, box, e -> e.getItem().is(Weave.REDSTONE_CARD.get())).size() == 1,
+                    "the Weave Wireless Card lies at the crystal");
+        });
+    }
+}

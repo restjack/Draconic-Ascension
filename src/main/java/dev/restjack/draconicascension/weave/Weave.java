@@ -8,6 +8,7 @@ import dev.restjack.draconicascension.ui.Feedback;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -57,6 +58,9 @@ public final class Weave {
     /** The Weave crystal saved on a Crystal Binder (kept apart from Draconic's own saved crystal). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> BINDER = DATA.register("weave_binder",
             () -> DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC).build());
+    /** #189: a thread's settings copied onto a Crystal Binder; new threads made with it take them. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> THREAD_CLIP = DATA.register("weave_thread_clip",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
     /** Index = tier; RELAYS then IOS. */
     public static final List<DeferredHolder<Block, WeaveBlock>> RELAYS = new ArrayList<>(), IOS = new ArrayList<>();
@@ -117,9 +121,7 @@ public final class Weave {
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
                 ITEM_LIST.forEach(item -> e.accept(item.get()));
-                e.accept(REDSTONE_CARD.get());
-                e.accept(ITEM_CARD.get());
-                e.accept(FLUID_CARD.get());
+                // #189: the cards stay registered (old ones still load) but are not in the tab: threads replaced them
             }
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Weave::binderClick); // before Draconic's own binder handler
@@ -129,7 +131,7 @@ public final class Weave {
             WeaveStrands.forgetPlayer(e.getEntity().getUUID());
         });
         // #188: the channels on each link, to players holding a Crystal Binder
-        modBus.addListener(WeaveStrands::registerPayloads);
+        modBus.addListener(WeaveStrands::registerPayloads); // and #189: the Binder's scroll on a threaded face
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
             if (e.getEntity() instanceof ServerPlayer sp) WeaveStrands.playerTick(sp);
         });
@@ -143,9 +145,10 @@ public final class Weave {
     // ------------------------------------------------------------------ Crystal Binder
 
     /**
-     * Sneak-click a Weave crystal: save it on the binder. Then click another Weave crystal to link (or unlink) them
-     * (another block only says to use a Weave Card for wireless). Sneak-clicking anything else gives the binder back
-     * to Draconic (its crystals, energy cores).
+     * Sneak-click a Weave crystal: save it on the binder. Then click another Weave crystal to link (or unlink) them, or
+     * (#189) any other block's face to make a Weave Thread to it. Sneak-click a face that has a thread from the saved
+     * crystal to copy its settings: new threads then take them (one click per furnace). Sneak-clicking anything else
+     * gives the binder back to Draconic (its crystals, energy cores).
      */
     static final BinderClickGuard CLICK_GUARD = new BinderClickGuard();
 
@@ -157,7 +160,23 @@ public final class Weave {
         boolean weave = be instanceof WeaveTile;
         if (e.getEntity().isShiftKeyDown()) {
             if (!weave) {
+                GlobalPos saved = stack.get(BINDER.get());
+                if (saved != null && saved.dimension() == level.dimension() && level.isLoaded(saved.pos())
+                        && level.getBlockEntity(saved.pos()) instanceof WeaveTile src) {
+                    var clip = src.copyThread(e.getPos(), e.getHitVec().getDirection().ordinal());
+                    if (clip != null) { // #189: copy this thread's settings
+                        cancel(e);
+                        if (e.getEntity() instanceof ServerPlayer sp && CLICK_GUARD.firstClick(sp.getUUID(), e.getPos().asLong(), level.getGameTime())) {
+                            stack.set(THREAD_CLIP.get(), CustomData.of(clip));
+                            Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.weave.thread.copied", Component.translatable(
+                                    "msg.draconicascension.weave.thread.where", level.getBlockState(e.getPos()).getBlock().getName(),
+                                    Component.translatable("weave.draconicascension.face." + e.getHitVec().getDirection().ordinal())));
+                        }
+                        return;
+                    }
+                }
                 stack.remove(BINDER.get());
+                stack.remove(THREAD_CLIP.get());
                 return;
             }
             stack.set(BINDER.get(), GlobalPos.of(level.dimension(), e.getPos().immutable()));
@@ -182,14 +201,18 @@ public final class Weave {
         // #171: a held right-click repeats every 4 ticks; only the first click of a hold toggles the link
         if (!CLICK_GUARD.firstClick(sp.getUUID(), e.getPos().asLong(), level.getGameTime())) return;
         if (weave) src.toggleLink((WeaveTile) be, sp);
-        else Feedback.bar(sp, Feedback.Kind.NOTICE, "msg.draconicascension.weave.binder_block");
+        else { // #189: a thread to the face clicked (with the copied settings when the Binder holds a copy)
+            CustomData clip = stack.get(THREAD_CLIP.get());
+            src.binderThread(sp, e.getPos().immutable(), e.getHitVec().getDirection(), clip == null ? null : clip.copyTag());
+        }
     }
 
     /** Sneak + right-click in the air clears the saved Weave crystal (Draconic clears its own the same way). */
     static void binderAir(PlayerInteractEvent.RightClickItem e) {
         ItemStack stack = e.getItemStack();
-        if (e.getEntity().isShiftKeyDown() && stack.getItem() instanceof ICrystalBinder && stack.has(BINDER.get())) {
+        if (e.getEntity().isShiftKeyDown() && stack.getItem() instanceof ICrystalBinder && (stack.has(BINDER.get()) || stack.has(THREAD_CLIP.get()))) {
             stack.remove(BINDER.get());
+            stack.remove(THREAD_CLIP.get()); // #189: the copied thread too
             if (e.getEntity() instanceof ServerPlayer sp) Feedback.bar(sp, Feedback.Kind.ROW, "msg.draconicascension.weave.cleared");
         }
     }

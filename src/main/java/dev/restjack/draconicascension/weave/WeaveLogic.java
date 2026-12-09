@@ -20,11 +20,20 @@ public final class WeaveLogic {
      */
     public static final int[] ORDER = {14, 11, 13, 4, 10, 9, 1, 0, 6, 5, 3, 2, 12, 8, 7, 15};
 
-    /** The server's numbers (the [weave] section of config/draconicascension-server.toml), per tier Drake..Chaotic. */
-    public record Tuning(int[] colours, int[] remotes, int[] links, int[] range, int[] remoteRange, int clockLimit) {}
+    /**
+     * The server's numbers (the [weave] section of config/draconicascension-server.toml), per tier Drake..Chaotic.
+     * #189: {@code remotes} and {@code remoteRange} are the threads per crystal and their reach (the config keys kept
+     * their old names, {@code wirelessCards} and {@code remoteRange}, so server files keep their values);
+     * {@code threadSpeed} is the fastest speed a thread may move at ({@link WeaveSides#HALF} by default).
+     */
+    public record Tuning(int[] colours, int[] remotes, int[] links, int[] range, int[] remoteRange, int clockLimit, int threadSpeed) {
+        public Tuning(int[] colours, int[] remotes, int[] links, int[] range, int[] remoteRange, int clockLimit) {
+            this(colours, remotes, links, range, remoteRange, clockLimit, WeaveSides.HALF);
+        }
+    }
 
     public static final Tuning DEFAULT = new Tuning(new int[]{4, 8, 16, 16}, new int[]{2, 4, 8, 16},
-            new int[]{2, 4, 8, 16}, new int[]{16, 32, 64, 128}, new int[]{8, 12, 16, 24}, 10);
+            new int[]{2, 4, 8, 16}, new int[]{16, 32, 64, 128}, new int[]{8, 12, 16, 24}, 10, WeaveSides.HALF);
 
     public static int tier(int t) {
         return Math.clamp(t, 0, 3);

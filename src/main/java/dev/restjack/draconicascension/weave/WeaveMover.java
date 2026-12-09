@@ -42,7 +42,7 @@ final class WeaveMover {
     /** Moves for one In card or side direction; returns how much went (items, or mB). #187: at its own speed. */
     static int move(ServerLevel level, WeaveTile from, WeaveTile.Slot in, List<WeaveTile> net) {
         boolean fluid = in.fluid();
-        int budget = WeaveSides.perMove(fluid, from.tier(), in.speed);
+        int budget = WeaveSides.perMove(fluid, from.tier(), in.pace()); // #189: a thread at most at the thread speed
         return fluid ? run(level, Capabilities.Fluid.BLOCK, from, in, net, budget) : run(level, Capabilities.Item.BLOCK, from, in, net, budget);
     }
 
@@ -56,7 +56,7 @@ final class WeaveMover {
         for (WeaveTile t : net) {
             if (t.isRemoved() || !t.io()) continue;
             for (WeaveTile.Slot sl : t.movers()) // #185: cards and the sides' item / fluid parts
-                if (sl.kind.equals(in.kind) && !sl.takes() && sl.s.colour() == in.s.colour() && !sl.at.equals(in.at))
+                if (sl.kind.equals(in.kind) && !sl.takes() && sl.s.colour() == in.s.colour() && !sl.at.equals(in.at) && !t.gone(sl)) // #189: never into a replaced block
                     ends.add(new End(t, sl));
         }
         if (ends.isEmpty()) return 0;
@@ -73,14 +73,14 @@ final class WeaveMover {
             int limit = budget - moved;
             WeaveTile.Slot out = e.card();
             // #187: an Out end below Max takes at most its own speed per move window, from all In ends together
-            boolean paced = out.speed != WeaveSides.MAX;
+            boolean paced = out.pace() != WeaveSides.MAX;
             if (paced) {
                 long win = Math.floorDiv(level.getGameTime(), WeaveLogic.MOVE_TICKS);
                 if (out.gotWin != win) {
                     out.gotWin = win;
                     out.got = 0;
                 }
-                limit = Math.min(limit, WeaveSides.perMove(fluid, e.io().tier(), out.speed) - out.got);
+                limit = Math.min(limit, WeaveSides.perMove(fluid, e.io().tier(), out.pace()) - out.got);
             }
             if (out.flow.mode() == WeaveLogic.STOCK) limit = Math.min(limit, WeaveLogic.stockRoom(out.flow.stock(), count(dest, gives)));
             if (limit <= 0) continue;

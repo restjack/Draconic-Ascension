@@ -56,6 +56,8 @@ public final class WeaveStrands {
 
     private static final class Links {
         final Map<Key, int[]> map = new HashMap<>();
+        /** #189: each crystal's threads ({@link WeaveTile#threadRows}), by its packed position. */
+        final Map<Long, List<int[]>> threads = new HashMap<>();
         int version;
     }
 
@@ -93,7 +95,15 @@ public final class WeaveStrands {
                 return mine;
             });
             l.map.putAll(fresh);
-            if (!same(old, fresh)) l.version++;
+            boolean changed = !same(old, fresh);
+            for (WeaveTile t : net) { // #189: the threads
+                long p = t.getBlockPos().asLong();
+                List<int[]> rows = t.threadRows(), was = l.threads.get(p);
+                if (!sameRows(was, rows)) changed = true;
+                if (rows.isEmpty()) l.threads.remove(p);
+                else l.threads.put(p, rows);
+            }
+            if (changed) l.version++;
         }
     }
 
@@ -103,7 +113,7 @@ public final class WeaveStrands {
         long p = pos.asLong();
         synchronized (LEVELS) {
             Links l = LEVELS.get(level);
-            if (l != null && l.map.keySet().removeIf(k -> k.a() == p || k.b() == p)) l.version++;
+            if (l != null && (l.map.keySet().removeIf(k -> k.a() == p || k.b() == p) | l.threads.remove(p) != null)) l.version++;
         }
     }
 
@@ -137,6 +147,22 @@ public final class WeaveStrands {
         return l;
     }
 
+    private static boolean sameRows(List<int[]> x, List<int[]> y) {
+        if (x == null) return y.isEmpty();
+        if (x.size() != y.size()) return false;
+        for (int i = 0; i < x.size(); i++) if (!Arrays.equals(x.get(i), y.get(i))) return false;
+        return true;
+    }
+
+    /** #189: the threads of the crystal at {@code io} as {@link WeaveTile#threadRows} gave them (empty if none or unknown). */
+    public static List<int[]> threads(Level level, BlockPos io) {
+        synchronized (LEVELS) {
+            Links l = LEVELS.get(level);
+            List<int[]> r = l == null ? null : l.threads.get(io.asLong());
+            return r == null ? List.of() : List.copyOf(r);
+        }
+    }
+
     private static boolean same(Map<Key, int[]> x, Map<Key, int[]> y) {
         if (!x.keySet().equals(y.keySet())) return false;
         for (Map.Entry<Key, int[]> e : x.entrySet()) if (!Arrays.equals(e.getValue(), y.get(e.getKey()))) return false;
@@ -145,6 +171,14 @@ public final class WeaveStrands {
 
     // ------------------------------------------------------------------ sync to Binder holders
 
+    /** #189: the Binder's mouse wheel on a threaded face: step its mode ({@code colour} false) or its colour, by {@code d}. */
+    public record Scroll(BlockPos pos, int face, int d, boolean colour) implements CustomPacketPayload {
+        public static final Type<Scroll> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "weave_thread_scroll"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Scroll> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Scroll::pos,
+                ByteBufCodecs.VAR_INT, Scroll::face, ByteBufCodecs.VAR_INT, Scroll::d, ByteBufCodecs.BOOL, Scroll::colour, Scroll::new);
+        @Override public Type<Scroll> type() { return TYPE; }
+    }
+
     public record Down(String json) implements CustomPacketPayload {
         public static final Type<Down> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "weave_strands"));
         static final StreamCodec<RegistryFriendlyByteBuf, Down> CODEC = ByteBufCodecs.stringUtf8(1 << 20).map(Down::new, Down::json).cast();
@@ -152,7 +186,11 @@ public final class WeaveStrands {
     }
 
     static void registerPayloads(RegisterPayloadHandlersEvent e) {
-        e.registrar("1").optional().playToClient(Down.TYPE, Down.CODEC); // client handler: WeaveStrandsClient
+        var r = e.registrar("1").optional();
+        r.playToClient(Down.TYPE, Down.CODEC); // client handler: WeaveStrandsClient
+        r.playToServer(Scroll.TYPE, Scroll.CODEC, (s, context) -> {
+            if (context.player() instanceof ServerPlayer sp) scroll(sp, s);
+        });
     }
 
     private record Sent(Level level, int version, double x, double z) {}
@@ -187,11 +225,27 @@ public final class WeaveStrands {
         PacketDistributor.sendToPlayer(sp, new Down(near(level, sp.blockPosition()).toString()));
     }
 
+    /** #189: the scroll from a Binder holder: the first I/O or Tap with a thread on that face, within reach of the player. */
+    static void scroll(ServerPlayer sp, Scroll s) {
+        if (!holdsBinder(sp) || s.face() < 0 || s.face() > 5 || !sp.isWithinBlockInteractionRange(s.pos(), 1)) return;
+        Level level = sp.level();
+        for (BlockPos io : WeaveNet.watchers(level, s.pos())) {
+            if (!level.isLoaded(io) || !(level.getBlockEntity(io) instanceof WeaveTile t) || t.threadOn(s.pos(), s.face()) == null) continue;
+            net.minecraft.network.chat.Component line = t.scrollThread(sp, s.pos(), s.face(), s.d() < 0 ? -1 : 1, s.colour());
+            if (line != null) dev.restjack.draconicascension.ui.Feedback.bar(sp, dev.restjack.draconicascension.ui.Feedback.Kind.ROW,
+                    "msg.draconicascension.weave.thread.line", line);
+            return;
+        }
+    }
+
     static void forgetPlayer(UUID id) {
         SENT.remove(id);
     }
 
-    /** {"l": [[ax, ay, az, bx, by, bz, type, colour, flags, ...], ...]}: the links with an end near {@code at}. */
+    /**
+     * {"l": [[ax, ay, az, bx, by, bz, type, colour, flags, ...], ...], "t": [[ix, iy, iz, x, y, z, face, broken, type,
+     * colour, flags, ...], ...]}: the links with an end near {@code at}, and (#189) the threads of crystals near it.
+     */
     static JsonObject near(Level level, BlockPos at) {
         JsonObject o = new JsonObject();
         JsonArray arr = new JsonArray();
@@ -208,6 +262,23 @@ public final class WeaveStrands {
             }
         }
         o.add("l", arr);
+        JsonArray th = new JsonArray();
+        synchronized (LEVELS) {
+            Links l = LEVELS.get(level);
+            if (l != null) for (Map.Entry<Long, List<int[]>> e : l.threads.entrySet()) {
+                BlockPos io = BlockPos.of(e.getKey());
+                if (!close(io, at)) continue;
+                for (int[] r : e.getValue()) {
+                    JsonArray row = new JsonArray();
+                    row.add(io.getX());
+                    row.add(io.getY());
+                    row.add(io.getZ());
+                    for (int v : r) row.add(v);
+                    th.add(row);
+                }
+            }
+        }
+        o.add("t", th);
         return o;
     }
 
