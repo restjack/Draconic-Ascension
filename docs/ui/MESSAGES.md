@@ -83,6 +83,7 @@ unless the "Who" column says otherwise.
 | `RiftRemote` | Vault Tablet paired / refused / codes | Bar | Done; Fail; Row | `vault.draconicascension.tablet.*` |
 | `CelestialTile` | the Chat notice (see above) | Chat to everyone, only when on | Notice | `celestial.notice*` |
 | `Weave`, `WeaveTile`, `WeaveCard` | Crystal Binder: crystal saved, linked, unlinked; saved crystal cleared; clicked a block that is not a Weave crystal; refused (other dimension, saved crystal gone, same crystal, links full, too far). Wireless card: put in an I/O; not set yet; refused (other dimension, too far, I/O full); target set; colour picked | Bar | Done; Row; Notice; Fail. Card: Done; Notice; Fail; Done; Row | `weave.*` (#80: moved onto `ui.Feedback`) |
+| `TankTile`, `BucketCard` | Rift Tank: bucket on an unlinked tank, no access, no Vault with these colours. Bucket Card: linked; not linked yet; tank has no colours; channel gone; too far; picked up, poured, next slot; nothing to pick up or pour | Bar | Fail. Card: Done; Fail; Fail; Fail; Fail; Done, Done, Row; Fail | `msg.draconicascension.rift_tank.*`, `msg.draconicascension.bucket_card.*` (#11) |
 
 Not in this list: lines inside a screen (the status box at the bottom of DA screens), Jade lines ([JADE.md](JADE.md))
 and tooltips. Those are not chat.

@@ -478,6 +478,37 @@ public final class RiftRemote {
         return true;
     }
 
+    /**
+     * #11 (#10 of its picks): opens the vault channel with this key from a Rift Tank's screen, kept open while
+     * {@code keep} holds (the player stays near the tank). False (with a message) when there is no such vault or the
+     * player has no access.
+     */
+    public static boolean openFromTank(ServerPlayer p, VaultKey key, java.util.function.Predicate<Player> keep) {
+        MinecraftServer s = p.level().getServer();
+        VaultData.Channel ch = VaultNetwork.index(s).byKey(key);
+        if (ch == null) {
+            Feedback.bar(p, Feedback.Kind.FAIL, "msg.draconicascension.rift_tank.no_vault");
+            return false;
+        }
+        if (!VaultNetwork.mayUse(p, ch.key)) {
+            Feedback.bar(p, Feedback.Kind.FAIL, "msg.draconicascension.rift_tank.no_access");
+            return false;
+        }
+        VaultStorage st = VaultNetwork.storage(s, ch.id);
+        if (st == null) {
+            Feedback.bar(p, Feedback.Kind.FAIL, "vault.draconicascension.msg.broken");
+            return false;
+        }
+        int chTier = ch.tier;
+        VaultMenu.View view = VaultMenu.view(p, st, null, chTier);
+        p.openMenu(new SimpleMenuProvider((id, inv, pl) -> {
+            VaultMenu m = new VaultMenu(id, inv, st, null, false, chTier);
+            m.keepOpen = keep;
+            return m;
+        }, VaultNetwork.channelName(ch)), buf -> VaultMenu.writeOpenData(buf, st, null, false, chTier, view, null));
+        return true;
+    }
+
     /** Is this player's open screen a remote vault screen kept by {@code terminal}? */
     static boolean viewing(Player p, RiftTerminalTile terminal) {
         return p.containerMenu instanceof VaultMenu m && m.via == terminal;

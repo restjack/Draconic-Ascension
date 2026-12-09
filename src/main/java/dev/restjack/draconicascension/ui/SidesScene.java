@@ -137,7 +137,11 @@ public final class SidesScene {
             BlockState self = p == null || level == null ? null : level.getBlockState(p);
             return Component.translatable(P + "warn.face", self == null ? Component.empty() : self.getBlock().getName());
         }
-        String what = flowOf.get() == SidesNet.Flow.ENERGY ? "energy" : "items";
+        String what = switch (flowOf.get()) {
+            case ENERGY -> "energy";
+            case FLUIDS -> "fluids";
+            default -> "items";
+        };
         if (st == null || st.isAir()) return Component.translatable(P + "warn.air");
         return Component.translatable(P + "warn." + what, st.getBlock().getName());
     }

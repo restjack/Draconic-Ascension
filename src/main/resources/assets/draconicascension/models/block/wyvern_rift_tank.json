@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "draconicascension:block/tank/wyvern_side",
+    "top": "draconicascension:block/tank/wyvern_top",
+    "bottom": "draconicascension:block/tank/wyvern_top",
+    "particle": "draconicascension:block/tank/wyvern_top"
+  }
+}

@@ -35,6 +35,7 @@ neither column below, so a new block gets a provider or a reason here.
 | Chaos Summoning Crystal | `SummoningCrystalBlock` | `DAJadeSummoning` | state, crystals |
 | Vault (4 tiers) | `VaultBlock` | `DAJadeVault` | key, size, fill; details: sides, filter, owner |
 | Vault Terminal | `RiftTerminalBlock` | `DAJadeTerminal` (#138) | state ("Ready" / "No power"), stored |
+| Rift Tank | `TankBlock` | `DAJadeTank` (#11) | channel colours and fill, or "Not linked"; stored OP (Jade's own bars show the fluids) |
 | Solar Crystal (4 tiers) | `SolarCrystalBlock` | `DAJadeSolar` | state (#138: now first), stored, output, comparator, redstone (#162) |
 | Crystal Network Monitor | `CatalystBlock` | `DAJadeCatalyst` | state with counts, stored, flow, redstone output |
 | Field Crystal (4 tiers) | `FieldCrystalBlock` | `DAJadeCrystals` (#138) | state ("Powering 3 of 5 machines"), stored, redstone; details: owner |

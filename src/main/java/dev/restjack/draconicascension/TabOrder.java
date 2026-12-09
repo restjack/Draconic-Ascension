@@ -32,7 +32,7 @@ public final class TabOrder {
                     "weave_redstone_card", "weave_item_card", "weave_fluid_card"),
             // storage: the Vault family
             List.of("rift_vault", "rift_vault_kit", "rift_colour_key", "stack_card", "void_card", "compacting_card",
-                    "push_pull_card", "remote_range_card", "rift_tablet", "rift_terminal"),
+                    "push_pull_card", "remote_range_card", "rift_tablet", "rift_terminal", "rift_tank", "fluid_filter_card", "bucket_card"),
             // travel
             List.of("dislocator_pedestal", "dislocator_tablet"),
             // gear

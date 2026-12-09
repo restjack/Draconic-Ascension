@@ -1,0 +1,176 @@
+package dev.restjack.draconicascension.tank;
+
+import dev.restjack.draconicascension.ui.StatusState;
+import dev.restjack.draconicascension.vault.VaultLogic;
+
+import java.util.Locale;
+
+/**
+ * Rift Tank rules (#11) without Minecraft types, so unit tests reach them: the tier numbers, the overflow, tank and side
+ * modes, the comparator, the status line and the amount words. A tank's channel is a Vault key (scope, owner, three
+ * colours, tier), kept in its own index, so a tank never sees a vault's items.
+ * <p>
+ * Drake and Wyvern channels stay in one dimension (the key carries the dimension). Draconic and Chaotic channels reach
+ * every dimension; a tank outside the channel's home dimension pays OP for each mB that goes through it (#16).
+ */
+public final class TankLogic {
+    private TankLogic() {}
+
+    public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3, TIERS = 4;
+    public static final String[] TIER_NAMES = VaultLogic.TIER_NAMES;
+
+    /**
+     * Tier numbers (server config {@code [riftTank]}). {@code crossCost}: OP per mB a tank outside the channel's home
+     * dimension pays (negative = the tier stays in its own dimension). {@code maxRate}: most mB a side moves each tick.
+     */
+    public record Tuning(int[] fluids, long[] mbPerFluid, int[] cardSlots, int[] maxRate, int[] crossCost, long[] buffer,
+                         int opPerBucket, int pushInterval) {
+        public int fluids(int tier) {
+            return fluids[tier(tier)];
+        }
+
+        public long capacity(int tier) {
+            return mbPerFluid[tier(tier)];
+        }
+
+        public boolean crosses(int tier) {
+            return crossCost[tier(tier)] >= 0;
+        }
+    }
+
+    public static final Tuning DEFAULT = new Tuning(new int[]{2, 4, 8, 16}, new long[]{64_000, 256_000, 1_024_000, 4_096_000},
+            new int[]{1, 2, 3, 4}, new int[]{500, 1_000, 2_000, 4_000}, new int[]{-1, -1, 2, 1},
+            new long[]{100_000, 400_000, 1_600_000, 6_400_000}, 100, 10);
+
+    /** The store counts mB in a long; the config caps a fluid at this so totals never overflow. */
+    public static final long MAX_MB_PER_FLUID = 1_000_000_000_000L;
+
+    public static int tier(int t) {
+        return Math.clamp(t, 0, TIERS - 1);
+    }
+
+    // ------------------------------------------------------------------ modes
+
+    /** What a full slot does with more of its fluid (#2). */
+    public static final int STOP = 0, VOID = 1, SPILL = 2, OVERFLOWS = 3;
+    public static final String[] OVERFLOW_NAMES = {"stop", "void", "spill"};
+
+    /** The tank's mode (#18, #20): Normal, Drain only (gives fluid, takes none), Cauldron (fills the cauldron below). */
+    public static final int NORMAL = 0, DRAIN = 1, CAULDRON = 2, TANK_MODES = 3;
+    public static final String[] TANK_MODE_NAMES = {"normal", "drain", "cauldron"};
+
+    /** Side modes are the Vault's (Off / In / Out / Both). */
+    public static final int OFF = VaultLogic.OFF, IN = VaultLogic.INSERT, OUT = VaultLogic.EXTRACT, BOTH = VaultLogic.BOTH;
+
+    /** A side's rate goes up and down in steps of this many mB a tick (#8). */
+    public static final int RATE_STEP = 250;
+
+    public static int cycle(int value, int count, boolean back) {
+        return Math.floorMod(value + (back ? -1 : 1), count);
+    }
+
+    public static boolean mayInsert(int sideMode, int tankMode) {
+        return tankMode != DRAIN && (sideMode == IN || sideMode == BOTH);
+    }
+
+    public static boolean mayExtract(int sideMode) {
+        return sideMode == OUT || sideMode == BOTH;
+    }
+
+    /** A side's rate, kept between one step and the tier's most. */
+    public static int rate(int rate, int max) {
+        return Math.clamp(rate, RATE_STEP, Math.max(RATE_STEP, max));
+    }
+
+    // ------------------------------------------------------------------ numbers
+
+    /** 0 when empty, else 1..15 by fill (as the Vault's comparator). */
+    public static int comparator(long used, long capacity) {
+        if (used <= 0 || capacity <= 0) return 0;
+        return (int) Math.min(15, 1 + used * 14 / capacity);
+    }
+
+    public static int percent(long used, long capacity) {
+        if (used <= 0 || capacity <= 0) return 0;
+        return (int) Math.clamp(used * 100 / capacity, used > 0 ? 1 : 0, 100);
+    }
+
+    /** OP a tank outside its channel's home dimension pays to move {@code mb}; 0 at home. */
+    public static long crossCost(Tuning u, int tier, long mb, boolean away) {
+        if (!away || mb <= 0) return 0;
+        return Math.max(0, u.crossCost()[tier(tier)]) * mb;
+    }
+
+    /** Push / Pull card: OP for moving {@code mb} (per bucket, rounded up). */
+    public static long pushCost(Tuning u, long mb) {
+        return mb <= 0 ? 0 : (mb * u.opPerBucket() + 999) / 1000;
+    }
+
+    // ------------------------------------------------------------------ amounts (#3)
+
+    public static final int UNIT_MB = 0, UNIT_B = 1, UNIT_KB = 2, UNITS = 3;
+    public static final String[] UNIT_NAMES = {"mB", "B", "kB"};
+
+    /** "182,400 mB", "182.4 B", "0.18 kB". */
+    public static String amount(long mb, int unit) {
+        return switch (Math.floorMod(unit, UNITS)) {
+            case UNIT_B -> trim(mb / 1000.0) + " B";
+            case UNIT_KB -> trim(mb / 1_000_000.0) + " kB";
+            default -> String.format(Locale.ROOT, "%,d mB", mb);
+        };
+    }
+
+    private static String trim(double v) {
+        String s = v >= 100 ? String.format(Locale.ROOT, "%,.0f", v) : v >= 10 ? String.format(Locale.ROOT, "%.1f", v)
+                : String.format(Locale.ROOT, "%.2f", v);
+        if (s.contains(".")) s = s.replaceAll("0+$", "").replaceAll("\\.$", "");
+        return s;
+    }
+
+    // ------------------------------------------------------------------ XP (#11)
+
+    /** mB of liquid XP per point (the shared rate, {@code ui.XpMath}). */
+    public static final int MB_PER_POINT = 20;
+
+    /** Points of XP a channel holds: as much as one fluid slot would. */
+    public static long xpCap(Tuning u, int tier) {
+        return u.capacity(tier) / MB_PER_POINT;
+    }
+
+    // ------------------------------------------------------------------ history (#17)
+
+    /** The level graph keeps one sample a minute for the last hour. */
+    public static final int SAMPLES = 60, SAMPLE_TICKS = 1200;
+
+    // ------------------------------------------------------------------ status
+
+    public static final int ST_READY = 0, ST_NOT_LINKED = 1, ST_NO_POWER = 2, ST_FULL = 3, ST_OWNER_LEFT = 4, ST_DISABLED = 5,
+            ST_IDLE = 6;
+    public static final String[] STATUS_KEYS = {"ready", "not_linked", "no_power", "full", "owner_left", "disabled", "idle"};
+
+    public static StatusState statusState(int st) {
+        return switch (st) {
+            case ST_READY -> StatusState.WORKING;
+            case ST_NO_POWER, ST_FULL, ST_IDLE -> StatusState.WAITING;
+            default -> StatusState.STOPPED;
+        };
+    }
+
+    /**
+     * The tank's state: off by config, no channel, owner left the key's team (pipes stop), Push / Pull or the
+     * dimension cost waiting for power, every slot full, or ready.
+     */
+    public static int status(boolean enabled, boolean linked, boolean ownerOk, boolean needsPower, boolean hasPower, boolean full) {
+        if (!enabled) return ST_DISABLED;
+        if (!linked) return ST_NOT_LINKED;
+        if (!ownerOk) return ST_OWNER_LEFT;
+        if (needsPower && !hasPower) return ST_NO_POWER;
+        if (full) return ST_FULL;
+        return ST_READY;
+    }
+
+    /** Ward alert (#14): the channel is past the set level (above, or below). */
+    public static boolean alertBad(boolean above, int pct, int nowPct) {
+        return above ? nowPct >= pct : nowPct <= pct;
+    }
+}

@@ -32,7 +32,9 @@ public final class SidesNet {
     public enum Flow {
         ITEMS, ENERGY,
         /** The block's own faces (#69 / #182 step 6, a Weave card's target): bit d = it has item / fluid storage on face d. */
-        ITEM_FACES, FLUID_FACES;
+        ITEM_FACES, FLUID_FACES,
+        /** Neighbours with fluid storage on the touching face (the Rift Tank, #11). Last, so old ids keep their place. */
+        FLUIDS;
 
         static Flow of(int i) {
             return values()[Math.clamp(i, 0, values().length - 1)];
@@ -92,6 +94,7 @@ public final class SidesNet {
             if (!level.isLoaded(at)) continue;
             boolean has = switch (flow) {
                 case ITEMS -> level.getCapability(Capabilities.Item.BLOCK, at, d.getOpposite()) != null;
+                case FLUIDS -> level.getCapability(Capabilities.Fluid.BLOCK, at, d.getOpposite()) != null;
                 case ITEM_FACES, FLUID_FACES -> false;
                 case ENERGY -> {
                     var be = level.getBlockEntity(at);

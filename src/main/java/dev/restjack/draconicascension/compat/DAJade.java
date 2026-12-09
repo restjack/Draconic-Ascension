@@ -48,6 +48,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeCrystals.register(registration); // Field Crystal, Ward Crystal (#138)
         DAJadeMonitor.register(registration); // Core Monitor (#138)
         DAJadeTerminal.register(registration); // Vault Terminal (#138)
+        DAJadeTank.register(registration); // Rift Tank (#11)
     }
 
     @Override
@@ -66,6 +67,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeCrystals.registerClient(registration); // Field Crystal, Ward Crystal (#138)
         DAJadeMonitor.registerClient(registration); // Core Monitor (#138)
         DAJadeTerminal.registerClient(registration); // Vault Terminal (#138)
+        DAJadeTank.registerClient(registration); // Rift Tank (#11)
         DAJadeLight.registerClient(registration); // crystal light shape (issue #67)
         DAJadeTrophy.registerClient(registration); // Trophy Pedestal item and owner (#127)
     }

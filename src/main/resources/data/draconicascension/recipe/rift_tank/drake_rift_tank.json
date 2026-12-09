@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "riftTank"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": "draconicevolution:draconium_ingot",
+    "G": "minecraft:glass",
+    "B": "minecraft:bucket",
+    "E": "minecraft:ender_pearl"
+  },
+  "pattern": [
+    "DGD",
+    "GBG",
+    "DED"
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_rift_tank"
+  }
+}
