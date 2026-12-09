@@ -172,7 +172,7 @@ public final class WeaveGameTests {
                 .thenWaitUntil(() -> h.assertTrue(lit(h, lamp), "lamp not lit by the guessed sides"))
                 .thenExecute(() -> {
                     ServerPlayer p = player(h);
-                    click(b, p, "mode", west); // Out -> Off, set by the player
+                    clickMode(b, p, west, WeaveSides.OFF); // Out -> Off, set by the player
                     h.setBlock(lamp, Blocks.AIR);
                     h.setBlock(lamp, Blocks.REDSTONE_LAMP);
                     h.assertFalse(b.rowOn(west), "a set side changed with the block");
@@ -215,6 +215,28 @@ public final class WeaveGameTests {
     static ServerPlayer player(GameTestHelper h) {
         UUID id = UUID.randomUUID();
         return new FakePlayer(h.getLevel(), new GameProfile(id, "da-test-" + id.toString().substring(0, 8)));
+    }
+
+    /** #187: the side's redstone mode strip: Off / In / Out / Both. */
+    static void clickMode(WeaveTile t, ServerPlayer p, int i, int mode) {
+        JsonObject m = new JsonObject();
+        m.addProperty("a", "mode");
+        m.addProperty("i", i);
+        m.addProperty("m", mode);
+        t.action(p, m);
+    }
+
+    /** #187: a setting of one direction ({@code dir}) of side {@code i}'s {@code type}, with the value {@code v}. */
+    static void clickDir(WeaveTile t, ServerPlayer p, int i, int type, int dir, String action, Object v) {
+        JsonObject m = new JsonObject();
+        m.addProperty("a", action);
+        m.addProperty("i", i);
+        m.addProperty("t", type);
+        m.addProperty("dir", dir);
+        if (v instanceof Number n) m.addProperty("v", n);
+        else if (v instanceof Boolean x) m.addProperty("v", x);
+        else if (v != null) m.addProperty("v", v.toString());
+        t.action(p, m);
     }
 
     static void click(WeaveTile t, ServerPlayer p, String action, int i) {
