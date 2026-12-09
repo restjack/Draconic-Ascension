@@ -168,7 +168,7 @@ final class WeaveView extends GadgetView {
 
         tabs(root);
         // the 3D view, the side list, or the Network view
-        GuiElement<?> view = ioPicker().element(root, 6, VY, VS, SidesPicker.Layout.DRAWING);
+        GuiElement<?> view = (isTap() ? tapPicker() : ioPicker()).element(root, 6, VY, VS, SidesPicker.Layout.DRAWING);
         view.setEnabled(() -> io() && !netView);
         sideList(root);
         place(new NetView(root), root, 6, VY, W - 12, VS).setEnabled(() -> io() && netView);
@@ -228,9 +228,15 @@ final class WeaveView extends GadgetView {
         }
     }
 
-    /** The list's order: Up, Down, North, South, West, East. */
-    private static int[] order() {
-        return new int[]{1, 0, 2, 3, 4, 5};
+    /** The list's order: Up, Down, North, South, West, East. A Tap's one side comes first (it is the only row shown). */
+    private int[] order() {
+        int[] o = {1, 0, 2, 3, 4, 5};
+        if (!isTap()) return o;
+        int[] t = new int[6];
+        t[0] = tapSide;
+        int n = 1;
+        for (int sd : o) if (sd != tapSide) t[n++] = sd;
+        return t;
     }
 
     private boolean rowShown(int sd) {
@@ -827,6 +833,77 @@ final class WeaveView extends GadgetView {
         return ioPicker;
     }
 
+    private SidesPicker tapPicker;
+
+    /**
+     * Tap (#187): the block it sits on in the middle, the used face in the open tab's channel colours; a click picks the
+     * face the items or fluids go through. Redstone always uses the face the Tap touches.
+     */
+    private SidesPicker tapPicker() {
+        if (tapPicker != null) return tapPicker;
+        tapPicker = SidesPicker.world(new SideControl(SideControl.Mode.OFF, SideControl.Mode.BOTH), new SidesPicker.Host() {
+            @Override
+            public int code(int f) {
+                return usedFace() == f ? 1 : 0;
+            }
+
+            @Override
+            public boolean change(int f, int code, boolean back) {
+                return false;
+            }
+
+            @Override
+            public void say(Component message) {
+            }
+
+            @Override
+            public Component info(SideControl.Mode mode) {
+                return tk.translate(mode == SideControl.Mode.OFF ? "face.off" : "face.on");
+            }
+
+            @Override
+            public MutableComponent word(SideControl.Mode mode) {
+                return tk.translate(mode == SideControl.Mode.OFF ? "face.word.off" : "face.word.on");
+            }
+
+            @Override
+            public int[] paint(int f) {
+                if (f != usedFace() || !can(tapSide, type)) return new int[]{-1, -1};
+                int m = mode(tapSide, type);
+                return new int[]{WeaveSides.hasIn(m) ? dyeRgb(gi(dir(tapSide, type, WeaveSides.IN), "c")) : -1,
+                        WeaveSides.hasOut(m) ? dyeRgb(gi(dir(tapSide, type, WeaveSides.OUT), "c")) : -1};
+            }
+        }).select(this::usedFace, this::pickFace).iso(SidesIso.MEDIUM).sceneSize(VS).noLegend()
+                .at(() -> pos.relative(Direction.values()[tapSide]), () -> type == FLUIDS ? SidesNet.Flow.FLUID_FACES : SidesNet.Flow.ITEM_FACES)
+                .sceneZoom(1.35);
+        return tapPicker;
+    }
+
+    /** The face of the Tap's block the open tab uses (redstone: the face the Tap touches). */
+    private int usedFace() {
+        int touching = Direction.values()[tapSide].getOpposite().ordinal();
+        if (type == REDSTONE) return touching;
+        JsonObject o = typeObj(tapSide, type);
+        return o == null ? touching : gi(o, "face");
+    }
+
+    private void pickFace(int f) {
+        closePopups();
+        if (type == REDSTONE || f == usedFace() || !mayEdit() || !can(tapSide, type)) return;
+        JsonObject m = new JsonObject();
+        m.addProperty("i", tapSide);
+        m.addProperty("t", type);
+        m.addProperty("k", f);
+        send("face", m);
+    }
+
+    /** The Tap's face line under its row. */
+    private Component tapFaceText() {
+        if (type == REDSTONE) return tk.translate("tap.face.redstone");
+        int f = usedFace();
+        return tk.translate("tap.face", f == Direction.values()[tapSide].getOpposite().ordinal() ? tk.translate("face.touching") : WeaveCard.targetName(f));
+    }
+
     // ------------------------------------------------------------------ clicks
 
     private boolean mayEdit() {
@@ -1398,6 +1475,7 @@ final class WeaveView extends GadgetView {
                 int sd = order()[k];
                 double y = yMin() + k * ROW;
                 boolean picked = sd == side, shown = rowShown(sd);
+                if (!shown && isTap()) continue; // a Tap has one side
                 if (picked) {
                     r.rect(xMin(), y, xSize(), ROW, ListColours.picked());
                     r.rect(xMin(), y, 2, ROW, ListColours.pickedBar());
@@ -1407,6 +1485,11 @@ final class WeaveView extends GadgetView {
                 r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + 1, text, false);
                 r.drawString(Texts.trim(r.font(), blockName(sideObj(sd)).getString(), STRIP_X - 6), xMin() + 4, y + 10, dimc, false);
                 if (!shown) continue;
+                if (isTap()) { // the face, under the one row
+                    r.drawString(Texts.trim(r.font(), tapFaceText().getString(), (int) xSize() - 8), xMin() + 4, y + ROW + 5, ListColours.text(), false);
+                    if (type != REDSTONE) r.drawString(Texts.trim(r.font(), tk.translate("tap.face.pick").getString(), (int) xSize() - 8),
+                            xMin() + 4, y + ROW + 16, ListColours.dim(), false);
+                }
                 if (!can(sd, type)) {
                     r.drawString(Texts.trim(r.font(), cantText(sd, type).getString(), (int) xSize() - STRIP_X - 2), xMin() + STRIP_X, y + 5, dimc, false);
                 }
