@@ -39,15 +39,16 @@ final class WeaveMover {
         }
     }
 
-    /** Moves for one In card; returns how much went (items, or mB). */
+    /** Moves for one In card or side direction; returns how much went (items, or mB). #187: at its own speed. */
     static int move(ServerLevel level, WeaveTile from, WeaveTile.Slot in, List<WeaveTile> net) {
         boolean fluid = in.fluid();
-        int budget = WeaveLogic.perMove(fluid, from.tier());
+        int budget = WeaveSides.perMove(fluid, from.tier(), in.speed);
         return fluid ? run(level, Capabilities.Fluid.BLOCK, from, in, net, budget) : run(level, Capabilities.Item.BLOCK, from, in, net, budget);
     }
 
     private static <T extends Resource> int run(ServerLevel level, BlockCapability<ResourceHandler<T>, Direction> cap, WeaveTile from,
                                                 WeaveTile.Slot in, List<WeaveTile> net, int budget) {
+        boolean fluid = in.fluid();
         if (!level.isLoaded(in.at)) return 0;
         ResourceHandler<T> source = level.getCapability(cap, in.at, Direction.values()[in.face]);
         if (source == null) return 0;
@@ -55,7 +56,7 @@ final class WeaveMover {
         for (WeaveTile t : net) {
             if (t.isRemoved() || !t.io()) continue;
             for (WeaveTile.Slot sl : t.movers()) // #185: cards and the sides' item / fluid parts
-                if (sl.kind.equals(in.kind) && sl.flow.mode() != WeaveLogic.IN && sl.s.colour() == in.s.colour() && !sl.at.equals(in.at))
+                if (sl.kind.equals(in.kind) && !sl.takes() && sl.s.colour() == in.s.colour() && !sl.at.equals(in.at))
                     ends.add(new End(t, sl));
         }
         if (ends.isEmpty()) return 0;
@@ -70,13 +71,25 @@ final class WeaveMover {
             if (dest == null) continue;
             Predicate<T> gives = takes.and(filter(e.card().flow));
             int limit = budget - moved;
-            if (e.card().flow.mode() == WeaveLogic.STOCK) limit = Math.min(limit, WeaveLogic.stockRoom(e.card().flow.stock(), count(dest, gives)));
+            WeaveTile.Slot out = e.card();
+            // #187: an Out end below Max takes at most its own speed per move window, from all In ends together
+            boolean paced = out.speed != WeaveSides.MAX;
+            if (paced) {
+                long win = Math.floorDiv(level.getGameTime(), WeaveLogic.MOVE_TICKS);
+                if (out.gotWin != win) {
+                    out.gotWin = win;
+                    out.got = 0;
+                }
+                limit = Math.min(limit, WeaveSides.perMove(fluid, e.io().tier(), out.speed) - out.got);
+            }
+            if (out.flow.mode() == WeaveLogic.STOCK) limit = Math.min(limit, WeaveLogic.stockRoom(out.flow.stock(), count(dest, gives)));
             if (limit <= 0) continue;
             try (Transaction tx = Transaction.openRoot()) {
                 int n = ResourceHandlerUtil.moveStacking(source, dest, gives, limit, tx);
                 if (n > 0) {
                     tx.commit();
                     moved += n;
+                    if (paced) out.got += n;
                 }
             }
         }

@@ -24,12 +24,25 @@ public final class RedstoneChannels {
         return invert ? 15 - r : r;
     }
 
-    /** An Out card's settings. threshold 0 = off (passes the strength); pulse 0 = steady output; delay in ticks. */
-    public record Out(boolean invert, int threshold, boolean toggle, int pulse, int delay) {
+    /**
+     * An Out card's settings. threshold 0 = off (passes the strength); pulse 0 = steady output; delay in ticks; power
+     * (#187) 0 = the strength as it is, 1..15 = that level whenever the output is on.
+     */
+    public record Out(boolean invert, int threshold, boolean toggle, int pulse, int delay, int power) {
         public Out {
             threshold = Math.clamp(threshold, 0, 15);
             pulse = Math.clamp(pulse, 0, MAX_PULSE);
             delay = Math.clamp(delay, 0, MAX_DELAY);
+            power = Math.clamp(power, 0, 15);
+        }
+
+        public Out(boolean invert, int threshold, boolean toggle, int pulse, int delay) {
+            this(invert, threshold, toggle, pulse, delay, 0);
+        }
+
+        /** The level given while on (toggle and pulse): the power level, or 15. */
+        public int onLevel() {
+            return power > 0 ? power : 15;
         }
     }
 
@@ -52,8 +65,8 @@ public final class RedstoneChannels {
     /** The strength after Invert and the threshold. */
     public static int level(int strength, Out s) {
         int v = s.invert() ? 15 - Math.clamp(strength, 0, 15) : Math.clamp(strength, 0, 15);
-        if (s.threshold() > 0) return v >= s.threshold() ? 15 : 0;
-        return v;
+        if (s.threshold() > 0) v = v >= s.threshold() ? 15 : 0;
+        return s.power() > 0 && v > 0 ? s.power() : v;
     }
 
     /**
@@ -64,7 +77,7 @@ public final class RedstoneChannels {
     public static long feed(Out s, State st, int strength, long now, int clockLimit) {
         int lv = level(strength, s);
         boolean rising = lv > 0 && st.lastLevel <= 0;
-        int t = s.toggle() ? ((st.toggled ^ rising) ? 15 : 0) : lv;
+        int t = s.toggle() ? ((st.toggled ^ rising) ? s.onLevel() : 0) : lv;
         if (t == st.target) {
             st.lastLevel = lv;
             return st.nextWake();
@@ -77,7 +90,7 @@ public final class RedstoneChannels {
         if (s.pulse() > 0) {
             if (prev >= 0 && (t > 0) != (prev > 0)) {
                 st.pendingAt = now + s.delay();
-                st.pendingValue = 15;
+                st.pendingValue = s.onLevel();
             }
         } else {
             st.pendingAt = now + s.delay();

@@ -43,7 +43,8 @@ class SmoothTextTest {
         List<String> bad = new ArrayList<>();
         for (Path p : javaFiles()) {
             String name = SRC.relativize(p).toString().replace('\\', '/');
-            if (name.equals("ui/UiFont.java") || name.startsWith("monitor/RenderTile")) continue; // the in-world monitor stays pixel
+            if (name.equals("ui/UiFont.java") || name.startsWith("monitor/RenderTile")
+                    || name.equals("weave/client/WeaveStrandGeo.java")) continue; // in-world text (the monitor, the Weave strands' "+N", #188) stays pixel
             if (Files.readString(p).contains("getInstance().font")) bad.add(name);
         }
         assertEquals(List.of(), bad, "use UiFont.current() (or the element's font()) instead of Minecraft.getInstance().font");

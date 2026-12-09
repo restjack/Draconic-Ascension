@@ -22,6 +22,8 @@ public final class SceneView {
 
     /** Degrees. */
     public double yaw = START_YAW, pitch = START_PITCH, zoom = 1;
+    /** The zoom of the start view (#187: the Weave I/O starts closer, so the block in the middle is bigger). */
+    public double startZoom = 1;
     /** The side the start view looks at (the Front): yaw 0 looks at south. */
     private int front = SideFrame.SOUTH;
     /** A turn in progress (lookAt): from, to, start time, length (ms). */
@@ -59,7 +61,7 @@ public final class SceneView {
         turnStart = -1;
         yaw = yawFacing(front) + START_YAW;
         pitch = START_PITCH;
-        zoom = 1;
+        zoom = startZoom;
     }
 
     /** Pixels per block for a view {@code size} pixels wide. */

@@ -155,8 +155,10 @@ public final class WeaveTapGameTests {
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
+                    // the I/O's own 10-tick timer may already have moved: measure this move only
+                    int before = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE);
                     io.moveForTest();
-                    int moved = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE);
+                    int moved = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE) - before;
                     h.assertTrue(moved == WeaveLogic.ITEMS_PER_MOVE[0], "one Drake move took " + moved);
                 })
                 .thenWaitUntil(() -> h.assertTrue(WeaveFlowGameTests.count(h, b, Items.COBBLESTONE) == 20,

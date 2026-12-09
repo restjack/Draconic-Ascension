@@ -215,6 +215,29 @@ public class WeaveCard extends Item {
         return Component.translatable("weave.draconicascension.wireless");
     }
 
+    /** #187: "64 items", "4 B", "250 mB": an amount as the screen, Jade and the guide say it. */
+    public static Component amount(boolean fluid, int n) {
+        String k = "screen.draconicascension.weave.unit.";
+        if (!fluid) return Component.translatable(k + "items", n);
+        return WeaveSides.buckets(n) ? Component.translatable(k + "b", n / 1000) : Component.translatable(k + "mb", n);
+    }
+
+    /** #187: "64 items/10 ticks" for one end at {@code speed} on a crystal of {@code tier}. */
+    public static Component rate(boolean fluid, int tier, int speed) {
+        return Component.translatable("screen.draconicascension.weave.rate", amount(fluid, WeaveSides.perMove(fluid, tier, speed)));
+    }
+
+    /** #187: "64 items / 10 ticks · 128 items/s" (the Speed window and Jade). */
+    public static Component rateFull(boolean fluid, int tier, int speed) {
+        return Component.translatable("screen.draconicascension.weave.rate.full", amount(fluid, WeaveSides.perMove(fluid, tier, speed)),
+                amount(fluid, WeaveSides.perSecond(fluid, tier, speed)));
+    }
+
+    /** #187: "Items", "Fluids", "Redstone" for a type. */
+    public static Component typeName(int type) {
+        return Component.translatable("screen.draconicascension.weave.tab." + (type == WeaveSides.ITEMS ? "items" : type == WeaveSides.FLUIDS ? "fluids" : "redstone"));
+    }
+
     public static Component colourName(int dye) {
         return Component.translatable("color.minecraft." + DyeColor.byId(dye).getName());
     }

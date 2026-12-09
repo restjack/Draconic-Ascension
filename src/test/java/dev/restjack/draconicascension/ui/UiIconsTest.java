@@ -49,8 +49,7 @@ class UiIconsTest {
      * A block's own button that keeps old art for a different action (the art is not the shared action's meaning):
      * the Portal Pedestal's "One portal" switch, the Crystal Weave card's "Toggle" option.
      */
-    private static final Set<String> OWN_USE = Set.of("gadget/client/PedestalSettingsPage.java \"push\"",
-            "gadget/client/WeaveView.java \"field_crystal/red_1\"");
+    private static final Set<String> OWN_USE = Set.of("gadget/client/PedestalSettingsPage.java \"push\"");
     private static final Pattern LITERAL = Pattern.compile("\"([a-z0-9_/]+)\"");
     private static final Pattern ICON_ARRAY = Pattern.compile("(?i)\\w*icons?\\w*\\s*=\\s*\\{([^}]*)}");
     private static final Pattern HOUSE_COLOURS = Pattern.compile("(?i)0xB040C040|0x90202020|0x7040C040");

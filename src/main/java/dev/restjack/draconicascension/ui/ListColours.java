@@ -22,6 +22,11 @@ public final class ListColours {
             LIGHT_HOVER = 0x20000000;
     /** The value colour (numbers, the picked row) before {@link #on}: aqua on dark, dark blue on light. */
     public static final int VALUE = 0xFF7FD8FF;
+    /**
+     * #187: the picked row, the same in both themes so it never reads like a hover: a light lilac fill, dark text on
+     * it ({@link #PICKED_TEXT}, {@link #PICKED_DIM} for its second line) and a green bar at its left edge.
+     */
+    public static final int PICKED = 0xFFD9D2F2, PICKED_TEXT = 0xFF202020, PICKED_DIM = 0xFF4A4A5A, PICKED_BAR = 0xFF46B35A;
     /** {@link #on} darkens an accent until it has this contrast with the light box (WCAG body text). */
     public static final double MIN_CONTRAST = 4.5;
 
@@ -46,6 +51,26 @@ public final class ListColours {
     /** Numbers and the picked row. */
     public static int value() {
         return on(VALUE);
+    }
+
+    /** #187: the picked row's fill (see {@link #PICKED}). */
+    public static int picked() {
+        return PICKED;
+    }
+
+    /** #187: text on the picked row. */
+    public static int pickedText() {
+        return PICKED_TEXT;
+    }
+
+    /** #187: grey text on the picked row. */
+    public static int pickedDim() {
+        return PICKED_DIM;
+    }
+
+    /** #187: the green bar at the picked row's left edge. */
+    public static int pickedBar() {
+        return PICKED_BAR;
     }
 
     /** The see-through tint over a hovered row. */

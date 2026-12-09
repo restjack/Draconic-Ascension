@@ -92,6 +92,15 @@ public final class SidesPicker {
         default List<Component> notes() {
             return List.of();
         }
+
+        /**
+         * #187: the 3D view paints a side's face in channel colours instead of its state's colour: {@code {in, out}}
+         * as RGB, -1 for a direction that is off (both -1: the side is Off). Null keeps the state's colour. A side
+         * with both is split corner to corner. The arrows still show In and Out.
+         */
+        default int @Nullable [] paint(int side) {
+            return null;
+        }
     }
 
     /** Paints the box under the arrows: the drawing's origin, its geometry and the box's half width. */
@@ -133,6 +142,9 @@ public final class SidesPicker {
     /** Select mode (#185, {@link SideSelect}): the picked saved side (or -1) and what a pick does; null = next / back. */
     private @Nullable IntSupplier picked;
     private IntConsumer onPick = s -> {};
+    /** #187: draw the legend; a list of the screen's own that points at sides. */
+    private boolean legend = true;
+    private @Nullable IntSupplier pointed;
 
     private SidesPicker(SideControl control, Host host, boolean relativeSides) {
         this.control = control;
@@ -177,6 +189,32 @@ public final class SidesPicker {
     public SidesPicker at(Supplier<BlockPos> pos, Supplier<SidesNet.Flow> flow) {
         this.scene = new SidesScene(this, pos, flow);
         return this;
+    }
+
+    /** #187: no legend under the drawing (a screen whose faces show channel colours, not state colours). */
+    public SidesPicker noLegend() {
+        this.legend = false;
+        return this;
+    }
+
+    /** #187: the 3D view starts this much closer than usual (1 = as before). Set before building. */
+    public SidesPicker sceneZoom(double zoom) {
+        if (scene != null) {
+            scene.view.startZoom = zoom;
+            scene.view.zoom = zoom;
+        }
+        return this;
+    }
+
+    /** #187: a list of the screen's own points at a saved side (or -1): the 3D view lights that face and turns to it. */
+    public SidesPicker pointedBy(IntSupplier side) {
+        this.pointed = side;
+        return this;
+    }
+
+    /** The host's channel paint for world side {@code world} (see {@link Host#paint}), or null. */
+    int @Nullable [] paintOfWorld(int world) {
+        return host.paint(savedOfWorld(world));
     }
 
     /** A bigger square for the drawing, used by the 3D view (the flat drawing sits in its middle). Set before building. */
@@ -242,7 +280,8 @@ public final class SidesPicker {
     }
 
     public int height(Layout layout) {
-        return layout == Layout.FULL ? Math.max(square(), 4 + 6 * ROW + 2 + LEGEND_H) : square() + 1 + LEGEND_H;
+        if (layout == Layout.FULL) return Math.max(square(), 4 + 6 * ROW + 2 + LEGEND_H);
+        return legend ? square() + 1 + LEGEND_H : square();
     }
 
     // ------------------------------------------------------------------ words
@@ -351,6 +390,9 @@ public final class SidesPicker {
                 double lx = x + sq + 4;
                 int k = (int) Math.floor((my - y - 4) / ROW);
                 if (mx >= lx && mx < x + ow && k >= 0 && k < 6 && (my - y - 4) - k * ROW < ROW_H) hoverRow = order()[k];
+            } else if (pointed != null) {
+                int p = pointed.getAsInt();
+                hoverRow = p >= 0 && p < 6 ? p : -1;
             }
             scene.pointAt(hoverRow < 0 ? -1 : worldOf(hoverRow));
             scene.draw(r, x, y, sq, mx, my);
@@ -395,6 +437,7 @@ public final class SidesPicker {
         } else {
             gx = x;
             gy = y + sq + 1;
+            if (!legend) return;
         }
         for (SideControl.Mode m : control.modes()) {
             String word = host.word(m).getString();
@@ -516,6 +559,7 @@ public final class SidesPicker {
     }
 
     private boolean onLegend(double mx, double my) {
+        if (!legend && drawn != Layout.FULL) return false;
         double y = my - oy;
         int sq = square();
         if (drawn == Layout.FULL) return mx - ox >= sq + 4 && mx - ox < ow && y >= 4 + 6 * ROW && y < 4 + 6 * ROW + 2 + LEGEND_H;

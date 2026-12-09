@@ -38,7 +38,7 @@ public final class SidesScene {
     /** The see-through neighbours' alpha. */
     private static final float GHOST = 0.42F;
     /** Corner buttons. */
-    private static final int BTN = 9;
+    private static final int BTN = 10;
     private static final int B_NEIGHBOURS = 0, B_BEAMS = 1, B_RESET = 2;
     private static final int WARN = 0xFFE65A4A;
     /** The picked side's outline in select mode (#185): the picker's green, as on its list row. */
@@ -69,7 +69,9 @@ public final class SidesScene {
         int[] argb = new int[6];
         for (int w = 0; w < 6; w++) {
             SideControl.Mode m = picker.modeOfWorld(w);
-            argb[w] = m == SideControl.Mode.OFF ? 0 : m.colour;
+            int[] paint = picker.paintOfWorld(w);
+            if (paint != null) argb[w] = paint[0] >= 0 ? 0xFF000000 | paint[0] : paint[1] >= 0 ? 0xFF000000 | paint[1] : 0;
+            else argb[w] = m == SideControl.Mode.OFF ? 0 : m.colour;
         }
         LocateMarks.sides(p, argb);
     }
@@ -199,6 +201,7 @@ public final class SidesScene {
             for (int w = 0; w < 6; w++) if (view.faces(w)) face(r, cx, cy, w, w == lit, full);
             if (beams) for (int w = 0; w < 6; w++) if (view.depth(w) > 0) beam(r, cx, cy, w, now);
             picture(r, x, y, s, front, model, GHOST);
+            if (picker.selecting()) hint(r, x, y, s, dark);
             buttons(r, x, y, s, mx, my);
         } finally {
             r.popScissor();
@@ -228,6 +231,7 @@ public final class SidesScene {
             int[] d = SceneView.dir(w);
             label(r, cx, cy, d[0] * 2.25, fy, d[2] * 2.25, SidesPicker.worldLetter(w), text);
         }
+        if (picker.selecting()) return; // #187: "You" read as a label of the block there; the select views leave it out
         int[] f = SceneView.dir(view.front());
         // beside the front's letter, a little toward the player's right
         int[] right = SceneView.dir(SideFrame.world(SideFrame.RIGHT, view.front()));
@@ -244,6 +248,11 @@ public final class SidesScene {
     private void face(GuiRender r, double cx, double cy, int w, boolean lit, boolean full) {
         SideControl.Mode m = picker.modeOfWorld(w);
         double[][] q = view.face(w, 0, size);
+        int[] paint = picker.paintOfWorld(w);
+        if (paint != null) {
+            channelFace(r, cx, cy, w, q, paint, lit, full);
+            return;
+        }
         int c = m.colour;
         quad(r, cx, cy, q, (m == SideControl.Mode.OFF ? 0x38 : 0x48) << 24 | (c & 0xFFFFFF));
         boolean picked = w == picker.pickedWorld(); // #185: select mode marks the picked side
@@ -265,6 +274,52 @@ public final class SidesScene {
             if (m.in()) chevron(r, cx, cy, w, sp[0] * 0.8, sp[1] * 0.8, -sp[2], -sp[3], ac);
             if (m.out()) chevron(r, cx, cy, w, sp[0] * 1.12, sp[1] * 1.12, sp[2], sp[3], ac);
         }
+    }
+
+    /**
+     * #187: a face in channel colours: the In colour, the Out colour, or both split corner to corner; white or black
+     * arrows (whichever reads on the colour) point in for In and out for Out. An Off side gets a faint wash and a cross.
+     */
+    private void channelFace(GuiRender r, double cx, double cy, int w, double[][] q, int[] paint, boolean lit, boolean full) {
+        int in = paint[0], out = paint[1];
+        boolean picked = w == picker.pickedWorld();
+        int edge = lit ? 0xFFFFFFFF : picked ? PICKED : warns(w) ? WARN : 0xFF000000;
+        if (in < 0 && out < 0) {
+            quad(r, cx, cy, q, 0x30FFFFFF);
+            onFace(r, cx, cy, w, -0.14, -0.14, 0.14, 0.14, 0xD0DDDDDD);
+            onFace(r, cx, cy, w, -0.14, 0.14, 0.14, -0.14, 0xD0DDDDDD);
+        } else if (in >= 0 && out >= 0) {
+            tri(r, cx, cy, q[0], q[1], q[2], 0xD0000000 | in);
+            tri(r, cx, cy, q[0], q[2], q[3], 0xD0000000 | out);
+        } else {
+            quad(r, cx, cy, q, 0xD0000000 | (in >= 0 ? in : out));
+        }
+        for (int k = 0; k < 4; k++) {
+            double[] a = q[k], b = q[(k + 1) % 4];
+            line(r, cx + a[0], cy + a[1], cx + b[0], cy + b[1], edge, lit || picked ? 2 : 1, !(full || lit || picked));
+        }
+        double[][] spots = {{0, 0.34, 0, 1}, {0, -0.34, 0, -1}, {0.34, 0, 1, 0}, {-0.34, 0, -1, 0}};
+        for (double[] sp : spots) {
+            if (in >= 0) chevron(r, cx, cy, w, sp[0] * 0.8, sp[1] * 0.8, -sp[2], -sp[3], ink(in));
+            if (out >= 0) chevron(r, cx, cy, w, sp[0] * 1.12, sp[1] * 1.12, sp[2], sp[3], ink(out));
+        }
+    }
+
+    /** Black on a light colour, white on a dark one. */
+    static int ink(int rgb) {
+        int rr = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+        return 0.299 * rr + 0.587 * g + 0.114 * b > 150 ? 0xFF101010 : 0xFFFFFFFF;
+    }
+
+    private static void tri(GuiRender r, double cx, double cy, double[] a, double[] b, double[] c, int argb) {
+        quad(r, cx, cy, new double[][]{a, b, c, c}, argb);
+    }
+
+    /** #187: what a click and a drag do, at the foot of a select view, on a dark band so it reads on any block. */
+    private void hint(GuiRender r, double x, double y, double s, boolean dark) {
+        String t = Texts.trim(r.font(), Component.translatable(P + "hint").getString(), (int) s - 4);
+        r.rect(x, y + s - 11, s, 11, 0x90000000);
+        r.drawString(t, x + 2, y + s - 10, 0xFFFFD27A, false);
     }
 
     /** A chevron on a face at (u, v) pointing along (du, dv). */
@@ -302,6 +357,16 @@ public final class SidesScene {
         // dashes 4 on / 3 off, sliding out (Out) or in (In); Both: In and Out colours side by side
         double shift = (now % 700) / 700.0 * 7;
         double nx = -(by - ay) / len, ny = (bx - ax) / len;
+        int[] paint = picker.paintOfWorld(w);
+        if (paint != null) { // #187: the channel colours
+            int in = paint[0], out = paint[1];
+            if (in >= 0 && out >= 0) {
+                dashes(r, ax + nx, ay + ny, bx + nx, by + ny, 0xFF000000 | out, shift);
+                dashes(r, bx - nx, by - ny, ax - nx, ay - ny, 0xFF000000 | in, shift);
+            } else if (out >= 0) dashes(r, ax, ay, bx, by, 0xFF000000 | out, shift);
+            else if (in >= 0) dashes(r, bx, by, ax, ay, 0xFF000000 | in, shift);
+            return;
+        }
         if (m == SideControl.Mode.BOTH) {
             dashes(r, ax + nx, ay + ny, bx + nx, by + ny, SideControl.Mode.OUT.colour, shift);
             dashes(r, bx - nx, by - ny, ax - nx, ay - ny, SideControl.Mode.IN.colour, shift);
@@ -324,7 +389,8 @@ public final class SidesScene {
 
     // ------------------------------------------------------------------ corner buttons
 
-    private static final String[] BTN_TEXT = {"N", "B", "R"};
+    /** #187: icons, not letters (N / B / R read as nothing): neighbours, beams, reset. */
+    private static final UiIcons[] BTN_ICON = {UiIcons.SIDES, UiIcons.BEAMS, UiIcons.RESET};
 
     private double[] button(int i) {
         return new double[]{ox + size - BTN - 2, oy + 2 + i * (BTN + 2)};
@@ -353,7 +419,8 @@ public final class SidesScene {
             r.rect(b[0], b[1] + BTN - 1, BTN, 1, edge);
             r.rect(b[0], b[1], 1, BTN, edge);
             r.rect(b[0] + BTN - 1, b[1], 1, BTN, edge);
-            r.drawString(BTN_TEXT[i], b[0] + (BTN - r.font().width(BTN_TEXT[i])) / 2.0 + 0.5, b[1] + 1, 0xFFE4E4E4, false);
+            r.texRect(dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.TEX.get(BTN_ICON[i].sprite()), b[0] + 1, b[1] + 1, BTN - 2, BTN - 2,
+                    on || i == B_RESET ? 0xFFFFFFFF : 0x80FFFFFF);
         }
     }
 

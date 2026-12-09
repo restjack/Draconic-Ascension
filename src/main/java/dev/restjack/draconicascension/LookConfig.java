@@ -16,6 +16,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * "Animated crystals" (#174): DA's crystals draw with DA's aurora shader up close (default); false gives the plain
  * crystal texture everywhere, for slow computers or shader packs. Not a look choice: the plain texture is the fallback
  * the crystals also use far away.
+ * <p>
+ * "Moving dashes" (#188): the Crystal Weave strands seen with a Crystal Binder move from In to Out (default); false
+ * keeps them still.
  */
 public final class LookConfig {
     private LookConfig() {}
@@ -28,6 +31,9 @@ public final class LookConfig {
     /** #174: the default of "Animated crystals". */
     public static final boolean ANIMATED_CRYSTALS_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue ANIMATED_CRYSTALS;
+    /** #188: the default of "Moving dashes". */
+    public static final boolean MOVING_DASHES_DEFAULT = true;
+    private static final ModConfigSpec.BooleanValue MOVING_DASHES;
 
     static {
         B.comment("Celestial Manipulator: how it looks on this computer.", ConfigFiles.LIVE).push("celestialManipulator");
@@ -45,6 +51,20 @@ public final class LookConfig {
                         "false: the plain crystal texture everywhere, as far away. For slow computers or shader packs.")
                 .define("animatedCrystals", ANIMATED_CRYSTALS_DEFAULT);
         B.pop();
+        B.comment("Crystal Weave: the link strands you see while holding a Crystal Binder.", ConfigFiles.LIVE).push("weave");
+        MOVING_DASHES = B.comment("true (default): the dashes on each strand move from the In end to the Out end.",
+                        "false: they stand still.")
+                .define("movingDashes", MOVING_DASHES_DEFAULT);
+        B.pop();
+    }
+
+    /** "Moving dashes" (#188); the default while the file is not loaded. */
+    public static boolean movingDashes() {
+        try {
+            return ConfigFiles.CLIENT.isLoaded() ? MOVING_DASHES.get() : MOVING_DASHES_DEFAULT;
+        } catch (RuntimeException e) {
+            return MOVING_DASHES_DEFAULT;
+        }
     }
 
     /** "Animated crystals" (#174); the default while the file is not loaded. */

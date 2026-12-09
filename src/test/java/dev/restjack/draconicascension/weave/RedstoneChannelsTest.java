@@ -112,4 +112,21 @@ class RedstoneChannelsTest {
         for (int d : WeaveLogic.ORDER) assertTrue(seen.add(d));
         assertEquals(16, seen.size());
     }
+
+    /** #187: an Out's power level gives that level while on; Same (0) passes the strength. */
+    @Test
+    void powerLevel() {
+        var p8 = new RedstoneChannels.Out(false, 0, false, 0, 0, 8);
+        var st = new RedstoneChannels.State();
+        assertEquals(8, feed(p8, st, 15, 0));
+        assertEquals(8, feed(p8, st, 3, 1));
+        assertEquals(0, feed(p8, st, 0, 2));
+        assertEquals(8, feed(new RedstoneChannels.Out(true, 0, false, 0, 0, 8), new RedstoneChannels.State(), 0, 0), "Invert, then the level");
+        var tog = new RedstoneChannels.Out(false, 0, true, 0, 0, 5);
+        var s2 = new RedstoneChannels.State();
+        assertEquals(5, feed(tog, s2, 15, 0), "toggle on at the level");
+        assertEquals(15, new RedstoneChannels.Out(false, 0, false, 0, 0, 99).power(), "clamped to 15");
+        assertEquals(0, new RedstoneChannels.Out(false, 0, false, 0, 0, -3).power());
+        assertEquals(15, PLAIN.onLevel());
+    }
 }

@@ -45,12 +45,17 @@ The colours come in a fixed order: red, blue, green, yellow (Drake), then purple
 
 ## Sides
 
-- Open the I/O: the 3D view shows the crystal and the blocks around it. Click a side (in the view or the list beside it) to show its settings below, on three tabs: **Redstone**, **Items** and **Fluids**. A face's colour shows what the side does: grey Off, blue In, orange Out, green both.
-- **Redstone:** **Off / In / Out**, the colour and the value. A side you set keeps its setting when the block changes; the auto button makes it follow the block again.
+- Open the I/O and pick a tab: **Items**, **Fluids** or **Redstone** (each says how many sides use it). The 3D view and the list beside it show only that tab.
+- Each side has a mode: **Off**, **In** (takes from the block into the network), **Out** (gives to the block from the network) or **Both**. In and Out each have their own colour, so a Both side can send on red and take on blue. A side whose block can't take the type is greyed out ("A chest has no fluids").
+- The 3D view paints each face in its colour, with arrows in for In and out for Out (a Both face is split corner to corner). Drag to turn it, click a face to pick that side.
+- Click a colour chip to change it: 16 colours, a white dot on the ones used on the network, the colours above your tier locked. **Same as linked** takes the colour a matching end elsewhere uses.
+- Under the list, the picked side has a row for each direction it uses (In and Out), each with its own settings.
+- **Redstone:** In reads the block's power onto its colour (**Normal** or **Inverted**). Out powers the block from its colour; its **power level** is **Same** (the colour's strength) or a fixed 15, 8 or 1. A side you set keeps its setting when the block changes.
 - **In** puts the block's power on its colour. Several Ins on one colour: the strongest wins, like redstone dust. A colour's strength is worked out once from the Ins, so it never loops round the Weave.
 - **Out** gives the colour's strength to that side (strong power, like a repeater). Options (the gear button): **Invert** (15 minus it), **Threshold** (on, at 15, only from that strength up), **Toggle** (flips at each rising edge), **Pulse** (one pulse of N ticks on each change), **Delay** (0 to 40 ticks; a change inside the wait replaces it).
 - **Clock guard:** an Out side that would change more than 10 times in a second is held until the next second (the screen and Jade say so).
-- **Items** and **Fluids:** **Off / In / Out / Stock**, the colour, priority, round-robin, the Stock amount, the face of the block to use, and the filter. They work like an item or fluid card on the touching block (see below), and connect to cards and other sides of the same colour.
+- **Items** and **Fluids:** each direction has a **Filter** (Allow, Deny or Off, up to 9 entries: the held item, an id, @mod or #tag), a **Speed** and **More** (priority, Nearest or Take turns, the face of the block, and Keep on an Out side: give only until the block holds that much). For each type and colour, every In end feeds the Out ends, each at its own speed and through its own filter. They connect to cards and other sides of the same colour.
+- **Speed:** **Max**, **Half**, **Quarter** or **Slow** (a sixteenth). A move happens every 10 ticks (twice a second). At Max one end moves 8 / 16 / 32 / 64 items, or 1 / 4 / 16 / 64 B, per move by tier (Drake to Chaotic): a Chaotic I/O at Max moves 64 items/10 ticks, 128 items/s. A speed never goes above the tier.
 
 ## Wireless cards
 
@@ -66,17 +71,20 @@ A **Weave Tap** is a small crystal you place against one block, like Draconic's 
 2. Right-click a Weave I/O close enough to put it in (the same reach and card count as wireless cards). A block next to the I/O works too.
 3. In the I/O's screen set the card to **In** (takes from the block), **Out** (gives to it) or **Stock** (gives until the block holds a set amount of what its filter lets in). In and Out cards of one type and colour anywhere on the Weave connect.
 
-Every half second each In card moves up to 8 / 16 / 32 / 64 items, or 1,000 / 4,000 / 16,000 / 64,000 mB, by the tier of its I/O. It fills the ends with the highest **priority** first (-9 to 9), the nearest first among equals; with **round-robin** it shares between them. A card never gives back to its own block, and ends that are full or unloaded are skipped. The panel under the 3D view shows a picked card's or side's options: the **face** (opens the block in 3D: click the face to use), round-robin, priority, the Stock amount and the **filter** (Off, Allow or Deny; the + button adds the held item, its mod or a tag, or for fluids the fluid in a held bucket or tank; click an entry to remove it; Shift-click the filter button to clear it). XP is the `c:experience` fluid: a fluid card moves it out of a Mob Grinder or Rift Magnet.
+A move happens every 10 ticks (twice a second): each In card moves up to 8 / 16 / 32 / 64 items, or 1 / 4 / 16 / 64 B, by the tier of its I/O. It fills the ends with the highest **priority** first (-9 to 9), the nearest first among equals; with **round-robin** it shares between them. A card never gives back to its own block, and ends that are full or unloaded are skipped. The panel under the 3D view shows a picked card's or side's options: the **face** (opens the block in 3D: click the face to use), round-robin, priority, the Stock amount and the **filter** (Off, Allow or Deny; the + button adds the held item, its mod or a tag, or for fluids the fluid in a held bucket or tank; click an entry to remove it; Shift-click the filter button to clear it). XP is the `c:experience` fluid: a fluid card moves it out of a Mob Grinder or Rift Magnet.
 
 ## The screen
 
-Top left the 3D view and the six sides; under them the picked side's tabs and options. The **Cards** button on the right edge shows the wireless cards in the view's place: click one to edit it. On the right every colour's strength on the network: hover a colour to see what sends it and what takes it, on every crystal of the network. Type a **network name** at the top (every crystal on the network shows it), or click a colour and type a name for that colour. The redstone button picks the colour a **comparator** on the I/O reads; the lock button keeps even the owner's team out; the links button lists the linked crystals and how far they are.
+At the top the **network name** (every crystal on the network shows it) and the **Links** button (its tooltip lists the linked crystals and how far they are). Then the tabs, the 3D view, the six sides and the picked side's rows. The status box always says what the I/O does ("Working: Red items in · Cyan fluid out") or why it waits.
+
+On the right edge: **Alerts** lists what can't work (click it to go there), **Network** shows every colour in use (what sends it and what takes it, on every crystal) and the wireless cards in the view's place (click a card to edit it, click a colour to name it), **Settings** has the **comparator colour** and the owner lock, and **Info** explains it all.
 
 ## Good to know
 
 - Redstone runs only on a change: a crystal works its network out again only when a neighbour, a wireless card's block, a card or a link changes. Item and fluid In cards work every half second.
 - No chunk loading: an end in an unloaded chunk reads 0 (and a chain through an unloaded Relay is cut there) until it loads again.
 - The diamond glows and the I/O's jewels light while a colour it uses is on; beams take the colour that is on.
+- Hold a **Crystal Binder** to see what each link carries: the beam splits into one strand per colour and type that crosses it, in that colour. Items are dashed, fluids wavy, redstone a dotted glow; the dashes run from the In end to the Out end. A link shows up to 8 strands, then "+N". Jade on a crystal lists its links and their channels. "Moving dashes" in the client config stops the dashes.
 - Status glow: the crystal keeps its colour; a glow in its core is steady while any colour is on and gone when all are off. It uses no power, so it never pulses amber.
 - The owner, their team or an op can change it; Jade shows strangers values, not names.
 - With CC: Tweaked it is a read-only peripheral `weave_crystal`: `getChannels`, `getChannel`, `getNames`, `getNetworkName`, `getTier`.

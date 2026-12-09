@@ -55,6 +55,7 @@ public final class WeaveNet {
         for (WeaveTile t : net) t.offerIns(ch);
         long now = start.getLevel().getGameTime();
         for (WeaveTile t : net) t.apply(ch, now, net);
+        WeaveStrands.update(net); // #188: the channels on each link, for the Binder strands and Jade
     }
 
     // ------------------------------------------------------------------ remote target watch

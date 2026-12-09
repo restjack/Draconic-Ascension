@@ -31,6 +31,16 @@ class ListColoursTest {
         }
     }
 
+    /** #187: the picked row's text reads on its lilac fill, and the fill is no hover tint (it is solid). */
+    @Test
+    void pickedRowReads() {
+        assertTrue(ListColours.contrast(ListColours.PICKED_TEXT, ListColours.PICKED) >= ListColours.MIN_CONTRAST);
+        assertTrue(ListColours.contrast(ListColours.PICKED_DIM, ListColours.PICKED) >= ListColours.MIN_CONTRAST);
+        assertEquals(0xFF, ListColours.PICKED >>> 24);
+        assertNotEquals(ListColours.PICKED, ListColours.DARK_HOVER);
+        assertNotEquals(ListColours.PICKED, ListColours.LIGHT_HOVER);
+    }
+
     @Test
     void darkThemeKeepsTheOldLook() {
         assertEquals(0xFF1A1A1A, ListColours.bg(true));

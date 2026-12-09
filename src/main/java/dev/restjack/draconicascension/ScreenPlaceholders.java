@@ -145,10 +145,14 @@ public final class ScreenPlaceholders {
         return o;
     }
 
-    /** Crystal Weave: 16 dye channels; {@code compare} is the dye the compare view starts on. */
+    /**
+     * Crystal Weave: 16 dye channels; {@code compare} is the dye the compare view starts on. #187: the six sides ("sd")
+     * and the wireless cards come with the first reply (the screen checks them).
+     */
     public static JsonObject weave(int compare) {
         JsonObject o = new JsonObject();
-        o.add("rows", new JsonArray());
+        o.add("sd", new JsonArray());
+        o.add("cards", new JsonArray());
         o.add("lk", new JsonArray());
         o.add("use", new JsonArray());
         o.add("ch", zeros(16));
