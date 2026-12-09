@@ -51,8 +51,10 @@ public final class WeaveFlowGameTests {
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
+                    // the I/O's own 10-tick timer may already have moved once: measure this move only
+                    int before = count(h, to, Items.COBBLESTONE);
                     a.moveForTest();
-                    int moved = count(h, to, Items.COBBLESTONE);
+                    int moved = count(h, to, Items.COBBLESTONE) - before;
                     h.assertTrue(moved == WeaveLogic.ITEMS_PER_MOVE[0], "one Drake move took " + moved + ", wanted " + WeaveLogic.ITEMS_PER_MOVE[0]);
                 })
                 .thenWaitUntil(() -> h.assertTrue(count(h, to, Items.COBBLESTONE) == 20 && count(h, from, Items.COBBLESTONE) == 0,
