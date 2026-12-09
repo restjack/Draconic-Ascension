@@ -826,5 +826,21 @@
     "Use it on a Draconic Soul Spawner: &524&r mobs every &50.5 to 1.5 s&r.",
     "",
     "Guide page: &3Soul Spawner Tiers&r."
+  ],
+  "quest.505EBCA2A8A1D413.title": "&aDrake Weave I/O",
+  "quest.505EBCA2A8A1D413.quest_desc": [
+    "Redstone, items and fluids over beams, on up to 16 colour channels. Each of its six sides reads or powers the block it touches, and can move that block's &aitems&r and &afluids&r.",
+    "",
+    "Crafted from a Drake Weave Relay with a Comparator, a Repeater and a Draconium Ingot. Link crystals with Draconic's &aCrystal Binder&r: sneak-click one, then click the other.",
+    "",
+    "Guide page: &3Crystal Weave&r."
+  ],
+  "quest.395147DC9AEC3F87.title": "&aDrake Weave Tap",
+  "quest.395147DC9AEC3F87.quest_desc": [
+    "A small, one-sided Weave I/O. Place it on a chest, tank or lever: it works on that block alone, its redstone, items and fluids. One Crystal Binder link to a Relay or another crystal.",
+    "",
+    "Two from a Draconium Ingot, a Hopper, an Ender Pearl and Redstone.",
+    "",
+    "Guide page: &3Crystal Weave&r."
   ]
 }

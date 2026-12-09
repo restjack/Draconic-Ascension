@@ -3973,6 +3973,82 @@
           "xp": 45
         }
       ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:drake_weave_io",
+        "count": 1
+      },
+      "x": -0.75,
+      "y": 26.0,
+      "dependencies": [
+        "37727E493B759EC9"
+      ],
+      "size": 1.0,
+      "id": "505EBCA2A8A1D413",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "27AB4FEE9A1E7997",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:drake_weave_io",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5F40FE891DF0775B",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "50B68ECFAE172C5D",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:drake_weave_tap",
+        "count": 1
+      },
+      "x": 0.75,
+      "y": 26.0,
+      "dependencies": [
+        "505EBCA2A8A1D413"
+      ],
+      "size": 1.0,
+      "id": "395147DC9AEC3F87",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "288B84285689746D",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:drake_weave_tap",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "39F6A02358186AE1",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "2B88DD8F107005E6",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
     }
   ],
   "quest_links": [

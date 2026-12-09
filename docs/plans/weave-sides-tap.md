@@ -119,8 +119,8 @@ The Weave I/O **becomes** the owner's machine-side crystal; cards stay only for 
 Save compat:
 
 - Ids, block entity type and every saved key stay. Old `sides` compounds load as the redstone part of each side.
-- New keys are added beside them: `sides[i].it` and `sides[i].fl` (a `WeaveCard.Flow` plus colour and face), missing
-  in old saves = Off. Nothing moves, so no `LoadMigrations` step is needed; the tests prove it (an old-format tag loads
+- New keys are added beside them: `sides[i].items` and `sides[i].fluids` (`on`, `c` colour, `face`, `fl` a
+  `WeaveCard.Flow`), written only once a part is on or set, missing in old saves = Off. Nothing moves, so no `LoadMigrations` step is needed; the tests prove it (an old-format tag loads
   with every redstone setting, every card and its `Flow`, and items / fluids Off).
 - Cards in I/Os and in chests are untouched.
 - If the owner later wants cards on touching blocks turned into side settings: an opt-in button "Move to side" (card
@@ -211,6 +211,23 @@ would be a second, hidden way to join. Kept in "Picked for the owner" in case it
    old-save tests.
 4. Weave Tap block, tile, model, recipes, lang, Jade, guide, quest, GameTests.
 5. Docs: #81 umbrella text, FEATURES.md row, wiki source; list for the PC hub (art, screen export).
+
+## Done so far (2026-12-09, owner picked C)
+
+1. Shared widget: `SidesPicker.select(...)` (select mode), `SideSelect` (pure: click action, face summary),
+   `SidesNet.Flow.REDSTONE`, picked-face outline. Vault and Tank unchanged.
+2. Screen: `WeaveView` rebuilt as above, 298 x 216 (the status box needed 4 px more than planned). Tap: same screen,
+   its target block in the middle of the 3D view; a face click there picks the item / fluid face.
+3. Per-side items and fluids: `WeaveTile` side parts (`Slot` with no card stack), `WeaveMover` ends from `movers()`,
+   saved as `items` / `fluids` (not `it` / `fl` as first written above). Jade lists side parts that are on.
+4. Weave Tap: `WeaveTapBlock` (`facing`), same `WeaveTile` (`tap()`, only the facing side, no cards, 1 link),
+   placeholder model, recipes, lang, Jade, guide section, Drake Weave I/O and Drake Weave Tap quests (invisible while
+   the switch is off), `WeaveTapGameTests` (old save loads, side parts save, Tap moves items through a Relay,
+   Binder link to a Relay and the second link refused).
+5. Docs: FEATURES.md, wiki "what DA adds", this plan.
+
+Not done yet: cards on touching blocks are shown in the Cards list, not on their side's panel; no fluid GameTest
+through a Tap (items only; the same `WeaveMover` path); the "Move to side" button.
 
 ## Picked for the owner
 
