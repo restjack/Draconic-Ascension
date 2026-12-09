@@ -22,7 +22,7 @@ import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade lines for the Weave Relay and Weave I/O (#80), in the shared line order of {@code docs/ui/JADE.md} (#138):
+ * Jade lines for the Weave Relay, Weave I/O and Weave Tap (#80, #185; a side's item and fluid parts after its cards), in the shared line order of {@code docs/ui/JADE.md} (#138):
  * the screen's status line first; then the key values (links and crystal count, each side that is In or Out and each
  * wireless card with its colour and value: aqua while it carries a signal, grey at 0, red when it can't work, gold
  * while the clock guard holds it); then
@@ -66,6 +66,8 @@ public class DAJadeWeave implements IWailaPlugin {
                 cards.addAll(List.of(s.out() ? 1 : 0, s.colour(), t.cardValue(i), t.cardBroken(i) ? 1 : t.cardHeld(i) ? 2 : 0, s.target()));
             }
             tag.putIntArray("cards", cards.stream().mapToInt(Integer::intValue).toArray());
+            // #185: each side's item or fluid part that is on: type, side, mode, colour, moved, broken
+            tag.putIntArray("parts", t.sideParts().stream().flatMapToInt(java.util.Arrays::stream).toArray());
             data.put(KEY, tag);
         }
 
@@ -95,6 +97,15 @@ public class DAJadeWeave implements IWailaPlugin {
                 // can't work: red (stopped); held by the clock guard: gold (waiting), as in the state line
                 tooltip.add(line.copy().withStyle(c[i + 3] == 1 ? ChatFormatting.RED : c[i + 3] == 2 ? ChatFormatting.GOLD
                         : c[i + 2] > 0 ? JadeLines.FLOW_COLOUR : ChatFormatting.GRAY));
+            }
+            // #185: the sides' item and fluid parts, in the same colours
+            int[] pt = f.getIntArray("parts").orElse(new int[0]);
+            for (int i = 0; i + 5 < pt.length; i += 6) {
+                Component line = Component.translatable(k + "part", Component.translatable("screen.draconicascension.weave.kind." + (pt[i] == 2 ? "fluid" : "item")),
+                        Component.translatable("screen.draconicascension.weave.fm." + Math.clamp(pt[i + 2], 0, 2)), WeaveCard.colourName(pt[i + 3]),
+                        WeaveCard.targetName(Math.clamp(pt[i + 1], 0, 5)), pt[i + 4]);
+                if (pt[i + 5] == 1) line = Component.translatable(k + "broken", line);
+                tooltip.add(line.copy().withStyle(pt[i + 5] == 1 ? ChatFormatting.RED : pt[i + 4] > 0 ? JadeLines.FLOW_COLOUR : ChatFormatting.GRAY));
             }
             // 4. modes: the network's name (not a Rift channel, so no channel colour)
             String name = f.getStringOr("name", "");

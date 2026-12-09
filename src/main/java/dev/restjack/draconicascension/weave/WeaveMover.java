@@ -19,7 +19,8 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Item and fluid cards (#69, Crystal Weave part 2): every {@link WeaveLogic#MOVE_TICKS} an In card takes from its
+ * Item and fluid cards (#69, Crystal Weave part 2), and a side's item or fluid part (#185, it works like a card on the
+ * block that side touches): every {@link WeaveLogic#MOVE_TICKS} an In card takes from its
  * target and gives to the Out and Stock cards of the same type and colour on the Weave, in {@link WeaveLogic#order}.
  * A card never gives to its own block; ends that are unloaded or full are skipped. XP moves as the
  * {@code c:experience} fluid on a fluid card.
@@ -53,7 +54,7 @@ final class WeaveMover {
         List<End> ends = new java.util.ArrayList<>();
         for (WeaveTile t : net) {
             if (t.isRemoved() || !t.io()) continue;
-            for (WeaveTile.Slot sl : t.cardSlots())
+            for (WeaveTile.Slot sl : t.movers()) // #185: cards and the sides' item / fluid parts
                 if (sl.kind.equals(in.kind) && sl.flow.mode() != WeaveLogic.IN && sl.s.colour() == in.s.colour() && !sl.at.equals(in.at))
                     ends.add(new End(t, sl));
         }

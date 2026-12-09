@@ -5167,7 +5167,7 @@
   "draconicascension.configuration.features.crystalWeave.tooltip.warning": "Recipes change after /reload (or rejoining a single-player world).",
   "config.jade.plugin_draconicascension.weave_crystal": "Crystal Weave",
   "tooltip.draconicascension.weave.relay": "Carries redstone channels between Weave crystals. Link it with the Crystal Binder.",
-  "tooltip.draconicascension.weave.io": "Each side reads (In) or powers (Out) the block it touches on a colour. Wireless cards read blocks further away.",
+  "tooltip.draconicascension.weave.io": "Each side reads or powers the block it touches, and moves its items and fluids, on a colour. Wireless cards reach blocks further away.",
   "tooltip.draconicascension.weave.links": "Up to %s links, %s blocks each",
   "tooltip.draconicascension.weave.cards": "%s colours · %s wireless cards, up to %s blocks",
   "tooltip.draconicascension.weave.binder": "Crystal Binder: sneak-click one Weave crystal, then click another to link them",
@@ -5721,5 +5721,14 @@
   "jei.draconicascension.info.soul_spawner_kit": "Raises a spawner one tier without breaking it: right-click it with the kit. The Wyvern kit takes Draconic's Stabilized Spawner of any core tier and gives its core back; the Draconic and Chaotic kits take the Soul Spawner one tier below. The soul stays; the kit is used up.",
   "ui.draconicascension.sides.hint.pick": "show this side's settings",
   "ui.draconicascension.sides.picked": "%s side picked",
-  "ui.draconicascension.sides.scene.warn.redstone": "%s takes no power"
+  "ui.draconicascension.sides.scene.warn.redstone": "%s takes no power",
+  "block.draconicascension.drake_weave_tap": "Drake Weave Tap",
+  "block.draconicascension.wyvern_weave_tap": "Wyvern Weave Tap",
+  "block.draconicascension.draconic_weave_tap": "Draconic Weave Tap",
+  "block.draconicascension.chaotic_weave_tap": "Chaotic Weave Tap",
+  "tooltip.draconicascension.weave.tap": "A small Weave I/O for one block: place it on a chest, tank or lever. It works on that block's redstone, items and fluids.",
+  "tooltip.draconicascension.weave.tap.numbers": "%s items or %s mB a move · %s colours",
+  "tooltip.draconicascension.weave.tap.binder": "One Crystal Binder link (a Relay or another crystal, up to %s blocks)",
+  "msg.draconicascension.weave.tap_no_cards": "A Weave Tap works on its block only: put wireless cards in a Weave I/O",
+  "jade.draconicascension.weave.part": "%s %s %s %s: %s"
 }
