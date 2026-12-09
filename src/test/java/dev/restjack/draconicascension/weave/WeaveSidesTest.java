@@ -40,6 +40,14 @@ class WeaveSidesTest {
         assertEquals(1, WeaveSides.perMove(false, 0, WeaveSides.SLOW), "at least 1");
         assertEquals(4, WeaveSides.perMove(false, 3, WeaveSides.SLOW));
         assertEquals(128, WeaveSides.perSecond(false, 3, WeaveSides.MAX), "64 items / 10 ticks is 128 items/s");
+        // #190: a fluid end moves at least a bucket, so a cauldron works at every tier and speed
+        assertEquals(1000, WeaveSides.perMove(true, 0, WeaveSides.HALF));
+        assertEquals(1000, WeaveSides.perMove(true, 0, WeaveSides.SLOW));
+        assertEquals(2000, WeaveSides.perMove(true, 1, WeaveSides.HALF));
+        assertEquals(1000, WeaveSides.perMove(true, 1, WeaveSides.QUARTER));
+        assertEquals(1000, WeaveSides.perMove(true, 1, WeaveSides.SLOW), "Wyvern Slow was 250 mB");
+        assertEquals(4000, WeaveSides.perMove(true, 3, WeaveSides.SLOW));
+        assertEquals(2000, WeaveSides.perSecond(true, 0, WeaveSides.SLOW), "1 B / 10 ticks is 2 B/s");
         assertEquals(WeaveSides.MAX, WeaveSides.speed(-4));
         assertEquals(WeaveSides.SLOW, WeaveSides.speed(40));
     }

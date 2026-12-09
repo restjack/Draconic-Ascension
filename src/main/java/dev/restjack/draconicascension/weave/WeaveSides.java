@@ -64,10 +64,17 @@ public final class WeaveSides {
         return Math.clamp(saved, MAX, SLOW);
     }
 
-    /** Items (or mB) one end moves per move at this speed: the tier's amount divided, at least 1. Never above the tier. */
+    /** #190: the least a fluid end moves per move: one bucket, so blocks that take or give only whole buckets (a cauldron) work. */
+    public static final int FLUID_FLOOR = 1000;
+
+    /**
+     * Items (or mB) one end moves per move at this speed: the tier's amount divided, at least 1. Never above the tier.
+     * #190: a fluid end (thread or side) moves at least {@link #FLUID_FLOOR} at every speed.
+     */
     public static int perMove(boolean fluid, int tier, int speed) {
         int base = WeaveLogic.perMove(fluid, tier);
-        return Math.max(1, Math.round(base / (float) SPEED_DIV[speed(speed)]));
+        int n = Math.max(1, Math.round(base / (float) SPEED_DIV[speed(speed)]));
+        return fluid ? Math.min(base, Math.max(FLUID_FLOOR, n)) : n;
     }
 
     /** The same per second (a move every {@link WeaveLogic#MOVE_TICKS} ticks). */

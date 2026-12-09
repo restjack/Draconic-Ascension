@@ -42,7 +42,7 @@ final class WeaveMover {
     /** Moves for one In card or side direction; returns how much went (items, or mB). #187: at its own speed. */
     static int move(ServerLevel level, WeaveTile from, WeaveTile.Slot in, List<WeaveTile> net) {
         boolean fluid = in.fluid();
-        int budget = WeaveSides.perMove(fluid, from.tier(), in.pace()); // #189: a thread at most at the thread speed
+        int budget = WeaveSides.perMove(fluid, from.tier(), in.pace()); // #189: a thread at most at the thread speed; #190: a fluid at least a bucket
         return fluid ? run(level, Capabilities.Fluid.BLOCK, from, in, net, budget) : run(level, Capabilities.Item.BLOCK, from, in, net, budget);
     }
 
@@ -73,6 +73,7 @@ final class WeaveMover {
             int limit = budget - moved;
             WeaveTile.Slot out = e.card();
             // #187: an Out end below Max takes at most its own speed per move window, from all In ends together
+            // (#190: for fluids never under a bucket, see WeaveSides.perMove)
             boolean paced = out.pace() != WeaveSides.MAX;
             if (paced) {
                 long win = Math.floorDiv(level.getGameTime(), WeaveLogic.MOVE_TICKS);
