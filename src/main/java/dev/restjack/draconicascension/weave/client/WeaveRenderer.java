@@ -48,6 +48,8 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
 
     public static class State extends BlockEntityRenderState {
         boolean io, on;
+        /** #185: a Weave Tap's facing side (its gem is in the baked model; only its beams are drawn here), or -1. */
+        int tap = -1;
         int lit, cards, colours, beamColour, glow;
         final int[] sideCol = new int[6];
         float time;
@@ -63,6 +65,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
     public void extractRenderState(WeaveTile tile, State s, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
         s.io = tile.io();
+        s.tap = tile.tapSide();
         s.lit = tile.litMask();
         s.on = s.lit != 0;
         s.cards = tile.cardMask();
@@ -85,6 +88,10 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
     @Override
     public void submit(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         float t = s.time;
+        if (s.tap >= 0) {
+            tapBeams(s, poseStack, collector, t);
+            return;
+        }
         float bob = (float) Math.sin(t * 0.06) * 0.5F / 16F;
         float glow = s.on ? 0.85F + 0.15F * (float) Math.sin(t * 0.2) : 1F;
         int gemRgb = RUBY;
@@ -119,6 +126,19 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
                     LineGeo.line(vc, p, 0.5F, y, 0.5F, (float) b.x + 0.5F, (float) b.y + y, (float) b.z + 0.5F, col, s.beamColour < 0 ? 1.5F : 2.5F);
             });
         }
+    }
+
+    /** #185: a Tap's beams start at its small gem, which sits toward the block it faces. */
+    private static void tapBeams(State s, PoseStack poseStack, SubmitNodeCollector collector, float t) {
+        if (s.beams.isEmpty()) return;
+        net.minecraft.core.Direction d = net.minecraft.core.Direction.values()[s.tap];
+        float off = -3F / 16F;
+        float x = 0.5F + d.getStepX() * off, y = 0.5F + d.getStepY() * off, z = 0.5F + d.getStepZ() * off;
+        int col = s.beamColour < 0 ? LookGeo.argb(RUBY_DARK, 0.6F) : LookGeo.argb(s.beamColour, 0.7F + 0.3F * (float) Math.sin(t * 0.3));
+        collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
+            for (Vec3 b : s.beams)
+                LineGeo.line(vc, p, x, y, z, (float) b.x + 0.5F, (float) b.y + GIRDLE_Y, (float) b.z + 0.5F, col, s.beamColour < 0 ? 1.5F : 2.5F);
+        });
     }
 
     /**

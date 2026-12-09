@@ -45,7 +45,7 @@ public final class Features {
             new Feature("scythe", true, "Scythes (Drake to Chaotic)."),
             new Feature("riftVault", true, "Vaults (Drake to Chaotic), Vault Colour Keys, Vault Upgrade Kits, Upgrade Cards, Vault Tablets, Vault Terminal."),
             new Feature("decorative", true, "Decorative blocks (Drake to Chaotic): stone, bricks, tiles, stairs, slabs, crystal walls, fences and gates, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals."),
-            new Feature("crystalWeave", false, "Weave Relays and Weave I/Os (Drake to Chaotic), Weave Wireless Card."),
+            new Feature("crystalWeave", false, "Weave Relays, Weave I/Os and Weave Taps (Drake to Chaotic), Weave Wireless, Item and Fluid Cards."),
             new Feature("riftTank", true, "Rift Tanks (Drake to Chaotic), Fluid Filter Card, Bucket Card."),
             new Feature("soulSpawner", false, "Soul Spawner Kits (Wyvern to Chaotic): Soul Spawners from Draconic Evolution's Stabilized Spawner."));
 

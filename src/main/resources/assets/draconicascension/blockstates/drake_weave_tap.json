@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "draconicascension:block/drake_weave_tap"
+    },
+    "facing=up": {
+      "model": "draconicascension:block/drake_weave_tap",
+      "x": 180
+    },
+    "facing=south": {
+      "model": "draconicascension:block/drake_weave_tap",
+      "x": 90
+    },
+    "facing=north": {
+      "model": "draconicascension:block/drake_weave_tap",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "draconicascension:block/drake_weave_tap",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west": {
+      "model": "draconicascension:block/drake_weave_tap",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

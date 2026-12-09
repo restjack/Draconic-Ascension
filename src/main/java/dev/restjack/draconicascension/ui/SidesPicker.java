@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleSupplier;
+import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -129,6 +130,9 @@ public final class SidesPicker {
     private boolean pressedScene;
     /** The drawing's square: the flat drawing's size, or bigger for the 3D view ({@link #sceneSize}). */
     private int square = -1;
+    /** Select mode (#185, {@link SideSelect}): the picked saved side (or -1) and what a pick does; null = next / back. */
+    private @Nullable IntSupplier picked;
+    private IntConsumer onPick = s -> {};
 
     private SidesPicker(SideControl control, Host host, boolean relativeSides) {
         this.control = control;
@@ -188,6 +192,27 @@ public final class SidesPicker {
 
     public boolean hasScene() {
         return scene != null;
+    }
+
+    /**
+     * Select mode (#185): a click on a face or a row picks that side ({@code pick} gets the saved side) instead of
+     * stepping its state, and the picked side ({@code picked}, -1 for none) is marked on the face and in the list. The
+     * screen shows the side's settings itself (the Weave I/O and Weave Tap).
+     */
+    public SidesPicker select(IntSupplier picked, IntConsumer pick) {
+        this.picked = picked;
+        this.onPick = pick;
+        return this;
+    }
+
+    public boolean selecting() {
+        return picked != null;
+    }
+
+    /** The picked side's world side in select mode, else -1. */
+    int pickedWorld() {
+        int s = picked == null ? -1 : picked.getAsInt();
+        return s < 0 || s > 5 ? -1 : worldOf(s);
     }
 
     /** A wide box (a double vault: {@link SidesIso#DOUBLE}); one setting covers both halves. */
@@ -345,8 +370,10 @@ public final class SidesPicker {
                 SideControl.Mode m = mode(side);
                 double ry = y + 4 + k * ROW;
                 boolean hv = mx >= lx && mx < lx + lw && my >= ry && my < ry + ROW_H;
-                r.rect(lx, ry, lw, ROW_H, hv ? look.hover().getAsInt() : k % 2 == 0 ? look.row().getAsInt() : look.rowAlt().getAsInt());
-                if (hv) r.rect(lx, ry, 1, ROW_H, look.accent().getAsInt());
+                boolean pk = picked != null && picked.getAsInt() == side;
+                r.rect(lx, ry, lw, ROW_H, hv || pk ? look.hover().getAsInt() : k % 2 == 0 ? look.row().getAsInt() : look.rowAlt().getAsInt());
+                if (pk) r.rect(lx, ry, 2, ROW_H, 0xFF46B35A); // #185: the picked side, marked by more than its fill
+                else if (hv) r.rect(lx, ry, 1, ROW_H, look.accent().getAsInt());
                 r.rect(lx + 3, ry + 4, 4, 4, m.colour);
                 String word = host.word(m).getString();
                 int wordW = r.font().width(word);
@@ -511,7 +538,7 @@ public final class SidesPicker {
             if (d != null) t.add(d.copy().withStyle(ChatFormatting.GRAY));
             if (warns(side)) t.add(Component.literal("! ").append(scene.warning(worldOf(side))).withStyle(ChatFormatting.RED));
             for (Component c : host.notes()) t.add(c.copy().withStyle(ChatFormatting.GRAY));
-            t.addAll(ScreenKit.hints(KeyHints.cycle()));
+            t.addAll(ScreenKit.hints(selecting() ? KeyHints.of().click(P + "hint.pick") : KeyHints.cycle()));
             return t;
         }
         if (onDrawing(mx, my) && sceneOn) {
@@ -559,6 +586,11 @@ public final class SidesPicker {
     }
 
     private void cycle(int side, boolean back) {
+        if (SideSelect.action(selecting(), back ? 1 : 0) == SideSelect.Action.PICK) {
+            onPick.accept(side);
+            host.say(tr("picked", name(side)));
+            return;
+        }
         int to = control.next(host.code(side), back);
         if (host.change(side, to, back)) host.say(changed(name(side), control.mode(to)));
     }

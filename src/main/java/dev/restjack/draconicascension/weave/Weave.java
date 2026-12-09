@@ -39,7 +39,7 @@ import java.util.List;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Crystal Weave part 1 (#80): Weave Relay and Weave I/O (Drake to Chaotic), the redstone card, the Binder hook and the
+ * Crystal Weave part 1 (#80): Weave Relay and Weave I/O (Drake to Chaotic), the Weave Tap (#185), the redstone card, the Binder hook and the
  * config file. Feature switch {@code crystalWeave} (recipes only).
  */
 public final class Weave {
@@ -75,6 +75,22 @@ public final class Weave {
             }
     }
 
+    /** #185: Weave Taps, the small one-sided I/O on a block's face; index = tier. */
+    public static final List<DeferredHolder<Block, WeaveTapBlock>> TAPS = new ArrayList<>();
+
+    static {
+        for (int tier = 0; tier < 4; tier++) {
+            int t = tier;
+            String name = WeaveLogic.TIER_NAMES[t] + "_weave_tap";
+            var block = BLOCKS.register(name, id -> new WeaveTapBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
+                    .mapColor(MapColor.COLOR_RED).sound(SoundType.METAL).strength(BreakTimes.Table.CRYSTAL.hardness(t), BreakTimes.Table.CRYSTAL.resistance(t))
+                    .requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 4), t));
+            TAPS.add(block);
+            ITEM_LIST.add(ITEMS.register(name, id -> new ItemBlockBCore(block.get(),
+                    new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())));
+        }
+    }
+
     public static final DeferredHolder<Item, WeaveCard> REDSTONE_CARD = ITEMS.register("weave_redstone_card",
             id -> new WeaveCard(WeaveCard.REDSTONE, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
 
@@ -85,7 +101,7 @@ public final class Weave {
             id -> new WeaveCard(WeaveCard.FLUID, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WeaveTile>> TILE = TILES.register("weave_crystal",
-            () -> new BlockEntityType<>(WeaveTile::new, java.util.stream.Stream.concat(RELAYS.stream(), IOS.stream()).map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(WeaveTile::new, java.util.stream.Stream.of(RELAYS, IOS, TAPS).flatMap(List::stream).map(h -> (Block) h.get()).toArray(Block[]::new)));
 
     public static void register(IEventBus modBus, ModContainer container) {
         // #80: the [weave] section is in the server file (ConfigFiles); these keep tuning() up to date

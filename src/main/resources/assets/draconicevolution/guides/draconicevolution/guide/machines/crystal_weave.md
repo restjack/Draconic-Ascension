@@ -13,6 +13,10 @@ item_ids:
   - draconicascension:wyvern_weave_io
   - draconicascension:draconic_weave_io
   - draconicascension:chaotic_weave_io
+  - draconicascension:drake_weave_tap
+  - draconicascension:wyvern_weave_tap
+  - draconicascension:draconic_weave_tap
+  - draconicascension:chaotic_weave_tap
   - draconicascension:weave_redstone_card
   - draconicascension:weave_item_card
   - draconicascension:weave_fluid_card
@@ -22,7 +26,7 @@ item_ids:
 
 **Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature crystalWeave on` (ops), or set `crystalWeave = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
 
-The **Crystal Weave** carries redstone between crystals on 16 colour channels, with beams instead of wires. A **Weave Relay** only carries channels on. A **Weave I/O** does that too, and each of its six **sides** reads the block it touches onto a colour (**In**) or powers it from a colour (**Out**). A **Weave Wireless Card** reads a block that doesn't touch the I/O. **Weave Item Cards** and **Weave Fluid Cards** move items and fluids (liquid XP too) between blocks over the same links.
+The **Crystal Weave** carries redstone between crystals on 16 colour channels, with beams instead of wires. A **Weave Relay** only carries channels on. A **Weave I/O** does that too, and each of its six **sides** reads the block it touches onto a colour (**In**) or powers it from a colour (**Out**). Each side can also move the touching block's **items** and **fluids** (liquid XP too). A **Weave Tap** is a small, one-sided I/O you place on a chest, tank or lever. A **Weave Wireless Card** reads a block that doesn't touch the I/O. **Weave Item Cards** and **Weave Fluid Cards** move items and fluids between blocks further away over the same links.
 
 | Tier | Colours | Wireless cards (I/O) | Links | Range |
 |---|---|---|---|---|
@@ -41,14 +45,20 @@ The colours come in a fixed order: red, blue, green, yellow (Drake), then purple
 
 ## Sides
 
-- Open the I/O: page 1 lists the six sides, the block each one touches, **Off / In / Out**, the colour and the value. Change any of them there; a side you set keeps its setting when the block changes. Click the side's name to make it follow the block again.
+- Open the I/O: the 3D view shows the crystal and the blocks around it. Click a side (in the view or the list beside it) to show its settings below, on three tabs: **Redstone**, **Items** and **Fluids**. A face's colour shows what the side does: grey Off, blue In, orange Out, green both.
+- **Redstone:** **Off / In / Out**, the colour and the value. A side you set keeps its setting when the block changes; the auto button makes it follow the block again.
 - **In** puts the block's power on its colour. Several Ins on one colour: the strongest wins, like redstone dust. A colour's strength is worked out once from the Ins, so it never loops round the Weave.
 - **Out** gives the colour's strength to that side (strong power, like a repeater). Options (the gear button): **Invert** (15 minus it), **Threshold** (on, at 15, only from that strength up), **Toggle** (flips at each rising edge), **Pulse** (one pulse of N ticks on each change), **Delay** (0 to 40 ticks; a change inside the wait replaces it).
 - **Clock guard:** an Out side that would change more than 10 times in a second is held until the next second (the screen and Jade say so).
+- **Items** and **Fluids:** **Off / In / Out / Stock**, the colour, priority, round-robin, the Stock amount, the face of the block to use, and the filter. They work like an item or fluid card on the touching block (see below), and connect to cards and other sides of the same colour.
 
 ## Wireless cards
 
 Right-click any block with a **Weave Wireless Card** to have it read that block, right-click the air to pick its colour (sneak: back), then right-click a Weave I/O close enough to put it in. Wireless cards are In only: powering a block far away needs a small block placed at it, which comes in a later update. The take-out button gives the card back with its block and colour; breaking the I/O drops it.
+
+## Weave Tap
+
+A **Weave Tap** is a small crystal you place against one block, like Draconic's Energy I/O crystal. It works on that block alone: its redstone, items and fluids, set in its screen the same way as an I/O side. Its 3D view shows the block in the middle; click a face there to pick the face its items or fluids use. A Tap takes one Crystal Binder link (to a Relay or another crystal) and no wireless cards; it never joins a network by itself. Drake Taps are crafted two at a time; higher tiers are fused from the one below, like the other crystals.
 
 ## Item and fluid cards
 
@@ -56,11 +66,11 @@ Right-click any block with a **Weave Wireless Card** to have it read that block,
 2. Right-click a Weave I/O close enough to put it in (the same reach and card count as wireless cards). A block next to the I/O works too.
 3. In the I/O's screen set the card to **In** (takes from the block), **Out** (gives to it) or **Stock** (gives until the block holds a set amount of what its filter lets in). In and Out cards of one type and colour anywhere on the Weave connect.
 
-Every half second each In card moves up to 8 / 16 / 32 / 64 items, or 1,000 / 4,000 / 16,000 / 64,000 mB, by the tier of its I/O. It fills the ends with the highest **priority** first (-9 to 9), the nearest first among equals; with **round-robin** it shares between them. A card never gives back to its own block, and ends that are full or unloaded are skipped. The gear button shows a picked card's options: the **face** (opens the block in 3D: click the face to use), round-robin, priority, the Stock amount and the **filter** (Off, Allow or Deny; the + button adds the held item, its mod or a tag, or for a fluid card the fluid in a held bucket or tank; Shift-click the filter button to clear it). XP is the `c:experience` fluid: a fluid card moves it out of a Mob Grinder or Rift Magnet.
+Every half second each In card moves up to 8 / 16 / 32 / 64 items, or 1,000 / 4,000 / 16,000 / 64,000 mB, by the tier of its I/O. It fills the ends with the highest **priority** first (-9 to 9), the nearest first among equals; with **round-robin** it shares between them. A card never gives back to its own block, and ends that are full or unloaded are skipped. The panel under the 3D view shows a picked card's or side's options: the **face** (opens the block in 3D: click the face to use), round-robin, priority, the Stock amount and the **filter** (Off, Allow or Deny; the + button adds the held item, its mod or a tag, or for fluids the fluid in a held bucket or tank; click an entry to remove it; Shift-click the filter button to clear it). XP is the `c:experience` fluid: a fluid card moves it out of a Mob Grinder or Rift Magnet.
 
 ## The screen
 
-Page 1 the sides, the next pages the wireless cards; under them the picked row's options. On the right every colour's strength on the network: hover a colour to see what sends it and what takes it, on every crystal of the network. Type a **network name** at the top (every crystal on the network shows it), or click a colour and type a name for that colour. The redstone button picks the colour a **comparator** on the I/O reads; the lock button keeps even the owner's team out; the links button lists the linked crystals and how far they are.
+Top left the 3D view and the six sides; under them the picked side's tabs and options. The **Cards** button on the right edge shows the wireless cards in the view's place: click one to edit it. On the right every colour's strength on the network: hover a colour to see what sends it and what takes it, on every crystal of the network. Type a **network name** at the top (every crystal on the network shows it), or click a colour and type a name for that colour. The redstone button picks the colour a **comparator** on the I/O reads; the lock button keeps even the owner's team out; the links button lists the linked crystals and how far they are.
 
 ## Good to know
 
@@ -76,6 +86,7 @@ Page 1 the sides, the next pages the wireless cards; under them the picked row's
 
 <Recipe id="draconicascension:crystal_weave/drake_weave_relay" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/drake_weave_io" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:crystal_weave/drake_weave_tap" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/weave_redstone_card" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/weave_item_card" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/weave_fluid_card" fallbackText="This recipe is switched off on this server." />
@@ -84,3 +95,4 @@ Each tier above Drake is fused from the one below: a Wyvern Core and two Ender P
 
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_relay" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_io" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:crystal_weave/wyvern_weave_tap" fallbackText="This recipe is switched off on this server." />

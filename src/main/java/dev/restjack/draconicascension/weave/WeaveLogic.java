@@ -75,6 +75,17 @@ public final class WeaveLogic {
     /** Card modes: take from the target, give to it, or give until it holds {@code stock} of what the filter lets in. */
     public static final int IN = 0, OUT = 1, STOCK = 2;
 
+    /** #185: Binder links a Weave Tap may have (it is small; a Relay carries further). */
+    public static final int TAP_LINKS = 1;
+
+    /**
+     * #185: a side's item or fluid part as one code for the screen's mode button: 0 Off, 1 In, 2 Out, 3 Stock (the
+     * part saves on / off and its mode apart, like a card's).
+     */
+    public static int partCode(boolean on, int mode) {
+        return on ? Math.clamp(mode, IN, STOCK) + 1 : 0;
+    }
+
     public static int perMove(boolean fluid, int tier) {
         return (fluid ? MB_PER_MOVE : ITEMS_PER_MOVE)[tier(tier)];
     }
