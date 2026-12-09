@@ -80,7 +80,7 @@ Page 1 the sides, the next pages the wireless cards; under them the picked row's
 <Recipe id="draconicascension:crystal_weave/weave_item_card" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/weave_fluid_card" fallbackText="This recipe is switched off on this server." />
 
-Each tier above Drake is fused from the one below: a Wyvern Core and two Ender Pearls, an Awakened Core and two Eyes of Ender, a Chaotic Core and two Medium Chaos Fragments.
+Each tier above Drake is fused from the one below: a Wyvern Core and two Ender Pearls, an Awakened Core and two Eyes of Ender, a Chaotic Core and two Small Chaos Fragments.
 
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_relay" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_io" fallbackText="This recipe is switched off on this server." />
