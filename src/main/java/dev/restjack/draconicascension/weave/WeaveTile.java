@@ -651,6 +651,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         super.onChunkUnloaded();
         if (!(level instanceof ServerLevel)) return;
         for (Slot sl : cards) WeaveNet.unwatch(level, sl.at, worldPosition);
+        WeaveStrands.forget(level, worldPosition); // #188
         for (BlockPos p : links)
             if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WeaveTile t) t.markDirty();
     }
@@ -660,6 +661,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level instanceof ServerLevel) {
             for (Slot sl : cards) WeaveNet.unwatch(level, sl.at, worldPosition);
+            WeaveStrands.forget(level, worldPosition); // #188
             for (BlockPos p : links)
                 if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WeaveTile t) t.unlink(worldPosition);
             for (Slot sl : cards) Block.popResource(level, worldPosition, sl.stack.copy());
@@ -1542,6 +1544,24 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     public int[] sidePartState(Direction d, boolean fluid) {
         Slot sl = sidePart(d.ordinal(), fluid ? WeaveSides.FLUIDS : WeaveSides.ITEMS);
         return new int[]{sl.on ? 1 : 0, sl.flow.mode(), sl.s.colour(), sl.face};
+    }
+
+    /**
+     * #188: every end here that is on (side directions and cards), as type, colour and In or Out, for the Binder
+     * strands. An item or fluid end that takes is In; one that gives or stocks is Out. A redstone end is In when it reads.
+     */
+    List<WeaveLinkChannels.End> channelEnds() {
+        List<WeaveLinkChannels.End> l = new ArrayList<>();
+        if (!io) return l;
+        List<Slot> all = new ArrayList<>(cards);
+        all.addAll(onParts());
+        for (Slot sl : all) {
+            if (!sl.on) continue;
+            int type = sl.kind.equals(WeaveCard.ITEM) ? WeaveSides.ITEMS : sl.kind.equals(WeaveCard.FLUID) ? WeaveSides.FLUIDS : WeaveSides.REDSTONE;
+            boolean in = sl.moves() ? sl.flow.mode() == WeaveLogic.IN : !sl.s.out();
+            l.add(new WeaveLinkChannels.End(type, sl.s.colour(), in));
+        }
+        return l;
     }
 
     /** Jade (#187): each side direction that is on: {type, side, dir, colour, value (moved or power), broken, held, speed}. */

@@ -30,6 +30,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -123,7 +124,15 @@ public final class Weave {
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Weave::binderClick); // before Draconic's own binder handler
         NeoForge.EVENT_BUS.addListener(Weave::binderAir);
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> CLICK_GUARD.forget(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            CLICK_GUARD.forget(e.getEntity().getUUID());
+            WeaveStrands.forgetPlayer(e.getEntity().getUUID());
+        });
+        // #188: the channels on each link, to players holding a Crystal Binder
+        modBus.addListener(WeaveStrands::registerPayloads);
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof ServerPlayer sp) WeaveStrands.playerTick(sp);
+        });
         NeoForge.EVENT_BUS.addListener(WeaveNet::onNotify);
     }
 

@@ -1,0 +1,92 @@
+package dev.restjack.draconicascension.weave.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.client.LineGeo;
+import dev.restjack.draconicascension.gadget.client.LookGeo;
+import dev.restjack.draconicascension.weave.WeaveLinkChannels;
+import dev.restjack.draconicascension.weave.WeaveSides;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.DyeColor;
+
+/**
+ * The Binder strands on a Weave link (#188, mockup v6): one thin line per channel crossing the link, side by side,
+ * in the channel's colour. Items are dashed, fluids wavy, redstone a dotted glow. The dashes, waves and dots move
+ * from the In end to the Out end (still when the channel goes both ways, or with "Moving dashes" off). At most
+ * {@link WeaveLinkChannels#MAX_DRAWN}; the rest show as "+N" over the link.
+ */
+final class WeaveStrandGeo {
+    private WeaveStrandGeo() {}
+
+    /** Space between strands, dash and gap, wave length and height, all in blocks; speed in blocks per tick. */
+    private static final float GAP = 0.07F, DASH = 0.32F, DASH_GAP = 0.2F, WAVE = 0.5F, WAVE_H = 0.025F, DOT = 0.05F, DOT_GAP = 0.18F,
+            SPEED = 0.04F;
+
+    /** Draws the strands {@code st} (type, colour, flags triples) from (x0, y0, z0) to (x1, y1, z1); {@code t}: client ticks, 0 for still. */
+    static void strands(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float z0, float x1, float y1, float z1, int[] st, float t) {
+        float lx = x1 - x0, ly = y1 - y0, lz = z1 - z0, len = (float) Math.sqrt(lx * lx + ly * ly + lz * lz);
+        if (len < 1e-3F) return;
+        final float dx = lx / len, dy = ly / len, dz = lz / len;
+        // u: across the link, level; v: across the link, the other way (for the waves)
+        float ul = (float) Math.sqrt(dz * dz + dx * dx);
+        final float ux = ul < 1e-3F ? 1 : -dz / ul, uy = 0, uz = ul < 1e-3F ? 0 : dx / ul;
+        float vx = dy * uz - dz * uy, vy = dz * ux - dx * uz, vz = dx * uy - dy * ux;
+        int n = Math.min(st.length / 3, WeaveLinkChannels.MAX_DRAWN);
+        for (int i = 0; i < n; i++) {
+            int type = st[i * 3], dye = st[i * 3 + 1], flags = st[i * 3 + 2];
+            float off = (i - (n - 1) / 2F) * GAP;
+            float sx = x0 + ux * off, sy = y0 + uy * off, sz = z0 + uz * off;
+            int rgb = DyeColor.byId(Math.clamp(dye, 0, 15)).getTextureDiffuseColor() & 0xFFFFFF;
+            // moving from In to Out: +t along the link for a→b, -t for b→a, still both ways
+            float shift = flags == 1 ? t * SPEED : flags == 2 ? -t * SPEED : 0;
+            Seg seg = (a, b, col, w) -> LineGeo.line(vc, p, sx + dx * a, sy + dy * a, sz + dz * a, sx + dx * b, sy + dy * b, sz + dz * b, col, w);
+            if (type == WeaveSides.ITEMS) {
+                dashes(seg, len, DASH, DASH_GAP, shift, LookGeo.argb(rgb, 0.95F), 2.5F);
+            } else if (type == WeaveSides.FLUIDS) {
+                int col = LookGeo.argb(rgb, 0.95F);
+                int steps = Math.max(8, (int) (len / WAVE * 8));
+                float px = sx, py = sy, pz = sz;
+                for (int k = 1; k <= steps; k++) {
+                    float a = len * k / steps, w = (float) Math.sin((a - shift) / WAVE * Math.PI * 2) * WAVE_H;
+                    float qx = sx + dx * a + vx * w, qy = sy + dy * a + vy * w, qz = sz + dz * a + vz * w;
+                    LineGeo.line(vc, p, px, py, pz, qx, qy, qz, col, 2.5F);
+                    px = qx;
+                    py = qy;
+                    pz = qz;
+                }
+            } else {
+                seg.line(0, len, LookGeo.argb(rgb, 0.3F), 4.5F); // the glow
+                dashes(seg, len, DOT, DOT_GAP, shift, LookGeo.argb(LookGeo.mix(rgb, 0xFFFFFF, 0.35F), 1F), 3F);
+            }
+        }
+    }
+
+    private interface Seg {
+        void line(float a, float b, int col, float width);
+    }
+
+    /** Dashes of length {@code on} with gaps {@code off}, moved {@code shift} along the link. */
+    private static void dashes(Seg seg, float len, float on, float off, float shift, int col, float width) {
+        float period = on + off, start = Math.floorMod((int) Math.floor(shift / period * 1000), 1000) / 1000F * period - period;
+        for (float a = start; a < len; a += period) {
+            float a0 = Math.max(0, a), a1 = Math.min(len, a + on);
+            if (a1 > a0) seg.line(a0, a1, col, width);
+        }
+    }
+
+    /** "+N" facing the camera at (x, y, z). */
+    static void more(PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera, float x, float y, float z, int n) {
+        Font font = Minecraft.getInstance().font;
+        var text = Component.literal("+" + n).getVisualOrderText();
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.mulPose(camera.orientation);
+        pose.scale(0.025F, -0.025F, 0.025F);
+        collector.submitText(pose, -font.width(text) / 2F, 0, text, false, Font.DisplayMode.NORMAL, LookGeo.FULL_BRIGHT, 0xFFFFFFFF, 0x60000000, 0);
+        pose.popPose();
+    }
+}

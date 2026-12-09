@@ -8,7 +8,9 @@ import dev.restjack.draconicascension.client.LineGeo;
 import dev.restjack.draconicascension.client.StatusGlow;
 import dev.restjack.draconicascension.client.StatusGlowRenderer;
 import dev.restjack.draconicascension.gadget.client.LookGeo;
+import dev.restjack.draconicascension.LookConfig;
 import dev.restjack.draconicascension.weave.WeaveConfig;
+import dev.restjack.draconicascension.weave.WeaveLinkChannels;
 import dev.restjack.draconicascension.weave.WeaveLogic;
 import dev.restjack.draconicascension.weave.WeaveTile;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -54,6 +56,9 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         final int[] sideCol = new int[6];
         float time;
         final List<Vec3> beams = new ArrayList<>();
+        /** #188: each beam's strands (type, colour, flags triples, "ab" from this crystal), or null for the plain beam. */
+        final List<int[]> strands = new ArrayList<>();
+        boolean moving;
     }
 
     @Override
@@ -80,16 +85,21 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
                 break;
             }
         s.beams.clear();
+        s.strands.clear();
+        s.moving = LookConfig.movingDashes();
         BlockPos me = tile.getBlockPos();
         for (BlockPos p : tile.links())
-            if (p.asLong() > me.asLong()) s.beams.add(new Vec3(p.getX() - me.getX(), p.getY() - me.getY(), p.getZ() - me.getZ())); // each beam drawn once
+            if (p.asLong() > me.asLong()) { // each beam drawn once, from the lower block, so "ab" is from here
+                s.beams.add(new Vec3(p.getX() - me.getX(), p.getY() - me.getY(), p.getZ() - me.getZ()));
+                s.strands.add(WeaveStrandsClient.on(me, p));
+            }
     }
 
     @Override
     public void submit(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         float t = s.time;
         if (s.tap >= 0) {
-            tapBeams(s, poseStack, collector, t);
+            tapBeams(s, poseStack, collector, camera, t);
             return;
         }
         float bob = (float) Math.sin(t * 0.06) * 0.5F / 16F;
@@ -118,27 +128,40 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
             collector.submitCustomGeometry(poseStack, LookGeo.GLOW, (p, vc) -> sideMarks(vc, p, s));
         }
 
-        if (!s.beams.isEmpty()) {
-            int col = s.beamColour < 0 ? LookGeo.argb(RUBY_DARK, 0.6F) : LookGeo.argb(s.beamColour, 0.7F + 0.3F * (float) Math.sin(t * 0.3));
-            float y = GIRDLE_Y;
-            collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
-                for (Vec3 b : s.beams)
-                    LineGeo.line(vc, p, 0.5F, y, 0.5F, (float) b.x + 0.5F, (float) b.y + y, (float) b.z + 0.5F, col, s.beamColour < 0 ? 1.5F : 2.5F);
-            });
+        beams(s, poseStack, collector, camera, t, 0.5F, GIRDLE_Y, 0.5F);
+    }
+
+    /**
+     * The beams to the linked crystals from (x, y, z): one line each, in the brightest colour that is on; or, while the
+     * player holds a Crystal Binder (#188), one strand per channel crossing the link.
+     */
+    private static void beams(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, float t, float x, float y, float z) {
+        if (s.beams.isEmpty()) return;
+        int col = s.beamColour < 0 ? LookGeo.argb(RUBY_DARK, 0.6F) : LookGeo.argb(s.beamColour, 0.7F + 0.3F * (float) Math.sin(t * 0.3));
+        collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
+            for (int i = 0; i < s.beams.size(); i++) {
+                Vec3 b = s.beams.get(i);
+                float ex = (float) b.x + 0.5F, ey = (float) b.y + GIRDLE_Y, ez = (float) b.z + 0.5F;
+                int[] st = s.strands.get(i);
+                if (st == null) LineGeo.line(vc, p, x, y, z, ex, ey, ez, col, s.beamColour < 0 ? 1.5F : 2.5F);
+                else WeaveStrandGeo.strands(vc, p, x, y, z, ex, ey, ez, st, s.moving ? t : 0);
+            }
+        });
+        for (int i = 0; i < s.beams.size(); i++) { // "+N" at the middle of a link with more than 8 channels
+            int[] st = s.strands.get(i);
+            int more = st == null ? 0 : st.length / 3 - WeaveLinkChannels.MAX_DRAWN;
+            if (more <= 0) continue;
+            Vec3 b = s.beams.get(i);
+            WeaveStrandGeo.more(poseStack, collector, camera, (x + (float) b.x + 0.5F) / 2, (y + (float) b.y + GIRDLE_Y) / 2 + 0.25F,
+                    (z + (float) b.z + 0.5F) / 2, more);
         }
     }
 
     /** #185: a Tap's beams start at its small gem, which sits toward the block it faces. */
-    private static void tapBeams(State s, PoseStack poseStack, SubmitNodeCollector collector, float t) {
-        if (s.beams.isEmpty()) return;
+    private static void tapBeams(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, float t) {
         net.minecraft.core.Direction d = net.minecraft.core.Direction.values()[s.tap];
         float off = -3F / 16F;
-        float x = 0.5F + d.getStepX() * off, y = 0.5F + d.getStepY() * off, z = 0.5F + d.getStepZ() * off;
-        int col = s.beamColour < 0 ? LookGeo.argb(RUBY_DARK, 0.6F) : LookGeo.argb(s.beamColour, 0.7F + 0.3F * (float) Math.sin(t * 0.3));
-        collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
-            for (Vec3 b : s.beams)
-                LineGeo.line(vc, p, x, y, z, (float) b.x + 0.5F, (float) b.y + GIRDLE_Y, (float) b.z + 0.5F, col, s.beamColour < 0 ? 1.5F : 2.5F);
-        });
+        beams(s, poseStack, collector, camera, t, 0.5F + d.getStepX() * off, 0.5F + d.getStepY() * off, 0.5F + d.getStepZ() * off);
     }
 
     /**

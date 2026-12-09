@@ -35,7 +35,37 @@ public final class WeaveSidesGameTests {
                 new DAGameTests.Test("weave_both_side_swaps", DAGameTests.AIR_9x5x9, 300, WeaveSidesGameTests::bothSwap),
                 new DAGameTests.Test("weave_in_speed_paces", DAGameTests.AIR_9x5x9, 60, WeaveSidesGameTests::speed),
                 new DAGameTests.Test("weave_out_filter", DAGameTests.AIR_9x5x9, 300, WeaveSidesGameTests::outFilter),
-                new DAGameTests.Test("weave_power_level", DAGameTests.AIR_9x5x9, 100, WeaveSidesGameTests::power));
+                new DAGameTests.Test("weave_power_level", DAGameTests.AIR_9x5x9, 100, WeaveSidesGameTests::power),
+                new DAGameTests.Test("weave_link_strands", DAGameTests.AIR_9x5x9, 100, WeaveSidesGameTests::strands));
+    }
+
+    /**
+     * #188: I/O A (items In on red) - Relay - I/O B (items Out on red, redstone In on blue): both links carry red items
+     * from A toward B; blue redstone has no Out, so it is on no link. Turning A's side off clears the strands.
+     */
+    static void strands(GameTestHelper h) {
+        WeaveTile a = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4));
+        WeaveTile r = WeaveGameTests.place(h, false, 0, new BlockPos(4, 1, 4));
+        WeaveTile b = WeaveGameTests.place(h, true, 0, new BlockPos(7, 1, 4));
+        a.sideModeForTest(I, Direction.EAST, WeaveSides.MODE_IN, RED, RED);
+        b.sideModeForTest(I, Direction.WEST, WeaveSides.MODE_OUT, RED, RED);
+        b.sideModeForTest(R, Direction.UP, WeaveSides.MODE_IN, BLUE, BLUE);
+        a.linkForTest(r);
+        r.linkForTest(b);
+        var level = h.getLevel();
+        List<WeaveLinkChannels.Strand> want = List.of(new WeaveLinkChannels.Strand(I, RED, true, false));
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    h.assertTrue(WeaveStrands.on(level, a.getBlockPos(), r.getBlockPos()).equals(want),
+                            "A to Relay: " + WeaveStrands.on(level, a.getBlockPos(), r.getBlockPos()));
+                    h.assertTrue(WeaveStrands.on(level, r.getBlockPos(), b.getBlockPos()).equals(want),
+                            "Relay to B: " + WeaveStrands.on(level, r.getBlockPos(), b.getBlockPos()));
+                    h.assertTrue(WeaveStrands.on(level, b.getBlockPos(), r.getBlockPos()).equals(List.of(new WeaveLinkChannels.Strand(I, RED, false, true))),
+                            "seen from B it comes in");
+                })
+                .thenExecute(() -> a.sideModeForTest(I, Direction.EAST, WeaveSides.OFF, RED, RED))
+                .thenWaitUntil(() -> h.assertTrue(WeaveStrands.on(level, a.getBlockPos(), r.getBlockPos()).isEmpty(), "no In: no strand"))
+                .thenSucceed();
     }
 
     /** A #185 item or fluid part as it was saved: on, colour, face, flow. */

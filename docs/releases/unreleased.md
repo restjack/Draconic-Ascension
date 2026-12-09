@@ -30,6 +30,9 @@ following TEMPLATE.md, and delete this file.
   In and Out colour, painted on the 3D view. Each direction has its own Filter, Speed (Max, Half, Quarter, Slow) and
   More (priority, order, face, Keep); a redstone Out has a power level. The status line always says what the I/O does.
   Old I/Os keep every setting.
+- Crystal Weave link strands (#188): hold a Crystal Binder and each link shows one strand per channel crossing it, in
+  that colour (items dashed, fluids wavy, redstone dotted), moving from In to Out. Up to 8, then "+N". Jade lists a
+  crystal's links with their channels. Client option "Moving dashes" stops the movement.
 - **Rift Tanks** (#11), Drake to Chaotic: tanks with the same three colours share one store of fluids, like the
   Vault does for items (Draconic and Chaotic across dimensions). Sides set in the 3D view (Off, In, Out, Both, a rate
   and one fluid per side), every fluid shown behind the glass, one energy pool per channel, Push / Pull, Void, Remote

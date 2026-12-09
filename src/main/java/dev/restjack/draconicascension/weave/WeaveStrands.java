@@ -1,0 +1,217 @@
+package dev.restjack.draconicascension.weave;
+
+import com.brandon3055.draconicevolution.api.energy.ICrystalBinder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
+
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
+/**
+ * The channels on each Weave link, worked out on the server (#188). Each network writes its links here when it
+ * recomputes ({@link WeaveLinkChannels}); a player holding a Crystal Binder gets the links near them every 10 ticks,
+ * only when something changed (a link's channels, the player's world, or a walk of 24 blocks). Putting the Binder
+ * away sends one empty list, so the client goes back to the plain beams. Jade reads the same lists.
+ * <p>
+ * A link is kept as its two crystals in block order (the lower {@link BlockPos#asLong} first); "ab" is the way from
+ * the first to the second.
+ */
+public final class WeaveStrands {
+    private WeaveStrands() {}
+
+    /** How far from the player links are sent (blocks). */
+    static final int RANGE = 96;
+    /** A walk this far (blocks) sends the links again. */
+    private static final int RESEND_WALK = 24;
+    private static final int EVERY = 10;
+
+    /** One link: its two crystals, lower first. */
+    public record Key(long a, long b) {
+        public static Key of(BlockPos p, BlockPos q) {
+            long x = p.asLong(), y = q.asLong();
+            return x < y ? new Key(x, y) : new Key(y, x);
+        }
+    }
+
+    private static final class Links {
+        final Map<Key, int[]> map = new HashMap<>();
+        int version;
+    }
+
+    private static final Map<Level, Links> LEVELS = new WeakHashMap<>();
+
+    // ------------------------------------------------------------------ server: what crosses each link
+
+    /** A network recomputed: its links' channels replace what was kept for its crystals. */
+    static void update(List<WeaveTile> net) {
+        if (net.isEmpty() || !(net.getFirst().getLevel() instanceof ServerLevel level)) return;
+        Map<Long, Integer> idx = new HashMap<>();
+        for (int i = 0; i < net.size(); i++) idx.put(net.get(i).getBlockPos().asLong(), i);
+        List<int[]> pairs = new ArrayList<>();
+        for (int i = 0; i < net.size(); i++) {
+            WeaveTile t = net.get(i);
+            for (BlockPos p : t.links()) {
+                Integer j = idx.get(p.asLong());
+                if (j == null || j == i || !net.get(j).links().contains(t.getBlockPos())) continue;
+                long me = t.getBlockPos().asLong();
+                if (me < p.asLong()) pairs.add(new int[]{i, j}); // each link once, lower block first
+            }
+        }
+        List<List<WeaveLinkChannels.End>> ends = new ArrayList<>();
+        for (WeaveTile t : net) ends.add(t.channelEnds());
+        List<List<WeaveLinkChannels.Strand>> strands = WeaveLinkChannels.compute(net.size(), pairs.toArray(int[][]::new), ends);
+        Map<Key, int[]> fresh = new HashMap<>();
+        for (int k = 0; k < pairs.size(); k++)
+            fresh.put(Key.of(net.get(pairs.get(k)[0]).getBlockPos(), net.get(pairs.get(k)[1]).getBlockPos()), pack(strands.get(k)));
+        synchronized (LEVELS) {
+            Links l = LEVELS.computeIfAbsent(level, x -> new Links());
+            Map<Key, int[]> old = new HashMap<>();
+            l.map.entrySet().removeIf(e -> {
+                boolean mine = idx.containsKey(e.getKey().a()) || idx.containsKey(e.getKey().b());
+                if (mine) old.put(e.getKey(), e.getValue());
+                return mine;
+            });
+            l.map.putAll(fresh);
+            if (!same(old, fresh)) l.version++;
+        }
+    }
+
+    /** A crystal went (broken or unloaded): its links go too. */
+    static void forget(Level level, BlockPos pos) {
+        if (!(level instanceof ServerLevel)) return;
+        long p = pos.asLong();
+        synchronized (LEVELS) {
+            Links l = LEVELS.get(level);
+            if (l != null && l.map.keySet().removeIf(k -> k.a() == p || k.b() == p)) l.version++;
+        }
+    }
+
+    /** The strands on the link between {@code p} and {@code q}, from {@code p}'s view ("ab" = from p to q); empty if unknown. */
+    public static List<WeaveLinkChannels.Strand> on(Level level, BlockPos p, BlockPos q) {
+        int[] s;
+        synchronized (LEVELS) {
+            Links l = LEVELS.get(level);
+            s = l == null ? null : l.map.get(Key.of(p, q));
+        }
+        List<WeaveLinkChannels.Strand> out = unpack(s);
+        if (p.asLong() < q.asLong()) return out;
+        return out.stream().map(x -> new WeaveLinkChannels.Strand(x.type(), x.colour(), x.ba(), x.ab())).toList();
+    }
+
+    /** Strands as type, colour, flags triples. */
+    public static int[] pack(List<WeaveLinkChannels.Strand> l) {
+        int[] o = new int[l.size() * 3];
+        for (int i = 0; i < l.size(); i++) {
+            o[i * 3] = l.get(i).type();
+            o[i * 3 + 1] = l.get(i).colour();
+            o[i * 3 + 2] = l.get(i).flags();
+        }
+        return o;
+    }
+
+    public static List<WeaveLinkChannels.Strand> unpack(int[] s) {
+        if (s == null) return List.of();
+        List<WeaveLinkChannels.Strand> l = new ArrayList<>();
+        for (int i = 0; i + 2 < s.length; i += 3) l.add(WeaveLinkChannels.Strand.of(s[i], s[i + 1], s[i + 2]));
+        return l;
+    }
+
+    private static boolean same(Map<Key, int[]> x, Map<Key, int[]> y) {
+        if (!x.keySet().equals(y.keySet())) return false;
+        for (Map.Entry<Key, int[]> e : x.entrySet()) if (!Arrays.equals(e.getValue(), y.get(e.getKey()))) return false;
+        return true;
+    }
+
+    // ------------------------------------------------------------------ sync to Binder holders
+
+    public record Down(String json) implements CustomPacketPayload {
+        public static final Type<Down> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "weave_strands"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Down> CODEC = ByteBufCodecs.stringUtf8(1 << 20).map(Down::new, Down::json).cast();
+        @Override public Type<Down> type() { return TYPE; }
+    }
+
+    static void registerPayloads(RegisterPayloadHandlersEvent e) {
+        e.registrar("1").optional().playToClient(Down.TYPE, Down.CODEC); // client handler: WeaveStrandsClient
+    }
+
+    private record Sent(Level level, int version, double x, double z) {}
+
+    private static final Map<UUID, Sent> SENT = new HashMap<>();
+
+    /** Holds a Crystal Binder in either hand. */
+    public static boolean holdsBinder(Player p) {
+        return p.getMainHandItem().getItem() instanceof ICrystalBinder || p.getOffhandItem().getItem() instanceof ICrystalBinder;
+    }
+
+    /** Every 10 ticks per player: send the links near a Binder holder when they changed; clear when the Binder is put away. */
+    static void playerTick(ServerPlayer sp) {
+        if (sp.tickCount % EVERY != 0 || !sp.connection.hasChannel(Down.TYPE)) return;
+        Sent last = SENT.get(sp.getUUID());
+        if (!holdsBinder(sp)) {
+            if (last != null) {
+                SENT.remove(sp.getUUID());
+                PacketDistributor.sendToPlayer(sp, new Down("{}"));
+            }
+            return;
+        }
+        Level level = sp.level();
+        int version;
+        synchronized (LEVELS) {
+            Links l = LEVELS.get(level);
+            version = l == null ? 0 : l.version;
+        }
+        if (last != null && last.level == level && last.version == version
+                && Math.abs(last.x - sp.getX()) < RESEND_WALK && Math.abs(last.z - sp.getZ()) < RESEND_WALK) return;
+        SENT.put(sp.getUUID(), new Sent(level, version, sp.getX(), sp.getZ()));
+        PacketDistributor.sendToPlayer(sp, new Down(near(level, sp.blockPosition()).toString()));
+    }
+
+    static void forgetPlayer(UUID id) {
+        SENT.remove(id);
+    }
+
+    /** {"l": [[ax, ay, az, bx, by, bz, type, colour, flags, ...], ...]}: the links with an end near {@code at}. */
+    static JsonObject near(Level level, BlockPos at) {
+        JsonObject o = new JsonObject();
+        JsonArray arr = new JsonArray();
+        Set<Key> done = new HashSet<>();
+        synchronized (LEVELS) {
+            Links l = LEVELS.get(level);
+            if (l != null) for (Map.Entry<Key, int[]> e : l.map.entrySet()) {
+                BlockPos a = BlockPos.of(e.getKey().a()), b = BlockPos.of(e.getKey().b());
+                if (!close(a, at) && !close(b, at) || !done.add(e.getKey())) continue;
+                JsonArray row = new JsonArray();
+                for (int v : new int[]{a.getX(), a.getY(), a.getZ(), b.getX(), b.getY(), b.getZ()}) row.add(v);
+                for (int v : e.getValue()) row.add(v);
+                arr.add(row);
+            }
+        }
+        o.add("l", arr);
+        return o;
+    }
+
+    private static boolean close(BlockPos p, BlockPos at) {
+        return Math.abs(p.getX() - at.getX()) <= RANGE && Math.abs(p.getZ() - at.getZ()) <= RANGE;
+    }
+}
