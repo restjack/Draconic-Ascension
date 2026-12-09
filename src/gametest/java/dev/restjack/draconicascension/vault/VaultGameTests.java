@@ -80,7 +80,11 @@ public final class VaultGameTests {
                 new DAGameTests.Test("vault_void_always", air, 1200, VaultGameTests::voidAlways),
                 new DAGameTests.Test("vault_void_when_full", air, 1200, VaultGameTests::voidWhenFull),
                 new DAGameTests.Test("vault_kit_upgrade_moves_items", air, 100, VaultGameTests::kitUpgrade),
-                new DAGameTests.Test("vault_push_pull_power", air, 400, VaultGameTests::pushPull));
+                new DAGameTests.Test("vault_push_pull_power", air, 400, VaultGameTests::pushPull),
+                // #186: the screen title's "double" follows the block, not the channel
+                new DAGameTests.Test("vault_title_single_fresh", air, 100, VaultGameTests::titleSingleFresh),
+                new DAGameTests.Test("vault_title_single_once_double", air, 100, VaultGameTests::titleSingleOnceDouble),
+                new DAGameTests.Test("vault_title_real_double", air, 100, VaultGameTests::titleRealDouble));
     }
 
     // ------------------------------------------------------------------ helpers
@@ -931,5 +935,68 @@ public final class VaultGameTests {
                     h.assertValueEqual(t.pushState(), 1, "working");
                 })
                 .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ #186: the title's "double"
+
+    /** The title's end for {@code t} opened at the block by {@code p}, as the screen picks it from the view. */
+    static String titleSuffix(ServerPlayer p, VaultTile t) {
+        VaultMenu.View v = VaultMenu.view(p, VaultNetwork.storage(t.getLevel().getServer(), t.channelId()), t, t.key().tier());
+        return String.valueOf(VaultLogic.titleSuffixKey(v.doubleBlock(), v.doubled()));
+    }
+
+    /** Places a second vault beside {@code first}, on the side where it joins it into a double vault. */
+    static VaultTile placeBeside(GameTestHelper h, ServerPlayer p, BlockPos first) {
+        Direction facing = h.getBlockState(first).getValue(VaultBlock.FACING);
+        VaultTile second = placeFresh(h, p, first.relative(facing.getClockWise()));
+        h.assertTrue(second.isDoubleHalf() && h.getBlockEntity(first, VaultTile.class).isDoubleHalf(), "the two vaults did not join into a double");
+        return second;
+    }
+
+    /** A single vault on a fresh channel: no "double", no "2x slots". */
+    static void titleSingleFresh(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        VaultTile t = placeFresh(h, p, new BlockPos(1, 1, 2));
+        h.assertFalse(t.isDoubleHalf(), Component.literal("a lone vault is a double half"));
+        h.assertValueEqual(titleSuffix(p, t), "null", "title end of a single vault on a fresh channel");
+        h.succeed();
+    }
+
+    /**
+     * A double vault, then one half broken: the other half is single again and its title drops "double"; the channel
+     * keeps its doubled slots (nothing shrinks), so the title says "2x slots" instead.
+     */
+    static void titleSingleOnceDouble(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        MinecraftServer s = server(h);
+        BlockPos firstPos = new BlockPos(1, 1, 2);
+        VaultTile first = placeFresh(h, p, firstPos);
+        VaultTile second = placeBeside(h, p, firstPos);
+        VaultData.Channel ch = VaultNetwork.index(s).channel(first.channelId());
+        h.assertTrue(ch.doubled, "the channel is doubled after a double vault was placed");
+        int slots = VaultLogic.effectiveSlots(ch.slots, ch.key.tier(), VaultConfig.tuning().slots(), ch.doubled);
+        h.getLevel().destroyBlock(second.getBlockPos(), false, p);
+        h.assertFalse(first.isDoubleHalf(), Component.literal("the half left behind is still a double half"));
+        h.assertTrue(ch.doubled, "the channel lost its doubled slots");
+        h.assertValueEqual(VaultLogic.effectiveSlots(ch.slots, ch.key.tier(), VaultConfig.tuning().slots(), ch.doubled), slots,
+                "channel slots after a half broke");
+        h.assertValueEqual(titleSuffix(p, first), "tier_title.double_slots", "title end of a single vault on a once-double channel");
+        // a new single vault on the same channel (not beside the other, so it does not join) says the same
+        VaultTile lone = placeFresh(h, p, new BlockPos(3, 1, 0));
+        h.assertValueEqual(lone.channelId(), first.channelId(), "channel of the extra vault");
+        h.assertFalse(lone.isDoubleHalf(), Component.literal("the extra vault joined a double"));
+        h.assertValueEqual(titleSuffix(p, lone), "tier_title.double_slots", "title end of another single vault on that channel");
+        h.succeed();
+    }
+
+    /** A real double vault: both halves say "double". */
+    static void titleRealDouble(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        BlockPos firstPos = new BlockPos(1, 1, 2);
+        VaultTile first = placeFresh(h, p, firstPos);
+        VaultTile second = placeBeside(h, p, firstPos);
+        h.assertValueEqual(titleSuffix(p, first), "tier_title.double", "title end of the first half");
+        h.assertValueEqual(titleSuffix(p, second), "tier_title.double", "title end of the second half");
+        h.succeed();
     }
 }

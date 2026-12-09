@@ -412,7 +412,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
     MutableComponent tierTitle() {
         MutableComponent t = tr("tier_title", RiftVaults.tierName(tier()));
-        return view().doubled() ? t.append(tr("tier_title.double")) : t;
+        String suffix = VaultLogic.titleSuffixKey(view().doubleBlock(), view().doubled()); // #186: the block, not the channel
+        return suffix != null ? t.append(tr(suffix)) : t;
     }
 
     /** The channel's name when it has one and the player shows names in the title, else null. */

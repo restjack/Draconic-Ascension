@@ -184,10 +184,12 @@ public class VaultMenu extends ModularGuiContainerMenu {
     /**
      * @param sides  side modes by relative side ({@link VaultSides})
      * @param facing the latch's world side (3D value), for the compass names next to Front, Back...
+     * @param doubled     the channel was once double, so it keeps twice the slots (stays on for good)
+     * @param doubleBlock the opened block is one half of a double vault now (#186: the title's "double" reads this)
      */
     public record View(int scope, int c1, int c2, int c3, String name, String keyOwner, int tier, int slots, int used, long items,
                        int[] sides, int facing, boolean vaultOwner, String vaultOwnerName, boolean mayScope, boolean ownerLeft,
-                       boolean mayTakeOver, boolean op, int mult, int sockets, boolean doubled) {
+                       boolean mayTakeOver, boolean op, int mult, int sockets, boolean doubled, boolean doubleBlock) {
         public void write(RegistryFriendlyByteBuf b) {
             b.writeByte(scope).writeByte(c1).writeByte(c2).writeByte(c3);
             b.writeUtf(name, 256).writeUtf(keyOwner, 256);
@@ -196,7 +198,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
             b.writeByte(facing);
             b.writeBoolean(vaultOwner).writeUtf(vaultOwnerName, 256).writeBoolean(mayScope).writeBoolean(ownerLeft)
                     .writeBoolean(mayTakeOver).writeBoolean(op);
-            b.writeVarInt(mult).writeByte(sockets).writeBoolean(doubled);
+            b.writeVarInt(mult).writeByte(sockets).writeBoolean(doubled).writeBoolean(doubleBlock);
         }
 
         static View read(RegistryFriendlyByteBuf b) {
@@ -212,7 +214,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
             boolean mayScope = b.readBoolean(), ownerLeft = b.readBoolean(), takeOver = b.readBoolean(), op = b.readBoolean();
             int mult = Math.max(1, b.readVarInt()), sockets = b.readByte();
             return new View(scope, c1 & 15, c2 & 15, c3 & 15, name, keyOwner, VaultLogic.tier(tier), slots, used, items, sides, facing,
-                    vaultOwner, vaultOwnerName, mayScope, ownerLeft, takeOver, op, mult, sockets, b.readBoolean());
+                    vaultOwner, vaultOwnerName, mayScope, ownerLeft, takeOver, op, mult, sockets, b.readBoolean(), b.readBoolean());
         }
 
         public VaultKey.Scope scopeEnum() {
@@ -225,7 +227,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
                     && keyOwner.equals(v.keyOwner) && tier == v.tier && slots == v.slots && used == v.used && items == v.items
                     && Arrays.equals(sides, v.sides) && facing == v.facing && vaultOwner == v.vaultOwner && vaultOwnerName.equals(v.vaultOwnerName)
                     && mayScope == v.mayScope && ownerLeft == v.ownerLeft && mayTakeOver == v.mayTakeOver && op == v.op && mult == v.mult
-                    && sockets == v.sockets && doubled == v.doubled;
+                    && sockets == v.sockets && doubled == v.doubled && doubleBlock == v.doubleBlock;
         }
 
         @Override
@@ -427,7 +429,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
         return new View(key.scope().ordinal(), key.c1(), key.c2(), key.c3(), ch != null ? ch.name : "", ch != null ? ch.ownerName : "",
                 key.tier(), storage.size(), storage.usedSlots(), storage.totalItems(), sides,
                 tile != null ? tile.facing() : VaultSides.NORTH, isOwner, tile != null ? tile.ownerName() : "", isOwner || op, ownerLeft, takeOver, op,
-                storage.multiplier(), ch != null ? VaultNetwork.sockets(ch) : 0, ch != null && ch.doubled);
+                storage.multiplier(), ch != null ? VaultNetwork.sockets(ch) : 0, ch != null && ch.doubled, tile != null && tile.isDoubleHalf());
     }
 
     @Override
