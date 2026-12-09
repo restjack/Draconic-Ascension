@@ -32,7 +32,7 @@ swords and tools don't take it.
 | Drake | 4 Iron Ingots, 2 Emeralds, 2 Rabbit's Feet, a Module Core |
 | Wyvern | 2 Drake Looting Modules, a Draconium Core, 4 Draconium Ingots, 2 Emerald Blocks |
 | Draconic | 2 Wyvern Looting Modules, a Wyvern Core, 4 Awakened Draconium Nuggets, 2 Dragon's Breath |
-| Chaotic | 2 Draconic Looting Modules, an Awakened Core, 6 Medium Chaos Fragments |
+| Chaotic | 2 Draconic Looting Modules, an Awakened Core, 6 Small Chaos Fragments |
 
 ## Server owners
 

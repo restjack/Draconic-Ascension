@@ -9,7 +9,7 @@ The tier part of every recipe:
 | Drake | Draconium Dust |
 | Wyvern | Draconium Ingot |
 | Draconic | Awakened Draconium Dust |
-| Chaotic | Small Chaos Fragment |
+| Chaotic | Tiny Chaos Fragment |
 
 ## Building set
 
