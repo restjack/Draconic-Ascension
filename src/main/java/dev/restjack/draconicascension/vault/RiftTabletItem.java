@@ -67,9 +67,13 @@ public class RiftTabletItem extends Item implements IFusionDataTransfer, IDEEqui
         return InteractionResult.SUCCESS;
     }
 
-    /** Shift + right-click a vault: pair its channel. */
+    /** Shift + right-click a vault (or a Rift Tank, #11): pair its channel. */
     @Override
     public InteractionResult useOn(UseOnContext ctx) {
+        if (ctx.getLevel().getBlockEntity(ctx.getClickedPos()) instanceof dev.restjack.draconicascension.tank.TankTile tank) {
+            if (ctx.getPlayer() instanceof ServerPlayer sp) RiftRemote.pairTank(sp, ctx.getItemInHand(), tier, tank);
+            return InteractionResult.SUCCESS;
+        }
         if (!(ctx.getLevel().getBlockEntity(ctx.getClickedPos()) instanceof VaultTile tile)) return InteractionResult.PASS;
         if (ctx.getPlayer() instanceof ServerPlayer sp) RiftRemote.pair(sp, ctx.getItemInHand(), tier, tile);
         return InteractionResult.SUCCESS;

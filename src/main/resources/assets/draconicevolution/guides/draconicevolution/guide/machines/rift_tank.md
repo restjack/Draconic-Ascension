@@ -41,6 +41,8 @@ The numbers are the defaults; servers can change them in the `[riftTank]` sectio
 
 ## Cards and upgrades
 
+- **Vault Tablet and Vault Terminal**: sneak + right-click a tank with a Vault Tablet to pair its channel (it counts toward the tablet's pairs). Tanks show in the Tablet's and Terminal's list with their fill; click one for its slots (mB, B or kB: click the unit) and the last hour of each fluid. Holding a Tablet and looking at a tank draws a beam to the other tanks on its channel nearby.
+- **JEI**: with a tank's screen open, the "+" on any recipe that needs a fluid fills empty buckets from your inventory with it, from the tank.
 - **Push / Pull Card**: Out sides push into the block there, In sides pull from it, each up to its rate. It costs energy (100 OP per bucket by default). Energy is shared by the channel: feed any one tank and every tank on it can use it.
 - **Void Card**: what pipes push in and the filter refuses, or what does not fit, is destroyed.
 - **Remote Range Card**: a linked **Bucket Card** works anywhere, not just within 64 blocks.

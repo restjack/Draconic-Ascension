@@ -57,6 +57,7 @@ public class DAJei implements IModPlugin {
                 return null;
             }
         }, FUSION);
+        registration.addUniversalRecipeTransferHandler(DAJeiTank.handler(registration.getTransferHelper())); // Rift Tank (#11)
     }
 
     /** Rift Vault (run 2f): JEI drags onto the filter boxes. */

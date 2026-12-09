@@ -42,6 +42,8 @@ public final class TankChannels extends SavedData {
         public long xp;
         /** Shared power pool in OP: any tank on the channel fills it, every tank pays from it. */
         public long op;
+        /** Stable id: what a Vault Tablet pair names (#11, picks 3 and 17). */
+        public java.util.UUID id = java.util.UUID.randomUUID();
         /** "minecraft:overworld": the first tank's dimension (#16). */
         public String home = "";
         /** "dimension|x|y|z" of every tank on it. */
@@ -68,6 +70,16 @@ public final class TankChannels extends SavedData {
             this.key = key;
             this.tier = tier;
             this.store = new TankStore<>(slots, capacity);
+        }
+
+        /** The Vault key this channel's tanks share (its key without the "@dimension" of a one-dimension tier), or null. */
+        public @Nullable dev.restjack.draconicascension.vault.VaultKey vaultKey() {
+            try {
+                int at = key.indexOf('@');
+                return dev.restjack.draconicascension.vault.VaultKey.parse(at < 0 ? key : key.substring(0, at));
+            } catch (RuntimeException e) {
+                return null;
+            }
         }
 
         public void changed() {
@@ -147,6 +159,11 @@ public final class TankChannels extends SavedData {
         return c;
     }
 
+    public @Nullable Channel byId(java.util.UUID id) {
+        for (Channel c : channels.values()) if (c.id.equals(id)) return c;
+        return null;
+    }
+
     public Map<String, Channel> all() {
         return channels;
     }
@@ -202,6 +219,7 @@ public final class TankChannels extends SavedData {
             t.put("slots", slots);
             if (c.xp > 0) t.putLong("xp", c.xp);
             if (c.op > 0) t.putLong("op", c.op);
+            t.putString("id", c.id.toString());
             t.putString("home", c.home);
             ListTag m = new ListTag();
             for (String s : c.members) m.add(StringTag.valueOf(s));
@@ -234,6 +252,11 @@ public final class TankChannels extends SavedData {
             for (int i = 0; i < slots.size(); i++) if (slots.get(i) instanceof CompoundTag st) readSlot(c.store.slot(i), st, ops);
             c.xp = Math.max(0, t.getLongOr("xp", 0L));
             c.op = Math.max(0, t.getLongOr("op", 0L));
+            try {
+                String id = t.getStringOr("id", "");
+                if (!id.isEmpty()) c.id = java.util.UUID.fromString(id);
+            } catch (IllegalArgumentException ignored) {
+            }
             c.home = t.getStringOr("home", "");
             for (Tag m : t.getList("members").orElseGet(ListTag::new)) m.asString().ifPresent(c.members::add);
             t.getIntArray("spill").filter(a -> a.length == 3).ifPresent(a -> c.spill = a);

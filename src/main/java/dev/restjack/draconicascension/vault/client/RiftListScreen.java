@@ -189,7 +189,8 @@ public final class RiftListScreen implements GuiProvider {
     }
 
     static Entry<JsonObject> entry(JsonObject r) {
-        String search = String.join(" ", label(r), s(r, "name"), keyName(r), tierName(r), who(r), RiftListLogic.dimName(s(r, "dim")), s(r, "scope"));
+        String search = String.join(" ", label(r), s(r, "name"), keyName(r), tierName(r), who(r), RiftListLogic.dimName(s(r, "dim")), s(r, "scope"),
+                b(r, "tank") ? "tank " + tr("tank.word").getString() : "");
         return new Entry<>(r, label(r), search, tier(r), s(r, "scope"), b(r, "lost"), b(r, "fav"), r.has("recent") ? (int) l(r, "recent") : -1,
                 otherDim(r), l(r, "dist"), l(r, "used"), l(r, "slots"));
     }
@@ -217,6 +218,24 @@ public final class RiftListScreen implements GuiProvider {
     }
 
     // ------------------------------------------------------------------ text helpers
+
+    /** #11 pick 3: the unit tank amounts show in (0 mB, 1 B, 2 kB); click a tank's amount to change it. */
+    static int tankUnit = 1;
+    static final String[] UNITS = {"mB", "B", "kB"};
+
+    /** A tank amount in the chosen unit, short ("45.2k mB", "45.2 B", "0.05 kB"). */
+    static String fluid(long mb) {
+        return switch (tankUnit) {
+            case 0 -> NumberFormat.shortNum(mb) + " mB";
+            case 2 -> trim(mb / 1_000_000.0) + " kB";
+            default -> trim(mb / 1000.0) + " B";
+        };
+    }
+
+    private static String trim(double d) {
+        String t = String.format(java.util.Locale.ROOT, d >= 100 ? "%.0f" : d >= 1 ? "%.1f" : "%.2f", d);
+        return t.contains(".") ? t.replaceAll("0+$", "").replaceAll("\\.$", "") : t;
+    }
 
     /** "1 item", "2 items" (count.item / count.items). */
     static String count(long n, String what) {
@@ -297,6 +316,8 @@ public final class RiftListScreen implements GuiProvider {
         /** The row whose right-click menu is open, and where. */
         private JsonObject menuRow;
         private double menuX, menuY;
+        /** The tank channel whose details are open (#11 picks 3 and 17), or null. */
+        private String tankId;
         /** The row armed for unpair (a second click unpairs), and when. */
         private String armed;
         private long armedAt;
@@ -461,6 +482,102 @@ public final class RiftListScreen implements GuiProvider {
                 }
             }
             if (menuRow != null) drawMenu(r, font);
+            if (tankId != null) drawTank(r, font);
+        }
+
+        void cycleUnit() {
+            tankUnit = (tankUnit + 1) % UNITS.length;
+            say(tr("tank.unit", UNITS[tankUnit]));
+        }
+
+        private JsonObject tankRowNow() {
+            for (Entry<JsonObject> e : all()) if (s(e.ref(), "c").equals(tankId)) return e.ref();
+            return null;
+        }
+
+        private static final double TK_X = P, TK_Y = 20, TK_W = CW, TK_H = H - 36;
+
+        /** #11 picks 3 and 17: a tank channel's slots (fluid, bar, amount in the chosen unit) and its last hour. */
+        private void drawTank(GuiRender r, Font font) {
+            JsonObject row = tankRowNow();
+            if (row == null) {
+                tankId = null;
+                return;
+            }
+            double x = xMin() + TK_X, y = yMin() + TK_Y, w = TK_W, h = TK_H;
+            r.rect(x - 1, y - 1, w + 2, h + 2, acc());
+            r.rect(x, y, w, h, 0xF8111216);
+            hit(x, y, w, h, () -> List.of(), b -> {}); // first, so the panel's own hits win and the rows under it get none
+            int t = tier(row);
+            text(r, VaultPanel.fit(font, label(row), (int) w - 80), x + 4, y + 3, TXT);
+            text(r, tierName(row) + " " + tr("tank.word").getString(), x + 4, y + 13, TC2[t]);
+            // unit button and close
+            String unit = UNITS[tankUnit];
+            double ux = x + w - 34, cx2 = x + w - 12;
+            box(r, ux, y + 3, 20, 11, hover(ux, y + 3, 20, 11));
+            text(r, unit, ux + 10 - font.width(unit) / 2.0, y + 5, acc2());
+            hit(ux, y + 3, 20, 11, () -> {
+                List<Component> t2 = new ArrayList<>(List.of(tr("tank.unit", unit)));
+                t2.addAll(ScreenKit.hints(KeyHints.of().click(R + "tank.unit.next")));
+                return t2;
+            }, b -> cycleUnit());
+            text(r, "✕", cx2, y + 5, hover(cx2 - 2, y + 3, 11, 11) ? BAD : DIM);
+            hit(cx2 - 2, y + 3, 11, 11, () -> List.of(tr("tank.close")), b -> {
+                tankId = null;
+                say(tr("msg.menu_closed"));
+            });
+            // the slots: two columns when there are more than eight
+            com.google.gson.JsonArray fl = row.has("fl") ? row.getAsJsonArray("fl") : new com.google.gson.JsonArray();
+            long cap = Math.max(1, l(row, "cap"));
+            int n = fl.size(), perCol = n > 8 ? (n + 1) / 2 : n;
+            double colW = n > 8 ? (w - 12) / 2 : w - 8, sy = y + 26;
+            for (int i = 0; i < n; i++) {
+                com.google.gson.JsonArray e = fl.get(i).getAsJsonArray();
+                net.minecraft.world.level.material.Fluid f = fluidOf(e.get(0).getAsString());
+                long a = e.get(1).getAsLong();
+                double rx = x + 4 + (i / perCol) * (colW + 4), ry = sy + (i % perCol) * 11;
+                int col = f == net.minecraft.world.level.material.Fluids.EMPTY ? 0xFF505050 : fluidColour(f);
+                r.rect(rx, ry + 1, 8, 8, col);
+                String name = f == net.minecraft.world.level.material.Fluids.EMPTY ? tr("tank.empty").getString()
+                        : net.minecraft.network.chat.Component.translatable(f.getFluidType().getDescriptionId()).getString();
+                String amt = fluid(a) + " / " + fluid(cap);
+                double barX = rx + 11 + 62, barW = colW - 11 - 62 - font.width(amt) - 4;
+                text(r, VaultPanel.fit(font, name, 60), rx + 11, ry + 1, a > 0 ? TXT : DIM);
+                if (barW > 6) {
+                    r.rect(barX, ry + 3, barW, 4, 0x90000000);
+                    if (a > 0) r.rect(barX + 0.5, ry + 3.5, Math.max(1, (barW - 1) * Math.min(1, a / (double) cap)), 3, col);
+                }
+                text(r, amt, rx + colW - font.width(amt), ry + 1, DIM);
+            }
+            if (l(row, "xp") > 0) text(r, tr("tank.xp", NumberFormat.full(l(row, "xp"))).getString(), x + 4, sy + perCol * 11 + 1, DIM);
+            // the last hour, one line per slot (a sample a minute)
+            double gx = x + 4, gw = w - 8, gh = 46, gy = y + h - gh - 4;
+            r.rect(gx, gy, gw, gh, 0x60000000);
+            text(r, tr("tank.history").getString(), gx + 3, gy + 2, DIM);
+            com.google.gson.JsonArray hist = row.has("hist") ? row.getAsJsonArray("hist") : new com.google.gson.JsonArray();
+            for (int i = 0; i < hist.size(); i++) {
+                com.google.gson.JsonArray hr = hist.get(i).getAsJsonArray();
+                net.minecraft.world.level.material.Fluid f = i < n ? fluidOf(fl.get(i).getAsJsonArray().get(0).getAsString())
+                        : net.minecraft.world.level.material.Fluids.EMPTY;
+                int col = f == net.minecraft.world.level.material.Fluids.EMPTY ? DIM : fluidColour(f);
+                double step = (gw - 4) / Math.max(1, hr.size() - 1.0);
+                for (int k = 0; k < hr.size(); k++) {
+                    int pc = hr.get(k).getAsInt();
+                    if (pc <= 0) continue;
+                    r.rect(gx + 2 + k * step, gy + gh - 2 - (gh - 4) * pc / 100.0, Math.max(1, step), 1, col);
+                }
+            }
+        }
+
+        private static net.minecraft.world.level.material.Fluid fluidOf(String id) {
+            net.minecraft.resources.Identifier rl = id.isEmpty() ? null : net.minecraft.resources.Identifier.tryParse(id);
+            return rl == null ? net.minecraft.world.level.material.Fluids.EMPTY
+                    : net.minecraft.core.registries.BuiltInRegistries.FLUID.getOptional(rl).orElse(net.minecraft.world.level.material.Fluids.EMPTY);
+        }
+
+        private static int fluidColour(net.minecraft.world.level.material.Fluid f) {
+            if (f.isSame(net.minecraft.world.level.material.Fluids.LAVA)) return 0xFFFF7A1A;
+            return 0xFF000000 | com.brandon3055.brandonscore.client.gui.modular.elements.GuiFluidTank.getColour(f);
         }
 
         String chipLabel(String fk) {
@@ -535,6 +652,7 @@ public final class RiftListScreen implements GuiProvider {
             int t = tier(row);
             boolean ok = ok(row), lost = b(row, "lost"), pin = b(row, "fav");
             boolean inList = my >= ly && my < ly + LIST_H, hv = inList && hover(rx, ry, rw, ROW) && menuRow == null && !sortOpen;
+            boolean tank = b(row, "tank");
             boolean canUnpair = !terminal() && !lost, isArmed = ch.equals(armed);
             RiftListLayout.Cols c = cols((int) rw);
             r.rect(rx, ry, rw, ROW, hv ? ROW_HI : lost ? 0x0DFF9A5C : ROW_BG);
@@ -564,7 +682,7 @@ public final class RiftListScreen implements GuiProvider {
                 r.rect(nx - 1, ry + 1, nameW + 2, 10, 0xE0000000);
                 r.rect(nx - 1, ry + 10, nameW + 2, 1, acc2());
             } else r.drawString(VaultPanel.fit(font, label(row), (int) nameW), nx, ry + 2, ok ? TXT : DIM, false);
-            String tn = tierName(row);
+            String tn = tank ? tierName(row) + " " + tr("tank.word").getString() : tierName(row);
             text(r, tn, nx, ry + 11, TC2[t]);
             text(r, VaultPanel.fit(font, who(row), (int) (nameW - font.width(tn) - 3)), nx + font.width(tn) + 3, ry + 11, DIM);
             // fill bar and slots
@@ -574,10 +692,11 @@ public final class RiftListScreen implements GuiProvider {
             double fw = (FILL_W - 2) * Math.min(1, used / (double) slots);
             if (used > 0) fw = Math.max(1.5, fw);
             r.rect(fx + 1, ry + 5, fw, 2, used >= slots ? TC2[t] : TC[t]);
-            String sl = VaultPanel.fit(font, tr("slots", NumberFormat.full(used), NumberFormat.full(slots)).getString(), FILL_W);
+            String sl = VaultPanel.fit(font, tank ? fluid(used) + " / " + fluid(slots)
+                    : tr("slots", NumberFormat.full(used), NumberFormat.full(slots)).getString(), FILL_W);
             text(r, sl, fx + FILL_W - font.width(sl), ry + 11, DIM);
             // where it is, or why it won't open
-            String where = !ok ? tr("why." + s(row, "why")).getString() : lost ? tr("no_vault").getString()
+            String where = !ok ? tr("why." + s(row, "why")).getString() : lost ? tr(tank ? "tank.none" : "no_vault").getString()
                     : row.has("dist") ? tr("dist", NumberFormat.full(l(row, "dist"))).getString() : RiftListLogic.dimName(s(row, "dim"));
             where = VaultPanel.fit(font, where, WHERE_W);
             double wx = rx + c.whereX();
@@ -586,7 +705,7 @@ public final class RiftListScreen implements GuiProvider {
             double ax = rx + c.actsX();
             boolean acts = hv || isArmed;
             if (acts) {
-                r.drawString("✎", ax, ry + 6, hover(ax, ry, 8, ROW) ? acc2() : DIM, false);
+                if (!tank) r.drawString("✎", ax, ry + 6, hover(ax, ry, 8, ROW) ? acc2() : DIM, false);
                 if (canUnpair) r.drawString("✕", ax + 8, ry + 6, isArmed || hover(ax + 8, ry, 8, ROW) ? BAD : DIM, false);
             }
             // dim a row that won't open (out of reach, no access, ...)
@@ -597,8 +716,13 @@ public final class RiftListScreen implements GuiProvider {
                 else if (b == 0) open(row);
             });
             if (!lost) clipHit(x0 - 1, ry, 10, ROW, ly, () -> List.of(tr(pin ? "unpin" : "pin")), b -> pin(row));
+            if (tank) clipHit(fx, ry + 10, FILL_W, 10, ly, () -> {
+                List<Component> t2 = new ArrayList<>(List.of(tr("tank.unit", UNITS[tankUnit])));
+                t2.addAll(ScreenKit.hints(KeyHints.of().click(R + "tank.unit.next")));
+                return t2;
+            }, b -> cycleUnit());
             if (acts) {
-                clipHit(ax, ry, 8, ROW, ly, () -> List.of(tr("rename"), tr("rename.info").withStyle(ChatFormatting.GRAY)), b -> startRename(row));
+                if (!tank) clipHit(ax, ry, 8, ROW, ly, () -> List.of(tr("rename"), tr("rename.info").withStyle(ChatFormatting.GRAY)), b -> startRename(row));
                 if (canUnpair) clipHit(ax + 8, ry, 8, ROW, ly, () -> List.of(tr("unpair.info")), b -> unpair(row));
             }
             return isRenaming;
@@ -618,17 +742,22 @@ public final class RiftListScreen implements GuiProvider {
             if (!s(row, "label").isEmpty() && !s(row, "name").isEmpty()) l.add(tr("tip.channel", s(row, "name")).withStyle(ChatFormatting.GRAY));
             if (!label(row).equals(keyName(row))) l.add(tr("tip.keys", keyName(row)).withStyle(ChatFormatting.GRAY));
             long vaults = l(row, "vaults");
-            l.add(tr("tip.fill", count(l(row, "items"), "item"), NumberFormat.full(l(row, "used")), NumberFormat.full(l(row, "slots")),
+            if (b(row, "tank"))
+                l.add(tr("tank.tip.fill", count(l(row, "items"), "fluid"), fluid(l(row, "used")), fluid(l(row, "slots")),
+                        vaults > 0 ? ", " + count(vaults, "tank") : "").withStyle(ChatFormatting.GRAY));
+            else l.add(tr("tip.fill", count(l(row, "items"), "item"), NumberFormat.full(l(row, "used")), NumberFormat.full(l(row, "slots")),
                     vaults > 0 ? ", " + count(vaults, "vault") : "").withStyle(ChatFormatting.GRAY));
             String dim = RiftListLogic.dimName(s(row, "dim"));
             l.add((lost ? tr("tip.where.lost") : row.has("dist") ? tr("tip.where.near", dim, NumberFormat.full(l(row, "dist"))) : Component.literal(dim))
                     .withStyle(ChatFormatting.GRAY));
-            if (ok(row)) {
+            if (b(row, "tank")) {
+                // a tank has no remote screen: a click shows its details here
+            } else if (ok(row)) {
                 if (terminal()) l.add(tr("tip.open.terminal", NumberFormat.full(l(state, "use"))).withStyle(ChatFormatting.AQUA));
                 else if (otherDim(row)) l.add(tr("tip.open_x", NumberFormat.full(l(row, "cost")), l(state, "costx")).withStyle(ChatFormatting.AQUA));
                 else l.add(tr("tip.open", NumberFormat.full(l(row, "cost"))).withStyle(ChatFormatting.AQUA));
             } else l.add(whyLong(row).withStyle(ChatFormatting.RED));
-            l.addAll(ScreenKit.hints(KeyHints.of().click(R + "tip.hint").rightClick(R + "tip.menu")));
+            l.addAll(ScreenKit.hints(KeyHints.of().click(R + (b(row, "tank") ? "tank.tip.open" : "tip.hint")).rightClick(R + "tip.menu")));
             return l;
         }
 
@@ -638,6 +767,13 @@ public final class RiftListScreen implements GuiProvider {
         }
 
         void open(JsonObject row) {
+            if (b(row, "tank")) {
+                tankId = s(row, "c");
+                menuRow = null;
+                sortOpen = false;
+                say(tr("msg.tank_details", label(row)));
+                return;
+            }
             if (!ok(row)) {
                 say(whyLong(row).withStyle(ChatFormatting.RED));
                 return;
@@ -677,10 +813,11 @@ public final class RiftListScreen implements GuiProvider {
         private List<MenuItem> menuItems(JsonObject row) {
             List<MenuItem> out = new ArrayList<>();
             boolean ok = ok(row), lost = b(row, "lost");
-            Component open = !ok || terminal() ? tr("menu.open") : tr("menu.open_cost", NumberFormat.shortNum(l(row, "cost")));
+            boolean tank = b(row, "tank");
+            Component open = tank ? tr("menu.details") : !ok || terminal() ? tr("menu.open") : tr("menu.open_cost", NumberFormat.shortNum(l(row, "cost")));
             out.add(new MenuItem(open, ok, false, () -> open(row)));
             if (!lost) out.add(new MenuItem(tr(b(row, "fav") ? "unpin" : "pin"), true, false, () -> pin(row)));
-            out.add(new MenuItem(tr("rename"), true, false, () -> startRename(row)));
+            if (!tank) out.add(new MenuItem(tr("rename"), true, false, () -> startRename(row)));
             if (!terminal() && !lost) out.add(new MenuItem(tr("unpair"), true, true, () -> unpair(row)));
             return out;
         }
@@ -739,6 +876,14 @@ public final class RiftListScreen implements GuiProvider {
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (!isMouseOver()) return false;
             if (renaming != null && renameField != null && !renameField.isMouseOver()) commitRename();
+            if (tankId != null) {
+                double x = xMin() + TK_X, y = yMin() + TK_Y;
+                if (!(mouseX >= x && mouseX < x + TK_W && mouseY >= y && mouseY < y + TK_H)) {
+                    tankId = null;
+                    say(tr("msg.menu_closed"));
+                    return true;
+                }
+            }
             if (menuRow != null) {
                 double[] m = menuBox(dev.restjack.draconicascension.ui.UiFont.current());
                 if (!(mouseX >= m[0] && mouseX < m[0] + m[2] && mouseY >= m[1] && mouseY < m[1] + m[3])) {

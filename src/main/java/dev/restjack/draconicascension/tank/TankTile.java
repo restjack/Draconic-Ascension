@@ -9,6 +9,7 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedString;
 import com.brandon3055.draconicevolution.inventory.ManagedItemHandler;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import net.minecraft.resources.Identifier;
 import com.google.gson.JsonParser;
 import dev.restjack.draconicascension.MachineOwner;
 import dev.restjack.draconicascension.rift.RiftTeams;
@@ -104,6 +105,8 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
     /** Per world side: the one fluid that side moves ("" = any). */
     private final String[] sideFluid = {"", "", "", "", "", ""};
     private boolean slosh = true, beam = true;
+    /** #24: the channel's mB at the last look, and until when the surface ripples after it changed. */
+    private long lastTotal = -1, rippleUntil;
 
     private @Nullable String joined;
     private int lastComparator = -1, viewers;
@@ -776,6 +779,10 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
                 light = Math.max(light, s.fluid.getFluidType().getLightLevel());
             }
             o.add("ly", ly);
+            long used = ch.store.used();
+            if (lastTotal >= 0 && used != lastTotal) rippleUntil = level.getGameTime() + 60;
+            lastTotal = used;
+            o.addProperty("rip", level.getGameTime() < rippleUntil);
             o.addProperty("n", channelName());
             o.addProperty("pct", TankLogic.percent(ch.store.used(), ch.store.total()));
             o.addProperty("cap", ch.store.capacity());
@@ -803,6 +810,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         }
         o.addProperty("st", status(ch));
         o.addProperty("beam", beam);
+        o.addProperty("t", tier);
         String s = o.toString();
         if (!s.equals(look.get())) look.set(s);
         BlockState bs = getBlockState();
@@ -1017,6 +1025,10 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
                     if (slosh) level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.3F, 1F);
                 }
             }
+            case "jei" -> {
+                if (ch == null || !mayUseChannel(p) || !m.has("f")) return;
+                jeiFill(p, ch, m.getAsJsonArray("f"));
+            }
             case "vault" -> {
                 VaultKey k = vaultKey();
                 if (k == null) {
@@ -1032,6 +1044,45 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             }
         }
         setChanged();
+    }
+
+    /**
+     * #11 pick 19, JEI's "+": fills one empty bucket from the player's inventory per bucket of each fluid the recipe
+     * needs (rounded up), from this channel. Says how many it filled, or why none.
+     */
+    private void jeiFill(ServerPlayer p, TankChannels.Channel ch, JsonArray want) {
+        int filled = 0;
+        String lack = null;
+        for (var e : want) {
+            if (!e.isJsonArray() || e.getAsJsonArray().size() != 2) continue;
+            Identifier id = Identifier.tryParse(e.getAsJsonArray().get(0).getAsString());
+            long mb = e.getAsJsonArray().get(1).getAsLong();
+            var fluid = id == null ? null : BuiltInRegistries.FLUID.getOptional(id).orElse(null);
+            if (fluid == null || fluid.getBucket() == net.minecraft.world.item.Items.AIR) continue;
+            FluidResource r = FluidResource.of(fluid);
+            for (long n = Math.min(36, Math.max(1, (mb + 999) / 1000)); n > 0; n--) {
+                int slot = p.getInventory().findSlotMatchingItem(new ItemStack(net.minecraft.world.item.Items.BUCKET));
+                if (slot < 0) {
+                    lack = "no_bucket";
+                    break;
+                }
+                if (ch.store.drain(r, 1000, true) < 1000) {
+                    lack = "no_fluid";
+                    break;
+                }
+                ch.store.drain(r, 1000, false);
+                p.getInventory().getItem(slot).shrink(1);
+                ItemStack full = new ItemStack(fluid.getBucket());
+                if (!p.getInventory().add(full)) p.drop(full, false);
+                filled++;
+            }
+        }
+        if (filled > 0) {
+            ch.changed();
+            Feedback.bar(p, Feedback.Kind.DONE, "msg.draconicascension.rift_tank.jei_filled", filled);
+            if (slosh) level.playSound(null, worldPosition, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 0.3F, 1F);
+        } else Feedback.bar(p, Feedback.Kind.FAIL, "no_bucket".equals(lack) ? "msg.draconicascension.rift_tank.jei_no_bucket"
+                : "msg.draconicascension.rift_tank.jei_no_fluid");
     }
 
     private void settingAct(ServerPlayer p, String a, int i, int d, boolean back, @Nullable TankChannels.Channel ch, JsonObject m) {
