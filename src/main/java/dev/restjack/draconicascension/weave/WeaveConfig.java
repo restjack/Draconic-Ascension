@@ -18,25 +18,29 @@ public final class WeaveConfig {
     private static final ModConfigSpec.IntValue[] COLOURS = new ModConfigSpec.IntValue[4],
             REMOTES = new ModConfigSpec.IntValue[4], LINKS = new ModConfigSpec.IntValue[4], RANGE = new ModConfigSpec.IntValue[4],
             REMOTE_RANGE = new ModConfigSpec.IntValue[4];
-    private static final ModConfigSpec.IntValue CLOCK;
+    private static final ModConfigSpec.IntValue CLOCK, THREAD_SPEED;
 
     static {
         WeaveLogic.Tuning d = WeaveLogic.DEFAULT;
         B.comment("Crystal Weave: Weave Relays and Weave I/Os carry redstone channels between crystals.", ConfigFiles.LIVE,
-                "The tier limits are checked when a link is made, a card is put in or a colour is picked: what is already set up stays.").push("weave");
+                "The tier limits are checked when a link or thread is made or a colour is picked: what is already set up stays.").push("weave");
         for (int t = 0; t < 4; t++) {
             B.push(WeaveLogic.TIER_NAMES[t]);
             COLOURS[t] = B.comment("Channel colours this tier can use (in the fixed colour order: red, blue, green, yellow, ...).")
                     .defineInRange("colours", d.colours()[t], 1, 16);
-            REMOTES[t] = B.comment("Wireless Weave Cards a Weave I/O holds (each reads one block further away).").defineInRange("wirelessCards", d.remotes()[t], 0, 32);
+            REMOTES[t] = B.comment("Weave Threads a Weave I/O or Tap may have (#189: each joins it to one face of a block further away; made with the Crystal Binder).",
+                    "The key kept its old name from the Wireless Cards.").defineInRange("wirelessCards", d.remotes()[t], 0, 32);
             LINKS[t] = B.comment("Links to other Weave crystals.").defineInRange("links", d.links()[t], 1, 32);
             RANGE[t] = B.comment("Longest link to another Weave crystal, in blocks (the shorter range of the two ends counts).")
                     .defineInRange("range", d.range()[t], 4, 256);
-            REMOTE_RANGE[t] = B.comment("Farthest block a wireless card in the I/O can read, in blocks.").defineInRange("remoteRange", d.remoteRange()[t], 1, 64);
+            REMOTE_RANGE[t] = B.comment("Farthest block a Weave Thread reaches from its I/O or Tap, in blocks.").defineInRange("remoteRange", d.remoteRange()[t], 1, 64);
             B.pop();
         }
         CLOCK = B.comment("Clock guard: an Out card whose output would change more than this many times in one second is held until the next second (0 = off).")
                 .defineInRange("clockLimit", d.clockLimit(), 0, 20);
+        THREAD_SPEED = B.comment("Fastest speed a Weave Thread moves items and fluids at: 0 Max (as a side), 1 Half, 2 Quarter, 3 Slow.",
+                        "Threads are slower than a Tap on the machine by default.")
+                .defineInRange("threadSpeed", d.threadSpeed(), WeaveSides.MAX, WeaveSides.SLOW);
         B.pop();
     }
 
@@ -63,6 +67,6 @@ public final class WeaveConfig {
             v[3][t] = RANGE[t].get();
             v[4][t] = REMOTE_RANGE[t].get();
         }
-        return new WeaveLogic.Tuning(v[0], v[1], v[2], v[3], v[4], CLOCK.get());
+        return new WeaveLogic.Tuning(v[0], v[1], v[2], v[3], v[4], CLOCK.get(), THREAD_SPEED.get());
     }
 }
