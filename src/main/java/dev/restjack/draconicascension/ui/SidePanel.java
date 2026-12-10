@@ -128,7 +128,8 @@ public final class SidePanel {
     }
 
     /**
-     * Adds the cover and a {@code w} x {@code h} window (title band included) centred on {@code root}; returns its
+     * Adds the cover and a {@code w} x {@code h} window (title band included) centred on {@code root} under its title
+     * band ({@link InfoScroll#top}, #283); a window taller than the room under the band starts right under it. Returns its
      * body (4 px inside, under the title) for the content. Call last in the build, so the window lies over everything.
      */
     public GuiElement<?> attach(GuiToolkit tk, GuiElement<?> root, int w, int h, Consumer<Component> say) {
@@ -149,8 +150,8 @@ public final class SidePanel {
      */
     private GuiElement<?> attach(GuiToolkit tk, GuiElement<?> root, int w, IntSupplier height, Consumer<Component> say, boolean grow) {
         IntSupplier hs = grow ? () -> InfoScroll.window(height.getAsInt(), screenHeight()) : () -> (int) Math.min(height.getAsInt(), root.ySize());
-        java.util.function.DoubleSupplier top = grow ? () -> InfoScroll.top(root.yMin(), root.ySize(), hs.getAsInt(), screenHeight())
-                : () -> root.yMin() + Math.round((root.ySize() - hs.getAsInt()) / 2);
+        // #283: Settings windows sit under the block window's title band too, like Info (#275)
+        java.util.function.DoubleSupplier top = () -> InfoScroll.top(root.yMin(), root.ySize(), hs.getAsInt(), screenHeight());
         this.say = say;
         if (exportOpen != null && nameKey.equals(P + exportOpen)) {
             open = true;
