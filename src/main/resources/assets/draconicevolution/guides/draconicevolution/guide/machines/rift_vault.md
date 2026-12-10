@@ -57,6 +57,8 @@ The buttons are in a column on a tab at the window's right edge, top down:
 7. **Search** opens a search field in the header. It dims the slots that don't match: words match the name, `@mod` the mod, `#tag` a tag. Nothing moves. It follows JEI's search both ways. Enter saves a search; click the empty box for your last 5.
 
 - **Ctrl+Shift-click** moves every stack of that item, either way. The **mouse wheel** over a slot sends one item across (up) or pulls one back (down); over a gap or the scroll bar, or with Shift, it scrolls.
+- A **middle click** (the wheel button) over the grid sorts, like the Sort button. In creative a middle click on an item picks it as usual, so click an empty spot.
+- **Shift + drag**: hold Shift, press the left button and move over slots. Each stack you pass moves across once, as a Shift-click would, either way.
 - **Alt-click** one of your inventory slots to lock it (padlock): Deposit, Fill and Ctrl+Shift-click leave it alone.
 - What you leave in the crafting grid comes back to you when you close the screen. Your armour and offhand aren't on this screen: use your inventory for those.
 

@@ -465,7 +465,8 @@ final class TabletPointsPage {
                 r.renderItem(PointText.icon(p), x + ICON_X, ry + 4, 10);
                 boolean ok = js(p, "why").isEmpty() || js(p, "why").equals("cooldown");
                 String name = (jb(p, "fav") ? "★" : "") + (jb(p, "home") ? "⌂" : "") + js(p, "n");
-                PointText.drawTrim(r, name, x + NAME_X, ty, FAR_X - NAME_X - 2, ok ? text : PointText.dim(picked));
+                // #207: a name too long for its column wraps to two lines at a word gap instead of being cut
+                PointText.drawRowName(r, name, x + NAME_X, ry, FAR_X - NAME_X - 2, ok ? text : PointText.dim(picked));
                 PointText.drawTrim(r, js(p, "far"), x + FAR_X, ty, COL_W, PointText.dim(picked));
                 PointText.drawTrim(r, PedestalList.ago(jl(p, "u")), x + USED_X, ty, COL_W, PointText.dim(picked));
             }

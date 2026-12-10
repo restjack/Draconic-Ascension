@@ -78,6 +78,8 @@ final class VaultSettingsPage {
     private boolean chipShown, voidChipShown;
     /** The card socket whose panel is open (run 2g), or -1. */
     private int cardOpen = -1;
+    /** #296, screen export only: the heading key of a card the page scrolls to (null: none). */
+    private String showCard;
     /**
      * The shared "+ held item" picker (#120) on the item on the cursor: the item goes in the next free box, its mod or a
      * tag becomes a chip.
@@ -155,6 +157,14 @@ final class VaultSettingsPage {
 
     GuiElement<?> container() {
         return frame;
+    }
+
+    /**
+     * #296, screen export only: after each draw the page scrolls so the card with this heading key (e.g.
+     * {@code "card.screen"}) shows from its top ({@link dev.restjack.draconicascension.export.ExportScroll}).
+     */
+    void exportShowCard(String heading) {
+        showCard = heading;
     }
 
     /** The filter boxes on screen (absolute x, y, w, h, index), for JEI's ghost-ingredient drag. Empty when hidden. */
@@ -351,6 +361,8 @@ final class VaultSettingsPage {
             chipShown = false;
             voidChipShown = false;
             cy = y + 2;
+            drawY = y;
+            shownTop = -1;
             storageCard(x, w);
             if (!s.controls()) remoteCard(x, w);
             else channelCard(x, w);
@@ -364,11 +376,16 @@ final class VaultSettingsPage {
             controlsCard(x, w);
             if (s.controls()) footer(x, w);
             total = (int) Math.ceil(cy - y + 2);
+            if (shownTop >= 0) scroll.scrollState(Axis.Y).setPos(dev.restjack.draconicascension.export.ExportScroll.toShow(shownTop, total, scroll.ySize()));
         }
+
+        /** #296: the top of the card {@link #exportShowCard} names, from the page's top, as last drawn (-1: none). */
+        private double shownTop = -1, drawY;
 
         /** Starts a card of height {@code h} at the current y: plate and heading. Returns its top. */
         private double card(double x, double w, double h, String heading) {
             double top = cy;
+            if (heading.equals(showCard)) shownTop = top - drawY;
             VaultSkin.card(r, x + 1, top, w - 2, h);
             r.rect(x + 7, top + 5, 2, 9, VaultSkin.accent(s.tier()));
             r.drawString(tr(heading).getString(), x + 12, top + 6, VaultSkin.accent2(s.tier()), false);
@@ -1095,7 +1112,7 @@ final class VaultSettingsPage {
          * The tablet key shows as the player bound it.
          */
         private void controlsCard(double x, double w) {
-            List<Component> text = List.of(tr("controls.move_all"), tr("controls.wheel"), tr("controls.lock"), tr("controls.right"),
+            List<Component> text = List.of(tr("controls.move_all"), tr("controls.middle"), tr("controls.shift_drag"), tr("controls.wheel"), tr("controls.lock"), tr("controls.right"),
                     tr("controls.tablet", RiftRemoteClient.KEY.getTranslatedKeyMessage()), tr("controls.keys"));
             int tw = (int) w - 14, n = 0;
             for (Component c : text) n += lines(r.font(), c, tw);

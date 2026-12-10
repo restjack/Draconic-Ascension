@@ -28,6 +28,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Position;
 import dev.restjack.draconicascension.vault.RiftVaults;
 import dev.restjack.draconicascension.vault.VaultClientConfig;
+import dev.restjack.draconicascension.vault.VaultDragMove;
 import dev.restjack.draconicascension.vault.VaultInventoryOps;
 import dev.restjack.draconicascension.vault.VaultKey;
 import dev.restjack.draconicascension.vault.VaultLayout;
@@ -78,6 +79,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  *     <li>The player area as in survival: armour, model, offhand, 3x9 and hotbar; the crafting 3x3 on the right.</li>
  *     <li>Clicks: Ctrl+Shift-click moves every stack of that item; the wheel over a slot sends one item across (up) or
  *     pulls one back (down), over the scroll bar, a gap, or with Shift it scrolls; Alt-click locks a player slot.</li>
+ *     <li>#297: a middle click over the grid sorts (in creative only on an empty spot: on an item it stays vanilla's pick);
+ *     Shift + drag shift-clicks every vault or player slot the cursor passes, once each ({@link VaultDragMove}).</li>
  * </ul>
  * The settings page ({@link VaultSettingsPage}) covers the grid. Rule A: settings change only when the screen was
  * opened at the vault (the server checks again).
@@ -109,6 +112,10 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     private final Deque<Message> messages = new ArrayDeque<>();
     private long lastServerMessage;
     private VaultSettingsPage settingsPage;
+    private Input input;
+    /** #297: the Shift + drag under way (the {@link Screen} feeds it). */
+    final VaultDragMove drag = new VaultDragMove();
+    private double dragX, dragY;
 
     record Message(Component text, long at) {}
 
@@ -253,7 +260,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
         at(new StatusLine(root), root, () -> lay.status() == null ? NONE : lay.status()).setEnabled(() -> lay.status() != null);
         // on top of everything: the click and wheel rules, the pop-ups, the sort menu and the search history
-        at(new Input(root), root, () -> new VaultLayout.Rect(0, 0, lay.width(), lay.height()));
+        input = new Input(root);
+        at(input, root, () -> new VaultLayout.Rect(0, 0, lay.width(), lay.height()));
         at(new Toasts(root), root, () -> lay.toast());
         Popups pop = new Popups(root);
         at(pop, root, () -> new VaultLayout.Rect(0, 0, lay.width(), lay.height()));
@@ -396,7 +404,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
     /** Over player slots: the lock badge of a locked slot. */
     private void playerOverlay(Slot slot, Position pos, GuiRender r) {
-        if (!(slot.container instanceof Inventory)) return;
+        if (menu.playerIndex(slot) < 0) return;
         if (VaultInventoryOps.locked(VaultClientConfig.locked(), slot.getContainerSlot()))
             r.texRect(VaultSkin.tex("slot_lock"), pos.x() + 9, pos.y() - 1, 8, 8);
     }
@@ -595,7 +603,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             VaultSort.Order order = VaultClientConfig.sort();
             button(1, UiIcons.SORT.sprite(), false, () -> {
                 List<Component> t = new ArrayList<>(List.of(tr("sort").append(": ").append(tr("sort." + order.id)), tr("sort.info").withStyle(ChatFormatting.GRAY),
-                        tr("sort.info2").withStyle(ChatFormatting.DARK_GRAY)));
+                        tr("sort.info2").withStyle(ChatFormatting.DARK_GRAY), tr("sort.info.middle").withStyle(ChatFormatting.DARK_GRAY)));
                 t.addAll(ScreenKit.hints(KeyHints.of().click("screen.draconicascension.rift_vault.sort.info.click")
                         .rightClick("screen.draconicascension.rift_vault.sort.info.right")));
                 return t;
@@ -637,6 +645,51 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 show(tr(pinMode ? "pin.on" : "pin.off"));
             });
         }
+    }
+
+    /** Is the mouse (screen coordinates) over the grid's visible slots and gaps? */
+    boolean overGrid(double mouseX, double mouseY) {
+        if (settings) return false;
+        double rx = mouseX - gui.getRoot().xMin(), ry = mouseY - gui.getRoot().yMin();
+        VaultLayout.Rect g = lay.grid();
+        return rx >= g.x() && rx < g.right() && ry >= g.y() && ry < g.bottom();
+    }
+
+    // ------------------------------------------------------------------ #297: Shift + drag
+
+    /** A left press with Shift (no Ctrl or Alt) on a slot that a plain shift-click moves: a drag starts. */
+    boolean dragStarts(net.minecraft.client.input.MouseButtonEvent e) {
+        if (e.button() != 0 || !e.hasShiftDown() || e.hasControlDown() || e.hasAltDown() || settings || sortMenu || input == null) return false;
+        Slot s = hoveredSlot();
+        return s != null && menu.getCarried().isEmpty() && input.dragMoves(s);
+    }
+
+    void dragBegin(double x, double y) {
+        drag.start();
+        dragX = x;
+        dragY = y;
+    }
+
+    /** The mouse moved with the button down: every slot along the way, then whatever batch is due. */
+    void dragTo(Screen screen, double x, double y) {
+        if (Minecraft.getInstance().hasShiftDown() && menu.getCarried().isEmpty()) {
+            long now = ScreenClock.millis();
+            for (double[] pt : VaultDragMove.path(dragX, dragY, x, y)) {
+                Slot s = screen.findSlot(pt[0], pt[1]);
+                if (s != null && input.dragMoves(s)) drag.offer(s.index, now);
+            }
+        }
+        dragX = x;
+        dragY = y;
+        sendMoves(drag.due(ScreenClock.millis()));
+    }
+
+    void sendMoves(int[] slots) {
+        if (slots.length == 0) return;
+        menu.sendPacketToServer(VaultMenu.PKT_QUICK_MOVES, p -> {
+            p.writeVarInt(slots.length);
+            for (int i : slots) p.writeVarInt(i);
+        });
     }
 
     void sort(VaultSort.Order order) {
@@ -845,9 +898,16 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         }
 
         private boolean playerSlot(Slot s) {
-            return s.container instanceof Inventory && s.getContainerSlot() >= 0 && s.getContainerSlot() < VaultInventoryOps.SLOTS
-                    && (menu.main.slots().contains(s) || menu.hotBar.slots().contains(s));
+            return menu.playerIndex(s) >= 0; // #297: by the slot groups (the slots' container is not the Inventory)
         }
+
+        /** #297: does a Shift + drag move this slot? A vault or player slot with an item that a plain shift-click moves. */
+        boolean dragMoves(Slot s) {
+            return s.hasItem() && (s instanceof VaultSlot || playerSlot(s)) && action(s) == 0;
+        }
+
+        /** A middle click that this element took (its release is eaten too). */
+        private boolean middleDown;
 
         /** What a click on this slot does with the keys held now: 0 nothing special, 1 move all, 2 lock, 3 pin, 4 memory. */
         private int action(@Nullable Slot s) {
@@ -863,6 +923,16 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             Slot s = hoveredSlot();
+            if (button == 2) { // #297: middle click over the grid sorts (creative keeps vanilla's pick on an item)
+                var pl = Minecraft.getInstance().player;
+                if (!VaultLogic.middleClickSorts(overGrid(mouseX, mouseY), settings, pl != null && pl.hasInfiniteMaterials(),
+                        s != null && s.hasItem(), !menu.getCarried().isEmpty())) return false;
+                middleDown = true;
+                UiSounds.Client.click();
+                sortMenu = false;
+                sort(VaultClientConfig.sort());
+                return true;
+            }
             int act = action(s);
             if (act == 0 || button != 0 && button != 1) return false;
             switch (act) {
@@ -889,6 +959,10 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
         @Override
         public boolean mouseReleased(double mouseX, double mouseY, int button) {
+            if (button == 2 && middleDown) {
+                middleDown = false;
+                return true;
+            }
             return action(hoveredSlot()) != 0;
         }
 
@@ -963,6 +1037,50 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         protected void renderSlotContents(net.minecraft.client.gui.GuiGraphicsExtractor graphics, ItemStack stack, Slot slot, @Nullable String count) {
             super.renderSlotContents(graphics, stack, slot, "");
             SlotCount.draw(graphics, SlotCount.font(stack, font), stack, slot.x, slot.y, count);
+        }
+
+        /** #297: a Shift + left press on a slot starts a drag; vanilla still makes the first shift-click. */
+        @Override
+        public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+            if (vault.dragStarts(event)) vault.dragBegin(event.x(), event.y());
+            return super.mouseClicked(event, doubleClick);
+        }
+
+        @Override
+        public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+            if (vault.drag.active() && event.button() == 0) vault.dragTo(this, event.x(), event.y());
+            return super.mouseDragged(event, dx, dy);
+        }
+
+        /** The drag ends before vanilla's release (a Shift + double-click then gathers as usual). */
+        @Override
+        public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+            if (vault.drag.active() && event.button() == 0) vault.sendMoves(vault.drag.finish());
+            return super.mouseReleased(event);
+        }
+
+        /** A batch that waited long enough goes out even while the mouse stands still. */
+        @Override
+        protected void containerTick() {
+            super.containerTick();
+            if (vault.drag.active()) vault.sendMoves(vault.drag.due(ScreenClock.millis()));
+        }
+
+        @Override
+        public void removed() {
+            vault.drag.finish(); // the menu is closing: the server would drop the moves anyway
+            super.removed();
+        }
+
+        /**
+         * #297: a shift-click this drag did not send (vanilla's first click, or another mod's slot drag such as Mouse
+         * Tweaks) on a slot the drag already has is dropped, and one it does not have yet marks it done: each slot moves
+         * once a drag, whoever got there first.
+         */
+        @Override
+        protected void slotClicked(Slot slot, int slotId, int buttonNum, net.minecraft.world.inventory.ContainerInput containerInput) {
+            if (containerInput == net.minecraft.world.inventory.ContainerInput.QUICK_MOVE && slot != null && !vault.drag.foreignClick(slot.index)) return;
+            super.slotClicked(slot, slotId, buttonNum, containerInput);
         }
 
         /** The screen's provider (JEI's drag targets and the screen export use it). */

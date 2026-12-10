@@ -21,6 +21,9 @@ import snownee.jade.api.config.IPluginConfig;
 /**
  * Jade lines for the Vault Terminal (#138): its list screen's status line ("Ready (5 OP/t for each open screen)" or
  * "No power") and its stored power. No owner: it lists each user's own channels. Called from DAJade.
+ * <p>
+ * #299: the tip runs after Jade's own energy line (as the Rift Tank's, #284), so it can take that FE bar out; it ran
+ * first before, and the energy likely showed twice.
  */
 final class DAJadeTerminal {
     private DAJadeTerminal() {}
@@ -70,5 +73,11 @@ final class DAJadeTerminal {
 
         @Override
         public Identifier getUid() { return UID; }
+
+        /** #299: after Jade's own energy line (priority 1000), so it can be taken out (as #284). */
+        @Override
+        public int getDefaultPriority() {
+            return 10_000;
+        }
     }
 }

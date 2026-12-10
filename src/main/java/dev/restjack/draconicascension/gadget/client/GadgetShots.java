@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.riftmagnet.MagnetLogic;
+import dev.restjack.draconicascension.weave.WeaveSides;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -37,7 +38,19 @@ public final class GadgetShots {
                 new ScreenExport.Shot("weave_relay_main", GadgetShots::relay, s -> ((GadgetScreen) s).receive(relayState(true))),
                 new ScreenExport.Shot("weave_relay_empty", GadgetShots::relay, s -> ((GadgetScreen) s).receive(relayState(false))),
                 new ScreenExport.Shot("weave_relay_settings", SidePanel.exportOpen("settings", GadgetShots::relay), s -> ((GadgetScreen) s).receive(relayState(true))),
-                new ScreenExport.Shot("weave_relay_info", SidePanel.exportOpen("info", GadgetShots::relay), s -> ((GadgetScreen) s).receive(relayState(true))));
+                new ScreenExport.Shot("weave_relay_info", SidePanel.exportOpen("info", GadgetShots::relay), s -> ((GadgetScreen) s).receive(relayState(true))),
+                // #296 (asked by #285): the Weave I/O on its Items tab (the Chest side picked) and its Redstone tab (the lamp side)
+                new ScreenExport.Shot("weave_io_items", () -> io(WeaveSides.ITEMS, WeaveIoShotData.NORTH), s -> ((GadgetScreen) s).receive(WeaveIoShotData.state())),
+                new ScreenExport.Shot("weave_io_redstone", () -> io(WeaveSides.REDSTONE, WeaveIoShotData.UP), s -> ((GadgetScreen) s).receive(WeaveIoShotData.state())));
+    }
+
+    /** #296: a Draconic Weave I/O screen on tab {@code tab} with side {@code row} picked; the state comes on the page step. */
+    private static Screen io(int tab, int row) {
+        WeaveView v = new WeaveView(new BlockPos(WeaveIoShotData.X, WeaveIoShotData.Y, WeaveIoShotData.Z));
+        v.exportPick(tab, row);
+        GadgetScreen s = new GadgetScreen(v);
+        s.getModularGui().setGuiTitle(Component.translatable("block.draconicascension.draconic_weave_io"));
+        return s;
     }
 
     private static final BlockPos RELAY = new BlockPos(122, 64, -330);
