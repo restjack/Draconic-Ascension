@@ -102,6 +102,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.ui.CreativeTierGameTests.tests()); // issue #181
             list.addAll(dev.restjack.draconicascension.vault.CreativeVaultGameTests.tests()); // issue #181
             list.addAll(dev.restjack.draconicascension.vault.VaultWeaveGameTests.tests()); // Weave I/O as the vault owner's hand
+            list.addAll(dev.restjack.draconicascension.monitor.ExportComponentsGameTests.tests()); // issue #226
             all = List.copyOf(list);
         }
         return all;

@@ -11,6 +11,7 @@ import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.export.ExportFilter;
 import dev.restjack.draconicascension.monitor.CoreMonitorGui;
 import dev.restjack.draconicascension.monitor.CoreMonitorLogic;
+import dev.restjack.draconicascension.monitor.ExportComponents;
 import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.monitor.CoreMonitorMenu;
 import dev.restjack.draconicascension.monitor.TileCoreMonitor;
@@ -129,7 +130,8 @@ public final class ScreenExport {
 
     /**
      * Item stacks need their default data components, which the game binds only when a world's registries load
-     * ("Components not bound yet"). Bind them the way the server does, over the vanilla registry lookup.
+     * ("Components not bound yet"). Bind them the way the server does, over the vanilla registry lookup. Then every
+     * other entry (fluids for the Rift Tank shots, #226) gets the empty map a world load gives it.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void bindItemComponents() {
@@ -172,6 +174,13 @@ public final class ScreenExport {
             DraconicAscension.LOG.info("Screen export: bound components for {} entries, {} with the plain fallback", ok, fallback);
         } catch (Throwable e) {
             DraconicAscension.LOG.error("Screen export: could not bind item components; shots with items will fail", e);
+        }
+        // #226: fluids (and every other entry with no initializer) get the empty map a world load gives them, so
+        // new FluidStack(...) works in the Rift Tank shots
+        try {
+            DraconicAscension.LOG.info("Screen export: bound empty components for {} other entries", ExportComponents.bindMissing());
+        } catch (Throwable e) {
+            DraconicAscension.LOG.error("Screen export: could not bind the other components; shots with fluids will fail", e);
         }
     }
 
